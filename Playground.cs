@@ -9,8 +9,9 @@ namespace CityCelTest;
 /// </summary>
 public sealed class Playground
 {
-    /// <summary>Four corners, counterclockwise from outside. Lift: how much it is drawn in front of what it lies on.</summary>
-    public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 D, string Color, float Lift = 0);
+    /// <summary>Four corners, counterclockwise from outside. Lift: how much it is drawn in front of what it lies on. Round: the directions that light
+    /// sees at the corners, where the shape is round and not flat.</summary>
+    public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 D, string Color, float Lift = 0, Vector3[]? Round = null);
 
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
     static readonly Rect Pad = new(-75, -95, 185, 95);
@@ -32,15 +33,15 @@ public sealed class Playground
         var pad = new Layout { Bounds = Pad };
         var marks = pad.Add("asphalt").Marks;
         marks.Add(new("road", Pad));
-        marks.Add(new("dash", new(-70, -.08, 19, .08)));
+        marks.Add(new("dash", new(-70, -.08, 17, .08)));
         marks.Add(new("dash", new(-70, -16.08, -11, -15.92)));
         foreach (double x in new[] { -28.0, -19.6 }) marks.Add(new("line", new(x - .08, -88, x + .08, -6)));               // the road under the bridge
         marks.Add(new("dash", new(-23.88, -88, -23.72, -6)));
         Region.Hubs.Add(pad);
 
-        Straight(new(20, 0), 0, 8, "orange", false, (8.5f, 16));                                            // the jump
-        Straight(new(36, 0), 0, 11, "orange", true, (5, 22), (4, 0), (12.8f, -9), (2, 0));                  // its landing
-        Straight(new(-10, -16), 0, 7, "yellow", false, (6, 10));                                            // a small one onto level ground
+        Straight(new(18, 0), 0, 8, "orange", false, 5, (10, 16));                                            // the jump
+        Straight(new(36, 0), 0, 11, "orange", true, 2, (5, 22), (4, 0), (12.8f, -9), (2, 0));                  // its landing
+        Straight(new(-10, -16), 0, 7, "yellow", false, 3, (6, 10));                                            // a small one onto level ground
         Climb(16, 8, "green");
         Climb(27, 14, "yellow");
         Climb(38, 20, "red");
@@ -52,14 +53,14 @@ public sealed class Playground
     void Climb(float y, float degrees, string color)
     {
         float length = 3 / MathF.Tan(degrees * MathF.PI / 180);
-        Straight(new(-20, y), 0, 8, color, true, (length, degrees), (10, 0), (length, -degrees), (2, 0));
+        Straight(new(-20, y), 0, 8, color, true, 2, (length, degrees), (10, 0), (length, -degrees), (2, 0));
     }
 
     // ------------------------------------------------------------ shapes
-    /// <summary>Height along a row of slopes, every half meter. Each slope bends into the next over 2 m.</summary>
-    static List<(float Along, float Z)> Profile((float Length, float Degrees)[] slopes)
+    /// <summary>Height along a row of slopes, every half meter. Each slope bends into the next over some meters.</summary>
+    static List<(float Along, float Z)> Profile(float bend, params (float Length, float Degrees)[] slopes)
     {
-        const float bend = 2, step = .5f;
+        const float step = .5f;
         var points = new List<(float, float)> { (0, 0) };
         float along = 0, z = 0, before = 0;
         foreach (var (length, degrees) in slopes)
@@ -80,11 +81,11 @@ public sealed class Playground
     }
 
     /// <summary>A straight ramp that begins at the middle of its foot. down: it comes back to the ground instead of ending in the air.</summary>
-    void Straight(Vector2 foot, float heading, float width, string color, bool down, params (float, float)[] slopes)
+    void Straight(Vector2 foot, float heading, float width, string color, bool down, float bend, params (float, float)[] slopes)
     {
         var ahead = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
         var left = new Vector2(-ahead.Y, ahead.X) * (width / 2);
-        var profile = Profile(slopes);
+        var profile = Profile(bend, slopes);
         if (down) while (profile.Count > 2 && profile[^2].Z <= .002f) profile.RemoveAt(profile.Count - 1);
         Ribbon(profile.Select(p => (new Vector3(foot + ahead * p.Along + left, p.Z), new Vector3(foot + ahead * p.Along - left, p.Z))).ToList(), color);
     }
@@ -158,7 +159,7 @@ public sealed class Playground
     {
         const float degrees = 11, high = 4.6f, deck = 24;
         float length = high / MathF.Tan(degrees * MathF.PI / 180);
-        var profile = Profile(new[] { (length, degrees), (deck, 0), (length, -degrees), (2, 0) });
+        var profile = Profile(2, (length, degrees), (deck, 0), (length, -degrees), (2, 0));
         while (profile[^2].Z <= .002f) profile.RemoveAt(profile.Count - 1);
         var points = profile.Select(p => (L: new Vector3(foot.X + p.Along, foot.Y + width / 2, p.Z), R: new Vector3(foot.X + p.Along, foot.Y - width / 2, p.Z))).ToList();
         float middle = foot.X + length + deck / 2;
@@ -219,13 +220,18 @@ public sealed class Playground
             float a = side * MathF.Tau / sides;
             return new(middle.X + r * MathF.Cos(a), middle.Y + r * MathF.Sin(a), High(r));
         }
+        Vector3 Out(float r, int side)
+        {
+            float a = side * MathF.Tau / sides, slope = -high * MathF.PI / radius / 2 * MathF.Sin(MathF.PI * r / radius);
+            return Vector3.Normalize(new(-slope * MathF.Cos(a), -slope * MathF.Sin(a), 1));
+        }
         for (int k = 0; k < rings; k++)
             for (int s = 0; s < sides; s++)
             {
                 float inner = radius * k / rings, outer = radius * (k + 1) / rings;
                 Vector3 a = At(inner, s), b = At(outer, s), c = At(outer, s + 1), d = At(inner, s + 1);
                 Terrain.Surface(a, b, c, d);
-                Faces.Add(new(a, b, c, d, "field", .01f));
+                Faces.Add(new(a, b, c, d, "field", .01f, new[] { Out(inner, s), Out(outer, s), Out(outer, s + 1), Out(inner, s + 1) }));
             }
         for (float z = high - .5f; z > 0; z -= 1)
         {
@@ -233,22 +239,4 @@ public sealed class Playground
             for (int s = 0; s < sides; s++) Faces.Add(new(At(r - .1f, s), At(r + .1f, s), At(r + .1f, s + 1), At(r - .1f, s + 1), "paint", .04f));
         }
     }
-
-    // ------------------------------------------------------------ pictures for -- --playground --shots DIR
-    internal static readonly CityRuns.Shot[] Shots =
-    {
-        new("overview", "playground", 0, 0, 0, Eye: new(-20, -128, 62), Target: new(42, -8, 0)),
-        new("climb", "climbing 14 degrees", -45, 27, 0, 2.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
-        new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 2.95f, 1),
-        new("air", "in the air", -60, 0, 0, 5.75f, 1, Beside: new(1.5f, -8, .8f)),
-        new("air_follow", "in the air, from the driving camera", -60, 0, 0, 5.75f, 1),
-        new("landing", "landing", -60, 0, 0, 6.35f, 1, Beside: new(1.5f, -8, 1.2f)),
-        new("small_jump", "small jump, landing on level ground", -60, -16, 0, 5.3f, 1, Beside: new(1.5f, -8, 1.2f)),
-        new("over", "on the overpass", -68, -45, 0, 4.4f, .6f, Beside: new(-6, -10, 3)),
-        new("over_follow", "on the overpass, from the driving camera", -68, -45, 0, 4.4f, .6f),
-        new("under", "under the overpass", -21.7f, -75, 90, 3.6f, .6f, Beside: new(-9, 2, 2.2f)),
-        new("under_follow", "under the overpass, from the driving camera", -21.7f, -75, 90, 3.6f, .6f),
-        new("hill", "over the hill", 75, -50, 0, 3.6f, .7f, Beside: new(-4, -8, 2)),
-        new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 1.5f, Throttle2: .5f, Steer2: .4f),
-    };
 }

@@ -122,9 +122,10 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             float f = (float)(_due / Step);
             CarState a = _before, b = _now;
             return new(Vector2.Lerp(a.Position, b.Position, f), Mix(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
-                Mix(a.WheelSpin, b.WheelSpin), Mix(a.Rpm, b.Rpm), b.Gear, Mix(a.Height, b.Height), Mix(a.Pitch, b.Pitch), Mix(a.Roll, b.Roll),
+                Mix(a.WheelSpin, b.WheelSpin), Mix(a.Rpm, b.Rpm), b.Gear, Mix(a.Height, b.Height), Turn(a.Pitch, b.Pitch), Turn(a.Roll, b.Roll),
                 Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f));
             float Mix(float a, float b) => a + (b - a) * f;
+            float Turn(float a, float b) => a + MathF.IEEERemainder(b - a, MathF.Tau) * f;
         }
     }
 
@@ -207,8 +208,13 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     /// <summary>How far a place on the car, counted from the center of mass, is above it in this plane.</summary>
     float Plane(Vector2 at) => at.X * _along.Z + at.Y * _across.Z;
 
-    /// <summary>Height of a place at the bottom of the body. It tilts by small angles from the plane.</summary>
-    float Body(Vector2 at) => _rise + Plane(at) - at.X * (_pitch - _planePitch) / _up.Z + at.Y * (_roll - _planeRoll) / _up.Z;
+    /// <summary>Height of a place at the bottom of the body. It tilts by small angles from the plane, and a car that tips over by its real ones.</summary>
+    float Body(Vector2 at)
+    {
+        float pitch = _pitch - _planePitch, roll = _roll - _planeRoll, far = Math.Clamp(Math.Max(MathF.Abs(pitch), MathF.Abs(roll)) * 5 - 1.5f, 0, 1);
+        float height = _rise + Plane(at) - at.X * pitch / _up.Z + at.Y * roll / _up.Z;
+        return far == 0 ? height : height + (_rise - at.X * MathF.Sin(_pitch) + at.Y * MathF.Sin(_roll) * MathF.Cos(_pitch) - height) * far;
+    }
 
     float BodySpeed(Vector2 at) => _riseSpeed - at.X * _pitchSpeed + at.Y * _rollSpeed;
 
@@ -356,7 +362,9 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var h = Values;
         float swing = 2 * MathF.PI * h.Spring, stiff = swing * swing, damp = 2 * h.Damping * swing;
         float lift = 0, pitch = -_pull.X * h.MassHeight, roll = _pull.Y * h.MassHeight;
-        bool flies = true;
+        // There is no roof to land on. The ground stops a car that tips over but never throws it up, and swallows its spinning.
+        bool flies = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
+        float most = tips ? 12 * Gravity : float.MaxValue;
         var plane = Direction(_heading) * _up.X + Left(Direction(_heading)) * _up.Y;
         for (int i = 0; i < 4; i++)
         {
@@ -375,6 +383,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             float pressed = (wheel - body) * _up.Z, pressing = ((climb > 0 ? step * h.CurbKick + slope : wheel - was) / dt - bodySpeed) * _up.Z;
             _loads[i] = wheel > ground + .002f ? 0
                 : Math.Max(share * (Gravity + stiff * pressed + damp * pressing + Stop(pressed - h.WheelTravel, pressing)), 0);
+            _loads[i] = Math.Min(_loads[i], most * share);
             Carry(c, _loads[i], _slopes[i]);
 
             // climbing a curb takes speed at that wheel, which also pulls the car toward its side
@@ -390,16 +399,26 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             bool edge = ground.Height > _under[i] + Plane(c) - Plane(Corner(i)) + .01f;
             float force = Stop(ground.Height - low - (edge ? GiveAtEdge : Give), -BodySpeed(c)) / 2;
             if (force <= 0) continue;
+            force = Math.Min(force, most / 4);
             Carry(c, force, ground.Slope);
             var moving = _velocity + Left(arm) * _turning;
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
         }
+        if (tips && lift > 0)
+        {
+            float left = MathF.Exp(-8 * dt);
+            (_pitchSpeed, _rollSpeed, _turning) = (_pitchSpeed * left, _rollSpeed * left, _turning * left);
+        }
+        float rising = _riseSpeed;
         _riseSpeed += (lift - Gravity) * dt;
+        if (tips && lift > 0) _riseSpeed = Math.Min(_riseSpeed, Math.Max(rising, 1.5f));
         _pitchSpeed += pitch / h.PitchInertia * dt;
         _rollSpeed += roll / h.RollInertia * dt;
         _rise += _riseSpeed * dt;
         _pitch += _pitchSpeed * dt;
         _roll += _rollSpeed * dt;
+        if (MathF.Abs(_pitch) > MathF.PI) _pitch = MathF.IEEERemainder(_pitch, MathF.Tau);
+        if (MathF.Abs(_roll) > MathF.PI) _roll = MathF.IEEERemainder(_roll, MathF.Tau);
 
         var (toPitch, toRoll) = flies ? (Math.Clamp(_pitch, -1.2f, 1.2f), Math.Clamp(_roll, -1.2f, 1.2f)) : Slope(i => _loads[i] > 0);
         float part = 1 - MathF.Exp(-dt / Settle);

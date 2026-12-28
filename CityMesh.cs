@@ -251,7 +251,11 @@ public sealed class CityMesh
     /// <summary>The ramps, the hill and the bridge of the playground.</summary>
     public CelModel Shapes(GraphicsDevice device, Playground playground)
     {
-        foreach (var f in playground.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
+        foreach (var f in playground.Faces)
+        {
+            Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
+            for (int k = 0; k < (f.Round?.Length ?? 0); k++) _v[_v.Count - 4 + k] = _v[_v.Count - 4 + k] with { Normal = new NormalizedShort4(new Vector4(f.Round![k], f.Lift / .05f)) };
+        }
         foreach (var (a, b, n0, n1) in playground.Edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
         return Take(device)!;
     }

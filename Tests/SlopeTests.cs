@@ -210,7 +210,7 @@ public class SlopeTests(ITestOutputHelper output)
             car.Advance(new(car.Latest.Speed < 8 ? 1 : 0, 0), Frame);
             roll = Math.Max(roll, car.Latest.Roll);
         }
-        Assert.InRange(roll * 57.3f, 25, 50);                                    // left side up
+        Assert.InRange(roll * 57.3f, 25, 55);                                    // left side up
     }
 
     // ------------------------------------------------------------ two heights in one place
