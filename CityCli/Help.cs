@@ -51,6 +51,8 @@ static class Help
               <hub>.<road> at <position> <direction> from above
               <freeway> at <meters> toward <hub> from above
               <hub> from above                             The whole hub, seen from the south.
+              map                                          The map that M opens in the game, with the car where the spot before left it.
+              map click <x,y>                              Where the car lands after a click on that map, in the coordinates of the whole land.
             Direction is north, south, east or west. The position is x on a road that runs east-west and y on one that runs
             north-south, as on "map <hub>". Each picture has its spot and the hour written on it.
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.

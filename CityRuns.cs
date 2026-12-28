@@ -17,9 +17,11 @@ public sealed class CityRuns
     /// <summary>
     /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
     /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
+    /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
-        float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null);
+        float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
+        bool Map = false, Flat? Click = null);
 
     static readonly Shot[] Places =
     {
@@ -100,6 +102,7 @@ public sealed class CityRuns
         new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(205, -75, 55), Target: new(265, 5, 0)),
         new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(38, -22, 34), Target: new(66, 40, 0)),
         new("over_old", "old town from above", 0, 0, 0, Eye: new(150, 52, 26), Target: new(122, 100, 0)),
+        new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
 
@@ -176,7 +179,10 @@ public sealed class CityRuns
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
         if (_shot >= _shots.Length) return false;
         var s = _shots[_shot];
-        if (s.On is { } on)
+        game.ShowMap(s.Map || s.Click != null);
+        if (s.Click is { } click) game.ClickMap(game.OnMap(click));
+        else if (s.Map) { }
+        else if (s.On is { } on)
         {
             var tour = new Tour(game.Region, !on.Back, 1);
             var leg = tour.Legs.First(l => l.Freeway.Plan.Name == on.Freeway);

@@ -657,4 +657,34 @@ public class CommandTests
         // the konbini comes to stand on the car
         Assert.StartsWith("car is at the start\npicture changed", Press(Folder.Plan.Replace("at 100,50", "at 86,50")));
     }
+
+    [Fact]
+    public void The_map_shows_the_city_that_is_loaded_and_the_car_waits_while_it_is_open()
+    {
+        using var f = new Folder();
+        // the signs of both plans have to be there
+        f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 100,350 -> 400,500");
+        Assert.Equal(0, f.Draw("shot", "map").Code);
+        f.Write("new.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")));
+        f.Write("city.txt", Folder.Plan);
+        Assert.Equal(0, f.Draw("shot", "map").Code);
+        var (text, code) = f.Draw("open-map", "new.txt");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        Assert.Equal("sea on the map: False, then True", lines[0]);
+        Assert.Matches("^car at 9(59|60|61),30[1-5] speed 0$", lines[1]);              // on Beta.Gate, where it is now, in the northern half: 960 is no crossing
+        Assert.Equal("map open: stands, closed: drives", lines[2]);
+    }
+
+    [Fact]
+    public void Shot_takes_the_map_and_the_place_that_a_click_on_it_leads_to()
+    {
+        using var f = new Folder();
+        foreach (var wrong in new[] { "map click", "map click 5", "map click 5,x", "map at 5,5" }) Assert.Contains("write it as map, or map click <x,y>", f.Refuses("shot", wrong));
+        var (text, code) = f.Draw("shot", "map click 130,60", "map");
+        Assert.True(code == 0, text);
+        var files = text.Split('\n', StringSplitOptions.TrimEntries)[^2..];
+        Assert.Equal(new[] { "map_click_130,60.png", "map.png" }, files.Select(Path.GetFileName));
+        Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
+    }
 }
