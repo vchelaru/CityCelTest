@@ -194,7 +194,7 @@ float Cut(float x, float at, float bend)
     return saturate((x - at) / (bend < .0001 ? Fade : max(fwidth(x), .0005)) + .5);
 }
 
-float4 SolidPS(SolidOut i) : COLOR0
+float3 Shaded(SolidOut i)
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
@@ -207,12 +207,23 @@ float4 SolidPS(SolidOut i) : COLOR0
     float e = max(fwidth(d), .0001);
     float r = frac(d);
     float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);
-    color = lerp(color, Glint, stripe * i.World.w * GlintStrength);
+    return lerp(color, Glint, stripe * i.World.w * GlintStrength);
+}
+
+// Without blending, so that the graphics card colors only what is in front.
+float4 SolidPS(SolidOut i) : COLOR0
+{
+    return float4(Shaded(i), MarkRoom);
+}
+
+// The painted reflections, which let the glass below show through.
+float4 GlassPS(SolidOut i) : COLOR0
+{
     // the two stripes of a pair
     float m = frac(i.Mirror.x), soft = max(fwidth(i.Mirror.x), .0001);
     float2 pair = saturate((m - float2(.40, .565)) / soft + .5) * saturate((float2(.515, .61) - m) / soft + .5);
     float opacity = i.Light.w * lerp(1, pair.x + pair.y, i.Mirror.y);
-    return float4(color, opacity);              // the blend state writes MarkRoom to alpha
+    return float4(Shaded(i), opacity);          // the blend state writes MarkRoom to alpha
 }
 
 // ------------------------------------------------------------ shadow casters
@@ -453,6 +464,7 @@ technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = 
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
 technique Streak { pass P { VertexShader = compile vs_3_0 StreakVS(); PixelShader = compile ps_3_0 StreakPS(); } }
 technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 SolidPS(); } }
+technique Glass { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 GlassPS(); } }
 technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
 technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 SkyPS(); } }
