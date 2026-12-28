@@ -105,7 +105,8 @@ public partial class EdgeTests
         var stuck = new System.Collections.Concurrent.ConcurrentBag<string>();
         var worst = new System.Collections.Concurrent.ConcurrentDictionary<string, (float Over, string Where)>();
         int drives = 0;
-        Parallel.For(0, 1500, seed =>
+        // after the first 1500, drives in which it once hung: its roof hooked over the old wall or a deck, or it sat on its underside with a wheel over an edge
+        Parallel.ForEach(Enumerable.Range(0, 1500).Concat(new[] { 1805, 7785, 9789, 11760 }), seed =>
         {
             var dice = new Random(seed);
             var at = new Vector2(dice.Next(-72, 165), dice.Next(102, 200));
@@ -124,15 +125,14 @@ public partial class EdgeTests
             }
             foreach (var (rule, w) in watch.Worst) worst.AddOrUpdate(rule, (w.Over, $"drive {seed}, {w.Where}"), (_, o) => w.Over > o.Over ? (w.Over, $"drive {seed}, {w.Where}") : o);
             var s = car.Latest;
-            if (!DrivesOn(car)) stuck.Add($"{(s.Position.Y > 100 ? "" : "beside the levels, ")}drive {seed}: {s.Position}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}");
+            if (!DrivesOn(car)) stuck.Add($"drive {seed}: {s.Position}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}");
         });
         output.WriteLine($"{drives} drives. How close to its limit each rule came:");
         foreach (var (rule, w) in worst) output.WriteLine($"{rule}: {w.Over:0.000}, {w.Where}");
         output.WriteLine(string.Join("\n", stuck));
         Assert.True(drives > 700);
-        // One hangs on the back edge of the old wall, 3 m up and with no wheel on it. None may hang here
-        Assert.DoesNotContain(stuck, t => !t.StartsWith("beside"));
-        Assert.All(worst, w => Assert.True(w.Value.Over <= (w.Key switch { "energy" => 10, "tilt" => .03f, "position" => .005f, _ => 0 }), $"{w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
+        Assert.True(stuck.IsEmpty, string.Join("\n", stuck));
+        Assert.All(worst, w => Assert.True(w.Value.Over <= (w.Key switch { "position" => .005f, _ => 0 }), $"{w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
     }
 
     /// <summary>Where the camera wants to be 2.5 m above the ground that the car is on.</summary>

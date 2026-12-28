@@ -192,6 +192,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     float _planePitch, _planeRoll;                      // the plane the car stands on. In the air, of the car itself
     Vector3 _along = Vector3.UnitX, _across = Vector3.UnitY, _up = Vector3.UnitZ;       // its directions: ahead, left and up as the heading counts them
     readonly Vector2[] _slopes = new Vector2[4];        // of the ground where each wheel touches it
+    float _rests;                                       // what the bumpers carried in the last step, for each kilogram
+    Vector2 _aside;                                     // the longest way out of an obstacle that a circle of the car had in this step
     bool _off;                                          // no wheel touches the ground
     float _gas;
     CarState _before, _now;
@@ -429,8 +431,11 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // wheels that are light over a bump carry less than their share, and hold less
         float carried = _loads[wheel] + _loads[wheel + 1];
         _slips[wheel / 2] = 0;
-        if (carried <= 0) return Vector2.Zero;
-        float surface = (_loads[wheel] * _grips[wheel] + _loads[wheel + 1] * _grips[wheel + 1]) / carried;
+        // a car that sits on its underside, with a wheel over an edge, still gets away: at a crawl the driven wheels have the weight that rests there
+        float rests = wheel == 0 && moving.LengthSquared() < 1 ? _rests : 0;
+        if (carried + rests <= 0) return Vector2.Zero;
+        float surface = (_loads[wheel] * _grips[wheel] + _loads[wheel + 1] * _grips[wheel + 1] + rests) / (carried + rests);
+        carried += rests;
         float budget = h.Grip * balance * surface * Math.Clamp(weight, 0, carried);
 
         Vector2 along = Direction(angle), across = Left(along);
@@ -526,6 +531,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             if (step > 0) Push(arm, -moving * Math.Min(h.CurbDrag * h.CurbKick * step, .5f));
         }
         // ---- the bumpers, after a hard landing
+        _rests = 0;
         for (int i = 0; i < 4; i++)
         {
             var c = new Vector2((i < 2 ? h.Length : -h.Length) / 2 - Ahead, (i & 1) == 0 ? h.Width / 2 : -h.Width / 2);
@@ -536,6 +542,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             float force = Stop(ground.Height - low - (edge ? GiveAtEdge : Give), -BodySpeed(c)) / 2;
             if (force <= 0) continue;
             force = Math.Min(force, Math.Min(most / 4, Most(ground.Height - low, c, _velocity + Left(arm) * _turning, ground.Slope)));
+            _rests += force;
             Carry(c, force, Edge(ground.Height, ground.Slope));
             var moving = _velocity + Left(arm) * _turning;
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
@@ -699,6 +706,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var (was, turning) = (_velocity, _turning);                                 // before any of it is stopped
         Span<float> pushed = stackalloc float[2 * half + 1];                        // meters, by circle
         bool touched = false;
+        _aside = Vector2.Zero;
         for (int pass = 0; pass < 3; pass++)
         {
             var ahead = Direction(_heading);
@@ -712,6 +720,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
                     var push = _near.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
                     if (push == Vector2.Zero) continue;
                     free = false;
+                    if (push.LengthSquared() > _aside.LengthSquared()) _aside = push;
                     // It undoes the way into the obstacle, and no more: a car that got into something, or is on its way out of it, only eases out
                     var away = Vector2.Normalize(push);
                     float into = -Vector2.Dot(was + Left(ahead * (reach * side * k / half - Ahead)) * turning, away);
@@ -767,6 +776,13 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             var at = middle + along * (c.X * Values.Length / 2) + across * (c.Y * Values.Width / 2) + up * c.Z;
             var (way, deep) = _near.Inside(at);
             if (deep <= 0) continue;
+            // hooked over an edge that the rest of the car is on the other side of: the edge only carries it there, and does not hold it, so it tips off
+            var aside = new Vector2(way.X, way.Y);
+            if (Vector2.Dot(aside, _aside) < 0)
+            {
+                if (way.Z > .2f) (way, deep) = (Vector3.UnitZ, deep * way.Z);
+                else if (_aside.Length() > .1f) continue;
+            }
             hits[count++] = (at - mass, way, deep);
         }
         if (count == 0) return;
