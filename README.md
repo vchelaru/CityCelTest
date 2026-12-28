@@ -6,8 +6,9 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 | Key | Gamepad | |
 |---|---|---|
-| Up, Down or W, S | right and left trigger | gas, and brake or reverse |
-| Left, Right or A, D | left stick | steer |
+| W, S | right and left trigger | gas, and brake or reverse |
+| A, D | left stick | steer |
+| Arrow keys | | look to the right, to the left or behind while held; two together: between them. Not in the free camera |
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. No road leads there |

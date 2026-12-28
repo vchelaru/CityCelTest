@@ -1,0 +1,24 @@
+namespace CityCelTest;
+
+/// <summary>How far the arrow keys have turned the driving camera around the car. No graphics.</summary>
+public sealed class CameraSwing
+{
+    const float Quickness = 30;              // per second: after 0.2 s, 2% of the way is left
+
+    /// <summary>Radians to the left of straight ahead.</summary>
+    public float Angle { get; private set; }
+    float _speed;
+
+    /// <summary>right, ahead: -1 to 1, where the keys point. 0, 0 is straight ahead. Goes the short way around, and a new direction in mid-swing bends the motion without a jerk.</summary>
+    public void Turn(float right, float ahead, float seconds)
+    {
+        float target = right == 0 && ahead == 0 ? 0 : MathF.Atan2(0 - right, ahead);      // 0 - 0 is 0, but -0f would turn behind into -180 degrees
+        float off = MathF.IEEERemainder(Angle - target, 2 * MathF.PI);
+        // a critically damped spring, solved exactly, so that it is the same at any frame rate
+        float push = _speed + Quickness * off, left = MathF.Exp(-Quickness * seconds);
+        float now = (off + push * seconds) * left;
+        _speed = (_speed - Quickness * push * seconds) * left;
+        Angle = target + now;
+        if (MathF.Abs(now) < 1e-4f && MathF.Abs(_speed) < 1e-2f) (Angle, _speed) = (target, 0);
+    }
+}
