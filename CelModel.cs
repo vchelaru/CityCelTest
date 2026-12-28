@@ -149,8 +149,13 @@ public sealed class CelModel : IDisposable
         var back = Matrix.Transpose(copy.Turn);
         eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
+        return Hit(eye, way, 0, _index.Length);
+    }
+
+    float Hit(Vector3 eye, Vector3 way, int from, int to)
+    {
         float near = float.PositiveInfinity;
-        for (int i = 0; i < _index.Length; i += 3)
+        for (int i = from; i < to; i += 3)
         {
             Vector3 a = _corners[_index[i]].Position, ab = _corners[_index[i + 1]].Position - a, ac = _corners[_index[i + 2]].Position - a;
             var p = Vector3.Cross(way, ac);
@@ -164,13 +169,21 @@ public sealed class CelModel : IDisposable
         return near;
     }
 
+    const int Part = 3 * 24;                 // indices
+    BoundingBox[]? _parts;                   // around each so many triangles, because the crown of a tree has thousands
+
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
     {
-        // most don't even with their box, in which the way is quickly found
         var back = Matrix.Transpose(copy.Turn);
-        var p = Vector3.TransformNormal(from - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
-        return new Ray(p, Vector3.TransformNormal(way, back)).Intersects(Box) != null && Hit(copy, from, way) < float.PositiveInfinity;
+        from = Vector3.TransformNormal(from - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
+        way = Vector3.TransformNormal(way, back);
+        var ray = new Ray(from, way);
+        if (ray.Intersects(Box) == null) return false;
+        _parts ??= _index.Chunk(Part).Select(p => BoundingBox.CreateFromPoints(p.Select(i => _corners[i].Position))).ToArray();
+        for (int i = 0; i < _parts.Length; i++)
+            if (ray.Intersects(_parts[i]) != null && Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)) < float.PositiveInfinity) return true;
+        return false;
     }
 
     /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>
