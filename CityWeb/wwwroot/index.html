@@ -16,6 +16,8 @@
     <div id="status">Loading</div>
     <script type="module">
         import { start } from "./_monogame/monogame-web-host.js";
+        import { dotnet } from "./_framework/dotnet.js";
+        dotnet.withMainAssembly("CityWeb");                      // NativeAOT's doesn't know it by itself
         const canvas = document.getElementById("canvas"), status = document.getElementById("status");
         // the arrow keys and space would scroll the page
         addEventListener("keydown", e => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); });

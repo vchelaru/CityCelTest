@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 marks/
 CityWeb/wwwroot/Content/
+CityWebNative/wwwroot/
+CityWebNative/site/
