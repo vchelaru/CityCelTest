@@ -16,7 +16,7 @@ public sealed class MiniMap : IDisposable
     const float Side = 512, Cell = 128;                           // meters
     static readonly float Leave = Side / 2 - 125;                  // this far from the middle the rim is still on the texture
 
-    enum Layer { Ground, Road, Grove, Edge, Building }
+    enum Layer { Ground, TrackEdge, Track, Road, Grove, Edge, Building }
     readonly record struct Quad(Flat A, Flat B, Flat C, Flat D, Color Color);
 
     /// <summary>What to paint of one layer: large pieces, and the others by the cell that their middle is in.</summary>
@@ -27,7 +27,7 @@ public sealed class MiniMap : IDisposable
     }
     readonly Pieces[] _layers = Enum.GetValues<Layer>().Select(_ => new Pieces()).ToArray();
     readonly List<(Slab Top, int Level, Color Color)> _slabs = new();
-    readonly List<Rect> _decks = new();                          // the places that have slabs
+    readonly MiniMapPlace[] _places;
     int _levels;
 
     readonly GraphicsDevice _device;
@@ -46,6 +46,7 @@ public sealed class MiniMap : IDisposable
         _paint = new BasicEffect(device) { VertexColorEnabled = true, Projection = Matrix.CreateOrthographic(Side, Side, -1, 1) };
         _show = new BasicEffect(device) { VertexColorEnabled = true, TextureEnabled = true, Texture = _picture };
 
+        _places = MiniMapPlace.In(region);
         CityMap.Shape? run = null;                               // ground in small squares: as one piece as long as it goes on
         foreach (var s in CityMap.Shapes(region))
         {
@@ -61,11 +62,18 @@ public sealed class MiniMap : IDisposable
             }
             if (s.Top is { } top)
             {
-                int level = MiniMapView.Level((top.A.Z + top.B.Z + top.C.Z + top.D.Z) / 4);
+                int of = 1;
+                foreach (var p in _places) if (p.Land.Contains(s.X, s.Y)) of = p.Levels;
+                int level = MiniMapView.Level((top.A.Z + top.B.Z + top.C.Z + top.D.Z) / 4, of);
                 _slabs.Add((top, level, s.Color));
                 _levels = Math.Max(_levels, level + 1);
             }
             else if (s.On == CityMap.On.Ground) run = s;
+            else if (s.On == CityMap.On.Track)
+            {
+                Add(Layer.TrackEdge, s, 1, new Color(150, 118, 78));
+                Add(Layer.Track, s, 0, s.Color);
+            }
             else if (s.On == CityMap.On.Road) Add(Layer.Road, s, 1.2f, s.Color);
             else if (s.On == CityMap.On.Grove) Add(Layer.Grove, s, 0, s.Color);
             else if (s.On == CityMap.On.Building)
@@ -76,7 +84,6 @@ public sealed class MiniMap : IDisposable
             }
         }
         if (run is { } last) Add(Layer.Ground, last, 0, last.Color);
-        _decks.AddRange(region.All.Where(l => l.Marks.Any(m => m.Top != null)).Select(l => l.Bounds));
     }
 
     void Add(Layer layer, CityMap.Shape s, float grow, Color color)
@@ -90,12 +97,12 @@ public sealed class MiniMap : IDisposable
 
     static (int, int) At(Flat p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
-    static MiniMapView View(in CarState car, Flat from, IReadOnlyList<Rect> decks) => new(car.Origin - from + car.Position, car.Heading, MiniMapView.AheadAt(decks, car.InWorld));
+    static MiniMapView View(in CarState car, Flat from, MiniMapPlace[] places) => new(car.Origin - from + car.Position, car.Heading, MiniMapView.AheadAt(places, car.InWorld));
 
     /// <summary>Paints the land around the car if it has to. Before anything else of a frame, as it draws into a texture.</summary>
     public void Prepare(in CarState car)
     {
-        int level = MiniMapView.Level(car.Height, _level);
+        int level = MiniMapView.Level(_places, car.InWorld, car.Height, _level);
         bool other = level != _level;
         _level = level;
         if (_middle is { } m)
@@ -123,27 +130,27 @@ public sealed class MiniMap : IDisposable
         // levels: the other ones pale, then the car's own in full color, and over it only the edges of what is above
         int before = _count;
         for (int level = 0; level < _levels; level++)
-            if (level != _level) { Fill(level, 0, .45f); Lines(level); }
-        Fill(_level, 1, 1);
-        Fill(_level, 0, 0);
+            if (level != _level) { Fill(level, false, .55f); Lines(level); }
+        Fill(_level, true, 1);
+        Fill(_level, false, 1);
         for (int level = _level + 1; level < _levels; level++) Lines(level);
         _hasSlabs = _count > before;
 
         _device.SetRenderTarget(_picture);
         _device.Clear(CityMap.Grass);
-        (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
+        (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone);
         _paint.CurrentTechnique.Passes[0].Apply();
         if (_count > 0) _device.DrawUserPrimitives(PrimitiveType.TriangleList, _corners, 0, _count / 3);
         _device.SetRenderTarget(null);
 
-        // edge: 1 for its dark edge. pale: how much of the asphalt shows through
-        void Fill(int level, float edge, float pale)
+        // edge: only its dark edge. strong: less than 1 lets what is below show through
+        void Fill(int level, bool edge, float strong)
         {
             foreach (var (top, at, color) in _slabs)
             {
                 if (at != level) continue;
                 Flat a = new(top.A.X - middle.X, top.A.Y - middle.Y), b = new(top.B.X - middle.X, top.B.Y - middle.Y), c = new(top.C.X - middle.X, top.C.Y - middle.Y), d = new(top.D.X - middle.X, top.D.Y - middle.Y);
-                if (edge == 0) { Put(a, b, c, d, Color.Lerp(color, CityMap.Road, pale)); continue; }
+                if (!edge) { Put(a, b, c, d, color * strong); continue; }
                 Line(a, b, 2, Ink);
                 Line(c, d, 2, Ink);
                 Line(b, c, 2, Ink);
@@ -189,7 +196,7 @@ public sealed class MiniMap : IDisposable
     public void Draw(in CarState car, Vector2 middle, float radius, Color light)
     {
         if (_middle is not { } from) return;
-        var view = View(car, from, _decks);
+        var view = View(car, from, _places);
         for (int i = 0; i < Corners; i++)
         {
             Set(i * 3, Flat.Zero);

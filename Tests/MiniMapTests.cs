@@ -33,7 +33,7 @@ public class MiniMapTests
         float at = 0;
         void To(float z)
         {
-            int now = MiniMapView.Level(z, level);
+            int now = MiniMapView.Level(z, 3, level);
             if (now != level) (changes, at) = (changes + 1, z);
             level = now;
         }
@@ -53,7 +53,7 @@ public class MiniMapTests
     {
         var region = new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
         var tops = region.Hubs[^1].Marks.Where(m => m.Top != null).ToList();
-        Assert.Equal(new[] { 0, 1, 2, 3 }, tops.Select(m => MiniMapView.Level((m.Top!.A.Z + m.Top.C.Z) / 2)).Distinct().Order());
+        Assert.Equal(new[] { 0, 1, 2, 3 }, tops.Select(m => MiniMapView.Level((m.Top!.A.Z + m.Top.C.Z) / 2, 3)).Distinct().Order());
         foreach (var m in tops)
             foreach (var v in new[] { m.Top!.A, m.Top.B, m.Top.C, m.Top.D })
                 Assert.True(m.Area.Grow(.01).Contains(v.X, v.Y), $"{v} is not in {m.Area}");
@@ -62,7 +62,7 @@ public class MiniMapTests
     [Fact]
     public void It_shows_less_land_among_decks_and_changes_smoothly_around_them()
     {
-        var decks = new[] { new Rect(0, 0, 100, 100) };
+        var decks = new[] { new MiniMapPlace(new(0, 0, 100, 100), null, 3), new MiniMapPlace(new(-500, -500, 500, 500), null, 1) };
         float before = MiniMapView.AheadAt(decks, new(50, 50));
         Assert.Equal(80, before);
         for (float x = 100; x < 200; x += .5f)                                        // at 100 km/h that is 1/55 of a second
@@ -72,6 +72,27 @@ public class MiniMapTests
             before = now;
         }
         Assert.Equal(120, before);
+    }
+
+    [Fact]
+    public void On_a_road_over_a_town_with_hills_it_is_one_level_from_ramp_to_ramp_and_the_streets_below_are_the_ground()
+    {
+        var hub = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt")))) is var region ? region.Hubs[region.Plan.Hubs.FindIndex(h => h.Name == "Tenjin")] : null!;
+        var places = MiniMapPlace.In(region);
+        var deck = hub.Decks.First(d => d.Name == "Kosoku");
+        int level = 0, changes = 0;
+        for (double s = 0; s <= deck.Line.Length; s++)
+        {
+            var (x, y) = deck.Line.At(s);
+            var at = new Vector2((float)x, (float)y);
+            float ground = hub.Relief!.Drawn(x, y), z = (float)deck.At(s).Z;
+            int now = MiniMapView.Level(places, at, z, level);
+            if (now != level) changes++;
+            level = now;
+            if (z - ground > 3) Assert.True(level == 1, $"{s} m along it, {z - ground:0.0} m above the ground");
+            Assert.Equal(0, MiniMapView.Level(places, at, ground, level));
+        }
+        Assert.InRange(changes, 1, 2);
     }
 
     static void Near(Vector2 expected, Vector2 actual) => Assert.True(Vector2.Distance(expected, actual) < 1e-3f, $"{actual} instead of {expected}");

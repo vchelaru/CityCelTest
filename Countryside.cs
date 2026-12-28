@@ -131,7 +131,11 @@ public sealed class Countryside
         for (int i = 0; i < surfaces.Length; i++) surfaces[i] = _near[i] < 1.7f ? Surface.Sidewalk : Surface.Grass;         // packed earth holds a little less than asphalt
         Ground = new HeightField(at, new(-Half), N, N, Step, _h, surfaces);
         var land = new Rect(-Half, -Half, Half, Half);
-        _layout = new Layout { Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
+        _layout = new Layout
+        {
+            Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading),
+            Tracks = Tracks.Select(t => new DirtTrack((t.Closed ? t.Points.Append(t.Points[0]) : t.Points).Where((_, i) => i % 3 == 0 || !t.Closed && i == t.Points.Length - 1 || t.Closed && i == t.Points.Length).Select(p => ((double)p.X, (double)p.Y)).ToArray(), 5)).ToList(),
+        };
         OnMap(_layout.Add("ground").Marks);
         Bridge(Tracks[1]);
         Things(_layout.Add("things").Pieces);
@@ -499,7 +503,7 @@ public sealed class Countryside
             for (float y = -Half; y < Half; y += size)
             {
                 int i = Index(new(x + size / 2, y + size / 2));
-                string kind = _near[i] < 3 ? "land_track" : _wet[i] > _h[i] ? "land_water" : _crop[i] > 0 ? _kind[i] == Green ? "land_green" : "land_crop" : _wood[i] > 0 ? "land_wood" : "land_grass";
+                string kind = _wet[i] > _h[i] ? "land_water" : _crop[i] > 0 ? _kind[i] == Green ? "land_green" : "land_crop" : _wood[i] > 0 ? "land_wood" : "land_grass";
                 marks.Add(new(kind, new(x, y, x + size, y + size)));
             }
     }

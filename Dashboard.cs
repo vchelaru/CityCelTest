@@ -192,9 +192,11 @@ public sealed class Dashboard
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
-        // as dark as the shade is now, and with a little of its color
+        // darker with the shade, and with a little of its color
         var shade = System.Numerics.Vector3.Min(Look.Apply(look.Shadow, System.Numerics.Vector3.One), System.Numerics.Vector3.One);
-        map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade * (.5f + .5f * (shade.X * .299f + shade.Y * .587f + shade.Z * .114f))));
+        float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
+        shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
+        map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade));
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);

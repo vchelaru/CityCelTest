@@ -136,6 +136,57 @@ lot on Yunokami at 148 north = townhouse
 lot on Kajika   at 79 east  = house
 lot on Kajika   at 28 west  = house
 
+# ================================================================ the big city on a hill: an avenue up to a tower, a valley, a canal, an elevated road
+hub Tenjin 天神 at 540,2600 seed=7
+
+heights x      -300 -240 -120  -60    0   75 142.2 142.5  150 157.5 157.8  240  300
+heights y -300    0    0    0    0    0    0     0     0    0     0     0    0    0
+heights y -205    0    0    0    0    0    0     0     0    0     0     0    0    0
+heights y  -90    0    3    4  4.2  4.5    7    10     1    1     1    10  6.5    0
+heights y  -76    0    3    4  4.2  4.5    7    10     1    1     1    10  6.5    0
+heights y -75.7   0    3    4  4.2  4.5    7     1     1    1     1     1  6.5    0
+heights y  -20    0    4    5    6    7  4.5     2     2    2     2     2  2.5    0
+heights y   70    0    7    9 10.3 11.5    8     4     4    4     4     4    5    0
+heights y  110    0  8.5   11 12.4 13.5   10   5.5   5.5  5.5   5.5   5.5  6.2    0
+heights y  150    0   10   13 14.4 15.5   12     7     7    7     7     7  7.5    0
+heights y  230    0   14   17 18.3 19.5   17    12    12   12    12    12   12    0
+heights y  285    0   14   17 18.3 19.5   17    12    12   12    12    12   12    0
+heights y  345    0    0    0    0    0    0     0     0    0     0     0    0    0
+
+road Ohashi     main    0,-300    -> 0,-205
+road Tenjin-dori avenue 0,-205    -> 0,230
+road Kawabata   main    -240,-205 -> 240,-205
+road Tani       street  150,-272  -> 150,230
+road Nishizaka  street  -240,-205 -> -240,230
+road Tera       street  -120,-272 -> -120,230
+road Higashizaka street 240,-205  -> 240,230
+road Minamigishi street -120,-272 -> 150,-272
+road Midai      street  0,-90     -> 142,-90
+road Midai-higashi street 158,-90 -> 240,-90
+road Shitamachi street  -240,-20  -> 240,-20
+road Naka       street  -240,70   -> 240,70
+road Yamate     street  -240,150  -> 240,150
+road Ue         main    -240,230  -> 240,230
+road Ura        lane    75,-205   -> 75,230
+road Neko       alley   -60,-205  -> -60,230
+road Kitsune    alley   -120,-90  -> 0,-90
+road Tanuki     alley   -120,110  -> 0,110
+road Itachi     alley   75,110    -> 150,110
+
+deck Kosoku 8.4 -180,-199,0 -> -180,-130,4.6 -> -180,-40,11.5 -> -150,8,14 -> -90,25,15 -> 0,26,16 -> 110,25,15 -> 165,38,14 -> 195,90,13.4 -> 197,160,13 -> 197,224,12
+deck Midai-bashi 7 walk=2.4 142,-90,10 -> 158,-90,10
+canal -300,-246 -> 300,-228 -2.4
+
+trees Tenjin-dori zelkova
+trees Tani        zelkova
+trees Kawabata    cherry
+trees Ue          ginkgo
+
+area park      -234,76  -> -126,144
+area downtown  -300,-300 -> 300,-120
+area shopping  80,-70    -> 300,140
+area downtown  -300,-120 -> 300,345
+
 # ================================================================ the ring of freeways
 freeway Wangan  湾岸線  Sakura.Ekimae east       via 600,-50 990,330    -> Minato.Kaigan south
 freeway Asahi   朝日線  Minato.Kaigan north      via 965,1490          -> Shinto.Chuo east
@@ -143,5 +194,6 @@ freeway Kita    北線    Shinto.Chuo west         via 130,1718 -270,1622 -> Ter
 freeway Yamate  山手線  Teramachi.Monzen west    via -1060,1430         -> Midori.Sakurazaka north
 freeway Nishi   西線    Midori.Sakurazaka south  via -1059,316          -> Yunohana.Yukemuri west
 freeway Yunagi  夕凪線  Yunohana.Yukemuri east   via -275,70           -> Sakura.Ekimae west
+freeway Aozora  青空線  Shinto.Ginza north        via 505,2010          -> Tenjin.Ohashi south
 
 sea 1212,-900 -> 6000,4500

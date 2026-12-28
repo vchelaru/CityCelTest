@@ -7,6 +7,9 @@ namespace CityGen;
 /// <summary>One copy of a 3D piece. Z is above the ground there. Turn is in degrees; 0 faces south. Paint recolors the piece's paint slots.</summary>
 public sealed record Piece(string Name, double X, double Y, double Z, int Turn, params string[] Paint)
 {
+    /// <summary>The height it stands at instead of that of the ground there: for the parts of a building on a slope, and for what stands on a deck.</summary>
+    public double? Base { get; init; }
+
     /// <summary>What stops a car, in world space.</summary>
     public IEnumerable<Rect> Solids() => Catalog.Solids(Name).Select(ToWorld);
 
@@ -31,7 +34,7 @@ public sealed record Mark(string Kind, Rect Area)
     public Slab? Top { get; init; }
 }
 
-/// <summary>Four corners, around it, with their heights. Closed: it has an edge on all four sides, and otherwise only from A to B and from C to D.</summary>
+/// <summary>Four corners, around it, with their heights above the ground there. Closed: it has an edge on all four sides, and otherwise only from A to B and from C to D.</summary>
 public sealed record Slab(Vector3 A, Vector3 B, Vector3 C, Vector3 D, bool Closed)
 {
     public Slab Moved(Vector3 by) => new(A + by, B + by, C + by, D + by, Closed);
@@ -48,6 +51,9 @@ public sealed record Rail(string Kind, Curve Line, double S0, double S1, double 
 {
     public double Half => Kind == "barrier" ? .28 : .08;
 }
+
+/// <summary>A dirt road, for the maps: points close together.</summary>
+public sealed record DirtTrack((double X, double Y)[] Points, double Width);
 
 /// <summary>A span of cables between two utility poles.</summary>
 public sealed record Wire(double X0, double Y0, double X1, double Y1);
@@ -77,6 +83,15 @@ public sealed class Layout
     public required Rect Bounds { get; init; }               // the roads and the lots along them
     /// <summary>Only for a place that is no town. It lies open on the land, without an end that stops a car, and this is where the map puts one.</summary>
     public (double X, double Y, double Heading)? Start { get; init; }
+    /// <summary>How many levels of road lie over each other here above the ground, at the most.</summary>
+    public int Levels { get; init; } = 1;
+    public List<DirtTrack> Tracks { get; init; } = new();
+    // ---- only for a hub that isn't level
+    public Relief? Relief { get; init; }
+    public List<Deck> Decks { get; init; } = new();
+    public List<Pier> Piers { get; init; } = new();
+    public List<Canal> Canals { get; init; } = new();
+    public List<Fence> Fences { get; init; } = new();
     public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
     public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
     public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
@@ -88,7 +103,13 @@ public sealed class Layout
     public Layout Moved(double dx, double dy)
     {
         Rect Shift(Rect r) => new(r.X0 + dx, r.Y0 + dy, r.X1 + dx, r.Y1 + dy);
-        var moved = new Layout { Bounds = Shift(Bounds), Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null };
+        var moved = new Layout
+        {
+            Bounds = Shift(Bounds), Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null, Relief = Relief?.Moved(dx, dy), Decks = Decks.Select(d => d.Moved(dx, dy)).ToList(),
+            Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
+            Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
+            Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),
+        };
         foreach (var s in Sections)
         {
             var to = moved.Add(s.Title);
@@ -121,6 +142,7 @@ public sealed class Layout
             {
                 b.Append($"{p.Name,-14} {N(p.X),8} {N(p.Y),8} {p.Turn,5}");
                 if (p.Z != 0) b.Append($"  z={N(p.Z)}");
+                if (p.Base is { } on) b.Append($"  on={N(on)}");
                 if (p.Paint.Length > 0) b.Append("  paint=").Append(string.Join(',', p.Paint));
                 b.Append('\n');
             }

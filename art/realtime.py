@@ -20,6 +20,7 @@ import numpy as np
 from mathutils import Vector
 
 import kit
+import bigcity
 import countryside
 import hubs
 import japan
@@ -106,6 +107,8 @@ def color(h):
 def colors(name):
     if name == "towerglass":
         return [(*color(TOWERGLASS[0]), 0)] + [(*color(h), 255) for h in TOWERGLASS[1:]]     # alpha 0: sky reflections
+    if name in bigcity.LEAVES:
+        return [(*color(h), 255) for h in bigcity.LEAVES[name]]
     if name == "turning":
         return [(255, 255, 255, a) for a in (255, 255, 0)]                                    # alpha 0: stripes that move, in Cel.fx
     return [(*color(h), 255) for h in ((GLOW[name],) * 3 if name in GLOW else PALETTE[name])]
@@ -394,6 +397,8 @@ def piece(name):
         kit.tree(t, 0, 0, size(a[1]))
         t.build(name, "trees")
         return {"leaf": 1}
+    elif kind == "crown":                        # kind of tree, one of two shapes, height in meters
+        bigcity.crown(name, a[0], int(a[1]), int(a[2]))
     elif kind == "tower":
         kit.tower(name, 0, 0, 14, 14, int(a[1]), "wall_gray", a[0])
         return {"wall_gray": 1}

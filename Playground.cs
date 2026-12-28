@@ -38,7 +38,7 @@ public sealed class Playground
         At = at;
         Terrain = new Terrain(at);
         var land = Pad.Grow(Rim);
-        _layout = new Layout { Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
+        _layout = new Layout { Levels = 3, Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
         var marks = _layout.Add("asphalt").Marks;
         _shapes = _layout.Add("shapes");
         marks.Add(new("road", land));
