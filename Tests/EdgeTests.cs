@@ -145,7 +145,7 @@ public class EdgeTests(ITestOutputHelper output)
                 .Select(f => (New: f.Step.Position.Y is < -95 or > 50, Text: $"drive {seed}, step {f.Step.Number}, at {f.Step.Position}, height {f.Step.Height:0.00}, pitch {f.Step.Pitch:0.00}, roll {f.Step.Roll:0.00}: {f.Text}"));
         }).ToList();
         output.WriteLine(string.Join("\n", gains.Select(g => g.Text)));
-        Assert.Empty(gains.Where(g => !g.New));
+        Assert.DoesNotContain(gains, g => !g.New);
         // On the extreme shapes a car that falls on its side or into a steep slope still gets a kick now and then. It must not become more
         Assert.InRange(gains.Count, 0, 12);
     }
@@ -158,27 +158,28 @@ public class EdgeTests(ITestOutputHelper output)
         ["wall, energy"] = 30,                     // the same step, counted as speed
     };
 
-    /// <summary>The shapes of the south field and the north edge, each from its own run-up, slowly and up to all it has. Same rules, and at the end the car drives on.</summary>
+    /// <summary>The shapes of the south field and the north edge, each from its own run-up, slowly and up to all it has. Same rules, and at the end the car drives on. top: how high it gets at least, at one of the speeds.</summary>
     [Theory]
-    [InlineData("washboard, bumps and rollers", -70, -108, 0)]
-    [InlineData("left wheels on a ramp", -70, -125, 0)]
-    [InlineData("right wheels on a ramp", -30, -125, 0)]
-    [InlineData("crest and twisted ramp", 5, -125, 0)]
-    [InlineData("twisted ramp", 78, -125, 0)]
-    [InlineData("big jump", -70, -145, 0)]
-    [InlineData("big jump, backward", 180, -145, 180)]
-    [InlineData("high platform", -72, -168, 0)]
-    [InlineData("steep climb", 18, -168, 0)]
-    [InlineData("half-pipe", -72, -203, 0)]
-    [InlineData("half-pipe, across it", -66, -209, 25)]
-    [InlineData("steep bank", 20, -237, 0)]
-    [InlineData("stairs", -60, 62, 0)]
-    [InlineData("stairs, backward", 50, 62, 180)]
-    [InlineData("beam", -70, 80, 0)]
-    [InlineData("wall", 40, 82, 0)]
-    public void The_car_gets_over_every_shape_at_any_speed(string name, float x, float y, float degrees)
+    [InlineData("washboard, bumps and rollers", -70, -108, 0, .6f)]
+    [InlineData("left wheels on a ramp", -70, -125, 0, 2)]
+    [InlineData("right wheels on a ramp", -30, -125, 0, 2)]
+    [InlineData("crest and twisted ramp", 5, -125, 0, 2)]
+    [InlineData("twisted ramp", 78, -125, 0, 1.3f)]
+    [InlineData("big jump", -70, -145, 0, 6)]
+    [InlineData("big jump, backward", 180, -145, 180, 3.9f)]
+    [InlineData("high platform", -72, -168, 0, 10)]
+    [InlineData("steep climb", 18, -168, 0, 6)]
+    [InlineData("half-pipe", -72, -203, 0, 0)]
+    [InlineData("half-pipe, across it", -66, -209, 25, 3.7f)]
+    [InlineData("steep bank", 20, -237, 0, 2.9f)]
+    [InlineData("stairs", -60, 62, 0, .9f)]
+    [InlineData("stairs, backward", 50, 62, 180, .9f)]
+    [InlineData("beam", -70, 80, 0, 1.2f)]
+    [InlineData("wall", 40, 82, 0, 4.4f)]
+    public void The_car_gets_over_every_shape_at_any_speed(string name, float x, float y, float degrees, float top)
     {
         var bad = new List<string>();
+        float highest = 0;
         foreach (float speed in new[] { 4f, 9, 15, 30 })
         {
             var car = On(Ground, x, y, degrees * MathF.PI / 180);
@@ -192,11 +193,13 @@ public class EdgeTests(ITestOutputHelper output)
                 (high, tilt, fast) = (Math.Max(high, s.Height), Math.Max(tilt, Math.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll))), Math.Max(fast, s.Speed));
             }
             var end = car.Latest;
+            highest = Math.Max(highest, high);
             output.WriteLine($"{speed} m/s: up to {high:0.0} m, tilt {tilt:0.00}, {fast:0.0} m/s; ends at {end.Position}, height {end.Height:0.00}. " + string.Join(", ", watch.Worst.Select(w => $"{w.Key} {w.Value.Over:0.000}")));
             bad.AddRange(watch.Worst.Where(w => w.Value.Over > Known.GetValueOrDefault($"{name}, {w.Key}")).Select(w => $"{speed} m/s, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
             if (!DrivesOn(car)) bad.Add($"{speed} m/s: stuck at {car.Latest}");
         }
         Assert.Empty(bad);
+        Assert.True(highest >= top, $"only {highest:0.00} m up");
     }
 
     /// <summary>Creeping over the side of a climb, 3 m up, at any angle: it tips and falls off, and no wheel holds it up there.</summary>
