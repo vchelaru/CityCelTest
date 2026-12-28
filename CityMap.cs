@@ -106,24 +106,11 @@ public static class CityMap
                 }
     }
 
-    /// <summary>All hubs and freeways in one picture.</summary>
-    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Region region, string path)
+    /// <summary>All hubs and freeways, without any text. The target stays set.</summary>
+    public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, Region region, RenderTarget2D target, MapView view)
     {
-        const float scale = .62f;
-        var ends = region.Hubs.Select(h => h.Bounds).Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => f.Line.At(i * 20)).Select(p => new Rect(p.X, p.Y, p.X, p.Y)))).ToList();
-        var land = new Rect(ends.Min(r => r.X0), ends.Min(r => r.Y0), ends.Max(r => r.X1), ends.Max(r => r.Y1)).Grow(170);
-        int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale);
-        using var target = new RenderTarget2D(device, w, h);
-        using var dot = new Texture2D(device, 1, 1);
-        dot.SetData(new[] { Color.White });
-        Vector2 At(double x, double y) => new((float)(x - land.X0) * scale, (float)(land.Y1 - y) * scale);
+        Vector2 At(double x, double y) => view.ToPicture(x, y);
         void Box(Rect r, Color c) => sprites.Draw(dot, At(r.X0, r.Y1), null, c, 0, Vector2.Zero, Vector2.Max(At(r.X1, r.Y0) - At(r.X0, r.Y1), Vector2.One), SpriteEffects.None, 0);
-        void Text(string s, Vector2 at, float size)
-        {
-            var half = font.MeasureString(s) * size / 2;
-            sprites.Draw(dot, new Rectangle((int)(at.X - half.X) - 4, (int)(at.Y - half.Y) - 2, (int)(half.X * 2) + 8, (int)(half.Y * 2) + 4), Color.Black);
-            sprites.DrawString(font, s, at - half, Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
-        }
         device.SetRenderTarget(target);
         device.Clear(new Color(112, 184, 100));
         sprites.Begin();
@@ -135,7 +122,7 @@ public static class CityMap
                 "road" => new(46, 156, 156), "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
                 "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => new(200, 204, 190),
             });
-        Strips(sprites, dot, region.Land.Strips, At, scale, land);
+        Strips(sprites, dot, region.Land.Strips, At, (float)view.Scale, view.Seen(target.Width, target.Height));
         foreach (var p in region.All.SelectMany(l => l.Pieces))
         {
             string kind = Catalog.Kind(p.Name);
@@ -146,6 +133,29 @@ public static class CityMap
             else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
                 Box(p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? new(220, 40, 40) : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
         }
+        sprites.End();
+    }
+
+    /// <summary>All hubs and freeways in one picture.</summary>
+    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Region region, string path)
+    {
+        const float scale = .62f;
+        var land = MapView.Around(region);
+        int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale);
+        using var target = new RenderTarget2D(device, w, h);
+        using var dot = new Texture2D(device, 1, 1);
+        dot.SetData(new[] { Color.White });
+        var view = new MapView(land.X0, land.Y1, scale);
+        Vector2 At(double x, double y) => view.ToPicture(x, y);
+        void Box(Rect r, Color c) => sprites.Draw(dot, At(r.X0, r.Y1), null, c, 0, Vector2.Zero, Vector2.Max(At(r.X1, r.Y0) - At(r.X0, r.Y1), Vector2.One), SpriteEffects.None, 0);
+        void Text(string s, Vector2 at, float size)
+        {
+            var half = font.MeasureString(s) * size / 2;
+            sprites.Draw(dot, new Rectangle((int)(at.X - half.X) - 4, (int)(at.Y - half.Y) - 2, (int)(half.X * 2) + 8, (int)(half.Y * 2) + 4), Color.Black);
+            sprites.DrawString(font, s, at - half, Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
+        }
+        Paint(device, sprites, dot, region, target, view);
+        sprites.Begin();
         foreach (var f in region.Freeways)
         {
             var (x, y) = f.Line.At(f.Line.Length / 2, 60);

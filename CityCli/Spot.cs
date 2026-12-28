@@ -13,6 +13,13 @@ static class Spot
     public static CityRuns.Shot Read(string text, Region region)
     {
         var w = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length > 0 && w[0] == "map")
+        {
+            if (w.Length == 1) return new("", "", 0, 0, 0, Map: true);
+            var place = w.Length == 3 && w[1] == "click" ? w[2].Split(',').Select(n => float.TryParse(n, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : float.NaN).ToArray() : [];
+            if (place.Length != 2 || !place.All(float.IsFinite)) throw new CliError($"'{text}': write it as map, or map click <x,y>");
+            return new("", "", 0, 0, 0, Click: new(place[0], place[1]));
+        }
         bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";
         if (above) w = w[..^2];
         const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above";

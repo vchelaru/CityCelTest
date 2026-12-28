@@ -10,7 +10,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -35,4 +35,34 @@ static string PressH(string spot, string file)
     }) { Picture = Path.Combine("out", "first.png") });
     int different = pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second);
     return $"car {car}\npicture {(different > 20000 ? "changed" : "stayed")}\n{game.Trouble}";
+}
+
+// Opens the map, changes city.txt to another file and loads it as H does while the map is open, and clicks at 960,310. Then opens the map while driving.
+static string OpenMap(string file)
+{
+    var map = new CityRuns.Shot("", "", 0, 0, 0, Map: true);
+    City.Open();
+    var game = CityGame.Take(new CityRuns(new[] { map }, "out", null));
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityGame.Take(new CityRuns(new[] { map, map }, "out", null, pixels =>
+    {
+        pictures.Add(pixels);
+        if (pictures.Count > 1) return;
+        File.Copy(file, "city.txt", true);
+        game.Reload();
+    }) { Picture = Path.Combine("out", "first.png") });
+    game.ClickMap(game.OnMap(new(960, 310)));
+    var landed = game.Car;
+    static bool Sea(Microsoft.Xna.Framework.Color[] map) => map.Count(p => p == new Microsoft.Xna.Framework.Color(60, 130, 210)) > 5000;
+
+    game.Runs = new CityRuns(Array.Empty<string>());
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    float Moved(bool open)
+    {
+        game.ShowMap(open);
+        var before = game.Car.Position;
+        for (int i = 0; i < 10; i++) { Thread.Sleep(5); game.RunOneFrame(); }
+        return System.Numerics.Vector2.Distance(before, game.Car.Position);
+    }
+    return FormattableString.Invariant($"sea on the map: {Sea(pictures[0])}, then {Sea(pictures[1])}\ncar at {landed.Position.X:0},{landed.Position.Y:0} speed {landed.Speed:0}\nmap open: {(Moved(true) == 0 ? "stands" : "drives")}, closed: {(Moved(false) == 0 ? "stands" : "drives")}");
 }
