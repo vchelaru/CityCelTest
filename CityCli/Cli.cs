@@ -10,6 +10,8 @@ static class Cli
         ["check"] = CheckCommand.Run,
         ["map"] = MapCommand.Run,
         ["shot"] = ShotCommand.Run,
+        ["compare"] = CompareCommand.Run,
+        ["show"] = ShowCommand.Run,
         ["mark"] = MarkCommand.Run,
         ["new-building"] = NewBuildingCommand.Run,
     };

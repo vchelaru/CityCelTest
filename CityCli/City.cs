@@ -12,23 +12,21 @@ static class City
     {
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        if (CityFiles.Colors() is { } colors)
+            foreach (var t in Catalog.Own)
+                if (t.Walls.Concat(t.Roofs).Concat(t.Things.Select(p => p.Color)).FirstOrDefault(c => c != "" && !colors.Contains(c)) is { } odd)
+                    throw new CliError($"buildings/{t.Name}.txt: there is no color '{odd}'. The names are in {Path.Combine(CityFiles.Models, "palette.txt")}");
     }
 
-    public static IReadOnlyList<Mistake> Check(out Region? region)
+    public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null)
     {
-        var colors = Colors();
-        return PlanCheck.Run(File.ReadAllText(Path.Combine(CityFiles.Root, "city.txt")), colors, out region);
+        var colors = CityFiles.Colors();
+        return PlanCheck.Run(File.ReadAllText(file ?? Path.Combine(CityFiles.Root, "city.txt")), colors, out region);
     }
 
-    /// <summary>The names of the palette, or null before the first export.</summary>
-    static HashSet<string>? Colors()
-    {
-        var palette = Path.Combine(CityFiles.Models, "palette.txt");
-        return File.Exists(palette) ? File.ReadLines(palette).Select(l => l.Split(' ')[0]).ToHashSet() : null;
-    }
-
-    /// <summary>For commands that need a plan without mistakes.</summary>
-    public static Region Build() => Check(out var region) is { Count: > 0 } mistakes ? throw new CliError("city.txt can't be drawn yet:\n" + string.Join("\n", mistakes)) : region!;
+    /// <summary>For commands that need a plan without mistakes. file: another one than city.txt.</summary>
+    public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
+        ? throw new CliError($"{file ?? "city.txt"} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => file == null ? $"{m}" : $"{file}:{m.Line}: {m.Message}"))) : region!;
 
     public static string[] ToExport(Region region) => CityFiles.ToExport(CityFiles.Pieces(region, Car().Values));
 

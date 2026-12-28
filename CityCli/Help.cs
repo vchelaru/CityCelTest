@@ -59,6 +59,28 @@ static class Help
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
+        new("compare",
+            "List what an edit of city.txt changed, with before and after pictures if you name spots",
+            "citycli compare <earlier plan> [\"<spot>\" ...] [--out <file.png>]",
+            """
+            The earlier plan is a copy of city.txt from before the edit, such as out/before.txt. It is built with buildings/ as it is now.
+            One line for every building, road, landmark, hub and freeway that was added, removed or moved, or is another one now. A line
+            for a building begins with a spot that "shot" and this command take. Buildings that only changed their color, floors or
+            signs are listed too. Trees and parked cars are not.
+            With spots, written as for "shot": also one picture with BEFORE on the left and AFTER on the right, a row for each.
+            --out <file.png>    Default: out/compare.png. An older file is replaced.
+            """,
+            "citycli compare out/before.txt \"Yunohana.Yunokami at 88 north\""),
+        new("show",
+            "Show one type by itself, in all its colors, before it is placed anywhere",
+            "citycli show <type> [--out <file.png>]",
+            """
+            One picture with the type on an empty road, from the front and from the front left: one row for every color that its walls
+            or its roof come in. The colors are next to each other as they come, not in every combination. It takes the types of lot
+            lines, the widest size of each, and landmarks. city.txt is not read or changed, and models are exported first, as for "shot".
+            --out <file.png>    Default: out/show_<type>.png. An older file is replaced.
+            """,
+            "citycli show ryokan"),
         new("mark",
             "List the places marked with Z in the game, or measure how much flickers at one of them",
             "citycli mark [<number>]",

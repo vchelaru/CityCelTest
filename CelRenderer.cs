@@ -64,7 +64,7 @@ public sealed class Batch
 }
 
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
-public sealed class CelRenderer
+public sealed class CelRenderer : IDisposable
 {
     public const int CascadeCount = 4;
     const int ShadowSize = 2048;
@@ -131,6 +131,11 @@ public sealed class CelRenderer
         p["ShadowMap"].SetValue(_shadow);
 
         EffectPass Pass(string name) => fx.Techniques[name].Passes[0];
+    }
+
+    public void Dispose()
+    {
+        foreach (var r in new GraphicsResource?[] { _shadow, _big, _sprites, _instances, _screen }) r?.Dispose();
     }
 
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);

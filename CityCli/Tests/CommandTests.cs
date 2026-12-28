@@ -468,6 +468,10 @@ public class CommandTests
         string Houses(string plan) => string.Join('\n', RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0].Pieces.Where(p => p.Y > 66 && Catalog.IsBuilding(p.Name)));
         Assert.Equal(Houses(Town("")), Houses(Town(" inn=3 kura=0")));
         Assert.DoesNotContain("apartment", Counts(Town("", " apartment=0")).Keys);
+        // a wide type isn't used to fill up short blocks: 1 of 10 stays about that
+        Catalog.Use(new[] { BuildingType.Parse("inn", "width 30\ndepth 9") });
+        var blocks = Counts("hub Alpha A at 0,0\nroad Main main 0,0 -> 480,0\n" + string.Join("\n", Enumerable.Range(0, 9).Select(i => $"road S{i} street {i * 60},0 -> {i * 60},120")) + "\narea oldtown -20,-40 -> 500,140 inn=1 kura=0");
+        Assert.InRange(blocks["inn"] / (double)blocks.Values.Sum(), .03, .12);
         // no lot is left half empty beside a type much wider than the rest
         Catalog.Use(new[] { BuildingType.Parse("hall", "width 45\ndepth 9") });
         var wide = RegionBuilder.Build(RegionPlan.Parse(Town(" hall=1"))).Hubs[0].Sections.Where(s => s.Title.StartsWith("lot "));
@@ -539,5 +543,102 @@ public class CommandTests
         Assert.DoesNotContain("clock", says);                              // no mistake, and its model is there
         Assert.Contains("city.txt has no mistakes", says);
         Assert.Contains("only landmark", f.Refuses("new-building", "gate", "--as", "gate"));
+    }
+
+    [Fact]
+    public void Show_has_one_type_by_itself_in_every_color_that_the_city_gives_it()
+    {
+        using var f = new Folder();
+        City.Open();
+        // what comes up in the streets of the real plan by itself; the second color of an apartment is its balconies'
+        Catalog.Use(BuildingType.Load(Path.Combine(Folder.Real, "buildings")));
+        var real = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "city.txt"))));
+        foreach (var type in Plan.LotTypes.Select(t => t.Name))
+        {
+            string[] Colors(Region r) => r.Hubs.SelectMany(h => h.Sections).Where(s => s.Order == null && s.Landmark == null || r != real).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name) && Catalog.Kind(p.Name) == type)
+                .SelectMany(p => p.Paint.Take(type == "apartment" ? 1 : 2)).Where(c => c != "").Distinct().ToArray();
+            var (alone, looks) = CityCli.Commands.ShowCommand.Alone(type);
+            Assert.True(!Colors(real).Except(Colors(alone)).Any(), $"{type}: {string.Join(' ', Colors(real))}, alone: {string.Join(' ', Colors(alone))}");
+            Assert.Equal(looks.Length, looks.Distinct().Count());
+            Assert.All(alone.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)), p => Assert.Equal(type, Catalog.Kind(p.Name)));
+        }
+        var (text, code) = f.Draw("show", "house");
+        Assert.True(code == 0, text);
+        Assert.True(new FileInfo(text.Split('\n')[^1]).Length > 50000);
+        Assert.Equal(Folder.Plan, File.ReadAllText(Path.Combine(f.Root, "city.txt")));
+        Assert.Contains("konbini, house", f.Refuses("show", "castle"));
+    }
+
+    [Fact]
+    public void Compare_lists_what_an_edit_changed_at_spots_that_shot_takes()
+    {
+        using var f = new Folder();
+        f.Write("out/before.txt", Folder.Plan);
+        Assert.Equal("no building, road or landmark is different", f.Run("compare", "out/before.txt").Text);
+
+        f.Write("city.txt", Folder.Plan.Replace("= konbini", "= ramen").Replace("road Back street 0,80 -> 120,80", "road Back street 0,80 -> 130,80\nlandmark shrine on Main at 30 south"));
+        var lines = f.Run("compare", "out/before.txt").Text.Split('\n');
+        Assert.Contains("Alpha.Back: road changed, from street 0,80 -> 120,80 to street 0,80 -> 130,80", lines);
+        Assert.Contains(lines, l => l.StartsWith("Alpha.Main at 30 south: shrine"));
+        var ramen = Assert.Single(lines, l => l.StartsWith("Alpha.Side") && l.Contains("ramen") && l.Contains("konbini"));
+        Assert.Matches(@"^Alpha\.Side at [\d.]+ east: ramen, was konbini$", ramen);
+        Assert.Equal("ramen", Named(ramen.Split(':')[0]));
+        Assert.DoesNotContain(lines, l => l.StartsWith("Beta") || l.StartsWith("Link"));
+
+        // the whole hub in one line, and one that only stands elsewhere has no changed buildings
+        f.Write("city.txt", Folder.Plan.Replace("at 100,50", "at 100,40"));
+        Assert.Contains("Alpha: hub moved, from 100,50 to 100,40", f.Run("compare", "out/before.txt").Text);
+        Assert.DoesNotContain("Alpha.", f.Run("compare", "out/before.txt").Text);
+        f.Write("city.txt", string.Join('\n', Folder.Plan.Split('\n').Take(5)));
+        lines = f.Run("compare", "out/before.txt").Text.Split('\n');
+        Assert.Single(lines, l => l.StartsWith("Beta: hub removed, with 1 roads"));
+        Assert.Single(lines, l => l.StartsWith("Link: freeway removed"));
+
+        // the building that a spot of the list looks at
+        static string Named(string spot)
+        {
+            var region = City.Build();
+            var target = Spot.Read(spot, region).Target;
+            return Catalog.Kind(region.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)).MinBy(p => Math.Abs(p.Y - target.Y) + Math.Abs(p.X - target.X))!.Name);
+        }
+    }
+
+    [Fact]
+    public void Compare_takes_pictures_of_both_plans()
+    {
+        using var f = new Folder();
+        f.Write("out/before.txt", Folder.Plan);
+        f.Write("city.txt", Folder.Plan.Replace("= konbini", "= ramen"));
+        var (text, code) = f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east");
+        Assert.True(code == 0, text);
+        Assert.Contains("ramen, was konbini", text);
+        // its left half is the earlier plan
+        var picture = File.ReadAllBytes(text.Split('\n')[^1]);
+        f.Write("out/before.txt", File.ReadAllText("city.txt"));
+        Assert.NotEqual(picture, File.ReadAllBytes(f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east").Text.Split('\n')[^1]));
+        Assert.Contains("there is no file", f.Refuses("compare", "out/nothing.txt"));
+        f.Write("city.txt", Folder.Plan + "\nhub Gamma G at 100,900\nroad Gate main 0,0 -> 120,0");
+        Assert.Contains("in out/before.txt, ", f.Refuses("compare", "out/before.txt", "Gamma.Gate at 30 east"));
+    }
+
+    [Fact]
+    public void H_loads_the_plan_again_around_the_car()
+    {
+        const string spot = "Alpha.Side at 40 north";
+        using var f = new Folder();
+        f.Draw("shot", spot);                          // builds the signs of the freeway
+        string Press(string plan)
+        {
+            f.Write("city.txt", Folder.Plan);
+            f.Write("new.txt", plan);
+            var (text, code) = f.Draw("press-H", spot, "new.txt");
+            Assert.True(code == 0, text);
+            return text;
+        }
+        Assert.Equal("car stayed\npicture changed", Press(Folder.Plan.Replace("= konbini", "= ramen")));
+        // a mistake: the city from before stays, and the reason is on screen
+        Assert.StartsWith("car stayed\npicture stayed\ncity.txt:5: 'castle' is not one of", Press(Folder.Plan.Replace("= konbini", "= castle")));
+        // the konbini comes to stand on the car
+        Assert.StartsWith("car is at the start\npicture changed", Press(Folder.Plan.Replace("at 100,50", "at 86,50")));
     }
 }

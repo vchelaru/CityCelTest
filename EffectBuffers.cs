@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace CityCelTest;
 
 /// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; all puffs are one more.</summary>
-public sealed class EffectBuffers
+public sealed class EffectBuffers : IDisposable
 {
     static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
         new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 0));
@@ -59,6 +59,11 @@ public sealed class EffectBuffers
         (_mark, _darken, _puff) = (fx.Techniques["Mark"].Passes[0], fx.Techniques["Darken"].Passes[0], fx.Techniques["Puff"].Passes[0]);
         var p = fx.Parameters;
         (_room, _time, _life, _laid, _kept, _opacity) = (p["MarkRoom"], p["Time"], p["MarkLife"], p["MarksLaid"], p["MarksKept"], p["PuffOpacity"]);
+    }
+
+    public void Dispose()
+    {
+        foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _corners, _quad }) r.Dispose();
     }
 
     bool HasMarks => _effects.Marks.Laid > 0 && _effects.Settings.MarkDarkness > 0 && _effects.Settings.MarkLifetime > 0;

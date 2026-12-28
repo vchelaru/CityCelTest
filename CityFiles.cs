@@ -21,6 +21,13 @@ public static class CityFiles
     public static string Models => Path.Combine(Root, "Content", "Models", "City");
     public static string Model(string piece) => Path.Combine(Models, piece + ".mesh");
 
+    /// <summary>The names of the palette, or null before the first export.</summary>
+    public static HashSet<string>? Colors()
+    {
+        var palette = Path.Combine(Models, "palette.txt");
+        return File.Exists(palette) ? File.ReadLines(palette).Select(l => l.Split(' ')[0]).ToHashSet() : null;
+    }
+
     /// <summary>Every model that this city and this car are drawn with.</summary>
     public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Distinct()
         .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();

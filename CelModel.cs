@@ -39,7 +39,7 @@ public struct LineVertex
 public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1, float Always, float Width, float Size, float Lift);
 
 /// <summary>Static triangles and outline edges: written by 3d-art/realtime.py, or made by CityMesh.</summary>
-public sealed class CelModel
+public sealed class CelModel : IDisposable
 {
     public VertexBuffer Solid { get; private set; } = null!;
     public IndexBuffer SolidIndex { get; private set; } = null!;
@@ -111,6 +111,11 @@ public sealed class CelModel
         Box = BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
         Triangles = indices.Length / 3;
         Upload(device, vertices, indices, edges);
+    }
+
+    public void Dispose()
+    {
+        foreach (var r in new GraphicsResource?[] { Solid, SolidIndex, Lines, LineIndex }) r?.Dispose();
     }
 
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>

@@ -30,11 +30,13 @@ static class NewBuildingCommand
             The model is exported: {(landmark ? "a clock tower on its own small square" : "a plain shop with two floors")}, to change into {name}.
 
             Next:
-            1. Place one: add this line below a hub in city.txt. "citycli map <hub>" shows the roads and the positions along them.
+            1. Look at it by itself, in all its colors:
+                 citycli show {name}
+            2. Change its look in {name}.py, and its size and colors{(landmark ? ", its land and what stands on it" : "")} in {name}.txt. show exports it again after a change.
+            3. Place one: add this line below a hub in city.txt. "citycli map <hub>" shows the roads and the positions along them.
                  {(landmark ? $"landmark {name} on <road> at <position> <north|south|east|west>" : $"lot on <road> at <position> <north|south|east|west> = {name}")}
-            2. Look at it, from across the road. The direction is the side it stands on.
+            4. Look at it from across the road. The direction is the side it stands on.
                  citycli shot "<hub>.<road> at <position> <north|south|east|west>"
-            3. Change its look in {name}.py, and its size and colors{(landmark ? ", its land and what stands on it" : "")} in {name}.txt. shot exports it again after a change.
             """, 0);
     }
 

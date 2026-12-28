@@ -65,6 +65,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
 
     public CarValues Values = values;
     public Handling Handling = handling;
+    public IWorld World = world;
     Vector2 _position, _velocity;                       // middle of the car; velocity of its center of mass
     float _heading, _turning, _steer, _spin;            // turning: radians per second
     float _rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed;       // the body on its springs, at the center of mass
@@ -115,6 +116,14 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             _rise += _wheels[i] / 4;
         }
         _before = _now = Snapshot(0);
+    }
+
+    /// <summary>Is there something solid where the car stands? Not when it only leans against it.</summary>
+    public bool Blocked()
+    {
+        float radius = Values.Width / 2, reach = Values.Length / 2 - radius;
+        int half = Math.Max((int)MathF.Ceiling(reach / (radius * 1.05f)), 1);
+        return Enumerable.Range(-half, 2 * half + 1).Any(k => World.PushOut(_position + Direction(_heading) * (reach * k / half), radius).Length() > .1f);
     }
 
     /// <summary>Advance by the time since the last frame.</summary>
@@ -237,14 +246,14 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var ahead = Direction(_heading);
         var center = _position + ahead * (Ahead + corner.X) + Left(ahead) * corner.Y;
         var rolls = Direction(_heading + (i < 2 ? _steer : 0));
-        var (height, surface) = world.GroundAt(center);
+        var (height, surface) = World.GroundAt(center);
         (_under[i], _surfaces[i]) = (height, surface);
         grip = surface == Surface.Sidewalk ? Handling.SidewalkGrip : surface == Surface.Grass ? Handling.GrassGrip : 1;
         float r = Values.WheelRadius;
         for (int k = -11; k <= 11; k++)
         {
             float s = r * .085f * k;
-            if (k != 0) height = Math.Max(height, world.GroundAt(center + rolls * s).Height + MathF.Sqrt(r * r - s * s) - r);
+            if (k != 0) height = Math.Max(height, World.GroundAt(center + rolls * s).Height + MathF.Sqrt(r * r - s * s) - r);
         }
         return height;
     }
@@ -376,7 +385,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
                 {
                     if (k == 0 && side < 0) break;
                     var circle = middle + ahead * (reach * side * k / half);
-                    var push = world.PushOut(circle, radius);
+                    var push = World.PushOut(circle, radius);
                     if (push == Vector2.Zero) continue;
                     free = false;
                     Stop(push, circle, radius);

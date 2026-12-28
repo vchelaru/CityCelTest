@@ -12,9 +12,12 @@ description: "Making and changing the scenes of the city with the citycli tool. 
 ## Working order
 
 1. Look at the closest existing hub first, in `city.txt` and with `map <hub>`.
-2. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots.
+2. Copy `city.txt` to `out/before.txt`, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots.
 3. Run `map <hub>` and look at the picture. Fix the layout here, before any screenshot.
 4. Run `shot` with all the spots you want in one call, and look at every picture: down the main road from both ends, across the road at each lot and landmark you asked for, down one side street, and the hub from above. Repeat one of them at `--hour 17:45`.
+5. After a change to an existing hub, run `compare out/before.txt`. It lists every building that is different, also those you didn't mean to change. Name spots after the file to get before and after pictures for the user.
+
+If the user has the game open, they see your change by pressing H.
 
 ## What makes a hub good
 
@@ -45,7 +48,7 @@ The tool only reports facts. These are for you to judge in the pictures:
 
 ## A new building type or landmark
 
-`new-building <name>` makes one that already works and prints the next steps, and `--as landmark` makes a landmark with its own land. Place it and take a `shot` before changing its look, then change one thing at a time in `buildings/<name>.py`. The parts to build with (`Site`, roofs, balconies) and all other buildings as examples are in `japan.py`, and the plain solids and the colors in `kit.py`, both in `art/`. No C# code mentions a type.
+`new-building <name>` makes one that already works and prints the next steps, and `--as landmark` makes a landmark with its own land. Look at it with `show <name>`, which needs no place in the plan and has all its colors, and change one thing at a time in `buildings/<name>.py`. Place it when it looks right. The parts to build with (`Site`, roofs, balconies) and all other buildings as examples are in `japan.py`, and the plain solids and the colors in `kit.py`, both in `art/`. No C# code mentions a type.
 
 Keep the wall and roof colors that the `.py` file returns as the only ones that vary. Every other color stays the same in all copies.
 

@@ -1,0 +1,72 @@
+using CarPhysics;
+using CityGen;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace CityCelTest;
+
+/// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
+sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop) : IDisposable
+{
+    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root)
+    {
+        var home = region.Hubs[0];
+        string models = CityFiles.Models;
+        var missing = CityFiles.Pieces(region, values).Where(n => !File.Exists(Path.Combine(models, n + ".mesh"))).ToArray();
+        if (missing.Length > 0)
+            throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
+        var palette = new Palette(Path.Combine(models, "palette.txt"));
+        var city = new CityMesh(region, palette);
+        var batches = new List<Batch>();
+        var origin = new[] { Vector4.Zero };
+        // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
+        const float far = 7;
+        var middle = new Vector2((float)(home.Bounds.X0 + home.Bounds.X1) / 2, (float)(home.Bounds.Y0 + home.Bounds.Y1) / 2);
+        var backdrop = new Copy[]
+        {
+            new(new Vector4(10 * far, (float)(home.Bounds.Y1 + 430 - middle.Y) * far, 2.5f - 2.5f * far, 0)),
+        }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * far, 260 * MathF.Cos(i * MathHelper.PiOver2) * far, 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
+        var mountain = new Batch(new CelModel(device, Path.Combine(models, "mountain.mesh"), far), new[] { backdrop[0] }, false) { Tinted = Tinted.Mountain };
+        var clouds = new Batch(new CelModel(device, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), backdrop[1..], false) { Tinted = Tinted.Clouds };
+
+        // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
+        var stepped = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet(ReferenceEqualityComparer.Instance);
+        foreach (var group in region.All.SelectMany(l => l.Pieces).GroupBy(p => p.Name))
+            batches.Add(new Batch(new CelModel(device, Path.Combine(models, group.Key + ".mesh")), group.Select(p => ToCopy(p, city, palette, stepped.Contains(p) ? .008f : 0)).ToArray(),
+                Catalog.Kind(group.Key) is not ("hill" or "tower")) 
+            {
+                Tinted = Catalog.Kind(group.Key) is "hill" ? Tinted.Mountain : Tinted.City,
+                Far = CityFiles.HasFar(group.Key) ? new CelModel(device, Path.Combine(models, "far_" + group.Key + ".mesh")) : null,
+            });
+        foreach (var hub in region.Hubs)
+        {
+            batches.Add(new Batch(city.Ground(device, hub), origin, false));
+            if (hub.Wires.Any()) batches.Add(new Batch(CityMesh.Wires(device, hub), origin, false));
+        }
+        batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => new Batch(m, origin, false)));
+        batches.AddRange(city.Rails(device).Select(m => new Batch(m, origin, true)));
+        batches.Add(mountain);
+        batches.Add(clouds);
+        var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true);
+        var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
+        batches.Add(body);
+        batches.Add(wheels);
+        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, backdrop);
+    }
+
+    public void Dispose()
+    {
+        foreach (var b in Batches)
+        {
+            b.Model.Dispose();
+            b.Far?.Dispose();
+        }
+    }
+
+    static Copy ToCopy(Piece p, CityMesh city, Palette palette, float step)
+    {
+        float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? palette.Number(p.Paint[i]) + 1 : 0;
+        var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
+        return new Copy(new Vector4((float)(p.X + dx), (float)(p.Y + dy), city.HeightAt(p.X, p.Y) + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
+    }
+}

@@ -48,6 +48,20 @@ public sealed class CityBuilder
     static readonly string[] CityWalls = { "wall_cream", "wall_mint", "wall_brick", "wall_gray", "wall_pink", "wall_blue" };
     static readonly string[] HouseWalls = { "wall_cream", "wall_mint", "wall_pink", "wall_gray", "white", "wall_blue" };
     static readonly string[] HouseRoofs = { "roof_blue", "roof_brown", "roof_gray", "roof_brown" };
+    // the walls and roofs that come up by themselves; a color can be there more than once
+    static readonly string[] None = Array.Empty<string>();
+    static readonly Dictionary<string, (string[] Walls, string[] Roofs)> Looks = new()
+    {
+        ["zakkyo"] = (CityWalls, None), ["ramen"] = (None, new[] { "roof_brown", "roof_gray", "roof_blue" }), ["house"] = (HouseWalls, HouseRoofs), ["townhouse"] = (HouseWalls, HouseRoofs),
+        ["apartment"] = (new[] { "wall_gray", "wall_cream" }, None), ["machiya"] = (new[] { "wall_cream", "white", "wall_cream", "wood", "stone", "wall_cream" }, new[] { "roof_gray", "roof_blue", "roof_gray", "roof_brown" }),
+        ["office"] = (new[] { "wall_gray", "wall_blue", "white", "wall_cream", "wall_pink", "wall_mint" }, None),
+        ["warehouse"] = (new[] { "wall_brick", "wall_blue", "wall_cream", "wall_mint", "wall_brick", "wall_gray" }, new[] { "roof_gray", "roof_brown", "roof_blue", "roof_gray" }),
+    };
+
+    /// <summary>The colors that the walls and the roof of a type can have by themselves.</summary>
+    public static (string[] Walls, string[] Roofs) Colors(string type) => Catalog.OwnType(type) is { } own ? (own.Walls.Distinct().ToArray(), own.Roofs.Distinct().ToArray())
+        : Looks.TryGetValue(type, out var l) ? (l.Walls.Distinct().ToArray(), l.Roofs.Distinct().ToArray()) : (None, None);
+
     static readonly string[] Words = { "歯科", "英会話", "カラオケ", "旅行", "居酒屋", "美容室", "寿司", "内科", "学習塾", "麻雀", "喫茶", "写真", "ホテル", "囲碁", "焼肉", "そろばん" };
     static readonly (string Board, string Ink)[] SignColors =
         { ("red", "white"), ("yellow", "ink"), ("blue", "white"), ("white", "red"), ("green", "white"), ("orange", "white"), ("pink", "white") };
@@ -160,7 +174,7 @@ public sealed class CityBuilder
     {
         var r = m.Road;
         var s = _layout.Add($"landmark {m.Type}");
-        s.Landmark = m;
+        (s.Landmark, s.On) = (m, (r, m.Side));
         var own = Catalog.OwnType(m.Type);
         double off = r.Half + r.Walk, half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => 15, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
         double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => 11.4, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
@@ -508,7 +522,7 @@ public sealed class CityBuilder
     {
         var (r, side) = (lot.Road, lot.Side);
         var s = _layout.Add($"lot {lot.Id}");
-        (s.Order, s.Along) = (lot.Order, (lot.Start, lot.Start + lot.Width));
+        (s.Order, s.On, s.Along) = (lot.Order, (r, side), (lot.Start, lot.Start + lot.Width));
         var dice = Roll(s.Title);
         double off = r.Half + r.Walk + .05;
         string type = lot.Use.Type.Split('_')[0];
@@ -537,6 +551,7 @@ public sealed class CityBuilder
                 s.Marks.Add(new("pave_sidewalk", r.Band(u, u + strip, side * (off - .05), side * (off + lot.Use.Depth))));
         }
 
+        var (walls, roofs) = Looks.GetValueOrDefault(type, (None, None));
         switch (type)
         {
             case "zakkyo":
@@ -545,7 +560,7 @@ public sealed class CityBuilder
                 int floors = side < 0 ? dice.Alternate("floors", k, 3, 2, 4, 3, 5, 2) : r.Rank == 0 ? dice.Alternate("floors", k, 5, 7, 6, 4, 8, 9) : dice.Alternate("floors", k, 4, 3, 6, 5, 2, 7);
                 if (Option("floors") is { } f) floors = int.Parse(f);
                 string shop = Option("shop") ?? dice.Alternate("shop", k, Plan.ShopKinds);
-                P($"{lot.Use.Type}x{floors}", 0, 0, 0, 0, Option("wall") ?? dice.Alternate("wall", k, CityWalls));
+                P($"{lot.Use.Type}x{floors}", 0, 0, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", 0, 0);
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets
                 int edge = corner != 0 ? corner : dice.Chance("edge", .5) ? 1 : -1;
@@ -558,25 +573,25 @@ public sealed class CityBuilder
                 if (w > 6.5 && dice.Chance("vending", .4)) P(dice.Of("vending", "vending_red", "vending_blue"), w / 2 - .58, -.78);
                 break;
             case "ramen":
-                P("ramen", 0, 0, 0, 0, "", Option("roof") ?? dice.Of("roof", "roof_brown", "roof_gray", "roof_blue"));
+                P("ramen", 0, 0, 0, 0, "", Option("roof") ?? dice.Of("roof", roofs));
                 break;
             case "konbini":
                 P("konbini", 0, 0);
                 foreach (int i in new[] { 0, 1 }) P(i == 0 ? "vending_red" : "vending_blue", -5.3 + i * 1.2, -.8);
                 break;
             case "house":
-                P(lot.Use.Type, 0, 2.85, 0, 0, Option("wall") ?? dice.Alternate("wall", k, HouseWalls), Option("roof") ?? dice.Alternate("roof", k, HouseRoofs));
+                P(lot.Use.Type, 0, 2.85, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 if (dice.Chance("vending", .16)) P("vending_red", -half + 1.9, -.76);
                 break;
             case "townhouse":
-                P("townhouse", 0, .5, 0, 0, Option("wall") ?? dice.Alternate("wall", k, HouseWalls), Option("roof") ?? dice.Alternate("roof", k, HouseRoofs));
+                P("townhouse", 0, .5, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 break;
             case "apartment":
                 P($"{lot.Use.Type}x{(Option("floors") is { } af ? int.Parse(af) : dice.Of("floors", 3, 4))}", 0, 1.4, 0, 0,
-                    Option("wall") ?? dice.Of("wall", "wall_gray", "wall_cream"), dice.Of("panel", "wall_pink", "wall_blue", "wall_mint"));
+                    Option("wall") ?? dice.Of("wall", walls), dice.Of("panel", "wall_pink", "wall_blue", "wall_mint"));
                 break;
             case "machiya":
-                P(lot.Use.Type, 0, .1, 0, 0, Option("wall") ?? dice.Alternate("wall", k, "wall_cream", "white", "wall_cream", "wood", "stone", "wall_cream"), Option("roof") ?? dice.Alternate("roof", k, "roof_gray", "roof_blue", "roof_gray", "roof_brown"));
+                P(lot.Use.Type, 0, .1, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 var t = dice.Alternate("trade", k, Trades);
                 P($"trade_{t.Word}_{t.Board}", Catalog.Width(lot.Use.Type) * .26, .1, 0, 0, t.Cloth, t.Ink);
                 break;
@@ -587,11 +602,11 @@ public sealed class CityBuilder
                 // the sun stands in the southwest: lower ones on that side
                 int high = side < 0 ? dice.Alternate("floors", k, 6, 9, 8, 7, 5, 10) : dice.Alternate("floors", k, 9, 14, 12, 8, 16, 11);
                 if (Option("floors") is { } of) high = int.Parse(of);
-                P($"{lot.Use.Type}x{high}{dice.Alternate("style", k, "a", "b", "c", "a")}", 0, 1.6, 0, 0, Option("wall") ?? dice.Alternate("wall", k, "wall_gray", "wall_blue", "white", "wall_cream", "wall_pink", "wall_mint"));
+                P($"{lot.Use.Type}x{high}{dice.Alternate("style", k, "a", "b", "c", "a")}", 0, 1.6, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 foreach (int j in new[] { -1, 1 }) P($"tree_{(j < 0 ? 1 : 2)}_7", j * (half - 1.3), .9, 0, 0, "leaf");
                 break;
             case "warehouse":
-                P(lot.Use.Type, 0, .4, 0, 0, Option("wall") ?? dice.Alternate("wall", k, "wall_brick", "wall_blue", "wall_cream", "wall_mint", "wall_brick", "wall_gray"), Option("roof") ?? dice.Alternate("roof", k, "roof_gray", "roof_brown", "roof_blue", "roof_gray"));
+                P(lot.Use.Type, 0, .4, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 break;
             case "yard":
                 foreach (int j in new[] { -1, 0, 1 }) P($"containers_{1 + dice.Below($"stack {j}", 3)}", j * 3.9, 7.4, 0, 90);

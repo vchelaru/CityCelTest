@@ -13,7 +13,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. Arrow keys or WASD drive, C: free camera, R: back to the start,
-/// H: load the car's file, handling.txt, daylight.txt and effects.txt again.
+/// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed class CityGame : Game
 {
@@ -30,10 +30,8 @@ public sealed class CityGame : Game
     SpriteBatch _sprites = null!;
     SpriteFont _font = null!;
     Texture2D _dot = null!;
-    Batch[] _batches = null!;
-    Batch _body = null!, _wheels = null!, _mountain = null!, _clouds = null!;
-    Copy[] _backdrop = null!;                // from the camera
-    CityMesh _city = null!;
+    Effect _fx = null!;
+    Scene _scene = null!;
     World _world = null!;
     Dashboard _dashboard = null!;
     Car _car = null!;
@@ -65,10 +63,10 @@ public sealed class CityGame : Game
     static CityGame? _hidden;
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
-    public static void Take(CityRuns runs) => Take(runs, null);
-    public static void Take(MapOrder map) => Take(new CityRuns(Array.Empty<string>()), map);
+    public static CityGame Take(CityRuns runs) => Take(runs, null);
+    public static CityGame Take(MapOrder map) => Take(new CityRuns(Array.Empty<string>()), map);
 
-    static void Take(CityRuns runs, MapOrder? map)
+    static CityGame Take(CityRuns runs, MapOrder? map)
     {
         var game = _hidden;
         if (game == null)
@@ -83,7 +81,7 @@ public sealed class CityGame : Game
             game.LoadCity();
         }
         Hidden.Run(game, () => game.Done);
-        _hidden = game;
+        return _hidden = game;
     }
 
     CityGame(CityRuns runs, bool mapOnly, MapOrder? map)
@@ -119,95 +117,89 @@ public sealed class CityGame : Game
         var values = Load(_carFile, CarValues.Parse) ?? throw new FormatException(_problem);
 
         // ---- layers 1 and 2
-        Catalog.Use(BuildingType.Load(Path.Combine(_root, "buildings")));
-        var region = Region = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(_root, "city.txt"))));
+        Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        Region = _runs.City ?? ReadRegion();
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
             return;
         }
-        string output = Path.Combine(_root, "out"), models = CityFiles.Models;
-        Directory.CreateDirectory(output);
-        File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
-        var names = CityFiles.Pieces(region, values);
-        File.WriteAllLines(Path.Combine(output, "pieces.txt"), names);
+        if (_runs.City == null) WriteLayout(Region, values);
         if (!_runs.Ordered)
         {
+            string output = Path.Combine(_root, "out");
             Draw(null, Path.Combine(output, "map.png"));
-            foreach (var hub in region.Plan.Hubs) Draw(hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
+            foreach (var hub in Region.Plan.Hubs) Draw(hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
         }
         if (_mapOnly) return;
-        var home = region.Hubs[0];
 
         // ---- layer 3
-        var missing = names.Where(n => !File.Exists(Path.Combine(models, n + ".mesh"))).ToArray();
-        if (missing.Length > 0)
-            throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
-        var palette = new Palette(Path.Combine(models, "palette.txt"));
-        _city = new CityMesh(region, palette);
-        var batches = new List<Batch>();
-        var origin = new[] { Vector4.Zero };
-        // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
-        const float far = 7;
-        var middle = new Vector2((float)(home.Bounds.X0 + home.Bounds.X1) / 2, (float)(home.Bounds.Y0 + home.Bounds.Y1) / 2);
-        _backdrop = new Copy[]
-        {
-            new(new Vector4(10 * far, (float)(home.Bounds.Y1 + 430 - middle.Y) * far, 2.5f - 2.5f * far, 0)),
-        }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * far, 260 * MathF.Cos(i * MathHelper.PiOver2) * far, 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
-        _mountain = new Batch(new CelModel(GraphicsDevice, Path.Combine(models, "mountain.mesh"), far), new[] { _backdrop[0] }, false) { Tinted = Tinted.Mountain };
-        _clouds = new Batch(new CelModel(GraphicsDevice, Path.Combine(_root, "Content", "Models", "clouds.mesh"), far), _backdrop[1..], false) { Tinted = Tinted.Clouds };
-
-        // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
-        var stepped = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet(ReferenceEqualityComparer.Instance);
-        foreach (var group in region.All.SelectMany(l => l.Pieces).GroupBy(p => p.Name))
-            batches.Add(new Batch(new CelModel(GraphicsDevice, Path.Combine(models, group.Key + ".mesh")), group.Select(p => ToCopy(p, palette, stepped.Contains(p) ? .008f : 0)).ToArray(),
-                Catalog.Kind(group.Key) is not ("hill" or "tower")) 
-            {
-                Tinted = Catalog.Kind(group.Key) is "hill" ? Tinted.Mountain : Tinted.City,
-                Far = CityFiles.HasFar(group.Key) ? new CelModel(GraphicsDevice, Path.Combine(models, "far_" + group.Key + ".mesh")) : null,
-            });
-        foreach (var hub in region.Hubs)
-        {
-            batches.Add(new Batch(_city.Ground(GraphicsDevice, hub), origin, false));
-            if (hub.Wires.Any()) batches.Add(new Batch(CityMesh.Wires(GraphicsDevice, hub), origin, false));
-        }
-        batches.AddRange(_city.Land(GraphicsDevice).Concat(_city.Freeways(GraphicsDevice)).Select(m => new Batch(m, origin, false)));
-        batches.AddRange(_city.Rails(GraphicsDevice).Select(m => new Batch(m, origin, true)));
-        batches.Add(_mountain);
-        batches.Add(_clouds);
-        _body = new Batch(new CelModel(GraphicsDevice, Path.Combine(models, values.Body + ".mesh")), origin, true);
-        _wheels = new Batch(new CelModel(GraphicsDevice, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
-        batches.Add(_body);
-        batches.Add(_wheels);
-        _batches = batches.ToArray();
-        var fx = new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
-        _renderer = new CelRenderer(GraphicsDevice, fx, _batches.Sum(b => b.Places.Length), 9);
-        _renderer.SetPaints(palette.Paints);
-
-        _world = new World(region);
-        (_dashboard ??= new Dashboard(this)).Palette = palette;
-        _car = new Car(values, _world, handling);
-        _day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
+        _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
+        var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
-        _effectBuffers = new EffectBuffers(GraphicsDevice, fx, _effects, SteamOutlets.Of(region, (x, y) => _city.HeightAt(x, y)));
-        _car.Stepped = _effects.Step;
+        _car = new Car(values, null!, handling) { Stepped = _effects.Step };
+        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root));
+        _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
         Restart(Start.Position, Start.Heading);
     }
+
+    static Region ReadRegion() => PlanCheck.Run(File.ReadAllText(Path.Combine(CityFiles.Root, "city.txt")), CityFiles.Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : region!;
+
+    void WriteLayout(Region region, CarValues values)
+    {
+        string output = Path.Combine(_root, "out");
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
+        File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, values));
+    }
+
+    /// <summary>Drives on in this city, in place of the one before.</summary>
+    void Show(Region region, Scene scene)
+    {
+        _scene?.Dispose();
+        _renderer?.Dispose();
+        _effectBuffers?.Dispose();
+        (Region, _scene) = (region, scene);
+        _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
+        _renderer.SetPaints(scene.Palette.Paints);
+        _car.World = _world = new World(region);
+        (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
+        _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
+    }
+
+    /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
+    internal void Reload()
+    {
+        var own = Catalog.Own.ToArray();
+        try
+        {
+            Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+            var region = ReadRegion();
+            WriteLayout(region, _car.Values);
+            var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
+            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root);
+            Show(region, scene);
+            if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
+        }
+        catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
+        {
+            Catalog.Use(own);
+            Problem(e.Message);
+            return;
+        }
+        if (_car.Blocked()) Restart(Start.Position, Start.Heading);
+    }
+
+    void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
+    internal string? Trouble => _problem;
 
     void Draw(string? hub, string path)
     {
         int i = Region.Plan.Hubs.FindIndex(h => h.Name == hub);
         if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, Region, path);
         else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path);
-    }
-
-    Copy ToCopy(Piece p, Palette palette, float step)
-    {
-        float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? palette.Number(p.Paint[i]) + 1 : 0;
-        var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
-        return new Copy(new Vector4((float)(p.X + dx), (float)(p.Y + dy), _city.HeightAt(p.X, p.Y) + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
     }
 
     /// <summary>Null, and the reason on screen, when the file has a mistake.</summary>
@@ -219,7 +211,7 @@ public sealed class CityGame : Game
         }
         catch (Exception e) when (e is FormatException or IOException)
         {
-            _problem = e.Message;
+            Problem(e.Message);
             return null;
         }
     }
@@ -264,6 +256,7 @@ public sealed class CityGame : Game
                     day.Set(_day.Hour);                                               // new colors, same time
                     _day = day;
                 }
+                Reload();
             }
             if (Pressed(Keys.Z) && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
             if (Pressed(Keys.T)) _day.Next();
@@ -332,12 +325,12 @@ public sealed class CityGame : Game
         var s = _car.State;
         var v = _car.Values;
         var (sin, cos) = MathF.SinCos(s.Heading);
-        _body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll));
+        _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll));
         for (int i = 0; i < 4; i++)
         {
             var w = new Vector3((i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, (i & 1) == 0 ? v.Track / 2 : -v.Track / 2, v.WheelRadius);
             float ground = i == 0 ? s.Wheels.X : i == 1 ? s.Wheels.Y : i == 2 ? s.Wheels.Z : s.Wheels.W;
-            _wheels.Move(i, new Copy(new Vector4(s.Position.X + w.X * cos - w.Y * sin, s.Position.Y + w.X * sin + w.Y * cos, ground + w.Z,
+            _scene.Wheels.Move(i, new Copy(new Vector4(s.Position.X + w.X * cos - w.Y * sin, s.Position.Y + w.X * sin + w.Y * cos, ground + w.Z,
                 s.Heading + (i < 2 ? s.SteerAngle : 0)), new Vector4(0, 0, 0, s.WheelSpin)));
         }
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
@@ -357,7 +350,7 @@ public sealed class CityGame : Game
 
     protected override void Draw(GameTime time)
     {
-        if (_mapOnly || _batches == null) return;
+        if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
         var (eye, target) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
@@ -366,11 +359,11 @@ public sealed class CityGame : Game
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
-        for (int i = 0; i < _backdrop.Length; i++) (i == 0 ? _mountain : _clouds).Move(Math.Max(i - 1, 0), new Copy(_backdrop[i].Place + from));
+        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from));
         _renderer.SetTime(_day.Hour, _day.Look);
-        _renderer.Draw(_batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers);
         if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10);
-        if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}");
+        if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
         if (_markedFor > 0) DrawMark(view * projection, time);
@@ -380,12 +373,12 @@ public sealed class CityGame : Game
         base.Draw(time);
     }
 
-    void Label(string text)
+    void Label(string text, float scale)
     {
         _sprites.Begin();
-        var size = _font.MeasureString(text) * 1.5f;
+        var size = _font.MeasureString(text) * scale;
         _sprites.Draw(_dot, new Rectangle(0, 0, (int)size.X + 24, (int)size.Y + 12), Color.Black);
-        _sprites.DrawString(_font, text, new Vector2(12, 6), Color.White, 0, Vector2.Zero, 1.5f, SpriteEffects.None, 0);
+        _sprites.DrawString(_font, text, new Vector2(12, 6), Color.White, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
         _sprites.End();
     }
 
@@ -394,7 +387,7 @@ public sealed class CityGame : Game
         var size = new Point(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
         var way = Vector3.Normalize(Vector3.TransformNormal(
             new Vector3((2f * _mouse.X / size.X - 1) / projection.M11, (1 - 2f * _mouse.Y / size.Y) / projection.M22, -1), Matrix.Transpose(view)));
-        var hit = ZMark.Find(_batches, eye, way);
+        var hit = ZMark.Find(_scene.Batches, eye, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", eye, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
             new(s.Position.X, s.Position.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, Region)).Add();
@@ -437,7 +430,32 @@ public sealed class CityGame : Game
         _sprites.Begin();
         _sprites.DrawString(_font, _hud, new Vector2(11, 9), Color.Black);
         _sprites.DrawString(_font, _hud, new Vector2(10, 8), Color.White);
-        if (_problem != null) _sprites.DrawString(_font, _problem, new Vector2(10, 30), Color.Yellow);
+        if (_problem != null)
+        {
+            var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
+            var size = _font.MeasureString(text);
+            _sprites.Draw(_dot, new Rectangle(4, 28, (int)size.X + 12, (int)size.Y + 6), Color.Black);
+            _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
+        }
         _sprites.End();
+    }
+
+    /// <summary>In lines that fit. The font has only plain letters, and names in the plan can have others.</summary>
+    string Wrapped(string text, float width)
+    {
+        var all = new StringBuilder();
+        foreach (var line in text.Split('\n'))
+        {
+            var now = "";
+            foreach (var word in new string(line.Select(c => c is >= ' ' and <= '~' ? c : '?').ToArray()).Split(' '))
+                if (now != "" && _font.MeasureString(now + " " + word).X > width)
+                {
+                    all.AppendLine(now);
+                    now = "    " + word;
+                }
+                else now += (now == "" ? "" : " ") + word;
+            all.AppendLine(now);
+        }
+        return all.ToString().TrimEnd().Replace("\r", "");
     }
 }

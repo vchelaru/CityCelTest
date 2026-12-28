@@ -13,24 +13,24 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Z | | mark what is under the mouse as flickering, in `marks.txt` |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the car's file, `handling.txt`, `daylight.txt` and `effects.txt` again |
+| H | | load the car's file, `handling.txt`, `daylight.txt`, `effects.txt`, `city.txt` and `buildings/` again |
 | Esc | | quit |
 
 A gamepad can be plugged in at any time, and the keys keep working.
 
 ## Files to edit
 
-- `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Restart the app to see a change.
+- `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
 - `cars/kei.txt`: everything about the car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
 - `handling.txt`: which car is driven, the grip of sidewalks and grass, walls, and the gamepad. A new car is a new file in `cars/`. Press H to see a change; another car needs a restart.
 - `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 
-- `buildings/`: building types of our own, two files each. See below.
+- `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
 
 ## Making scenes
 
-`citycli` checks the plan, draws it from above, takes screenshots of places named as in the plan, and starts new building types:
+`citycli` checks the plan, draws it from above, takes screenshots of places named as in the plan, shows a building by itself, lists what an edit changed, and starts new building types and landmarks:
 
     dotnet run --project CityCli -c Release -- --help
 
@@ -50,7 +50,7 @@ Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.
 
 ## New pieces
 
-The app stops with a message when the layout uses a piece that has no model yet. Any `citycli shot` builds the missing ones with Blender. By hand, after a run of the app:
+The app stops with a message when the layout uses a piece that has no model yet. Any `citycli shot` builds the missing ones with Blender, also while the app runs: press H after it. By hand, after a run of the app:
 
     Blender -b -P art/realtime.py -- --export Content/Models/City --pieces out/pieces.txt --buildings buildings
 
