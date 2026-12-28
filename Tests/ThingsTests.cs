@@ -99,13 +99,20 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
 
     // a turn that is not around one of its own axes changes all the time. Done carelessly, it spins up by itself
     [Fact]
-    public void What_tumbles_in_the_air_gets_no_energy()
+    public void What_tumbles_in_the_air_keeps_its_momentum_and_gets_no_energy()
     {
         var t = Of(One("cone", 0, 0, 0, 3), One("barrel", 3, 0, 20, 3), One("car", 9, 0, 0, 3));
         t.WakeAll();
         t.Turn(0, new(20, 14, 10));
         t.Turn(1, new(7, 9, 4));
         t.Turn(2, new(.2f, 6, 3));
+        // the direction of the momentum of its turning, which nothing in the air can change
+        Vector3 Momentum(int k)
+        {
+            var turn = t.Place(k, default).Turn;
+            return Vector3.Normalize(Vector3.Transform(Vector3.Transform(t.Motion(k).Spin, Quaternion.Conjugate(turn)) * t.Kind(k).Solid.Inertia, turn));
+        }
+        var before = Enumerable.Range(0, t.Count).Select(Momentum).ToArray();
         double was = t.Energy(), first = was;
         for (int i = 0; i < 60; i++)
         {
@@ -114,6 +121,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
             was = t.Energy();
         }
         Assert.InRange(was, first * .8, first);
+        for (int k = 0; k < t.Count; k++) Assert.True(Vector3.Dot(before[k], Momentum(k)) > .999f, $"{t.Begins(k).Kind}: {before[k]} became {Momentum(k)}");
     }
 
     [Theory]
