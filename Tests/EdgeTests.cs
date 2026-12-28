@@ -130,6 +130,35 @@ public class EdgeTests(ITestOutputHelper output)
         Assert.Empty(hangs);
     }
 
+    /// <summary>A car whose wheels and bumpers are suddenly deep in the ground is lifted out, and not shot into the air.</summary>
+    [Theory]
+    [InlineData(.2f)]
+    [InlineData(.28f)]
+    public void Ground_lifts_out_a_car_that_is_inside_it(float deep)
+    {
+        var world = new Rising();
+        var car = On(world, 0, 0, 0);
+        for (int i = 0; i < 60; i++) car.Advance(default, Car.Step);
+        world.Height = deep;
+        float most = 0;
+        for (int i = 0; i < 240; i++)
+        {
+            car.Advance(default, Car.Step);
+            most = Math.Max(most, car.Latest.Height - deep);
+        }
+        output.WriteLine($"{most:0.00} m above it");
+        Assert.InRange(most, -.01f, 1.5f);
+        Assert.Equal(deep, car.Latest.Height, .02f);
+    }
+
+    /// <summary>Level ground that can be somewhere else in the next step.</summary>
+    sealed class Rising : IWorld
+    {
+        public float Height;
+        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public (float, Surface) GroundAt(Vector2 p) => (Height, Surface.Road);
+    }
+
     /// <summary>A block to the left of y = 0, that pushes whatever is in it out to the right, however deep.</summary>
     sealed class Block : IWorld
     {
