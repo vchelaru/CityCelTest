@@ -1,6 +1,7 @@
 // Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
 #define CASCADES 4
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
+#define FarModels 250.0              // meters from which on far models are drawn, as LineBands and FarBand in CelRenderer
 
 float4x4 ViewProjection;            // as if the camera stood at 0, 0, 0: see ToClip
 float4x4 LightView;                 // shared by all cascades: xy in meters, z in 0..1
@@ -172,7 +173,7 @@ float Sunlight(float3 world, float3 n, float nl)
     float pick = CASCADES;
     float4 c = Cascades[CASCADES - 1];
     Prefer(p.xy, Cascades[3], 3, pick, c);
-    Prefer(p.xy, Cascades[2], 2, pick, c);
+    if (distance(world, Eye) < FarModels) Prefer(p.xy, Cascades[2], 2, pick, c);     // farther away only the last one has the shadows of far models
     Prefer(p.xy, Cascades[1], 1, pick, c);
     Prefer(p.xy, Cascades[0], 0, pick, c);
     float2 t = ((p.xy - c.xy) * c.z * float2(1, -1) + .5) * ShadowSize - .5;
