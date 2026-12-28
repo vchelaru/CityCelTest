@@ -438,7 +438,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             float pressed = (wheel - body) * _up.Z, pressing = ((climb > 0 ? step * h.CurbKick + slope : wheel - was) / dt - bodySpeed) * _up.Z;
             _loads[i] = wheel > ground + .002f ? 0
                 : Math.Max(share * (Gravity + stiff * pressed + damp * pressing + Stop(pressed - h.WheelTravel, pressing)), 0);
-            _loads[i] = Math.Min(_loads[i], Math.Min(most * share, Most(pressed - h.WheelTravel, c, moving, _slopes[i])));
+            _loads[i] = Math.Min(_loads[i], Math.Min(most * share, Most(Math.Max(pressed - h.WheelTravel, step), c, moving, _slopes[i])));
             Carry(c, _loads[i], Edge(ground, _slopes[i]));
 
             // climbing a curb takes speed at that wheel, which also pulls the car toward its side
@@ -492,7 +492,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             _turning += Cross(Arm(at), flat - plane) * force / Inertia * dt;       // a ramp under one side only
         }
 
-        // Where the car got into the ground, deeper than its stops bend, the ground only stops the fall and lifts it a little faster than the
+        // Where the car got into the ground, deeper than its stops bend or by a step higher than any curb, the ground only stops the fall and lifts it a little faster than the
         // slope rises. So nothing is shot out of a ramp that it got into from the side
         float Most(float into, Vector2 at, Vector2 moving, Vector2 slope) => into < Inside ? float.MaxValue
             : Math.Max(Math.Max(Vector2.Dot(slope, moving), 0) + EaseUp - BodySpeed(at), 0) / (dt * (1 + at.X * at.X / h.PitchInertia + at.Y * at.Y / h.RollInertia));
