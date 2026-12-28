@@ -30,7 +30,7 @@ public static class CityChecks
             foreach (var s in region.Hubs[h].Sections)
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {
-                    double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 };      // these stand behind a gate or a yard
+                    double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 + (s.On?.Road.Green ?? 0) };      // these stand behind a gate or a yard
                     bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy));
                     if (!OnWalk(reach) && !Enumerable.Range(1, (int)reach).Any(i => OnWalk(i))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }

@@ -32,14 +32,14 @@ static class MarkCommand
         .Select(eye => new CityRuns.Shot("", $"mark {m.Number}", m.Car.X, m.Car.Y, m.Car.Z, Eye: eye, Target: eye + m.Way)).ToArray();
 
     /// <summary>Pixels near the mark that change and then change back.</summary>
-    public static (int Count, int All) Flickering(IReadOnlyList<Color[]> frames, Point size, Point at)
+    public static (int Count, int All) Flickering(IReadOnlyList<Color[]> frames, Point size, Point at, int around = Around)
     {
         static int Apart(Color a, Color b) => Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)));
         int count = 0, all = 0;
-        for (int y = Math.Max(at.Y - Around, 0); y <= Math.Min(at.Y + Around, size.Y - 1); y++)
-            for (int x = Math.Max(at.X - Around, 0); x <= Math.Min(at.X + Around, size.X - 1); x++)
+        for (int y = 0; y < size.Y; y++)
+            for (int x = 0; x < size.X; x++)
             {
-                if ((x - at.X) * (x - at.X) + (y - at.Y) * (y - at.Y) > Around * Around) continue;
+                if ((long)(x - at.X) * (x - at.X) + (y - at.Y) * (y - at.Y) > (long)around * around) continue;
                 all++;
                 int i = y * size.X + x;
                 for (int k = 2; k < frames.Count; k++)

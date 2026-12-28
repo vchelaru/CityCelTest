@@ -194,7 +194,7 @@ public sealed class CityRuns
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
-    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin" };
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north" };
     int _toward, _along;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
@@ -271,6 +271,12 @@ public sealed class CityRuns
                 if (i == 0) { game.Put(Countryside.Start.Position + Countryside.InCity, Countryside.Start.Heading); _along = loop.Closest(Countryside.Start.Position); }
                 while (Flat.Distance(game.Car.InWorld - Countryside.InCity, loop.On(_along).At) < 6) _along++;
                 game.Drive(Toward(game.Car, loop.On(_along).At + Countryside.InCity, 9), 1 / 20f);
+                return true;
+            }
+            if (run >= 10)
+            {
+                // a car that stands in the valley and looks north, over the towns to the big city
+                if (i == 0) game.Put(Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
                 return true;
             }
             if (run >= 8)

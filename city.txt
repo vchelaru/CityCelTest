@@ -4,13 +4,26 @@
 # hub <name> <name on road signs> at <x,y> [seed=n] [skyline=towers|hills]
 #   A town of its own. All lines below it, up to the next hub, belong to it, and their 0,0 lies at <x,y>: change that to move the
 #   whole hub. Another seed draws all its choices anew.
-# road <name> <main|street|lane> <x,y> -> <x,y>
+# road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y>          (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
 #   Straight east-west or north-south. Where two roads cross or touch, there is an intersection. On equal widths, the road listed
 #   first gets the corner lots.
-# area <shopping|houses|oldtown|downtown|harbor> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
+# area <shopping|houses|oldtown|downtown|harbor|park|plaza> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
+#   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
 # landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west>
 # lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind]
 #   types: zakkyo ramen konbini house townhouse apartment machiya kura office warehouse yard
+#
+# heights x <x> <x> ...
+# heights y <y> <height at each x>
+#   A hub on slopes: the ground at every crossing of these lines, with smooth slopes between them. Every road needs a line of its own
+#   where it runs across a slope. Two lines less than .5 m apart make a retaining wall, with a railing on top.
+# deck <name> <width> [walk=<m>] <x,y,height> -> <x,y,height> ...
+#   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks.
+# canal <x,y> -> <x,y> <height of the water>          roads across it become bridges
+# railing <x,y> -> <x,y>
+# trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
+#   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
+# footbridge <road> at <x or y>
 #
 # freeway <name> <name on road signs> <hub>.<main road> <side> via <x,y> <x,y> ... -> <hub>.<main road> <side>
 #   Joins the ends of two main roads in a smooth curve through the points, which are in the coordinates of the whole land.
@@ -177,15 +190,41 @@ deck Kosoku 8.4 -180,-199,0 -> -180,-130,4.6 -> -180,-40,11.5 -> -150,8,14 -> -9
 deck Midai-bashi 7 walk=2.4 142,-90,10 -> 158,-90,10
 canal -300,-246 -> 300,-228 -2.4
 
-trees Tenjin-dori zelkova
-trees Tani        zelkova
+trees Tenjin-dori zelkova deep=8
+trees Tani        zelkova to=-104
+trees Tani        ginkgo from=-66 to=16
 trees Kawabata    cherry
 trees Ue          ginkgo
 
-area park      -234,76  -> -126,144
-area downtown  -300,-300 -> 300,-120
-area shopping  80,-70    -> 300,140
-area downtown  -300,-120 -> 300,345
+footbridge Tenjin-dori at 178
+footbridge Tenjin-dori at -148
+
+area plaza     6,-84.1    -> 142,-76
+area plaza     158,-84.1  -> 236,-76
+area park      25,76      -> 72,144
+area park      -234,76    -> -126,144
+area downtown  -57,-198   -> 72,224    office=2.5 zakkyo=0.6 pencil=2.5 adhouse=2 oldbank=1 terraces=1
+area shopping  80,-70     -> 300,144   zakkyo=4 ramen=1 pencil=2 adhouse=1.5
+area downtown  -300,-300  -> 300,345   office=5 zakkyo=1 pencil=1.5 terraces=2 oldbank=0.4
+
+landmark ribtower on Ue at 0 north
+lot on Tenjin-dori at -50 west  = depato
+lot on Tenjin-dori at 176 east  = depato
+lot on Tenjin-dori at -120 east = slittower
+lot on Tenjin-dori at -40 east  = oldbank
+lot on Tani        at -72 west  = oldbank
+lot on Tani        at -72 east  = zakkyo floors=2
+lot on Ue          at 152 north = slittower
+lot on Ue          at 100 north = gridhotel
+lot on Tera        at -150 west = slittower
+lot on Tera        at 185 west  = gridhotel
+lot on Tera        at -60 west  = slittower
+lot on Ura         at -140 east = gridhotel
+lot on Ura         at 190 east  = slittower
+lot on Higashizaka at 185 west  = slittower
+lot on Higashizaka at -150 west = slittower
+lot on Higashizaka at 110 east  = gridhotel
+lot on Higashizaka at 30 east   = slittower
 
 # ================================================================ the ring of freeways
 freeway Wangan  湾岸線  Sakura.Ekimae east       via 600,-50 990,330    -> Minato.Kaigan south

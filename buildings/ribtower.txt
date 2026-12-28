@@ -1,0 +1,14 @@
+# The tower at the end of the avenue. Its model is in ribtower.py. Meters.
+land    64 43
+width   42
+depth   36
+front   6
+paving  pave_stone
+
+put     tree_1_14  -28 5    color=leaf
+put     tree_2_14  -28 14   color=leaf
+put     tree_1_14   28 5    color=leaf
+put     tree_2_14   28 14   color=leaf
+put     lantern    -12 2.5
+put     lantern     12 2.5
+put     taxi       -18 1.8

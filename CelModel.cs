@@ -185,7 +185,7 @@ public sealed class CelModel : IDisposable
     }
 
     const int Part = 3 * 24;                 // indices
-    BoundingBox[]? _parts;                   // around each so many triangles, because the crown of a tree has thousands
+    BoundingBox[] _parts = Array.Empty<BoundingBox>();      // around each so many triangles, because the crown of a tree has thousands
 
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
@@ -195,10 +195,50 @@ public sealed class CelModel : IDisposable
         way = Vector3.TransformNormal(way, back);
         var ray = new Ray(from, way);
         if (ray.Intersects(Box) == null) return false;
-        _parts ??= _index.Chunk(Part).Select(p => BoundingBox.CreateFromPoints(p.Select(i => _corners[i].Position))).ToArray();
         for (int i = 0; i < _parts.Length; i++)
             if (ray.Intersects(_parts[i]) != null && Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)) < float.PositiveInfinity) return true;
         return false;
+    }
+
+    /// <summary>Meters ahead of the camera to the closest surface of this copy in the picture, or most.</summary>
+    internal float Closest(in Copy copy, Vector3 eye, in Matrix viewProjection, float most)
+    {
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), Matrix.Transpose(copy.Turn));
+        float wide = CelRenderer.Corner(viewProjection);
+        if (Away(Box) >= most * wide) return most;
+        var m = copy.Turn * viewProjection;
+        Span<Vector3> face = stackalloc Vector3[8], cut = stackalloc Vector3[8];
+        for (int n = 0; n < _parts.Length; n++)
+        {
+            if (Away(_parts[n]) >= most * wide) continue;
+            for (int i = n * Part; i < Math.Min((n + 1) * Part, _index.Length); i += 3)
+            {
+                for (int k = 0; k < 3; k++) face[k] = Clip(_corners[_index[i + k]].Position - eye);
+                if (Math.Min(face[0].Z, Math.Min(face[1].Z, face[2].Z)) >= most) continue;
+                // cut off what is outside of the picture, side by side
+                int count = 3;
+                for (int side = 0; side < 4 && count > 0; side++)
+                {
+                    float Inside(Vector3 p) => p.Z + (side < 2 ? p.X : p.Y) * (side % 2 * 2 - 1);
+                    int left = 0;
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector3 p = face[k], q = face[(k + 1) % count];
+                        float a = Inside(p), b = Inside(q);
+                        if (a >= 0) cut[left++] = p;
+                        if (a >= 0 != b >= 0) cut[left++] = p + (q - p) * (a / (a - b));
+                    }
+                    cut[..left].CopyTo(face);
+                    count = left;
+                }
+                for (int k = 0; k < count; k++) most = Math.Min(most, face[k].Z);
+            }
+        }
+        return most;
+
+        float Away(in BoundingBox box) => Vector3.Distance(eye, Vector3.Clamp(eye, box.Min, box.Max));
+        // on the screen, and z: meters ahead
+        Vector3 Clip(Vector3 p) => new(p.X * m.M11 + p.Y * m.M21 + p.Z * m.M31, p.X * m.M12 + p.Y * m.M22 + p.Z * m.M32, p.X * m.M14 + p.Y * m.M24 + p.Z * m.M34);
     }
 
     /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>
@@ -254,6 +294,13 @@ public sealed class CelModel : IDisposable
     void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (v, ix);
+        _parts = new BoundingBox[(ix.Length + Part - 1) / Part];
+        Array.Fill(_parts, new(new(float.MaxValue), new(float.MinValue)));
+        for (int i = 0; i < ix.Length; i++)
+        {
+            ref var part = ref _parts[i / Part];
+            part = new(Vector3.Min(part.Min, v[ix[i]].Position), Vector3.Max(part.Max, v[ix[i]].Position));
+        }
         _sizes = Array.ConvertAll(edges, e => e.Size);
         if (device == null) return;
         if (ix.Length > 0)

@@ -95,6 +95,15 @@ static class Help
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
             """,
             "citycli mark 3"),
+        new("flicker",
+            "Measure how much flickers in the whole picture, from places named as in the plan",
+            "citycli flicker \"<spot>\" [\"<spot>\" ...] [--hour 17:45]",
+            """
+            A spot is written as for "shot", without the map. From each one the camera moves ahead 3 mm per frame for 16 frames,
+            as for "mark", and the car stands still. It prints how many of the 1280 x 720 pixels change and change back. Surfaces flicker first where
+            they are far away, so take spots that see a hub from a distance.
+            """,
+            "citycli flicker \"Aozora at 60 toward Tenjin\""),
         new("session",
             "Report what happened in the last played session, print its steps, or drive it again to see if a bug is still there",
             "citycli session [<recording>] [--replay | --around <step>]",

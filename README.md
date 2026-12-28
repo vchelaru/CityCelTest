@@ -1,6 +1,6 @@
 # City cel test
 
-Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
+Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. A freeway from Shinto leads north to Tenjin, a large city on a hill. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
 
     dotnet run -c Release
 
@@ -60,7 +60,7 @@ The app stops with a message when the layout uses a piece that has no model yet.
 
     Blender -b -P art/realtime.py -- --export Content/Models/City --pieces out/pieces.txt --buildings buildings
 
-A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler trees for the distance.
+A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler models for the distance, of trees and of the `buildings/` types that say `far`.
 
 ## Checks
 
