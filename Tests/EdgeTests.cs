@@ -114,6 +114,35 @@ public class EdgeTests(ITestOutputHelper output)
         Assert.Empty(stuck);
     }
 
+    /// <summary>
+    /// Hours of driving at random among the ramps, looked at as "citycli session" does: no speed or height that neither the engine nor a slope gives.
+    /// In one of them the car got into the jump from the side, and was pushed up it at 3 g.
+    /// </summary>
+    [Fact]
+    public void Random_drives_gain_no_energy()
+    {
+        var events = new[] { new Session.Event(1, "car", new() { ("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt")) }) };
+        var gains = Enumerable.Range(0, 1500).AsParallel().SelectMany(seed =>
+        {
+            var dice = new Random(seed);
+            Vector2 at;
+            do at = new(dice.Next(-65, 150), dice.Next(-85, 85));
+            while (Ground.GroundAt(at, 100).Height > .01f || Ground.PushOut(at, 2.2f, 0) != Vector2.Zero);
+            var car = On(Ground, at.X, at.Y, dice.NextSingle() * MathF.Tau);
+            var steps = new List<SessionStep>();
+            var input = new DriverInput(1, 0);
+            for (int i = 0; i < 120 * 15; i++)
+            {
+                if (i % 100 == 0) input = new(dice.NextSingle() < .8f ? 1 : -1, dice.NextSingle() < .4f ? dice.NextSingle() * 2 - 1 : 0);
+                car.Advance(input, Car.Step);
+                steps.Add(SessionStep.Of(i + 1, input, car));
+            }
+            return SessionMoments.Find(steps, events).SelectMany(m => m).Where(f => f.Text.StartsWith("energy") || f.Text.StartsWith("speed")).Select(f => $"drive {seed}, step {f.Step.Number}, at {f.Step.Position}: {f.Text}");
+        }).ToList();
+        output.WriteLine(string.Join("\n", gains));
+        Assert.Empty(gains);
+    }
+
     /// <summary>Creeping over the side of a climb, 3 m up, at any angle: it tips and falls off, and no wheel holds it up there.</summary>
     [Fact]
     public void It_falls_off_an_edge_and_does_not_hang_there()

@@ -461,10 +461,12 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         bool flies = true, off = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
         float most = tips ? 12 * Gravity : float.MaxValue;
         var plane = Direction(_heading) * _up.X + Left(Direction(_heading)) * _up.Y;
-        // An edge that a tipped car hangs from pushes square to its underside and not straight up, so the car slides off
+        // An edge that a tipped car hangs from pushes square to its underside and not straight up, so the car slides off. It hangs from one
+        // when the ground below its middle is lower. A car that got into a ramp has the surface of the ramp there, above its middle
         var under = CarState.Axes(_pitch, _roll).Up;
-        float middle = tips && under.Z > .2f ? _near.GroundAt(_position + Direction(_heading) * Ahead, _rise + h.WheelRadius).Height : float.MaxValue;
-        Vector2 Edge(float height, Vector2 slope) => height - middle < .5f ? slope : -(Direction(_heading) * under.X + Left(Direction(_heading)) * under.Y) / under.Z;
+        Vector2 Edge(float height, Vector2 slope) =>
+            !tips || under.Z <= .2f || height - _near.GroundAt(_position + Direction(_heading) * Ahead, Math.Max(_rise + h.WheelRadius, height + .5f)).Height < .5f ? slope
+                : -(Direction(_heading) * under.X + Left(Direction(_heading)) * under.Y) / under.Z;
         for (int i = 0; i < 4; i++)
         {
             var c = Corner(i);
