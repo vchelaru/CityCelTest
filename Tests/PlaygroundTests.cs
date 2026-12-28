@@ -54,13 +54,33 @@ public class PlaygroundTests(ITestOutputHelper output)
     public void Ramps_jumps_hills_and_banks_drive_as_recorded()
     {
         var world = new Free();
+        Recording.Check("playground_drives.txt", Drives(world), output);
+        Assert.False(world.Touched);
+    }
+
+    /// <summary>Exactly the same, except at the last place, where the origin moves on during the drive and the numbers round differently from there.</summary>
+    [Theory]
+    [InlineData(10_240, -7_168)]
+    [InlineData(102_400, 71_680)]
+    [InlineData(-102_400, 102_400)]
+    [InlineData(2_020, 2_047)]
+    public void They_are_the_same_far_from_the_middle_of_the_world(float x, float y)
+    {
+        var at = new Vector2(x, y);
+        var place = new Playground(at);
+        var there = Drives(new World(place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), place.Terrain), at);
+        foreach (var (name, here) in Drives(Ground)) Recording.Same(name, here, there[name], at, output);
+    }
+
+    static Dictionary<string, (Car, float, Func<float, DriverInput>)> Drives(IWorld world, Vector2 at = default)
+    {
         (Car, float, Func<float, DriverInput>) Drive(float x, float y, float degrees, float seconds, Func<float, DriverInput> keys)
         {
             var car = new Car(Kei, world, Rules);
-            car.Place(new(x, y), degrees * MathF.PI / 180);
+            car.Place(new(x, y), degrees * MathF.PI / 180, origin: at);
             return (car, seconds, keys);
         }
-        Recording.Check("playground_drives.txt", new()
+        return new()
         {
             ["jump"] = Drive(-60, 0, 0, 11, _ => new(1, 0)),
             ["jump_slow"] = Drive(-20, 0, 0, 9, _ => new(.6f, 0)),
@@ -73,8 +93,7 @@ public class PlaygroundTests(ITestOutputHelper output)
             ["hill"] = Drive(75, -50, 0, 9, _ => new(.7f, 0)),
             ["hill_side"] = Drive(80, -60, 0, 9, _ => new(.6f, .1f)),
             ["bank"] = Drive(100, 0, 0, 6, t => t < 3 ? new(1, 0) : new(.5f, .27f)),
-        }, output);
-        Assert.False(world.Touched);
+        };
     }
 
     [Fact]

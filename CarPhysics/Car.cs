@@ -46,12 +46,24 @@ public interface IWorld
 
     /// <summary>The same as PushOut for a car that stands at this height, so that a railing on a bridge stops nobody below.</summary>
     Vector2 PushOut(Vector2 center, float radius, float height) => PushOut(center, radius);
+
+    /// <summary>The same world with all points counted from here. A world that has details far from 0,0 answers this itself, without rounding.</summary>
+    IWorld From(Vector2 origin) => origin == Vector2.Zero ? this : new Moved(this, origin);
+
+    private sealed class Moved(IWorld world, Vector2 origin) : IWorld
+    {
+        public Vector2 PushOut(Vector2 center, float radius) => world.PushOut(origin + center, radius);
+        public (float Height, Surface Surface) GroundAt(Vector2 point) => world.GroundAt(origin + point);
+        public GroundPoint GroundAt(Vector2 point, float below) => world.GroundAt(origin + point, below);
+        public Vector2 PushOut(Vector2 center, float radius, float height) => world.PushOut(origin + center, radius, height);
+        public IWorld From(Vector2 more) => world.From(origin + more);
+    }
 }
 
 /// <summary>
 /// One tire on the ground after a step. Position, Height: the point under it. Load: 1 with the car at rest, 0 in the air. Sideways
 /// (to its left) and Lengthwise (above 0: spinning, below 0: braking): how fast the rubber slides over the ground, m/s.
-/// Rolls: the way the wheel points. Slope: of the ground there.
+/// Rolls: the way the wheel points. Slope: of the ground there. Position counts from the car's Origin.
 /// </summary>
 public readonly record struct WheelContact(Vector2 Position, float Height, Surface Surface, Vector2 Rolls, float Load, float Sideways, float Lengthwise, Vector2 Slope = default)
 {
@@ -64,10 +76,10 @@ public readonly record struct WheelContact(Vector2 Position, float Height, Surfa
 /// car rolls forward. Rpm: engine speed. Gear: 1 and up, or -1 for reverse. Height: of the body above ground level 0, at rest on
 /// it. Pitch: nose down. Roll: left side up. Wheels: height of each tire's contact, front left, front right, rear left, rear right.
 /// Gas: what the engine gets, 0 to 1. SteerAngle: of the front wheels in the physics, which turns them less at speed and lets them
-/// follow a slide. WheelAngle: the way to draw them, where the driver steers them. Stands: pitch and roll of the ground below the car, and of the car itself while it flies.
+/// follow a slide. Origin: the point of the world that Position counts from, see Car.Near. WheelAngle: the way to draw them, where the driver steers them. Stands: pitch and roll of the ground below the car, and of the car itself while it flies.
 /// </summary>
 public readonly record struct CarState(Vector2 Position, float Heading, float Speed, float SteerAngle, float WheelSpin, float Rpm, int Gear,
-    float Height, float Pitch, float Roll, Vector4 Wheels, float Gas, Vector2 Stands = default, float WheelAngle = 0)
+    float Height, float Pitch, float Roll, Vector4 Wheels, float Gas, Vector2 Stands = default, float WheelAngle = 0, Vector2 Origin = default)
 {
     /// <summary>
     /// Where to draw a wheel: front left, front right, rear left, rear right. Center: of the wheel. Angles as for the body, with the
@@ -129,8 +141,11 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
 
     public CarValues Values = values;
     public Handling Handling = handling;
-    public IWorld World = world;
-    Vector2 _position, _velocity;                       // middle of the car; velocity of its center of mass
+    /// <summary>The world, counted from 0,0.</summary>
+    public IWorld World { get => _world; set => _near = (_world = value).From(_origin); }
+    IWorld _world = world, _near = world;               // near: the same, counted from _origin
+    Vector2 _origin;                                    // of the numbers below. Floats are fine close to it and coarse far away, so it follows the car
+    Vector2 _position, _velocity;                       // middle of the car, from _origin; velocity of its center of mass
     float _heading, _turning, _steer, _spin;            // turning: radians per second
     float _drawn;                                       // the front wheels' angle on screen; no force depends on it
     float _rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed;       // the body on its springs, at the center of mass
@@ -165,18 +180,42 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         {
             float f = (float)(_due / Step);
             CarState a = _before, b = _now;
-            return new(Vector2.Lerp(a.Position, b.Position, f), Mix(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
+            return new(Vector2.Lerp(a.Origin - b.Origin + a.Position, b.Position, f), Mix(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
                 Mix(a.WheelSpin, b.WheelSpin), Mix(a.Rpm, b.Rpm), b.Gear, Mix(a.Height, b.Height), Turn(a.Pitch, b.Pitch), Turn(a.Roll, b.Roll),
-                Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f), Mix(a.WheelAngle, b.WheelAngle));
+                Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f), Mix(a.WheelAngle, b.WheelAngle), b.Origin);
             float Mix(float a, float b) => a + (b - a) * f;
             float Turn(float a, float b) => a + MathF.IEEERemainder(b - a, MathF.Tau) * f;
         }
     }
 
-    /// <summary>height: of the ground to stand on, where there is more than one.</summary>
-    public void Place(Vector2 position, float heading, float height = 0)
+    /// <summary>
+    /// How far an origin must move so that a point counted from it is close to it again: zero up to 2 km away, then to the nearest whole
+    /// kilometer of 1024 m, which floats hold and subtract without rounding.
+    /// </summary>
+    public static Vector2 Near(Vector2 position)
     {
+        const float kilometer = 1024;
+        return MathF.Abs(position.X) <= 2 * kilometer && MathF.Abs(position.Y) <= 2 * kilometer ? Vector2.Zero
+            : new(MathF.Round(position.X / kilometer) * kilometer, MathF.Round(position.Y / kilometer) * kilometer);
+    }
+
+    void MoveOrigin(Vector2 by)
+    {
+        if (by == Vector2.Zero) return;
+        _origin += by;
+        _position -= by;
+        _near = World.From(_origin);
+    }
+
+    /// <summary>height: of the ground to stand on, where there is more than one. origin: what the position counts from.</summary>
+    public void Place(Vector2 position, float heading, float height = 0, Vector2 origin = default)
+    {
+        var whole = Near(origin);                       // the rest of the origin goes into the position
+        _origin = whole;
+        position += origin - whole;
+        _near = World.From(_origin);
         (_position, _heading, _velocity, _turning, _steer, _drawn, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0);
+        MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
         _gas = 0;
         (_rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed) = (0, 0, 0, 0, 0, 0);
@@ -202,7 +241,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     {
         float radius = Values.Width / 2, reach = Values.Length / 2 - radius;
         int half = Math.Max((int)MathF.Ceiling(reach / (radius * 1.05f)), 1);
-        return Enumerable.Range(-half, 2 * half + 1).Any(k => World.PushOut(_position + Direction(_heading) * (reach * k / half), radius, _rise).Length() > .1f);
+        return Enumerable.Range(-half, 2 * half + 1).Any(k => _near.PushOut(_position + Direction(_heading) * (reach * k / half), radius, _rise).Length() > .1f);
     }
 
     /// <summary>Advance by the time since the last frame.</summary>
@@ -225,7 +264,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     float Inertia => ToFront * ToRear * Values.YawInertia;
 
     CarState Snapshot(float speed) => new(_position, _heading, speed, _steer, _spin, _rpm, _gear, Body(new(-Ahead, 0)), _pitch, _roll,
-        new Vector4(_wheels[0], _wheels[1], _wheels[2], _wheels[3]), _gas, new(_planePitch, _planeRoll), _drawn);
+        new Vector4(_wheels[0], _wheels[1], _wheels[2], _wheels[3]), _gas, new(_planePitch, _planeRoll), _drawn, _origin);
 
     // ------------------------------------------------------------ the plane the car stands on
     void Lie(float pitch, float roll)
@@ -282,6 +321,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
 
     void Move(DriverInput input, float dt)
     {
+        MoveOrigin(Near(_position));
         var h = Values;
         Vector2 ahead = Direction(_heading), left = Left(ahead);
         var (speed, sideways) = (Moving().X, Moving().Y);
@@ -387,16 +427,16 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var foot = _position + ahead * ((Ahead + corner.X) * _along.X + corner.Y * _across.X) + Left(ahead) * (corner.Y * _across.Y);
         var center = foot + (ahead * _up.X + Left(ahead) * _up.Y) * r;          // seen from above, a leaning wheel is not over its foot
         var rolls = Direction(_heading + (i < 2 ? _steer : 0));
-        var under = World.GroundAt(foot, below);
+        var under = _near.GroundAt(foot, below);
         (_under[i], _surfaces[i]) = (under.Height, under.Surface);
         grip = under.Surface == Surface.Sidewalk ? Handling.SidewalkGrip : under.Surface == Surface.Grass ? Handling.GrassGrip : 1;
-        var touch = World.GroundAt(center, below);
+        var touch = _near.GroundAt(center, below);
         (float height, _slopes[i]) = (touch.Height, touch.Slope);
         for (int k = -11; k <= 11; k++)
         {
             if (k == 0) continue;
             float s = r * .085f * k;
-            var g = World.GroundAt(center + rolls * s, below);
+            var g = _near.GroundAt(center + rolls * s, below);
             float stands = g.Height + MathF.Sqrt(r * r - s * s) - r;
             if (stands > height) (height, _slopes[i]) = (stands, g.Slope);
         }
@@ -415,7 +455,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var plane = Direction(_heading) * _up.X + Left(Direction(_heading)) * _up.Y;
         // An edge that a tipped car hangs from pushes square to its underside and not straight up, so the car slides off
         var under = CarState.Axes(_pitch, _roll).Up;
-        float middle = tips && under.Z > .2f ? World.GroundAt(_position + Direction(_heading) * Ahead, _rise + h.WheelRadius).Height : float.MaxValue;
+        float middle = tips && under.Z > .2f ? _near.GroundAt(_position + Direction(_heading) * Ahead, _rise + h.WheelRadius).Height : float.MaxValue;
         Vector2 Edge(float height, Vector2 slope) => height - middle < .5f ? slope : -(Direction(_heading) * under.X + Left(Direction(_heading)) * under.Y) / under.Z;
         for (int i = 0; i < 4; i++)
         {
@@ -446,7 +486,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             var c = new Vector2((i < 2 ? h.Length : -h.Length) / 2 - Ahead, (i & 1) == 0 ? h.Width / 2 : -h.Width / 2);
             var arm = Arm(c);
             float low = Body(c) + h.Clearance * _up.Z;
-            var ground = World.GroundAt(_position + Direction(_heading) * Ahead + arm, _rise + h.WheelRadius);
+            var ground = _near.GroundAt(_position + Direction(_heading) * Ahead + arm, _rise + h.WheelRadius);
             bool edge = ground.Height > _under[i] + Plane(c) - Plane(Corner(i)) + .01f;
             float force = Stop(ground.Height - low - (edge ? GiveAtEdge : Give), -BodySpeed(c)) / 2;
             if (force <= 0) continue;
@@ -587,7 +627,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
                 {
                     if (k == 0 && side < 0) break;
                     var circle = middle + ahead * (reach * side * k / half);
-                    var push = World.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
+                    var push = _near.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
                     if (push == Vector2.Zero) continue;
                     free = false;
                     // It undoes the way into the obstacle, and no more: a car that got into something, or is on its way out of it, only eases out

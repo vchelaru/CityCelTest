@@ -68,10 +68,10 @@ public sealed class Terrain(Vector2 origin = default)
 
     (List<int> Faces, List<int> Walls) At(Vector2 p) => _cells.TryGetValue((Index(p.X), Index(p.Y)), out var l) ? l : Empty;
 
-    /// <summary>The highest surface at a point that is not above this height.</summary>
-    public (float Height, Vector2 Slope)? Under(Vector2 p, float below)
+    /// <summary>The highest surface at a point that is not above this height. from: what the point counts from.</summary>
+    public (float Height, Vector2 Slope)? Under(Vector2 p, float below, Vector2 from = default)
     {
-        p -= origin;
+        p -= origin - from;
         (float Height, Vector2 Slope)? best = null;
         foreach (int i in At(p).Faces)
         {
@@ -85,10 +85,10 @@ public sealed class Terrain(Vector2 origin = default)
 
     static float Beside(Vector3 a, Vector3 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
 
-    /// <summary>As IWorld.PushOut.</summary>
-    public Vector2 PushOut(Vector2 center, float radius, float height)
+    /// <summary>As IWorld.PushOut. from: what the center counts from.</summary>
+    public Vector2 PushOut(Vector2 center, float radius, float height, Vector2 from = default)
     {
-        center -= origin;
+        center -= origin - from;
         var at = center;
         foreach (int i in At(center).Walls)
         {
