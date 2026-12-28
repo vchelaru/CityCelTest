@@ -109,6 +109,9 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
     internal static float Tips(float pitch, float roll) => Math.Clamp(Math.Max(MathF.Abs(pitch), MathF.Abs(roll)) * 5 - 1.5f, 0, 1);
 }
 
+/// <summary>How the car moves after a step. Velocity: of its center of mass, and Rising up. The others: radians per second, with the signs of heading, pitch and roll.</summary>
+public readonly record struct CarMotion(Vector2 Velocity, float Rising, float Turning, float Pitching, float Rolling);
+
 /// <summary>
 /// A front-wheel drive car. It runs in fixed steps of 1/120 s whatever the frame rate is, so it always handles the same.
 /// Two axles share the work: each has one budget of grip, from the weight on it, for driving, braking and cornering together.
@@ -157,6 +160,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
 
     /// <summary>The car after the last step.</summary>
     public CarState Latest => _now;
+    public CarMotion Motion => new(_velocity, _riseSpeed, _turning, _pitchSpeed, _rollSpeed);
 
     /// <summary>The car at this moment, blended between the last two steps so that it moves smoothly on screen.</summary>
     public CarState State
