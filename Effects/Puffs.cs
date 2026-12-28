@@ -4,7 +4,7 @@ namespace Effects;
 
 public enum PuffKind { Smoke, Exhaust, Steam, LowSteam }
 
-/// <summary>What to draw: Place is the middle and the radius. Info: opacity 0 to 1, kind, a number that makes each look a little different, and for steam the height it comes from.</summary>
+/// <summary>What to draw: Place is the middle and the radius. Info: opacity 0 to 1, kind, and a number that makes each look a little different.</summary>
 public struct PuffCopy
 {
     public Vector4 Place;

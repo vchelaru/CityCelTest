@@ -10,7 +10,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -35,6 +35,25 @@ static string PressH(string spot, string file)
     }) { Picture = Path.Combine("out", "first.png") });
     int different = pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second);
     return $"car {car}\npicture {(different > 20000 ? "changed" : "stayed")}\n{game.Trouble}";
+}
+
+// For every pair of colors such as A8DCDC-FFFFFF: how many pixels of a spot have the most common color that lies well between the two.
+static string Between(string spot, string[] pairs)
+{
+    City.Open();
+    Microsoft.Xna.Framework.Color[] picture = [];
+    CityGame.Take(new CityRuns(new[] { Spot.Read(spot, City.Build()) }, "out", null, pixels => picture = pixels) { Picture = Path.Combine("out", "between.png") });
+    return string.Join('\n', pairs.Select(pair =>
+    {
+        var ends = pair.Split('-').Select(h => new Microsoft.Xna.Framework.Vector3(Convert.ToInt32(h[..2], 16), Convert.ToInt32(h[2..4], 16), Convert.ToInt32(h[4..], 16))).ToArray();
+        var way = ends[1] - ends[0];
+        return picture.GroupBy(c => c).Where(g =>
+        {
+            var from = new Microsoft.Xna.Framework.Vector3(g.Key.R, g.Key.G, g.Key.B) - ends[0];
+            float part = Microsoft.Xna.Framework.Vector3.Dot(from, way) / way.LengthSquared();
+            return part is > .2f and < .8f && (from - way * part).Length() < 2.5f;
+        }).Select(g => g.Count()).DefaultIfEmpty().Max();
+    }));
 }
 
 // Opens the map, changes city.txt to another file and loads it as H does while the map is open, and clicks at 960,310. Then opens the map while driving.

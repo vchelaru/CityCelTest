@@ -14,7 +14,8 @@ float SunStrength;                  // 0 to 1
 float2 ShadeAt;                     // a surface that faces the sun less than this is in shade. x: walls, y: level ground, so a low sun still lights it
 float Fade;                         // see Cut
 float4 TintLight, TintMid, TintShade;   // see Tint
-float3 Glint;                       // sky reflections on glass
+float3 Glint;                       // sky reflections on tower glass
+float GlintStrength;                // of all reflections on the glass of a model, 0 to 1. The glass shows through the rest
 float3 Ink, LeafInk;
 float3 SunDisc, SunColor;           // where the disc stands
 float SunSize;                      // cosine of its radius
@@ -29,7 +30,7 @@ float Time;                         // seconds of driving
 float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
 float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
-float3 PuffOpacity;                 // tire smoke, exhaust, steam
+float2 PuffOpacity;                 // tire smoke, exhaust
 float4 Paints[192];                 // light, mid and shadow color of every palette entry, for copies with their own paint
 
 texture ShadowMap;
@@ -66,6 +67,12 @@ float4 ToClip(float3 p)
     return c;
 }
 
+// Only painted reflections are white in all three steps, even in shade (and clouds, which cast no shadow and get a strength of 1).
+bool IsGlint(float4 shade)
+{
+    return dot(shade.rgb, 1) > 2.999;
+}
+
 // ------------------------------------------------------------ solid surfaces
 struct SolidIn
 {
@@ -84,7 +91,7 @@ struct SolidOut
     float4 Clip : POSITION0;
     float4 World : TEXCOORD0;       // w: glass
     float3 Normal : TEXCOORD1;
-    float3 Light : TEXCOORD2;
+    float4 Light : TEXCOORD2;       // w: opacity
     float3 Mid : TEXCOORD3;
     float3 Shade : TEXCOORD4;
 };
@@ -100,7 +107,7 @@ SolidOut SolidVS(SolidIn i)
     o.Clip.z -= Near * i.Normal.w * .05 * .06;
     o.World = float4(turned + i.Place.xyz, 1 - i.Light.a);
     o.Normal = n;
-    o.Light = i.Light.rgb;
+    o.Light = float4(i.Light.rgb, IsGlint(i.Shade) ? GlintStrength : 1);
     o.Mid = i.Mid.rgb;
     o.Shade = i.Shade.rgb;
     float slot = i.Mid.a * 255;
@@ -108,11 +115,11 @@ SolidOut SolidVS(SolidIn i)
     if (paint > .5)
     {
         int k = (int)(paint - .5) * 3;
-        o.Light = Paints[k].rgb;
+        o.Light.rgb = Paints[k].rgb;
         o.Mid = Paints[k + 1].rgb;
         o.Shade = Paints[k + 2].rgb;
     }
-    o.Light = Tint(o.Light, TintLight);
+    o.Light.rgb = Tint(o.Light.rgb, TintLight);
     o.Mid = Tint(o.Mid, TintMid);
     o.Shade = Tint(o.Shade, TintShade);
     return o;
@@ -179,14 +186,14 @@ float4 SolidPS(SolidOut i) : COLOR0
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
     float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl)) * SunStrength;
-    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit);
+    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04));
     float e = max(fwidth(d), .0001);
     float r = frac(d);
     float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);
-    color = lerp(color, Glint, stripe * i.World.w);
-    return float4(color, MarkRoom);
+    color = lerp(color, Glint, stripe * i.World.w * GlintStrength);
+    return float4(color, i.Light.w);              // the blend state writes MarkRoom to alpha
 }
 
 // ------------------------------------------------------------ shadow casters
@@ -196,11 +203,12 @@ struct CasterOut
     float Depth : TEXCOORD0;
 };
 
-CasterOut CasterVS(float3 position : POSITION0, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+CasterOut CasterVS(float3 position : POSITION0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
     float3 p = mul(float4(Turn(position, place.w, paint.w, lean) + place.xyz, 1), LightView).xyz;
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
+    if (IsGlint(shade)) o.Clip = float4(0, 0, -2, 1);      // it would darken the glass that shows through it
     o.Depth = p.z;
     return o;
 }
@@ -335,41 +343,30 @@ float4 DarkenPS() : COLOR0
     return float4((1 - MarkRoom).xxx, 1);
 }
 
-// ------------------------------------------------------------ smoke, exhaust and steam
+// ------------------------------------------------------------ smoke and exhaust
 struct PuffOut
 {
     float4 Clip : POSITION0;
     float3 At : TEXCOORD0;          // -1 to 1 across the puff, and its number
     float3 World : TEXCOORD1;       // its middle
-    float3 Look : TEXCOORD2;        // opacity, kind, and how far above its outlet a pixel of steam is
+    float2 Look : TEXCOORD2;        // opacity and kind
 };
 
 PuffOut PuffVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
 {
     PuffOut o;
-    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y * (info.y > 2.5 ? .6 : 1)) * place.w;
+    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y) * place.w;
     o.Clip = ToClip(p - Eye);
     o.At = float3(corner.xy, info.z);
     o.World = place.xyz;
     float dist = length(place.xyz - Eye);
-    float opacity = info.y > 1.5 ? PuffOpacity.z : lerp(PuffOpacity.x, PuffOpacity.y, info.y);
-    o.Look = float3(info.x * opacity * saturate((dist - 1.5) / 2), info.y, p.z - info.w);      // never fills the picture
+    float opacity = lerp(PuffOpacity.x, PuffOpacity.y, info.y);
+    o.Look = float2(info.x * opacity * saturate((dist - 1.5) / 2), info.y);      // never fills the picture
     return o;
 }
 
 float4 PuffPS(PuffOut i) : COLOR0
 {
-    if (i.Look.y > 1.5)
-    {
-        // steam has no edge anywhere, not even where it meets the ground it comes from
-        float2 q = i.At.xy + .2 * float2(sin(i.At.y * 3.1 + i.At.z), sin(i.At.x * 3.7 + i.At.z * 1.7));
-        float thick = saturate(1 - length(q)) * saturate((1 - length(i.At.xy)) * 4);
-        thick = smoothstep(0, .75, thick) * saturate(i.Look.z * 2 + (i.Look.y > 2.5 ? 0 : 1)) * i.Look.x;
-        float3 up = normalize(RayRight) * i.At.x + normalize(RayUp) * i.At.y - RayForward * .6;
-        float bright = saturate(dot(normalize(up), Sun) * .6 + .5) * SunStrength;
-        float3 color = lerp(Tint(float3(.84, .87, .93), TintShade), Tint(float3(1, 1, .99), TintLight), bright);
-        return float4(lerp(color, Sky[2], .3) * thick, thick);       // some of the sky shines through
-    }
     float r = length(i.At.xy);
     // smoke has five soft lobes, exhaust is a plain ball
     float lobes = abs(cos(atan2(i.At.y, i.At.x) * 2.5 + i.At.z));
@@ -384,6 +381,48 @@ float4 PuffPS(PuffOut i) : COLOR0
     return float4(lerp(shade, light, lit) * a, a);
 }
 
+// ------------------------------------------------------------ steam: instanced balls, see DrawSteam
+struct BallOut
+{
+    float4 Clip : POSITION0;
+    float3 Normal : TEXCOORD0;
+};
+
+float3 BallAt(float3 n, float4 place, float kind, float radius)
+{
+    return place.xyz - Eye + n * float3(1, 1, kind > 2.5 ? .75 : 1) * radius;
+}
+
+BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
+{
+    BallOut o;
+    o.Clip = ToClip(BallAt(n, place, info.y, place.w));
+    o.Normal = n;
+    return o;
+}
+
+// The rim is as wide as the outlines of buildings, and thinner around a puff that is nearly gone.
+float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2) : POSITION0
+{
+    float dist = max(length(place.xyz - Eye), .1);
+    float width = 1.3 * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * dist / PixelsPerMeter;
+    return ToClip(BallAt(n, place, info.y, place.w + min(width, place.w * .3)));
+}
+
+float4 BallPS(BallOut i) : COLOR0
+{
+    float nl = dot(normalize(i.Normal), Sun);
+    float lit = saturate((nl - .3) / max(fwidth(nl), .001) + .5) * SunStrength;
+    return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(float3(1, 1, .99), TintLight), lit), 1);
+}
+
+float4 BallInkPS() : COLOR0
+{
+    return float4(Ink, 1);
+}
+
+technique SteamInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
+technique SteamFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
 technique Puff { pass P { VertexShader = compile vs_3_0 PuffVS(); PixelShader = compile ps_3_0 PuffPS(); } }

@@ -12,4 +12,3 @@ exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More
 exhaust_opacity   0.30    # 0 to 1    0.1 to 0.6.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
-steam_opacity     0.55    # 0 to 1    0.2 to 0.8.
