@@ -928,7 +928,7 @@ public sealed class CityBuilder
         foreach (var a in _plan.Areas.Where(a => a.Zone.Type == "plaza"))
         {
             var s = _layout.Add($"plaza {Whole(a.Land.X0)},{Whole(a.Land.Y0)}");
-            s.Marks.Add(new("pave_stone", a.Land));
+            foreach (var part in _plan.Roads.Aggregate(new List<Rect> { a.Land }, (left, r) => left.SelectMany(l => RegionBuilder.Without(l, Corridor(r))).ToList())) s.Marks.Add(new("pave_stone", part));
             var keep = _plan.Roads.Select(Corridor).Concat(_taken).ToArray();
             bool Free(double x, double y, double by) => a.Land.Grow(-by).Contains(x, y) && !Array.Exists(keep, k => k.Grow(by).Contains(x, y)) && !UnderDeck(new(x, y, x, y), 3);
             double w = a.Land.X1 - a.Land.X0, h = a.Land.Y1 - a.Land.Y0;

@@ -99,4 +99,44 @@ public class HillTownTests(ITestOutputHelper output)
         }
         Assert.Empty(bad);
     }
+
+    static Layout Hill => City.Hubs.First(h => h.Relief != null);
+
+    [Fact]
+    public void Houses_stand_behind_the_lawns_and_trees_grow_on_them()
+    {
+        var hub = City.Plan.Hubs[City.Hubs.IndexOf(Hill)];
+        var avenue = hub.Roads.First(r => r.Green > 0);
+        foreach (int side in new[] { -1, 1 })
+        {
+            var lawn = avenue.Band(avenue.A, avenue.B, side * (avenue.Half + avenue.Walk + .1), side * (avenue.Front - .1));
+            lawn = new(lawn.X0 + hub.X, lawn.Y0 + hub.Y, lawn.X1 + hub.X, lawn.Y1 + hub.Y);
+            Assert.DoesNotContain(Hill.Pieces, p => Catalog.IsBuilding(p.Name) && p.ToWorld(Catalog.Footprint(p.Name)).Overlaps(lawn));
+            Assert.True(Hill.Pieces.Count(p => Catalog.Kind(p.Name) == "crown" && lawn.Contains(p.X, p.Y)) > 20);
+        }
+    }
+
+    [Fact]
+    public void A_large_hub_uses_few_different_models_because_each_costs_several_draw_calls()
+    {
+        var kinds = Hill.Pieces.Select(p => p.Name).Distinct().ToList();
+        output.WriteLine($"{kinds.Count} models for {Hill.Pieces.Count()} pieces: {string.Join(' ', kinds)}");
+        Assert.InRange(kinds.Count, 1, 110);
+    }
+
+    [Fact]
+    public void A_road_over_a_wall_is_a_mistake()
+    {
+        const string plan = "hub A あ at 0,0\nheights x -50 50\nheights y -50 0 0\nheights y 0 0 0\nheights y .3 3 3\nheights y 50 3 3\nroad Up street 0,-40 -> 0,40\n";
+        Assert.Contains("over the wall", Assert.Throws<PlanException>(() => RegionBuilder.Build(RegionPlan.Parse(plan))).Message);
+    }
+
+    [Fact]
+    public void Plazas_are_paved_beside_the_roads_that_cross_them()
+    {
+        var plan = Plan.Parse("hub A あ at 0,0\nroad Along street -40,0 -> 40,0\nroad Up street 0,0 -> 0,40\narea plaza -30,6 -> 30,20\n");
+        var paved = CityBuilder.Build(plan).Marks.Where(m => m.Kind == "pave_stone").Select(m => m.Area).ToList();
+        Assert.Equal(2, paved.Count);
+        Assert.All(paved, a => Assert.True(a.X1 <= -5.8 || a.X0 >= 5.8));
+    }
 }
