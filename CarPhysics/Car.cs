@@ -161,7 +161,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     const float Rolling = .15f;                         // m/s2 that the tires take when nothing else holds the car
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
-    const float Bounce = 1, Swallowed = .25f;           // m/s, and share of the speed it comes with, at which a part of the car leaves the ground that stopped it in one step
+    const float Bounce = 3;                             // m/s at which a part of the car may leave the ground in the step that stops it
     const float Settle = .05f;                          // seconds in which the plane follows the ground
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
@@ -539,13 +539,13 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
         }
         _off = off;
-        // All these places push without knowing of each other. Where they stop a hard landing they may throw no part of the car back faster than a small bounce
+        // All these places push without knowing of each other. In the step in which they stop a hard landing, they may throw no part of the car back faster than a small bounce
         float keeps = 1;
         for (int i = 0; i < holds; i++)
         {
             var (at, climbs) = _stops[i];
             float speed = BodySpeed(at), gains = (lift - at.X * (pitch - leans.X) / h.PitchInertia + at.Y * (roll - leans.Y) / h.RollInertia) * dt;
-            if (speed < 0 && speed + gains > climbs + Bounce - Swallowed * speed) keeps = Math.Min(keeps, (climbs + Bounce - Swallowed * speed - speed) / gains);
+            if (speed < 0 && speed + gains > climbs + Bounce) keeps = Math.Min(keeps, (climbs + Bounce - speed) / gains);
         }
         if (keeps < 1)
         {

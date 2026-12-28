@@ -92,10 +92,9 @@ public partial class EdgeTests
                 if (there < target - .3f || tilt > 1) bad.Add($"{leaves:0} km/h does not get there: height {there:0.0}, tilt {tilt:0.00}");
             }
             else if (!DrivesOn(car)) bad.Add($"{leaves:0} km/h: stuck at {car.Latest.Position}, height {car.Latest.Height:0.0}");
-            // a car that lands on its nose from the top breaks two rules by a little, as at the wall
-            bad.AddRange(watch.Worst.Where(w => w.Value.Over > (leaves >= clears - 1.5f ? 0 : w.Key == "height" ? .1f : w.Key == "energy" ? 150 : 0)).Select(w => $"{leaves:0} km/h, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
+            bad.AddRange(watch.Worst.Where(w => w.Value.Over > 0).Select(w => $"{leaves:0} km/h, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
         }
-        Assert.Empty(bad);
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
         Assert.True(made >= 3, $"only {made} of the speeds are fast enough");
     }
 
