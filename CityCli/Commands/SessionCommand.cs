@@ -61,7 +61,7 @@ static class SessionCommand
     {
         var playground = new Playground(Playground.InCity);
         var again = session.Replay(files => new World(CityFiles.Read(files.ToArray(), playground), playground.Terrain)).ToList();
-        int first = Enumerable.Range(0, again.Count).FirstOrDefault(i => again[i] != session.Steps[i], -1);
+        int first = Enumerable.Range(0, again.Count).FirstOrDefault(i => !again[i].Same(session.Steps[i]), -1);
         if (first < 0) return ($"{path}\nthe replay is exact: all {again.Count} steps are the same", 0);
         static string Line(SessionStep s) { var bytes = new byte[2048]; return Encoding.UTF8.GetString(bytes, 0, s.Write(bytes)).TrimEnd(); }
         return ($"{path}\n{session.Header}\nthe replay differs from step {session.Steps[first].Number} on, of {again.Count}\nrecorded: {Line(session.Steps[first])}\nreplayed: {Line(again[first])}\nin the replay: {Moments(session, again)}", 1);

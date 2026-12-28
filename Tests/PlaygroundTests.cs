@@ -270,6 +270,37 @@ public class PlaygroundTests(ITestOutputHelper output)
         Assert.True(tipped > 100);
     }
 
+    /// <summary>Off the side of ramps, so that the car rolls over in the air and lands on its side. Its springs move a wheel up and down on the car, and nothing moves it along or across the car in one step.</summary>
+    [Fact]
+    public void Wheels_do_not_jump_on_a_car_that_falls_off_a_ramp()
+    {
+        float most = 0, tilted = 0;
+        string worst = "";
+        foreach (var (x, y) in new[] { (-60f, 0f), (-40, -16), (-45, 16), (-30, 27), (-30, 38), (30, 0) })
+            for (int degrees = -16; degrees <= 16; degrees += 2)
+            {
+                var car = At(x, y, degrees);
+                var last = new Vector3[4];
+                for (int i = 0; i < 120 * 8; i++)
+                {
+                    car.Advance(new(1, 0), Car.Step);
+                    var s = car.Latest;
+                    tilted = Math.Max(tilted, MathF.Abs(s.Roll));
+                    var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+                    for (int w = 0; w < 4; w++)
+                    {
+                        var onCar = Vector3.Transform(s.Wheel(w, Kei).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
+                        float moved = i == 0 ? 0 : new Vector2(onCar.X - last[w].X, onCar.Y - last[w].Y).Length();
+                        if (moved > most) (most, worst) = (moved, $"from {x},{y} at {degrees} degrees, step {i}, wheel {w}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}, {last[w]} to {onCar}");
+                        last[w] = onCar;
+                    }
+                }
+            }
+        output.WriteLine($"at most {most:0.000} m in a step, {worst}; largest roll {tilted:0.00}");
+        Assert.True(tilted > 1, "none tipped");
+        Assert.True(most < .08f, $"{most:0.000} m, {worst}");
+    }
+
     [Fact]
     public void Tire_marks_lie_on_a_slope()
     {

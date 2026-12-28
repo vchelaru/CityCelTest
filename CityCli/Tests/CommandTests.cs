@@ -759,8 +759,12 @@ public class CommandTests
         Assert.Equal(0, same);
         Assert.Equal(21, f.Run("session", "--around", "700").Text.Split('\n').Length);
 
-        // another input at one step, as if the physics had changed there
+        // a recording from before the last two values were written
         var lines = File.ReadAllLines(path);
+        f.Write("old.txt", string.Join('\n', lines.Select(l => l.Split(" stands=")[0])) + "\n");
+        Assert.Contains("the replay is exact", f.Run("session", "old.txt", "--replay").Text);
+
+        // another input at one step, as if the physics had changed there
         int at = Array.FindIndex(lines, l => l.StartsWith("700 "));
         lines[at] = lines[at].Replace("input=1,0,0", "input=0,0,0");
         f.Write("changed.txt", string.Join('\n', lines) + "\n");

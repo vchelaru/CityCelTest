@@ -19,6 +19,9 @@ public readonly record struct SessionStep(int Number, DriverInput Input, Vector2
             new(c[0].Load, c[1].Load, c[2].Load, c[3].Load), s.Wheels, (c[0].Surface, c[1].Surface, c[2].Surface, c[3].Surface), s.Origin, s.Stands, s.Held);
     }
 
+    /// <summary>Whether a recorded step is this one. The first recordings didn't say how the wheels are drawn, and have NaN for Held.</summary>
+    public bool Same(SessionStep recorded) => (float.IsNaN(recorded.Held) ? this with { Stands = recorded.Stands, Held = recorded.Held } : this) == recorded;
+
     /// <summary>From 0,0.</summary>
     public Vector2 InWorld => Origin + Position;
     /// <summary>The way from here to another step, which may count from another origin.</summary>

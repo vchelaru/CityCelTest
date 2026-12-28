@@ -83,6 +83,21 @@ public sealed class SessionTests : IDisposable
         Assert.Empty(SessionMoments.Find(steps, read.Events));
     }
 
+    /// <summary>The first recordings didn't say how the wheels are drawn. Here the car is on its side, where that matters most.</summary>
+    [Fact]
+    public void An_old_recording_still_reads_and_shows_no_wheel_that_pops()
+    {
+        var steps = Drive(out var read).Select((s, i) => s with { Roll = MathF.Min(i * .02f, 1.5f) }).ToList();
+        var path = Path.Combine(_folder, "old.txt");
+        var bytes = new byte[2048];
+        File.WriteAllLines(path, steps.Select(s => System.Text.Encoding.UTF8.GetString(bytes, 0, s.Write(bytes)).Split(" stands=")[0]));
+        var old = Session.Read(path).Steps;
+        Assert.Equal(steps.Count, old.Count);
+        Assert.All(steps.Zip(old), p => Assert.True(p.First.Same(p.Second)));
+        Assert.False(steps[5].Same(old[6]));
+        Assert.DoesNotContain(SessionMoments.Find(old, read.Events).SelectMany(m => m), f => f.Text.StartsWith("wheel"));
+    }
+
     [Fact]
     public void Clean_up_deletes_old_recordings_but_not_the_last_one_or_anything_else()
     {
@@ -115,6 +130,7 @@ public sealed class SessionTests : IDisposable
     [InlineData("speed")]
     [InlineData("stopped")]
     [InlineData("turning")]
+    [InlineData("wheel")]
     [InlineData("a value")]
     public void A_planted_jump_is_reported_at_its_step(string what)
     {
@@ -133,6 +149,7 @@ public sealed class SessionTests : IDisposable
                 "speed" => s with { Motion = s.Motion with { Velocity = s.Motion.Velocity * 1.3f } },
                 "stopped" => s with { Motion = s.Motion with { Velocity = s.Motion.Velocity * .5f } },
                 "turning" => s with { Motion = s.Motion with { Turning = s.Motion.Turning + 2.5f } },
+                "wheel" => s with { Stands = s.Stands + new Vector2(0, .5f), Held = 0 },
                 _ => s with { Motion = s.Motion with { Turning = float.NaN } },
             };
         }
