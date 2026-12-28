@@ -121,6 +121,7 @@ public sealed class CityRuns
         new("under", "under the overpass", -25.8f, -75, 90, 3.75f, .6f, Beside: new(-9, 2, 2.2f)),
         new("under_follow", "under the overpass, from the driving camera", -25.8f, -75, 90, 3.75f, .6f),
         new("hill", "over the hill", 75, -50, 0, 3.6f, .7f, Beside: new(-4, -8, 2)),
+        new("tipped", "tipping over the side of a ramp", 34, -14, 69, 2.85f, 1, Beside: new(-6, 2.2f, 1.8f)),
         new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 2.2f, Throttle2: .5f, Steer2: .27f, Beside: new(-9, 6, 3.5f)),
     };
 

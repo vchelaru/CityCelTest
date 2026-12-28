@@ -129,6 +129,39 @@ public class PlaygroundTests(ITestOutputHelper output)
         Assert.Empty(stuck);
     }
 
+    /// <summary>Hitting ramps from the side tips the car. Its wheels are drawn on it then, and don't stay behind upright.</summary>
+    [Fact]
+    public void Wheels_stay_on_a_car_that_tips_over()
+    {
+        int tipped = 0;
+        for (int run = 0; run < 60; run++)
+        {
+            float degrees = 60 + run;
+            var car = At(-20 + run % 10 * 6, -14, degrees);
+            for (int i = 0; i < 120 * 6; i++)
+            {
+                car.Advance(new(1, 0), Car.Step);
+                var s = car.Latest;
+                var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+                float tilt = Math.Max(MathF.Abs(s.Pitch - s.Stands.X), MathF.Abs(s.Roll - s.Stands.Y));
+                for (int w = 0; w < 4; w++)
+                {
+                    var (center, heading, pitch, roll) = s.Wheel(w, Kei);
+                    var onCar = Vector3.Transform(center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));       // as seen from the car
+                    string where = $"run {run}, {i / 120f:0.00} s, wheel {w}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
+                    if (tilt < .5f) continue;
+                    tipped++;
+                    Assert.Equal((w & 1) == 0 ? Kei.Track / 2 : -Kei.Track / 2, onCar.Y, .01);
+                    Assert.InRange(onCar.Z - Kei.WheelRadius, -Kei.WheelDrop - .01f, Kei.WheelTravel + .01f);
+                    var axle = Vector3.TransformNormal(Vector3.UnitY, Matrix4x4.CreateRotationX(roll) * Matrix4x4.CreateRotationY(pitch) * Matrix4x4.CreateRotationZ(heading));
+                    Assert.True(Vector3.Dot(axle, Vector3.TransformNormal(Vector3.UnitY, body)) > .999f, "points elsewhere: " + where);
+                }
+            }
+        }
+        output.WriteLine($"{tipped} wheels on a tipped car");
+        Assert.True(tipped > 100);
+    }
+
     [Fact]
     public void Tire_marks_lie_on_a_slope()
     {
