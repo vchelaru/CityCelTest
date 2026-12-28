@@ -29,7 +29,7 @@ float Time;                         // seconds of driving
 float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
 float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
-float3 PuffOpacity;                 // tire smoke, exhaust, steam
+float2 PuffOpacity;                 // tire smoke, exhaust
 float4 Paints[192];                 // light, mid and shadow color of every palette entry, for copies with their own paint
 
 texture ShadowMap;
@@ -335,41 +335,30 @@ float4 DarkenPS() : COLOR0
     return float4((1 - MarkRoom).xxx, 1);
 }
 
-// ------------------------------------------------------------ smoke, exhaust and steam
+// ------------------------------------------------------------ smoke and exhaust
 struct PuffOut
 {
     float4 Clip : POSITION0;
     float3 At : TEXCOORD0;          // -1 to 1 across the puff, and its number
     float3 World : TEXCOORD1;       // its middle
-    float3 Look : TEXCOORD2;        // opacity, kind, and how far above its outlet a pixel of steam is
+    float2 Look : TEXCOORD2;        // opacity and kind
 };
 
 PuffOut PuffVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
 {
     PuffOut o;
-    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y * (info.y > 2.5 ? .6 : 1)) * place.w;
+    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y) * place.w;
     o.Clip = ToClip(p - Eye);
     o.At = float3(corner.xy, info.z);
     o.World = place.xyz;
     float dist = length(place.xyz - Eye);
-    float opacity = info.y > 1.5 ? PuffOpacity.z : lerp(PuffOpacity.x, PuffOpacity.y, info.y);
-    o.Look = float3(info.x * opacity * saturate((dist - 1.5) / 2), info.y, p.z - info.w);      // never fills the picture
+    float opacity = lerp(PuffOpacity.x, PuffOpacity.y, info.y);
+    o.Look = float2(info.x * opacity * saturate((dist - 1.5) / 2), info.y);      // never fills the picture
     return o;
 }
 
 float4 PuffPS(PuffOut i) : COLOR0
 {
-    if (i.Look.y > 1.5)
-    {
-        // steam has no edge anywhere, not even where it meets the ground it comes from
-        float2 q = i.At.xy + .2 * float2(sin(i.At.y * 3.1 + i.At.z), sin(i.At.x * 3.7 + i.At.z * 1.7));
-        float thick = saturate(1 - length(q)) * saturate((1 - length(i.At.xy)) * 4);
-        thick = smoothstep(0, .75, thick) * saturate(i.Look.z * 2 + (i.Look.y > 2.5 ? 0 : 1)) * i.Look.x;
-        float3 up = normalize(RayRight) * i.At.x + normalize(RayUp) * i.At.y - RayForward * .6;
-        float bright = saturate(dot(normalize(up), Sun) * .6 + .5) * SunStrength;
-        float3 color = lerp(Tint(float3(.84, .87, .93), TintShade), Tint(float3(1, 1, .99), TintLight), bright);
-        return float4(lerp(color, Sky[2], .3) * thick, thick);       // some of the sky shines through
-    }
     float r = length(i.At.xy);
     // smoke has five soft lobes, exhaust is a plain ball
     float lobes = abs(cos(atan2(i.At.y, i.At.x) * 2.5 + i.At.z));
@@ -384,7 +373,7 @@ float4 PuffPS(PuffOut i) : COLOR0
     return float4(lerp(shade, light, lit) * a, a);
 }
 
-// ------------------------------------------------------------ solid steam: instanced balls, see DrawSolidSteam
+// ------------------------------------------------------------ steam: instanced balls, see DrawSteam
 struct BallOut
 {
     float4 Clip : POSITION0;

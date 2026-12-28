@@ -24,7 +24,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `cars/kei.txt`: everything about the car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
 - `handling.txt`: which car is driven, the grip of sidewalks and grass, walls, and the gamepad. A new car is a new file in `cars/`. Press H to see a change; another car needs a restart.
 - `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
-- `effects.txt`: tire marks, smoke, exhaust and steam, which has two styles to choose from. Press H to see a change.
+- `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 
 - `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
 

@@ -7,15 +7,9 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount, SteamOpacity;
-    public string SteamStyle = "";
-    public bool SolidSteam => SteamStyle == "puffs";
+    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount;
 
-    public static EffectSettings Parse(string text)
-    {
-        var s = TextFile.Parse<EffectSettings>(text, "effects");
-        return s.SteamStyle is "soft" or "puffs" ? s : throw new FormatException($"effects: steam_style is soft or puffs, not '{s.SteamStyle}'");
-    }
+    public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
 
 /// <summary>

@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; all puffs are one more.</summary>
+/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke and exhaust are one more, and steam is two.</summary>
 public sealed class EffectBuffers : IDisposable
 {
     static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
@@ -56,7 +56,7 @@ public sealed class EffectBuffers : IDisposable
         _corners.SetData(new ushort[] { 0, 1, 2, 1, 2, 3 });
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
-        _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity];
+        _copies = new PuffCopy[Math.Max(MostSteam, effects.Puffs.Capacity)];
         _puffs = new DynamicVertexBuffer(device, PuffDeclaration, _copies.Length, BufferUsage.WriteOnly);
         (_ball, _ballIndex) = Ball(device);
         (_ballInk, _ballFill) = (fx.Techniques["SteamInk"].Passes[0], fx.Techniques["SteamFill"].Passes[0]);
@@ -115,11 +115,10 @@ public sealed class EffectBuffers : IDisposable
     /// After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
     /// whole stack is left as its outline. Returns the number of draw calls.
     /// </summary>
-    public int DrawSolidSteam(Vector3 eye, BoundingFrustum view)
+    public int DrawSteam(Vector3 eye, BoundingFrustum view)
     {
         _view = view;
-        var s = _effects.Settings;
-        int count = s.SolidSteam ? Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, s.SteamAmount, eye.ToNumerics(), _sees, true) : 0;
+        int count = Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
         if (count == 0) return 0;
         _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
         _bind[0] = new VertexBufferBinding(_ball);
@@ -159,16 +158,14 @@ public sealed class EffectBuffers : IDisposable
         return (vertices, indices);
     }
 
-    /// <summary>Last, over the outlines.</summary>
-    public int DrawPuffs(Vector3 eye, BoundingFrustum view)
+    /// <summary>Tire smoke and exhaust. Last, over the outlines.</summary>
+    public int DrawPuffs()
     {
-        _view = view;
         var s = _effects.Settings;
-        int count = s.SteamOpacity > 0 && !s.SolidSteam ? Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, s.SteamAmount, eye.ToNumerics(), _sees) : 0;
-        count += _effects.Puffs.Write(_copies.AsSpan(count), _effects.Time);
+        int count = _effects.Puffs.Write(_copies, _effects.Time);
         if (count == 0) return 0;
         _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
-        _opacity.SetValue(new Vector3(s.SmokeOpacity, s.ExhaustOpacity, s.SteamOpacity));
+        _opacity.SetValue(new Vector2(s.SmokeOpacity, s.ExhaustOpacity));
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _puff.Apply();

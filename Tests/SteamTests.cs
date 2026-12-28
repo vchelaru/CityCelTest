@@ -9,35 +9,25 @@ public class SteamTests
     static readonly SteamOutlet Chimney = new(new(10, 20, 17), 1, Vector2.Zero, 0, 7), Pool = new(new(0, 0, 1), 1, new(30, 10), MathF.PI / 2, 8);
     static readonly Vector3 Eye = new(-20, 0, 2);
 
-    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true, bool solid = false)
+    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true)
     {
         var copies = new PuffCopy[2048];
-        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, eye ?? Eye, (_, _) => seen, solid)];
+        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, eye ?? Eye, (_, _) => seen)];
     }
 
     /// <summary>One puff followed through its life: its number stays the same.</summary>
-    static List<PuffCopy> Life(SteamOutlet outlet, bool solid = false)
+    static List<PuffCopy> Life(SteamOutlet outlet)
     {
-        float number = At(100, outlet, solid: solid).MinBy(p => p.Place.Z).Info.Z;
-        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet, solid: solid).Where(p => p.Info.Z == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
+        float number = At(100, outlet).MinBy(p => p.Place.Z).Info.Z;
+        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet).Where(p => p.Info.Z == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
     }
 
     [Fact]
-    public void A_puff_rises_spreads_and_fades_out()
-    {
-        var life = Life(Chimney);
-        Assert.InRange(life.Count, 40, 75);
-        Assert.All(life.Zip(life.Skip(1)), p => Assert.True(p.Second.Place.Z > p.First.Place.Z && p.Second.Place.W > p.First.Place.W));
-        Assert.True(life[^1].Place.Z > Chimney.At.Z + 8);
-        Assert.True(life[^1].Info.X < life.Max(p => p.Info.X) / 10);
-    }
-
-    [Fact]
-    public void A_solid_puff_climbs_swells_and_shrinks_to_nothing_without_fading()
+    public void A_puff_climbs_swells_and_shrinks_to_nothing_without_fading()
     {
         foreach (var outlet in new[] { Chimney, Pool })
         {
-            var life = Life(outlet, true);
+            var life = Life(outlet);
             float most = life.Max(p => p.Place.W);
             Assert.All(life, p => Assert.Equal(1, p.Info.X));
             Assert.All(life.Zip(life.Skip(1)), p => Assert.True(p.Second.Place.Z > p.First.Place.Z));
@@ -47,11 +37,11 @@ public class SteamTests
     }
 
     [Fact]
-    public void Solid_puffs_of_a_chimney_merge_into_a_stack_that_ends_in_small_ones()
+    public void Puffs_of_a_chimney_merge_into_a_stack_that_ends_in_small_ones()
     {
         for (float t = 0; t < 20; t += .37f)
         {
-            var puffs = At(t, Chimney, solid: true);
+            var puffs = At(t, Chimney);
             var big = puffs.Where(p => p.Place.W > 1).ToArray();
             Assert.NotEmpty(big);
             Assert.All(big, p => Assert.Contains(puffs, o => o.Info.Z != p.Info.Z && Vector3.Distance(new(o.Place.X, o.Place.Y, o.Place.Z), new(p.Place.X, p.Place.Y, p.Place.Z)) < o.Place.W + p.Place.W));
@@ -60,21 +50,11 @@ public class SteamTests
     }
 
     [Fact]
-    public void Solid_puffs_get_small_far_away_and_close_to_the_eye()
+    public void Puffs_get_small_far_away_and_close_to_the_eye()
     {
-        float Biggest(Vector3 eye) => At(33, Chimney, eye: eye, solid: true).Select(p => p.Place.W).DefaultIfEmpty(0).Max();
+        float Biggest(Vector3 eye) => At(33, Chimney, eye: eye).Select(p => p.Place.W).DefaultIfEmpty(0).Max();
         Assert.True(Biggest(new(-295, 0, 2)) < Biggest(new(-150, 0, 2)) * .5f);
-        Assert.All(At(33, Chimney, solid: true), p => Assert.DoesNotContain(At(33, Chimney, eye: new(p.Place.X, p.Place.Y, p.Place.Z), solid: true), o => o.Info.Z == p.Info.Z));
-    }
-
-    [Fact]
-    public void The_steam_style_is_soft_or_puffs_and_a_typo_is_refused()
-    {
-        string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt"));
-        string With(string style) => System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^steam_style\s+\S+", "steam_style " + style);
-        Assert.False(EffectSettings.Parse(With("soft")).SolidSteam);
-        Assert.True(EffectSettings.Parse(With("puffs")).SolidSteam);
-        Assert.Contains("soft or puffs, not 'puff'", Assert.Throws<FormatException>(() => EffectSettings.Parse(With("puff"))).Message);
+        Assert.All(At(33, Chimney), p => Assert.DoesNotContain(At(33, Chimney, eye: new(p.Place.X, p.Place.Y, p.Place.Z)), o => o.Info.Z == p.Info.Z));
     }
 
     [Fact]
@@ -96,7 +76,7 @@ public class SteamTests
     }
 
     [Fact]
-    public void Steam_is_there_at_once() => Assert.InRange(At(0, Chimney).Length, 14, 22);
+    public void Steam_is_there_at_once() => Assert.InRange(At(0, Chimney).Length, 38, 46);
 
     [Fact]
     public void The_amount_sets_how_many_puffs_there_are_and_zero_turns_steam_off()
@@ -106,13 +86,10 @@ public class SteamTests
     }
 
     [Fact]
-    public void Outlets_that_are_far_away_or_out_of_view_make_no_puffs_and_come_in_slowly()
+    public void Outlets_that_are_far_away_or_out_of_view_make_no_puffs()
     {
         Assert.Empty(At(33, Chimney, seen: false));
         Assert.Empty(At(33, Chimney, eye: new(-400, 0, 2)));
-        float Strongest(float x) => At(33, Chimney, eye: new(x, 0, 2)).Max(p => p.Info.X);
-        Assert.True(Strongest(-295) < Strongest(-250) * .5f);
-        Assert.True(Strongest(-250) < Strongest(-150));
     }
 
     [Fact]
@@ -122,8 +99,7 @@ public class SteamTests
             for (float t = 0; t < 20; t += .37f)
             {
                 var (center, radius) = Steam.Around(o);
-                foreach (bool solid in new[] { false, true })
-                    Assert.All(At(t, o, solid: solid), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
+                Assert.All(At(t, o), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
             }
     }
 

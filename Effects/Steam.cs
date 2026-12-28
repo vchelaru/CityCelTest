@@ -8,13 +8,13 @@ namespace Effects;
 /// </summary>
 public readonly record struct SteamOutlet(Vector3 At, float Strength, Vector2 Area, float Turn, uint Seed);
 
-/// <summary>Steam of buildings. Nothing is remembered: where every puff is follows from the time and its outlet.</summary>
+/// <summary>Steam of buildings: puffs that swell, merge into a stack, climb and shrink to nothing. They never fade. Nothing is remembered: where every puff is follows from the time and its outlet.</summary>
 public static class Steam
 {
     const float Life = 7, WideLife = 6;                     // seconds
-    const float Rate = 2.6f, WideRate = .016f;              // puffs per second, of a wide outlet per square meter
+    const float Rate = 6.24f, WideRate = .0144f;            // puffs per second, of a wide outlet per square meter
     const float Rise = 12, WideRise = 3.2f, Drift = 6, WideDrift = 3;       // meters in a life, at strength 1
-    const float SolidRate = 2.4f, WideSolidRate = .9f, Billow = 3.4f;       // solid puffs: how many more there are, and seconds from one thick part of a stack to the next
+    const float Billow = 3.4f;                              // seconds from one thick part of a stack to the next
     const float FadeFrom = 220, Farthest = 320;             // meters from the eye
     static readonly Vector2 Wind = Vector2.Normalize(new(1, .35f));
 
@@ -28,9 +28,9 @@ public static class Steam
 
     /// <summary>
     /// Writes the puffs of every outlet that is close enough and that sees() lets through, from copies[0] on, and returns how many. amount: how many puffs
-    /// there are, 1 is normal. solid: puffs that swell, merge into a stack and shrink to nothing, instead of ones that spread and fade.
+    /// there are, 1 is normal.
     /// </summary>
-    public static int Write(ReadOnlySpan<SteamOutlet> outlets, Span<PuffCopy> copies, float time, float amount, Vector3 eye, Func<Vector3, float, bool> sees, bool solid = false)
+    public static int Write(ReadOnlySpan<SteamOutlet> outlets, Span<PuffCopy> copies, float time, float amount, Vector3 eye, Func<Vector3, float, bool> sees)
     {
         int n = 0;
         if (amount <= 0) return 0;
@@ -40,50 +40,26 @@ public static class Steam
             float near = Math.Clamp((Farthest - Vector3.Distance(center, eye)) / (Farthest - FadeFrom), 0, 1);
             if (near <= 0 || !sees(center, reach)) continue;
             bool wide = o.Area.X > 0;
-            float life = wide ? WideLife : Life, pace = amount * (wide ? WideRate * o.Area.X * o.Area.Y : Rate) * (solid ? wide ? WideSolidRate : SolidRate : 1), beat = time * pace + Chance(o.Seed, 0, 0) * 64;
-            var (sin, cos) = MathF.SinCos(o.Turn);
+            float life = wide ? WideLife : Life, pace = amount * (wide ? WideRate * o.Area.X * o.Area.Y : Rate), beat = time * pace + Chance(o.Seed, 0, 0) * 64;
             for (int k = (int)MathF.Floor(beat - life * pace) - 1; k <= beat; k++)
             {
                 float age = (beat - k - .8f * Chance(o.Seed, k, 1)) / pace / life;
                 if (age is < 0 or >= 1) continue;
                 if (n == copies.Length) return n;
-                float a = Chance(o.Seed, k, 2), b = Chance(o.Seed, k, 3), c = Chance(o.Seed, k, 4), s = o.Strength * (.8f + .4f * c);
-                Vector3 at = o.At;
-                float radius, shows;
-                if (solid)
-                {
-                    float full = SolidPuff(o, k, age, k / pace, wide, a, b, out var offset);
-                    at += offset;
-                    // solid can't fade, so far away and right in front of the eye it is smaller instead
-                    radius = full * (.5f + .9f * c) * near * Math.Clamp((Vector3.Distance(at, eye) - 1.5f) / (full + 2), 0, 1);
-                    if (radius < .01f) continue;
-                    copies[n++] = new() { Place = new(at, radius), Info = new(1, (float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97, o.At.Z) };
-                    continue;
-                }
-                if (wide)
-                {
-                    float x = (a - .5f) * o.Area.X, y = (b - .5f) * o.Area.Y;
-                    at += new Vector3(new Vector2(x * cos - y * sin, x * sin + y * cos) + Wind * (WideDrift * o.Strength * age), WideRise * s * age);
-                    radius = (1.7f + 2.1f * age) * s;
-                    shows = Math.Min(age * 3, 1) * (1 - age);
-                }
-                else
-                {
-                    // fast at first, and then the wind takes it
-                    float up = 1 - (1 - age) * (1 - age), side = (MathF.Sin(time * .6f - age * 4 + o.Seed % 7) * .7f + (a - .5f) * 1.2f) * age;
-                    at += new Vector3((Wind * (Drift * MathF.Pow(age, 1.4f)) + new Vector2(-Wind.Y, Wind.X) * side) * o.Strength, Rise * o.Strength * (.35f * age + .65f * up) * (.9f + .1f * b));
-                    radius = (.6f + 2.6f * MathF.Pow(age, .8f)) * s;
-                    shows = Math.Min(age * 9, 1) * MathF.Pow(1 - age, 1.3f);
-                }
-                shows *= near * Math.Clamp((Vector3.Distance(at, eye) - radius * .7f) / (radius + 1), 0, 1);        // never fills the picture
-                copies[n++] = new() { Place = new(at, radius), Info = new(shows, (float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97, o.At.Z) };
+                float a = Chance(o.Seed, k, 2), b = Chance(o.Seed, k, 3), c = Chance(o.Seed, k, 4);
+                float full = Puff(o, k, age, k / pace, wide, a, b, out var offset);
+                var at = o.At + offset;
+                // solid can't fade, so far away and right in front of the eye it is smaller instead
+                float radius = full * (.5f + .9f * c) * near * Math.Clamp((Vector3.Distance(at, eye) - 1.5f) / (full + 2), 0, 1);
+                if (radius < .01f) continue;
+                copies[n++] = new() { Place = new(at, radius), Info = new(1, (float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97, 0) };
             }
         }
         return n;
     }
 
-    /// <summary>Where a solid puff is, from its outlet, and returns its radius before its own variation. born: seconds.</summary>
-    static float SolidPuff(in SteamOutlet o, int k, float age, float born, bool wide, float a, float b, out Vector3 offset)
+    /// <summary>Where a puff is, from its outlet, and returns its radius before its own variation. born: seconds.</summary>
+    static float Puff(in SteamOutlet o, int k, float age, float born, bool wide, float a, float b, out Vector3 offset)
     {
         float grown = Math.Min(age / .34f, 1), gone = Math.Max(age - .34f, 0) / .66f;
         float bulk = grown * (2 - grown) * (1 - MathF.Pow(gone, 1.4f));
