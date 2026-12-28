@@ -81,7 +81,8 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}");
     }
 
-    static string Spot(Vector3 at, Region region)
+    /// <summary>The closest road, with a comma before it, or nothing.</summary>
+    public static string Spot(Vector3 at, Region region)
     {
         double best = 60;
         string text = "";

@@ -49,6 +49,10 @@ A gamepad can be plugged in at any time, and the keys keep working.
 
 Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.png`: the layout as text and seen from above. Never edit them; change the plan. `-- --map` writes them and quits.
 
+## Recorded sessions
+
+The game records every step of the car while you play, in `out/sessions/`. After a bug, say that you just reproduced it: `citycli session` finds the moment and drives it again exactly. Recordings older than ten minutes are deleted when the game starts, except the last one.
+
 ## New pieces
 
 The app stops with a message when the layout uses a piece that has no model yet. Any `citycli shot` builds the missing ones with Blender, also while the app runs: press H after it. By hand, after a run of the app:

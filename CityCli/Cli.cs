@@ -13,6 +13,7 @@ static class Cli
         ["compare"] = CompareCommand.Run,
         ["show"] = ShowCommand.Run,
         ["mark"] = MarkCommand.Run,
+        ["session"] = SessionCommand.Run,
         ["new-building"] = NewBuildingCommand.Run,
     };
     public static IEnumerable<string> Names => Commands.Keys;

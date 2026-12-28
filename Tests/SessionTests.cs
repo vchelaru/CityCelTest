@@ -1,0 +1,126 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Xunit;
+
+public sealed class SessionTests : IDisposable
+{
+    readonly string _folder = Directory.CreateTempSubdirectory("sessions").FullName;
+    public void Dispose() => Directory.Delete(_folder, true);
+
+    static readonly string CarText = Recording.Read("cars", "kei.txt"), Rules = Recording.Read("handling.txt");
+    static readonly Playground Ramps = new(Playground.InCity);
+
+    /// <summary>The playground where it lies in the city, and nothing else.</summary>
+    sealed class Land : IWorld
+    {
+        public Vector2 PushOut(Vector2 center, float radius) => default;
+        public (float, Surface) GroundAt(Vector2 point) => (0, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => Ramps.Terrain.Under(p, below) is { } t ? new(t.Height, Surface.Road, t.Slope) : new(0, Surface.Road);
+        public Vector2 PushOut(Vector2 center, float radius, float height) => Ramps.Terrain.PushOut(center, radius, height);
+    }
+
+    /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
+    List<SessionStep> Drive(out Session read)
+    {
+        var steps = new List<SessionStep>();
+        string path;
+        using (var log = new SessionLog(_folder))
+        {
+            path = log.Path;
+            var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules));
+            car.Stepped = c => { log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); };
+            void Uses(string text) => log.Uses("car", new[] { ("handling.txt", Rules), ("cars/kei.txt", text) });
+            void Place(Vector2 at, float heading) { log.Placed("test", Playground.InCity + at, heading); car.Place(Playground.InCity + at, heading); }
+            void Go(DriverInput input, float seconds) { log.Input = input; for (float t = 0; t < seconds; t += 1 / 47f) car.Advance(input, 1 / 47f); }
+
+            Uses(CarText);
+            log.Uses("city", new[] { ("city.txt", "") });
+            Place(new(60, 70), .3f);
+            Go(new(1, 0), 2);
+            Go(new(.7f, .123f, true), 1.5f);
+            Place(new(-60, 0), 0);
+            Go(new(1, 0), 3);
+            var heavier = System.Text.RegularExpressions.Regex.Replace(CarText, @"(?m)^(grip\s+)\S+", "${1}5");
+            Assert.NotEqual(CarText, heavier);
+            Uses(heavier);
+            car.Values = CarValues.Parse(heavier);
+            Go(new(1, .01f), 6);
+        }
+        read = Session.Read(path);
+        return steps;
+    }
+
+    [Fact]
+    public void A_recorded_drive_with_a_placement_in_the_middle_repeats_exactly()
+    {
+        var driven = Drive(out var read);
+        Assert.True(driven.Max(s => s.Height) > 1, "it should jump");
+        Assert.Equal(driven, read.Steps);
+        Assert.Equal(driven, read.Replay(_ => new Land()));
+    }
+
+    [Fact]
+    public void Clean_up_deletes_old_recordings_but_not_the_last_one_or_anything_else()
+    {
+        var now = DateTime.UtcNow;
+        string Make(string name, double minutes)
+        {
+            var path = Path.Combine(_folder, name);
+            File.WriteAllText(path, "");
+            File.SetLastWriteTimeUtc(path, now.AddMinutes(-minutes));
+            return name;
+        }
+        string[] Left() => Directory.GetFiles(_folder).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal).ToArray();
+        string note = Make("note.txt", 60), copy = Make("2026-01-01_10-00-00-000 copy.txt", 60), open = Make("2026-01-01_10-00-00-001.txt", 50);
+        Make("2026-01-01_10-00-00-002.txt", 40);
+        var last = Make("2026-01-01_10-00-00-003.txt", 30);
+        using (new FileStream(Path.Combine(_folder, open), FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))       // by another game whose map is open
+            SessionLog.CleanUp(_folder, now);
+        Assert.Equal(new[] { copy, open, last, note }.Order(StringComparer.Ordinal), Left());
+
+        string young = Make("2026-01-01_10-00-00-004.txt", 9), newest = Make("2026-01-01_10-00-00-005.txt", 1);
+        SessionLog.CleanUp(_folder, now);
+        Assert.Equal(new[] { copy, young, newest, note }.Order(StringComparer.Ordinal), Left());
+    }
+
+    [Theory]
+    [InlineData("position")]
+    [InlineData("height")]
+    [InlineData("heading")]
+    [InlineData("roll")]
+    [InlineData("speed")]
+    [InlineData("a value")]
+    public void A_planted_jump_is_reported_at_its_step(string what)
+    {
+        var steps = Drive(out var read);
+        Assert.Empty(SessionMoments.Find(steps, read.Events));                // a jump over a ramp and a placement are nothing special
+        const int at = 700;
+        for (int i = at - 1; i < steps.Count; i++)
+        {
+            var s = steps[i];
+            steps[i] = what switch
+            {
+                "position" => s with { Position = s.Position + new Vector2(0, .4f) },
+                "height" => s with { Height = s.Height + .4f },
+                "heading" => s with { Heading = s.Heading + .2f },
+                "roll" => s with { Roll = s.Roll - .2f },
+                "speed" => s with { Motion = s.Motion with { Velocity = s.Motion.Velocity * 1.3f } },
+                _ => s with { Motion = s.Motion with { Turning = float.NaN } },
+            };
+        }
+        var moment = Assert.Single(SessionMoments.Find(steps, read.Events));
+        Assert.Contains(moment, f => f.Step.Number == at && f.Text.StartsWith(what));
+        Assert.Equal(at, moment[0].Step.Number);
+    }
+
+    [Fact]
+    public void A_car_that_is_stuck_or_lies_on_its_side_is_reported_from_where_it_began()
+    {
+        var steps = Drive(out var read).Take(400).ToList();
+        for (int i = 0; i < 500; i++) steps.Add(steps[399] with { Number = 401 + i, Roll = 1.5f, Input = new(1, 0) });
+        var texts = SessionMoments.Find(steps, read.Events.Where(e => e.Step < 400)).Where(m => m[0].Lasting).Select(m => (m[0].Step.Number, m[0].Text)).ToArray();
+        Assert.Contains((401, "tipped over by more than 57 degrees, for 4.2 s"), texts);
+        Assert.Contains(texts, t => t.Text.StartsWith("gas or brake held") && t.Number is > 300 and <= 401);
+    }
+}

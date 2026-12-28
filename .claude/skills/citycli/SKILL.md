@@ -1,6 +1,6 @@
 ---
 name: citycli
-description: "Making and changing the scenes of the city with the citycli tool. Triggers: city.txt, buildings/, marks.txt, flicker pass, new hub, road, landmark, lot or freeway, new building type, map or screenshot of the city."
+description: "Making and changing the scenes of the city with the citycli tool. Triggers: city.txt, buildings/, marks.txt, flicker pass, new hub, road, landmark, lot or freeway, new building type, map or screenshot of the city, the user just reproduced a bug, out/sessions/, car physics bug."
 ---
 
 # citycli
@@ -59,6 +59,15 @@ Only when the user asks for one. `marks.txt` holds the places they marked with Z
 1. Run `mark <number>` for every open mark, and look at the pictures.
 2. Group the marks by cause, and fix the cause instead of the single spot. Faces of different colors in one plane are separated by `separate` in `realtime.py`. `ToClip` in `Content/Cel.fx` keeps depth exact far from 0,0.
 3. Run `mark` again on every mark, and change `open` to `fixed: <the cause>`. If the city changed and the view no longer exists, write `closed: <why>`. Never delete or renumber a mark.
+
+## When the user reproduced a bug while driving
+
+Every played session is recorded. Start with this, before you ask anything or read code:
+
+1. Run `session`, and copy the file it names out of `out/sessions/`, because the game deletes old recordings when it starts. Pass that copy to the next commands.
+2. Find the moment the user means, and look at it with `session <copy> --around <step>`.
+3. Run `session <copy> --replay`. When it is exact, the bug is reproduced.
+4. Turn the moment into a failing test in `Tests/`, then fix it. Run `--replay` again: it differs from the fixed step on, and its list shows whether the moment is gone.
 
 ## When the tool is not enough
 
