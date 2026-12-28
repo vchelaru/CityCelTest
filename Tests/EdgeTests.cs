@@ -55,9 +55,10 @@ public partial class EdgeTests(ITestOutputHelper output)
             car.Advance(input, Car.Step);
             CarState a = _before, b = _last, s = car.Latest;
             (_before, _last) = (_last, s);
+            if (Between(s.Heading, b.Heading) > 2) (a, b) = (a.TurnedOver(), b.TurnedOver());       // over its nose or tail: the same pose in other angles
             float moved = Vector2.Distance(s.Position, b.Position), moving = Vector2.Distance(b.Position, a.Position);
-            // a wall may stop the car, and turn it with the speed that it stops. It eases out what got inside at 1 m/s
-            Rule("position", moved - moving - .015f);
+            // a wall may stop the car, and turn it with the speed that it stops. It eases out what got inside at 1 m/s. The ground that stops a fall rubs with a quarter of it
+            Rule("position", moved - moving - .015f - .25f * MathF.Abs(s.Height - 2 * b.Height + a.Height));
             Rule("heading", Between(s.Heading, b.Heading) - Between(b.Heading, a.Heading) - .02f - .6f * moving);
             Rule("height", MathF.Abs(s.Height - b.Height) - MathF.Abs(b.Height - a.Height) - .035f);
             Rule("tilt", Math.Max(Between(s.Pitch, b.Pitch), Between(s.Roll, b.Roll)) - .08f);
@@ -198,7 +199,7 @@ public partial class EdgeTests(ITestOutputHelper output)
             bad.AddRange(watch.Worst.Where(w => w.Value.Over > Known.GetValueOrDefault($"{name}, {w.Key}")).Select(w => $"{speed} m/s, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
             if (!DrivesOn(car)) bad.Add($"{speed} m/s: stuck at {car.Latest}");
         }
-        Assert.Empty(bad);
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
         Assert.True(highest >= top, $"only {highest:0.00} m up");
     }
 
@@ -215,7 +216,7 @@ public partial class EdgeTests(ITestOutputHelper output)
                 for (int i = 0; i < 120 * 9; i++) car.Advance(new(car.Latest.Speed < 3 ? gas : 0, 0), Car.Step);
                 if (car.Latest.Height > .2f && Ground.GroundAt(car.Latest.Position, 100).Height < .1f || !DrivesOn(car)) hangs.Add($"{degrees} degrees, gas {gas}: {car.Latest.Position}, height {car.Latest.Height:0.00}");
             }
-        Assert.Empty(hangs);
+        Assert.True(hangs.Count == 0, string.Join("\n", hangs));
     }
 
     /// <summary>A car whose wheels and bumpers are suddenly deep in the ground is lifted out, and not shot into the air.</summary>
