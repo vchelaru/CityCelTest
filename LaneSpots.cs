@@ -9,12 +9,19 @@ public static class LaneSpots
 {
     /// <summary>The closest one to a point: in the middle of a lane, along it, on the road with the whole car, clear of crossings and of everything solid.</summary>
     public static (Vector2 Position, float Heading) Nearest(Region region, World world, CarValues car, Vector2 to) =>
-        Streets(region, car.Length).Concat(Freeways(region)).OrderBy(s => Vector2.DistanceSquared(s.Position, to)).First(s => Free(world, car, s.Position, s.Heading));
+        Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false, Far: Vector2.DistanceSquared(s.Position, to))).Concat(Starts(region, to))
+            .OrderBy(s => s.Far).First(s => s.Start || Free(world, car, s.Spot.Position, s.Spot.Heading)).Spot;
+
+    /// <summary>A place that is no town is as near as its land, and it says itself where on it the car goes.</summary>
+    static IEnumerable<((Vector2 Position, float Heading) Spot, bool Start, float Far)> Starts(Region region, Vector2 to)
+    {
+        foreach (var hub in region.Hubs)
+            if (hub.Start is { } s)
+                yield return ((new((float)s.X, (float)s.Y), (float)s.Heading), true, Vector2.DistanceSquared(to, Vector2.Clamp(to, new((float)hub.Bounds.X0, (float)hub.Bounds.Y0), new((float)hub.Bounds.X1, (float)hub.Bounds.Y1))));
+    }
 
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {
-        foreach (var hub in region.Hubs)
-            if (hub.Start is { } s) yield return (new((float)s.X, (float)s.Y), (float)s.Heading);
         foreach (var hub in region.Plan.Hubs)
             foreach (var road in hub.Roads)
             {

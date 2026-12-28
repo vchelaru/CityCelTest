@@ -113,7 +113,8 @@ public static class CityMap
     static Color? Ramp(Mark m) => m.Kind switch
     {
         "ramp_orange" => new(244, 136, 44), "ramp_yellow" => new(250, 210, 60), "ramp_green" => new(90, 200, 90), "ramp_red" => new(220, 50, 50),
-        "ramp_blue" => new(80, 120, 230), "ramp_vermilion" => new(230, 90, 60), "ramp_field" => new(90, 170, 70), _ => null,
+        "ramp_blue" => new(80, 120, 230), "ramp_vermilion" => new(230, 90, 60), "ramp_field" => new(90, 170, 70),
+        "land_track" => new(236, 222, 184), "land_water" => new(60, 140, 220), "land_crop" => new(236, 204, 96), "land_green" => new(150, 214, 90), "land_wood" => new(40, 120, 50), "land_grass" => new(100, 190, 84), _ => null,
     };
 
     static void Decks(Layout layout, SpriteBatch sprites, Texture2D dot, Func<double, double, Vector2> at, float scale)

@@ -31,12 +31,12 @@ public sealed class World : IWorld
     World(World same, Vector2 origin) =>
         (_ground, _solids, _buildings, _walls, _cells, _terrains, _rough, _tops, _origin) = (same._ground, same._solids, same._buildings, same._walls, same._cells, same._terrains, same._rough, same._tops, origin);
 
-    /// <summary>terrain: ramps, hills and bridges on top of the region's ground.</summary>
-    public World(Region region, Terrain? terrain = null)
+    /// <summary>terrain: ramps, hills and bridges on top of the region's ground. country: a place whose ground is uneven.</summary>
+    public World(Region region, Terrain? terrain = null, Countryside? country = null)
     {
         _ground = region.Ground;
-        _terrains = new[] { terrain }.OfType<Terrain>().Concat(Works.In(region).Select(w => w.Terrain)).ToArray();
-        _rough = region.Hubs.Where(h => h.Relief != null).Select(h => (IRough)new HubGround(h.Relief!, _ground)).ToArray();
+        _terrains = new[] { terrain, country?.Terrain }.OfType<Terrain>().Concat(Works.In(region).Select(w => w.Terrain)).ToArray();
+        _rough = region.Hubs.Where(h => h.Relief != null).Select(h => (IRough)new HubGround(h.Relief!, _ground)).Concat(country == null ? [] : [country.Ground]).ToArray();
         // what stands under a deck ends below it
         var decks = region.Hubs.SelectMany(h => h.Decks).ToArray();
         float Top(Rect r) => decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
@@ -165,7 +165,8 @@ public sealed class World : IWorld
     /// <summary>The height for the camera at a place: not in a hill, and below a deck that the car is below too. wanted: without either. car: the height of the car's roof there.</summary>
     public float EyeAt(Vector2 p, float wanted, float car)
     {
-        var deck = _terrains.Select(t => t.Over(p, car, _origin)).FirstOrDefault(d => d != null);
+        (float Top, float Bottom)? deck = null;
+        foreach (var t in _terrains) deck ??= t.Over(p, car, _origin);
         float z = Math.Max(wanted, GroundAt(p, Math.Min(wanted + 1, deck?.Top - .01f ?? float.MaxValue)).Height + .6f);
         return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }

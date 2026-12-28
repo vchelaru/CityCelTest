@@ -29,7 +29,7 @@ public static class CityFiles
     }
 
     /// <summary>Every model that this city and this car are drawn with.</summary>
-    public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Distinct()
+    public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Distinct()
         .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Keys).Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
@@ -37,13 +37,13 @@ public static class CityFiles
         .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(Path.Combine(Root, "city.txt")))).ToArray();
 
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
-    public static Region Read((string Name, string Text)[] texts, Playground playground)
+    public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
     {
         Catalog.Use(texts.Skip(1).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
-        return PlanCheck.Run(texts[0].Text, Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : playground.AddTo(region!);
+        return PlanCheck.Run(texts[0].Text, Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
     }
 
-    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "crown";
+    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
 
     /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>
     public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>

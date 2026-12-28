@@ -297,6 +297,26 @@ public sealed class CityMesh
         return Take(device)!;
     }
 
+    /// <summary>The ground of the countryside in tiles, then its bridge and wires, all from its own 0,0.</summary>
+    public IEnumerable<CelModel> Country(GraphicsDevice device, Countryside country)
+    {
+        for (int i = 0; i < Countryside.Tiles; i++)
+            for (int j = 0; j < Countryside.Tiles; j++)
+            {
+                foreach (var (shape, color) in country.Tile(i, j))
+                {
+                    var (light, mid, shade) = _palette[color];
+                    int o = _v.Count;
+                    foreach (var c in shape) _v.Add(new SolidVertex { Position = c.At, Normal = new NormalizedShort4(new Vector4(c.Normal, 0)), Light = light, Mid = mid, Shade = shade });
+                    for (int k = 1; k + 1 < shape.Length; k++) _i.AddRange(new[] { o, o + k, o + k + 1 });
+                }
+                yield return Take(device)!;
+            }
+        foreach (var f in country.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
+        foreach (var (a, b) in country.Lines) _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
+        yield return Take(device)!;
+    }
+
     // ------------------------------------------------------------ along curves
     /// <summary>A strip in straight pieces, cut at the same places whatever part of it is asked for: right start, right end, left end, left start.</summary>
     static IEnumerable<(double X, double Y)[]> Quads(Strip t, double from = 0, double to = double.MaxValue)

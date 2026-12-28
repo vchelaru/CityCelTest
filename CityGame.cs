@@ -26,6 +26,7 @@ public sealed class CityGame : Game
     bool _mapOnly;
     MapOrder? _map;
     static readonly Playground Ramps = new(Playground.InCity);
+    internal static readonly Countryside Valley = new(Countryside.InCity);
     Playground? OnLand => _runs.City == null ? Ramps : null;      // not in the plans that citycli makes up or compares
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
@@ -141,7 +142,7 @@ public sealed class CityGame : Game
         // ---- layers 1 and 2
         var texts = CityFiles.CityTexts();
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        Region = _runs.City ?? CityFiles.Read(texts, Ramps);
+        Region = _runs.City ?? CityFiles.Read(texts, Ramps, Valley);
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
@@ -169,7 +170,7 @@ public sealed class CityGame : Game
             _car.Things = new Movables(things, Things.Kinds);
             Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
         }
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things));
+        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -193,7 +194,7 @@ public sealed class CityGame : Game
         (Region, _scene, _drawn) = (region, scene, null);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
-        _car.World = _world = new World(region, OnLand?.Terrain);
+        _car.World = _world = new World(region, OnLand?.Terrain, OnLand == null ? null : Valley);
         _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
@@ -224,10 +225,10 @@ public sealed class CityGame : Game
         try
         {
             var texts = CityFiles.CityTexts();
-            var region = CityFiles.Read(texts, Ramps);
+            var region = CityFiles.Read(texts, Ramps, Valley);
             WriteLayout(region, _car.Values);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
-            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand, _car.Things);
+            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand, _car.Things, Valley);
             Show(region, scene);
             Session?.Uses("city", texts);
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
