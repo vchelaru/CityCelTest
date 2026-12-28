@@ -20,31 +20,33 @@ public class DepthTests
     }
 
     [Fact]
-    public void A_window_6_cm_in_front_of_its_wall_stays_in_front_up_to_900_m()
+    public void A_window_6_cm_in_front_of_its_wall_stays_in_front_up_to_1200_m()
     {
-        // the driving camera is 2.5 m above the road
-        var depths = CelRenderer.Depths(CelRenderer.DepthFrom(2.5f, View70), 8000);
-        for (float far = 300; far < 900; far += .37f)
+        // the driving camera sees the road from 4.6 m on
+        var depths = CelRenderer.Depths(CelRenderer.DepthFrom(4.6f), 8000);
+        for (float far = 300; far < 1200; far += .37f)
             Assert.True(Stored(far + .06f, depths) - Stored(far, depths) >= 2, $"at {far} m");
     }
 
     [Fact]
-    public void Depth_begins_before_the_closest_surface_that_the_camera_can_see()
+    public void Depth_begins_before_the_closest_surface_in_the_picture()
     {
         // .7 m wide and high
         var crate = Model("crate");
         var there = new Copy(new Vector4(100, 50, 0, 0));
         var eye = new Vector3(100 - .35f - .8f, 50, .3f);
-        float closest = crate.Closest(there, eye, Vector3.UnitX, 3);
+        float Closest(Vector3 from, Vector3 way, float most = 3, float turn = 0) =>
+            crate.Closest(new Copy(there.Place with { W = turn }), from, Matrix.CreateLookAt(from, from + way, Vector3.UnitZ) * View70, most);
+        float closest = Closest(eye, Vector3.UnitX);
         Assert.InRange(closest, .75f, .85f);
-        Assert.InRange(crate.Closest(new Copy(there.Place with { W = MathF.PI / 2 }), eye, Vector3.UnitX, 3), .75f, .85f);
-        Assert.InRange(crate.Closest(there, eye + new Vector3(0, 0, 1.2f), Vector3.UnitX, 3), 1, 1.3f);            // to its upper edge
-        Assert.Equal(3, crate.Closest(there, eye, -Vector3.UnitX, 3));                                          // behind the camera
-        Assert.Equal(.5f, crate.Closest(there, eye, Vector3.UnitX, .5f));                                       // something else is closer
-        // in the corner of the picture a surface is less far ahead than it is away
-        float start = CelRenderer.DepthFrom(closest, View70);
-        Assert.InRange(start, .5f, closest / 1.25f);
-        Assert.Equal(CelRenderer.Near, CelRenderer.DepthFrom(.1f, View70));
+        Assert.InRange(Closest(eye, Vector3.UnitX, turn: MathF.PI / 2), .75f, .85f);
+        Assert.InRange(CelRenderer.DepthFrom(closest), .7f, closest);
+        Assert.Equal(3, Closest(eye, -Vector3.UnitX));                              // behind the camera
+        Assert.Equal(.5f, Closest(eye, Vector3.UnitX, .5f));                        // something else is closer
+        // beside the camera, .2 m away: what counts is where it comes into the picture
+        Assert.InRange(Closest(new(100, 50 - .35f - .2f, .3f), Vector3.UnitX), .27f, .33f);
+        Assert.Equal(3, Closest(new(100, 50 - .35f - 1, .3f), Vector3.UnitX));
+        Assert.Equal(CelRenderer.Near, CelRenderer.DepthFrom(.1f));
     }
 
     [Fact]

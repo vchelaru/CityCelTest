@@ -94,7 +94,7 @@ public sealed class CelRenderer : IDisposable
     public const int CascadeCount = 4;
     const int ShadowSize = 2048;
     public const float Near = .3f;
-    const float DepthStart = 2;              // where depth begins at the latest
+    const float DepthStart = 4;              // where depth begins at the latest
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
@@ -117,7 +117,7 @@ public sealed class CelRenderer : IDisposable
     Matrix _lightView, _paintedView, _paintedWorld;
     Vector3 _sunNow, _around;                // the shadow maps reach DepthRange / 2 from here
     System.Numerics.Vector2 _origin;         // of the world that the shaders see, and of the view
-    float _closest;                          // surface in view, from the eye
+    float _closest;                          // surface in the picture, in meters ahead
     readonly Vector4[] _tints = new Vector4[9];                       // light, mid and shade for each kind of Tinted
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly RayStreaks _streaks;
@@ -273,7 +273,7 @@ public sealed class CelRenderer : IDisposable
         var turn = view;
         turn.Translation = Vector3.Zero;
         _viewProjection.SetValue(turn * projection);
-        float start = DepthFrom(_closest, projection);
+        float start = DepthFrom(_closest);
         _near.SetValue(start);
         _depths.SetValue(Depths(start, projection.M43 / (projection.M33 + 1)));
         _cascadeParam.SetValue(_cascades);
@@ -349,10 +349,13 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>
     /// How far ahead depth begins. Its steps grow with the square of the distance and shrink as it begins farther away: from .3 m they are 5 cm at
-    /// 500 m, as much as a window stands out of its wall. So it begins right before the closest surface. What has no surface, puffs and wires, may be closer: it isn't cut off.
+    /// 500 m, as much as a window stands out of its wall. So it begins right before the closest surface in the picture. What has no surface, puffs and wires, may be closer: it isn't cut off.
     /// </summary>
-    internal static float DepthFrom(float closest, in Matrix projection) =>
-        Math.Clamp(closest / MathF.Sqrt(1 + 1 / (projection.M11 * projection.M11) + 1 / (projection.M22 * projection.M22)), Near, DepthStart);
+    internal static float DepthFrom(float closest) => Math.Clamp(closest * .99f, Near, DepthStart);
+
+    /// <summary>How much farther away a point in a corner of the picture is than it is ahead.</summary>
+    internal static float Corner(in Matrix viewProjection) =>
+        MathF.Sqrt(1 + 1 / new Vector3(viewProjection.M11, viewProjection.M21, viewProjection.M31).LengthSquared() + 1 / new Vector3(viewProjection.M12, viewProjection.M22, viewProjection.M32).LengthSquared());
 
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
@@ -400,8 +403,8 @@ public sealed class CelRenderer : IDisposable
         const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         _frustum.Matrix = viewProjection;
         int at = 0;
-        _closest = DepthStart * 1.5f;                                   // more makes no difference
-        var way = new Vector3(viewProjection.M14, viewProjection.M24, viewProjection.M34);
+        _closest = DepthStart;                                          // more makes no difference
+        float wide = Corner(viewProjection);
         Span<int> count = stackalloc int[LineBands.Length];
         foreach (var b in batches)
         {
@@ -425,7 +428,7 @@ public sealed class CelRenderer : IDisposable
                     var center = b.Centers[i] + shift;
                     float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
                     if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
-                    if (d < _closest) _closest = b.Model.Closest(Shifted(b.Places[i]), eye, way, _closest);
+                    if (d < _closest * wide) _closest = b.Model.Closest(Shifted(b.Places[i]), eye, viewProjection, _closest);
                     int k = 0;
                     while (d >= LineBands[k]) k++;
                     (_found[found], _band[found++]) = (i, (byte)k);

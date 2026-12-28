@@ -57,7 +57,7 @@ Keep the wall and roof colors that the `.py` file returns as the only ones that 
 Only when the user asks for one. `marks.txt` holds the places they marked with Z in the game. The app only adds to it, so you set the states.
 
 1. Run `mark <number>` for every open mark, and look at the pictures.
-2. Group the marks by cause, and fix the cause instead of the single spot. Faces of different colors in one plane are separated by `separate` in `realtime.py`. `ToClip` in `Content/Cel.fx` keeps depth exact far from 0,0. `DepthFrom` in `CelRenderer.cs` sets how thin a detail can be at a distance: 6 cm hold still up to about 1.1 km.
+2. Group the marks by cause, and fix the cause instead of the single spot. Faces of different colors in one plane are separated by `separate` in `realtime.py`. `ToClip` in `Content/Cel.fx` keeps depth exact far from 0,0. `DepthFrom` in `CelRenderer.cs` sets how thin a detail can be at a distance: 6 cm hold still up to about 1.6 km, and less while something is right in front of the camera.
 3. A cause that isn't tied to one spot shows in other hubs too: compare `flicker` before and after, from freeways that see a hub from 300 to 1000 m away.
 4. Run `mark` again on every mark, and change `open` to `fixed: <the cause>`. If the city changed and the view no longer exists, write `closed: <why>`. Never delete or renumber a mark.
 

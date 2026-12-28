@@ -195,36 +195,45 @@ public sealed class CelModel : IDisposable
         return false;
     }
 
-    /// <summary>From the eye to the closest surface of this copy that isn't behind it, or most.</summary>
-    internal float Closest(in Copy copy, Vector3 eye, Vector3 way, float most)
+    /// <summary>Meters ahead of the camera to the closest surface of this copy in the picture, or most.</summary>
+    internal float Closest(in Copy copy, Vector3 eye, in Matrix viewProjection, float most)
     {
-        var back = Matrix.Transpose(copy.Turn);
-        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
-        way = Vector3.TransformNormal(way, back);
-        if (Away(Box) >= most) return most;
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), Matrix.Transpose(copy.Turn));
+        float wide = CelRenderer.Corner(viewProjection);
+        if (Away(Box) >= most * wide) return most;
+        var m = copy.Turn * viewProjection;
+        Span<Vector3> face = stackalloc Vector3[8], cut = stackalloc Vector3[8];
         for (int n = 0; n < _parts.Length; n++)
         {
-            if (Away(_parts[n]) >= most) continue;
+            if (Away(_parts[n]) >= most * wide) continue;
             for (int i = n * Part; i < Math.Min((n + 1) * Part, _index.Length); i += 3)
             {
-                Vector3 a = _corners[_index[i]].Position - eye, b = _corners[_index[i + 1]].Position - eye, c = _corners[_index[i + 2]].Position - eye;
-                if (Vector3.Dot(a, way) > 0 || Vector3.Dot(b, way) > 0 || Vector3.Dot(c, way) > 0) most = Math.Min(most, ToTriangle(a, b, c));
+                for (int k = 0; k < 3; k++) face[k] = Clip(_corners[_index[i + k]].Position - eye);
+                if (Math.Min(face[0].Z, Math.Min(face[1].Z, face[2].Z)) >= most) continue;
+                // cut off what is outside of the picture, side by side
+                int count = 3;
+                for (int side = 0; side < 4 && count > 0; side++)
+                {
+                    float Inside(Vector3 p) => p.Z + (side < 2 ? p.X : p.Y) * (side % 2 * 2 - 1);
+                    int left = 0;
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector3 p = face[k], q = face[(k + 1) % count];
+                        float a = Inside(p), b = Inside(q);
+                        if (a >= 0) cut[left++] = p;
+                        if (a >= 0 != b >= 0) cut[left++] = p + (q - p) * (a / (a - b));
+                    }
+                    cut[..left].CopyTo(face);
+                    count = left;
+                }
+                for (int k = 0; k < count; k++) most = Math.Min(most, face[k].Z);
             }
         }
         return most;
 
         float Away(in BoundingBox box) => Vector3.Distance(eye, Vector3.Clamp(eye, box.Min, box.Max));
-    }
-
-    /// <summary>From 0,0,0 to a triangle.</summary>
-    static float ToTriangle(Vector3 a, Vector3 b, Vector3 c)
-    {
-        var n = Vector3.Cross(b - a, c - a);
-        // above the inside of the triangle its plane is closest, and otherwise one of its edges
-        if (n.LengthSquared() > 1e-12f && Vector3.Dot(Vector3.Cross(a, b), n) >= 0 && Vector3.Dot(Vector3.Cross(b, c), n) >= 0 && Vector3.Dot(Vector3.Cross(c, a), n) >= 0)
-            return MathF.Abs(Vector3.Dot(a, n)) / n.Length();
-        return MathF.Min(Edge(a, b), MathF.Min(Edge(b, c), Edge(c, a)));
-        static float Edge(Vector3 p, Vector3 q) => (p + (q - p) * Math.Clamp(-Vector3.Dot(p, q - p) / Math.Max((q - p).LengthSquared(), 1e-12f), 0, 1)).Length();
+        // on the screen, and z: meters ahead
+        Vector3 Clip(Vector3 p) => new(p.X * m.M11 + p.Y * m.M21 + p.Z * m.M31, p.X * m.M12 + p.Y * m.M22 + p.Z * m.M32, p.X * m.M14 + p.Y * m.M24 + p.Z * m.M34);
     }
 
     /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>
