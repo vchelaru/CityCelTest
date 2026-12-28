@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.*" />
+    <PackageReference Include="xunit" Version="2.9.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
+    <ProjectReference Include="../CityGen/CityGen.csproj" />
+    <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
+    <ProjectReference Include="../Daylight/Daylight.csproj" />
+    <ProjectReference Include="../Effects/Effects.csproj" />
+    <Compile Include="../World.cs;../Tour.cs;../CityChecks.cs;../SteamOutlets.cs" />
+    <None Include="../effects.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../daylight.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="hub1_layout.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="plan.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../city.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Content/Models/City/carbody.mesh" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../handling.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

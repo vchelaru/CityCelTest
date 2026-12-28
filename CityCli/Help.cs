@@ -1,0 +1,101 @@
+namespace CityCli;
+
+/// <summary>One command's help: Summary is its line in the overview, the rest prints with --help.</summary>
+record CommandHelp(string Name, string Summary, string Usage, string Details, string Example);
+
+/// <summary>The single source of truth for what each command does.</summary>
+static class Help
+{
+    static readonly CommandHelp[] Commands =
+    [
+        new("check",
+            "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
+            "citycli check [<hub>]",
+            """
+            It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
+            without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
+            room for a car, buildings that face no sidewalk, roads that no car can reach, and every freeway driven both ways.
+            For a freeway that bends too tightly it searches via points that work, and says so when it finds none.
+            It writes nothing. A missing model is no mistake in the plan, but counts for the exit code: "shot" exports it.
+            Without mistakes it also prints where every ordered lot begins and ends along its road, and its middle.
+            With a hub: the lots of that hub only, and the lengths along each of its roads that no lot line has taken.
+              lot on <road> at <position> ...              Takes the lot that is at this position, so its middle may be some meters away.
+              lot on <road> centered at <position> ...     Puts the middle of the lot at this position and moves its neighbors.
+            An area line can end with types and how often they come up. 0 leaves a type out, and types it doesn't name stay as they are:
+              area oldtown 0,0 -> 90,60 ryokan=2 kura=0
+            It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
+              AREAMIXES
+            In an area with new numbers other lots are drawn, so check where its "at" lots are now.
+            Exit code 0: nothing to do. 1: something is listed.
+            """,
+            "citycli check Minato"),
+        new("map",
+            "Draw the city from above, or one hub, to a PNG and print its path",
+            "citycli map [<hub>] [--out <file.png>]",
+            """
+            Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
+            With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
+            numbers that lot and landmark lines and "shot" use. Every building has its type on it.
+            --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
+            """,
+            "citycli map Minato"),
+        new("shot",
+            "Take screenshots of places named as in the plan, and print their paths",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>]",
+            """
+            A spot is one of:
+              <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
+                                                           the sidewalk or the edge of the road, at the building on that
+                                                           side: the one of a lot line with this position, or the closest.
+              <freeway> at <meters> toward <hub>           From behind the car. The meters count from the hub the plan names first.
+              <hub>.<road> at <position> <direction> from above
+              <freeway> at <meters> toward <hub> from above
+              <hub> from above                             The whole hub, seen from the south.
+            Direction is north, south, east or west. The position is x on a road that runs east-west and y on one that runs
+            north-south, as on "map <hub>". Each picture has its spot and the hour written on it.
+            Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
+            One call with several spots is much faster than several calls.
+            --hour <h:mm>       Default: the start time in daylight.txt.
+            --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
+            """,
+            "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
+        new("mark",
+            "List the places marked with Z in the game, or measure how much flickers at one of them",
+            "citycli mark [<number>]",
+            """
+            Z in the game marks what is under the mouse, for surfaces that flicker. marks.txt keeps the marks and their state. This
+            command changes nothing in it.
+            Without a number: every mark with its state, the model under it and the closest road.
+            With a number: the same view again, from a camera that moves ahead 3 mm per frame for 16 frames. It prints how many
+            pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
+            """,
+            "citycli mark 3"),
+        new("new-building",
+            "Start a new building type or landmark from a working template, and export its model",
+            "citycli new-building <name> [--as landmark]",
+            """
+            The name is one word of small letters, such as bathhouse. It writes two files and touches nothing else:
+              buildings/<name>.txt    its size, the space around it, its colors, where steam comes out, and the areas where it comes up by itself
+              buildings/<name>.py     builds the model, in Blender
+            --as landmark    A landmark: the .txt also has its own piece of land, with what stands on it and other grounds, and landmark
+                             lines place it instead of lot lines.
+            From then on lot lines can use the type. It prints what to do next.
+            Building models needs Blender and the scripts in art/. Set CITY_BLENDER to Blender's program file, or CITY_ART to the scripts' folder, if they are somewhere else.
+            """,
+            "citycli new-building bathhouse"),
+    ];
+
+    public static CommandHelp Find(string name) => Commands.First(c => c.Name == name);
+
+    public static string Overview() => $"""
+        citycli makes and checks the scenes of the city. The plan is city.txt, and its first lines explain what can stand in it.
+        Edit the plan by hand; these commands say what is wrong with it and show what it looks like.
+
+        {string.Join("\n", Commands.Select(c => $"  {c.Name,-14}{c.Summary}"))}
+
+        "citycli <command> --help" has the details. Exit code 2: the command itself could not run, and stderr says what to change.
+        Run it in the city's folder:  dotnet run --project CityCli -c Release -- <command>
+        """;
+
+    public static string For(CommandHelp c) => $"{c.Summary}.\n\nUsage: {c.Usage}\n\n{c.Details.Replace("AREAMIXES", string.Join("\n  ", CityGen.Plan.AreaTypes.Select(a => $"{a,-10}{CityGen.CityBuilder.MixText(new(a))}")))}\n\nExample: {c.Example}";
+}

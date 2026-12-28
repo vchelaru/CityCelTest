@@ -1,0 +1,2039 @@
+# City layout (layer 2). Generated from city.txt: edit the plan, not this file.
+# piece  x  y  turn (0 faces south)  [z above ground]  [paint]      marks: kind  x0  y0  x1  y1
+
+[landmark station]
+pave_stone        47.00   -20.80    77.00    -9.40
+station           62.00   -12.80   180
+railfence         72.70   -14.40   180
+railfence         51.30   -14.40   180
+taxi              71.60   -11.00   180
+vending_red       54.60   -13.30   180
+vending_blue      53.40   -13.30   180
+tree_1_7          49.80   -11.80   180  paint=blossom
+track            182.00   -23.00   180
+track            142.00   -23.00   180
+track            102.00   -23.00   180
+track             62.00   -23.00   180
+track             22.00   -23.00   180
+track            -18.00   -23.00   180
+track            -58.00   -23.00   180
+train             70.00   -23.00   180
+
+[landmark shrine]
+pave_stone       124.50   111.90   127.50   123.90
+torii            126.00   113.70     0
+lantern          123.30   116.90     0
+lantern          123.30   120.90     0
+tree_2_10        118.45   114.90     0  paint=blossom
+tree_2_14        117.52   118.90     0  paint=blossom
+tree_1_14        118.33   122.90     0  paint=leaf
+tree_2_14        117.93   126.90     0  paint=leaf
+tree_2_14        117.94   130.90     0  paint=leaf
+tree_1_14        117.62   134.90     0  paint=leaf
+railfence        115.00   116.40    90
+railfence        115.00   125.40    90
+railfence        115.00   132.40    90
+railfence        119.50   136.90     0
+lantern          128.70   116.90     0
+lantern          128.70   120.90     0
+tree_1_10        134.76   114.90     0  paint=blossom
+tree_1_14        133.95   118.90     0  paint=blossom
+tree_1_14        133.45   122.90     0  paint=leaf
+tree_2_14        134.62   126.90     0  paint=leaf
+tree_1_14        133.85   130.90     0  paint=leaf
+tree_1_14        134.58   134.90     0  paint=leaf
+railfence        137.00   116.40    90
+railfence        137.00   125.40    90
+railfence        137.00   132.40    90
+railfence        132.50   136.90     0
+shrine           126.00   126.70     0
+
+[lot Ekimae/south/-6]
+pave_sidewalk     -5.90   -18.45     0.00    -9.40
+zakkyo_56x3       -2.95    -9.45   180  paint=wall_cream
+shop_book_56      -2.95    -9.45   180
+blade_居酒屋         -0.40    -9.45   180  z=5.20  paint=white,red
+blade_麻雀          -0.40    -9.45   180  z=7.82  paint=green,white
+
+[lot Ekimae/south/0]
+pave_sidewalk      0.00   -18.45     5.90    -9.40
+zakkyo_56x3        2.95    -9.45   180  paint=wall_mint
+shop_bento_56      2.95    -9.45   180
+blade_囲碁           5.50    -9.45   180  z=5.20  paint=pink,white
+blade_カラオケ         5.50    -9.45   180  z=7.82  paint=red,white
+
+[lot Ekimae/south/6]
+pave_sidewalk      5.90   -17.45    12.90    -9.40
+ramen              9.40    -9.45   180  paint=,roof_brown
+
+[lot Ekimae/south/13]
+pave_sidewalk     12.90   -18.45    18.80    -9.40
+zakkyo_56x3       15.85    -9.45   180  paint=wall_gray
+shop_flower_56    15.85    -9.45   180
+blade_内科          13.30    -9.45   180  z=5.20  paint=green,white
+
+[lot Ekimae/south/19]
+pave_sidewalk     18.80   -18.45    24.70    -9.40
+zakkyo_56x5       21.75    -9.45   180  paint=wall_brick
+shop_bakery_56    21.75    -9.45   180
+blade_写真          19.20    -9.45   180  z=5.20  paint=white,red
+blade_歯科          19.20    -9.45   180  z=7.82  paint=green,white
+blade_美容室         19.20    -9.45   180  z=10.44  paint=orange,white
+blade_喫茶          19.20    -9.45   180  z=13.06  paint=pink,white
+
+[lot Ekimae/south/25]
+pave_sidewalk     24.70   -18.45    30.60    -9.40
+zakkyo_56x2       27.65    -9.45   180  paint=wall_mint
+shop_flower_56    27.65    -9.45   180
+blade_寿司          25.10    -9.45   180  z=5.20  paint=blue,white
+
+[lot Ekimae/south/31]
+pave_sidewalk     30.60   -18.45    35.80    -9.40
+zakkyo_48x4       33.20    -9.45   180  paint=wall_brick
+shop_cafe_48      33.20    -9.45   180
+blade_寿司          31.05    -9.45   180  z=5.20  paint=red,white
+blade_写真          31.05    -9.45   180  z=7.82  paint=yellow,ink
+blade_歯科          31.05    -9.45   180  z=10.44  paint=blue,white
+
+[lot Ekimae/south/36]
+pave_sidewalk     35.80   -18.45    41.00    -9.40
+zakkyo_48x2       38.40    -9.45   180  paint=wall_mint
+shop_flower_48    38.40    -9.45   180
+blade_旅行          40.55    -9.45   180  z=5.20  paint=blue,white
+
+[lot Ekimae/south/41]
+pave_sidewalk     41.00   -18.45    47.00    -9.40
+zakkyo_56x3       44.00    -9.45   180  paint=wall_pink
+shop_bakery_56    44.00    -9.45   180
+blade_美容室         46.55    -9.45   180  z=5.20  paint=yellow,ink
+blade_喫茶          46.55    -9.45   180  z=7.82  paint=blue,white
+
+[lot Ekimae/south/77]
+pave_sidewalk     77.00   -18.45    82.90    -9.40
+zakkyo_56x4       79.95    -9.45   180  paint=wall_pink
+shop_drug_56      79.95    -9.45   180
+blade_内科          77.40    -9.45   180  z=5.20  paint=orange,white
+blade_ホテル         77.40    -9.45   180  z=7.82  paint=pink,white
+blade_英会話         77.40    -9.45   180  z=10.44  paint=red,white
+
+[lot Ekimae/south/83]
+pave_sidewalk     82.90   -18.45    88.80    -9.40
+zakkyo_56x2       85.85    -9.45   180  paint=wall_gray
+shop_flower_56    85.85    -9.45   180
+blade_写真          83.30    -9.45   180  z=5.20  paint=white,red
+
+[lot Ekimae/south/89]
+pave_sidewalk     88.80   -18.45    94.70    -9.40
+zakkyo_56x5       91.75    -9.45   180  paint=wall_pink
+shop_drug_56      91.75    -9.45   180
+blade_麻雀          89.20    -9.45   180  z=5.20  paint=white,red
+blade_焼肉          89.20    -9.45   180  z=7.82  paint=green,white
+blade_旅行          89.20    -9.45   180  z=10.44  paint=orange,white
+
+[lot Ekimae/south/95]
+pave_sidewalk     94.70   -18.45   100.60    -9.40
+zakkyo_56x2       97.65    -9.45   180  paint=wall_gray
+shop_fish_56      97.65    -9.45   180
+blade_そろばん        95.10    -9.45   180  z=5.20  paint=orange,white
+
+[lot Ekimae/south/101]
+pave_sidewalk    100.60   -18.45   105.70    -9.40
+zakkyo_48x4      103.15    -9.45   180  paint=wall_brick
+shop_cafe_48     103.15    -9.45   180
+blade_カラオケ       101.00    -9.45   180  z=5.20  paint=green,white
+blade_内科         101.00    -9.45   180  z=7.82  paint=orange,white
+blade_ホテル        101.00    -9.45   180  z=10.44  paint=pink,white
+
+[lot Ekimae/south/106]
+pave_sidewalk    105.70   -18.45   112.60    -9.40
+zakkyo_66x2      109.15    -9.45   180  paint=wall_mint
+shop_flower_66   109.15    -9.45   180
+blade_カラオケ       106.10    -9.45   180  z=5.20  paint=blue,white
+
+[lot Ekimae/south/113]
+pave_sidewalk    112.60   -18.45   119.50    -9.40
+zakkyo_66x4      116.05    -9.45   180  paint=wall_cream
+shop_bakery_66   116.05    -9.45   180
+blade_居酒屋        119.10    -9.45   180  z=5.20  paint=orange,white
+blade_麻雀         119.10    -9.45   180  z=7.82  paint=pink,white
+blade_焼肉         119.10    -9.45   180  z=10.44  paint=red,white
+
+[lot Ekimae/south/120]
+pave_sidewalk    119.50   -18.45   124.60    -9.40
+zakkyo_48x2      122.05    -9.45   180  paint=wall_gray
+shop_bento_48    122.05    -9.45   180
+blade_そろばん       124.20    -9.45   180  z=5.20  paint=white,red
+
+[lot Ekimae/south/125]
+pave_sidewalk    124.60   -17.45   131.60    -9.40
+ramen            128.10    -9.45   180  paint=,roof_gray
+
+[lot Ekimae/south/132]
+pave_sidewalk    131.60   -18.45   137.50    -9.40
+zakkyo_56x3      134.55    -9.45   180  paint=wall_gray
+shop_bento_56    134.55    -9.45   180
+blade_居酒屋        137.10    -9.45   180  z=5.20  paint=blue,white
+blade_麻雀         137.10    -9.45   180  z=7.82  paint=white,red
+
+[lot Ekimae/south/138]
+pave_sidewalk    137.50   -18.45   144.40    -9.40
+zakkyo_66x3      140.95    -9.45   180  paint=wall_brick
+shop_book_66     140.95    -9.45   180
+blade_喫茶         144.00    -9.45   180  z=5.20  paint=red,white
+
+[lot Ekimae/south/144]
+pave_sidewalk    144.40   -18.45   151.30    -9.40
+zakkyo_66x2      147.85    -9.45   180  paint=wall_gray
+shop_fish_66     147.85    -9.45   180
+blade_そろばん       144.80    -9.45   180  z=5.20  paint=pink,white
+vending_red      145.13    -8.67   180
+
+[lot Ekimae/south/151]
+pave_sidewalk    151.30   -18.45   156.40    -9.40
+zakkyo_48x5      153.85    -9.45   180  paint=wall_cream
+shop_bakery_48   153.85    -9.45   180
+blade_そろばん       156.00    -9.45   180  z=5.20  paint=white,red
+
+[lot Ekimae/south/156]
+pave_sidewalk    156.40   -18.45   162.30    -9.40
+zakkyo_56x2      159.35    -9.45   180  paint=wall_blue
+shop_bento_56    159.35    -9.45   180
+blade_写真         161.90    -9.45   180  z=5.20  paint=red,white
+
+[lot Ekimae/south/162]
+pave_sidewalk    162.30   -18.45   169.20    -9.40
+zakkyo_66x4      165.75    -9.45   180  paint=wall_cream
+shop_bakery_66   165.75    -9.45   180
+blade_内科         168.80    -9.45   180  z=5.20  paint=white,red
+vending_blue     163.03    -8.67   180
+
+[lot Ekimae/south/169]
+pave_sidewalk    169.20   -18.45   174.30    -9.40
+zakkyo_48x2      171.75    -9.45   180  paint=wall_gray
+shop_bento_48    171.75    -9.45   180
+blade_写真         173.90    -9.45   180  z=5.20  paint=green,white
+
+[lot Ekimae/south/174]
+pave_sidewalk    174.30   -18.45   179.40    -9.40
+zakkyo_48x5      176.85    -9.45   180  paint=wall_cream
+shop_cafe_48     176.85    -9.45   180
+blade_英会話        179.00    -9.45   180  z=5.20  paint=red,white
+
+[lot Ekimae/south/179]
+pave_sidewalk    179.40   -18.45   185.43    -9.40
+zakkyo_56x2      182.42    -9.45   180  paint=wall_blue
+shop_flower_56   182.42    -9.45   180
+blade_美容室        184.97    -9.45   180  z=5.20  paint=orange,white
+
+[lot Ekimae/south/185]
+pave_sidewalk    185.43   -18.45   190.67    -9.40
+zakkyo_48x3      188.05    -9.45   180  paint=wall_pink
+shop_cafe_48     188.05    -9.45   180
+blade_喫茶         185.90    -9.45   180  z=5.20  paint=yellow,ink
+blade_そろばん       185.90    -9.45   180  z=7.82  paint=blue,white
+
+[lot Ekimae/south/191]
+pave_sidewalk    190.67   -18.45   195.90    -9.40
+zakkyo_48x2      193.28    -9.45   180  paint=wall_blue
+shop_fruit_48    193.28    -9.45   180
+blade_歯科         191.13    -9.45   180  z=5.20  paint=blue,white
+
+[lot Ekimae/north/6]
+pave_sidewalk      5.90     9.40    11.00    18.45
+zakkyo_48x5        8.45     9.45     0  paint=wall_brick
+shop_drug_48       8.45     9.45     0
+shop_drug_48       6.05    13.95   -90
+blade_ホテル          6.30     9.45     0  z=5.20  paint=red,white
+blade_英会話          6.30     9.45     0  z=7.82  paint=yellow,ink
+blade_寿司           6.30     9.45     0  z=10.44  paint=blue,white
+blade_写真           6.30     9.45     0  z=13.06  paint=white,red
+
+[lot Ekimae/north/11]
+pave_sidewalk     11.00     9.40    17.90    18.45
+zakkyo_66x4       14.45     9.45     0  paint=wall_blue
+shop_bento_66     14.45     9.45     0
+blade_麻雀          11.40     9.45     0  z=5.20  paint=white,red
+blade_焼肉          11.40     9.45     0  z=7.82  paint=green,white
+blade_旅行          11.40     9.45     0  z=10.44  paint=orange,white
+vending_red       17.17     8.67     0
+
+[lot Ekimae/north/18]
+pave_sidewalk     17.90     9.40    23.80    18.45
+zakkyo_56x6       20.85     9.45     0  paint=wall_brick
+shop_bakery_56    20.85     9.45     0
+blade_寿司          23.40     9.45     0  z=5.20  paint=red,white
+blade_写真          23.40     9.45     0  z=7.82  paint=yellow,ink
+
+[lot Ekimae/north/24]
+pave_sidewalk     23.80     9.40    30.70    18.45
+zakkyo_66x4       27.25     9.45     0  paint=wall_mint
+shop_flower_66    27.25     9.45     0
+blade_内科          30.30     9.45     0  z=5.20  paint=pink,white
+blade_ホテル         30.30     9.45     0  z=7.82  paint=red,white
+blade_英会話         30.30     9.45     0  z=10.44  paint=yellow,ink
+
+[lot Ekimae/north/31]
+pave_sidewalk     30.70     9.40    35.80    18.45
+zakkyo_48x8       33.25     9.45     0  paint=wall_pink
+shop_book_48      33.25     9.45     0
+blade_学習塾         31.10     9.45     0  z=5.20  paint=green,white
+
+[lot Ekimae/north/36]
+pave_sidewalk     35.80     9.40    42.90    18.45
+zakkyo_66x7       39.35     9.45     0  paint=wall_blue
+shop_flower_66    39.35     9.45     0
+blade_寿司          42.40     9.45     0  z=5.20  paint=pink,white
+
+[lot Ekimae/north/43]
+pave_sidewalk     42.90     9.40    49.00    18.45
+zakkyo_56x6       45.95     9.45     0  paint=wall_pink
+shop_cafe_56      45.95     9.45     0
+blade_英会話         43.40     9.45     0  z=5.20  paint=white,red
+
+[lot Ekimae/north/49]
+pave_sidewalk     49.00     9.40    56.10    18.45
+zakkyo_66x9       52.55     9.45     0  paint=wall_blue
+shop_fruit_66     52.55     9.45     0
+shop_fruit_66     55.85    13.95    90
+blade_焼肉          55.60     9.45     0  z=5.20  paint=yellow,ink
+vending_blue      55.27     8.67     0
+
+[lot Ekimae/north/68]
+pave_sidewalk     67.90     9.40    74.80    18.45
+zakkyo_66x6       71.35     9.45     0  paint=wall_cream
+shop_cafe_66      71.35     9.45     0
+shop_cafe_66      68.05    13.95   -90
+blade_美容室         68.30     9.45     0  z=5.20  paint=orange,white
+blade_喫茶          68.30     9.45     0  z=7.82  paint=pink,white
+
+[lot Ekimae/north/75]
+pave_sidewalk     74.80     9.40    79.90    18.45
+zakkyo_48x9       77.35     9.45     0  paint=wall_gray
+shop_fish_48      77.35     9.45     0
+blade_そろばん        79.50     9.45     0  z=5.20  paint=white,red
+blade_居酒屋         79.50     9.45     0  z=7.82  paint=green,white
+blade_麻雀          79.50     9.45     0  z=10.44  paint=orange,white
+
+[lot Ekimae/north/80]
+pave_sidewalk     79.90     9.40    85.00    18.45
+zakkyo_48x6       82.45     9.45     0  paint=wall_cream
+shop_cafe_48      82.45     9.45     0
+blade_歯科          80.30     9.45     0  z=5.20  paint=red,white
+blade_美容室         80.30     9.45     0  z=7.82  paint=yellow,ink
+blade_喫茶          80.30     9.45     0  z=10.44  paint=blue,white
+blade_そろばん        80.30     9.45     0  z=13.06  paint=white,red
+
+[lot Ekimae/north/85]
+pave_sidewalk     85.00     9.40    90.10    18.45
+zakkyo_48x7       87.55     9.45     0  paint=wall_gray
+shop_fish_48      87.55     9.45     0
+blade_寿司          85.40     9.45     0  z=5.20  paint=red,white
+blade_写真          85.40     9.45     0  z=7.82  paint=yellow,ink
+
+[lot Ekimae/north/90]
+pave_sidewalk     90.10     9.40    97.00    18.45
+zakkyo_66x6       93.55     9.45     0  paint=wall_brick
+shop_bakery_66    93.55     9.45     0
+blade_喫茶          90.50     9.45     0  z=5.20  paint=white,red
+vending_blue      96.27     8.67     0
+
+[lot Ekimae/north/97]
+pave_sidewalk     97.00     9.40   102.90    18.45
+zakkyo_56x9       99.95     9.45     0  paint=wall_blue
+shop_fruit_56     99.95     9.45     0
+blade_居酒屋         97.40     9.45     0  z=5.20  paint=yellow,ink
+blade_麻雀          97.40     9.45     0  z=7.82  paint=blue,white
+
+[lot Ekimae/north/103]
+pave_sidewalk    102.90     9.40   109.80    18.45
+zakkyo_66x8      106.35     9.45     0  paint=wall_pink
+shop_drug_66     106.35     9.45     0
+blade_内科         103.30     9.45     0  z=5.20  paint=yellow,ink
+blade_ホテル        103.30     9.45     0  z=7.82  paint=blue,white
+
+[lot Ekimae/north/110]
+pave_sidewalk    109.80     9.40   116.70    18.45
+zakkyo_66x9      113.25     9.45     0  paint=wall_blue
+shop_flower_66   113.25     9.45     0
+blade_麻雀         110.20     9.45     0  z=5.20  paint=white,red
+blade_焼肉         110.20     9.45     0  z=7.82  paint=green,white
+blade_旅行         110.20     9.45     0  z=10.44  paint=orange,white
+
+[lot Ekimae/north/117]
+pave_sidewalk    116.70     9.40   123.60    18.45
+zakkyo_66x5      120.15     9.45     0  paint=wall_pink
+shop_book_66     120.15     9.45     0
+blade_焼肉         117.10     9.45     0  z=5.20  paint=pink,white
+blade_旅行         117.10     9.45     0  z=7.82  paint=red,white
+blade_学習塾        117.10     9.45     0  z=10.44  paint=yellow,ink
+blade_囲碁         117.10     9.45     0  z=13.06  paint=blue,white
+vending_blue     122.87     8.67     0
+
+[lot Ekimae/north/124]
+pave_sidewalk    123.60     9.40   130.60    17.45
+ramen            127.10     9.45     0  paint=,roof_gray
+
+[lot Ekimae/north/131]
+pave_sidewalk    130.60     9.40   135.70    18.45
+zakkyo_48x6      133.15     9.45     0  paint=wall_pink
+shop_drug_48     133.15     9.45     0
+blade_写真         131.00     9.45     0  z=5.20  paint=red,white
+blade_歯科         131.00     9.45     0  z=7.82  paint=yellow,ink
+
+[lot Ekimae/north/136]
+pave_sidewalk    135.70     9.40   140.80    18.45
+zakkyo_48x9      138.25     9.45     0  paint=wall_blue
+shop_fish_48     138.25     9.45     0
+blade_英会話        136.10     9.45     0  z=5.20  paint=yellow,ink
+blade_寿司         136.10     9.45     0  z=7.82  paint=blue,white
+
+[lot Ekimae/north/141]
+pave_sidewalk    140.80     9.40   145.90    18.45
+zakkyo_48x6      143.35     9.45     0  paint=wall_pink
+shop_book_48     143.35     9.45     0
+blade_写真         145.50     9.45     0  z=5.20  paint=red,white
+blade_歯科         145.50     9.45     0  z=7.82  paint=yellow,ink
+blade_美容室        145.50     9.45     0  z=10.44  paint=blue,white
+
+[lot Ekimae/north/146]
+pave_sidewalk    145.90     9.40   152.80    18.45
+zakkyo_66x7      149.35     9.45     0  paint=wall_blue
+shop_fish_66     149.35     9.45     0
+blade_旅行         146.30     9.45     0  z=5.20  paint=green,white
+
+[lot Ekimae/north/153]
+pave_sidewalk    152.80     9.40   158.70    18.45
+zakkyo_56x8      155.75     9.45     0  paint=wall_brick
+shop_book_56     155.75     9.45     0
+blade_カラオケ       153.20     9.45     0  z=5.20  paint=blue,white
+blade_内科         153.20     9.45     0  z=7.82  paint=white,red
+blade_ホテル        153.20     9.45     0  z=10.44  paint=green,white
+
+[lot Ekimae/north/159]
+pave_sidewalk    158.70     9.40   164.60    18.45
+zakkyo_56x4      161.65     9.45     0  paint=wall_mint
+shop_fish_56     161.65     9.45     0
+blade_内科         164.20     9.45     0  z=5.20  paint=white,red
+blade_ホテル        164.20     9.45     0  z=7.82  paint=green,white
+blade_英会話        164.20     9.45     0  z=10.44  paint=orange,white
+
+[lot Ekimae/north/165]
+pave_sidewalk    164.60     9.40   171.77    17.45
+ramen            168.18     9.45     0  paint=,roof_brown
+
+[lot Ekimae/north/172]
+pave_sidewalk    171.77     9.40   177.03    18.45
+zakkyo_48x4      174.40     9.45     0  paint=wall_gray
+shop_bento_48    174.40     9.45     0
+blade_喫茶         172.25     9.45     0  z=5.20  paint=pink,white
+blade_そろばん       172.25     9.45     0  z=7.82  paint=red,white
+blade_居酒屋        172.25     9.45     0  z=10.44  paint=yellow,ink
+
+[lot Ekimae/north/177]
+pave_sidewalk    177.03     9.40   184.10    18.45
+zakkyo_66x5      180.57     9.45     0  paint=wall_cream
+shop_book_66     180.57     9.45     0
+shop_book_66     183.87    13.95    90
+blade_内科         183.62     9.45     0  z=5.20  paint=yellow,ink
+blade_ホテル        183.62     9.45     0  z=7.82  paint=blue,white
+blade_英会話        183.62     9.45     0  z=10.44  paint=white,red
+blade_寿司         183.62     9.45     0  z=13.06  paint=green,white
+
+[road Ekimae]
+road              -3.50    -6.00   193.50     6.00
+walk              -5.90    -9.40   195.90     9.40
+line               8.40    -0.09    53.60     0.09
+dash               8.40    -3.07    53.60    -2.93
+dash               8.40     2.93    53.60     3.07
+line              70.40    -0.09   181.60     0.09
+dash              70.40    -3.07   181.60    -2.93
+dash              70.40     2.93   181.60     3.07
+line               0.00    -5.78   190.00    -5.66
+line               4.10     5.66    57.90     5.78
+line              66.10     5.66   185.90     5.78
+zebra_y            4.20    -5.65     7.00     5.65
+line               7.70    -5.60     8.05    -0.12
+zebra_y           55.00    -5.65    57.80     5.65
+line              53.95     0.12    54.30     5.60
+zebra_y           66.20    -5.65    69.00     5.65
+line              69.70    -5.60    70.05    -0.12
+zebra_y          183.00    -5.65   185.80     5.65
+line             181.95     0.12   182.30     5.60
+light_blue_36     -4.20    -6.60    90
+light_blue_36     66.20     6.60   270
+light_blue_36     57.80    -6.60    90
+light_blue_36    194.20     6.60   270
+guardrail         12.00    -6.25   180
+guardrail         16.00    -6.25   180
+guardrail         20.00    -6.25   180
+guardrail         24.00    -6.25   180
+guardrail         28.00    -6.25   180
+guardrail         32.00    -6.25   180
+guardrail         36.00    -6.25   180
+guardrail         40.00    -6.25   180
+guardrail         44.00    -6.25   180
+guardrail         48.00    -6.25   180
+guardrail         76.00    -6.25   180
+guardrail         80.00    -6.25   180
+guardrail         84.00    -6.25   180
+guardrail         88.00    -6.25   180
+guardrail         92.00    -6.25   180
+guardrail         96.00    -6.25   180
+guardrail        100.00    -6.25   180
+guardrail        104.00    -6.25   180
+guardrail        108.00    -6.25   180
+guardrail        112.00    -6.25   180
+guardrail        116.00    -6.25   180
+guardrail        120.00    -6.25   180
+guardrail        124.00    -6.25   180
+guardrail        128.00    -6.25   180
+guardrail        132.00    -6.25   180
+guardrail        136.00    -6.25   180
+guardrail        140.00    -6.25   180
+guardrail        144.00    -6.25   180
+guardrail        148.00    -6.25   180
+guardrail        152.00    -6.25   180
+guardrail        156.00    -6.25   180
+guardrail        160.00    -6.25   180
+guardrail        164.00    -6.25   180
+guardrail        168.00    -6.25   180
+guardrail        172.00    -6.25   180
+guardrail        176.00    -6.25   180
+tree_1_7          18.00    -7.00   180  paint=leaf
+tree_2_7          30.00    -7.00   180  paint=leaf
+tree_2_7          42.00    -7.00   180  paint=leaf
+tree_2_7          78.00    -7.00   180  paint=leaf
+tree_1_7          90.00    -7.00   180  paint=leaf
+tree_1_7         102.00    -7.00   180  paint=leaf
+tree_2_7         114.00    -7.00   180  paint=leaf
+tree_1_7         126.00    -7.00   180  paint=leaf
+tree_1_7         138.00    -7.00   180  paint=leaf
+tree_1_7         150.00    -7.00   180  paint=leaf
+tree_1_7         162.00    -7.00   180  paint=leaf
+tree_1_7         174.00    -7.00   180  paint=leaf
+guardrail         12.00     6.25     0
+guardrail         16.00     6.25     0
+guardrail         20.00     6.25     0
+guardrail         24.00     6.25     0
+guardrail         28.00     6.25     0
+guardrail         32.00     6.25     0
+guardrail         36.00     6.25     0
+guardrail         40.00     6.25     0
+guardrail         44.00     6.25     0
+guardrail         48.00     6.25     0
+guardrail         76.00     6.25     0
+guardrail         80.00     6.25     0
+guardrail         84.00     6.25     0
+guardrail         88.00     6.25     0
+guardrail         92.00     6.25     0
+guardrail         96.00     6.25     0
+guardrail        100.00     6.25     0
+guardrail        104.00     6.25     0
+guardrail        108.00     6.25     0
+guardrail        112.00     6.25     0
+guardrail        116.00     6.25     0
+guardrail        120.00     6.25     0
+guardrail        124.00     6.25     0
+guardrail        128.00     6.25     0
+guardrail        132.00     6.25     0
+guardrail        136.00     6.25     0
+guardrail        140.00     6.25     0
+guardrail        144.00     6.25     0
+guardrail        148.00     6.25     0
+guardrail        152.00     6.25     0
+guardrail        156.00     6.25     0
+guardrail        160.00     6.25     0
+guardrail        164.00     6.25     0
+guardrail        168.00     6.25     0
+guardrail        172.00     6.25     0
+guardrail        176.00     6.25     0
+tree_1_7          18.00     7.00     0  paint=leaf
+tree_1_7          30.00     7.00     0  paint=leaf
+tree_1_7          42.00     7.00     0  paint=leaf
+tree_2_7          78.00     7.00     0  paint=leaf
+tree_1_7          90.00     7.00     0  paint=leaf
+tree_2_7         102.00     7.00     0  paint=leaf
+tree_1_7         114.00     7.00     0  paint=leaf
+tree_1_7         126.00     7.00     0  paint=leaf
+tree_2_7         138.00     7.00     0  paint=leaf
+tree_2_7         150.00     7.00     0  paint=leaf
+tree_1_7         162.00     7.00     0  paint=leaf
+tree_2_7         174.00     7.00     0  paint=leaf
+
+[lot Shotengai/west/18]
+pave_sidewalk     47.05    18.45    56.10    24.35
+zakkyo_56x4       56.05    21.40    90  paint=wall_pink
+shop_book_56      56.05    21.40    90
+blade_麻雀          56.05    23.95    90  z=5.20  paint=orange,white
+blade_焼肉          56.05    23.95    90  z=7.82  paint=pink,white
+blade_旅行          56.05    23.95    90  z=10.44  paint=red,white
+
+[lot Shotengai/west/24]
+pave_sidewalk     48.05    24.35    56.10    31.35
+ramen             56.05    27.85    90  paint=,roof_blue
+
+[lot Shotengai/west/31]
+pave_sidewalk     47.05    31.35    56.10    38.27
+zakkyo_66x3       56.05    34.81    90  paint=wall_cream
+shop_drug_66      56.05    34.81    90
+blade_居酒屋         56.05    37.86    90  z=5.20  paint=green,white
+blade_麻雀          56.05    37.86    90  z=7.82  paint=orange,white
+
+[lot Shotengai/west/38]
+pave_sidewalk     47.05    38.27    56.10    44.18
+zakkyo_56x3       56.05    41.22    90  paint=wall_blue
+shop_fruit_56     56.05    41.22    90
+blade_カラオケ        56.05    38.68    90  z=5.20  paint=red,white
+blade_内科          56.05    38.68    90  z=7.82  paint=yellow,ink
+
+[lot Shotengai/west/44]
+pave_sidewalk     47.05    44.18    56.10    50.10
+zakkyo_56x3       56.05    47.14    90  paint=wall_brick
+shop_book_56      56.05    47.14    90
+shop_book_56      51.55    49.94   180
+blade_英会話         56.05    49.69    90  z=5.20  paint=orange,white
+blade_寿司          56.05    49.69    90  z=7.82  paint=pink,white
+
+[lot Shotengai/west/62]
+pave_sidewalk     47.05    61.90    56.10    68.80
+zakkyo_66x3       56.05    65.35    90  paint=wall_cream
+shop_drug_66      56.05    65.35    90
+shop_drug_66      51.55    62.05     0
+blade_焼肉          56.05    62.30    90  z=5.20  paint=red,white
+blade_旅行          56.05    62.30    90  z=7.82  paint=yellow,ink
+
+[lot Shotengai/west/69]
+pave_sidewalk     47.05    68.80    56.10    75.70
+zakkyo_66x2       56.05    72.25    90  paint=wall_gray
+shop_bento_66     56.05    72.25    90
+blade_旅行          56.05    69.20    90  z=5.20  paint=yellow,ink
+
+[lot Shotengai/west/76]
+pave_sidewalk     47.05    75.70    56.10    82.60
+zakkyo_66x5       56.05    79.15    90  paint=wall_cream
+shop_cafe_66      56.05    79.15    90
+blade_喫茶          56.05    76.10    90  z=5.20  paint=red,white
+
+[lot Shotengai/west/83]
+pave_sidewalk     47.05    82.60    56.10    87.80
+zakkyo_48x2       56.05    85.20    90  paint=wall_blue
+shop_flower_48    56.05    85.20    90
+blade_そろばん        56.05    87.35    90  z=5.20  paint=pink,white
+
+[lot Shotengai/west/88]
+pave_sidewalk     47.05    87.80    56.10    93.00
+zakkyo_48x3       56.05    90.40    90  paint=wall_pink
+shop_book_48      56.05    90.40    90
+blade_美容室         56.05    88.25    90  z=5.20  paint=red,white
+blade_喫茶          56.05    88.25    90  z=7.82  paint=yellow,ink
+
+[lot Shotengai/west/93]
+pave_sidewalk     48.05    93.00    56.10   100.10
+ramen             56.05    96.55    90  paint=,roof_blue
+
+[lot Shotengai/east/18]
+pave_sidewalk     67.90    18.45    75.95    29.45
+ramen             67.95    23.95   270  paint=,roof_blue
+
+[lot Shotengai/east/29]
+pave_sidewalk     67.90    29.45    76.95    34.61
+zakkyo_48x2       67.95    32.03   270  paint=wall_cream
+shop_cafe_48      67.95    32.03   270
+blade_そろばん        67.95    29.88   270  z=5.20  paint=orange,white
+
+[lot Shotengai/east/35]
+pave_sidewalk     67.90    34.61    76.95    39.78
+zakkyo_48x5       67.95    37.19   270  paint=wall_blue
+shop_bento_48     67.95    37.19   270
+blade_ホテル         67.95    39.34   270  z=5.20  paint=yellow,ink
+blade_英会話         67.95    39.34   270  z=7.82  paint=blue,white
+blade_寿司          67.95    39.34   270  z=10.44  paint=white,red
+blade_写真          67.95    39.34   270  z=13.06  paint=green,white
+
+[lot Shotengai/east/40]
+pave_sidewalk     67.90    39.78    76.95    44.94
+zakkyo_48x6       67.95    42.36   270  paint=wall_brick
+shop_book_48      67.95    42.36   270
+blade_囲碁          67.95    44.51   270  z=5.20  paint=yellow,ink
+blade_カラオケ        67.95    44.51   270  z=7.82  paint=blue,white
+blade_内科          67.95    44.51   270  z=10.44  paint=white,red
+
+[lot Shotengai/east/45]
+pave_sidewalk     67.90    44.94    76.95    50.10
+zakkyo_48x3       67.95    47.52   270  paint=wall_blue
+shop_fish_48      67.95    47.52   270
+shop_fish_48      72.45    49.92   180
+blade_麻雀          67.95    49.67   270  z=5.20  paint=green,white
+blade_焼肉          67.95    49.67   270  z=7.82  paint=orange,white
+
+[lot Shotengai/east/62]
+pave_sidewalk     67.90    61.90    75.95    68.90
+ramen             67.95    65.40   270  paint=,roof_brown
+
+[lot Shotengai/east/69]
+pave_sidewalk     67.90    68.90    76.95    74.80
+zakkyo_56x7       67.95    71.85   270  paint=wall_gray
+shop_fish_56      67.95    71.85   270
+blade_ホテル         67.95    69.30   270  z=5.20  paint=white,red
+blade_英会話         67.95    69.30   270  z=7.82  paint=green,white
+blade_寿司          67.95    69.30   270  z=10.44  paint=orange,white
+
+[lot Shotengai/east/75]
+pave_sidewalk     67.90    74.80    76.95    81.70
+zakkyo_66x6       67.95    78.25   270  paint=wall_brick
+shop_cafe_66      67.95    78.25   270
+blade_旅行          67.95    75.20   270  z=5.20  paint=orange,white
+blade_学習塾         67.95    75.20   270  z=7.82  paint=pink,white
+blade_囲碁          67.95    75.20   270  z=10.44  paint=red,white
+
+[lot Shotengai/east/82]
+pave_sidewalk     67.90    81.70    76.95    86.97
+zakkyo_48x5       67.95    84.33   270  paint=wall_mint
+shop_fruit_48     67.95    84.33   270
+blade_囲碁          67.95    82.18   270  z=5.20  paint=yellow,ink
+
+[lot Shotengai/east/87]
+pave_sidewalk     67.90    86.97    76.95    94.03
+zakkyo_66x2       67.95    90.50   270  paint=wall_cream
+shop_bakery_66    67.95    90.50   270
+blade_内科          67.95    93.55   270  z=5.20  paint=blue,white
+vending_blue      67.17    87.78   270
+
+[lot Shotengai/east/94]
+pave_sidewalk     67.90    94.03    76.95   100.10
+zakkyo_56x3       67.95    97.07   270  paint=wall_gray
+shop_bento_56     67.95    97.07   270
+shop_bento_56     72.45    99.87   180
+blade_写真          67.95    99.62   270  z=5.20  paint=pink,white
+blade_歯科          67.95    99.62   270  z=7.82  paint=red,white
+
+[road Shotengai]
+road              58.50    -6.00    65.50   109.50
+walk              56.10    -9.40    67.90   111.90
+dash              61.93    10.90    62.07    47.60
+dash              61.93    64.40    62.07    97.60
+line              58.72     6.60    58.84    51.90
+line              58.72    60.10    58.84   101.90
+line              65.16     6.60    65.28    51.90
+line              65.16    60.10    65.28   101.90
+zebra_x           58.85     6.70    65.15     9.50
+line              62.12    10.20    65.10    10.55
+zebra_x           58.85    49.00    65.15    51.80
+line              58.90    47.95    61.88    48.30
+zebra_x           58.85    60.20    65.15    63.00
+line              62.12    63.70    65.10    64.05
+zebra_x           58.85    99.00    65.15   101.80
+line              58.90    97.95    61.88    98.30
+light_red_24      66.10    -6.70   180
+pole_b            65.80     9.00   270
+pole_a            65.80    25.00   270
+pole_b            65.80    45.00   270
+pole_a            65.80    65.00   270
+pole_b            65.80    85.00   270
+arch_40           62.00    14.50     0
+wire              65.80     9.00    65.80    25.00
+wire              65.80    25.00    65.80    45.00
+wire              65.80    45.00    65.80    65.00
+wire              65.80    65.00    65.80    85.00
+
+[lot Miyamae/west/62]
+pave_stone       111.85    61.90   120.10    68.00
+machiya_54       119.95    64.95    90  paint=wall_cream,roof_gray
+trade_茶_お茶       119.95    66.35    90  paint=green,white
+
+[lot Miyamae/west/68]
+pave_stone       111.85    68.00   120.10    74.10
+machiya_54       119.95    71.05    90  paint=wall_cream,roof_blue
+trade_和菓子_和菓子    119.95    72.45    90  paint=teal,white
+
+[lot Miyamae/west/74]
+pave_stone       112.65    74.10   120.10    80.10
+kura             119.95    77.10    90
+
+[lot Miyamae/west/80]
+pave_stone       111.85    80.10   120.10    86.43
+machiya_54       119.95    83.27    90  paint=wall_cream,roof_brown
+trade_筆_筆と紙      119.95    84.67    90  paint=wood,white
+
+[lot Miyamae/west/86]
+pave_stone       111.85    86.43   120.10    92.77
+machiya_54       119.95    89.60    90  paint=wall_cream,roof_gray
+trade_うなぎ_うなぎ    119.95    91.00    90  paint=vermilion,white
+
+[lot Miyamae/west/93]
+pave_stone       111.85    92.77   120.10   100.10
+machiya_64       119.95    96.43    90  paint=white,roof_brown
+trade_筆_筆と紙      119.95    98.10    90  paint=wood,white
+
+[lot Miyamae/east/62]
+pave_stone       131.90    61.90   140.15    69.00
+machiya_64       132.05    65.45   270  paint=wall_cream,roof_gray
+trade_だんご_だんご    132.05    63.79   270  paint=pink,white
+
+[lot Miyamae/east/69]
+pave_stone       131.90    69.00   140.15    76.10
+machiya_64       132.05    72.55   270  paint=wall_cream,roof_brown
+trade_筆_筆と紙      132.05    70.89   270  paint=wood,white
+
+[lot Miyamae/east/76]
+pave_stone       131.90    76.10   140.15    84.43
+machiya_74       132.05    80.27   270  paint=stone,roof_gray
+trade_茶_お茶       132.05    78.34   270  paint=green,white
+
+[lot Miyamae/east/84]
+pave_stone       131.90    84.43   140.15    91.77
+machiya_64       132.05    88.10   270  paint=wood,roof_blue
+trade_宿_旅の宿      132.05    86.44   270  paint=indigo,white
+
+[lot Miyamae/east/92]
+pave_stone       131.90    91.77   140.15   100.10
+machiya_74       132.05    95.93   270  paint=wall_cream,roof_gray
+trade_うなぎ_うなぎ    132.05    94.01   270  paint=vermilion,white
+
+[road Miyamae]
+road             122.50    52.50   129.50   109.50
+walk             120.10    50.10   131.90   111.90
+pave_stone       124.75    64.40   127.25    97.60
+line             122.72    60.10   122.84   101.90
+line             129.16    60.10   129.28   101.90
+zebra_x          122.85    60.20   129.15    63.00
+line             126.12    63.70   129.10    64.05
+zebra_x          122.85    99.00   129.15   101.80
+line             122.90    97.95   125.88    98.30
+
+[lot Nakasuji/south/6]
+pave_sidewalk      5.90    48.05    11.90    50.10
+pave_sidewalk      5.90    41.35     6.50    50.10
+pave_sidewalk     11.30    41.35    11.90    50.10
+townhouse          8.90    49.55   180  paint=wall_cream,roof_blue
+
+[lot Nakasuji/south/12]
+pave_sidewalk     11.90    48.05    18.01    50.10
+pave_sidewalk     11.90    41.35    12.56    50.10
+pave_sidewalk     17.35    41.35    18.01    50.10
+townhouse         14.96    49.55   180  paint=wall_mint,roof_brown
+
+[lot Nakasuji/south/18]
+pave_sidewalk     18.01    48.05    24.12    50.10
+pave_sidewalk     18.01    41.35    18.66    50.10
+pave_sidewalk     23.46    41.35    24.12    50.10
+townhouse         21.06    49.55   180  paint=wall_pink,roof_blue
+
+[lot Nakasuji/south/24]
+pave_sidewalk     24.12    48.05    30.23    50.10
+pave_sidewalk     24.12    41.35    24.78    50.10
+pave_sidewalk     29.57    41.35    30.23    50.10
+townhouse         27.17    49.55   180  paint=wall_gray,roof_brown
+
+[lot Nakasuji/south/30]
+pave_sidewalk     30.23    49.75    40.94    50.10
+pave_sidewalk     30.23    40.15    30.58    50.10
+pave_sidewalk     40.58    40.15    40.94    50.10
+house_86          35.58    47.20   180  paint=wall_cream,roof_gray
+
+[lot Nakasuji/south/41]
+pave_sidewalk     40.94    48.05    47.05    50.10
+pave_sidewalk     40.94    41.35    41.60    50.10
+pave_sidewalk     46.40    41.35    47.05    50.10
+townhouse         44.00    49.55   180  paint=wall_mint,roof_brown
+
+[lot Nakasuji/south/77]
+pave_sidewalk     76.95    49.75    86.35    50.10
+pave_sidewalk     76.95    40.15    77.25    50.10
+pave_sidewalk     86.05    40.15    86.35    50.10
+house_74          81.65    47.20   180  paint=white,roof_gray
+vending_red       84.45    50.81   180
+
+[lot Nakasuji/south/86]
+pave_sidewalk     86.35    49.75    96.95    50.10
+pave_sidewalk     86.35    40.15    86.65    50.10
+pave_sidewalk     96.65    40.15    96.95    50.10
+house_86          91.65    47.20   180  paint=wall_gray,roof_brown
+
+[lot Nakasuji/south/97]
+pave_sidewalk     96.95    48.05   102.95    50.10
+pave_sidewalk     96.95    41.35    97.55    50.10
+pave_sidewalk    102.35    41.35   102.95    50.10
+townhouse         99.95    49.55   180  paint=wall_cream,roof_gray
+
+[lot Nakasuji/south/103]
+pave_sidewalk    102.95    49.75   112.35    50.10
+pave_sidewalk    102.95    40.15   103.25    50.10
+pave_sidewalk    112.05    40.15   112.35    50.10
+house_74         107.65    47.20   180  paint=wall_gray,roof_brown
+
+[lot Nakasuji/south/112]
+pave_sidewalk    112.35    49.75   121.75    50.10
+pave_sidewalk    112.35    40.15   112.65    50.10
+pave_sidewalk    121.45    40.15   121.75    50.10
+house_74         117.05    47.20   180  paint=wall_pink,roof_gray
+
+[lot Nakasuji/south/122]
+pave_sidewalk    121.75    48.05   127.75    50.10
+pave_sidewalk    121.75    41.35   122.35    50.10
+pave_sidewalk    127.15    41.35   127.75    50.10
+townhouse        124.75    49.55   180  paint=wall_mint,roof_brown
+
+[lot Nakasuji/south/128]
+pave_sidewalk    127.75    49.75   137.15    50.10
+pave_sidewalk    127.75    40.15   128.05    50.10
+pave_sidewalk    136.85    40.15   137.15    50.10
+house_74         132.45    47.20   180  paint=wall_pink,roof_gray
+
+[lot Nakasuji/south/137]
+pave_sidewalk    137.15    48.05   150.15    50.10
+pave_sidewalk    137.15    40.45   137.85    50.10
+pave_sidewalk    149.45    40.45   150.15    50.10
+apartment_120x3   143.65    48.65   180  paint=wall_gray,wall_pink
+
+[lot Nakasuji/south/150]
+pave_sidewalk    150.15    48.05   156.26    50.10
+pave_sidewalk    150.15    41.35   150.80    50.10
+pave_sidewalk    155.60    41.35   156.26    50.10
+townhouse        153.21    49.55   180  paint=wall_cream,roof_gray
+
+[lot Nakasuji/south/156]
+pave_sidewalk    156.26    48.05   162.37    50.10
+pave_sidewalk    156.26    41.35   156.92    50.10
+pave_sidewalk    161.71    41.35   162.37    50.10
+townhouse        159.32    49.55   180  paint=wall_blue,roof_brown
+
+[lot Nakasuji/south/162]
+pave_sidewalk    162.37    48.05   168.48    50.10
+pave_sidewalk    162.37    41.35   163.02    50.10
+pave_sidewalk    167.82    41.35   168.48    50.10
+townhouse        165.42    49.55   180  paint=wall_cream,roof_gray
+
+[lot Nakasuji/south/168]
+pave_sidewalk    168.48    49.75   177.99    50.10
+pave_sidewalk    168.48    40.15   168.83    50.10
+pave_sidewalk    177.63    40.15   177.99    50.10
+house_74         173.23    47.20   180  paint=wall_blue,roof_brown
+
+[lot Nakasuji/south/178]
+pave_sidewalk    177.99    48.05   184.10    50.10
+pave_sidewalk    177.99    41.35   178.64    50.10
+pave_sidewalk    183.44    41.35   184.10    50.10
+townhouse        181.04    49.55   180  paint=white,roof_blue
+
+[lot Nakasuji/north/6]
+pave_sidewalk      5.90    61.90    28.10    70.95
+konbini           17.00    61.95     0
+vending_red       11.70    61.15     0
+vending_blue      12.90    61.15     0
+
+[lot Nakasuji/north/34]
+pave_sidewalk     33.90    61.90    39.97    70.95
+zakkyo_56x2       36.94    61.95     0  paint=wall_pink
+shop_cafe_56      36.94    61.95     0
+shop_cafe_56      34.14    66.45   -90
+blade_囲碁          34.39    61.95     0  z=5.20  paint=yellow,ink
+
+[lot Nakasuji/north/40]
+pave_sidewalk     39.97    61.90    47.05    70.95
+zakkyo_66x7       43.51    61.95     0  paint=wall_blue
+shop_fruit_66     43.51    61.95     0
+blade_寿司          40.46    61.95     0  z=5.20  paint=red,white
+blade_写真          40.46    61.95     0  z=7.82  paint=yellow,ink
+blade_歯科          40.46    61.95     0  z=10.44  paint=blue,white
+vending_blue      46.23    61.17     0
+
+[lot Nakasuji/north/77]
+pave_sidewalk     76.95    61.90    82.97    63.95
+pave_sidewalk     76.95    61.90    77.56    70.65
+pave_sidewalk     82.36    61.90    82.97    70.65
+townhouse         79.96    62.45     0  paint=wall_cream,roof_gray
+
+[lot Nakasuji/north/83]
+pave_sidewalk     82.97    61.90    88.98    63.95
+pave_sidewalk     82.97    61.90    83.58    70.65
+pave_sidewalk     88.38    61.90    88.98    70.65
+townhouse         85.98    62.45     0  paint=wall_mint,roof_brown
+
+[lot Nakasuji/north/89]
+pave_sidewalk     88.98    61.90    95.00    63.95
+pave_sidewalk     88.98    61.90    89.59    70.65
+pave_sidewalk     94.39    61.90    95.00    70.65
+townhouse         91.99    62.45     0  paint=wall_cream,roof_blue
+
+[lot Nakasuji/north/95]
+pave_stone        95.00    61.90   103.42    70.15
+machiya_74        99.21    62.05     0  paint=stone,roof_gray
+trade_うなぎ_うなぎ    101.14    62.05     0  paint=vermilion,white
+
+[lot Nakasuji/north/103]
+pave_stone       103.42    61.90   111.85    70.15
+machiya_74       107.64    62.05     0  paint=wall_cream,roof_blue
+trade_酒_地酒       109.56    62.05     0  paint=wood,white
+
+[lot Nakasuji/north/140]
+pave_stone       140.15    61.90   148.57    70.15
+machiya_74       144.36    62.05     0  paint=wall_cream,roof_gray
+trade_傘_和傘       146.29    62.05     0  paint=red,white
+
+[lot Nakasuji/north/149]
+pave_stone       148.57    61.90   157.00    70.15
+machiya_74       152.79    62.05     0  paint=wall_cream,roof_brown
+trade_筆_筆と紙      154.71    62.05     0  paint=wood,white
+
+[lot Nakasuji/north/157]
+pave_sidewalk    157.00    61.90   167.97    62.25
+pave_sidewalk    157.00    61.90   157.48    71.85
+pave_sidewalk    167.48    61.90   167.97    71.85
+house_86         162.48    64.80     0  paint=wall_cream,roof_blue
+vending_red      158.90    61.19     0
+
+[lot Nakasuji/north/168]
+pave_sidewalk    167.97    61.90   174.33    63.95
+pave_sidewalk    167.97    61.90   168.75    70.65
+pave_sidewalk    173.55    61.90   174.33    70.65
+townhouse        171.15    62.45     0  paint=wall_blue,roof_brown
+
+[lot Nakasuji/north/174]
+pave_sidewalk    174.33    61.90   184.10    62.25
+pave_sidewalk    174.33    61.90   174.82    71.85
+pave_sidewalk    183.62    61.90   184.10    71.85
+house_74         179.22    64.80     0  paint=wall_cream,roof_gray
+vending_red      176.23    61.19     0
+
+[road Nakasuji]
+road              -3.50    52.50   193.50    59.50
+walk              -5.90    50.10   195.90    61.90
+dash               8.40    55.93    27.40    56.07
+dash              34.60    55.93    53.60    56.07
+dash              70.40    55.93   117.60    56.07
+dash             134.40    55.93   181.60    56.07
+line               4.10    52.72    57.90    52.84
+line              66.10    52.72   185.90    52.84
+line               4.10    59.16    28.00    59.28
+line              34.00    59.16    57.90    59.28
+line              66.10    59.16   121.90    59.28
+line             130.10    59.16   185.90    59.28
+zebra_y            4.20    52.85     7.00    59.15
+line               7.70    52.90     8.05    55.88
+zebra_y           55.00    52.85    57.80    59.15
+line              53.95    56.12    54.30    59.10
+zebra_y           66.20    52.85    69.00    59.15
+line              69.70    52.90    70.05    55.88
+zebra_y          119.00    52.85   121.80    59.15
+line             117.95    56.12   118.30    59.10
+zebra_y          130.20    52.85   133.00    59.15
+line             133.70    52.90   134.05    55.88
+zebra_y          183.00    52.85   185.80    59.15
+line             181.95    56.12   182.30    59.10
+pole_b             9.00    52.20   180
+pole_a            25.00    52.20   180
+pole_b            45.00    52.20   180
+pole_a            69.00    52.20   180
+pole_b            85.00    52.20   180
+pole_b           165.00    52.20   180
+pole_a           181.00    52.20   180
+car               49.00    53.45   180  paint=yellow
+car               77.00    53.45   180  paint=green
+car               77.00    58.55     0  paint=green
+wire               9.00    52.20    25.00    52.20
+wire              25.00    52.20    45.00    52.20
+wire              45.00    52.20    69.00    52.20
+wire              69.00    52.20    85.00    52.20
+wire             165.00    52.20   181.00    52.20
+
+[lot Kita/south/6]
+pave_sidewalk      5.90    99.75    15.57   100.10
+pave_sidewalk      5.90    90.15     6.33   100.10
+pave_sidewalk     15.13    90.15    15.57   100.10
+house_74          10.73    97.20   180  paint=white,roof_gray
+
+[lot Kita/south/16]
+pave_sidewalk     15.57    98.05    21.83   100.10
+pave_sidewalk     15.57    91.35    16.30   100.10
+pave_sidewalk     21.10    91.35    21.83   100.10
+townhouse         18.70    99.55   180  paint=wall_mint,roof_brown
+
+[lot Kita/south/22]
+pave_sidewalk     21.83    98.05    28.10   100.10
+pave_sidewalk     21.83    91.35    22.57   100.10
+pave_sidewalk     27.37    91.35    28.10   100.10
+townhouse         24.97    99.55   180  paint=wall_pink,roof_blue
+
+[lot Kita/south/34]
+pave_sidewalk     33.90    92.05    41.02   100.10
+ramen             37.46   100.05   180  paint=,roof_blue
+
+[lot Kita/south/41]
+pave_sidewalk     41.02    91.05    47.05   100.10
+zakkyo_56x3       44.04   100.05   180  paint=wall_mint
+shop_bento_56     44.04   100.05   180
+blade_寿司          46.59   100.05   180  z=5.20  paint=green,white
+
+[lot Kita/south/77]
+pave_sidewalk     76.95    98.05    82.97   100.10
+pave_sidewalk     76.95    91.35    77.56   100.10
+pave_sidewalk     82.36    91.35    82.97   100.10
+townhouse         79.96    99.55   180  paint=wall_cream,roof_gray
+
+[lot Kita/south/83]
+pave_sidewalk     82.97    98.05    88.98   100.10
+pave_sidewalk     82.97    91.35    83.58   100.10
+pave_sidewalk     88.38    91.35    88.98   100.10
+townhouse         85.98    99.55   180  paint=wall_gray,roof_brown
+
+[lot Kita/south/89]
+pave_sidewalk     88.98    98.05    95.00   100.10
+pave_sidewalk     88.98    91.35    89.59   100.10
+pave_sidewalk     94.39    91.35    95.00   100.10
+townhouse         91.99    99.55   180  paint=wall_cream,roof_gray
+
+[lot Kita/south/95]
+pave_stone        95.00    91.85   103.42   100.10
+machiya_74        99.21    99.95   180  paint=stone,roof_gray
+trade_うなぎ_うなぎ     97.29    99.95   180  paint=vermilion,white
+
+[lot Kita/south/103]
+pave_stone       103.42    91.85   111.85   100.10
+machiya_74       107.64    99.95   180  paint=wall_cream,roof_blue
+trade_和菓子_和菓子    105.71    99.95   180  paint=teal,white
+
+[lot Kita/south/140]
+pave_stone       140.15    91.85   148.57   100.10
+machiya_74       144.36    99.95   180  paint=wall_cream,roof_gray
+trade_だんご_だんご    142.44    99.95   180  paint=pink,white
+
+[lot Kita/south/149]
+pave_stone       148.57    91.85   157.00   100.10
+machiya_74       152.79    99.95   180  paint=wood,roof_brown
+trade_筆_筆と紙      150.86    99.95   180  paint=wood,white
+
+[lot Kita/south/157]
+pave_sidewalk    157.00    98.05   163.37   100.10
+pave_sidewalk    157.00    91.35   157.78   100.10
+pave_sidewalk    162.58    91.35   163.37   100.10
+townhouse        160.18    99.55   180  paint=wall_pink,roof_gray
+
+[lot Kita/south/163]
+pave_sidewalk    163.37    99.75   173.13   100.10
+pave_sidewalk    163.37    90.15   163.85   100.10
+pave_sidewalk    172.65    90.15   173.13   100.10
+house_74         168.25    97.20   180  paint=wall_mint,roof_brown
+vending_red      171.23   100.81   180
+
+[lot Kita/south/173]
+pave_sidewalk    173.13    99.75   184.10   100.10
+pave_sidewalk    173.13    90.15   173.62   100.10
+pave_sidewalk    183.62    90.15   184.10   100.10
+house_86         178.62    97.20   180  paint=white,roof_gray
+
+[lot Kita/north/-6]
+pave_sidewalk     -5.90   111.90     7.10   113.95
+pave_sidewalk     -5.90   111.90    -5.20   121.55
+pave_sidewalk      6.40   111.90     7.10   121.55
+apartment_120x4     0.60   113.35     0  paint=wall_cream,wall_mint
+
+[lot Kita/north/7]
+pave_sidewalk      7.10   111.90    17.73   112.25
+pave_sidewalk      7.10   111.90     7.41   121.85
+pave_sidewalk     17.41   111.90    17.73   121.85
+house_86          12.41   114.80     0  paint=wall_blue,roof_brown
+vending_red        9.00   111.19     0
+
+[lot Kita/north/18]
+pave_sidewalk     17.73   111.90    28.35   112.25
+pave_sidewalk     17.73   111.90    18.04   121.85
+pave_sidewalk     28.04   111.90    28.35   121.85
+house_86          23.04   114.80     0  paint=wall_pink,roof_blue
+
+[lot Kita/north/28]
+pave_sidewalk     28.35   111.90    38.98   112.25
+pave_sidewalk     28.35   111.90    28.66   121.85
+pave_sidewalk     38.66   111.90    38.98   121.85
+house_86          33.66   114.80     0  paint=wall_gray,roof_brown
+
+[lot Kita/north/39]
+pave_sidewalk     38.98   111.90    45.00   113.95
+pave_sidewalk     38.98   111.90    39.59   120.65
+pave_sidewalk     44.39   111.90    45.00   120.65
+townhouse         41.99   112.45     0  paint=wall_pink,roof_gray
+
+[lot Kita/north/45]
+pave_sidewalk     45.00   111.90    50.90   120.95
+zakkyo_56x2       47.95   111.95     0  paint=wall_brick
+shop_drug_56      47.95   111.95     0
+blade_カラオケ        50.50   111.95     0  z=5.20  paint=pink,white
+
+[lot Kita/north/51]
+pave_sidewalk     50.90   111.90    56.80   120.95
+zakkyo_56x3       53.85   111.95     0  paint=wall_blue
+shop_flower_56    53.85   111.95     0
+blade_学習塾         51.30   111.95     0  z=5.20  paint=green,white
+blade_囲碁          51.30   111.95     0  z=7.82  paint=orange,white
+
+[lot Kita/north/57]
+pave_sidewalk     56.80   111.90    62.70   120.95
+zakkyo_56x4       59.75   111.95     0  paint=wall_cream
+shop_bakery_56    59.75   111.95     0
+blade_旅行          57.20   111.95     0  z=5.20  paint=yellow,ink
+blade_学習塾         57.20   111.95     0  z=7.82  paint=blue,white
+blade_囲碁          57.20   111.95     0  z=10.44  paint=white,red
+
+[lot Kita/north/63]
+pave_sidewalk     62.70   111.90    67.83   120.95
+zakkyo_48x3       65.27   111.95     0  paint=wall_blue
+shop_fish_48      65.27   111.95     0
+blade_そろばん        63.12   111.95     0  z=5.20  paint=pink,white
+blade_居酒屋         63.12   111.95     0  z=7.82  paint=red,white
+
+[lot Kita/north/68]
+pave_sidewalk     67.83   111.90    72.97   120.95
+zakkyo_48x6       70.40   111.95     0  paint=wall_cream
+shop_drug_48      70.40   111.95     0
+blade_囲碁          72.55   111.95     0  z=5.20  paint=orange,white
+blade_カラオケ        72.55   111.95     0  z=7.82  paint=pink,white
+
+[lot Kita/north/73]
+pave_sidewalk     72.97   111.90    80.00   119.95
+ramen             76.48   111.95     0  paint=,roof_gray
+
+[lot Kita/north/80]
+pave_sidewalk     80.00   111.90    95.00   113.95
+pave_sidewalk     80.00   111.90    81.70   121.55
+pave_sidewalk     93.30   111.90    95.00   121.55
+apartment_120x3    87.50   113.35     0  paint=wall_gray,wall_pink
+
+[lot Kita/north/95]
+pave_stone        95.00   111.90   101.33   120.15
+machiya_54        98.17   112.05     0  paint=wall_cream,roof_gray
+trade_薬_漢方薬       99.57   112.05     0  paint=green,white
+
+[lot Kita/north/101]
+pave_stone       101.33   111.90   108.67   120.15
+machiya_64       105.00   112.05     0  paint=white,roof_brown
+trade_酒_地酒       106.66   112.05     0  paint=wood,white
+
+[lot Kita/north/109]
+pave_stone       108.67   111.90   115.00   120.15
+machiya_54       111.83   112.05     0  paint=stone,roof_gray
+trade_薬_漢方薬      113.24   112.05     0  paint=green,white
+
+[lot Kita/north/137]
+pave_stone       137.00   111.90   143.33   120.15
+machiya_54       140.17   112.05     0  paint=wall_cream,roof_gray
+trade_傘_和傘       141.57   112.05     0  paint=red,white
+
+[lot Kita/north/143]
+pave_stone       143.33   111.90   149.67   120.15
+machiya_54       146.50   112.05     0  paint=white,roof_brown
+trade_筆_筆と紙      147.90   112.05     0  paint=wood,white
+
+[lot Kita/north/150]
+pave_stone       149.67   111.90   157.00   120.15
+machiya_64       153.33   112.05     0  paint=wall_cream,roof_gray
+trade_傘_和傘       155.00   112.05     0  paint=red,white
+
+[lot Kita/north/157]
+pave_sidewalk    157.00   111.90   167.62   112.25
+pave_sidewalk    157.00   111.90   157.31   121.85
+pave_sidewalk    167.31   111.90   167.62   121.85
+house_86         162.31   114.80     0  paint=wall_cream,roof_blue
+
+[lot Kita/north/168]
+pave_sidewalk    167.62   111.90   177.05   112.25
+pave_sidewalk    167.62   111.90   167.94   121.85
+pave_sidewalk    176.74   111.90   177.05   121.85
+house_74         172.34   114.80     0  paint=wall_gray,roof_brown
+
+[lot Kita/north/177]
+pave_sidewalk    177.05   111.90   186.48   112.25
+pave_sidewalk    177.05   111.90   177.36   121.85
+pave_sidewalk    186.16   111.90   186.48   121.85
+house_74         181.76   114.80     0  paint=wall_pink,roof_blue
+
+[lot Kita/north/186]
+pave_sidewalk    186.48   111.90   195.90   112.25
+pave_sidewalk    186.48   111.90   186.79   121.85
+pave_sidewalk    195.59   111.90   195.90   121.85
+house_74         191.19   114.80     0  paint=wall_mint,roof_brown
+
+[road Kita]
+road              -3.50   102.50   193.50   109.50
+walk              -5.90   100.10   195.90   111.90
+dash               8.40   105.93    27.40   106.07
+dash              34.60   105.93    53.60   106.07
+dash              70.40   105.93   117.60   106.07
+dash             134.40   105.93   181.60   106.07
+line               4.10   102.72    28.00   102.84
+line              34.00   102.72    57.90   102.84
+line              66.10   102.72   121.90   102.84
+line             130.10   102.72   185.90   102.84
+line               0.00   109.16   190.00   109.28
+zebra_y            4.20   102.85     7.00   109.15
+line               7.70   102.90     8.05   105.88
+zebra_y           55.00   102.85    57.80   109.15
+line              53.95   106.12    54.30   109.10
+zebra_y           66.20   102.85    69.00   109.15
+line              69.70   102.90    70.05   105.88
+zebra_y          119.00   102.85   121.80   109.15
+line             117.95   106.12   118.30   109.10
+zebra_y          130.20   102.85   133.00   109.15
+line             133.70   102.90   134.05   105.88
+zebra_y          183.00   102.85   185.80   109.15
+line             181.95   106.12   182.30   109.10
+pole_b             9.00   102.20   180
+pole_a            25.00   102.20   180
+pole_b            45.00   102.20   180
+pole_a            69.00   102.20   180
+pole_b            85.00   102.20   180
+pole_b           165.00   102.20   180
+pole_a           181.00   102.20   180
+truck             49.00   103.45   180
+truck            147.00   108.55     0
+wire               9.00   102.20    25.00   102.20
+wire              25.00   102.20    45.00   102.20
+wire              45.00   102.20    69.00   102.20
+wire              69.00   102.20    85.00   102.20
+wire             165.00   102.20   181.00   102.20
+
+[lot Nishi/west/-9]
+pave_sidewalk    -14.95    -9.40    -5.90    -3.50
+zakkyo_56x5       -5.95    -6.45    90  paint=wall_cream
+shop_bakery_56    -5.95    -6.45    90
+blade_英会話         -5.95    -3.90    90  z=5.20  paint=white,red
+
+[lot Nishi/west/-4]
+pave_sidewalk    -14.95    -3.50    -5.90     3.40
+zakkyo_66x2       -5.95    -0.05    90  paint=wall_blue
+shop_bento_66     -5.95    -0.05    90
+blade_英会話         -5.95     3.00    90  z=5.20  paint=red,white
+
+[lot Nishi/west/3]
+pave_sidewalk    -14.95     3.40    -5.90     9.47
+zakkyo_56x5       -5.95     6.43    90  paint=wall_pink
+shop_cafe_56      -5.95     6.43    90
+blade_居酒屋         -5.95     8.98    90  z=5.20  paint=blue,white
+blade_麻雀          -5.95     8.98    90  z=7.82  paint=white,red
+blade_焼肉          -5.95     8.98    90  z=10.44  paint=green,white
+
+[lot Nishi/west/9]
+pave_sidewalk    -14.95     9.47    -5.90    14.73
+zakkyo_48x2       -5.95    12.10    90  paint=wall_gray
+shop_bento_48     -5.95    12.10    90
+blade_内科          -5.95    14.25    90  z=5.20  paint=white,red
+
+[lot Nishi/west/15]
+pave_sidewalk    -14.95    14.73    -5.90    20.00
+zakkyo_48x4       -5.95    17.37    90  paint=wall_brick
+shop_bakery_48    -5.95    17.37    90
+blade_麻雀          -5.95    19.52    90  z=5.20  paint=white,red
+
+[lot Nishi/west/20]
+pave_sidewalk     -7.95    20.00    -5.90    26.00
+pave_sidewalk    -14.65    20.00    -5.90    20.60
+pave_sidewalk    -14.65    25.40    -5.90    26.00
+townhouse         -6.45    23.00    90  paint=wall_cream,roof_gray
+
+[lot Nishi/west/26]
+pave_sidewalk     -7.95    26.00    -5.90    32.00
+pave_sidewalk    -14.65    26.00    -5.90    26.60
+pave_sidewalk    -14.65    31.40    -5.90    32.00
+townhouse         -6.45    29.00    90  paint=wall_gray,roof_brown
+
+[lot Nishi/west/32]
+pave_sidewalk     -7.95    32.00    -5.90    38.00
+pave_sidewalk    -14.65    32.00    -5.90    32.60
+pave_sidewalk    -14.65    37.40    -5.90    38.00
+townhouse         -6.45    35.00    90  paint=wall_pink,roof_blue
+
+[lot Nishi/west/38]
+pave_sidewalk     -7.95    38.00    -5.90    44.00
+pave_sidewalk    -14.65    38.00    -5.90    38.60
+pave_sidewalk    -14.65    43.40    -5.90    44.00
+townhouse         -6.45    41.00    90  paint=wall_blue,roof_brown
+
+[lot Nishi/west/44]
+pave_sidewalk     -7.95    44.00    -5.90    57.00
+pave_sidewalk    -15.55    44.00    -5.90    44.70
+pave_sidewalk    -15.55    56.30    -5.90    57.00
+apartment_120x4    -7.35    50.50    90  paint=wall_gray,wall_mint
+
+[lot Nishi/west/57]
+pave_sidewalk     -6.25    57.00    -5.90    67.60
+pave_sidewalk    -15.85    57.00    -5.90    57.30
+pave_sidewalk    -15.85    67.30    -5.90    67.60
+house_86          -8.80    62.30    90  paint=wall_gray,roof_brown
+vending_red       -5.19    58.90    90
+
+[lot Nishi/west/68]
+pave_sidewalk     -6.25    67.60    -5.90    77.00
+pave_sidewalk    -15.85    67.60    -5.90    67.90
+pave_sidewalk    -15.85    76.70    -5.90    77.00
+house_74          -8.80    72.30    90  paint=white,roof_gray
+
+[lot Nishi/west/77]
+pave_sidewalk     -7.95    77.00    -5.90    83.06
+pave_sidewalk    -14.65    77.00    -5.90    77.63
+pave_sidewalk    -14.65    82.43    -5.90    83.06
+townhouse         -6.45    80.03    90  paint=wall_mint,roof_brown
+
+[lot Nishi/west/83]
+pave_sidewalk     -6.25    83.06    -5.90    93.72
+pave_sidewalk    -15.85    83.06    -5.90    83.39
+pave_sidewalk    -15.85    93.39    -5.90    93.72
+house_86          -8.80    88.39    90  paint=wall_cream,roof_blue
+vending_red       -5.19    84.96    90
+
+[lot Nishi/west/94]
+pave_sidewalk     -7.95    93.72    -5.90    99.78
+pave_sidewalk    -14.65    93.72    -5.90    94.35
+pave_sidewalk    -14.65    99.15    -5.90    99.78
+townhouse         -6.45    96.75    90  paint=wall_mint,roof_brown
+
+[lot Nishi/west/100]
+pave_sidewalk     -7.95    99.78    -5.90   105.84
+pave_sidewalk    -14.65    99.78    -5.90   100.41
+pave_sidewalk    -14.65   105.21    -5.90   105.84
+townhouse         -6.45   102.81    90  paint=wall_cream,roof_blue
+
+[lot Nishi/west/106]
+pave_sidewalk     -7.95   105.84    -5.90   111.90
+pave_sidewalk    -14.65   105.84    -5.90   106.47
+pave_sidewalk    -14.65   111.27    -5.90   111.90
+townhouse         -6.45   108.87    90  paint=wall_gray,roof_brown
+
+[lot Nishi/east/18]
+pave_sidewalk      5.90    18.45     6.25    29.15
+pave_sidewalk      5.90    18.45    15.85    18.80
+pave_sidewalk      5.90    28.80    15.85    29.15
+house_86           8.80    23.80   270  paint=wall_cream,roof_gray
+
+[lot Nishi/east/29]
+pave_sidewalk      5.90    29.15     7.95    35.25
+pave_sidewalk      5.90    29.15    14.65    29.80
+pave_sidewalk      5.90    34.60    14.65    35.25
+townhouse          6.45    32.20   270  paint=wall_blue,roof_brown
+
+[lot Nishi/east/35]
+pave_sidewalk      5.90    35.25     7.95    41.35
+pave_sidewalk      5.90    35.25    14.65    35.90
+pave_sidewalk      5.90    40.70    14.65    41.35
+townhouse          6.45    38.30   270  paint=wall_cream,roof_gray
+
+[lot Nishi/east/71]
+pave_sidewalk      5.90    70.95     7.95    77.05
+pave_sidewalk      5.90    70.95    14.65    71.60
+pave_sidewalk      5.90    76.40    14.65    77.05
+townhouse          6.45    74.00   270  paint=wall_cream,roof_gray
+
+[lot Nishi/east/77]
+pave_sidewalk      5.90    77.05     7.95    90.15
+pave_sidewalk      5.90    77.05    15.55    77.80
+pave_sidewalk      5.90    89.40    15.55    90.15
+apartment_120x3     7.35    83.60   270  paint=wall_gray,wall_pink
+
+[road Nishi]
+road              -3.50    -6.00     3.50   109.50
+walk              -5.90    -9.40     5.90   111.90
+dash              -0.07    10.90     0.07    47.60
+dash              -0.07    64.40     0.07    97.60
+line              -3.28     0.00    -3.16   106.00
+line               3.16     6.60     3.28    51.90
+line               3.16    60.10     3.28   101.90
+zebra_x           -3.15     6.70     3.15     9.50
+line               0.12    10.20     3.10    10.55
+zebra_x           -3.15    49.00     3.15    51.80
+line              -3.10    47.95    -0.12    48.30
+zebra_x           -3.15    60.20     3.15    63.00
+line               0.12    63.70     3.10    64.05
+zebra_x           -3.15    99.00     3.15   101.80
+line              -3.10    97.95    -0.12    98.30
+light_red_24       4.10    -6.70   180
+pole_b            -3.80     5.00    90
+pole_a            -3.80    25.00    90
+pole_b            -3.80    45.00    90
+pole_a            -3.80    65.00    90
+pole_b            -3.80    85.00    90
+pole_a            -3.80   105.00    90
+truck             -2.55    35.00    90
+car                2.55    91.00   270  paint=green
+wire              -3.80     5.00    -3.80    25.00
+wire              -3.80    25.00    -3.80    45.00
+wire              -3.80    45.00    -3.80    65.00
+wire              -3.80    65.00    -3.80    85.00
+wire              -3.80    85.00    -3.80   105.00
+
+[lot Higashi/west/18]
+pave_sidewalk    182.05    18.45   184.10    24.55
+pave_sidewalk    175.35    18.45   184.10    19.10
+pave_sidewalk    175.35    23.90   184.10    24.55
+townhouse        183.55    21.50    90  paint=white,roof_blue
+
+[lot Higashi/west/25]
+pave_sidewalk    182.05    24.55   184.10    30.65
+pave_sidewalk    175.35    24.55   184.10    25.20
+pave_sidewalk    175.35    30.00   184.10    30.65
+townhouse        183.55    27.60    90  paint=wall_blue,roof_brown
+
+[lot Higashi/west/31]
+pave_sidewalk    183.75    30.65   184.10    40.15
+pave_sidewalk    174.15    30.65   184.10    31.00
+pave_sidewalk    174.15    39.80   184.10    40.15
+house_74         181.20    35.40    90  paint=wall_cream,roof_blue
+vending_red      184.81    32.55    90
+
+[lot Higashi/west/72]
+pave_sidewalk    182.05    71.85   184.10    77.95
+pave_sidewalk    175.35    71.85   184.10    72.50
+pave_sidewalk    175.35    77.30   184.10    77.95
+townhouse        183.55    74.90    90  paint=wall_cream,roof_blue
+
+[lot Higashi/west/78]
+pave_sidewalk    182.05    77.95   184.10    84.05
+pave_sidewalk    175.35    77.95   184.10    78.60
+pave_sidewalk    175.35    83.40   184.10    84.05
+townhouse        183.55    81.00    90  paint=wall_blue,roof_brown
+
+[lot Higashi/west/84]
+pave_sidewalk    182.05    84.05   184.10    90.15
+pave_sidewalk    175.35    84.05   184.10    84.70
+pave_sidewalk    175.35    89.50   184.10    90.15
+townhouse        183.55    87.10    90  paint=wall_cream,roof_blue
+
+[lot Higashi/east/-9]
+pave_sidewalk    195.90    -9.40   204.95    -2.50
+zakkyo_66x6      195.95    -5.95   270  paint=wall_pink
+shop_cafe_66     195.95    -5.95   270
+blade_歯科         195.95    -9.00   270  z=5.20  paint=blue,white
+blade_美容室        195.95    -9.00   270  z=7.82  paint=white,red
+blade_喫茶         195.95    -9.00   270  z=10.44  paint=green,white
+blade_そろばん       195.95    -9.00   270  z=13.06  paint=orange,white
+vending_red      195.17    -8.67   270
+
+[lot Higashi/east/-2]
+pave_sidewalk    195.90    -2.50   204.95     3.40
+zakkyo_56x3      195.95     0.45   270  paint=wall_mint
+shop_fish_56     195.95     0.45   270
+blade_麻雀         195.95    -2.10   270  z=5.20  paint=pink,white
+blade_焼肉         195.95    -2.10   270  z=7.82  paint=red,white
+
+[lot Higashi/east/3]
+pave_sidewalk    195.90     3.40   204.95     9.47
+zakkyo_56x6      195.95     6.43   270  paint=wall_pink
+shop_cafe_56     195.95     6.43   270
+blade_写真         195.95     8.98   270  z=5.20  paint=orange,white
+blade_歯科         195.95     8.98   270  z=7.82  paint=pink,white
+blade_美容室        195.95     8.98   270  z=10.44  paint=red,white
+blade_喫茶         195.95     8.98   270  z=13.06  paint=yellow,ink
+
+[lot Higashi/east/9]
+pave_sidewalk    195.90     9.47   204.95    14.73
+zakkyo_48x7      195.95    12.10   270  paint=wall_blue
+shop_bento_48    195.95    12.10   270
+blade_そろばん       195.95    14.25   270  z=5.20  paint=blue,white
+
+[lot Higashi/east/15]
+pave_sidewalk    195.90    14.73   204.95    20.00
+zakkyo_48x4      195.95    17.37   270  paint=wall_brick
+shop_drug_48     195.95    17.37   270
+blade_英会話        195.95    15.22   270  z=5.20  paint=orange,white
+blade_寿司         195.95    15.22   270  z=7.82  paint=pink,white
+
+[lot Higashi/east/20]
+pave_sidewalk    195.90    20.00   197.95    26.00
+pave_sidewalk    195.90    20.00   204.65    20.60
+pave_sidewalk    195.90    25.40   204.65    26.00
+townhouse        196.45    23.00   270  paint=wall_pink,roof_gray
+
+[lot Higashi/east/26]
+pave_sidewalk    195.90    26.00   196.25    35.40
+pave_sidewalk    195.90    26.00   205.85    26.30
+pave_sidewalk    195.90    35.10   205.85    35.40
+house_74         198.80    30.70   270  paint=wall_blue,roof_brown
+
+[lot Higashi/east/35]
+pave_sidewalk    195.90    35.40   197.95    41.40
+pave_sidewalk    195.90    35.40   204.65    36.00
+pave_sidewalk    195.90    40.80   204.65    41.40
+townhouse        196.45    38.40   270  paint=wall_cream,roof_blue
+
+[lot Higashi/east/41]
+pave_sidewalk    195.90    41.40   196.25    50.80
+pave_sidewalk    195.90    41.40   205.85    41.70
+pave_sidewalk    195.90    50.50   205.85    50.80
+house_74         198.80    46.10   270  paint=wall_gray,roof_brown
+
+[lot Higashi/east/51]
+pave_sidewalk    195.90    50.80   196.25    60.20
+pave_sidewalk    195.90    50.80   205.85    51.10
+pave_sidewalk    195.90    59.90   205.85    60.20
+house_74         198.80    55.50   270  paint=white,roof_blue
+
+[lot Higashi/east/60]
+pave_sidewalk    195.90    60.20   197.95    73.20
+pave_sidewalk    195.90    60.20   205.55    60.90
+pave_sidewalk    195.90    72.50   205.55    73.20
+apartment_120x4   197.35    66.70   270  paint=wall_cream,wall_mint
+
+[lot Higashi/east/73]
+pave_sidewalk    195.90    73.20   196.25    83.94
+pave_sidewalk    195.90    73.20   205.85    73.57
+pave_sidewalk    195.90    83.57   205.85    83.94
+house_86         198.80    78.57   270  paint=wall_cream,roof_gray
+vending_red      195.19    82.04   270
+
+[lot Higashi/east/84]
+pave_sidewalk    195.90    83.94   197.95    90.08
+pave_sidewalk    195.90    83.94   204.65    84.61
+pave_sidewalk    195.90    89.41   204.65    90.08
+townhouse        196.45    87.01   270  paint=wall_blue,roof_brown
+
+[lot Higashi/east/90]
+pave_sidewalk    195.90    90.08   196.25    99.62
+pave_sidewalk    195.90    90.08   205.85    90.45
+pave_sidewalk    195.90    99.25   205.85    99.62
+house_74         198.80    94.85   270  paint=wall_pink,roof_gray
+
+[lot Higashi/east/100]
+pave_sidewalk    195.90    99.62   197.95   105.76
+pave_sidewalk    195.90    99.62   204.65   100.29
+pave_sidewalk    195.90   105.09   204.65   105.76
+townhouse        196.45   102.69   270  paint=wall_mint,roof_brown
+
+[lot Higashi/east/106]
+pave_sidewalk    195.90   105.76   197.95   111.90
+pave_sidewalk    195.90   105.76   204.65   106.43
+pave_sidewalk    195.90   111.23   204.65   111.90
+townhouse        196.45   108.83   270  paint=wall_pink,roof_gray
+
+[road Higashi]
+road             186.50    -6.00   193.50   109.50
+walk             184.10    -9.40   195.90   111.90
+dash             189.93    10.90   190.07    47.60
+dash             189.93    64.40   190.07    97.60
+line             186.72     6.60   186.84    51.90
+line             186.72    60.10   186.84   101.90
+line             193.16     0.00   193.28   106.00
+zebra_x          186.85     6.70   193.15     9.50
+line             190.12    10.20   193.10    10.55
+zebra_x          186.85    49.00   193.15    51.80
+line             186.90    47.95   189.88    48.30
+zebra_x          186.85    60.20   193.15    63.00
+line             190.12    63.70   193.10    64.05
+zebra_x          186.85    99.00   193.15   101.80
+line             186.90    97.95   189.88    98.30
+light_red_24     194.10    -6.70   180
+pole_b           193.80     5.00   270
+pole_a           193.80    25.00   270
+pole_b           193.80    45.00   270
+pole_a           193.80    65.00   270
+pole_b           193.80    85.00   270
+pole_a           193.80   105.00   270
+truck            187.45    35.00    90
+car              187.45    77.00    90  paint=yellow
+truck            192.55    77.00   270
+wire             193.80     5.00   193.80    25.00
+wire             193.80    25.00   193.80    45.00
+wire             193.80    45.00   193.80    65.00
+wire             193.80    65.00   193.80    85.00
+wire             193.80    85.00   193.80   105.00
+
+[lot Neko/west/71]
+pave_sidewalk     27.75    70.95    28.10    81.75
+pave_sidewalk     18.15    70.95    28.10    71.35
+pave_sidewalk     18.15    81.35    28.10    81.75
+house_86          25.20    76.35    90  paint=wall_pink,roof_gray
+
+[lot Neko/west/82]
+pave_sidewalk     27.75    81.75    28.10    91.35
+pave_sidewalk     18.15    81.75    28.10    82.15
+pave_sidewalk     18.15    90.95    28.10    91.35
+house_74          25.20    86.55    90  paint=wall_blue,roof_brown
+
+[lot Neko/east/71]
+pave_sidewalk     33.90    70.95    34.25    81.60
+pave_sidewalk     33.90    70.95    43.85    71.28
+pave_sidewalk     33.90    81.27    43.85    81.60
+house_86          36.80    76.28   270  paint=white,roof_blue
+
+[lot Neko/east/82]
+pave_sidewalk     33.90    81.60    34.25    91.05
+pave_sidewalk     33.90    81.60    43.85    81.92
+pave_sidewalk     33.90    90.72    43.85    91.05
+house_74          36.80    86.32   270  paint=wall_gray,roof_brown
+
+[road Neko]
+road              28.60    52.50    33.40   109.50
+walk              28.10    50.10    33.90   111.90
+line              28.82    60.10    28.94   101.90
+line              33.06    60.10    33.18   101.90
+line              31.12    60.00    33.00    60.35
+line              29.00   101.65    30.88   102.00
+pole_a            33.70    65.00   270
+pole_b            33.70    85.00   270
+wire              33.70    65.00    33.70    85.00
+
+[trees behind the lots]
+tree_2_14        -33.89   -33.17   270  paint=leaf
+tree_1_14        -28.73   -33.26    90  paint=leaf
+tree_1_14        -22.64   -32.00    90  paint=leaf
+tree_1_10        -13.02   -33.39     0  paint=leaf
+tree_1_10          2.45   -33.54     0  paint=leaf
+tree_1_14         17.03   -34.09    90  paint=leaf
+tree_2_10         20.55   -32.56    90  paint=leaf
+tree_1_10         52.16   -33.60   270  paint=leaf
+tree_1_10         56.48   -32.18   270  paint=leaf
+tree_2_10         62.48   -34.52     0  paint=leaf
+tree_2_14         67.17   -33.67   270  paint=blossom
+tree_1_10         71.30   -32.53   180  paint=leaf
+tree_1_10         77.85   -33.09    90  paint=leaf
+tree_1_10         92.41   -33.99    90  paint=leaf
+tree_1_10        112.78   -32.66     0  paint=leaf
+tree_1_10        126.50   -34.51     0  paint=blossom
+tree_1_10        131.03   -33.77    90  paint=leaf
+tree_2_10        137.20   -34.60    90  paint=leaf
+tree_1_10        156.24   -34.89   180  paint=leaf
+tree_2_10        167.92   -33.72     0  paint=leaf
+tree_2_10        172.02   -34.24     0  paint=leaf
+tree_2_14        176.83   -33.57   180  paint=leaf
+tree_2_10        186.15   -33.69    90  paint=leaf
+tree_1_14        192.87   -32.52     0  paint=leaf
+tree_1_14        196.46   -33.06   180  paint=leaf
+tree_2_10        205.25   -34.31     0  paint=blossom
+tree_1_10        216.09   -34.41    90  paint=blossom
+tree_1_14        -22.10   -27.78    90  paint=leaf
+tree_2_14        -17.05   -29.35   270  paint=leaf
+tree_2_10        -14.36   -28.24   270  paint=leaf
+tree_1_10         -8.43   -28.67   270  paint=leaf
+tree_1_10         -2.30   -27.76   270  paint=leaf
+tree_2_14          1.35   -28.49   180  paint=leaf
+tree_1_10          5.91   -28.57     0  paint=leaf
+tree_2_10         32.84   -27.74   180  paint=leaf
+tree_2_10         36.94   -29.73     0  paint=leaf
+tree_1_14         52.02   -28.45   180  paint=leaf
+tree_2_14         56.92   -29.18   180  paint=blossom
+tree_2_10         62.37   -28.30    90  paint=blossom
+tree_1_10         87.67   -29.36   270  paint=blossom
+tree_2_10         97.07   -28.25   180  paint=blossom
+tree_2_14        101.71   -29.99   180  paint=leaf
+tree_2_10        116.63   -29.96     0  paint=leaf
+tree_2_10        122.92   -28.99     0  paint=leaf
+tree_1_10        126.59   -29.93   270  paint=leaf
+tree_1_10        130.68   -27.70    90  paint=leaf
+tree_1_10        137.17   -28.44    90  paint=leaf
+tree_2_10        147.92   -29.08    90  paint=leaf
+tree_1_14        155.58   -28.15     0  paint=leaf
+tree_2_14        162.20   -28.64    90  paint=leaf
+tree_1_10        177.43   -28.36     0  paint=leaf
+tree_2_10        192.06   -27.87     0  paint=blossom
+tree_2_10        200.31   -29.71   180  paint=leaf
+tree_2_10        208.00   -27.58     0  paint=leaf
+tree_1_10        216.06   -27.75   180  paint=leaf
+tree_1_10        207.10   -24.89   270  paint=blossom
+tree_1_10        210.01   -23.90     0  paint=leaf
+tree_2_14        222.15   -23.14     0  paint=leaf
+tree_1_14        -29.71   -18.27     0  paint=leaf
+tree_1_14        210.31   -18.37     0  paint=leaf
+tree_2_10        217.50   -19.53    90  paint=leaf
+tree_2_14        -32.55   -14.88   270  paint=leaf
+tree_2_10        -27.46   -12.39   270  paint=leaf
+tree_2_10        -22.14   -12.47   270  paint=leaf
+tree_1_10        -18.85   -13.17     0  paint=leaf
+tree_1_14        -12.26   -12.06     0  paint=leaf
+tree_1_14        201.71   -14.95   180  paint=leaf
+tree_2_14        210.94   -13.55     0  paint=leaf
+tree_1_10        217.09   -14.06     0  paint=leaf
+tree_1_14        220.77   -14.78    90  paint=leaf
+tree_2_10        -32.48    -9.84   270  paint=leaf
+tree_1_10        -29.28    -7.39    90  paint=leaf
+tree_1_14        -23.51    -8.58     0  paint=leaf
+tree_2_14        -18.89    -8.23     0  paint=leaf
+tree_1_10        212.19    -9.93   270  paint=leaf
+tree_2_10        221.02    -8.35   270  paint=leaf
+tree_1_10        -32.21    -3.60     0  paint=leaf
+tree_1_10        -23.24    -2.39    90  paint=blossom
+tree_2_14        -17.92    -4.00   180  paint=leaf
+tree_1_14        -34.88     1.25     0  paint=leaf
+tree_1_14        -27.26     0.83    90  paint=leaf
+tree_1_14        -17.27     1.53   180  paint=leaf
+tree_1_10        212.14     2.39    90  paint=leaf
+tree_2_14        221.85     1.70    90  paint=leaf
+tree_2_14        -23.95     7.03   180  paint=blossom
+tree_1_10        211.79     5.76   180  paint=leaf
+tree_2_14        220.84     5.51     0  paint=blossom
+tree_2_10        -27.41    11.50   270  paint=leaf
+tree_2_10        -23.95    10.63    90  paint=leaf
+tree_2_10        -19.90    10.37    90  paint=leaf
+tree_1_14        207.39    10.17   270  paint=leaf
+tree_2_10        211.34    12.20   180  paint=leaf
+tree_2_14        215.76    11.16   180  paint=leaf
+tree_1_14        -34.71    15.13   180  paint=leaf
+tree_2_14        -23.31    17.60   270  paint=leaf
+tree_2_14        -18.70    15.98     0  paint=leaf
+tree_2_14        217.60    17.45   180  paint=leaf
+tree_1_10        -28.54    20.11    90  paint=leaf
+tree_2_10        -23.12    20.36     0  paint=leaf
+tree_2_14        -18.50    22.99    90  paint=leaf
+tree_2_7          42.61    20.94     0  paint=leaf
+tree_2_7          82.86    22.83   270  paint=blossom
+tree_1_10        102.21    21.45   180  paint=leaf
+tree_2_7         111.84    21.54    90  paint=leaf
+tree_1_7         130.50    22.50   270  paint=leaf
+tree_2_10        137.48    22.71     0  paint=leaf
+tree_2_7         146.25    21.38   270  paint=leaf
+tree_1_10        170.36    21.53   270  paint=leaf
+tree_1_14        211.76    22.07     0  paint=leaf
+tree_2_10        -32.25    26.00    90  paint=leaf
+tree_2_10        -28.69    27.26    90  paint=leaf
+tree_2_10        -17.99    27.27    90  paint=leaf
+tree_2_7          27.34    25.43     0  paint=leaf
+tree_1_7          32.57    27.32     0  paint=leaf
+tree_1_10         36.44    27.41    90  paint=leaf
+tree_1_7          40.64    27.25   270  paint=blossom
+tree_2_10        102.99    26.90   180  paint=leaf
+tree_1_10        106.17    25.63   270  paint=blossom
+tree_2_7         130.84    27.67   180  paint=leaf
+tree_2_7         140.51    27.76    90  paint=leaf
+tree_2_10        152.69    27.84   270  paint=leaf
+tree_2_14        210.01    26.34   180  paint=leaf
+tree_2_14        216.53    25.44     0  paint=leaf
+tree_2_10        221.21    27.57     0  paint=leaf
+tree_1_10        -27.99    30.94    90  paint=leaf
+tree_1_14        -22.02    31.01   270  paint=leaf
+tree_1_10        -18.48    30.44     0  paint=leaf
+tree_1_7          26.60    31.88     0  paint=leaf
+tree_2_10         35.01    30.20   180  paint=leaf
+tree_1_7          42.58    31.58     0  paint=leaf
+tree_2_7          81.00    31.40    90  paint=leaf
+tree_2_7          91.30    30.47   270  paint=blossom
+tree_2_10         95.17    32.59   180  paint=leaf
+tree_2_10        111.28    31.83   270  paint=leaf
+tree_2_7         115.24    32.11    90  paint=leaf
+tree_1_10        131.25    30.85   180  paint=leaf
+tree_1_7         161.56    32.93     0  paint=leaf
+tree_2_10        211.94    31.36   180  paint=blossom
+tree_2_10        217.28    32.44   270  paint=leaf
+tree_1_10        221.94    31.23    90  paint=leaf
+tree_1_14        -34.58    35.63   270  paint=leaf
+tree_1_14        -27.14    36.19    90  paint=leaf
+tree_2_14        -24.22    35.41     0  paint=blossom
+tree_2_10        -17.35    35.09     0  paint=leaf
+tree_1_10         27.73    35.39   180  paint=leaf
+tree_2_7          41.56    37.33   270  paint=leaf
+tree_2_7          90.92    36.66   270  paint=leaf
+tree_2_7          97.18    35.33   270  paint=leaf
+tree_1_10        102.77    37.82   180  paint=blossom
+tree_1_10        106.51    35.32   270  paint=leaf
+tree_1_7         111.41    35.63    90  paint=leaf
+tree_1_10        120.32    35.55     0  paint=leaf
+tree_1_10        130.81    35.48   270  paint=leaf
+tree_1_10        136.43    37.33     0  paint=leaf
+tree_2_7         145.88    37.03    90  paint=leaf
+tree_1_10        152.77    37.84   270  paint=leaf
+tree_1_10        171.54    36.81    90  paint=leaf
+tree_1_14        215.28    35.69   180  paint=leaf
+tree_2_14        220.70    37.89   180  paint=leaf
+tree_1_10        -33.44    42.22     0  paint=leaf
+tree_1_10        -22.98    41.77     0  paint=leaf
+tree_1_10        -18.98    42.31     0  paint=leaf
+tree_1_10        211.36    41.88    90  paint=leaf
+tree_1_14        217.63    40.08     0  paint=leaf
+tree_1_14        -34.45    45.11     0  paint=leaf
+tree_1_10        -27.79    46.94    90  paint=leaf
+tree_2_14        -22.40    46.28     0  paint=leaf
+tree_2_10        211.84    45.82    90  paint=leaf
+tree_1_14        210.07    50.90   180  paint=leaf
+tree_1_14        217.48    55.21   180  paint=leaf
+tree_2_10        220.13    57.02   270  paint=blossom
+tree_2_10        -33.36    60.85   270  paint=leaf
+tree_1_14        -27.03    61.43   180  paint=blossom
+tree_2_10        -22.89    61.53   270  paint=leaf
+tree_1_10        215.80    61.53   180  paint=blossom
+tree_1_14        220.71    60.74   270  paint=leaf
+tree_1_14        -33.73    66.64   270  paint=leaf
+tree_1_10        -29.46    67.51   180  paint=leaf
+tree_2_14        -22.40    65.67   180  paint=leaf
+tree_1_10        210.29    67.39     0  paint=leaf
+tree_1_14        217.69    67.08   270  paint=leaf
+tree_2_10        221.04    66.27     0  paint=blossom
+tree_1_14        -32.82    70.78     0  paint=leaf
+tree_2_10        -29.37    71.99    90  paint=blossom
+tree_2_7         107.21    72.94    90  paint=leaf
+tree_1_7         152.06    72.77   180  paint=leaf
+tree_1_14        212.08    72.22   180  paint=leaf
+tree_2_10        222.85    71.45   270  paint=leaf
+tree_2_10        -34.71    76.41    90  paint=leaf
+tree_2_14        -29.45    76.07   180  paint=leaf
+tree_2_14        -23.76    76.90   270  paint=leaf
+tree_1_14        -19.88    75.56   270  paint=leaf
+tree_2_10         81.49    77.28    90  paint=leaf
+tree_1_10         85.40    76.90   270  paint=leaf
+tree_1_10         90.37    76.53    90  paint=leaf
+tree_1_7          97.10    75.01   270  paint=leaf
+tree_2_7         106.83    76.60     0  paint=leaf
+tree_2_7         147.06    77.99    90  paint=leaf
+tree_2_10        156.28    77.93   180  paint=leaf
+tree_2_7         162.19    77.59   180  paint=leaf
+tree_2_10        167.21    75.02    90  paint=leaf
+tree_1_14        -24.91    81.04     0  paint=leaf
+tree_1_10        -19.67    82.14   180  paint=leaf
+tree_2_7          81.52    82.11   270  paint=leaf
+tree_1_10         86.72    81.24   180  paint=leaf
+tree_2_10         96.97    80.64     0  paint=leaf
+tree_1_7         100.08    82.24   180  paint=blossom
+tree_2_7         107.14    80.01   180  paint=leaf
+tree_1_7         147.25    82.35   180  paint=leaf
+tree_1_7         150.71    82.71   270  paint=leaf
+tree_2_7         172.92    81.71     0  paint=blossom
+tree_2_10        222.36    82.13   270  paint=leaf
+tree_2_14        -33.96    85.05   270  paint=leaf
+tree_2_14        -29.63    85.66   270  paint=leaf
+tree_1_14        -23.06    86.64     0  paint=leaf
+tree_1_14        -19.15    87.57     0  paint=leaf
+tree_1_10         82.44    85.21   180  paint=blossom
+tree_1_7          90.59    86.54   180  paint=leaf
+tree_1_10        100.60    86.60     0  paint=leaf
+tree_1_7         146.71    85.53   180  paint=leaf
+tree_1_10        170.90    87.54   180  paint=leaf
+tree_1_10        210.99    85.02   270  paint=leaf
+tree_2_14        -32.23    91.73     0  paint=leaf
+tree_1_10        -27.34    92.09    90  paint=leaf
+tree_2_10        -23.13    91.62     0  paint=leaf
+tree_2_14        212.06    90.13   180  paint=blossom
+tree_1_10        -24.69    97.64   270  paint=leaf
+tree_2_10        222.14    96.59   180  paint=blossom
+tree_1_10        -33.39   101.89   270  paint=leaf
+tree_1_14        -28.47   101.52    90  paint=leaf
+tree_1_10        -22.70   101.23    90  paint=leaf
+tree_1_14        215.95   101.13    90  paint=blossom
+tree_1_14        221.92   102.97    90  paint=leaf
+tree_2_14        -33.31   105.47   180  paint=leaf
+tree_2_10        -24.35   105.05    90  paint=leaf
+tree_2_10        -18.33   107.57   270  paint=leaf
+tree_1_14        222.91   106.89    90  paint=blossom
+tree_2_10        -27.63   110.50    90  paint=leaf
+tree_1_14        -23.61   111.75     0  paint=leaf
+tree_2_10        211.81   112.38    90  paint=leaf
+tree_1_14        216.29   110.67   270  paint=leaf
+tree_2_10        220.85   110.07   270  paint=leaf
+tree_1_14        -22.21   115.48   270  paint=leaf
+tree_1_14         -8.50   116.03    90  paint=leaf
+tree_2_14        221.87   117.65    90  paint=leaf
+tree_1_14        -23.49   122.11     0  paint=leaf
+tree_1_10        -17.81   122.85    90  paint=leaf
+tree_1_10        -14.30   122.14   180  paint=blossom
+tree_1_10         97.97   122.64   180  paint=leaf
+tree_1_10        111.11   122.64    90  paint=leaf
+tree_1_14        207.99   120.04     0  paint=leaf
+tree_2_10        212.07   122.74   270  paint=leaf
+tree_1_14        220.31   120.34    90  paint=leaf
+tree_2_10        -34.62   127.98     0  paint=leaf
+tree_1_14        -22.65   125.37     0  paint=leaf
+tree_2_10         -7.24   126.78   180  paint=leaf
+tree_2_14         11.39   125.82    90  paint=blossom
+tree_2_10         17.84   125.70    90  paint=leaf
+tree_1_10         32.17   127.81    90  paint=blossom
+tree_2_14         36.75   125.99     0  paint=blossom
+tree_1_10         41.63   126.41     0  paint=leaf
+tree_2_10         56.68   126.92     0  paint=leaf
+tree_1_10         65.35   127.49    90  paint=leaf
+tree_1_14         76.69   126.03     0  paint=leaf
+tree_2_10         81.28   127.02     0  paint=leaf
+tree_2_14         85.35   126.72   270  paint=leaf
+tree_1_14         92.94   126.22     0  paint=blossom
+tree_1_14        102.04   125.02    90  paint=leaf
+tree_1_10        110.16   126.28    90  paint=leaf
+tree_2_14        142.11   125.10    90  paint=leaf
+tree_2_10        151.97   127.84     0  paint=leaf
+tree_2_10        157.13   125.97     0  paint=leaf
+tree_1_10        165.05   126.37     0  paint=leaf
+tree_2_10        172.67   125.38   270  paint=leaf
+tree_1_10        177.36   127.17   180  paint=leaf
+tree_2_14        180.99   127.31   270  paint=leaf
+tree_1_10        187.43   127.48   270  paint=leaf
+tree_1_10        196.88   127.24   180  paint=leaf
+tree_2_10        206.50   125.11   270  paint=leaf
+tree_2_10        216.16   127.21    90  paint=blossom
+tree_1_14        -34.33   131.76    90  paint=blossom
+tree_1_14        -22.79   131.66   180  paint=leaf
+tree_2_14        -18.24   130.97     0  paint=leaf
+tree_1_10        -14.15   132.72     0  paint=leaf
+tree_2_10         -8.64   130.54     0  paint=leaf
+tree_1_14         -3.08   131.29   180  paint=leaf
+tree_2_10         12.86   131.35     0  paint=leaf
+tree_2_14         17.65   132.35   270  paint=leaf
+tree_2_14         27.09   132.73   180  paint=leaf
+tree_1_14         30.69   130.22    90  paint=leaf
+tree_1_14         37.72   132.99   180  paint=leaf
+tree_2_14         42.06   132.60   270  paint=leaf
+tree_2_14         47.58   131.86    90  paint=leaf
+tree_2_14         62.33   130.99     0  paint=leaf
+tree_1_10         71.90   132.22    90  paint=leaf
+tree_2_14         87.42   131.08   270  paint=leaf
+tree_2_14         96.86   131.82    90  paint=leaf
+tree_1_14        105.19   132.37    90  paint=leaf
+tree_1_14        152.24   131.95   270  paint=leaf
+tree_1_10        162.23   131.04    90  paint=leaf
+tree_2_10        166.80   131.37     0  paint=leaf
+tree_1_14        175.85   131.61     0  paint=leaf
+tree_2_14        182.51   130.17     0  paint=leaf
+tree_2_10        187.10   130.20    90  paint=leaf
+tree_1_14        197.99   131.79   270  paint=leaf
+tree_2_10        201.03   130.47   180  paint=leaf
+tree_2_10        206.07   130.20   180  paint=leaf
+tree_1_14        212.29   130.36   180  paint=leaf
+tree_1_14        217.96   130.26   180  paint=leaf
+tree_2_14        221.55   131.64   270  paint=leaf
+tree_1_10        -33.58   135.72   270  paint=leaf
+tree_1_10        -29.01   136.78   270  paint=leaf
+tree_2_14        -24.27   136.12    90  paint=leaf
+tree_2_14        -13.01   137.69   270  paint=leaf
+tree_2_10         -8.28   137.65     0  paint=leaf
+tree_1_14         -3.58   135.71    90  paint=leaf
+tree_2_14          0.48   135.04    90  paint=leaf
+tree_1_10          6.62   136.20   180  paint=leaf
+tree_2_10         16.01   135.40   180  paint=leaf
+tree_1_14         21.83   135.06     0  paint=blossom
+tree_1_14         27.83   137.41     0  paint=leaf
+tree_2_14         32.99   136.52     0  paint=leaf
+tree_2_14         35.05   136.01    90  paint=leaf
+tree_2_10         87.23   137.40     0  paint=leaf
+tree_1_10         92.42   136.59    90  paint=leaf
+tree_1_10         97.04   137.46   180  paint=leaf
+tree_1_14        100.53   136.27   270  paint=leaf
+tree_1_14        107.51   137.80   180  paint=blossom
+tree_2_14        142.29   136.39   180  paint=leaf
+tree_1_10        151.81   136.02     0  paint=leaf
+tree_1_10        186.67   135.28   270  paint=leaf
+tree_2_10        192.68   137.09    90  paint=leaf
+tree_2_10        200.67   136.99   270  paint=leaf
+tree_2_14        205.86   137.39    90  paint=leaf
+tree_2_10        220.03   137.22    90  paint=leaf
+
+[horizon]
+mountain         105.00   552.90     0
+hill             388.48    51.25     0  z=-3.77
+hill             347.32   129.32     0  z=-3.74
+hill             317.77   212.30     0  z=-1.04
+hill             242.72   272.26     0  z=-2.73
+hill             140.79   271.29     0  z=-0.09
+hill              45.22   293.90     0  z=-3.86
+hill             -53.28   273.21     0  z=-3.65
+hill            -111.55   198.69     0  z=-0.04
+hill            -167.81   133.14     0  z=-2.33
+hill            -177.15    51.25     0  z=-0.97
+hill            -152.86   -25.20     0  z=-3.92
+hill            -127.96  -109.97     0  z=-1.33
+hill             -49.02  -163.34     0  z=-2.43
+hill              43.91  -198.88     0  z=-3.22
+hill             146.37  -200.44     0  z=-0.72
+hill             236.95  -159.76     0  z=-3.06
+hill             317.77  -109.80     0  z=-2.35
+hill             359.77   -31.35     0  z=-3.90
+tower_fins_28    -79.33    63.94     0  paint=wall_gray
+tower_grid_52    -63.70    26.01     0  paint=wall_blue
+tower_bands_28   -59.60   -15.78     0  paint=wall_gray
+tower_grid_40    -17.74   -38.86     0  paint=wall_blue
+tower_fins_28     16.51   -73.39     0  paint=wall_cream
+tower_bands_40    68.01   -85.92     0  paint=wall_blue
+tower_bands_28   119.39   -68.86     0  paint=wall_gray
+tower_bands_40   167.51   -61.13     0  paint=wall_blue
+tower_fins_28    207.42   -38.52     0  paint=wall_gray
+tower_grid_52    242.33   -11.71     0  paint=wall_blue
+tower_bands_34   260.52    24.56     0  paint=wall_cream
+tower_bands_40   269.88    63.99     0  paint=wall_pink

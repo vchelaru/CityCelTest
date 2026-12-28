@@ -1,0 +1,241 @@
+using System.Runtime.InteropServices;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
+
+namespace CityCelTest;
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]           // the packed normals would otherwise align to 8 bytes
+public struct SolidVertex
+{
+    public Vector3 Position;
+    public NormalizedShort4 Normal;
+    public Color Light, Mid, Shade;
+
+    public static readonly VertexDeclaration Declaration = new(
+        new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
+        new VertexElement(12, VertexElementFormat.NormalizedShort4, VertexElementUsage.Normal, 0),
+        new VertexElement(20, VertexElementFormat.Color, VertexElementUsage.Color, 0),
+        new VertexElement(24, VertexElementFormat.Color, VertexElementUsage.Color, 1),
+        new VertexElement(28, VertexElementFormat.Color, VertexElementUsage.Color, 2));
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]           // the packed normals would otherwise align to 8 bytes
+public struct LineVertex
+{
+    public Vector3 A, B;
+    public NormalizedShort4 N0, N1;
+    public Vector4 Info;
+
+    public static readonly VertexDeclaration Declaration = new(
+        new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
+        new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.Position, 1),
+        new VertexElement(24, VertexElementFormat.NormalizedShort4, VertexElementUsage.Normal, 0),
+        new VertexElement(32, VertexElementFormat.NormalizedShort4, VertexElementUsage.Normal, 1),
+        new VertexElement(40, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
+}
+
+/// <summary>An edge that may be drawn as an outline.</summary>
+public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1, float Always, float Width, float Size, float Lift);
+
+/// <summary>Static triangles and outline edges: written by 3d-art/realtime.py, or made by CityMesh.</summary>
+public sealed class CelModel
+{
+    public VertexBuffer Solid { get; private set; } = null!;
+    public IndexBuffer SolidIndex { get; private set; } = null!;
+    public VertexBuffer? Lines { get; private set; }
+    public IndexBuffer? LineIndex { get; private set; }
+    public string Name { get; init; } = "";
+    public readonly BoundingBox Box;
+    public readonly int Triangles;
+    SolidVertex[] _corners = Array.Empty<SolidVertex>();
+    int[] _index = Array.Empty<int>();
+    float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
+    float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
+
+    /// <summary>scale: for a backdrop that stands so many times farther away than it was made for. device null: only for its shape.</summary>
+    public CelModel(GraphicsDevice? device, string path, float scale = 1)
+    {
+        Name = Path.GetFileNameWithoutExtension(path);
+        using var r = new BinaryReader(File.OpenRead(path));
+        int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
+        Box = new BoundingBox(Vec(r) * scale, Vec(r) * scale);
+        Triangles = indices / 3;
+        var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
+        var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
+        var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
+        if (scale != 1)
+        {
+            for (int i = 0; i < v.Length; i++) v[i].Position *= scale;
+            for (int i = 0; i < e.Length; i++) e[i] = e[i] with { A = e[i].A * scale, B = e[i].B * scale, Size = e[i].Size * scale };
+        }
+        SortBySize(v, ix);
+        Upload(device, v, ix, e);
+    }
+
+    /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
+    /// everything that hangs together.</summary>
+    void SortBySize(SolidVertex[] v, int[] ix)
+    {
+        var parent = new int[v.Length];
+        var spots = new Dictionary<Vector3, int>(v.Length);
+        for (int i = 0; i < v.Length; i++) parent[i] = spots.TryAdd(v[i].Position, i) ? i : spots[v[i].Position];
+        int Find(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
+        for (int i = 0; i < ix.Length; i += 3)
+        {
+            parent[Find(ix[i])] = Find(ix[i + 1]);
+            parent[Find(ix[i + 1])] = Find(ix[i + 2]);
+        }
+        var boxes = new Dictionary<int, (Vector3 Min, Vector3 Max)>();
+        for (int i = 0; i < v.Length; i++)
+        {
+            int root = Find(i);
+            var p = v[i].Position;
+            boxes[root] = boxes.TryGetValue(root, out var b) ? (Vector3.Min(b.Min, p), Vector3.Max(b.Max, p)) : (p, p);
+        }
+        var sizes = boxes.ToDictionary(b => b.Key, b =>
+        {
+            var d = b.Value.Max - b.Value.Min;
+            float large = Math.Max(d.X, Math.Max(d.Y, d.Z)), small = Math.Min(d.X, Math.Min(d.Y, d.Z));
+            return MathF.Sqrt(large * Math.Max(d.X + d.Y + d.Z - large - small, .02f));          // so a long thin strip counts as small
+        });
+        var order = Enumerable.Range(0, ix.Length / 3).OrderByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
+        _solidSizes = Array.ConvertAll(order, t => sizes[Find(ix[t * 3])]);
+        var sorted = order.SelectMany(t => new[] { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] }).ToArray();
+        sorted.CopyTo(ix, 0);
+    }
+
+    public CelModel(GraphicsDevice device, SolidVertex[] vertices, int[] indices, Edge[] edges)
+    {
+        Name = "ground or rail";
+        Box = BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
+        Triangles = indices.Length / 3;
+        Upload(device, vertices, indices, edges);
+    }
+
+    /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
+    internal float Hit(in Copy copy, Vector3 eye, Vector3 way)
+    {
+        // as Turn in Cel.fx
+        var turn = Matrix.CreateRotationX(copy.Lean) * Matrix.CreateRotationY(copy.Paint.W) * Matrix.CreateRotationZ(copy.Place.W);
+        var back = Matrix.Transpose(turn);
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
+        way = Vector3.TransformNormal(way, back);
+        float near = float.PositiveInfinity;
+        for (int i = 0; i < _index.Length; i += 3)
+        {
+            Vector3 a = _corners[_index[i]].Position, ab = _corners[_index[i + 1]].Position - a, ac = _corners[_index[i + 2]].Position - a;
+            var p = Vector3.Cross(way, ac);
+            float d = Vector3.Dot(ab, p);
+            if (MathF.Abs(d) < 1e-9f) continue;
+            var t = eye - a;
+            var q = Vector3.Cross(t, ab);
+            float u = Vector3.Dot(t, p) / d, v = Vector3.Dot(way, q) / d, s = Vector3.Dot(ac, q) / d;
+            if (u >= 0 && v >= 0 && u + v <= 1 && s > CelRenderer.Near && s < near) near = s;
+        }
+        return near;
+    }
+
+    /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>
+    public bool Overlaps(float close)
+    {
+        var planes = new Dictionary<(int, int, int), List<(float D, Vector3 N, int At)>>();
+        for (int i = 0; i < _index.Length; i += 3)
+        {
+            var a = _corners[_index[i]].Position;
+            var n = Vector3.Cross(_corners[_index[i + 1]].Position - a, _corners[_index[i + 2]].Position - a);
+            if (n.Length() < 1e-6f) continue;
+            n.Normalize();
+            var key = ((int)MathF.Round(n.X * 200), (int)MathF.Round(n.Y * 200), (int)MathF.Round(n.Z * 200));
+            (planes.TryGetValue(key, out var list) ? list : planes[key] = new()).Add((Vector3.Dot(n, a), n, i));
+        }
+        foreach (var faces in planes.Values)
+        {
+            faces.Sort((a, b) => a.D.CompareTo(b.D));
+            var n = faces[0].N;
+            var side = Vector3.Normalize(Vector3.Cross(n, MathF.Abs(n.Z) < .9f ? Vector3.UnitZ : Vector3.UnitX));
+            var up = Vector3.Cross(n, side);
+            Vector2[] Flat(int at) => Enumerable.Range(at, 3).Select(k => _corners[_index[k]].Position).Select(p => new Vector2(Vector3.Dot(p, side), Vector3.Dot(p, up))).ToArray();
+            for (int i = 0; i < faces.Count; i++)
+                for (int k = i + 1; k < faces.Count && faces[k].D - faces[i].D < close; k++)
+                {
+                    SolidVertex a = _corners[_index[faces[i].At]], b = _corners[_index[faces[k].At]];
+                    if (a.Mid != b.Mid && MathF.Abs(a.Normal.ToVector4().W - b.Normal.ToVector4().W) < .001f / .05f && Common(Flat(faces[i].At), Flat(faces[k].At)) > .001f) return true;
+                }
+        }
+        return false;
+    }
+
+    /// <summary>Area that two triangles share.</summary>
+    static float Common(Vector2[] a, Vector2[] b)
+    {
+        static float Side(Vector2 p, Vector2 q, Vector2 r) => (q.X - p.X) * (r.Y - p.Y) - (q.Y - p.Y) * (r.X - p.X);
+        var left = a.ToList();
+        for (int k = 0; k < 3 && left.Count > 2; k++)
+        {
+            var cut = new List<Vector2>();
+            for (int i = 0; i < left.Count; i++)
+            {
+                Vector2 r = left[i], t = left[(i + 1) % left.Count];
+                float x = Side(b[k], b[(k + 1) % 3], r), y = Side(b[k], b[(k + 1) % 3], t);
+                if (x >= 0) cut.Add(r);
+                if (x >= 0 != y >= 0) cut.Add(r + (t - r) * (x / (x - y)));
+            }
+            left = cut;
+        }
+        return left.Count < 3 ? 0 : left.Select((p, i) => Side(Vector2.Zero, p, left[(i + 1) % left.Count])).Sum() / 2;
+    }
+
+    void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
+    {
+        (_corners, _index) = (v, ix);
+        if (device == null) return;
+        if (ix.Length > 0)
+        {
+            Solid = new VertexBuffer(device, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly);
+            Solid.SetData(v);
+            SolidIndex = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly);
+            SolidIndex.SetData(ix);
+        }
+        _sizes = Array.ConvertAll(edges, e => e.Size);
+        if (edges.Length == 0) return;
+        var lv = new LineVertex[edges.Length * 4];
+        var li = new int[edges.Length * 6];
+        for (int n = 0; n < edges.Length; n++)
+        {
+            var e = edges[n];
+            for (int k = 0; k < 4; k++)
+                lv[n * 4 + k] = new LineVertex
+                {
+                    A = e.A, B = e.B, N0 = new NormalizedShort4(new Vector4(e.N0, e.Always)), N1 = new NormalizedShort4(new Vector4(e.N1, e.Lift / .05f)),
+                    Info = new Vector4(k >> 1, (k & 1) * 2 - 1, e.Width, e.Size),
+                };
+            int i = n * 6, o = n * 4;
+            li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
+        }
+        Lines = new VertexBuffer(device, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly);
+        Lines.SetData(lv);
+        LineIndex = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly);
+        LineIndex.SetData(li);
+    }
+
+    /// <summary>How many triangles belong to features of at least this size.</summary>
+    public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Triangles : First(_solidSizes, size);
+
+    /// <summary>How many of the sizes, largest first, are at least this.</summary>
+    static int First(float[] sizes, float size)
+    {
+        int lo = 0, hi = sizes.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) / 2;
+            if (sizes[mid] >= size) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    }
+
+    /// <summary>How many edges belong to features of at least this size.</summary>
+    public int EdgesFrom(float size) => First(_sizes, size);
+
+    static Vector3 Vec(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+}

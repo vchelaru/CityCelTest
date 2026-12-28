@@ -1,0 +1,29 @@
+using CityCli.Commands;
+
+namespace CityCli;
+
+/// <summary>To add a command: a file in Commands, a line here, its text in Help.cs, and a test.</summary>
+static class Cli
+{
+    static readonly Dictionary<string, Func<string[], (string, int)>> Commands = new()
+    {
+        ["check"] = CheckCommand.Run,
+        ["map"] = MapCommand.Run,
+        ["shot"] = ShotCommand.Run,
+        ["mark"] = MarkCommand.Run,
+        ["new-building"] = NewBuildingCommand.Run,
+    };
+    public static IEnumerable<string> Names => Commands.Keys;
+
+    /// <summary>Runs one command. Returns what it prints, and the exit code.</summary>
+    public static (string Text, int Code) Run(params string[] argv)
+    {
+        var command = argv.FirstOrDefault();
+        var args = argv.Skip(1).ToArray();
+        if (command is null or "" or "--help" or "-h" || (command == "help" && args.Length == 0)) return (Help.Overview(), 0);
+        var name = command == "help" ? args[0] : command;
+        if (!Commands.TryGetValue(name, out var run)) throw new CliError($"unknown command: {name}\nCommands: {string.Join(", ", Names)}. \"--help\" says what they do.");
+        if (command == "help" || args.Contains("--help") || args.Contains("-h")) return (Help.For(Help.Find(name)), 0);
+        return run(args);
+    }
+}

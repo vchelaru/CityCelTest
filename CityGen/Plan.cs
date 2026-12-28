@@ -1,0 +1,174 @@
+using System.Globalization;
+
+namespace CityGen;
+
+/// <summary>An axis-aligned rectangle in meters.</summary>
+public readonly record struct Rect(double X0, double Y0, double X1, double Y1)
+{
+    public static Rect Of(double ax, double ay, double bx, double by) => new(Math.Min(ax, bx), Math.Min(ay, by), Math.Max(ax, bx), Math.Max(ay, by));
+    public bool Overlaps(in Rect o, double slack = 0) => X0 < o.X1 - slack && o.X0 < X1 - slack && Y0 < o.Y1 - slack && o.Y0 < Y1 - slack;
+    public bool Contains(double x, double y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1;
+    public Rect Grow(double d) => new(X0 - d, Y0 - d, X1 + d, Y1 + d);
+}
+
+/// <summary>A straight road. C is its fixed coordinate, A to B its extent along the other axis.</summary>
+public sealed class Road
+{
+    public required string Name;
+    public required string Class;
+    public required bool Vertical;
+    public required double C, A, B;
+    public int Line;                                            // of the plan
+    public double Half => Class switch { "main" => 6, "street" => 3.5, _ => 2.4 };           // half the carriageway
+    public double Walk => Class switch { "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
+    public int Rank => Class switch { "main" => 0, "street" => 1, _ => 2 };
+    public (double X, double Y) At(double u, double off) => Vertical ? (C + off, u) : (u, C + off);
+    public Rect Band(double u0, double u1, double off0, double off1)
+    {
+        var (ax, ay) = At(u0, off0);
+        var (bx, by) = At(u1, off1);
+        return Rect.Of(ax, ay, bx, by);
+    }
+}
+
+/// <summary>What stands along a road by itself. Often: how often the plan wants some types, as "kura=0 ryokan=2" in the order of the names, and "" for the usual mix.</summary>
+public sealed record Zone(string Type, string Often = "");
+public sealed record AreaPlan(Zone Zone, Rect Land);
+public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, int Line);
+public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, int Line, bool Centered = false);
+
+/// <summary>Layer 1 of one hub: what a person writes. See the comments in city.txt for the format. RegionPlan reads the whole file.</summary>
+public sealed class Plan
+{
+    static readonly LotType[] BuiltIn =
+    {
+        new("zakkyo", new[] { "wall", "floors", "shop" }, 2, 9), new("ramen", new[] { "roof" }), new("konbini", Array.Empty<string>()), new("house", new[] { "wall", "roof" }),
+        new("townhouse", new[] { "wall", "roof" }), new("apartment", new[] { "wall", "floors" }, 2, 7), new("machiya", new[] { "wall", "roof" }), new("kura", Array.Empty<string>()),
+        new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()),
+    };
+    public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
+    public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
+    public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor" };
+    public static string[] LandmarkTypes => new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school" }.Concat(Catalog.Own.Where(t => t.IsLandmark).Select(t => t.Name)).ToArray();
+    public int Line;                                            // of its hub line
+    public string Name = "", Title = "";                        // Title: as road signs write it
+    public double X, Y;                                         // where its 0,0 lies
+    public string Salt = "";                                    // another one draws all choices anew
+    public bool Towers = true;                                  // a skyline around it
+    public readonly List<Road> Roads = new();
+    public readonly List<AreaPlan> Areas = new();
+    public readonly List<LandmarkPlan> Landmarks = new();
+    public readonly List<LotPlan> Lots = new();
+    internal readonly HashSet<string> Broken = new();           // roads with a mistake in their line
+    internal bool Incomplete;                                   // a road or an area is missing, so what stands where can't be told
+
+    public static Plan Parse(string text)
+    {
+        var region = RegionPlan.Parse(text);
+        return region.Hubs.Count > 0 ? region.Hubs[0] : new Plan();
+    }
+
+    /// <summary>Reads one line. With a mistake in it, the line adds nothing but the mistakes.</summary>
+    internal void Read(string[] w, int line, List<Mistake> mistakes)
+    {
+        bool ok = true;
+        void Bad(string m) { ok = false; mistakes.Add(new(line, m)); }
+        bool Shape(bool fits, string shape) { if (!fits) Bad($"write it as: {shape}"); return fits; }
+        double Number(string s)
+        {
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v)) return v;
+            Bad($"'{s}' is not a number");
+            return 0;
+        }
+        (double X, double Y) Point(string s)
+        {
+            var p = s.Split(',');
+            if (p.Length == 2) return (Number(p[0]), Number(p[1]));
+            Bad($"'{s}' is not a point like 62,0");
+            return (0, 0);
+        }
+        string One(string s, params string[] of) { if (!of.Contains(s)) Bad($"'{s}' is not one of: {string.Join(", ", of)}"); return s; }
+        (Road Road, double At, int Side) Spot(int first)
+        {
+            var (name, side) = (w[first], w[first + 3]);
+            double at = Number(w[first + 2]);
+            var road = Roads.Find(r => r.Name == name);
+            if (road == null)
+            {
+                ok = false;
+                if (!Broken.Contains(name)) Bad($"there is no road '{name}' above this line in {(Name == "" ? "the plan" : "the hub " + Name)}. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                return (null!, 0, 0);
+            }
+            One(side, road.Vertical ? new[] { "east", "west" } : new[] { "north", "south" });
+            return (road, at, side is "north" or "east" ? 1 : -1);
+        }
+
+        switch (w[0])
+        {
+            case "road":
+                Road? road = null;
+                if (Shape(w.Length == 5, "road <name> <main|street|lane> <x,y> -> <x,y>"))
+                {
+                    One(w[2], "main", "street", "lane");
+                    if (Roads.Exists(r => r.Name == w[1])) Bad($"there are two roads named '{w[1]}' in this hub");
+                    bool points = ok;
+                    var (ax, ay) = Point(w[3]);
+                    var (bx, by) = Point(w[4]);
+                    if ((ok || !points) && (ax != bx && ay != by || ax == bx && ay == by)) Bad("a road runs straight east-west or north-south, so its two points share exactly one coordinate");
+                    bool v = ax == bx;
+                    road = new Road { Name = w[1], Class = w[2], Vertical = v, C = v ? ax : ay, A = v ? Math.Min(ay, by) : Math.Min(ax, bx), B = v ? Math.Max(ay, by) : Math.Max(ax, bx), Line = line };
+                }
+                if (ok) Roads.Add(road!);
+                else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }
+                break;
+            case "area":
+                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [type=how often]"))
+                {
+                    One(w[1], AreaTypes);
+                    var (p, q) = (Point(w[2]), Point(w[3]));
+                    var often = new SortedDictionary<string, double>(StringComparer.Ordinal);
+                    foreach (var o in w.Skip(4))
+                    {
+                        var kv = o.Split('=');
+                        if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n) || n < 0) { Bad($"'{o}' is not type=number, without spaces. 0 leaves the type out"); continue; }
+                        One(kv[0], LotTypes.Select(t => t.Name).ToArray());
+                        if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
+                    }
+                    var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
+                    if (ok && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
+                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y)));
+                }
+                Incomplete |= !ok;
+                break;
+            case "landmark":
+                if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>")) break;
+                One(w[1], LandmarkTypes);
+                var l = Spot(3);
+                if (ok) Landmarks.Add(new(w[1], l.Road, l.At, l.Side, line));
+                break;
+            case "lot":
+                bool centered = w.Length > 3 && w[3] == "centered";
+                if (centered) w = w.Where((_, i) => i != 3).ToArray();
+                if (!Shape(w.Length >= 7 && w[1] == "on" && w[3] == "at", "lot on <road> [centered] at <x or y> <side> = <type> [option=value]")) break;
+                var spot = Spot(2);
+                One(w[6], LotTypes.Select(t => t.Name).ToArray());
+                var type = LotTypes.FirstOrDefault(t => t.Name == w[6]);
+                var options = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                foreach (var o in w.Skip(7))
+                {
+                    var kv = o.Split('=');
+                    if (kv.Length != 2 || kv[0] == "" || kv[1] == "") { Bad($"'{o}' is not option=value, without spaces"); continue; }
+                    options[kv[0]] = kv[1];
+                    if (type == null) continue;
+                    if (!type.Options.Contains(kv[0])) Bad(type.Options.Length == 0 ? $"a {type.Name} takes no options, so leave out '{o}'" : $"a {type.Name} has no option '{kv[0]}'. It has: {string.Join(", ", type.Options)}");
+                    else if (kv[0] == "floors" && !(int.TryParse(kv[1], out int n) && n >= type.Least && n <= type.Most)) Bad($"floors of a {type.Name} is a number from {type.Least} to {type.Most}");
+                    else if (kv[0] == "shop") { if (!ShopKinds.Contains(kv[1])) Bad($"shop is one of: {string.Join(", ", ShopKinds)}"); }
+                }
+                if (ok) Lots.Add(new(spot.Road, spot.At, spot.Side, w[6], options, line, centered));
+                break;
+            default:
+                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, freeway, sea");
+                break;
+        }
+    }
+}

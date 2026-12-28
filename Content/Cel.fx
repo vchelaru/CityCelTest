@@ -1,0 +1,393 @@
+// Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
+#define CASCADES 4
+#define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
+
+float4x4 ViewProjection;            // as if the camera stood at 0, 0, 0: see ToClip
+float4x4 LightView;                 // shared by all cascades: xy in meters, z in 0..1
+float4 Cascades[CASCADES];          // xy: center in light space, z: 1 / width, w: texel size in meters
+float4 CascadeClip;                 // the cascade being drawn: center xy, 2 / width
+float3 Eye;
+float Near;                         // near plane
+float2 Depths;                      // clip depth for each meter ahead, and at the camera
+float3 Sun;                         // toward the light
+float SunStrength;                  // 0 to 1
+float2 ShadeAt;                     // a surface that faces the sun less than this is in shade. x: walls, y: level ground, so a low sun still lights it
+float Fade;                         // see Cut
+float4 TintLight, TintMid, TintShade;   // see Tint
+float3 Glint;                       // sky reflections on glass
+float3 Ink, LeafInk;
+float3 SunDisc, SunColor;           // where the disc stands
+float SunSize;                      // cosine of its radius
+float ShadowSize;                   // texels along one cascade
+float PixelsPerMeter;               // at a distance of 1 m
+float2 HalfViewport;
+float LineScale;                    // viewport height / 720
+float Super;                        // rendered pixels per screen pixel
+float3 Sky[8];                      // bands from the horizon up
+float3 RayRight, RayUp, RayForward;
+float Time;                         // seconds of driving
+float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
+float MarkLife;                     // seconds
+float MarksLaid, MarksKept;
+float3 PuffOpacity;                 // tire smoke, exhaust, steam
+float4 Paints[192];                 // light, mid and shadow color of every palette entry, for copies with their own paint
+
+texture ShadowMap;
+sampler2D ShadowSampler = sampler_state
+{
+    Texture = <ShadowMap>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
+// place: xyz position, w heading. paint: xyz palette number + 1 for each paint slot, or 0; w how far it has rolled (wheels)
+// or tipped forward (car body). lean: left side up.
+float3 Turn(float3 v, float a, float roll, float lean)
+{
+    float s, c;
+    sincos(lean, s, c);
+    v = float3(v.x, v.y * c - v.z * s, v.z * c + v.y * s);
+    sincos(roll, s, c);
+    v = float3(v.x * c + v.z * s, v.y, v.z * c - v.x * s);
+    sincos(a, s, c);
+    return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+}
+
+// The time of day turns a painted color c toward another one of the same brightness contrast. 0, 0, 0, 0 leaves it alone.
+float3 Tint(float3 c, float4 t)
+{
+    return saturate(c * (1 - t.w) + dot(c, float3(.299, .587, .114)) * t.xyz);
+}
+
+// p: from the eye. World coordinates of a kilometer or more leave so few digits that depth 150 m away would be off by centimeters,
+// and faces close together would flicker. So the eye is taken off first, and depth comes from the same number as the distance.
+float4 ToClip(float3 p)
+{
+    float4 c = mul(float4(p, 1), ViewProjection);
+    c.z = c.w * Depths.x + Depths.y;
+    return c;
+}
+
+// ------------------------------------------------------------ solid surfaces
+struct SolidIn
+{
+    float3 Position : POSITION0;
+    float4 Normal : NORMAL0;        // w: how far a decal floats, / 0.05 m
+    float4 Light : COLOR0;          // a = 0: tower glass
+    float4 Mid : COLOR1;            // a = 1 to 3 (of 255): paint slot
+    float4 Shade : COLOR2;
+    float4 Place : TEXCOORD1;
+    float4 Paint : TEXCOORD2;
+    float Lean : TEXCOORD3;
+};
+
+struct SolidOut
+{
+    float4 Clip : POSITION0;
+    float4 World : TEXCOORD0;       // w: glass
+    float3 Normal : TEXCOORD1;
+    float3 Light : TEXCOORD2;
+    float3 Mid : TEXCOORD3;
+    float3 Shade : TEXCOORD4;
+};
+
+SolidOut SolidVS(SolidIn i)
+{
+    SolidOut o;
+    float3 n = Turn(i.Normal.xyz, i.Place.w, i.Paint.w, i.Lean);
+    float3 turned = Turn(i.Position, i.Place.w, i.Paint.w, i.Lean);
+    o.Clip = ToClip(turned + (i.Place.xyz - Eye));
+    // Decals move toward the camera in depth only, by 6% of their lift per meter of distance, so the surface
+    // below never shows through. In clip space that is a constant.
+    o.Clip.z -= Near * i.Normal.w * .05 * .06;
+    o.World = float4(turned + i.Place.xyz, 1 - i.Light.a);
+    o.Normal = n;
+    o.Light = i.Light.rgb;
+    o.Mid = i.Mid.rgb;
+    o.Shade = i.Shade.rgb;
+    float slot = i.Mid.a * 255;
+    float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
+    if (paint > .5)
+    {
+        int k = (int)(paint - .5) * 3;
+        o.Light = Paints[k].rgb;
+        o.Mid = Paints[k + 1].rgb;
+        o.Shade = Paints[k + 2].rgb;
+    }
+    o.Light = Tint(o.Light, TintLight);
+    o.Mid = Tint(o.Mid, TintMid);
+    o.Shade = Tint(o.Shade, TintShade);
+    return o;
+}
+
+// Compares one texel with the depth the receiving surface has at that texel, so slopes don't shadow themselves.
+// plane: depth where the surface point is, then its change per texel in x and y.
+float Tap(float2 cell, float2 t, float corner, float3 plane)
+{
+    float depth = min(plane.x + dot(plane.yz, cell - t), 1);      // nothing stands beyond the end of the map
+    return step(depth, tex2D(ShadowSampler, (cell + .5) * float2(1.0 / (CASCADES * ShadowSize), 1.0 / ShadowSize) + float2(corner, 0)).r);
+}
+
+float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx)
+{
+    return dot(float4(Tap(b + float2(-1, y), t, corner, plane), Tap(b + float2(0, y), t, corner, plane),
+                      Tap(b + float2(1, y), t, corner, plane), Tap(b + float2(2, y), t, corner, plane)), wx);
+}
+
+// Takes cascade k when the point lies inside it. Called from the widest to the sharpest.
+void Prefer(float2 p, float4 cascade, float k, inout float pick, inout float4 c)
+{
+    float2 d = abs(p - cascade.xy) * cascade.z;
+    float inside = step(max(d.x, d.y), .49);
+    pick = lerp(pick, k, inside);
+    c = lerp(c, cascade, inside);
+}
+
+// 1 in the sun, 0 in shadow. A 3x3 filtered comparison gives a smooth field, and cutting it at one half
+// gives an edge that is hard but not stair-stepped.
+float Sunlight(float3 world, float3 n, float nl)
+{
+    float3 p = mul(float4(world, 1), LightView).xyz;
+    float2 tilt = mul(float4(n, 0), LightView).xy / max(nl, .15);      // depth gained per meter sideways
+    float pick = CASCADES;
+    float4 c = Cascades[CASCADES - 1];
+    Prefer(p.xy, Cascades[3], 3, pick, c);
+    Prefer(p.xy, Cascades[2], 2, pick, c);
+    Prefer(p.xy, Cascades[1], 1, pick, c);
+    Prefer(p.xy, Cascades[0], 0, pick, c);
+    float2 t = ((p.xy - c.xy) * c.z * float2(1, -1) + .5) * ShadowSize - .5;
+    float2 b = floor(t);
+    float2 f = t - b;
+    float corner = min(pick, CASCADES - 1) / CASCADES;
+    float3 plane = float3(p.z - (.004 + c.w * .7) / DepthRange, tilt * float2(1, -1) * c.w / DepthRange);
+    float4 wx = float4(1 - f.x, 1, 1, f.x) / 3;
+    float4 wy = float4(1 - f.y, 1, 1, f.y) / 3;
+    float sum = Row(b, -1, t, corner, plane, wx) * wy.x + Row(b, 0, t, corner, plane, wx) * wy.y
+              + Row(b, 1, t, corner, plane, wx) * wy.z + Row(b, 2, t, corner, plane, wx) * wy.w;
+    float lit = saturate((sum - .5) / max(fwidth(sum), .02) + .5);
+    return pick > CASCADES - .5 ? 1 : lit;
+}
+
+// A hard edge where x passes at. A flat face has the same x all over, so it would switch in one frame as the sun moves: it fades.
+float Cut(float x, float at, float bend)
+{
+    return saturate((x - at) / (bend < .0001 ? Fade : max(fwidth(x), .0005)) + .5);
+}
+
+float4 SolidPS(SolidOut i) : COLOR0
+{
+    float3 n = normalize(i.Normal);
+    float nl = dot(n, Sun);
+    float3 bends = fwidth(n);
+    float bend = bends.x + bends.y + bends.z;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl)) * SunStrength;
+    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit);
+    // hard diagonal sky reflections on tower glass
+    float d = dot(i.World.xyz, float3(.055, .055, .04));
+    float e = max(fwidth(d), .0001);
+    float r = frac(d);
+    float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);
+    color = lerp(color, Glint, stripe * i.World.w);
+    return float4(color, MarkRoom);
+}
+
+// ------------------------------------------------------------ shadow casters
+struct CasterOut
+{
+    float4 Clip : POSITION0;
+    float Depth : TEXCOORD0;
+};
+
+CasterOut CasterVS(float3 position : POSITION0, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+{
+    CasterOut o;
+    float3 p = mul(float4(Turn(position, place.w, paint.w, lean) + place.xyz, 1), LightView).xyz;
+    o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
+    o.Depth = p.z;
+    return o;
+}
+
+float4 CasterPS(CasterOut i) : COLOR0
+{
+    return float4(i.Depth, 0, 0, 1);
+}
+
+// ------------------------------------------------------------ outlines
+// Each edge is a quad. It opens when the edge is a crease, or a silhouette from here; otherwise it collapses.
+struct LineIn
+{
+    float3 A : POSITION0;
+    float3 B : POSITION1;
+    float4 N0 : NORMAL0;            // w: always drawn
+    float4 N1 : NORMAL1;            // w: lift / 0.05 m
+    float4 Info : TEXCOORD0;        // end (0, 1), side (-1, 1), width (below 0: leaf-colored ink), feature size in meters
+    float4 Place : TEXCOORD1;
+    float4 Paint : TEXCOORD2;
+    float Lean : TEXCOORD3;
+};
+
+struct LineOut
+{
+    float4 Clip : POSITION0;
+    float4 Edge : TEXCOORD0;        // signed pixels from the middle, half width, opacity, leaf ink
+};
+
+float4 LineClip(float3 p, float bias)
+{
+    return ToClip(p - p / length(p) * bias);
+}
+
+LineOut LineVS(LineIn i)
+{
+    LineOut o;
+    float3 n0 = Turn(i.N0.xyz, i.Place.w, i.Paint.w, i.Lean), n1 = Turn(i.N1.xyz, i.Place.w, i.Paint.w, i.Lean);
+    float3 a = Turn(i.A, i.Place.w, i.Paint.w, i.Lean) + (i.Place.xyz - Eye), b = Turn(i.B, i.Place.w, i.Paint.w, i.Lean) + (i.Place.xyz - Eye);     // from the eye
+    float3 v = (a + b) * -.5;
+    float dist = length(v);
+    float shown = max(i.N0.w > .5, dot(n0, v) * dot(n1, v) < 0);
+
+    float ppm = PixelsPerMeter / dist;
+    // Lines grow close up and thin out far away, but slower than the objects do.
+    float width = abs(i.Info.z) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
+    float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
+    width = max(width, 1);
+    float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06);
+
+    float4 ca = LineClip(a, bias), cb = LineClip(b, bias);
+    // keep both ends in front of the camera, so the direction on screen stays valid
+    float near = .05;
+    float4 da = ca.w < near ? lerp(ca, cb, saturate((near - ca.w) / max(cb.w - ca.w, 1e-5))) : ca;
+    float4 db = cb.w < near ? lerp(cb, ca, saturate((near - cb.w) / max(ca.w - cb.w, 1e-5))) : cb;
+    float2 dir = (db.xy / db.w - da.xy / da.w) * HalfViewport;
+    float len = length(dir);
+    dir = len > .0001 ? dir / len : float2(1, 0);
+    float half0 = width * .5 + .5;                         // half a pixel more for the soft edge
+    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * (i.Info.x * 2 - 1) * width * .35;
+    float4 c = i.Info.x < .5 ? da : db;
+    c.xy += px / HalfViewport * c.w;
+    float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade);
+    o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
+    o.Edge = float4(i.Info.y * half0, width * .5, fade, step(i.Info.z, 0));
+    return o;
+}
+
+float4 LinePS(LineOut i) : COLOR0
+{
+    float a = saturate(i.Edge.y + .5 - abs(i.Edge.x)) * i.Edge.z;
+    return float4(lerp(Ink, LeafInk, i.Edge.w) * a, a);
+}
+
+// ------------------------------------------------------------ banded sky
+struct SkyOut
+{
+    float4 Clip : POSITION0;
+    float3 Ray : TEXCOORD0;
+};
+
+SkyOut SkyVS(float3 position : POSITION0)
+{
+    SkyOut o;
+    o.Clip = float4(position.xy, 1, 1);
+    o.Ray = RayForward + RayRight * position.x + RayUp * position.y;
+    return o;
+}
+
+float4 SkyPS(SkyOut i) : COLOR0
+{
+    float3 ray = normalize(i.Ray);
+    float v = saturate(ray.z * 600.0 / 210.0) * 7;
+    float k = floor(v);
+    float edge = saturate((v - k) / max(fwidth(v), .0001));
+    float3 color = lerp(Sky[(int)max(k - 1, 0)], Sky[(int)k], edge);
+    float d = dot(ray, SunDisc);
+    return float4(lerp(color, SunColor, saturate((d - SunSize) / max(fwidth(d), .000001) + .5)), 1);
+}
+
+// ------------------------------------------------------------ tire marks
+struct MarkOut
+{
+    float4 Clip : POSITION0;
+    float Dark : TEXCOORD0;
+};
+
+// info: strength, when it was laid, number of its piece
+MarkOut MarkVS(float3 position : POSITION0, float3 info : TEXCOORD0)
+{
+    MarkOut o;
+    o.Clip = ToClip(position + float3(0, 0, .015) - Eye);
+    o.Clip.z -= Near * .15 * .06;                          // as decals do, and above road paint and curbs
+    float left = saturate((MarkLife - (Time - info.y)) / (MarkLife * .4));
+    float next = saturate((info.z - (MarksLaid - MarksKept)) / (MarksKept * .1));     // the ones to be replaced next are gone by then
+    o.Dark = info.x * left * next;
+    return o;
+}
+
+float4 MarkPS(MarkOut i) : COLOR0
+{
+    return float4(0, 0, 0, i.Dark * .6 * MarkRoom);
+}
+
+float4 DarkenVS(float3 position : POSITION0) : POSITION0
+{
+    return float4(position.xy, 0, 1);
+}
+
+float4 DarkenPS() : COLOR0
+{
+    return float4((1 - MarkRoom).xxx, 1);
+}
+
+// ------------------------------------------------------------ smoke, exhaust and steam
+struct PuffOut
+{
+    float4 Clip : POSITION0;
+    float3 At : TEXCOORD0;          // -1 to 1 across the puff, and its number
+    float3 World : TEXCOORD1;       // its middle
+    float3 Look : TEXCOORD2;        // opacity, kind, and how far above its outlet a pixel of steam is
+};
+
+PuffOut PuffVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
+{
+    PuffOut o;
+    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y * (info.y > 2.5 ? .6 : 1)) * place.w;
+    o.Clip = ToClip(p - Eye);
+    o.At = float3(corner.xy, info.z);
+    o.World = place.xyz;
+    float dist = length(place.xyz - Eye);
+    float opacity = info.y > 1.5 ? PuffOpacity.z : lerp(PuffOpacity.x, PuffOpacity.y, info.y);
+    o.Look = float3(info.x * opacity * saturate((dist - 1.5) / 2), info.y, p.z - info.w);      // never fills the picture
+    return o;
+}
+
+float4 PuffPS(PuffOut i) : COLOR0
+{
+    if (i.Look.y > 1.5)
+    {
+        // steam has no edge anywhere, not even where it meets the ground it comes from
+        float2 q = i.At.xy + .2 * float2(sin(i.At.y * 3.1 + i.At.z), sin(i.At.x * 3.7 + i.At.z * 1.7));
+        float thick = saturate(1 - length(q)) * saturate((1 - length(i.At.xy)) * 4);
+        thick = smoothstep(0, .75, thick) * saturate(i.Look.z * 2 + (i.Look.y > 2.5 ? 0 : 1)) * i.Look.x;
+        float3 up = normalize(RayRight) * i.At.x + normalize(RayUp) * i.At.y - RayForward * .6;
+        float bright = saturate(dot(normalize(up), Sun) * .6 + .5) * SunStrength;
+        float3 color = lerp(Tint(float3(.84, .87, .93), TintShade), Tint(float3(1, 1, .99), TintLight), bright);
+        return float4(lerp(color, Sky[2], .3) * thick, thick);       // some of the sky shines through
+    }
+    float r = length(i.At.xy);
+    // smoke has five soft lobes, exhaust is a plain ball
+    float lobes = abs(cos(atan2(i.At.y, i.At.x) * 2.5 + i.At.z));
+    float rim = lerp(.84 + .13 * lobes, .97, i.Look.y);
+    float inside = saturate((rim - r) / max(fwidth(r), .0001) + .5);
+    float3 n = normalize(RayRight) * i.At.x + normalize(RayUp) * i.At.y - RayForward * sqrt(saturate(1 - r * r));
+    float nl = dot(n, Sun);
+    float lit = saturate((nl - .1) / max(fwidth(nl), .001) + .5) * Sunlight(i.World, Sun, 1) * SunStrength;
+    float3 light = Tint(lerp(float3(.98, .96, .93), float3(.80, .84, .90), i.Look.y), TintLight);
+    float3 shade = Tint(lerp(float3(.80, .79, .84), float3(.56, .61, .70), i.Look.y), TintShade);
+    float a = inside * i.Look.x;
+    return float4(lerp(shade, light, lit) * a, a);
+}
+
+technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }
+technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
+technique Puff { pass P { VertexShader = compile vs_3_0 PuffVS(); PixelShader = compile ps_3_0 PuffPS(); } }
+technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 SolidPS(); } }
+technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
+technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
+technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 SkyPS(); } }

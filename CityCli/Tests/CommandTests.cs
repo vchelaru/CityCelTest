@@ -1,0 +1,543 @@
+using CityCelTest;
+using CityGen;
+using Microsoft.Xna.Framework;
+using Xunit;
+
+namespace CityCli.Tests;
+
+public class CommandTests
+{
+    [Fact]
+    public void Check_lists_all_mistakes_at_once_with_their_lines()
+    {
+        using var f = new Folder("""
+            hub Alpha A at 0,0
+            road Main main 0,0 -> 120,0
+            road Bent street 10,0 -> 50,40
+            lot on Main at 30 nort = konbini
+            lot on Main at 30 north = castle
+            lot on Main at 60 north = konbini wall=blurple
+            hub Beta B at 900,0
+            road Gate main 0,0 -> 120,0
+            landmark shrine on Gate at 900 north
+            lot on Gate at 30 north = konbini
+            lot on Gate at 31 north = ramen
+            """);
+        var (text, code) = f.Run("check");
+        Assert.Equal(1, code);
+        var lines = text.Split('\n').Where(l => l.StartsWith("city.txt:")).Select(l => int.Parse(l.Split(':')[1])).ToArray();
+        Assert.Superset(new HashSet<int> { 3, 4, 5, 6, 9, 11 }, lines.ToHashSet());
+        Assert.Equal(lines.Order(), lines);
+        Assert.Contains("konbini, house", text);                   // what may stand there instead
+        Assert.EndsWith($"{lines.Length} mistakes", text);
+    }
+
+    [Fact]
+    public void Check_says_yes_to_a_good_plan_and_names_models_that_are_missing()
+    {
+        using var f = new Folder();
+        f.FillModels();
+        Assert.Equal(0, f.Run("check").Code);
+        File.Delete(CityFiles.Model("konbini"));
+        var (text, code) = f.Run("check");
+        Assert.Equal(1, code);
+        Assert.Contains("1 model is not exported yet", text);
+        Assert.Contains(": konbini", text);
+    }
+
+    [Fact]
+    public void A_type_of_its_own_can_be_used_and_is_exported_again_after_a_change()
+    {
+        using var f = new Folder(Folder.Plan.Replace("= konbini", "= bathhouse wall=wall_mint"));
+        Assert.Contains("'bathhouse' is not one of", f.Run("check").Text);
+        f.Write("buildings/bathhouse.txt", "width 9\ndepth 8\nwall wall_cream\n");
+        f.Write("buildings/bathhouse.py", "");
+        Assert.Contains("bathhouse", f.Run("check").Text.Split("buildings/: ")[1]);
+        f.FillModels();
+        Assert.Equal(0, f.Run("check").Code);
+        foreach (var file in new[] { "bathhouse.txt", "bathhouse.py" })
+        {
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(1));
+            Assert.Equal(1, f.Run("check").Code);
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(-1));
+        }
+        Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "bathhouse" && p.Paint[0] == "wall_mint");
+    }
+
+    static CityRuns.Shot At(string spot) => Spot.Read(spot, City.Build());
+
+    [Fact]
+    public void A_spot_along_a_road_puts_the_car_in_the_left_lane()
+    {
+        using var f = new Folder();
+        City.Open();
+        // Alpha lies at 100,50
+        Assert.Equal((130, 53, 0), (At("Alpha.Main at 30 east").X, At("Alpha.Main at 30 east").Y, At("Alpha.Main at 30 east").Degrees));
+        Assert.Equal(47, At("Alpha.Main at 30 west").Y);
+        Assert.Equal((158.3f, 90, 90), (At("Alpha.Side at 40 north").X, At("Alpha.Side at 40 north").Y, At("Alpha.Side at 40 north").Degrees));
+        Assert.Null(At("Alpha.Main at 30 east").Eye);
+    }
+
+    [Fact]
+    public void A_spot_across_a_road_looks_at_the_middle_of_the_ordered_building_from_the_other_side()
+    {
+        for (int at = 20; at <= 64; at += 2)
+        {
+            using var f = new Folder(Folder.Plan.Replace("at 40 east", $"at {at} east"));
+            City.Open();
+            var shop = City.Build().Hubs[0].Pieces.First(p => p.Name == "konbini");
+            var s = At($"Alpha.Side at {at} east");
+            Assert.True(Math.Abs(shop.Y - s.Eye!.Value.Y) < .01 && Math.Abs(shop.Y - s.Target.Y) < .01, $"at {at}: the shop is at {shop.Y}, the camera at {s.Eye.Value.Y}");
+            Assert.True(s.Eye.Value.X < 160 && s.Target.X > 160 && s.Eye.Value.Z < 2);
+        }
+    }
+
+    [Fact]
+    public void Nothing_stands_right_in_front_of_the_camera_across_a_road()
+    {
+        using var f = new Folder();
+        City.Open();
+        var region = City.Build();
+        int near = 0;
+        for (int at = 10; at <= 110; at++)
+        {
+            var eye = Spot.Read($"Alpha.Main at {at} north", region).Eye!.Value;
+            foreach (var p in region.Hubs[0].Pieces.Where(p => Catalog.Kind(p.Name) is "tree" or "pole" or "light"))
+                Assert.False(Math.Abs(p.X - eye.X) < 2 && p.Y > eye.Y && p.Y < 50, $"{p} hides the view at {at}");
+            if (eye.Y > 50 - region.Plan.Hubs[0].Roads[0].Half) near++;
+        }
+        Assert.InRange(near, 1, 99);                               // from the sidewalk where that is free
+    }
+
+    [Fact]
+    public void A_spot_on_a_freeway_counts_from_the_first_hub_and_keeps_left()
+    {
+        using var f = new Folder();
+        City.Open();
+        var line = City.Build().Freeways[0].Line;
+        var (on, back) = (At("Link at 200 toward Beta"), At("Link at 200 toward Alpha"));
+        var (x, y) = line.At(200, 0);
+        Assert.Equal((x, x), (on.X, back.X), (a, b) => Math.Abs(a.Item1 - b.Item1) < .5 && Math.Abs(a.Item2 - b.Item2) < .5);
+        Assert.True(on.Y > y + 1 && back.Y < y - 1, $"{on.Y} {back.Y} beside {y}");
+        Assert.Equal(180, Math.Abs(on.Degrees - back.Degrees), 1f);
+    }
+
+    [Fact]
+    public void A_spot_from_above_has_the_place_ahead_of_it()
+    {
+        using var f = new Folder();
+        City.Open();
+        var s = At("Alpha.Main at 30 east from above");
+        Assert.True(s.Eye!.Value.Z > 30 && s.Eye.Value.X < 130 && s.Target.X > 130 && s.Target.Z == 0);
+        var hub = City.Build().Hubs[0].Bounds;
+        s = At("Alpha from above");
+        Assert.Equal(new Vector3((float)(hub.X0 + hub.X1) / 2, (float)(hub.Y0 + hub.Y1) / 2, 0), s.Target);
+        Assert.True(s.Eye!.Value.Y < hub.Y0 + 20 && s.Eye.Value.Z > 60);
+    }
+
+    [Theory]
+    [InlineData("Gamma.Main at 3 north", "Hubs: Alpha, Beta. Freeways: Link")]
+    [InlineData("Alpha.Foo at 3 north", "Its roads: Main, Side, Back")]
+    [InlineData("Alpha.Main at 500 east", "Main runs from 0 to 120")]
+    [InlineData("Alpha.Main at 30 up", "north, south, east, west")]
+    [InlineData("Alpha.Main at x east", "'x' is not a number")]
+    [InlineData("Alpha", "Alpha from above")]
+    [InlineData("Link at 9000 toward Beta", "m long, counted from Alpha")]
+    [InlineData("Link at 90 toward Gamma", "joins Alpha and Beta")]
+    [InlineData("Alpha.Main", "<hub>.<road> at <position>")]
+    public void A_wrong_spot_says_what_is_right(string spot, string says)
+    {
+        using var f = new Folder();
+        Assert.Contains(says, f.Refuses("shot", spot));
+    }
+
+    [Theory]
+    [InlineData("unknown command: paint", "paint")]
+    [InlineData("there is no hub 'Gamma'. Hubs: Alpha, Beta", "map", "Gamma")]
+    [InlineData("--hour needs a time such as 17:45", "shot", "Alpha from above", "--hour", "late")]
+    [InlineData("unknown option --time", "shot", "Alpha from above", "--time", "9:00")]
+    [InlineData("--out needs a value", "map", "--out")]
+    [InlineData("only small letters", "new-building", "Bath_House")]
+    [InlineData("comes with the city", "new-building", "konbini")]
+    public void A_wrong_call_says_what_to_change(string says, params string[] args)
+    {
+        using var f = new Folder();
+        Assert.Contains(says, f.Refuses(args));
+    }
+
+    [Fact]
+    public void Nothing_is_drawn_from_a_plan_with_mistakes()
+    {
+        using var f = new Folder(Folder.Plan.Replace("= konbini", "= castle"));
+        foreach (var args in new[] { new[] { "map" }, new[] { "shot", "Alpha from above" } }) Assert.Contains("city.txt:5:", f.Refuses(args));
+    }
+
+    [Fact]
+    public void Every_command_has_help()
+    {
+        var overview = Cli.Run().Text;
+        foreach (var name in Cli.Names)
+        {
+            Assert.Contains($"  {name}", overview);
+            Assert.Contains($"citycli {name}", Cli.Run(name, "--help").Text);
+        }
+    }
+
+    [Fact]
+    public void Map_and_shot_draw_what_they_print()
+    {
+        using var f = new Folder();
+        var (text, code) = f.Draw("map", "Alpha");
+        Assert.Equal((Path.Combine(f.Root, "out", "map_Alpha.png"), 0), (text, code));
+        Assert.True(new FileInfo(text).Length > 5000);
+        (text, code) = f.Draw("map", "--out", "deep/all.png");
+        Assert.Equal((Path.Combine(f.Root, "deep", "all.png"), 0), (text, code));
+
+        (text, code) = f.Launch("shot", "Alpha.Main at 30 east", "Alpha.Side at 40 east", "--hour", "17:45", "--dir", "pics");
+        Assert.Equal(0, code);
+        var files = text.Split('\n', StringSplitOptions.TrimEntries)[^2..];
+        Assert.Equal(new[] { "Alpha.Main_30_east_1745.png", "Alpha.Side_40_east_1745.png" }, files.Select(Path.GetFileName));
+        Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
+        Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(files[1]));
+        // the hour counts, and one spot needs no quotes
+        text = f.Draw("shot", "Alpha.Main", "at", "30", "east", "--hour", "9:00", "--dir", "pics").Text;
+        Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(text));
+    }
+
+    /// <summary>Needs Blender and the scripts that build the models.</summary>
+    [Fact]
+    public void New_building_can_be_placed_and_seen_at_once_and_a_broken_one_harms_nothing()
+    {
+        using var f = new Folder(Folder.Plan.Replace("= konbini", "= bathhouse"));
+        var (text, code) = f.Run("new-building", "bathhouse");
+        Assert.True(code == 0, text);
+        Assert.True(f.Has("buildings", "bathhouse.txt") && f.Has("buildings", "bathhouse.py") && f.Has("Content", "Models", "City", "bathhouse.mesh"));
+        Assert.Contains("lot on <road> at <position> <north|south|east|west> = bathhouse", text);
+        Assert.DoesNotContain("bathhouse", f.Run("check").Text.Split("city.txt has no mistakes")[1]);            // exported
+        Assert.Contains("is there already", f.Refuses("new-building", "bathhouse"));
+
+        // the examples in it work as soon as their # is gone
+        var own = Path.Combine(f.Root, "buildings", "bathhouse.txt");
+        var kept = File.ReadAllText(own);
+        var all = System.Text.RegularExpressions.Regex.Replace(kept, "(?m)^# (?=(paving|steam|area) )", "");
+        File.WriteAllText(own, all);
+        var type = CityGen.BuildingType.Parse("bathhouse", all);
+        Assert.True(type.Paving != "" && type.Steam.Count == 1 && type.Areas.Count == 1);
+        Assert.Contains("city.txt has no mistakes", f.Run("check").Text);
+        File.WriteAllText(own, kept);
+
+        // the size comes from the .txt alone
+        var model = Path.Combine(f.Root, "Content", "Models", "City", "bathhouse.mesh");
+        var before = File.ReadAllBytes(model);
+        var size = Path.Combine(f.Root, "buildings", "bathhouse.txt");
+        File.WriteAllText(size, File.ReadAllText(size).Replace("width   8", "width   11"));
+        Assert.Matches("^exported first: .*bathhouse", f.Draw("shot", "Alpha.Side at 40 east").Text);
+        Assert.Equal(0, f.Run("check").Code);
+        var after = File.ReadAllBytes(model);
+        Assert.NotEqual(before, after);
+
+        File.AppendAllText(Path.Combine(f.Root, "buildings", "bathhouse.py"), "\nraise ValueError('no such roof')\n");
+        (text, code) = f.Draw("shot", "Alpha.Side at 40 east");
+        Assert.Equal(2, code);
+        Assert.Contains("no such roof", text);
+        Assert.Equal(after, File.ReadAllBytes(model));
+        Assert.Empty(Directory.GetDirectories(Path.Combine(f.Root, "out"), "models-*"));
+    }
+
+    static readonly ZMark Example = new(0, "open", new(155.25f, 90.5f, 1.7f), Vector3.Normalize(new(1, .25f, -.05f)), 69.98f, new(1280, 720), new(700, 300), 14.25, new(150, 52, 12.5f), "konbini at 1,2,3, near = nothing");
+
+    [Fact]
+    public void Marks_keep_what_they_saw_and_never_share_a_number()
+    {
+        using var f = new Folder();
+        City.Open();
+        Assert.Empty(ZMark.Read());
+        Assert.Equal(1, Example.Add().Number);
+        // an agent sets the state, and leaves the rest
+        f.Write("marks.txt", File.ReadAllText(ZMark.List).Replace("1 open", "1 fixed: two faces in one plane"));
+        Assert.Equal(2, Example.Add().Number);
+        var marks = ZMark.Read();
+        Assert.Equal(new[] { "fixed: two faces in one plane", "open" }, marks.Select(m => m.State));
+        Assert.Equal((Example.Size, Example.Mouse, Example.Hour, Example.Car, Example.Under), (marks[1].Size, marks[1].Mouse, marks[1].Hour, marks[1].Car, marks[1].Under));
+        var shots = CityCli.Commands.MarkCommand.Shots(marks[1]);
+        Assert.Equal(Example.Eye, shots[0].Eye);
+        Assert.True(Vector3.Distance(Vector3.Normalize(shots[0].Target - Example.Eye), Example.Way) < 1e-4f);
+        Assert.InRange(Vector3.Distance(shots[1].Eye!.Value, Example.Eye), .002f, .004f);
+        Assert.Contains("1 fixed: two faces in one plane - konbini", f.Run("mark").Text);
+        Assert.Contains("no mark 7", f.Refuses("mark", "7"));
+    }
+
+    [Fact]
+    public void A_ray_finds_the_first_model_that_it_hits()
+    {
+        using var f = new Folder();
+        City.Open();
+        var region = City.Build();
+        var batches = region.All.SelectMany(l => l.Pieces).Where(p => File.Exists(CityFiles.Model(p.Name))).GroupBy(p => p.Name).Select(g => new Batch(new CelModel(null, CityFiles.Model(g.Key)),
+            g.Select(p => new Vector4((float)p.X, (float)p.Y, (float)p.Z, MathHelper.ToRadians(p.Turn))).ToArray(), true)).ToArray();
+        var shot = Spot.Read("Alpha.Side at 40 east", region);
+        var eye = shot.Eye!.Value;
+        var hit = ZMark.Find(batches, eye, Vector3.Normalize(shot.Target with { Z = 2 } - eye))!;
+        Assert.Equal("konbini", hit.Name);
+        var there = region.All.SelectMany(l => l.Pieces).Single(p => p.Name == "konbini").ToWorld(Catalog.Footprint("konbini"));
+        Assert.InRange(hit.At.X, there.X0 - 1.5, there.X0 + 1.5);                     // its front, not its back
+        Assert.Contains("Alpha.Side at 43 east", ZMark.Describe(hit, region));
+        Assert.InRange(ZMark.Find(batches, new((float)there.X1 + 5, hit.At.Y, 1), -Vector3.UnitX)!.At.X, there.X1 - 1.5, there.X1 + 1.5);
+        Assert.Null(ZMark.Find(batches, eye, Vector3.UnitZ));
+        // of two in a row, the closer one, whichever comes first in the list
+        foreach (var ahead in new[] { new[] { 20f, 40 }, new[] { 40f, 20 } })
+            Assert.Equal(20, ZMark.Find(new[] { new Batch(batches.First(b => b.Model.Name == "konbini").Model, Array.ConvertAll(ahead, x => new Vector4(x, 0, 0, 0)), true) }, new(0, 5, 1), Vector3.UnitX)!.Copy.Place.X);
+    }
+
+    [Fact]
+    public void Only_pixels_that_change_back_count_as_flicker()
+    {
+        var size = new Point(100, 100);
+        Color[] Frame(byte flicker, byte moving) { var c = new Color[10000]; c[5050] = new(flicker, flicker, flicker); c[5051] = new(moving, moving, moving); return c; }
+        var frames = new[] { Frame(0, 0), Frame(200, 80), Frame(0, 160), Frame(0, 240) };
+        Assert.Equal(1, CityCli.Commands.MarkCommand.Flickering(frames, size, new(50, 50)).Count);
+        Assert.Equal(0, CityCli.Commands.MarkCommand.Flickering(frames, size, new(0, 0)).Count);
+    }
+
+    [Fact]
+    public void A_mark_can_be_looked_at_again()
+    {
+        using var f = new Folder();
+        City.Open();
+        Example.Add();
+        var (text, code) = f.Draw("mark", "1");
+        Assert.True(code == 0, text);
+        Assert.Matches(@"\d+ of \d{4} pixels", text);
+        Assert.True(new FileInfo(text.Split('\n')[^1].Trim()).Length > 20000);
+    }
+
+    /// <summary>Two faces of different colors in one plane, with the same lift, flicker wherever they are seen.</summary>
+    [Fact]
+    public void No_model_has_two_colors_in_one_plane()
+    {
+        var bad = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh").AsParallel().Where(p => new CelModel(null, p).Overlaps(.0025f)).Select(Path.GetFileNameWithoutExtension).ToArray();
+        Assert.True(bad.Length == 0, $"export these again: {string.Join(", ", bad)}");
+    }
+
+    static List<Mistake> Look(string plan) { Assert.Empty(PlanCheck.Run(plan, null, out var region)); return CityChecks.Run(region!, City.Car().Values, City.Car().Handling); }
+
+    [Fact]
+    public void Check_finds_a_building_that_stands_too_far_from_its_road()
+    {
+        using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"), "bathhouse.*")) f.Write(Path.Combine("buildings", Path.GetFileName(file)), File.ReadAllText(file));
+        var text = File.ReadAllText(Path.Combine(f.Root, "buildings", "bathhouse.txt"));
+        City.Open();
+        Assert.Empty(Look(File.ReadAllText(Path.Combine(f.Root, "city.txt"))));
+        f.Write(Path.Combine("buildings", "bathhouse.txt"), System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^front\s+\S+", "front 5"));
+        var (says, code) = f.Run("check");
+        Assert.Equal(1, code);
+        Assert.Contains("city.txt:5: the bathhouse at ", says);
+        Assert.Contains("Make 'front' smaller in buildings/bathhouse.txt", says);
+    }
+
+    [Fact]
+    public void Check_finds_hubs_and_roads_that_no_car_can_reach()
+    {
+        using var f = new Folder();
+        City.Open();
+        Assert.Empty(Look(Folder.Plan));
+        Assert.Contains(Look(string.Join('\n', Folder.Plan.Split('\n').Where(l => !l.StartsWith("freeway")))), m => m.Line == 6 && m.Message == "no road leads from Alpha to Beta");
+        Assert.Contains(Look(Folder.Plan.Replace("road Side street 60,0 -> 60,80", "road Side street 60,0 -> 60,30").Replace("lot on", "# lot on")), m => m.Line == 4 && m.Message.StartsWith("Back in Alpha joins no road"));
+    }
+
+    /// <summary>Something in the way that the plan can't cause by itself.</summary>
+    [Fact]
+    public void Check_finds_what_blocks_a_street_or_a_freeway()
+    {
+        using var f = new Folder();
+        City.Open();
+        PlanCheck.Run(Folder.Plan, null, out var region);
+        var (values, handling) = City.Car();
+        Assert.Empty(CityChecks.Run(region!, values, handling));
+        for (int i = -3; i <= 3; i++) region!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + i, 50 + 60, 0, 0));
+        Assert.Contains(CityChecks.Run(region!, values, handling), m => m.Line == 3 && m.Message.StartsWith("Side in Alpha has no room for a car from 5") && m.Message.EndsWith("in the way: vending"));
+        PlanCheck.Run(Folder.Plan, null, out region);
+        var (x, y) = region!.Freeways[0].Line.At(300, 6.2);
+        region.Land.Sections[0].Pieces.Add(new("vending_red", x, y, 0, 0));
+        Assert.Contains(CityChecks.Run(region, values, handling), m => m.Line == 8 && m.Message.StartsWith("a car on Link toward ") && m.Message.Contains("outer lane, hits something at "));
+    }
+
+    [Fact]
+    public void Check_says_where_ordered_lots_ended_up_and_what_is_free()
+    {
+        using var f = new Folder(Folder.Plan.Replace("lot on Side at 40", "lot on Side centered at 40"));
+        f.FillModels();
+        var all = f.Run("check").Text;
+        Assert.Matches(@"line 5: Alpha\.Side east, konbini asked at 40: its lot runs from [\d.]+ to [\d.]+, middle 40\n", all);
+        Assert.DoesNotContain("free for", all);
+        var one = f.Run("check", "Alpha").Text;
+        var lot = System.Text.RegularExpressions.Regex.Match(one, @"from ([\d.]+) to ([\d.]+), middle");
+        Assert.Matches($@"\n  Side east: [\d.]+ to {lot.Groups[1].Value} \([^)]+\), {lot.Groups[2].Value} to ", one);
+        Assert.DoesNotContain("Gate", one);
+        Assert.Contains("Hubs: Alpha, Beta", f.Refuses("check", "Gamma"));
+    }
+
+    [Fact]
+    public void A_centered_lot_has_its_middle_at_its_position_and_the_other_way_still_takes_the_lot_that_is_there()
+    {
+        using var f = new Folder();
+        City.Open();
+        foreach (int at in new[] { 27, 33, 40, 51 })
+        {
+            Layout.Section Lot(string how) { Assert.Empty(PlanCheck.Run(Folder.Plan.Replace("Side at 40", $"Side {how}at {at}"), null, out var r)); return r!.Hubs[0].Sections.Single(s => s.Order != null); }
+            var lot = Lot("centered ");
+            Assert.Equal(at, (lot.Along.From + lot.Along.To) / 2, .11);
+            Assert.Equal(50 + at, lot.Pieces.First(p => p.Name == "konbini").Y, .11);
+            Assert.InRange(at, Lot("").Along.From, Lot("").Along.To);
+        }
+        // nothing it can't fit is moved without a word
+        var mistake = Assert.Single(PlanCheck.Run(Folder.Plan.Replace("Side at 40", "Side centered at 22"), null, out _));
+        Assert.Matches("the closest place for its middle is [\\d.]+", mistake.Message);
+        double near = double.Parse(System.Text.RegularExpressions.Regex.Match(mistake.Message, @"middle is ([\d.]+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Empty(PlanCheck.Run(Folder.Plan.Replace("Side at 40", FormattableString.Invariant($"Side centered at {near}")), null, out _));
+    }
+
+    [Theory]
+    [InlineData("wall_mint", 1)]
+    [InlineData("wall_mint wall_cream wall_pink", 3)]
+    public void Every_color_of_a_type_is_used_and_no_two_neighbors_match(string walls, int count)
+    {
+        var list = walls.Split(' ');
+        var drawn = Enumerable.Range(0, 200).Select(i => new Dice($"lot {i}").Alternate("wall", i, list)).ToArray();
+        Assert.Equal(count, drawn.Distinct().Count());
+        if (count > 1) Assert.All(drawn.Zip(drawn.Skip(1)), p => Assert.NotEqual(p.First, p.Second));
+    }
+
+    const string Bent = "hub Alpha A at 0,0\nroad Main main 0,0 -> 120,0\nhub Beta B at {0}\nroad Gate main 0,0 -> 120,0\nfreeway Link L Alpha.Main east via {1} -> Beta.Gate west";
+
+    [Fact]
+    public void A_freeway_that_bends_too_tightly_gets_via_points_that_work()
+    {
+        foreach (var (hub, via) in new[] { ("900,600", "400,500"), ("900,-400", "300,300") })
+        {
+            var mistake = Assert.Single(PlanCheck.Run(string.Format(Bent, hub, via), null, out _), m => m.Message.Contains("bends too tightly"));
+            var better = System.Text.RegularExpressions.Regex.Match(mistake.Message, @"These work: via ([-\d., ]+?) \(").Groups[1].Value;
+            Assert.True(better != "", mistake.Message);
+            Assert.Empty(PlanCheck.Run(string.Format(Bent, hub, better), null, out _));
+        }
+        // 120 m apart and 60 m to the side: too close for a curve, and the sea leaves no room for a loop
+        var none = Assert.Single(PlanCheck.Run(string.Format(Bent, "240,60", "180,30") + "\nsea -900,200 -> 1500,1500\nsea -900,-1500 -> 1500,-100", null, out _), m => m.Message.Contains("bends too tightly"));
+        Assert.Contains("No via points were found", none.Message);
+    }
+
+    [Fact]
+    public void The_map_of_a_hub_has_room_for_its_deepest_building()
+    {
+        using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"), "bathhouse.*")) f.Write(Path.Combine("buildings", Path.GetFileName(file)), File.ReadAllText(file));
+        City.Open();
+        var hub = City.Build().Hubs[0];
+        var bath = hub.Pieces.Single(p => p.Name == "bathhouse");
+        var land = bath.ToWorld(Catalog.Footprint("bathhouse"));
+        Assert.Contains(CityMap.Reach(hub), r => r == land);
+    }
+
+    [Fact]
+    public void Clocks_on_pictures_show_the_minute()
+    {
+        Assert.Equal("17:45", Dashboard.Clock(Daylight.Day.Clock("17:45")!.Value));
+        Assert.Equal("17:40", Dashboard.Clock(17.75, 10));
+        for (int m = 0; m < 1440; m++) Assert.Equal($"{m / 60}:{m % 60:00}", Dashboard.Clock(Daylight.Day.Clock($"{m / 60}:{m % 60:00}")!.Value));
+    }
+
+    // two streets of old town, houses behind, with room for some hundred buildings
+    static string Town(string first, string second = "") => $"hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\nroad Back street 0,60 -> 400,60\narea oldtown -20,-40 -> 420,30{first}\narea houses -20,30 -> 420,100{second}";
+    static Dictionary<string, int> Counts(string plan, Func<Piece, bool>? where = null) => RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name) && (where?.Invoke(p) ?? true))
+        .GroupBy(p => Catalog.Kind(p.Name)).ToDictionary(g => g.Key, g => g.Count());
+
+    [Fact]
+    public void An_area_can_say_which_types_stand_there_and_how_often()
+    {
+        Catalog.Use(new[] { BuildingType.Parse("inn", "width 13\ndepth 9"), BuildingType.Parse("cafe", "width 6\ndepth 6\narea oldtown 2") });
+        bool Old(Piece p) => p.Y < 25;
+        var usual = Counts(Town(""), Old);
+        Assert.False(usual.ContainsKey("inn"));
+        Assert.True(usual["cafe"] > 0 && usual["kura"] > 0);
+        // machiya has 9 of its own
+        var mixed = Counts(Town(" inn=3 kura=0 cafe=0"), Old);
+        Assert.Equal(new[] { "inn", "machiya" }, mixed.Keys.Order());
+        Assert.InRange(mixed["inn"] / (double)mixed.Values.Sum(), .13, .37);
+        Assert.InRange(Counts(Town(" inn=9 kura=0 cafe=0"), Old) is var many ? many["inn"] / (double)many.Values.Sum() : 0, .37, .63);
+        // the other area is as it was
+        string Houses(string plan) => string.Join('\n', RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0].Pieces.Where(p => p.Y > 66 && Catalog.IsBuilding(p.Name)));
+        Assert.Equal(Houses(Town("")), Houses(Town(" inn=3 kura=0")));
+        Assert.DoesNotContain("apartment", Counts(Town("", " apartment=0")).Keys);
+        // no lot is left half empty beside a type much wider than the rest
+        Catalog.Use(new[] { BuildingType.Parse("hall", "width 45\ndepth 9") });
+        var wide = RegionBuilder.Build(RegionPlan.Parse(Town(" hall=1"))).Hubs[0].Sections.Where(s => s.Title.StartsWith("lot "));
+        Assert.All(wide, s => Assert.InRange(s.Along.To - s.Along.From - Catalog.Width(s.Pieces.First(p => Catalog.IsBuilding(p.Name)).Name), 0, 6));
+    }
+
+    [Theory]
+    [InlineData(" inn=2", "'inn' is not one of: zakkyo, ramen,")]
+    [InlineData(" kura", "'kura' is not type=number")]
+    [InlineData(" kura=-1", "'kura=-1' is not type=number")]
+    [InlineData(" kura=1 kura=2", "'kura' is there twice")]
+    [InlineData(" kura=0 machiya=0", "this leaves out every type of oldtown: machiya=9 kura=1.2")]
+    public void Check_says_what_is_wrong_with_a_mix(string mix, string says)
+    {
+        Catalog.Use(Array.Empty<BuildingType>());
+        PlanCheck.Run(Town(mix), null, out _);
+        Assert.Contains(PlanCheck.Run(Town(mix), null, out _), m => m.Line == 4 && m.Message.Contains(says));
+    }
+
+    const string Tower = "land 20 24\nwidth 6\ndepth 5\nfront 10\nwall wall_mint\nground pave_sand 2 1 8 6\nput lantern -4 3\nput tree_1_10 5 20 color=blossom\nput railfence 0 23 turn=180";
+
+    [Fact]
+    public void A_landmark_of_its_own_stands_on_its_land_on_every_side_of_a_road()
+    {
+        Catalog.Use(new[] { BuildingType.Parse("tower2", Tower) });
+        foreach (var (spot, turn) in new[] { ("Main at 60 north", 0), ("Main at 60 south", 180), ("Side at 60 east", 270), ("Side at 60 west", 90) })
+        {
+            var mistakes = PlanCheck.Run($"hub Alpha A at 0,0\nroad Main main 0,0 -> 120,0\nroad Side street 0,0 -> 0,120\nlandmark tower2 on {spot}", null, out var region);
+            Assert.Empty(mistakes);
+            Assert.Empty(CityChecks.Faceless(region!));
+            var s = region!.Hubs[0].Sections.Single(s => s.Title == "landmark tower2");
+            var tower = s.Pieces.Single(p => p.Name == "tower2");
+            Assert.Equal((turn, "wall_mint"), (tower.Turn, tower.Paint[0]));
+            // seen from the road: the sand to the right, the lantern to the left, both closer than the tower
+            (double X, double Y) Local(double x, double y) => Piece.Rotate(x - tower.X, y - tower.Y, -turn);
+            var sand = s.Marks.Single(m => m.Kind == "pave_sand").Area;
+            var (sx, sy) = Local((sand.X0 + sand.X1) / 2, (sand.Y0 + sand.Y1) / 2);
+            Assert.Equal((5, -6.5), (Math.Round(sx, 3), Math.Round(sy, 3)));
+            var (lx, ly) = Local(s.Pieces.Single(p => p.Name == "lantern").X, s.Pieces.Single(p => p.Name == "lantern").Y);
+            Assert.Equal((-4, -7), (Math.Round(lx, 3), Math.Round(ly, 3)));
+            Assert.Equal("blossom", s.Pieces.Single(p => p.Name == "tree_1_10").Paint[0]);
+            // nothing else comes onto its land
+            var land = region.Plan.Hubs[0].Landmarks[0] is var m ? m.Road.Band(m.At - 10, m.At + 10, m.Side * (m.Road.Half + m.Road.Walk), m.Side * (m.Road.Half + m.Road.Walk + 24)) : default;
+            Assert.DoesNotContain(region.Hubs[0].Sections.Where(o => o != s).SelectMany(o => o.Pieces).Where(p => Catalog.IsBuilding(p.Name)), p => p.ToWorld(Catalog.Footprint(p.Name)).Overlaps(land, .1));
+        }
+        Assert.Contains(PlanCheck.Run("hub Alpha A at 0,0\nroad Main main 0,0 -> 120,0\nlot on Main at 60 north = tower2", null, out _), m => m.Message.StartsWith("'tower2' is not one of"));
+    }
+
+    [Theory]
+    [InlineData("land 20 24", "land 5 24", "its land of 5 by 24 m is too small")]
+    [InlineData("land 20 24", "", "'put' and 'ground' are for landmarks")]
+    [InlineData("front 10", "front 10\nbeside 1", "take out 'area' and 'beside'")]
+    [InlineData("lantern -4 3", "lantern -14 3", "the lantern at -14 3 is not on its land, which is -10 to 10 and 0 to 24")]
+    [InlineData("8 6", "18 6", "a ground reaches past its land")]
+    [InlineData("put lantern", "put statue", "txt:7: 'statue' is not one of: tree_1_7")]
+    [InlineData("turn=180", "turn=45", "txt:9: turn is 0, 90, 180 or 270")]
+    [InlineData("-4 3", "-4 3 color=red", "txt:7: a lantern has no color")]
+    public void A_landmark_file_says_what_is_wrong_with_it(string from, string to, string says) =>
+        Assert.Contains(says, Assert.Throws<FormatException>(() => BuildingType.Parse("tower2", Tower.Replace(from, to))).Message);
+
+    /// <summary>Needs Blender and the scripts that build the models.</summary>
+    [Fact]
+    public void A_landmark_starts_from_a_template_that_works()
+    {
+        using var f = new Folder(Folder.Plan.Replace("lot on Side at 40 east = konbini", "landmark clock on Side at 40 east"));
+        var text = f.Run("new-building", "clock", "--as", "landmark").Text;
+        Assert.Contains("landmark clock on <road> at <position>", text);
+        var (says, _) = f.Run("check");
+        Assert.DoesNotContain("clock", says);                              // no mistake, and its model is there
+        Assert.Contains("city.txt has no mistakes", says);
+        Assert.Contains("only landmark", f.Refuses("new-building", "gate", "--as", "gate"));
+    }
+}

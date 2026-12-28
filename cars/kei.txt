@@ -1,0 +1,64 @@
+# One car. Edit, save, and press H in the running app to load it again, even while driving. No rebuild.
+# A new car is a new file here; handling.txt says which one is driven. The app needs a restart for another car or another model.
+# name            value     unit      what it does
+
+# ---- BASIC: change these. Each works on its own. The range is what stays drivable.
+top_speed         100     # km/h      70 to 125.   Fastest forward speed. Below 60 km/h the car drives the same whatever this is. For more than 125, add a gear.
+acceleration      10      # m/s2      5 to 12.     Engine pull. Higher: gets up to speed sooner. The front tires cap the first two seconds, so it shows above 25 km/h.
+braking           8.0     # m/s2      5 to 11.     Higher: shorter stops, but less grip left to turn while braking.
+grip              1.0     # x weight  0.7 to 1.2.  Tire grip. Higher: tighter fast corners, slides later.
+rear_slide        0.5     # 0 to 1    0 to 1.      How easily the back steps out. 0: it runs wide instead. 1: it swings around.
+grip_loss         0.15    # 0 to 1    0 to 0.35.   Share of grip lost once it slides. Higher: lets go suddenly, slides longer.
+steer_at_speed    8.5     # degrees   5 to 10.     Wheel angle at steer_speed and faster. Higher: turns in harder and breaks loose sooner; past 10 nothing more.
+curb_kick         1.0     # x         0 to 1.5.    How hard a curb throws the car up and off its line.
+spring            1.45    # Hz        1.2 to 2.5.  Stiffness of the suspension. Lower: softer, leans further in turns and dives more, and takes longer to get there. 2.2 leans half as far.
+damping           0.7     # 0 to 1    0.4 to 0.9.  How firmly the shock absorbers hold the body. Lower: leans sooner, swings past and bounces. Higher: slower and calmer.
+
+# ---- MODEL AND SIZE
+body              carbody # its .mesh in Content/Models/City, standing on the ground with its nose toward +x
+wheel             wheel   # the same for one wheel, around its middle
+length            3.0     # m
+width             1.48    # m
+wheelbase         1.93    # m         from the front to the rear axle
+track             1.24    # m         between the middles of the left and right wheels
+axles_ahead       0.015   # m         how far the middle between the axles is ahead of the middle of the model
+wheel_radius      0.29    # m
+tire_width        0.13    # m         width of its marks on the road
+exhaust_back      1.66    # m         end of the tailpipe: behind the middle of the model,
+exhaust_right     0.42    # m         to the right,
+exhaust_height    0.23    # m         and above the ground
+camera_distance   6.0     # m         how far behind the car the camera follows
+camera_height     2.5     # m
+
+# ---- DETAIL: sensible as they are.
+reverse_speed     20      # km/h      fastest backward speed
+coasting          1.5     # m/s2      engine braking with no pedal pressed
+air_drag          2.1024   # m/s2      what the air takes at air_speed, less below it. Above it the air holds back just enough to balance the engine at top_speed.
+air_speed         62      # km/h
+
+steer_slow        36      # degrees   largest wheel angle at walking pace
+steer_speed       72      # km/h      where steer_at_speed is reached
+steer_in          120     # degrees/s how fast the wheels turn while a key is held; a stick turns them at steer_back
+steer_back        260     # degrees/s how fast they straighten when it is released
+caster            0.9     # 0 to 1    how far the wheels turn into a slide by themselves, as in a real car; 0 is off
+
+front_weight      0.62    # 0 to 1    share of the weight on the front wheels
+mass_height       0.38    # m         center of mass above the ground: more shifts more weight when braking or on the gas
+yaw_inertia       1.5     # x         resistance to turning around: more starts and stops a spin more slowly
+pitch_inertia     1.0     # m2        resistance to tipping forward and back, for each kilogram: about length x length / 9
+roll_inertia      0.4     # m2        the same for leaning: about width x width / 5.5
+brake_front       0.78    # 0 to 1    share of the braking done by the front wheels
+slip_peak         8       # degrees   tire slip angle with the most grip; beyond it the tire slides
+
+wheel_drop        0.12    # m         how far a wheel hangs down when it is in the air
+curb_drag         0.25    # 1/m       share of speed lost for every meter one wheel is lifted
+
+gears             3.1 1.85 1.25 0.9 0.72   # ratios  first to top gear; write as many as the car should have
+least_pull        0.29    # of first   no gear pulls less than this share of what first gear does; raise it for a car with power to spare at high speed
+reverse_gear      3.0     # ratio     the same for reverse
+final_drive       9.0     # ratio     turns every gear: engine speed for a given road speed (bigger: shifts sooner)
+idle              850     # rpm       engine speed at a standstill
+redline           7500    # rpm       where the red zone starts; the engine never turns faster
+shift_up          6500    # rpm       next gear above this
+shift_down        2600    # rpm       previous gear below this; far below shift_up, or it hops between two gears
+shift_time        0.18    # s         no pull while the gear changes

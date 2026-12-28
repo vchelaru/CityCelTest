@@ -1,0 +1,90 @@
+using System.Numerics;
+using CarPhysics;
+
+namespace Effects;
+
+/// <summary>The numbers of effects.txt.</summary>
+public sealed class EffectSettings
+{
+    public float MarkDarkness, MarkSensitivity, MarkLifetime;
+    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount, SteamOpacity;
+
+    public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
+}
+
+/// <summary>
+/// Tire marks, tire smoke and exhaust of one car. They come only from what the tires and the engine report after each step of the
+/// physics, so anything that makes a tire slide or presses it down shows, whatever the cause. No graphics.
+/// </summary>
+public sealed class CarEffects
+{
+    const float Heavy = 1.8f, Press = 1.5f;                 // from what load a tire scrubs even without sliding, and how much
+    const float MarkFrom = 1.1f, SmokeFrom = 3, Soft = 4;   // in m/s of a tire that slides under its normal load
+    const float SmokeRate = 14, IdleRate = 6, FullRate = 17;        // puffs per second
+
+    public EffectSettings Settings;
+    public readonly Marks Marks = new(4096);
+    public readonly Puffs Puffs = new(512);
+    readonly float[] _smoke = new float[4];                 // share of the next puff that is due
+    float _exhaust;
+    int _gear;
+    long _steps;
+
+    public CarEffects(EffectSettings settings) => Settings = settings;
+
+    /// <summary>Seconds of driving so far.</summary>
+    public float Time => (float)(_steps * Car.Step);
+
+    /// <summary>How hard a tire rubs on the ground: its sliding, times the weight on it, and the squeeze of a load far above normal.</summary>
+    public static float Rub(in WheelContact w) => w.Load * w.Slide + Press * Math.Max(w.Load - Heavy, 0);
+
+    /// <summary>0 to 1.</summary>
+    public static float MarkStrength(in WheelContact w, float sensitivity) => Over(Rub(w) * sensitivity, MarkFrom);
+
+    /// <summary>0 to 1. Rubber doesn't smoke on grass.</summary>
+    public static float SmokeStrength(in WheelContact w) => w.Surface == Surface.Grass ? 0 : Over(Rub(w), SmokeFrom);
+
+    static float Over(float rub, float from) => rub <= from ? 0 : 1 - MathF.Exp((from - rub) / Soft);
+
+    public void Clear()
+    {
+        Marks.Clear();
+        Puffs.Clear();
+        Array.Clear(_smoke);
+        _exhaust = _steps = 0;
+    }
+
+    /// <summary>Call after every step of the physics.</summary>
+    public void Step(Car car)
+    {
+        _steps++;
+        const float dt = (float)Car.Step;
+        var wheels = car.Contacts;
+        for (int i = 0; i < wheels.Length; i++)
+        {
+            ref readonly var w = ref wheels[i];
+            Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity), Time);
+            float smoke = SmokeStrength(w);
+            _smoke[i] += SmokeRate * Settings.SmokeAmount * smoke * dt;
+            if (_smoke[i] < 1) continue;
+            _smoke[i] = 0;
+            // it drifts the way the rubber throws it, and up
+            var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
+            Puffs.Add(new(w.Position.X, w.Position.Y, w.Height + .1f), new(slide * .22f, .55f), PuffKind.Smoke, 1.1f, .10f, .55f, .35f + .65f * smoke, Time);
+        }
+
+        var s = car.Latest;
+        var v = car.Values;
+        float effort = Math.Clamp(s.Rpm / v.Redline, 0, 1) * s.Gas;
+        _exhaust += (IdleRate + (FullRate - IdleRate) * effort) * Settings.ExhaustAmount * dt;
+        if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;
+        _gear = s.Gear;
+        if (_exhaust < 1) return;
+        var ahead = new Vector2(MathF.Cos(s.Heading), MathF.Sin(s.Heading));
+        var left = new Vector2(-ahead.Y, ahead.X);
+        var at = s.Position - ahead * v.ExhaustBack - left * v.ExhaustRight;
+        for (; _exhaust >= 1; _exhaust--)
+            Puffs.Add(new(at.X, at.Y, s.Height + v.ExhaustHeight + v.ExhaustBack * s.Pitch), new(ahead * (s.Speed * .35f - .5f - 1.3f * effort), .22f), PuffKind.Exhaust,
+                .55f + .2f * effort, .035f, .11f + .09f * effort, .55f + .45f * effort, Time);
+    }
+}

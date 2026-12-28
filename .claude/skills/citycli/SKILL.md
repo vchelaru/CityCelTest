@@ -1,0 +1,62 @@
+---
+name: citycli
+description: "Making and changing the scenes of the city with the citycli tool. Triggers: city.txt, buildings/, marks.txt, flicker pass, new hub, road, landmark, lot or freeway, new building type, map or screenshot of the city."
+---
+
+# citycli
+
+`city.txt` is the plan of the city, and everything else is derived from it. You edit the plan by hand; `citycli` says what is wrong with it and shows the result. The first lines of `city.txt` explain what can stand in it, and the tool's help is the reference for the commands:
+
+    dotnet run --project CityCli -c Release -- --help
+
+## Working order
+
+1. Look at the closest existing hub first, in `city.txt` and with `map <hub>`.
+2. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots.
+3. Run `map <hub>` and look at the picture. Fix the layout here, before any screenshot.
+4. Run `shot` with all the spots you want in one call, and look at every picture: down the main road from both ends, across the road at each lot and landmark you asked for, down one side street, and the hub from above. Repeat one of them at `--hour 17:45`.
+
+## What makes a hub good
+
+The tool only reports facts. These are for you to judge in the pictures:
+
+- It has one idea of its own that no other hub has, and its landmark shows that idea from the main road.
+- The streets close into loops, so that a drive through never ends in a dead end.
+- Areas differ from street to street: shops where people arrive, houses or old town behind.
+- The skyline and the density differ from the neighboring hubs.
+- A few ordered lots mark the places that matter. The areas fill the rest better than a long list of lots.
+
+## What the user wants the city to be
+
+- **Buildings come from real ones in Japan.** Before you model a new type or landmark, find a photo or a Street View of a real building and look at its proportions, floors, windows, roof and signs. Name the place in the first line of its `.py` file. A variation of a type we already have, such as a taller office, needs no reference. Use the reference to look at only: no copied pictures or traced shapes, and invented shop names and logos.
+- **One really large city, with tall buildings.** Lean towards dense streets between high buildings. It should feel grown over time instead of laid out as a small grid.
+- **Scenic routes between cities.** The way to another city is a drive worth taking, with its own places and views, instead of a plain curved freeway.
+- **The six hubs are experiments.** Use them to test the tool. Don't spend time on improving them or adding more of the same kind.
+
+## Traps
+
+- Positions in a hub count from the hub's own 0,0. Freeway points and seas use the coordinates of the whole land, which are on `map` without a hub.
+- An area can name its own mix of types, as in `area oldtown 0,0 -> 90,60 ryokan=2 kura=0`; `check --help` has the usual numbers. Use it instead of an `area` line in `buildings/`, which puts the type into that area of every hub.
+- `lot on <road> at` takes the lot that is at that position, so the building's middle can be some meters away; `check` prints where it is. `centered at` puts the middle there.
+- A freeway joins the end of a `main` road and clears the land there. Keep ordered lots and landmarks away from that end.
+- Where two roads of equal width meet, the one listed first gets the corner lots. Moving a road line up or down therefore changes buildings.
+- Another `seed` draws the whole hub anew. To change one house, order that lot instead.
+- `out/` is overwritten by every run. Never edit it, and don't put pictures anywhere else in this folder.
+
+## A new building type or landmark
+
+`new-building <name>` makes one that already works and prints the next steps, and `--as landmark` makes a landmark with its own land. Place it and take a `shot` before changing its look, then change one thing at a time in `buildings/<name>.py`. The parts to build with (`Site`, roofs, balconies) and all other buildings as examples are in `japan.py`, and the plain solids and the colors in `kit.py`, both in `art/`. No C# code mentions a type.
+
+Keep the wall and roof colors that the `.py` file returns as the only ones that vary. Every other color stays the same in all copies.
+
+## A flicker pass
+
+Only when the user asks for one. `marks.txt` holds the places they marked with Z in the game. The app only adds to it, so you set the states.
+
+1. Run `mark <number>` for every open mark, and look at the pictures.
+2. Group the marks by cause, and fix the cause instead of the single spot. Faces of different colors in one plane are separated by `separate` in `realtime.py`. `ToClip` in `Content/Cel.fx` keeps depth exact far from 0,0.
+3. Run `mark` again on every mark, and change `open` to `fixed: <the cause>`. If the city changed and the view no longer exists, write `closed: <why>`. Never delete or renumber a mark.
+
+## When the tool is not enough
+
+If you have to write a script, work out coordinates or read the source to make a scene, a command or an option is missing. Add it to the tool in the same task: a file in `CityCli/Commands`, a line in `Cli.cs`, its text in `Help.cs`, and a test in `CityCli/Tests` that fails without it. Commands report facts and never choose a design.

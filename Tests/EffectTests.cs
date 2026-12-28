@@ -1,0 +1,232 @@
+using System.Numerics;
+using CarPhysics;
+using Effects;
+using Xunit;
+
+public class EffectTests
+{
+    static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+    static readonly Handling World = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
+    static readonly EffectSettings Settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+
+    /// <summary>Level ground that can sink away under the car.</summary>
+    sealed class Level : IWorld
+    {
+        public float Height;
+        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public (float, Surface) GroundAt(Vector2 p) => (Height, Surface.Road);
+    }
+
+    /// <summary>The strongest mark and smoke of any wheel in part of a drive, and what was laid.</summary>
+    sealed record Seen(float Mark, float Smoke, CarEffects Effects, CarState End);
+
+    static Seen Drive(Func<double, DriverInput> input, double seconds, double from = 0, int fps = 60, Level? world = null, Action<double, Car>? each = null)
+    {
+        var car = new Car(Kei, world ?? new Level(), World);
+        car.Place(Vector2.Zero, 0);
+        var effects = new CarEffects(Settings);
+        float mark = 0, smoke = 0;
+        int steps = 0;
+        car.Stepped = c =>
+        {
+            effects.Step(c);
+            double t = ++steps * Car.Step;
+            each?.Invoke(t, c);
+            if (t <= from) return;
+            foreach (var w in c.Contacts)
+            {
+                mark = Math.Max(mark, CarEffects.MarkStrength(w, 1));
+                smoke = Math.Max(smoke, CarEffects.SmokeStrength(w));
+            }
+        };
+        for (int i = 0; i < Math.Round(seconds * fps); i++) car.Advance(input((double)i / fps), 1.0 / fps);
+        return new(mark, smoke, effects, car.State);
+    }
+
+    static Seen Drop(float height)
+    {
+        var world = new Level { Height = height };
+        return Drive(_ => default, 1.5, world: world, each: (_, _) => world.Height = 0);
+    }
+
+    [Fact]
+    public void A_harder_landing_leaves_a_stronger_mark()
+    {
+        float low = Drop(.4f).Mark, middle = Drop(.7f).Mark, high = Drop(1.1f).Mark;
+        Assert.True(low > .05f && middle > low + .1f && high > middle + .1f, $"{low}, {middle}, {high}");
+        Assert.Equal(0, Drop(0).Mark);
+    }
+
+    [Fact]
+    public void A_wheel_in_the_air_leaves_nothing_and_breaks_the_line()
+    {
+        var world = new Level();
+        int laid = -1, inAir = 0;
+        // sliding on the ground, then the ground is gone for a moment
+        var seen = Drive(t => new(t < 4.6 ? 1 : 0, t < 4.6 ? 0 : 1), 6.5, world: world, each: (t, c) =>
+        {
+            if (t > 5.4) world.Height = -.6f;
+            bool air = true;
+            foreach (var w in c.Contacts)
+            {
+                air &= !w.Touches;
+                if (!w.Touches) Assert.Equal(0, CarEffects.MarkStrength(w, 1));
+            }
+            if (air) inAir++;
+        });
+        Assert.True(inAir > 10, $"in the air for {inAir} steps");
+        // no piece spans the gap: every piece is short, and lies at one height
+        var v = seen.Effects.Marks.Vertices;
+        laid = seen.Effects.Marks.Laid;
+        Assert.True(laid > 20);
+        bool above = false, below = false;
+        for (int i = 0; i < laid; i++)
+        {
+            Assert.Equal(v[i * 4].Position.Z, v[i * 4 + 2].Position.Z);
+            Assert.True(Vector3.Distance(v[i * 4].Position, v[i * 4 + 2].Position) < .6f);
+            above |= v[i * 4].Position.Z == 0;
+            below |= v[i * 4].Position.Z < 0;
+        }
+        Assert.True(above && below);
+    }
+
+    [Fact]
+    public void Hard_stops_and_slides_mark_but_calm_driving_does_not()
+    {
+        Assert.True(Drive(t => new(t < 4.6 ? 1 : -1, 0), 6, 4.7).Mark > .1f, "hard stop");
+        Assert.True(Drive(t => new(t < 4.6 ? 1 : 0, t < 4.6 ? 0 : 1), 6, 4.7).Mark > .3f, "off the gas in a turn");
+        Assert.Equal(0, Drive(t => new(t < 4.6 ? 1 : .5f, 0), 8, 5).Mark);                                  // cruising
+        Assert.Equal(0, Drive(t => new(t < 1.8 ? 1 : .25f, t < 2.2 ? 0 : .3f), 4, 2.1).Mark);               // a gentle corner
+        Assert.Equal(0, Drive(t => new(t < 4.6 ? 1 : t < 5 ? 0 : -.35f, 0), 7, 4.9).Mark);                  // gentle braking
+    }
+
+    [Fact]
+    public void Smoke_starts_later_than_marks()
+    {
+        WheelContact Sliding(float speed, Surface surface = Surface.Road) => new(Vector2.Zero, 0, surface, Vector2.UnitX, 1, speed, 0);
+        float marks = 0, smokes = 0;
+        for (float s = 0; s < 12; s += .1f)
+        {
+            if (marks == 0 && CarEffects.MarkStrength(Sliding(s), 1) > 0) marks = s;
+            if (smokes == 0 && CarEffects.SmokeStrength(Sliding(s)) > 0) smokes = s;
+        }
+        Assert.True(marks > 0 && smokes > marks * 2, $"marks from {marks} m/s, smoke from {smokes}");
+        Assert.Equal(0, CarEffects.SmokeStrength(Sliding(10, Surface.Grass)));
+        var slide = Drive(t => new(t < 4.6 ? 1 : 0, t < 4.6 ? 0 : 1), 6.2, 4.7);
+        Assert.True(slide.Smoke > .1f && slide.Smoke < slide.Mark);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(144)]
+    public void Frame_rate_does_not_change_the_marks(int fps)
+    {
+        // whole seconds only, which every frame rate hits exactly
+        static DriverInput Lap(double t) => new(t < 5 ? 1 : 0, t < 5 ? 0 : 1);
+        Marks a = Drive(Lap, 7, fps: 60).Effects.Marks, b = Drive(Lap, 7, fps: fps).Effects.Marks;
+        Assert.True(a.Laid > 50);
+        Assert.Equal(a.Laid, b.Laid);
+        for (int i = 0; i < a.Laid * 4; i++)
+        {
+            Assert.True(Vector3.Distance(a.Vertices[i].Position, b.Vertices[i].Position) < .02f);
+            Assert.Equal(a.Vertices[i].Info.X, b.Vertices[i].Info.X, .01f);
+        }
+    }
+
+    [Fact]
+    public void A_line_has_no_jumps_in_strength()
+    {
+        // hits of single steps, as from a curb
+        var marks = new Marks(64);
+        for (int i = 0; i < 40; i++) marks.Add(0, new(new(i * .13f, 0), 0, Surface.Road, Vector2.UnitX, 1, 5, 0), .13f, i is 10 or 12 or 15 ? .8f : 0, i);
+        Assert.True(marks.Laid > 3);
+        for (int i = 0; i + 1 < marks.Laid; i++)
+        {
+            Assert.Equal(marks.Vertices[i * 4 + 2].Position, marks.Vertices[i * 4 + 4].Position);
+            Assert.Equal(marks.Vertices[i * 4 + 2].Info.X, marks.Vertices[i * 4 + 4].Info.X);
+        }
+        Assert.Equal(0, marks.Vertices[0].Info.X);
+        // and it fades out over a distance
+        float length = marks.Vertices[(marks.Laid - 1) * 4 + 2].Position.X - marks.Vertices[0].Position.X;
+        Assert.InRange(length, 1, 1.6f);
+        Assert.Equal(0, marks.Vertices[(marks.Laid - 1) * 4 + 2].Info.X);
+    }
+
+    [Fact]
+    public void A_line_cut_off_by_a_jump_ends_in_a_tip()
+    {
+        var marks = new Marks(64);
+        for (int i = 0; i < 20; i++) marks.Add(0, new(new(i * .13f, 0), 0, Surface.Road, Vector2.UnitX, i < 15 ? 1 : 0, 5, 0), .13f, i < 15 ? .8f : 0, i);
+        var end = marks.Vertices[(marks.Laid - 1) * 4 + 2];
+        Assert.Equal(0, end.Info.X);
+        Assert.InRange(end.Position.X, 14 * .13f + .1f, 14 * .13f + .4f);
+    }
+
+    [Fact]
+    public void A_line_goes_on_at_a_step_in_the_ground()
+    {
+        var marks = new Marks(64);
+        for (int i = 0; i < 30; i++) marks.Add(0, new(new(i * .13f, 0), i < 15 ? 0 : .14f, Surface.Road, Vector2.UnitX, 1, 5, 0), .13f, i < 20 ? .8f : 0, i);
+        int steps = 0;
+        for (int i = 0; i < marks.Laid; i++)
+        {
+            var v = marks.Vertices;
+            Assert.Equal(v[i * 4].Position.Z, v[i * 4 + 2].Position.Z);             // never a ramp
+            if (i == 0) continue;
+            Assert.Equal(v[i * 4 - 2].Position.X, v[i * 4].Position.X);
+            Assert.Equal(v[i * 4 - 2].Info.X, v[i * 4].Info.X);
+            if (v[i * 4 - 2].Position.Z != v[i * 4].Position.Z) steps++;
+        }
+        Assert.Equal(1, steps);
+    }
+
+    [Fact]
+    public void The_oldest_marks_make_room_for_new_ones()
+    {
+        var marks = new Marks(8);
+        for (int i = 0; i < 100; i++) marks.Add(0, new(new(i * .1f, 0), 0, Surface.Road, Vector2.UnitX, 1, 5, 0), .13f, 1, i);
+        Assert.True(marks.Laid > 16);
+        var numbers = Enumerable.Range(0, 8).Select(i => (int)marks.Vertices[i * 4].Info.Z).Order().ToArray();
+        // the newest piece is only begun, and still shows the one it will replace
+        Assert.All(numbers, n => Assert.InRange(n, marks.Laid - 9, marks.Laid - 1));
+        Assert.Equal(8, marks.Changed() is var (first, last) ? last - first + (marks.Laid - last) : 0);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void Amounts_of_zero_make_no_puffs(float smoke, float exhaust)
+    {
+        var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+        (settings.SmokeAmount, settings.ExhaustAmount) = (smoke, exhaust);
+        var car = new Car(Kei, new Level(), World);
+        car.Place(Vector2.Zero, 0);
+        var effects = new CarEffects(settings);
+        car.Stepped = effects.Step;
+        for (int i = 0; i < 360; i++) car.Advance(new(i < 276 ? 1 : 0, i < 276 ? 0 : 1), 1 / 60.0);
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        int n = effects.Puffs.Write(copies, effects.Time);
+        Assert.True(n > 0);
+        Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.Y));
+    }
+
+    /// <summary>Numbers from before the car reported its tires: watching them must not move it.</summary>
+    [Fact]
+    public void The_car_drives_as_it_did_before()
+    {
+        var world = new Bumpy();
+        var then = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+        (then.Spring, then.Damping, then.RollInertia, then.WheelDrop) = (2.2f, .4f, .3f, .09f);      // the suspension it had
+        var car = new Car(then, world, World);
+        car.Place(Vector2.Zero, 0);
+        for (int i = 0; i < 540; i++) car.Advance(new(i < 280 ? 1 : i < 340 ? 0 : i < 400 ? -1 : .7f, i < 280 ? 0 : i < 400 ? 1 : -.6f), 1 / 60.0);
+        var s = car.State;
+        Assert.Equal("56.543 20.012 1.075 9.703 -0.002 5305", FormattableString.Invariant($"{s.Position.X:F3} {s.Position.Y:F3} {s.Heading:F3} {s.Speed:F3} {s.Height:F3} {s.Rpm:F0}"));
+    }
+
+    sealed class Bumpy : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public (float, Surface) GroundAt(Vector2 p) => p.X is > 30 and < 36 ? (.14f, Surface.Sidewalk) : (0, Surface.Road);
+    }
+}

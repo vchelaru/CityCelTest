@@ -1,0 +1,15 @@
+# Tire marks, tire smoke, exhaust and steam. Edit, save, and press H in the running app to load it again. No rebuild. 0 turns a thing off.
+# name            value     unit      what it does
+
+mark_darkness     0.22    # 0 to 1    0 to 0.4.    How much the ground darkens where marks lie on top of each other. One hard slide gives about half.
+mark_sensitivity  1.0     # x         0.6 to 2.    Higher: softer slides and smaller landings leave marks too.
+mark_lifetime     60      # s         10 to 300.   How long a mark stays. It fades out over the last part.
+
+smoke_amount      1.0     # x         0.5 to 2.    Puffs from sliding tires.
+smoke_opacity     0.22    # 0 to 1    0.1 to 0.6.
+
+exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
+exhaust_opacity   0.30    # 0 to 1    0.1 to 0.6.
+
+steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
+steam_opacity     0.55    # 0 to 1    0.2 to 0.8.

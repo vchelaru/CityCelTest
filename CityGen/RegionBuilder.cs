@@ -1,0 +1,419 @@
+using static CityGen.FreewayShape;
+
+namespace CityGen;
+
+/// <summary>The cross-section of a freeway, in meters from its middle. Near a hub it narrows to the main road it joins.</summary>
+public static class FreewayShape
+{
+    public const double Mouth = 10;                 // straight, as wide as the main road
+    public const double Merge = 100;                // from there to the full width
+    public const double BarrierFrom = 44;               // where the barrier in the middle begins
+    public const double Half = 9.4, RailOff = 9.9;     // half the road surface; the rails stand just outside
+    const double MainHalf = 6;
+
+    /// <summary>0 at the end of a main road, 1 at full width.</summary>
+    static double Open(double fromEnd) { double t = Math.Clamp(fromEnd / Merge, 0, 1); return t * t * (3 - 2 * t); }
+    static double Mix(double narrow, double wide, double fromEnd) => narrow + (wide - narrow) * Open(fromEnd);
+
+    public static double HalfAt(double fromEnd) => Mix(MainHalf, Half, fromEnd);
+    public static double RailAt(double fromEnd) => HalfAt(fromEnd) + RailOff - Half;
+    public static double InnerLine(double fromEnd) => Mix(0, .8, fromEnd);
+    public static double LaneLine(double fromEnd) => Mix(3, 4.4, fromEnd);
+    public static double OuterLine(double fromEnd) => Mix(5.72, 8, fromEnd);
+    /// <summary>The middle of a lane. 0: next to the barrier, 1: outside.</summary>
+    public static double Lane(int lane, double fromEnd) => lane == 0 ? Mix(1.6, 2.6, fromEnd) : Mix(4.4, 6.2, fromEnd);
+}
+
+/// <summary>
+/// Builds every hub as if it stood alone, moves it to its place, lays the freeways, clears what stood in their way,
+/// and fills the land beside them.
+/// </summary>
+public sealed class RegionBuilder
+{
+    readonly RegionPlan _plan;
+    readonly Region _region;
+    readonly List<Rect> _mouths = new();
+
+    readonly List<Mistake> _mistakes;
+
+    public static Region Build(RegionPlan plan)
+    {
+        var mistakes = new List<Mistake>();
+        var region = Build(plan, mistakes);
+        return mistakes.Count == 0 ? region! : throw new PlanException(mistakes);
+    }
+
+    /// <summary>
+    /// Builds what can be built, and adds what is wrong. Null when a road, an area or a hub line has a mistake already: then only the
+    /// hubs without one are looked at, since the others would give false alarms.
+    /// </summary>
+    internal static Region? Build(RegionPlan plan, List<Mistake> mistakes)
+    {
+        if (plan.Hubs.Count == 0) { mistakes.Add(new(0, "there are no hubs and no roads")); return null; }
+        foreach (var h in plan.Hubs) if (h.Roads.Count == 0 && !h.Incomplete) { mistakes.Add(new(h.Line, $"{(h.Name == "" ? "the plan" : "the hub " + h.Name)} has no roads")); h.Incomplete = true; }
+        if (plan.Hubs.TrueForAll(h => !h.Incomplete && plan.Placed(h))) return new RegionBuilder(plan, mistakes).Run();
+        foreach (var h in plan.Hubs) if (!h.Incomplete) CityBuilder.Build(h, mistakes);
+        foreach (var f in plan.Freeways)
+            if (plan.Placed(f.From.Hub) && plan.Placed(f.To.Hub) && LineOf(f) is var line && line.Tightest() is { Radius: < Bend } bend)
+                mistakes.Add(new(f.Line, TooTight(f, line, bend) + ". Via points that work are listed here when the other mistakes are gone"));
+        return null;
+    }
+
+    RegionBuilder(RegionPlan plan, List<Mistake> mistakes)
+    {
+        (_plan, _mistakes) = (plan, mistakes);
+        var hubs = plan.Hubs.Select(h => CityBuilder.Build(h, mistakes).Moved(h.X, h.Y)).ToList();
+        Rect all = new(hubs.Min(h => h.Bounds.X0), hubs.Min(h => h.Bounds.Y0), hubs.Max(h => h.Bounds.X1), hubs.Max(h => h.Bounds.Y1));
+        _region = new Region { Plan = plan, Land = new Layout { Bounds = all } };
+        _region.Hubs.AddRange(hubs);
+    }
+
+    Region Run()
+    {
+        CheckHubs();
+        foreach (var f in _plan.Freeways) Lay(f);
+        CheckFreeways();
+        for (int i = 0; i < _region.Hubs.Count; i++) Clear(i);
+        foreach (var f in _region.Freeways) Furnish(f);
+        if (_plan.Freeways.Count > 0) PlaceLand();
+        return _region;
+    }
+
+    // ------------------------------------------------------------ what can't be
+    void CheckHubs()
+    {
+        for (int i = 0; i < _plan.Hubs.Count; i++)
+            for (int j = 0; j < i; j++)
+            {
+                var (a, b) = (_region.Hubs[i].Bounds, _region.Hubs[j].Bounds);
+                if (!a.Overlaps(b)) continue;
+                double east = b.X1 - a.X0, west = a.X1 - b.X0, north = b.Y1 - a.Y0, south = a.Y1 - b.Y0, least = Math.Min(Math.Min(east, west), Math.Min(north, south));
+                _mistakes.Add(new(_plan.Hubs[i].Line, $"{_plan.Hubs[i].Name} lies over {_plan.Hubs[j].Name}: move it {Math.Ceiling(least):0} m {(least == east ? "east" : least == west ? "west" : least == north ? "north" : "south")}"));
+            }
+    }
+
+    const double Bend = 250;                                                      // the tightest radius a freeway may have
+
+    static string TooTight(FreewayPlan f, Curve line, (double Radius, double S) bend) =>
+        $"freeway {f.Name} bends too tightly near {line.At(bend.S).X:0},{line.At(bend.S).Y:0}: a radius of {bend.Radius:0} m, and it needs {Bend:0}";
+
+    /// <summary>For a freeway with a bend that is too tight: via points that would do, if some are found.</summary>
+    void CheckBend(Freeway f)
+    {
+        if (f.Line.Tightest() is not { Radius: < Bend } bend) return;
+        var (a, aOut) = EndOf(f.Plan.From);
+        var (b, bOut) = EndOf(f.Plan.To);
+        bool Free(double x, double y, bool nearEnd)
+        {
+            for (int h = 0; h < _region.Hubs.Count; h++)
+                if (!(nearEnd && (_plan.Hubs[h] == f.Plan.From.Hub || _plan.Hubs[h] == f.Plan.To.Hub)) && _region.Hubs[h].Bounds.Grow(12).Contains(x, y)) return false;
+            return !_plan.Seas.Exists(s => s.Grow(12).Contains(x, y)) && !_region.Freeways.Exists(o => o != f && o.Line.Distance(x, y, 26) < 26);
+        }
+        string advice = "No via points were found that work between these two ends: put the hubs further apart, or use other ends";
+        // the search looks only here and there along a line, so what it finds is measured the way every freeway is
+        foreach (var via in ViaSearch.Find((a.X + aOut.X * Mouth, a.Y + aOut.Y * Mouth), aOut, (b.X + bOut.X * Mouth, b.Y + bOut.Y * Mouth), (-bOut.X, -bOut.Y), f.Plan.Via, Bend, Free))
+        {
+            var line = LineOf(f.Plan with { Via = via });
+            if (line.Tightest().Radius < Bend || Hits(line, f).Any()) continue;
+            advice = (via.Count == 0 ? "It works without via points" : $"These work: via {string.Join(' ', via.Select(p => FormattableString.Invariant($"{p.X:0},{p.Y:0}")))}")
+                + $" (tightest bend {line.Tightest().Radius:0} m, {line.Length:0} m long)";
+            break;
+        }
+        _mistakes.Add(new(f.Plan.Line, $"{TooTight(f.Plan, f.Line, bend)}. {advice}"));
+    }
+
+    void CheckFreeways()
+    {
+        for (int i = 0; i < _region.Freeways.Count; i++)
+        {
+            var f = _region.Freeways[i];
+            CheckBend(f);
+            // two that cross are told once, at the later one
+            foreach (var h in Hits(f.Line, f).Where(h => h.Over == null || _region.Freeways.IndexOf(h.Over) < i).DistinctBy(h => h.What))
+                _mistakes.Add(new(f.Plan.Line, $"freeway {f.Plan.Name} runs {h.What} near {h.X:0},{h.Y:0}: move its via points"));
+        }
+    }
+
+    /// <summary>What a line for this freeway runs through or over.</summary>
+    IEnumerable<(string What, double X, double Y, Freeway? Over)> Hits(Curve line, Freeway f)
+    {
+        for (double t = 0; t <= line.Length; t += 10)
+        {
+            var (x, y) = line.At(t);
+            double end = Math.Min(t, line.Length - t);
+            for (int h = 0; h < _region.Hubs.Count; h++)
+                if ((end > 60 || _plan.Hubs[h] != f.Plan.From.Hub && _plan.Hubs[h] != f.Plan.To.Hub) && _region.Hubs[h].Bounds.Contains(x, y)) yield return ($"through {_plan.Hubs[h].Name}", x, y, null);
+            if (_plan.Seas.Exists(s => s.Contains(x, y))) yield return ("into the sea", x, y, null);
+            foreach (var o in _region.Freeways) if (o != f && o.Line.Distance(x, y, 22) < 22) yield return ($"over freeway {o.Plan.Name}", x, y, o);
+        }
+    }
+
+    // ------------------------------------------------------------ freeways
+    /// <summary>Where a hub's road ends, and the way out of the hub there.</summary>
+    static ((double X, double Y) At, (double X, double Y) Out) EndOf(FreewayEnd e)
+    {
+        var r = e.Road;
+        double end = e.Side > 0 ? r.B : r.A;
+        // a street that crosses at the very end belongs to the hub: the freeway begins behind it
+        foreach (var o in e.Hub.Roads) if (o.Vertical != r.Vertical && Math.Abs(o.C - end) <= 1 && r.C >= o.A - 1 && r.C <= o.B + 1) { end = o.C + e.Side * o.Half; break; }
+        var (x, y) = r.At(end, 0);
+        return ((x + e.Hub.X, y + e.Hub.Y), r.Vertical ? (0, e.Side) : (e.Side, 0));
+    }
+
+    static Curve LineOf(FreewayPlan f)
+    {
+        var (a, aOut) = EndOf(f.From);
+        var (b, bOut) = EndOf(f.To);
+        var points = new List<(double X, double Y)> { (a.X + aOut.X * Mouth, a.Y + aOut.Y * Mouth) };
+        points.AddRange(f.Via);
+        points.Add((b.X + bOut.X * Mouth, b.Y + bOut.Y * Mouth));
+        return new Curve(points, aOut, (-bOut.X, -bOut.Y));
+    }
+
+    void Lay(FreewayPlan f)
+    {
+        var (a, aOut) = EndOf(f.From);
+        var (b, bOut) = EndOf(f.To);
+        var line = LineOf(f);
+        _region.Freeways.Add(new Freeway(f, line));
+
+        var road = _region.Land.Add($"freeway {f.Name}");
+        foreach (var (end, way) in new[] { (a, aOut), (b, bOut) })
+        {
+            var (px, py) = (-way.Y * 6, way.X * 6);
+            var mouth = Rect.Of(end.X + px, end.Y + py, end.X + way.X * Mouth - px, end.Y + way.Y * Mouth - py);
+            _mouths.Add(mouth);
+            road.Marks.Add(new("road", mouth));
+            foreach (var u in new[] { -.09, -3.07, 2.93 })                         // the lines of the main road go on
+                road.Marks.Add(new(u == -.09 ? "line" : "dash", Rect.Of(end.X + way.Y * u, end.Y + way.X * u, end.X + way.X * Mouth + way.Y * (u + (u == -.09 ? .18 : .14)), end.Y + way.Y * Mouth + way.X * (u + (u == -.09 ? .18 : .14)))));
+        }
+        double length = line.Length;
+        double End(double t) => Math.Min(t, length - t);
+        var cuts = new List<double>();
+        for (double t = 0; t < Merge; t += 5) { cuts.Add(t); cuts.Add(length - t); }
+        cuts.Add(Merge);
+        cuts.Add(length - Merge);
+        cuts.Sort();
+        for (int i = 0; i + 1 < cuts.Count; i++)
+        {
+            double s0 = cuts[i], s1 = cuts[i + 1], e0 = End(s0), e1 = End(s1);
+            void Strip(string kind, Func<double, double> middle, int side, double half) =>
+                road.Strips.Add(new(kind, line, s0, s1, side * middle(e0) - half, side * middle(e0) + half, side * middle(e1) - half, side * middle(e1) + half));
+            road.Strips.Add(new("road", line, s0, s1, -HalfAt(e0), HalfAt(e0), -HalfAt(e1), HalfAt(e1)));
+            foreach (int side in new[] { -1, 1 })
+            {
+                Strip("line", InnerLine, side, .09);
+                Strip("line", OuterLine, side, .1);
+                road.Rails.Add(new("rail", line, s0, s1, side * RailAt(e0), side * RailAt(e1)));
+            }
+        }
+        foreach (int side in new[] { -1, 1 })
+            for (double t = 0; t + 6 <= length; t += 14)
+                road.Strips.Add(new("line", line, t, t + 6, side * LaneLine(End(t)) - .08, side * LaneLine(End(t)) + .08, side * LaneLine(End(t + 6)) - .08, side * LaneLine(End(t + 6)) + .08));
+        road.Rails.Add(new("barrier", line, BarrierFrom, length - BarrierFrom, 0, 0));
+    }
+
+    void Furnish(Freeway f)
+    {
+        var s = _region.Land.Add($"signs of {f.Plan.Name}");
+        void Put(string name, double at, double off, int turn)
+        {
+            var (x, y) = f.Line.At(at, off);
+            s.Pieces.Add(new Piece(name, x, y, 0, (((int)Math.Round(f.Line.Degrees(at)) + turn) % 360 + 360) % 360));
+        }
+        int lamps = (int)((f.Line.Length - 2 * BarrierFrom) / 40);
+        for (int i = 0; i <= lamps; i++) Put("lamp", BarrierFrom + (f.Line.Length - 2 * BarrierFrom) * i / lamps, 0, 0);
+        // over the left side of each direction, facing the traffic: what comes next, first far out and then just before it
+        foreach (int way in new[] { 1, -1 })
+        {
+            var hub = (way > 0 ? f.Plan.To : f.Plan.From).Hub;
+            foreach (double left in new[] { Math.Round((f.Line.Length - 180) / 100) * 100, 400.0 })
+            {
+                double at = way > 0 ? f.Line.Length - left : left;
+                Put($"gantry_{hub.Title}_{hub.Name}_{left / 1000:0.0}".Replace(',', '.'), at, way * 5.1, way > 0 ? 270 : 90);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ making room
+    /// <summary>Is a spot closer than margin to the surface of any freeway?</summary>
+    bool InTheWay(double x, double y, double margin)
+    {
+        foreach (var m in _mouths) if (m.Grow(margin).Contains(x, y)) return true;
+        foreach (var f in _region.Freeways)
+            if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < HalfAt(Math.Min(s, f.Line.Length - s)) + margin) return true;
+        return false;
+    }
+
+    bool InTheWay(Rect r, double margin)
+    {
+        int nx = (int)Math.Ceiling((r.X1 - r.X0) / 3), ny = (int)Math.Ceiling((r.Y1 - r.Y0) / 3);
+        for (int i = 0; i <= nx; i++)
+            for (int j = 0; j <= ny; j++)
+                if (InTheWay(r.X0 + (r.X1 - r.X0) * i / Math.Max(nx, 1), r.Y0 + (r.Y1 - r.Y0) * j / Math.Max(ny, 1), margin)) return true;
+        return false;
+    }
+
+    /// <summary>Takes out what stands on a freeway: whole lots, and everything else piece by piece. Nothing else in the hub changes.</summary>
+    void Clear(int hub)
+    {
+        var layout = _region.Hubs[hub];
+        layout.Sections.RemoveAll(s =>
+        {
+            bool gone = s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && InTheWay(p.ToWorld(Catalog.Footprint(p.Name)), 1.3));
+            if (gone && s.Order is { } o) _mistakes.Add(new(o.Line, $"a freeway takes the land of this {o.Type}: move it further from the end of the main road"));
+            return gone;
+        });
+        bool Blocks(Piece p) => Catalog.Kind(p.Name) switch
+        {
+            "hill" => Elsewhere(p, hub, 62) || Along(p, 78),
+            "tower" => Elsewhere(p, hub, 30) || Along(p, 34),
+            "mountain" => _plan.Freeways.Count > 0,                               // stands behind everything, see CityGame
+            "track" or "train" => false,
+            _ => Catalog.Solids(p.Name) is { Length: > 0 } solids ? solids.Any(r => InTheWay(p.ToWorld(r), .5)) : InTheWay(p.X, p.Y, .8),
+        };
+        foreach (var s in layout.Sections)
+        {
+            s.Pieces.RemoveAll(Blocks);
+            foreach (var m in _mouths)
+                for (int i = s.Marks.Count - 1; i >= 0; i--)
+                {
+                    var a = s.Marks[i];
+                    if (a.Kind is "road" or "walk" || !a.Area.Overlaps(m.Grow(.5))) continue;
+                    s.Marks.RemoveAt(i);
+                    s.Marks.InsertRange(i, Without(a.Area, m.Grow(.5)).Select(r => a with { Area = r }));
+                }
+        }
+        bool Along(Piece p, double far) => _region.Freeways.Exists(f => f.Line.Distance(p.X, p.Y, far) < far);
+        bool Elsewhere(Piece p, int home, double far) => _plan.Seas.Exists(s => s.Grow(far).Contains(p.X, p.Y)) || _region.Hubs.Where((h, i) => i != home).Any(h => h.Bounds.Grow(far + 10).Contains(p.X, p.Y));
+    }
+
+    /// <summary>What is left of a when b is cut out of it.</summary>
+    public static IEnumerable<Rect> Without(Rect a, Rect b)
+    {
+        if (!a.Overlaps(b)) return new[] { a };
+        double x0 = Math.Max(a.X0, b.X0), x1 = Math.Min(a.X1, b.X1);
+        return new Rect[] { new(a.X0, a.Y0, x0, a.Y1), new(x1, a.Y0, a.X1, a.Y1), new(x0, a.Y0, x1, Math.Max(b.Y0, a.Y0)), new(x0, Math.Min(b.Y1, a.Y1), x1, a.Y1) }
+            .Where(r => r.X1 - r.X0 > .01 && r.Y1 - r.Y0 > .01);
+    }
+
+    // ------------------------------------------------------------ the land beside the freeways
+    void PlaceLand()
+    {
+        const double tile = 48;
+        var land = _region.Land;
+        double Near(double x, double y, double most) => _region.Freeways.Min(f => f.Line.Distance(x, y, most));
+        bool Sea(double x, double y, double margin) => _plan.Seas.Exists(s => s.Grow(margin).Contains(x, y));
+        bool Hub(double x, double y, double margin) => _region.Hubs.Exists(h => h.Bounds.Grow(margin).Contains(x, y));
+        var all = land.Bounds;
+        foreach (var f in _region.Freeways)
+            for (double t = 0; t < f.Line.Length; t += 20)
+            {
+                var (x, y) = f.Line.At(t);
+                all = new(Math.Min(all.X0, x), Math.Min(all.Y0, y), Math.Max(all.X1, x), Math.Max(all.Y1, y));
+            }
+
+        // ---- the shore: sand, and strokes of light on the water
+        foreach (var sea in _plan.Seas)
+        {
+            var s = land.Add("shore");
+            var near = all.Grow(500);
+            foreach (var r in Without(sea.Grow(14), sea))
+            {
+                var beach = new Rect(Math.Max(r.X0, near.X0), Math.Max(r.Y0, near.Y0), Math.Min(r.X1, near.X1), Math.Min(r.Y1, near.Y1));
+                if (beach.X1 <= beach.X0 || beach.Y1 <= beach.Y0) continue;
+                var parts = new List<Rect> { beach };
+                foreach (var h in _region.Hubs) parts = parts.SelectMany(p => Without(p, h.Bounds.Grow(14))).ToList();
+                s.Marks.AddRange(parts.Select(p => new Mark("pave_sand", p)));
+            }
+            for (int j = (int)Math.Floor(near.Y0 / 14); j * 14 < near.Y1; j++)
+                for (int i = 0; i < 22; i++)
+                {
+                    var dice = new Dice($"wave {i},{j}");
+                    double x = sea.X0 + 6 + i * i * 1.6 + 16 * dice.Unit("x"), y = j * 14 + 12 * dice.Unit("y"), length = 3 + 6 * dice.Unit("l") + i * .5;
+                    if (dice.Chance("here", .5) && sea.Contains(x + 1, y) && sea.Contains(x, y + length)) s.Marks.Add(new("wave", new(x, y, x + .22 + i * .03, y + length)));
+                }
+        }
+
+        // ---- hills, not far off
+        var hills = new List<(double X, double Y, double Z)>();
+        var section = land.Add("hills");
+        var wide = all.Grow(430);
+        foreach (var h in _region.Hubs.SelectMany(h => h.Pieces).Where(p => p.Name == "hill")) hills.Add((h.X, h.Y, h.Z));
+        for (int j = (int)Math.Floor(wide.Y0 / 110); j * 110 <= wide.Y1; j++)
+            for (int i = (int)Math.Floor(wide.X0 / 110); i * 110 <= wide.X1; i++)
+            {
+                var dice = new Dice($"land hill {i},{j}");
+                double x = i * 110 + 60 * dice.Unit("x"), y = j * 110 + 60 * dice.Unit("y"), z = -5 * dice.Unit("z"), d = Near(x, y, 450);
+                if (d is < 95 or > 430 || !dice.Chance("here", d > 250 ? .8 : .42) || Sea(x, y, 75) || Hub(x, y, 85) || hills.Exists(h => Math.Abs(h.X - x) < 60 && Math.Abs(h.Y - y) < 60)) continue;
+                hills.Add((x, y, z));
+                section.Pieces.Add(new("hill", x, y, z, dice.Below("turn", 12) * 30));
+                for (int k = 0; k < 5; k++)
+                {
+                    double a = 6.28 * dice.Unit($"a {k}"), r = 8 + 34 * dice.Unit($"r {k}");
+                    section.Pieces.Add(new($"grove_{1 + dice.Below($"g {k}", 3)}", x + Math.Cos(a) * r, y + Math.Sin(a) * r, z - 15 + 29.4 * Math.Sqrt(1 - r * r / 4900) - .6, dice.Below($"t {k}", 12) * 30));
+                }
+            }
+
+        // ---- fields, woods and hamlets, tile by tile
+        for (int j = (int)Math.Floor(wide.Y0 / tile); j * tile <= wide.Y1; j++)
+            for (int i = (int)Math.Floor(wide.X0 / tile); i * tile <= wide.X1; i++)
+            {
+                double cx = (i + .5) * tile, cy = (j + .5) * tile, d = Near(cx, cy, 330);
+                if (d > 300 || Sea(cx, cy, 30) || hills.Exists(h => (h.X - cx) * (h.X - cx) + (h.Y - cy) * (h.Y - cy) < 72 * 72)) continue;
+                var dice = new Dice($"land {i},{j}");
+                double use = new Dice($"country {i >> 1},{j >> 1}").Unit("use");
+                var s = land.Add($"land {i},{j}");
+                bool hub = Hub(cx, cy, 42);
+                bool Free(Rect r, double margin) => !InTheWay(r, margin) && !_region.Hubs.Exists(h => h.Bounds.Grow(14).Overlaps(r));
+                if (use < .5 && !hub)
+                {
+                    // four fields with paths between them
+                    foreach (int a in new[] { 0, 1 })
+                        foreach (int b in new[] { 0, 1 })
+                        {
+                            var field = new Rect(i * tile + 1.5 + a * 24, j * tile + 1.5 + b * 24, i * tile + 22.5 + a * 24, j * tile + 22.5 + b * 24);
+                            if (Free(field, 3)) s.Marks.Add(new($"field_{dice.Of($"kind {a}{b}", "rice", "rice", "wheat", "soil", "green")}", field));
+                        }
+                    if (dice.Chance("tree", .5)) Tree(cx, cy, "tree");
+                }
+                else if (use < .72 && !hub)
+                {
+                    // a hamlet: two or three houses around a yard
+                    foreach (int a in new[] { -1, 1 })
+                    {
+                        double x = cx + a * 9, y = cy + 6 * dice.Unit($"y {a}");
+                        string house = dice.Of($"house {a}", "house_74", "house_86", "machiya_64", "kura");
+                        var p = new Piece(house, x, y, 0, dice.Chance($"turn {a}", .5) ? 0 : 180, dice.Of($"wall {a}", "wall_cream", "white", "wall_mint", "wall_pink"), dice.Of($"roof {a}", "roof_blue", "roof_brown", "roof_gray"));
+                        if (Free(p.ToWorld(Catalog.Footprint(house)), 6)) s.Pieces.Add(house == "kura" ? p with { Paint = Array.Empty<string>() } : p);
+                    }
+                    for (int k = 0; k < 5; k++) Tree(cx - 21 + 42 * dice.Unit($"tx {k}"), cy + (k % 2 == 0 ? -17 : 17) + 4 * dice.Unit($"ty {k}"), $"garden {k}");
+                }
+                else
+                    for (int k = 0; k < (use < .86 ? 9 : 4); k++)
+                    {
+                        double x = i * tile + 6 + k % 3 * 16 + 6 * dice.Unit($"gx {k}"), y = j * tile + 6 + k / 3 * 16 + 6 * dice.Unit($"gy {k}");
+                        if (Free(new(x - 6, y - 6, x + 6, y + 6), 2)) s.Pieces.Add(new($"grove_{1 + dice.Below($"g {k}", 3)}", x, y, 0, dice.Below($"t {k}", 12) * 30));
+                    }
+
+                void Tree(double x, double y, string what)
+                {
+                    if (Free(new(x - 1.5, y - 1.5, x + 1.5, y + 1.5), 1.5)) s.Pieces.Add(new($"tree_{dice.Of(what + " seed", 1, 2)}_{dice.Of(what + " size", 10, 14)}", x, y, 0, dice.Below(what + " turn", 4) * 90, dice.Chance(what + " cherry", .25) ? "blossom" : "leaf"));
+                }
+            }
+
+        // ---- bushes behind the rails, so that something always goes by
+        foreach (var f in _region.Freeways)
+        {
+            var s = land.Add($"bushes along {f.Plan.Name}");
+            for (int side = -1; side <= 1; side += 2)
+                for (double t = 60; t < f.Line.Length - 60; t += 9)
+                {
+                    var dice = new Dice($"bush {f.Plan.Name} {side} {t:0}");
+                    if (!dice.Chance("here", new Dice($"hedge {f.Plan.Name} {side} {(int)t / 90}").Chance("here", .45) ? .85 : .12)) continue;
+                    var (x, y) = f.Line.At(t, side * (RailOff + 3.4 + 1.6 * dice.Unit("off")));
+                    if (!Hub(x, y, 14) && !Sea(x, y, 4) && !InTheWay(x, y, 2)) s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{dice.Of("size", 7, 10)}", x, y, 0, dice.Below("turn", 4) * 90, dice.Chance("cherry", .3) ? "blossom" : "leaf"));
+                }
+        }
+    }
+}

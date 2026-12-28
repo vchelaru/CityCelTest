@@ -1,0 +1,104 @@
+using System.Globalization;
+using CityGen;
+using Microsoft.Xna.Framework;
+
+namespace CityCelTest;
+
+/// <summary>
+/// A place where someone saw surfaces flicker: pressing Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
+/// looks at one again. The app only adds to the file. State: open, or what became of it.
+/// </summary>
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under)
+{
+    const string Intro = """
+        # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
+        # open, fixed: <the cause>, or closed: <why it can't be looked at any more>. "citycli mark <number>" measures one again.
+
+        """;
+    public static string List => Path.Combine(CityFiles.Root, "marks.txt");
+    public static string Picture(int number) => Path.Combine(CityFiles.Root, "out", "marks", $"{number}.png");
+
+    /// <summary>What a ray hits first. Copy: the one that was hit.</summary>
+    public sealed record Hit(string Name, Copy Copy, Vector3 At, float Distance);
+
+    static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+    static string Text(Vector3 v, string digits) => string.Join(',', new[] { v.X, v.Y, v.Z }.Select(x => x.ToString(digits, CultureInfo.InvariantCulture)));
+
+    // way: direction. wide: degrees from left to right. car: x, y and degrees.
+    public override string ToString() => $"{Number} {State}\n  under: {Under}\n  view: " +
+        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}\n");
+
+    public static ZMark[] Read()
+    {
+        var marks = new List<ZMark>();
+        if (!File.Exists(List)) return marks.ToArray();
+        var lines = File.ReadAllLines(List);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() == "" || lines[i].StartsWith('#')) continue;
+            FormatException Bad(int k) => new($"marks.txt:{k + 1}: a mark is a line with its number and state, then one with 'under:', then one with 'view:'");
+            var head = lines[i].Split(' ', 2);
+            if (head.Length < 2 || !int.TryParse(head[0], out int number)) throw Bad(i);
+            if (i + 2 >= lines.Length || !lines[i + 1].StartsWith("  under: ") || !lines[i + 2].StartsWith("  view: ")) throw Bad(Math.Min(i + 1, lines.Length - 1));
+            string under = lines[++i]["  under: ".Length..];
+            var view = lines[++i]["  view: ".Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=')).ToDictionary(p => p[0], p => p[^1]);
+            float[] Numbers(string name, int count) => view.TryGetValue(name, out var t) && t.Split(',') is var n && n.Length == count
+                && n.All(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? Array.ConvertAll(n, x => float.Parse(x, CultureInfo.InvariantCulture)) : throw Bad(i);
+            Vector3 Three(string name) => Numbers(name, 3) is var n ? new(n[0], n[1], n[2]) : default;
+            Point Two(string name) => Numbers(name, 2) is var n ? new((int)n[0], (int)n[1]) : default;
+            marks.Add(new(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under));
+        }
+        return marks.ToArray();
+    }
+
+    /// <summary>Writes the mark at the end of the list, with the next number.</summary>
+    public ZMark Add()
+    {
+        var mark = this with { Number = Read().Select(m => m.Number).DefaultIfEmpty().Max() + 1 };
+        File.AppendAllText(List, (File.Exists(List) ? "" : Intro) + "\n" + mark);
+        return mark;
+    }
+
+    public static Hit? Find(IEnumerable<Batch> batches, Vector3 eye, Vector3 way)
+    {
+        Hit? best = null;
+        foreach (var b in batches)
+            for (int i = 0; i < b.Places.Length; i++)
+            {
+                float ahead = Vector3.Dot(b.Centers[i] - eye, way);
+                if (Vector3.DistanceSquared(b.Centers[i], eye + way * ahead) > b.Radius * b.Radius) continue;
+                float near = b.Model.Hit(b.Places[i], eye, way);
+                if (near < (best?.Distance ?? float.PositiveInfinity)) best = new(b.Model.Name, b.Places[i], eye + way * near, near);
+            }
+        return best;
+    }
+
+    /// <summary>In words: the model and its place, where on it, how far away, and the closest road as "citycli shot" takes it.</summary>
+    public static string Describe(Hit? hit, Region region)
+    {
+        if (hit == null) return "sky";
+        var p = hit.Copy.Place;
+        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}");
+    }
+
+    static string Spot(Vector3 at, Region region)
+    {
+        double best = 60;
+        string text = "";
+        foreach (var hub in region.Plan.Hubs)
+            foreach (var r in hub.Roads)
+            {
+                double x = at.X - hub.X, y = at.Y - hub.Y, u = r.Vertical ? y : x, off = (r.Vertical ? x : y) - r.C;
+                if (u < r.A || u > r.B || Math.Abs(off) >= best) continue;
+                best = Math.Abs(off);
+                text = Text($", {hub.Name}.{r.Name} at {u:F0} {CityBuilder.SideName(r, off > 0 ? 1 : -1)}");
+            }
+        foreach (var f in region.Freeways)
+            if (f.Line.Locate(at.X, at.Y, out var s, out var off) && Math.Abs(off) < best)
+            {
+                best = Math.Abs(off);
+                text = Text($", {f.Plan.Name} at {s:F0} toward {f.Plan.To.Hub.Name}");
+            }
+        return text;
+    }
+}

@@ -1,0 +1,153 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>The hubs together, and the freeways between them.</summary>
+public class RegionTests(ITestOutputHelper output)
+{
+    public static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"));
+    public static readonly Region Region = Build(Text);
+    static readonly World World = new(Region);
+    /// <summary>A copy of the plan for what must not change by itself, so that editing city.txt breaks nothing here.</summary>
+    static readonly string FixedText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plan.txt"));
+    static readonly Region Fixed = Build(FixedText);
+    static readonly World FixedWorld = new(Fixed);
+    static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+    static Region Build(string text) => RegionBuilder.Build(RegionPlan.Parse(text));
+
+    [Fact]
+    public void The_first_hub_alone_is_laid_out_as_it_was_before_there_were_more()
+    {
+        var hub = RegionPlan.Parse(FixedText).Hubs[0];
+        Assert.Equal(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "hub1_layout.txt")).Trim(), CityBuilder.Build(hub).ToText().Trim());
+    }
+
+    [Fact]
+    public void A_freeway_takes_away_from_a_hub_only_what_is_in_its_way()
+    {
+        // the first hub with freeways: nothing new, and nothing gone but at the two ends of the main road and on the hills around
+        var alone = CityBuilder.Build(Fixed.Plan.Hubs[0]).Pieces.Select(Key).ToHashSet();
+        var now = Fixed.Hubs[0].Pieces.Select(Key).ToHashSet();
+        Assert.Subset(alone, now);
+        var gone = CityBuilder.Build(Fixed.Plan.Hubs[0]).Pieces.Where(p => !now.Contains(Key(p)) && Catalog.Kind(p.Name) is not ("hill" or "tower" or "mountain")).ToList();
+        Assert.All(gone, p => Assert.True(Math.Abs(p.Y) < 26 && p.X is < 12 or > 178, $"{p} is gone"));
+        // a lot goes as a whole: no signs without their house
+        var houses = CityBuilder.Build(Fixed.Plan.Hubs[0]).Sections.Where(s => s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))).Select(s => s.Title).ToHashSet();
+        Assert.All(Fixed.Hubs[0].Sections.Where(s => houses.Contains(s.Title)), s => Assert.Contains(s.Pieces, p => Catalog.IsBuilding(p.Name)));
+        Assert.True(Fixed.Hubs[0].Sections.Count(s => houses.Contains(s.Title)) < houses.Count);
+    }
+
+    static string Key(Piece p) => $"{p.Name} {p.X:F2} {p.Y:F2} {p.Z:F2} {p.Turn} {string.Join(',', p.Paint)}";
+
+    [Fact]
+    public void A_moved_hub_takes_its_contents_along_and_nothing_else()
+    {
+        const string at = "at -1200,740";
+        Assert.Contains(at, FixedText);
+        var moved = Build(FixedText.Replace(at, "at -1210,755"));
+        for (int i = 0; i < Fixed.Hubs.Count; i++)
+        {
+            if (Fixed.Plan.Hubs[i].Name != "Midori") { Assert.Equal(Fixed.Hubs[i].ToText(), moved.Hubs[i].ToText()); continue; }
+            // what the freeways take away at the ends may differ a little
+            var (x, y) = (Fixed.Plan.Hubs[i].X, Fixed.Plan.Hubs[i].Y);
+            bool Inside(Piece p) => Catalog.Kind(p.Name) is not ("hill" or "tower") && p.Y > y + 15 && p.Y < y + 155;
+            var before = Fixed.Hubs[i].Pieces.Where(Inside).Select(p => Key(p with { X = p.X - 10, Y = p.Y + 15 })).ToList();
+            Assert.True(before.Count > 200);
+            Assert.Empty(before.Except(moved.Hubs[i].Pieces.Select(Key)));
+        }
+    }
+
+    [Fact]
+    public void Every_hub_can_be_reached_from_every_other() => Assert.Empty(CityChecks.Unreachable(Region, World));
+
+    [Fact]
+    public void Nothing_stands_on_a_freeway_or_its_ends()
+    {
+        var freeways = new GroundMap(Region.Land);
+        Assert.True(freeways.IsRoad(196, 0) && freeways.IsRoad(300, -8));
+        int count = 0;
+        foreach (var p in Region.All.SelectMany(l => l.Pieces))
+        {
+            if (Catalog.Kind(p.Name) is "lamp" or "gantry") continue;                       // these stand on the barrier
+            count++;
+            var parts = Catalog.IsBuilding(p.Name) ? new[] { Catalog.Footprint(p.Name) } : Catalog.Solids(p.Name).Append(new Rect(-.2, -.2, .2, .2)).ToArray();
+            foreach (var r in parts)
+                for (double x = r.X0; ; x = Math.Min(x + 1, r.X1))
+                {
+                    for (double y = r.Y0; ; y = Math.Min(y + 1, r.Y1))
+                    {
+                        var (dx, dy) = Piece.Rotate(x, y, p.Turn);
+                        Assert.False(freeways.IsRoad(p.X + dx, p.Y + dy), $"{p} stands on a freeway");
+                        if (y >= r.Y1) break;
+                    }
+                    if (x >= r.X1) break;
+                }
+        }
+        Assert.True(count > 5000);
+        foreach (var p in Region.Land.Pieces.Where(p => Catalog.Kind(p.Name) is "lamp" or "gantry"))
+            foreach (var r in p.Solids().DefaultIfEmpty(new Rect(p.X, p.Y, p.X, p.Y)))
+                Assert.True(Region.Freeways.Any(f => f.Line.Locate((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, out _, out double off) && Math.Abs(off) < .28), $"{p} does not stand on the barrier");
+    }
+
+    [Fact]
+    public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));
+
+    [Fact]
+    public void Every_freeway_can_be_driven_both_ways_at_full_speed() => Assert.Empty(CityChecks.Drive(Region, World, Kei, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")))));
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    public void The_road_has_no_gap_step_or_sharp_corner_along_the_tour(bool forward, int lane)
+    {
+        var path = new Tour(Fixed, forward, lane).Path;
+        for (int i = 0; i < path.Count; i++)
+        {
+            Vector2 a = path[i], b = path[(i + 1) % path.Count], c = path[(i + 2) % path.Count], d = Vector2.Normalize(b - a), side = new(-d.Y, d.X);
+            Assert.True(Vector2.Dot(d, Vector2.Normalize(c - b)) > MathF.Cos(.03f), $"a corner at {b}");
+            for (float t = 0; t < 1; t += .05f)
+                foreach (float off in new[] { -1f, 0, 1 })
+                    Assert.True(FixedWorld.GroundAt(Vector2.Lerp(a, b, t) + side * off) == (0, Surface.Road), $"no road at {Vector2.Lerp(a, b, t) + side * off}");
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 1, 72)]
+    [InlineData(true, 0, 110)]
+    [InlineData(true, 1, 110)]
+    [InlineData(false, 0, 110)]
+    [InlineData(false, 1, 110)]
+    public void A_car_drives_the_whole_tour_without_leaving_the_road_or_touching_anything(bool forward, int lane, float kmh)
+    {
+        var tour = new Tour(Fixed, forward, lane);
+        var world = new CityChecks.Watched(FixedWorld);
+        var car = new Car(Kei, world, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt"))));
+        int start = tour.Legs[0].From + 1;
+        tour.Begin(start);
+        car.Place(tour.Path[start], tour.Heading(start));
+        float time = 0, fastest = 0, since = 0;
+        int leg = 0;
+        // once around, and the first leg again at full speed
+        for (int left = tour.Legs.Count + 1; left > 0 && time < 900;)
+        {
+            car.Advance(tour.Follow(car.State, kmh / 3.6f), 1 / 60f);
+            time += 1 / 60f;
+            fastest = Math.Max(fastest, car.State.Speed * 3.6f);
+            Assert.True(world.Trouble == null, world.Trouble);
+            var (freeway, from, to) = tour.Legs[leg];
+            if (since == 0 && tour.At >= from && tour.At < to) since = time;
+            if (since == 0 || tour.At >= from && tour.At < to) continue;
+            output.WriteLine($"{freeway.Plan.Name}: {freeway.Line.Length:0} m in {time - since:0.0} s");
+            (since, leg) = (0, (leg + 1) % tour.Legs.Count);
+            left--;
+        }
+        output.WriteLine($"fastest {fastest:0.0} km/h, {time:0} s");
+        Assert.True(time < 900);
+        Assert.True(kmh < 100 || fastest > 97, $"only {fastest} km/h");
+    }
+}

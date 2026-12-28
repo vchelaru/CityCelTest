@@ -1,0 +1,120 @@
+using System.Globalization;
+
+namespace CityGen;
+
+/// <summary>What a lot line may say about a type. Floors: the fewest and the most.</summary>
+public sealed record LotType(string Name, string[] Options, int Least = 0, int Most = 0);
+
+/// <summary>Where steam comes out of a building: x to the right and y back from the middle of its front wall, z up. Strength 1 is a chimney. With a width and a depth it rises from a surface.</summary>
+public sealed record SteamLine(double X, double Y, double Z, double Strength, double Width, double Depth);
+
+/// <summary>Something that stands around a landmark: x to the right of its middle, y back from the sidewalk.</summary>
+public sealed record Thing(string Piece, double X, double Y, int Turn, string Color);
+/// <summary>A piece of a landmark's land with another ground, measured like its things.</summary>
+public sealed record Ground(string Kind, Rect Area);
+
+/// <summary>
+/// A building type that lives in two files: buildings/name.txt says how it stands on its lot and buildings/name.py builds its model.
+/// No code mentions it. With land of its own it is a landmark, which landmark lines place instead of lot lines.
+/// </summary>
+public sealed class BuildingType
+{
+    public required string Name { get; init; }
+    public double Width, Depth, Beside = .4, Front = .1;
+    public string Paving = "";
+    public string[] Walls = Array.Empty<string>(), Roofs = Array.Empty<string>();
+    public readonly Dictionary<string, double> Areas = new();                     // how often it comes up by itself
+
+    public readonly List<SteamLine> Steam = new();
+
+    public double LandWidth, LandDepth;                                          // of a landmark
+    public bool IsLandmark => LandWidth > 0;
+    public readonly List<Thing> Things = new();
+    public readonly List<Ground> Grounds = new();
+    static readonly string[] Pavings = { "pave_sidewalk", "pave_stone", "pave_concrete", "pave_sand" };
+
+    public LotType Lot => new(Name, new[] { Walls.Length > 0 ? "wall" : "", Roofs.Length > 0 ? "roof" : "" }.Where(o => o != "").ToArray());
+
+    public static BuildingType Parse(string name, string text)
+    {
+        var type = new BuildingType { Name = CheckName(name) };
+        var seen = new HashSet<string>();
+        int line = 0;
+        foreach (var raw in text.Split('\n'))
+        {
+            line++;
+            var w = raw.Split('#')[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (w.Length == 0) continue;
+            double[] Numbers(int from, int to) => w.Skip(from).Take(to - from).Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN).ToArray();
+            FormatException Bad(string m) => new($"buildings/{name}.txt:{line}: {m}");
+            double Number(int i, double least) => w.Length == i + 1 && double.TryParse(w[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v >= least ? v
+                : throw Bad($"write '{string.Join(' ', w.Take(i))}' and one number of {least.ToString(CultureInfo.InvariantCulture)} or more");
+            if (w[0] is not ("steam" or "put" or "ground") && !seen.Add(w[0] == "area" && w.Length > 1 ? "area " + w[1] : w[0])) throw Bad($"'{w[0]}' is there twice");
+            switch (w[0])
+            {
+                case "width": type.Width = Number(1, 2); break;
+                case "depth": type.Depth = Number(1, 2); break;
+                case "beside": type.Beside = Number(1, 0); break;
+                case "front": type.Front = Number(1, 0); break;
+                case "paving":
+                    type.Paving = w.Length == 2 && Pavings.Contains(w[1]) ? w[1] : throw Bad($"paving is one of: {string.Join(", ", Pavings)}");
+                    break;
+                case "land":
+                    var land = Numbers(1, w.Length);
+                    if (land.Length != 2 || !land.All(d => d >= 2)) throw Bad("write it as: land <width> <depth>, of 2 or more");
+                    (type.LandWidth, type.LandDepth) = (land[0], land[1]);
+                    break;
+                case "ground":
+                    var g = Numbers(2, w.Length);
+                    if (g.Length != 4 || g.Any(double.IsNaN) || !Pavings.Contains(w[1])) throw Bad($"write it as: ground <{string.Join('|', Pavings)}> <x> <y> <x> <y>, two opposite corners");
+                    type.Grounds.Add(new(w[1], Rect.Of(g[0], g[1], g[2], g[3])));
+                    break;
+                case "put":
+                    var p = Numbers(2, 4);
+                    if (p.Length != 2 || p.Any(double.IsNaN)) throw Bad("write it as: put <piece> <x> <y> [turn=<degrees>] [color=<name>]");
+                    if (!Catalog.Things.Contains(w[1])) throw Bad($"'{w[1]}' is not one of: {string.Join(", ", Catalog.Things)}");
+                    var more = w.Skip(4).Select(o => o.Split('=')).ToArray();
+                    if (more.FirstOrDefault(o => o.Length != 2 || o[0] is not ("turn" or "color")) is { } odd) throw Bad($"'{string.Join('=', odd)}' is not turn=<degrees> or color=<name>");
+                    int turn = 0;
+                    if (more.FirstOrDefault(o => o[0] == "turn") is { } to && !(int.TryParse(to[1], out turn) && turn is 0 or 90 or 180 or 270)) throw Bad("turn is 0, 90, 180 or 270");
+                    var color = more.FirstOrDefault(o => o[0] == "color")?[1] ?? "";
+                    if (color != "" && Catalog.Kind(w[1]) is not ("tree" or "car")) throw Bad($"a {w[1]} has no color: only trees and cars do");
+                    type.Things.Add(new(w[1], p[0], p[1], turn, color == "" && Catalog.Kind(w[1]) == "tree" ? "leaf" : color == "" && w[1] == "car" ? "white" : color));
+                    break;
+                case "steam":
+                    var v = w.Skip(1).Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN).ToArray();
+                    if (v.Length is not (4 or 6) || v.Any(double.IsNaN) || v.Skip(3).Any(d => d <= 0)) throw Bad("write it as: steam <x> <y> <z> <strength> [<width> <depth>], with a strength and a size above 0");
+                    type.Steam.Add(new(v[0], v[1], v[2], v[3], v.Length > 4 ? v[4] : 0, v.Length > 4 ? v[5] : 0));
+                    break;
+                case "wall": type.Walls = w[1..]; break;
+                case "roof": type.Roofs = w[1..]; break;
+                case "area":
+                    if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
+                    type.Areas[w[1]] = Number(2, 0);
+                    break;
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, paving, wall, roof, steam, area, and for a landmark: land, ground, put");
+            }
+        }
+        if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");
+        FormatException Wrong(string m) => new($"buildings/{name}.txt: {m}");
+        if (!type.IsLandmark) return type.Things.Count + type.Grounds.Count == 0 ? type : throw Wrong("'put' and 'ground' are for landmarks: add 'land <width> <depth>', or take them out");
+        if (type.Areas.Count > 0 || seen.Contains("beside")) throw Wrong("a landmark stands only where a landmark line puts it, on its own land: take out 'area' and 'beside'");
+        if (type.Width > type.LandWidth || type.Front + type.Depth > type.LandDepth)
+            throw Wrong(FormattableString.Invariant($"its land of {type.LandWidth} by {type.LandDepth} m is too small: the building is {type.Width} m wide, and reaches {type.Front + type.Depth} m back from the sidewalk"));
+        var area = new Rect(-type.LandWidth / 2, 0, type.LandWidth / 2, type.LandDepth);
+        if (type.Things.Find(t => !area.Contains(t.X, t.Y)) is { } outside) throw Wrong(FormattableString.Invariant($"the {outside.Piece} at {outside.X} {outside.Y} is not on its land, which is {area.X0} to {area.X1} and 0 to {area.Y1}"));
+        if (type.Grounds.Find(t => t.Area.X0 < area.X0 || t.Area.X1 > area.X1 || t.Area.Y0 < 0 || t.Area.Y1 > area.Y1) is { } over) throw Wrong(FormattableString.Invariant($"a ground reaches past its land, which is {area.X0} to {area.X1} and 0 to {area.Y1}"));
+        return type;
+    }
+
+    public static string CheckName(string name)
+    {
+        if (name.Length == 0 || !char.IsAsciiLetterLower(name[0]) || !name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c)))
+            throw new FormatException($"'{name}' can't be the name of a building type: use only small letters a to z and digits, such as bathhouse");
+        if (Catalog.IsBuiltIn(name)) throw new FormatException($"'{name}' is the name of a piece that comes with the city: use another one");
+        return name;
+    }
+
+    public static List<BuildingType> Load(string folder) =>
+        !Directory.Exists(folder) ? new() : Directory.GetFiles(folder, "*.txt").Order(StringComparer.Ordinal).Select(f => Parse(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f))).ToList();
+}

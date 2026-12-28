@@ -1,0 +1,82 @@
+# The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go an hour back or on.
+
+start     14:00     # when the app starts
+minutes   10        # of real time for a whole day; 0 stops the clock
+
+# The colors at a few times, blended in between. The sun rises in the east at 5:23, is south at 12:00 and sets in the west at 18:37.
+#   sky        from the horizon up, 2 to 8 colors; always drawn as 8 flat bands
+#   light, mid, shadow     the three steps every surface has: a color, and how far things turn to it, 0 to 1.
+#              Bright colors brighten, dark ones darken. 0 leaves everything as it was painted. Above 0.6 signs get hard to read.
+#   clouds, mountain       the same, for all three steps together
+#   ink        the outlines
+#   sun        the disc
+
+time      6:10 sunrise
+sky       #FFE4A0 #FFC49C #F4A4B8 #A89CE0 #6C8CE4
+light     #FFC48C 0.40
+mid       #FFB088 0.20
+shadow    #6458B0 0.45
+clouds    #FFB8B0 0.50
+mountain  #A880C0 0.45
+ink       #241C3C
+sun       #FFF4C0
+
+time      8:30 morning
+sky       #A4E4FF #1C64DC
+light     #FFE8A8 0.15
+mid       #D8C080 0.10
+shadow    #3C6CC0 0.15
+clouds    #FFF0D0 0.15
+mountain  #88B0F0 0.15
+ink       #161C30
+sun       #FFFCE0
+
+time      12:00 noon
+sky       #40B0FF #063CC4
+light     #FFFFFF 0.0
+mid       #FFFFFF 0.0
+shadow    #2C4C90 0.12
+clouds    #FFFFFF 0.0
+mountain  #FFFFFF 0.0
+ink       #161826
+sun       #FFFFFF
+
+time      14:00 afternoon       # everything exactly as painted
+sky       #58B8FF #0C48D0
+light     #FFFFFF 0.0
+mid       #FFFFFF 0.0
+shadow    #FFFFFF 0.0
+clouds    #FFFFFF 0.0
+mountain  #FFFFFF 0.0
+ink       #161826
+sun       #FFFFFF
+
+time      16:30 late afternoon
+sky       #FFE098 #C8DCC8 #6CB4EC #2C6CD4 #1C4CBC
+light     #FFC454 0.35
+mid       #FFD050 0.40
+shadow    #4850A8 0.35
+clouds    #FFD890 0.40
+mountain  #8C80C8 0.35
+ink       #1C1830
+sun       #FFF8B0
+
+time      17:10 golden hour
+sky       #FFE088 #FFC070 #F49C88 #A48CC8 #5460B8 #30409C
+light     #FFB048 0.60
+mid       #FFB038 0.80
+shadow    #4C44B0 0.45
+clouds    #FFB890 0.50
+mountain  #8860B8 0.50
+ink       #1C1434
+sun       #FFF6A0
+
+time      17:50 sunset
+sky       #FFD040 #FF9C34 #FF6C48 #E04C74 #A03C94 #6434A0 #3C2C90 #24247C
+light     #FF9440 0.72
+mid       #FF7C38 0.78
+shadow    #4C38A8 0.55
+clouds    #FF8478 0.60
+mountain  #7C40A0 0.65
+ink       #1E1034
+sun       #FFF480

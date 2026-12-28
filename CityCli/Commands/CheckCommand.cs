@@ -1,0 +1,52 @@
+using CityCelTest;
+using CityGen;
+
+namespace CityCli.Commands;
+
+static class CheckCommand
+{
+    public static (string, int) Run(string[] argv)
+    {
+        var args = new Arguments("check", argv, 0, 1);
+        City.Open();
+        var mistakes = City.Check(out var region);
+        if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
+        if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes)}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
+        var only = args.Positional.FirstOrDefault();
+        if (only != null && !region!.Plan.Hubs.Exists(h => h.Name == only)) throw args.Wrong($"there is no hub '{only}'. Hubs: {string.Join(", ", region.Plan.Hubs.Select(h => h.Name))}");
+
+        var lines = new List<string>();
+        for (int i = 0; i < region!.Hubs.Count; i++)
+        {
+            if (only != null && region.Plan.Hubs[i].Name != only) continue;
+            var lots = region.Hubs[i].Sections.Where(s => s.Order != null).OrderBy(s => s.Order!.Line).ToList();
+            lines.AddRange(lots.Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[i].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}")));
+            if (only != null) lines.AddRange(Free(region.Hubs[i], lots));
+        }
+        var missing = City.ToExport(region);
+        lines.Add(missing.Length > 0
+            ? $"city.txt has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
+            : $"city.txt has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
+        return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
+    }
+
+    /// <summary>The lengths where buildings stand that no lot line asked for.</summary>
+    static IEnumerable<string> Free(Layout layout, List<Layout.Section> lots)
+    {
+        yield return "free for lot lines, by road and side:";
+        foreach (var side in layout.Stretches.GroupBy(t => (t.Road, t.Side)))
+        {
+            var free = new List<string>();
+            foreach (var t in side.OrderBy(t => t.A))
+            {
+                double from = t.A;
+                foreach (var (a, b) in lots.Where(s => s.Order!.Road == t.Road && s.Order.Side == t.Side && s.Along.From >= t.A - .1 && s.Along.To <= t.B + .1).Select(s => s.Along).OrderBy(l => l.From).Append((t.B, t.B)))
+                {
+                    if (a - from > 1) free.Add(FormattableString.Invariant($"{from:0.#} to {a:0.#} ({t.Area}, {a - from:0.#} m)"));
+                    from = b;
+                }
+            }
+            if (free.Count > 0) yield return $"  {side.Key.Road.Name} {CityBuilder.SideName(side.Key.Road, side.Key.Side)}: {string.Join(", ", free)}";
+        }
+    }
+}

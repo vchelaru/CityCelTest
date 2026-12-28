@@ -1,0 +1,179 @@
+using CityGen;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace CityCelTest;
+
+/// <summary>A labeled picture of the layout from above, north up. Needs no 3D pieces.</summary>
+public static class CityMap
+{
+    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path)
+    {
+        const float scale = 7;
+        var land = layout.Bounds.Grow(4);
+        foreach (var r in Reach(layout))
+            land = new(Math.Min(land.X0, r.X0 - 4), Math.Min(land.Y0, r.Y0 - 4), Math.Max(land.X1, r.X1 + 4), Math.Max(land.Y1, r.Y1 + 4));
+        int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale) + 40;
+        using var target = new RenderTarget2D(device, w, h);
+        using var dot = new Texture2D(device, 1, 1);
+        dot.SetData(new[] { Color.White });
+        Vector2 At(double x, double y) => new((float)(x - land.X0) * scale, (float)(land.Y1 - y) * scale + 40);
+        void Box(Rect r, Color c)
+        {
+            Vector2 a = At(r.X0, r.Y1), b = At(r.X1, r.Y0);
+            sprites.Draw(dot, a, null, c, 0, Vector2.Zero, Vector2.Max(b - a, Vector2.One), SpriteEffects.None, 0);
+        }
+        void Text(string s, Vector2 at, Color c, float angle = 0, float size = 1)
+        {
+            var half = font.MeasureString(s) / 2;
+            sprites.DrawString(font, s, at, c, angle, half, size, SpriteEffects.None, 0);
+        }
+        device.SetRenderTarget(target);
+        device.Clear(new Color(112, 184, 100));
+        sprites.Begin();
+        foreach (var kind in new[] { "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y" })
+            foreach (var m in layout.Marks.Where(m => m.Kind == kind))
+                Box(m.Area, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
+        foreach (var m in around.Marks.Where(m => m.Kind == "road")) Box(m.Area, new(46, 156, 156));
+        Strips(sprites, dot, around.Strips, At, scale, land.Grow(40));
+        foreach (var m in layout.Marks.Where(m => m.Kind == "pave_stone" && layout.Marks.Any(r => r.Kind == "road" && r.Area.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2))))
+            Box(m.Area, new(236, 220, 190));
+        foreach (var p in layout.Pieces)
+        {
+            string kind = Catalog.Kind(p.Name);
+            if (kind is "track") Box(p.ToWorld(new(-20, -1.6, 20, 1.6)), new(150, 130, 110));
+            if (kind is "train") Box(p.ToWorld(new(-7, -1.35, 36, 1.35)), new(240, 120, 60));
+            Color? c = kind switch
+            {
+                "zakkyo" => new(230, 150, 90), "ramen" => new(250, 200, 40), "konbini" => new(240, 110, 170), "house" => new(150, 170, 220), "townhouse" => new(110, 130, 200),
+                "apartment" => new(150, 110, 190), "machiya" => new(130, 85, 60), "kura" => new(250, 250, 250), "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" => new(220, 40, 40), "office" => new(90, 150, 200), "warehouse" => new(170, 130, 110), "containers" => new(200, 90, 50), "tree" => new(40, 120, 50),
+                "car" or "truck" or "taxi" => new(30, 30, 40), "torii" or "arch" => new(220, 40, 40), "vending" => new(200, 0, 60), "pole" or "light" => Color.Black,
+                "guardrail" or "railfence" => new(90, 100, 110), "lantern" => new(110, 110, 110), _ when Catalog.OwnType(kind)?.IsLandmark == true => new(220, 40, 40), _ when Catalog.IsBuilding(p.Name) => new(200, 110, 200), _ => null,
+            };
+            if (c == null) continue;
+            if (kind == "tree") Box(new(p.X - 1.1, p.Y - 1.1, p.X + 1.1, p.Y + 1.1), p.Paint is ["blossom"] ? new(250, 160, 200) : c.Value);
+            else foreach (var r in p.Solids()) Box(kind is "pole" or "light" ? r.Grow(.2) : r, c.Value);
+            if (kind is "radiotower" or "crane") Text(kind, At(p.X, p.Y), Color.Black);
+            if (!Catalog.IsBuilding(p.Name)) continue;
+            var body = p.ToWorld(Catalog.Walls(p.Name));
+            Box(p.ToWorld(new(-Catalog.Width(p.Name) / 2, -.05, Catalog.Width(p.Name) / 2, .6)), new Color(40, 30, 40));     // the front
+            Text(kind is "zakkyo" or "office" ? "x" + p.Name.Split('x')[1].TrimEnd('a', 'b', 'c') : kind == "townhouse" ? "town" : kind == "apartment" ? "flats" : kind,
+                At((body.X0 + body.X1) / 2, (body.Y0 + body.Y1) / 2), kind is "kura" or "ramen" ? Color.Black : Color.White, 0, .8f);
+        }
+        foreach (var x in layout.Wires) Box(Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05), Color.Black);
+        foreach (var r in plan.Roads)
+        {
+            bool Free(double u) => plan.Roads.TrueForAll(o => o.Vertical == r.Vertical || Math.Abs(o.C - u) > o.Half + 3 || r.C < o.A - 1 || r.C > o.B + 1);
+            // between two of the numbers below, and not on a crossing
+            double u = Enumerable.Range((int)Math.Floor(r.A / 20), (int)((r.B - r.A) / 20) + 2).Select(i => i * 20 + 10.0).Where(m => m > r.A && m < r.B && Free(m)).OrderBy(m => Math.Abs(m - r.A - (r.B - r.A) * .28)).FirstOrDefault((r.A + r.B) / 2);
+            var (x, y) = r.At(u, 0);
+            (x, y) = (x + plan.X, y + plan.Y);
+            Text($"{r.Name} ({r.Class})", At(x, y), Color.Black, r.Vertical ? -MathHelper.PiOver2 : 0, .85f);
+            // the positions along it, as the plan counts them
+            for (double at = Math.Ceiling(r.A / 20) * 20; at <= r.B; at += 20)
+            {
+                if (!Free(at)) continue;
+                (x, y) = r.At(at, 0);
+                var spot = At(x + plan.X, y + plan.Y);
+                sprites.Draw(dot, new Rectangle((int)spot.X - 13, (int)spot.Y - 8, 26, 16), Color.Black);
+                Text($"{at:0}", spot, Color.Yellow, 0, .8f);
+            }
+        }
+        sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
+        sprites.DrawString(font, $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks.", new Vector2(10, 10), Color.White);
+        sprites.End();
+        device.SetRenderTarget(null);
+        using var f = File.Create(path);
+        target.SaveAsPng(f, w, h);
+    }
+
+    /// <summary>What may stand further back than the lots of the usual depth: landmarks, and buildings of our own.</summary>
+    public static IEnumerable<Rect> Reach(Layout layout) => layout.Sections.Where(s => s.Title.StartsWith("landmark ") || s.Title.StartsWith("lot "))
+        .SelectMany(s => s.Marks.Select(m => m.Area).Concat(s.Pieces.SelectMany(p => Catalog.IsBuilding(p.Name) ? new[] { p.ToWorld(Catalog.Footprint(p.Name)) } : p.Solids())));
+
+    static void Strips(SpriteBatch sprites, Texture2D dot, IEnumerable<Strip> strips, Func<double, double, Vector2> at, float scale, Rect inside)
+    {
+        foreach (var kind in new[] { "road", "line" })
+            foreach (var t in strips.Where(t => t.Kind == kind))
+                for (double s = t.S0; s < t.S1; s += 4)
+                {
+                    double e = Math.Min(s + 4, t.S1), f = ((s + e) / 2 - t.S0) / (t.S1 - t.S0), right = t.Right0 + (t.Right1 - t.Right0) * f, left = t.Left0 + (t.Left1 - t.Left0) * f;
+                    var (x, y) = t.Line.At((s + e) / 2, (left + right) / 2);
+                    if (!inside.Contains(x, y)) continue;
+                    var d = t.Line.Way((s + e) / 2);
+                    sprites.Draw(dot, at(x, y), null, kind == "road" ? new Color(46, 156, 156) : Color.White, MathF.Atan2(-(float)d.Y, (float)d.X), new Vector2(.5f),
+                        new Vector2((float)(e - s) * scale + 1, Math.Max((float)(left - right) * scale, 1)), SpriteEffects.None, 0);
+                }
+    }
+
+    /// <summary>All hubs and freeways in one picture.</summary>
+    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Region region, string path)
+    {
+        const float scale = .62f;
+        var ends = region.Hubs.Select(h => h.Bounds).Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => f.Line.At(i * 20)).Select(p => new Rect(p.X, p.Y, p.X, p.Y)))).ToList();
+        var land = new Rect(ends.Min(r => r.X0), ends.Min(r => r.Y0), ends.Max(r => r.X1), ends.Max(r => r.Y1)).Grow(170);
+        int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale);
+        using var target = new RenderTarget2D(device, w, h);
+        using var dot = new Texture2D(device, 1, 1);
+        dot.SetData(new[] { Color.White });
+        Vector2 At(double x, double y) => new((float)(x - land.X0) * scale, (float)(land.Y1 - y) * scale);
+        void Box(Rect r, Color c) => sprites.Draw(dot, At(r.X0, r.Y1), null, c, 0, Vector2.Zero, Vector2.Max(At(r.X1, r.Y0) - At(r.X0, r.Y1), Vector2.One), SpriteEffects.None, 0);
+        void Text(string s, Vector2 at, float size)
+        {
+            var half = font.MeasureString(s) * size / 2;
+            sprites.Draw(dot, new Rectangle((int)(at.X - half.X) - 4, (int)(at.Y - half.Y) - 2, (int)(half.X * 2) + 8, (int)(half.Y * 2) + 4), Color.Black);
+            sprites.DrawString(font, s, at - half, Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
+        }
+        device.SetRenderTarget(target);
+        device.Clear(new Color(112, 184, 100));
+        sprites.Begin();
+        foreach (var s in region.Plan.Seas) Box(s, new(60, 130, 210));
+        foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill")) for (int i = 0; i < 12; i++) Box(new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
+        foreach (var m in region.All.SelectMany(l => l.Marks))
+            Box(m.Area, m.Kind switch
+            {
+                "road" => new(46, 156, 156), "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
+                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => new(200, 204, 190),
+            });
+        Strips(sprites, dot, region.Land.Strips, At, scale, land);
+        foreach (var p in region.All.SelectMany(l => l.Pieces))
+        {
+            string kind = Catalog.Kind(p.Name);
+            if (kind is "grove") Box(new(p.X - 6, p.Y - 6, p.X + 6, p.Y + 6), new(40, 120, 50));
+            else if (kind is "tree") Box(new(p.X - 1.5, p.Y - 1.5, p.X + 1.5, p.Y + 1.5), new(40, 120, 50));
+            else if (kind is "gantry") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(0, 90, 40));
+            else if (kind is "tower") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(130, 130, 150));
+            else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
+                Box(p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? new(220, 40, 40) : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
+        }
+        foreach (var f in region.Freeways)
+        {
+            var (x, y) = f.Line.At(f.Line.Length / 2, 60);
+            var (r, _) = f.Line.Tightest();
+            Text($"{f.Plan.Name}: {f.Line.Length:0} m, {f.Line.Length / (100 / 3.6):0} s at 100 km/h, tightest bend {r:0} m", At(x, y), .95f);
+        }
+        // the coordinates of the whole land, for hubs, via points and seas
+        void Number(string s, Vector2 at) => sprites.DrawString(font, s, at + new Vector2(3, 1), Color.Black, 0, Vector2.Zero, .8f, SpriteEffects.None, 0);
+        for (double x = Math.Ceiling(land.X0 / 200) * 200; x < land.X1; x += 200)
+        {
+            Box(new(x, land.Y0, x, land.Y1), Color.Black * .25f);
+            Number($"x {x:0}", At(x, land.Y1) + new Vector2(0, 30));
+        }
+        for (double y = Math.Ceiling(land.Y0 / 200) * 200; y < land.Y1; y += 200)
+        {
+            Box(new(land.X0, y, land.X1, y), Color.Black * .25f);
+            Number($"y {y:0}", At(land.X0, y));
+        }
+        for (int i = 0; i < region.Hubs.Count; i++)
+        {
+            var b = region.Hubs[i].Bounds;
+            Text($"{i + 1}  {region.Plan.Hubs[i].Name}", At((b.X0 + b.X1) / 2, b.Y0 - 22), 1.4f);
+        }
+        Text("The plan from above, north up. Red: landmarks. Green squares on the road: signs. White line at the bottom: 500 m", new(w / 2, 14), 1);
+        Box(new(land.X0 + 60, land.Y0 + 40, land.X0 + 560, land.Y0 + 46), Color.White);
+        sprites.End();
+        device.SetRenderTarget(null);
+        using var file = File.Create(path);
+        target.SaveAsPng(file, w, h);
+    }
+}

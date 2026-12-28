@@ -1,0 +1,81 @@
+using System.Globalization;
+using CityCelTest;
+using CityGen;
+using Microsoft.Xna.Framework;
+
+namespace CityCli;
+
+/// <summary>A place to take a picture from, written with the names in the plan. Works out where the car or the camera goes.</summary>
+static class Spot
+{
+    static readonly Dictionary<string, (double X, double Y)> Ways = new() { ["north"] = (0, 1), ["south"] = (0, -1), ["east"] = (1, 0), ["west"] = (-1, 0) };
+
+    public static CityRuns.Shot Read(string text, Region region)
+    {
+        var w = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";
+        if (above) w = w[..^2];
+        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above";
+        CliError Bad(string m) => new($"'{text}': {m}");
+        double Number(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : throw Bad($"'{s}' is not a number");
+        if (w.Length == 0) throw Bad(shape);
+        var plan = region.Plan;
+        var names = w[0].Split('.');
+        int h = plan.Hubs.FindIndex(p => p.Name == names[0]);
+        string hubs = string.Join(", ", plan.Hubs.Select(p => p.Name));
+
+        if (names.Length == 1 && region.Freeways.Find(f => f.Plan.Name == names[0]) is { } f)
+        {
+            string from = f.Plan.From.Hub.Name, to = f.Plan.To.Hub.Name;
+            if (w.Length != 5 || w[1] != "at" || w[3] != "toward") throw Bad($"write it as {names[0]} at <meters from {from}> toward <{from}|{to}> [from above]");
+            double s = Number(w[2]);
+            if (s < 0 || s > f.Line.Length) throw Bad($"{names[0]} is {f.Line.Length:0} m long, counted from {from}");
+            bool on = w[4] == to || (w[4] == from ? false : throw Bad($"{names[0]} joins {from} and {to}, so it doesn't lead toward '{w[4]}'"));
+            var d = f.Line.Way(s);
+            if (!on) d = (-d.X, -d.Y);
+            double off = FreewayShape.Lane(1, Math.Min(s, f.Line.Length - s));
+            var (x, y) = f.Line.At(s, on ? off : -off);
+            return above ? Above(x, y, d) : Drive(x, y, d);
+        }
+        if (names.Length > 2) throw Bad(shape);
+        if (h < 0) throw Bad($"there is no hub{(names.Length == 1 ? " or freeway" : "")} '{names[0]}'. Hubs: {hubs}. Freeways: {string.Join(", ", plan.Freeways.Select(p => p.Name))}");
+        var hub = plan.Hubs[h];
+        if (names.Length == 1)
+        {
+            if (!above || w.Length != 1) throw Bad($"name a road too, as in {hub.Name}.{hub.Roads[0].Name}, or write '{hub.Name} from above'");
+            var b = region.Hubs[h].Bounds;
+            double x = (b.X0 + b.X1) / 2, y = (b.Y0 + b.Y1) / 2, far = Math.Max(b.X1 - b.X0, (b.Y1 - b.Y0) * 1.4) * .7;
+            return From(x, y - far * .75, far * .75, x, y, 0);
+        }
+        var road = hub.Roads.Find(r => r.Name == names[1]) ?? throw Bad($"{hub.Name} has no road '{names[1]}'. Its roads: {string.Join(", ", hub.Roads.Select(r => r.Name))}");
+        if (w.Length != 4 || w[1] != "at") throw Bad(shape);
+        double u = Number(w[2]);
+        if (u < road.A || u > road.B) throw Bad($"{road.Name} runs from {road.A:0.#} to {road.B:0.#}");
+        if (!Ways.TryGetValue(w[3], out var way)) throw Bad($"'{w[3]}' is not one of: {string.Join(", ", Ways.Keys)}");
+        var (cx, cy) = road.At(u, 0);
+        (cx, cy) = (cx + hub.X, cy + hub.Y);
+        if (above) return Above(cx, cy, way);
+        if (road.Vertical == (way.X == 0))
+        {
+            double lane = road.Class switch { "main" => 3, "street" => 1.7, _ => 0 };          // on the left
+            return Drive(cx - way.Y * lane, cy + way.X * lane, way);
+        }
+        // across the road: from the back of one sidewalk, at the middle of the building on the other side
+        double Off(Piece p) => (p.X - cx) * way.X + (p.Y - cy) * way.Y - road.Half;
+        double Beside(Piece p) => Math.Max(0, Math.Abs(road.Vertical ? p.Y - cy : p.X - cx) - Catalog.Width(p.Name) / 2);
+        // the one that a lot line puts there, and otherwise the closest
+        var there = region.Hubs[h].Sections.SelectMany(s => s.Pieces.Select(p => (Piece: p, Ordered: s.Order is { } o && o.Road.Name == road.Name && o.At == u)))
+            .Where(b => Catalog.IsBuilding(b.Piece.Name) && Off(b.Piece) is > 0 and < 30 && (b.Ordered || Beside(b.Piece) < 4))
+            .OrderBy(b => b.Ordered ? 0 : 1).ThenBy(b => Beside(b.Piece)).ThenBy(b => Off(b.Piece)).Select(b => b.Piece).FirstOrDefault();
+        if (there != null) (cx, cy) = road.Vertical ? (cx, there.Y) : (there.X, cy);
+        double back = road.Half + road.Walk - .3;
+        // a tree or a pole on this sidewalk would hide everything: then from the edge of the road, in front of it
+        bool InFront(Piece p) => Off(p) + road.Half is var off && off < -road.Half && off > -back - 2.5 && Math.Abs(road.Vertical ? p.Y - cy : p.X - cx) < 2.5;
+        if (region.Hubs[h].Pieces.Any(p => Catalog.Kind(p.Name) is "tree" or "pole" or "light" or "vending" or "lantern" or "arch" && InFront(p))) back = road.Half - .4;
+        return From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2);
+    }
+
+    static CityRuns.Shot Drive(double x, double y, (double X, double Y) way) => new("", "", (float)x, (float)y, MathHelper.ToDegrees((float)Math.Atan2(way.Y, way.X)));
+    static CityRuns.Shot From(double x, double y, double z, double toX, double toY, double toZ) => new("", "", 0, 0, 0, Eye: new((float)x, (float)y, (float)z), Target: new((float)toX, (float)toY, (float)toZ));
+    static CityRuns.Shot Above(double x, double y, (double X, double Y) way) => From(x - way.X * 42, y - way.Y * 42, 38, x + way.X * 6, y + way.Y * 6, 0);
+}

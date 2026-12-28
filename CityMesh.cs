@@ -1,0 +1,399 @@
+using CityGen;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
+
+namespace CityCelTest;
+
+/// <summary>Palette names and colors, as exported from 3d-art/kit.py.</summary>
+public sealed class Palette
+{
+    readonly Dictionary<string, int> _number = new();
+    readonly List<Color> _colors = new();
+
+    public Palette(string path)
+    {
+        foreach (var line in File.ReadLines(path).Append("ink #1A1C2C #1A1C2C #1A1C2C"))
+        {
+            var w = line.Split(' ');
+            _number[w[0]] = _number.Count;
+            foreach (var h in w[1..]) _colors.Add(new Color(Convert.ToInt32(h[1..3], 16), Convert.ToInt32(h[3..5], 16), Convert.ToInt32(h[5..7], 16)));
+        }
+    }
+
+    public Vector4[] Paints => _colors.Select(c => c.ToVector4()).ToArray();
+    public int Number(string name) => _number.TryGetValue(name, out int n) ? n : throw new InvalidDataException($"the palette has no color '{name}'");
+    public (Color Light, Color Mid, Color Shade) this[string name] => (_colors[Number(name) * 3], _colors[Number(name) * 3 + 1], _colors[Number(name) * 3 + 2]);
+}
+
+/// <summary>What the layouts describe instead of placing a piece: ground, sidewalks, road paint, curved roads, rails and wires.</summary>
+public sealed class CityMesh
+{
+    const float Curb = GroundMap.Curb;
+    const float Water = -.6f;
+    const double Chunk = 240, Piece = 6;                            // land in separate models for culling; length of the straight pieces of a curve
+    readonly Region _region;
+    readonly GroundMap _ground;
+    readonly Palette _palette;
+    readonly List<(double X, double Y)[]> _strips = new();          // the pieces of all curved roads, counterclockwise
+    readonly List<Rect> _stripBoxes = new();
+    List<SolidVertex> _v = new();
+    List<int> _i = new();
+    List<Edge> _e = new();
+
+    public CityMesh(Region region, Palette palette)
+    {
+        (_region, _ground, _palette) = (region, region.Ground, palette);
+        foreach (var t in region.Land.Strips.Where(t => t.Kind == "road"))
+            foreach (var q in Quads(t))
+            {
+                _strips.Add(q);
+                _stripBoxes.Add(new(q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y)));
+            }
+    }
+
+    public float HeightAt(double x, double y) => _ground.IsRoad(x, y) ? 0 : Curb;
+
+    CelModel? Take(GraphicsDevice device)
+    {
+        if (_v.Count == 0) return null;
+        var model = new CelModel(device, _v.ToArray(), _i.ToArray(), _e.ToArray());
+        (_v, _i, _e) = (new(), new(), new());
+        return model;
+    }
+
+    void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, string material, float lift)
+    {
+        var (light, mid, shade) = _palette[material];
+        int o = _v.Count;
+        foreach (var p in new[] { a, b, c, d })
+            _v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade });
+        _i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+    }
+
+    void Flat(Rect r, float z, string material, float lift = 0)
+    {
+        const double most = 30;                                     // big faces lose depth precision once clipped
+        int nx = Math.Max(1, (int)Math.Ceiling((r.X1 - r.X0) / most)), ny = Math.Max(1, (int)Math.Ceiling((r.Y1 - r.Y0) / most));
+        if (r.X1 - r.X0 > 400 || r.Y1 - r.Y0 > 400) (nx, ny) = (Math.Max(1, nx / 5), Math.Max(1, ny / 5));
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < ny; j++)
+            {
+                float x0 = (float)(r.X0 + (r.X1 - r.X0) * i / nx), x1 = (float)(r.X0 + (r.X1 - r.X0) * (i + 1) / nx);
+                float y0 = (float)(r.Y0 + (r.Y1 - r.Y0) * j / ny), y1 = (float)(r.Y0 + (r.Y1 - r.Y0) * (j + 1) / ny);
+                Face(new(x0, y0, z), new(x1, y0, z), new(x1, y1, z), new(x0, y1, z), Vector3.UnitZ, material, lift);
+            }
+    }
+
+    /// <summary>Anything convex and level, counterclockwise from above.</summary>
+    void Level(IReadOnlyList<(double X, double Y)> p, float z, string material, float lift = 0)
+    {
+        var (light, mid, shade) = _palette[material];
+        int o = _v.Count;
+        foreach (var (x, y) in p) _v.Add(new SolidVertex { Position = new((float)x, (float)y, z), Normal = new NormalizedShort4(new Vector4(Vector3.UnitZ, lift / .05f)), Light = light, Mid = mid, Shade = shade });
+        for (int k = 1; k + 1 < p.Count; k++) _i.AddRange(new[] { o, o + k, o + k + 1 });
+    }
+
+    // ------------------------------------------------------------ level ground with holes where curved roads run
+    static (double X, double Y)[] Corners(Rect r) => new[] { (r.X0, r.Y0), (r.X1, r.Y0), (r.X1, r.Y1), (r.X0, r.Y1) };
+
+    /// <summary>What is left of a convex shape outside another one, as convex shapes.</summary>
+    static void Subtract(List<(double X, double Y)> shape, (double X, double Y)[] hole, List<List<(double X, double Y)>> left)
+    {
+        var rest = shape;
+        for (int k = 0; k < hole.Length && rest.Count > 2; k++)
+        {
+            var (a, b) = (hole[k], hole[(k + 1) % hole.Length]);
+            List<(double X, double Y)> inside = new(), outside = new();
+            double Side((double X, double Y) p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+            for (int i = 0; i < rest.Count; i++)
+            {
+                var (p, q) = (rest[i], rest[(i + 1) % rest.Count]);
+                double sp = Side(p), sq = Side(q);
+                (sp >= 0 ? inside : outside).Add(p);
+                if (sp >= 0 == sq >= 0) continue;
+                double f = sp / (sp - sq);
+                var cut = (p.X + (q.X - p.X) * f, p.Y + (q.Y - p.Y) * f);
+                inside.Add(cut);
+                outside.Add(cut);
+            }
+            if (outside.Count > 2) left.Add(outside);
+            rest = inside;
+        }
+    }
+
+    /// <summary>A level rectangle without the curved roads that cross it.</summary>
+    void Holed(Rect r, float z, string material)
+    {
+        var parts = new List<List<(double X, double Y)>> { Corners(r).ToList() };
+        for (int k = 0; k < _strips.Count; k++)
+        {
+            if (!_stripBoxes[k].Overlaps(r)) continue;
+            var next = new List<List<(double X, double Y)>>();
+            foreach (var p in parts) Subtract(p, _strips[k], next);
+            parts = next;
+        }
+        foreach (var p in parts) Level(p, z, material);
+    }
+
+    static IEnumerable<Rect> Split(Rect r, double most)
+    {
+        int nx = Math.Max(1, (int)Math.Ceiling((r.X1 - r.X0) / most)), ny = Math.Max(1, (int)Math.Ceiling((r.Y1 - r.Y0) / most));
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < ny; j++)
+                yield return new(r.X0 + (r.X1 - r.X0) * i / nx, r.Y0 + (r.Y1 - r.Y0) * j / ny, r.X0 + (r.X1 - r.X0) * (i + 1) / nx, r.Y0 + (r.Y1 - r.Y0) * (j + 1) / ny);
+    }
+
+    void Open(Rect r, float z, string material)
+    {
+        foreach (var part in Split(r, 30))
+            if (_stripBoxes.Exists(b => b.Overlaps(part))) Holed(part, z, material);
+            else Flat(part, z, material);
+    }
+
+    // ------------------------------------------------------------ models
+    /// <summary>The ground of one hub, out to its bounds.</summary>
+    public CelModel Ground(GraphicsDevice device, Layout layout)
+    {
+        var far = layout.Bounds;
+        var roads = _region.All.SelectMany(l => l.Marks).Where(m => m.Kind == "road" && m.Area.Overlaps(far)).Select(m => m.Area).ToArray();
+        var walks = layout.Marks.Where(m => m.Kind == "walk").Select(m => m.Area).ToArray();
+        var all = roads.Concat(walks).ToArray();
+        var xs = all.SelectMany(r => new[] { r.X0, r.X1 }).Append(far.X0).Append(far.X1).Distinct().Order().ToArray();
+        var ys = all.SelectMany(r => new[] { r.Y0, r.Y1 }).Append(far.Y0).Append(far.Y1).Distinct().Order().ToArray();
+        for (int i = 0; i + 1 < xs.Length; i++)
+            for (int j = 0; j + 1 < ys.Length; j++)
+            {
+                var cell = new Rect(xs[i], ys[j], xs[i + 1], ys[j + 1]);
+                double cx = (cell.X0 + cell.X1) / 2, cy = (cell.Y0 + cell.Y1) / 2;
+                if (roads.Any(r => r.Contains(cx, cy))) Flat(cell, 0, "road");
+                else
+                {
+                    Open(cell, Curb, walks.Any(r => r.Contains(cx, cy)) ? "sidewalk" : "grass");
+                    Curbs(cell, cx, cy);
+                }
+            }
+        foreach (var m in layout.Marks) Paint(m);
+        return Take(device)!;
+    }
+
+    /// <summary>Everything between the hubs: grass, fields, shore and sea, in chunks.</summary>
+    public IEnumerable<CelModel> Land(GraphicsDevice device)
+    {
+        var land = _region.Land;
+        var lines = _region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 40) + 1).Select(i => f.Line.At(i * 40))).ToList();
+        var near = land.Bounds;
+        foreach (var (x, y) in lines) near = new(Math.Min(near.X0, x), Math.Min(near.Y0, y), Math.Max(near.X1, x), Math.Max(near.Y1, y));
+        near = near.Grow(480);
+        var seas = _region.Plan.Seas;
+        IEnumerable<Rect> Dry(Rect r, IEnumerable<Rect> wet) => wet.Aggregate(new List<Rect> { r }, (rest, w) => rest.SelectMany(p => RegionBuilder.Without(p, w)).ToList());
+
+        // one sheet a little lower, out to the horizon: it also closes the hairlines between shapes that meet at an angle
+        var world = near.Grow(3000);
+        foreach (var part in Split(world, 300))
+            foreach (var r in Dry(part, seas)) Flat(r, -.12f, "grass");
+        foreach (var s in seas)
+        {
+            var wet = new Rect(Math.Max(s.X0, world.X0), Math.Max(s.Y0, world.Y0), Math.Min(s.X1, world.X1), Math.Min(s.Y1, world.Y1));
+            foreach (var part in Split(wet, 300)) Flat(part, Water, "water");
+            foreach (var part in Split(wet, 60))                                     // the wall of the shore
+            {
+                if (part.X0 == s.X0) Face(new((float)s.X0, (float)part.Y0, Water), new((float)s.X0, (float)part.Y1, Water), new((float)s.X0, (float)part.Y1, Curb), new((float)s.X0, (float)part.Y0, Curb), Vector3.UnitX, "concrete", 0);
+                if (part.X1 == s.X1) Face(new((float)s.X1, (float)part.Y1, Water), new((float)s.X1, (float)part.Y0, Water), new((float)s.X1, (float)part.Y0, Curb), new((float)s.X1, (float)part.Y1, Curb), -Vector3.UnitX, "concrete", 0);
+                if (part.Y0 == s.Y0) Face(new((float)part.X1, (float)s.Y0, Water), new((float)part.X0, (float)s.Y0, Water), new((float)part.X0, (float)s.Y0, Curb), new((float)part.X1, (float)s.Y0, Curb), Vector3.UnitY, "concrete", 0);
+                if (part.Y1 == s.Y1) Face(new((float)part.X0, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Curb), new((float)part.X0, (float)s.Y1, Curb), -Vector3.UnitY, "concrete", 0);
+            }
+        }
+        yield return Take(device)!;
+
+        var hubs = _region.Hubs.Select(h => h.Bounds).ToList();
+        foreach (var chunk in Split(near, Chunk))
+        {
+            foreach (var part in Split(chunk, 30))
+                foreach (var r in Dry(part, seas.Concat(hubs))) Open(r, Curb, "grass");
+            foreach (var m in land.Marks)
+                if (m.Kind is not ("road" or "line" or "dash") && chunk.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2)) Paint(m);
+            if (Take(device) is { } model) yield return model;
+        }
+    }
+
+    /// <summary>The surface and paint of the freeways, piece by piece.</summary>
+    public IEnumerable<CelModel> Freeways(GraphicsDevice device)
+    {
+        foreach (var f in _region.Freeways)
+            for (double from = 0; from < f.Line.Length; from += Chunk)
+            {
+                foreach (var t in _region.Land.Strips.Where(t => t.Line == f.Line))
+                    foreach (var q in Quads(t, from, from + Chunk))
+                    {
+                        if (t.Kind != "road") { Level(q, .012f, "paint", .035f); continue; }
+                        Level(q, 0, "road");
+                        CurbAlong(q[1], q[0], -1);
+                        CurbAlong(q[2], q[3], 1);
+                    }
+                if (Take(device) is { } model) yield return model;
+            }
+        foreach (var m in _region.Land.Marks.Where(m => m.Kind is "line" or "dash")) Paint(m);
+        if (Take(device) is { } mouths) yield return mouths;
+    }
+
+    /// <summary>The barriers and rails along the freeways.</summary>
+    public IEnumerable<CelModel> Rails(GraphicsDevice device)
+    {
+        foreach (var f in _region.Freeways)
+            for (double from = 0; from < f.Line.Length; from += Chunk)
+            {
+                foreach (var t in _region.Land.Rails.Where(t => t.Line == f.Line)) Raise(t, Math.Max(from, t.S0), Math.Min(from + Chunk, t.S1));
+                if (Take(device) is { } model) yield return model;
+            }
+    }
+
+    // ------------------------------------------------------------ along curves
+    /// <summary>A strip in straight pieces, cut at the same places whatever part of it is asked for: right start, right end, left end, left start.</summary>
+    static IEnumerable<(double X, double Y)[]> Quads(Strip t, double from = 0, double to = double.MaxValue)
+    {
+        int n = Math.Max((int)Math.Ceiling((t.S1 - t.S0) / Piece), 1);
+        for (int k = 0; k < n; k++)
+        {
+            double f0 = (double)k / n, f1 = (k + 1.0) / n, s0 = t.S0 + (t.S1 - t.S0) * f0, s1 = t.S0 + (t.S1 - t.S0) * f1;
+            if (s0 < from || s0 >= to) continue;
+            yield return new[]
+            {
+                t.Line.At(s0, t.Right0 + (t.Right1 - t.Right0) * f0), t.Line.At(s1, t.Right0 + (t.Right1 - t.Right0) * f1),
+                t.Line.At(s1, t.Left0 + (t.Left1 - t.Left0) * f1), t.Line.At(s0, t.Left0 + (t.Left1 - t.Left0) * f0),
+            };
+        }
+    }
+
+    /// <summary>The curb beside a piece of road, from a to b. out: 1 when the land lies to the left of that way.</summary>
+    void CurbAlong((double X, double Y) a, (double X, double Y) b, int out_)
+    {
+        double l = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+        if (l < .001) return;
+        var n = new Vector3((float)(-(b.Y - a.Y) / l), (float)((b.X - a.X) / l), 0);
+        if (_ground.IsRoad((a.X + b.X) / 2 + n.X * .1, (a.Y + b.Y) / 2 + n.Y * .1)) return;
+        const float top = Curb + .02f;
+        Vector3 p = new((float)a.X, (float)a.Y, 0), q = new((float)b.X, (float)b.Y, 0), up = Vector3.UnitZ * top, over = n * .16f;
+        Face(p, q, q + up, p + up, -n, "curb", 0);
+        Face(p + up, q + up, q + up + over, p + up + over, Vector3.UnitZ, "curb", .02f);
+    }
+
+    void Raise(Rail t, double from, double to)
+    {
+        if (to <= from) return;
+        double Off(double s) => t.Off0 + (t.Off1 - t.Off0) * (s - t.S0) / (t.S1 - t.S0);
+        int n = Math.Max((int)Math.Ceiling((to - from) / 4), 1);
+        for (int k = 0; k < n; k++)
+        {
+            double s0 = from + (to - from) * k / n, s1 = from + (to - from) * (k + 1) / n;
+            if (t.Kind == "barrier") Beam(t, s0, s1, 0, .9f, .28, .11, "concrete", k == 0 && from == t.S0, k == n - 1 && to == t.S1);
+            else
+            {
+                Beam(t, s0, s1, Curb + .42f, Curb + .74f, .05, .05, "chrome", false, false);
+                Beam(t, s0, Math.Min(s0 + .12, s1), Curb, Curb + .66f, .04, .04, "gray", true, true);
+            }
+        }
+
+        void Beam(Rail t, double s0, double s1, float z0, float z1, double low, double high, string material, bool startCap, bool endCap)
+        {
+            Vector3 P(double s, double side, float z, double half) { var (x, y) = t.Line.At(s, Off(s) + side * half); return new((float)x, (float)y, z); }
+            foreach (int side in new[] { 1, -1 })
+            {
+                Vector3 a = P(s0, side, z0, low), b = P(s1, side, z0, low), c = P(s1, side, z1, high), d = P(s0, side, z1, high);
+                var normal = Vector3.Normalize(Vector3.Cross(b - a, d - a)) * -side;
+                if (side < 0) Face(a, b, c, d, normal, material, 0);
+                else Face(b, a, d, c, normal, material, 0);
+                _e.Add(new(d, c, Vector3.UnitZ, normal, 1, 1.2f, startCap && t.Kind != "barrier" ? .2f : .5f, 0));
+                _e.Add(new(a, b, normal, normal, 1, 1.2f, startCap && t.Kind != "barrier" ? .2f : .5f, 0));
+            }
+            Face(P(s0, -1, z1, high), P(s1, -1, z1, high), P(s1, 1, z1, high), P(s0, 1, z1, high), Vector3.UnitZ, material, 0);
+            var way = t.Line.Way(s0);
+            var ahead = new Vector3((float)way.X, (float)way.Y, 0);
+            if (startCap) Face(P(s0, 1, z0, low), P(s0, -1, z0, low), P(s0, -1, z1, high), P(s0, 1, z1, high), -ahead, material, 0);
+            if (endCap) Face(P(s1, -1, z0, low), P(s1, 1, z0, low), P(s1, 1, z1, high), P(s1, -1, z1, high), ahead, material, 0);
+        }
+    }
+
+    void Curbs(Rect c, double cx, double cy)
+    {
+        const double t = .16;
+        const float top = Curb + .02f;
+        // a curb stands between this cell and a road, unless a curved road runs over the edge of the cell itself
+        bool Edge(double inX, double inY, double outX, double outY) => _ground.IsRoad(outX, outY) && !_ground.IsRoad(inX, inY);
+        void Side(double ax, double ay, double bx, double by, Vector3 n, Rect strip)
+        {
+            Face(new((float)ax, (float)ay, 0), new((float)bx, (float)by, 0), new((float)bx, (float)by, top), new((float)ax, (float)ay, top), n, "curb", 0);
+            Flat(strip, top, "curb", .02f);
+        }
+        if (Edge(cx, c.Y0 + .05, cx, c.Y0 - .05)) Side(c.X0, c.Y0, c.X1, c.Y0, -Vector3.UnitY, new(c.X0, c.Y0, c.X1, c.Y0 + t));
+        if (Edge(cx, c.Y1 - .05, cx, c.Y1 + .05)) Side(c.X1, c.Y1, c.X0, c.Y1, Vector3.UnitY, new(c.X0, c.Y1 - t, c.X1, c.Y1));
+        if (Edge(c.X0 + .05, cy, c.X0 - .05, cy)) Side(c.X0, c.Y1, c.X0, c.Y0, -Vector3.UnitX, new(c.X0, c.Y0, c.X0 + t, c.Y1));
+        if (Edge(c.X1 - .05, cy, c.X1 + .05, cy)) Side(c.X1, c.Y0, c.X1, c.Y1, Vector3.UnitX, new(c.X1 - t, c.Y0, c.X1, c.Y1));
+    }
+
+    void Paint(Mark m)
+    {
+        var a = m.Area;
+        const float z = .012f, lift = .035f;
+        bool wide = a.X1 - a.X0 > a.Y1 - a.Y0;
+        IEnumerable<Rect> Pieces(bool alongX, double on, double pitch, double start)
+        {
+            double from = alongX ? a.X0 : a.Y0, to = alongX ? a.X1 : a.Y1;
+            for (double u = from + start; u + on <= to + .001; u += pitch)
+                yield return alongX ? new(u, a.Y0, u + on, a.Y1) : new(a.X0, u, a.X1, u + on);
+        }
+        switch (m.Kind)
+        {
+            case "line": Flat(a, z, "paint", lift); break;
+            case "dash": foreach (var r in Pieces(wide, 2, 5, 1.5)) Flat(r, z, "paint", lift); break;
+            case "zebra_x": foreach (var r in Pieces(true, .45, .95, .1)) Flat(r, z, "paint", lift); break;
+            case "zebra_y": foreach (var r in Pieces(false, .45, .95, .1)) Flat(r, z, "paint", lift); break;
+            // paving lies level with the ground around it and a little over its edges: any step or gap would show a line of grass
+            case "pave_sidewalk": Flat(a.Grow(.1), Curb, "sidewalk", .02f); break;
+            case "pave_concrete": Flat(a, Curb, "concrete", .02f); break;
+            case "pave_sand": Flat(a, Curb, "sand", .02f); break;
+            case "wave": Flat(a, Water + .02f, "wall_blue", .035f); break;
+            case "field_rice" or "field_wheat" or "field_soil" or "field_green":
+                string crop = m.Kind[6..] == "green" ? "field" : m.Kind[6..];
+                Flat(a, Curb, crop, .02f);
+                foreach (var r in Pieces(true, .5, 3, 1.2)) Flat(r, Curb + .005f, crop == "rice" ? "field" : crop == "field" ? "rice" : crop == "wheat" ? "sand" : "roof_brown", .035f);      // rows
+                break;
+            case "pave_stone":
+                float ground = HeightAt((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+                Flat(ground > 0 ? a.Grow(.1) : a, ground, "stone", .02f);
+                if (ground == 0)
+                    foreach (var r in Pieces(wide, .05, 1.02, .5)) Flat(r, .014f, "sidewalk", lift);
+                break;
+        }
+    }
+
+    /// <summary>Wires are outline edges without a surface: always drawn, never thicker than ink.</summary>
+    public static CelModel Wires(GraphicsDevice device, Layout layout)
+    {
+        var edges = new List<Edge>();
+        foreach (var w in layout.Wires)
+        {
+            Vector3 p = new((float)w.X0, (float)w.Y0, Curb), q = new((float)w.X1, (float)w.Y1, Curb);
+            var along = Vector3.Normalize(q - p);
+            var across = new Vector3(-along.Y, along.X, 0);
+            // the crossarm ends of japan.pole: two arms of four wires, and two phone lines below
+            foreach (var (reach, height) in new[] { (1.0f, 9.32f), (.85f, 8.42f) })
+                foreach (float t in new[] { -1, -.45f, .45f, 1 }) Span(across * t * reach * .94f + Vector3.UnitZ * height);
+            Span(Vector3.UnitZ * 5.9f);
+            Span(Vector3.UnitZ * 5.6f);
+
+            void Span(Vector3 at)
+            {
+                var last = p + at;
+                for (int i = 1; i <= 8; i++)
+                {
+                    float f = i / 8f;
+                    var next = Vector3.Lerp(p, q, f) + at - Vector3.UnitZ * .45f * 4 * f * (1 - f);
+                    edges.Add(new(last, next, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
+                    last = next;
+                }
+            }
+        }
+        return new CelModel(device, Array.Empty<SolidVertex>(), Array.Empty<int>(), edges.ToArray());
+    }
+}

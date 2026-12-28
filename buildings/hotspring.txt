@@ -1,0 +1,18 @@
+# How hotspring stands on its lot. Its model is in hotspring.py. Meters.
+width   47.2           # of the building, along the road
+depth   37           # away from the road
+beside  0.4          # free on each side
+front   0.3          # between the sidewalk and the front wall
+# paving  pave_stone     # the ground of the lot: pave_sidewalk, pave_stone, pave_concrete or pave_sand
+
+# Colors that change from copy to copy. A lot line can set them too, with wall= and roof=. The names are in Content/Models/City/palette.txt.
+wall    wood wood_dark
+roof    roof_brown roof_gray
+
+# Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
+# (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.
+steam   0 9.5 0.4    1  35 9
+steam   0 23.5 1.4   1  35 17
+
+# Remove the # to let it also come up by itself. The number is how often: the built-in types have 1 to 5.
+# area shopping 1

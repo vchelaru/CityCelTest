@@ -1,0 +1,13 @@
+# What belongs to the driver and the world, not to one car. Edit, save, and press H in the running app to load it again. No rebuild.
+# name            value     unit      what it does
+
+car               kei     # the car to drive: a file in cars/
+
+sidewalk_grip     0.88    # x         grip there compared with the road
+grass_grip        0.7     # x
+
+wall_drag         0.4     # 1/s       share of speed lost per second while scraping along a wall
+wall_bounce       0.15    # 0 to 1    how much of the speed into a wall comes back
+
+dead_zone         0.08    # 0 to 1    gamepad: how far a stick or trigger moves before anything happens
+stick_curve       1.7     # power     gamepad: 1 steers in step with the stick; higher makes small moves gentler

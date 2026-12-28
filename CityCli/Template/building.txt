@@ -1,0 +1,17 @@
+# How NAME stands on its lot. Its model is in NAME.py. Meters.
+width   8            # of the building, along the road
+depth   9            # away from the road
+beside  0.4          # free on each side
+front   0.1          # between the sidewalk and the front wall
+# paving  pave_stone     # the ground of the lot: pave_sidewalk, pave_stone, pave_concrete or pave_sand
+
+# Colors that change from copy to copy. A lot line can set them too, with wall= and roof=. The names are in Content/Models/City/palette.txt.
+wall    wall_cream wall_mint wall_pink wall_gray
+roof    roof_blue roof_brown roof_gray
+
+# Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
+# (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.
+# steam   2.5 7 7.4  0.4
+
+# Remove the # to let it also come up by itself. The number is how often: the built-in types have 1 to 5.
+# area shopping 1

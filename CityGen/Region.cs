@@ -1,0 +1,128 @@
+using System.Globalization;
+
+namespace CityGen;
+
+/// <summary>One end of a freeway: the end of a hub's road that lies on the given side.</summary>
+public sealed record FreewayEnd(Plan Hub, Road Road, int Side);
+public sealed record FreewayPlan(string Name, string Title, FreewayEnd From, FreewayEnd To, IReadOnlyList<(double X, double Y)> Via, int Line);
+
+/// <summary>Layer 1 of the whole file: hubs, each with its own coordinates, and the freeways between them. A file without a hub line is one hub.</summary>
+public sealed class RegionPlan
+{
+    public readonly List<Plan> Hubs = new();
+    public readonly List<FreewayPlan> Freeways = new();
+    public readonly List<Rect> Seas = new();
+
+    readonly HashSet<string> _broken = new();                   // hubs without a usable hub line
+
+    public static RegionPlan Parse(string text)
+    {
+        var mistakes = new List<Mistake>();
+        var region = Read(text, mistakes);
+        return mistakes.Count == 0 ? region : throw new PlanException(mistakes);
+    }
+
+    /// <summary>Reads on after a mistake, and leaves out the lines that have one.</summary>
+    public static RegionPlan Read(string text, List<Mistake> mistakes)
+    {
+        var region = new RegionPlan();
+        int n = 0;
+        foreach (var raw in text.Split('\n'))
+        {
+            n++;
+            var w = raw.Split('#')[0].Replace("->", " -> ").Replace(" = ", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (w.Length == 0) continue;
+            if (w[0] is "hub" or "freeway" or "sea") region.Read(w, n, mistakes);
+            else
+            {
+                if (region.Hubs.Count == 0) region.Hubs.Add(new Plan { Line = n });
+                region.Hubs[^1].Read(w.Where(x => x != "->").ToArray(), n, mistakes);
+            }
+        }
+        return region;
+    }
+
+    internal bool Placed(Plan hub) => !_broken.Contains(hub.Name);
+
+    void Read(string[] w, int line, List<Mistake> mistakes)
+    {
+        bool ok = true;
+        void Bad(string m) { ok = false; mistakes.Add(new(line, m)); }
+        (double X, double Y) Point(string s)
+        {
+            var p = s.Split(',');
+            if (p.Length == 2 && double.TryParse(p[0], CultureInfo.InvariantCulture, out double x) && double.TryParse(p[1], CultureInfo.InvariantCulture, out double y)) return (x, y);
+            Bad($"'{s}' is not a point like 62,0");
+            return (0, 0);
+        }
+        FreewayEnd? End(string where, string side)
+        {
+            var p = where.Split('.');
+            var hub = Hubs.Find(h => h.Name == p[0]);
+            if (hub == null) { Bad($"there is no hub '{p[0]}' above this line. Hubs: {string.Join(", ", Hubs.Select(h => h.Name))}"); return null; }
+            var road = hub.Roads.Find(r => p.Length == 2 && r.Name == p[1]);
+            if (road == null)
+            {
+                if (p.Length == 2 && hub.Broken.Contains(p[1])) ok = false;       // its own line says why
+                else Bad($"write the end as {p[0]}.<main road>. Main roads of {p[0]}: {string.Join(", ", hub.Roads.Where(r => r.Class == "main").Select(r => r.Name))}");
+                return null;
+            }
+            if (road.Class != "main") Bad($"a freeway begins at a main road, and {road.Name} is a {road.Class}");
+            if (!(road.Vertical ? side is "north" or "south" : side is "east" or "west")) Bad($"{road.Name} has no {side} end, only {(road.Vertical ? "north and south" : "east and west")}");
+            return new(hub, road, side is "north" or "east" ? 1 : -1);
+        }
+        switch (w[0])
+        {
+            case "hub":
+                var plan = new Plan { Line = line, Name = w.Length > 1 ? w[1] : "" };
+                if (w.Length < 5 || w[3] != "at") Bad("write it as: hub <name> <name on signs> at <x,y> [seed=n] [skyline=towers|hills]");
+                else
+                {
+                    if (Hubs.Exists(h => h.Name == w[1])) Bad($"there are two hubs named '{w[1]}'");
+                    plan.Title = w[2];
+                    (plan.X, plan.Y) = Point(w[4]);
+                    foreach (var o in w.Skip(5))
+                    {
+                        if (o.StartsWith("seed=")) plan.Salt = o + "/";
+                        else if (o is "skyline=towers" or "skyline=hills") plan.Towers = o.EndsWith("towers");
+                        else Bad($"'{o}' is not one of: seed=n, skyline=towers, skyline=hills");
+                    }
+                }
+                if (!ok) _broken.Add(plan.Name);
+                Hubs.Add(plan);                                                    // the lines below it belong to it either way
+                break;
+            case "freeway":
+                int arrow = Array.IndexOf(w, "->");
+                if (w.Length < 8 || arrow < 5 || w.Length != arrow + 3 || arrow > 5 && w[5] != "via") { Bad("write it as: freeway <name> <name on signs> <hub>.<main road> <side> [via <x,y> <x,y> ...] -> <hub>.<main road> <side>"); break; }
+                if (Freeways.Exists(f => f.Name == w[1])) Bad($"there are two freeways named '{w[1]}'");
+                var (from, to) = (End(w[3], w[4]), End(w[arrow + 1], w[arrow + 2]));
+                foreach (var end in new[] { from, to })
+                    if (end != null && Freeways.Find(f => f.From == end || f.To == end) is { } other) Bad($"freeway {other.Name} already begins at the {(end.Road.Vertical ? end.Side > 0 ? "north" : "south" : end.Side > 0 ? "east" : "west")} end of {end.Hub.Name}.{end.Road.Name}: use another end");
+                var via = w[Math.Min(6, arrow)..arrow].Select(Point).ToList();
+                if (ok) Freeways.Add(new(w[1], w[2], from!, to!, via, line));
+                break;
+            case "sea":
+                if (w.Length != 4 || w[2] != "->") { Bad("write it as: sea <x,y> -> <x,y>"); break; }
+                var (a, b) = (Point(w[1]), Point(w[3]));
+                if (ok) Seas.Add(Rect.Of(a.X, a.Y, b.X, b.Y));
+                break;
+        }
+    }
+}
+
+/// <summary>A freeway as built. S runs from its From end to its To end.</summary>
+public sealed record Freeway(FreewayPlan Plan, Curve Line);
+
+/// <summary>Layer 2 of everything: one layout for each hub, in world coordinates, and one for the freeways and the land around them.</summary>
+public sealed class Region
+{
+    public required RegionPlan Plan { get; init; }
+    public readonly List<Layout> Hubs = new();
+    public readonly List<Freeway> Freeways = new();
+    public required Layout Land { get; init; }
+    public IEnumerable<Layout> All => Hubs.Append(Land);
+    public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());
+    GroundMap? _ground;
+
+    public string ToText() => string.Join("\n", Hubs.Select((h, i) => $"######## hub {Plan.Hubs[i].Name}\n{h.ToText()}").Append($"######## freeways and land\n{Land.ToText()}"));
+}

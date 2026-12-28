@@ -1,0 +1,80 @@
+namespace CityGen;
+
+/// <summary>Sizes of the pieces, as the Blender builders in 3d-art/japan.py make them. Local space: front at y = 0 facing -y, x centered.</summary>
+public static class Catalog
+{
+    static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school" };
+
+    static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
+        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard" };
+    /// <summary>What can stand around a landmark of the buildings folder.</summary>
+    public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
+        "boat", "ship", "containers_1", "containers_2", "containers_3" };
+    static Dictionary<string, BuildingType> _own = new();
+
+    /// <summary>The types of the buildings folder, which every layout from now on may use.</summary>
+    public static void Use(IEnumerable<BuildingType> own) => _own = own.ToDictionary(t => t.Name);
+    public static IEnumerable<BuildingType> Own => _own.Values;
+    public static BuildingType? OwnType(string name) => _own.GetValueOrDefault(name);
+    public static bool IsBuiltIn(string kind) => BuildingKinds.Contains(kind) || OtherKinds.Contains(kind);
+
+    public static string Kind(string name) => name.Split('_')[0];
+    public static bool IsBuilding(string name) => BuildingKinds.Contains(Kind(name)) || _own.ContainsKey(name);
+
+    /// <summary>Width from a name like zakkyo_56x5 or house_74 (tenths of a meter).</summary>
+    public static double Width(string name) => Kind(name) switch
+    {
+        "ramen" => 6, "konbini" => 12, "townhouse" => 5.2, "kura" => 5, "station" => 12.2, "shrine" => 11.6, "pagoda" => 9, "school" => 44,
+        _ when OwnType(name) is { } own => own.Width,
+        _ => int.Parse(name.Split('_')[1].Split('x')[0]) / 10.0,
+    };
+
+    /// <summary>What hides the view: the footprint without the low garden wall.</summary>
+    public static Rect Walls(string name) => Kind(name) == "house" ? new(-Width(name) / 2, 0, Width(name) / 2, 7) : Footprint(name);
+
+    /// <summary>Walls, and the garden wall of a house.</summary>
+    public static Rect Footprint(string name)
+    {
+        double w = Width(name) / 2;
+        return Kind(name) switch
+        {
+            "zakkyo" => new(-w, 0, w, 9), "konbini" => new(-w, 0, w, 8.5), "ramen" or "townhouse" or "machiya" => new(-w, 0, w, 8),
+            "apartment" => new(-w, -1.15, w, 8), "kura" => new(-w, 0, w, 7), "house" => new(-w - .9, -2.75, w + .9, 7),
+            "office" => new(-w, 0, w, Width(name) > 14 ? 14.6 : 12.6), "warehouse" => new(-w, 0, w, 12), "pagoda" => new(-w, -w, w, w), "school" => new(-w, 0, w, 9),
+            "station" => new(-w, -1.35, w, 6.8), "shrine" => new(-w, -3.1, w, 7.9),
+            _ when OwnType(name) is { } own => new(-w, 0, w, own.Depth),
+            _ => throw new ArgumentException(name),
+        };
+    }
+
+    public static Rect[] Solids(string name)
+    {
+        Rect Box(double x, double y, double hx, double hy) => new(x - hx, y - hy, x + hx, y + hy);
+        if (IsBuilding(name)) return new[] { Footprint(name) };
+        var part = name.Split('_');
+        switch (part[0])
+        {
+            case "shop" when part[1] is "fruit" or "flower" or "fish":
+                double w = int.Parse(part[2]) / 10.0;
+                return new[] { Box(-w * .2, -.45, 1.05, .45) };                 // crates of goods in front
+            case "torii": return new[] { Box(-3.5, 0, .37, .37), Box(3.5, 0, .37, .37) };
+            case "arch":
+                double half = int.Parse(part[1]) / 10.0;
+                return new[] { Box(-half, 0, .26, .26), Box(half, 0, .26, .26) };
+            case "lantern": return new[] { Box(0, 0, .42, .42) };
+            case "pole": case "light": return new[] { Box(0, 0, .18, .18) };
+            case "tree": return new[] { Box(0, 0, .2, .2) };
+            case "vending": return new[] { Box(0, .36, .53, .36) };
+            case "guardrail": return new[] { Box(0, 0, 2, .06) };
+            case "railfence": return new[] { Box(0, 0, 4.5, .06) };
+            case "radiotower": return new[] { Box(-10.5, -10.5, 1.9, 1.9), Box(10.5, -10.5, 1.9, 1.9), Box(-10.5, 10.5, 1.9, 1.9), Box(10.5, 10.5, 1.9, 1.9), Box(0, 0, 4.2, 4.2) };
+            case "crane": return new[] { Box(-7, -5, .9, .9), Box(7, -5, .9, .9), Box(-7, 5, .9, .9), Box(7, 5, .9, .9) };
+            case "containers": return new[] { Box(0, 0, 3.05, 1.22) };
+            case "gantry": return new[] { Box(5, 0, .25, .25) };
+            case "car": return new[] { Box(0, 0, 1.5, .74) };
+            case "truck": return new[] { Box(0, 0, 1.65, .74) };
+            case "taxi": return new[] { Box(0, 0, 2.02, .82) };
+            default: return Array.Empty<Rect>();
+        }
+    }
+}

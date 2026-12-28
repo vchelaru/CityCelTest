@@ -1,0 +1,63 @@
+# City cel test
+
+Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
+
+    dotnet run -c Release
+
+| Key | Gamepad | |
+|---|---|---|
+| Up, Down or W, S | right and left trigger | gas, and brake or reverse |
+| Left, Right or A, D | left stick | steer |
+| C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
+| R | Back (View) | back to the start |
+| Z | | mark what is under the mouse as flickering, in `marks.txt` |
+| T | | on to the next time of day |
+| , and . | d-pad left and right | one hour back or on |
+| H | | load the car's file, `handling.txt`, `daylight.txt` and `effects.txt` again |
+| Esc | | quit |
+
+A gamepad can be plugged in at any time, and the keys keep working.
+
+## Files to edit
+
+- `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Restart the app to see a change.
+- `cars/kei.txt`: everything about the car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
+- `handling.txt`: which car is driven, the grip of sidewalks and grass, walls, and the gamepad. A new car is a new file in `cars/`. Press H to see a change; another car needs a restart.
+- `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
+- `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
+
+- `buildings/`: building types of our own, two files each. See below.
+
+## Making scenes
+
+`citycli` checks the plan, draws it from above, takes screenshots of places named as in the plan, and starts new building types:
+
+    dotnet run --project CityCli -c Release -- --help
+
+`.claude/skills/citycli/SKILL.md` tells an agent how to work with it.
+
+## Projects
+
+- `CityGen`: turns the plan into a layout: every building, sign, tree and pole of each town (`CityBuilder`), then the freeways and the land between (`RegionBuilder`). No graphics.
+- `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
+- `Daylight`: the path of the sun and the colors of the day. No graphics.
+- `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
+- `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
+- `Tests` and `CityCli/Tests`: run `dotnet test` in either folder. The second needs Blender.
+- The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`).
+
+Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.png`: the layout as text and seen from above. Never edit them; change the plan. `-- --map` writes them and quits.
+
+## New pieces
+
+The app stops with a message when the layout uses a piece that has no model yet. Any `citycli shot` builds the missing ones with Blender. By hand, after a run of the app:
+
+    Blender -b -P art/realtime.py -- --export Content/Models/City --pieces out/pieces.txt --buildings buildings
+
+A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler trees for the distance.
+
+## Checks
+
+- `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
+- `-- --bench` measures frame times in the first town, downtown and on a freeway.
+- `-- --pair` is the first test, one car and one building. Its models: `realtime.py -- --export Content/Models`.

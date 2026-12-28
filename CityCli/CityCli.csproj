@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>citycli</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests/**" />
+    <EmbeddedResource Include="Template/*" LogicalName="%(Filename)%(Extension)" />
+    <ProjectReference Include="../CityCelTest.csproj" />
+    <InternalsVisibleTo Include="CityCli.Tests" />
+  </ItemGroup>
+</Project>

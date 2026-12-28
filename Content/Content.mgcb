@@ -1,0 +1,11 @@
+/outputDir:bin/$(Platform)
+/intermediateDir:obj/$(Platform)
+/platform:DesktopGL
+/config:
+/profile:HiDef
+/compress:False
+
+#begin Hud.spritefont
+/importer:FontDescriptionImporter
+/processor:FontDescriptionProcessor
+/build:Hud.spritefont

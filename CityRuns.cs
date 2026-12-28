@@ -1,0 +1,232 @@
+using CarPhysics;
+using Daylight;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Flat = System.Numerics.Vector2;
+
+namespace CityCelTest;
+
+/// <summary>
+/// Automatic runs, for checking the city without a person. --shots DIR saves a labeled frame of every place below;
+/// --bench measures frame times along fixed routes, with vsync off.
+/// The clock stands still, at the start of daylight.txt or at --hour.
+/// </summary>
+public sealed class CityRuns
+{
+    /// <summary>
+    /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
+    /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
+    /// </summary>
+    public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
+        float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null);
+
+    static readonly Shot[] Places =
+    {
+        new("start", "start, shopping street", 60.2f, 13.5f, 90),
+        new("shopping", "shopping street", 60.2f, 27, 90, 1.2f, 1),
+        new("main", "main road", 100, -3, 180, 1.2f, 1),
+        new("crossing", "main road, arriving at the shopping street", 88, -3, 180, .8f, .6f),
+        new("station", "station, from the shopping street", 63.8f, 26, 270, .8f, .6f),
+        new("houses", "quiet houses", 20, 57.7f, 0, 1, .7f),
+        new("lane", "lane between houses", 31, 64, 90, 1, .5f),
+        new("konbini", "corner store", 24, 54.2f, 160, .1f, .3f),
+        new("oldtown", "old town and shrine", 124.3f, 66, 90, 1, .5f),
+        new("shrine", "shrine gate", 126, 104, 90, .3f, .3f),
+        new("turn", "turning at speed", 100, 104.3f, 180, 1.6f, 1, .5f),
+        new("wall", "against a wall, full throttle", 60.2f, 32, 125, 2.0f, 1),
+        new("curb", "one side on the sidewalk", 57.9f, 40, 90, .3f, .3f),
+        new("corner_main", "corner of the main road, from the west street", -3.5f, 14, 270, .3f, .3f),
+        new("corner_east", "corner of the east street", 188, 40, 90, .3f, .3f),
+        new("corner_north", "north street, heading west", 150, 104.3f, 180, .3f, .3f),
+        new("corner_old", "old town corner", 140, 57.7f, 180, .3f, .3f),
+        new("dash_still", "dashboard: standing still", 10, 3, 0),
+        new("dash_second", "dashboard: mid-pull in second gear", 10, 3, 0, 1.5f, 1),
+        new("dash_shift", "dashboard: just before the shift to third", 10, 3, 0, 2.05f, 1),
+        new("dash_top", "dashboard: flat out at the end of the main road", 5, 3, 0, 8.5f, 1),
+        new("dash_reverse", "dashboard: reverse", 100, 3, 0, 2.5f, -1),
+        new("slide", "slide: off the gas in a turn at speed", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1),
+        new("slide_side", "slide: off the gas in a turn at speed", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1, Beside: new(5.5f, 3.5f, 1.6f)),
+        new("brake_turn", "braking in a corner", 12, 4, 0, 4.6f, 1, 0, Seconds2: .8f, Throttle2: -1, Steer2: -1, Beside: new(4.5f, 3.8f, 1.2f)),
+        new("curb_half", "halfway over a curb", 62.5f, 20, 107, 2.28f, 1, Beside: new(-4.6f, -.8f, 1.0f)),
+        new("curb_kick", "in the kick after a curb", 63.8f, 26, 270, 3.95f, 1, Beside: new(1.8f, -4.8f, .8f)),
+        new("tilt_left", "body tilt: hard left", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: 1),
+        new("tilt_right", "body tilt: hard right", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: -1),
+        new("tilt_brake", "body tilt: full brakes", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .45f, Throttle2: -1),
+        new("tilt_gas", "body tilt: full gas", 60.2f, 13.5f, 90, .35f, 1),
+        new("tilt_brake_side", "body tilt: full brakes, side", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .45f, Throttle2: -1, Beside: new(0, -4.2f, .8f)),
+        new("tilt_gas_side", "body tilt: full gas, side", 100, 3.5f, 0, .35f, 1, Beside: new(0, -4.6f, .8f)),
+        new("tilt_left_low", "body tilt: hard left, low", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: 1, Beside: new(-1, -4.2f, .5f)),
+        new("skid", "long skid, off the gas in a turn", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1, Beside: new(-7, 1.5f, 3)),
+        new("skid_follow", "long skid, from the driving camera", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1),
+        new("skid_street", "skid in the shopping street", 60.2f, 13.5f, 90, 2.6f, 1, 0, Seconds2: .9f, Throttle2: 1, Steer2: -1, Beside: new(-6, 1.5f, 2.6f)),
+        new("curb_marks", "after hopping a curb at speed", 63.8f, 26, 270, 4.6f, 1, Beside: new(-7.5f, 1.2f, 2.4f)),
+        new("stop", "hard stop", 12, 3, 0, 4.6f, 1, 0, Seconds2: 1.1f, Throttle2: -1, Beside: new(-9, 1.5f, 2.6f)),
+        new("stop_early", "hard stop, just after hitting the pedal", 12, 3, 0, 4.6f, 1, 0, Seconds2: .3f, Throttle2: -1, Beside: new(-4, 3.5f, 1.6f)),
+        new("idle", "exhaust at idle", 60.2f, 13.5f, 90, 2, Beside: new(-4.2f, -1.6f, 1)),
+        new("full_gas", "exhaust at full gas", 60.2f, 13.5f, 90, 1.3f, 1, Beside: new(-5.5f, -1.8f, 1.2f)),
+        new("full_follow", "full gas, from the driving camera", 60.2f, 13.5f, 90, 1.3f, 1),
+        new("to_sun", "main road, toward the evening sun", 40, 1, 180),
+        new("from_sun", "main road, toward the morning sun", 150, 1, 0),
+        new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
+        new("fw_sign", "freeway to Minato, first sign", 0, 0, 0, On: ("Wangan", .09, false)),
+        new("fw_mid", "freeway to Minato, half way", 0, 0, 0, On: ("Wangan", .5, false)),
+        new("fw_arrive", "arriving at Minato", 0, 0, 0, On: ("Wangan", .9, false)),
+        new("fw_enter", "from the freeway into Minato", 0, 0, 0, On: ("Wangan", .985, false)),
+        new("fw_back", "freeway to Sakura, half way", 0, 0, 0, On: ("Wangan", .5, true)),
+        new("fw_home", "arriving at Sakura", 0, 0, 0, On: ("Wangan", .07, true)),
+        new("asahi", "freeway to Shinto", 0, 0, 0, On: ("Asahi", .5, false)),
+        new("shinto_far", "arriving at Shinto", 0, 0, 0, On: ("Asahi", .84, false)),
+        new("shinto_in", "from the freeway into Shinto", 0, 0, 0, On: ("Asahi", .985, false)),
+        new("kita", "freeway to Teramachi", 0, 0, 0, On: ("Kita", .5, false)),
+        new("tera_far", "arriving at Teramachi", 0, 0, 0, On: ("Kita", .88, false)),
+        new("yamate", "freeway to Midori", 0, 0, 0, On: ("Yamate", .5, false)),
+        new("midori_far", "arriving at Midori", 0, 0, 0, On: ("Yamate", .88, false)),
+        new("nishi", "freeway to Sakura from Midori", 0, 0, 0, On: ("Nishi", .5, false)),
+        new("sakura_far", "arriving at Sakura from the west", 0, 0, 0, On: ("Nishi", .93, false)),
+        new("minato_street", "Minato, main road", 1096.6f, 830, 90, .8f, .6f),
+        new("minato_quay", "Minato, quay street", 1178, 850, 90, .8f, .6f),
+        new("shinto_street", "Shinto, main road", 560, 1696.6f, 180, .8f, .6f),
+        new("shinto_ginza", "Shinto, Ginza", 496.6f, 1775, 270, .8f, .6f),
+        new("shinto_tower", "Shinto, toward the radio tower", 503, 1690, 270, .4f, .6f),
+        new("tera_street", "Teramachi, main road", -560, 1636.6f, 180, .8f, .6f),
+        new("tera_sando", "Teramachi, toward the pagoda", -621.7f, 1655, 90, .4f, .5f),
+        new("midori_street", "Midori, main road", -1203.4f, 890, 270, .8f, .6f),
+        new("midori_school", "Midori, school street", -1220, 866.6f, 180, .3f, .4f),
+        new("over_minato", "Minato from above", 0, 0, 0, Eye: new(1010, 730, 80), Target: new(1130, 880, 0)),
+        new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(370, 1540, 90), Target: new(500, 1690, 10)),
+        new("over_tera", "Teramachi from above", 0, 0, 0, Eye: new(-730, 1540, 65), Target: new(-620, 1680, 0)),
+        new("over_midori", "Midori from above", 0, 0, 0, Eye: new(-1090, 700, 75), Target: new(-1220, 830, 0)),
+        new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(205, -75, 55), Target: new(265, 5, 0)),
+        new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(38, -22, 34), Target: new(66, 40, 0)),
+        new("over_old", "old town from above", 0, 0, 0, Eye: new(150, 52, 26), Target: new(122, 100, 0)),
+        new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
+    };
+
+    // on the left side of every road
+    static readonly Flat[] Route = { new(3, 3), new(187, 3), new(188, 54), new(124.3f, 54), new(124.3f, 104), new(63.8f, 104), new(63.8f, -2), new(8, -3), new(3, 3) };
+
+    readonly string? _dir;
+    readonly Action<Color[]>? _seen;
+    public string? Picture { get; init; }
+    readonly string[]? _only;
+    readonly Shot[] _shots = Places;
+    public readonly bool Ordered;
+    public readonly bool Bench;
+    public readonly double? Hour;
+    public readonly int[] Size = { 1280, 720 };
+    readonly FrameTimer _timer = new(120, 600);
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway" };
+    int _toward;
+    Tour? _tour;
+    int _shot = -1, _wait, _n = -1;
+
+    /// <summary>Takes these pictures. Name: the file, without .png. Label: written on the picture as it is. seen: gets the
+    /// pixels of each, and only the first is saved, as Picture.</summary>
+    public CityRuns(IEnumerable<Shot> shots, string folder, double? hour, Action<Color[]>? seen = null, Point? size = null)
+    {
+        _seen = seen;
+        if (size is { } z) Size = new[] { z.X, z.Y };
+        (_shots, _dir, Hour, Ordered) = (shots.ToArray(), folder, hour, true);
+        Directory.CreateDirectory(folder);
+    }
+
+    public CityRuns(string[] args)
+    {
+        Bench = args.Contains("--bench");
+        int i = Array.IndexOf(args, "--shots");
+        if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
+        if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
+        if (Array.IndexOf(args, "--hour") is >= 0 and var h) Hour = Day.Clock(args[h + 1]) ?? throw new ArgumentException("--hour needs a time as 14:00");
+        if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
+    }
+
+    public bool Active => Bench || _dir != null;
+    /// <summary>What the picture shows; the hour is added.</summary>
+    public string? Label => _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
+
+    public bool Next(CityGame game)
+    {
+        if (Bench)
+        {
+            _n++;
+            int run = _n / _timer.Length, i = _n % _timer.Length;
+            if (run >= Benches.Length) return false;
+            if (run < 2)
+            {
+                if (i == 0) { game.Put(Route[0], 0); _toward = 1; }
+                game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
+                return true;
+            }
+            if (i == 0)
+            {
+                _tour = new Tour(game.Region, true, 1);
+                _tour.Begin(run < 4 ? _tour.Legs[1].To - 25 : _tour.Legs[0].From + 90);          // into the densest hub, and along a freeway
+                game.Put(_tour.Path[_tour.At], _tour.Heading(_tour.At));
+            }
+            game.Drive(_tour!.Follow(game.Car, 20), 1 / 20f);
+            return true;
+        }
+        if (_wait-- > 0) return true;
+        do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
+        if (_shot >= _shots.Length) return false;
+        var s = _shots[_shot];
+        if (s.On is { } on)
+        {
+            var tour = new Tour(game.Region, !on.Back, 1);
+            var leg = tour.Legs.First(l => l.Freeway.Plan.Name == on.Freeway);
+            tour.Begin(leg.From + (int)((leg.To - leg.From) * (on.Back ? 1 - on.Share : on.Share)));
+            game.Put(tour.Path[tour.At], tour.Heading(tour.At));
+            for (float t = 0; t < (s.Seconds2 > 0 ? 7 : 1); t += 1 / 60f) game.Drive(tour.Follow(game.Car, 20), 1 / 60f);
+            for (float t = 0; t < s.Seconds2; t += 1 / 60f) game.Drive(new(s.Throttle2, s.Steer2), 1 / 60f);
+        }
+        else if (s.Eye == null)
+        {
+            game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            for (float t = 0; t < s.Seconds; t += 1 / 60f) game.Drive(new(s.Throttle, s.Steer), 1 / 60f);
+            for (float t = 0; t < s.Seconds2; t += 1 / 60f) game.Drive(new(s.Throttle2, s.Steer2), 1 / 60f);
+        }
+        else
+        {
+            if (s.X != 0 || s.Y != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            game.Wait(s.Seconds);
+        }
+        game.Drive(default, 0);
+        var eye = s.Eye;
+        var target = s.Target;
+        if (s.Beside is { } b)
+        {
+            var car = game.Car;
+            var (sin, cos) = MathF.SinCos(car.Heading);
+            target = new(car.Position.X, car.Position.Y, .45f);
+            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, b.Z);
+        }
+        game.Look(eye, target);
+        _wait = 2;
+        return true;
+    }
+
+    /// <summary>Steers toward the next point of the route.</summary>
+    DriverInput Follow(CarState car)
+    {
+        if (Flat.Distance(car.Position, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
+        var d = Route[_toward] - car.Position;
+        float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
+        return new(MathF.Abs(off) > .4f && car.Speed > 6 ? -1 : .8f, Math.Clamp(off * 3, -1, 1));
+    }
+
+    public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
+    {
+        if (Bench)
+        {
+            int run = _n / _timer.Length;
+            if (run < Benches.Length) _timer.Frame(_n % _timer.Length, Benches[run], run % 2 == 1, start, renderer);
+        }
+        else if (_dir != null && _wait == 1 && _shot < _shots.Length)
+        {
+            _seen?.Invoke(Capture.Pixels(device));
+            if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
+            else if (_shot == 0) Capture.Save(device, Picture!);
+            if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");
+        }
+    }
+}

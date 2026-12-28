@@ -1,0 +1,119 @@
+using System.Globalization;
+using System.Text;
+
+namespace CityGen;
+
+/// <summary>One copy of a 3D piece. Z is above the ground there. Turn is in degrees; 0 faces south. Paint recolors the piece's paint slots.</summary>
+public sealed record Piece(string Name, double X, double Y, double Z, int Turn, params string[] Paint)
+{
+    /// <summary>What stops a car, in world space.</summary>
+    public IEnumerable<Rect> Solids() => Catalog.Solids(Name).Select(ToWorld);
+
+    /// <summary>Exact for quarter turns, and otherwise the box around it.</summary>
+    public Rect ToWorld(Rect r)
+    {
+        var c = new[] { Rotate(r.X0, r.Y0, Turn), Rotate(r.X1, r.Y1, Turn), Rotate(r.X0, r.Y1, Turn), Rotate(r.X1, r.Y0, Turn) };
+        return new(X + c.Min(p => p.X), Y + c.Min(p => p.Y), X + c.Max(p => p.X), Y + c.Max(p => p.Y));
+    }
+
+    public static (double X, double Y) Rotate(double x, double y, int turn) => (((turn % 360) + 360) % 360) switch
+    {
+        0 => (x, y), 90 => (-y, x), 180 => (-x, -y), 270 => (y, -x),
+        var t => (x * Math.Cos(t * Math.PI / 180) - y * Math.Sin(t * Math.PI / 180), x * Math.Sin(t * Math.PI / 180) + y * Math.Cos(t * Math.PI / 180)),
+    };
+}
+
+/// <summary>Something flat on the ground: road, walk, pave_*, line, dash, zebra (bars across x or y), field_*, wave.</summary>
+public sealed record Mark(string Kind, Rect Area);
+
+/// <summary>
+/// The same along a curve: road, line or dash. It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
+/// it ends.
+/// </summary>
+public sealed record Strip(string Kind, Curve Line, double S0, double S1, double Right0, double Left0, double Right1, double Left1);
+
+/// <summary>Something long that stands along a curve and stops a car: barrier (concrete) or rail (steel on posts).</summary>
+public sealed record Rail(string Kind, Curve Line, double S0, double S1, double Off0, double Off1)
+{
+    public double Half => Kind == "barrier" ? .28 : .08;
+}
+
+/// <summary>A span of cables between two utility poles.</summary>
+public sealed record Wire(double X0, double Y0, double X1, double Y1);
+
+/// <summary>A length of one side of a road where buildings can stand, inside one area: positions as the plan counts them.</summary>
+public sealed record Stretch(Road Road, int Side, double A, double B, string Area);
+
+/// <summary>Layer 2: every piece of the city and where it goes. Derived from the plan, never edited.</summary>
+public sealed class Layout
+{
+    public sealed class Section(string title)
+    {
+        public readonly string Title = title;
+        public LotPlan? Order;                                  // the line of the plan that asks for this lot
+        public LandmarkPlan? Landmark;                          // the line that asks for this landmark
+        public (double From, double To) Along;                  // where a lot begins and ends along its road, as the plan counts
+        public readonly List<Piece> Pieces = new();
+        public readonly List<Mark> Marks = new();
+        public readonly List<Wire> Wires = new();
+        public readonly List<Strip> Strips = new();
+        public readonly List<Rail> Rails = new();
+    }
+
+    public readonly List<Section> Sections = new();
+    public readonly List<Stretch> Stretches = new();
+    public required Rect Bounds { get; init; }               // the roads and the lots along them
+    public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
+    public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
+    public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
+
+    public IEnumerable<Strip> Strips => Sections.SelectMany(s => s.Strips);
+    public IEnumerable<Rail> Rails => Sections.SelectMany(s => s.Rails);
+
+    /// <summary>The same layout somewhere else.</summary>
+    public Layout Moved(double dx, double dy)
+    {
+        Rect Shift(Rect r) => new(r.X0 + dx, r.Y0 + dy, r.X1 + dx, r.Y1 + dy);
+        var moved = new Layout { Bounds = Shift(Bounds) };
+        foreach (var s in Sections)
+        {
+            var to = moved.Add(s.Title);
+            (to.Order, to.Landmark, to.Along) = (s.Order, s.Landmark, s.Along);
+            to.Pieces.AddRange(s.Pieces.Select(p => p with { X = p.X + dx, Y = p.Y + dy }));
+            to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area) }));
+            to.Wires.AddRange(s.Wires.Select(w => new Wire(w.X0 + dx, w.Y0 + dy, w.X1 + dx, w.Y1 + dy)));
+        }
+        moved.Stretches.AddRange(Stretches);
+        return moved;
+    }
+
+    public Section Add(string title)
+    {
+        var s = new Section(title);
+        Sections.Add(s);
+        return s;
+    }
+
+    public string ToText()
+    {
+        var b = new StringBuilder("# City layout (layer 2). Generated from city.txt: edit the plan, not this file.\n"
+            + "# piece  x  y  turn (0 faces south)  [z above ground]  [paint]      marks: kind  x0  y0  x1  y1\n");
+        string N(double v) => (Math.Round(v, 2) + 0.0).ToString("0.00", CultureInfo.InvariantCulture).Replace("-0.00", "0.00");
+        foreach (var s in Sections)
+        {
+            b.Append("\n[").Append(s.Title).Append("]\n");
+            foreach (var m in s.Marks) b.Append($"{m.Kind,-14} {N(m.Area.X0),8} {N(m.Area.Y0),8} {N(m.Area.X1),8} {N(m.Area.Y1),8}\n");
+            foreach (var p in s.Pieces)
+            {
+                b.Append($"{p.Name,-14} {N(p.X),8} {N(p.Y),8} {p.Turn,5}");
+                if (p.Z != 0) b.Append($"  z={N(p.Z)}");
+                if (p.Paint.Length > 0) b.Append("  paint=").Append(string.Join(',', p.Paint));
+                b.Append('\n');
+            }
+            foreach (var t in s.Strips) b.Append($"{t.Kind,-14} along {N(t.S0),8} to {N(t.S1),8}, {N(t.Right0)}..{N(t.Left0)} to {N(t.Right1)}..{N(t.Left1)}\n");
+            foreach (var t in s.Rails) b.Append($"{t.Kind,-14} along {N(t.S0),8} to {N(t.S1),8}, {N(t.Off0)} to {N(t.Off1)}\n");
+            foreach (var w in s.Wires) b.Append($"{"wire",-14} {N(w.X0),8} {N(w.Y0),8} {N(w.X1),8} {N(w.Y1),8}\n");
+        }
+        return b.ToString();
+    }
+}
