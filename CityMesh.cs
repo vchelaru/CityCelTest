@@ -54,10 +54,10 @@ public sealed class CityMesh
 
     public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
-    CelModel? Take(GraphicsDevice device)
+    CelModel? Take(GraphicsDevice? device, int[]? sections = null)
     {
         if (_v.Count == 0) return null;
-        var model = new CelModel(device, _v.ToArray(), _i.ToArray(), _e.ToArray());
+        var model = new CelModel(device, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
         (_v, _i, _e) = (new(), new(), new());
         return model;
     }
@@ -297,9 +297,11 @@ public sealed class CityMesh
         return Take(device)!;
     }
 
-    /// <summary>The ground of the countryside in tiles, then its bridge and wires, all from its own 0,0.</summary>
-    public IEnumerable<CelModel> Country(GraphicsDevice device, Countryside country)
+    /// <summary>The ground of the countryside, with a section for each tile, and its bridge and wires, both from its own 0,0.</summary>
+    public (CelModel Ground, CelModel Bridge) Country(GraphicsDevice? device, Countryside country)
     {
+        var sections = new List<int>();
+        int before = 0;
         for (int i = 0; i < Countryside.Tiles; i++)
             for (int j = 0; j < Countryside.Tiles; j++)
             {
@@ -310,11 +312,13 @@ public sealed class CityMesh
                     foreach (var c in shape) _v.Add(new SolidVertex { Position = c.At, Normal = new NormalizedShort4(new Vector4(c.Normal, 0)), Light = light, Mid = mid, Shade = shade });
                     for (int k = 1; k + 1 < shape.Length; k++) _i.AddRange(new[] { o, o + k, o + k + 1 });
                 }
-                yield return Take(device)!;
+                sections.Add(_i.Count / 3 - before);
+                before = _i.Count / 3;
             }
+        var ground = Take(device, sections.ToArray())!;
         foreach (var f in country.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
         foreach (var (a, b) in country.Lines) _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
-        yield return Take(device)!;
+        return (ground, Take(device)!);
     }
 
     // ------------------------------------------------------------ along curves

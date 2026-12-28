@@ -48,6 +48,9 @@ public sealed class CelModel : IDisposable
     public string Name { get; init; } = "";
     public readonly BoundingBox Box;
     public readonly int Triangles;
+    /// <summary>A piece of a large model that can be left out of a draw on its own: its triangles, which lie one after the other, and its bounding sphere.</summary>
+    internal readonly record struct Section(int First, int Count, Vector3 Center, float Radius);
+    internal readonly Section[] Sections = Array.Empty<Section>();
     public int Outlines => _sizes.Length;
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
@@ -119,8 +122,8 @@ public sealed class CelModel : IDisposable
     /// <summary>The point of the world that this model counts from, close to it. (0,0) for the models of pieces, which stand where their copies do.</summary>
     public readonly System.Numerics.Vector2 From;
 
-    /// <summary>Takes places in the world.</summary>
-    public CelModel(GraphicsDevice device, SolidVertex[] vertices, int[] indices, Edge[] edges)
+    /// <summary>Takes places in the world. sections: how many triangles each piece has that is culled on its own.</summary>
+    public CelModel(GraphicsDevice? device, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections = null)
     {
         Name = "ground or rail";
         BoundingBox Around() => BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
@@ -135,6 +138,13 @@ public sealed class CelModel : IDisposable
             Box = Around();
         }
         Triangles = indices.Length / 3;
+        int first = 0;
+        if (sections != null)
+            Sections = Array.ConvertAll(sections, count =>
+            {
+                var box = BoundingBox.CreateFromPoints(indices[(first * 3)..((first + count) * 3)].Select(i => vertices[i].Position));
+                return new Section((first += count) - count, count, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2);
+            });
         Upload(device, vertices, indices, edges);
     }
 

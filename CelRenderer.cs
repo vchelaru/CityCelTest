@@ -25,9 +25,9 @@ public sealed class Batch
 {
     public readonly CelModel Model;
     internal readonly Group[] Groups;
-    /// <summary>A simpler model for the farthest level of detail and the farthest shadows.</summary>
+    /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
-    internal CelModel At(int band) => band == CelRenderer.LineBands.Length - 1 && Far != null ? Far : Model;
+    internal CelModel At(int band) => band >= CelRenderer.FarBand && Far != null ? Far : Model;
     public readonly Copy[] Places;
     public readonly bool CastsShadow;
     public Tinted Tinted;                    // which colors of the day it takes
@@ -39,6 +39,8 @@ public sealed class Batch
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
+    /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
+    internal readonly List<(int First, int Count)> Runs = new();
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length], ViewCount = new int[CelRenderer.LineBands.Length];
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
@@ -68,6 +70,20 @@ public sealed class Batch
 
     Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
+    /// <summary>Finds the runs in view. shift: from the batch's point to that of the eye. A section that would be smaller than so many pixels is left out.</summary>
+    internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
+    {
+        Runs.Clear();
+        shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
+        foreach (ref readonly var p in Model.Sections.AsSpan())
+        {
+            var center = p.Center + shift;
+            if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
+            if (Runs.Count > 0 && Runs[^1] is var (first, count) && first + count == p.First) Runs[^1] = (first, count + p.Count);
+            else Runs.Add((p.First, p.Count));
+        }
+    }
+
     /// <summary>from: what its place counts from, which is one point for all copies.</summary>
     public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);
 }
@@ -82,7 +98,8 @@ public sealed class CelRenderer : IDisposable
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
-    internal static readonly float[] LineBands = { 25, 80, 250, 1e9f };     // farthest distance of each level of detail
+    internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
+    internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
 
     readonly GraphicsDevice _device;
     readonly Effect _fx;
@@ -290,7 +307,8 @@ public sealed class CelRenderer : IDisposable
             {
                 int n = 0, first = k;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++) n += b.ViewCount[k];
-                Instanced(b.At(first).Solid, b.At(first).SolidIndex, b.LodTriangles[first], b.ViewStart[first], n);
+                if (b.Model.Sections.Length == 0 || n == 0) Instanced(b.At(first).Solid, b.At(first).SolidIndex, b.LodTriangles[first], b.ViewStart[first], n);
+                else foreach (var (from, count) in b.Runs) Instanced(b.Model.Solid, b.Model.SolidIndex, count, b.ViewStart[first], 1, from);
             }
         }
 
@@ -312,9 +330,12 @@ public sealed class CelRenderer : IDisposable
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _outline.Apply();
         foreach (var b in batches)
-            for (int k = 0; k < LineBands.Length; k++)
-                if (b.At(k) is { Lines: not null } model)
-                    Instanced(model.Lines, model.LineIndex!, b.LodEdges[k] * 2, b.ViewStart[k], b.ViewCount[k]);
+            for (int k = 0; k < LineBands.Length;)
+            {
+                int n = 0, first = k;
+                for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
+                if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
+            }
 
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
@@ -336,14 +357,14 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
 
-    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count)
+    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0)
     {
         if (count == 0 || triangles == 0) return;
         _bind[0] = new VertexBufferBinding(vertices);
         _bind[1] = new VertexBufferBinding(_instances, start, 1);
         _device.SetVertexBuffers(_bind);
         _device.Indices = indices;
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, triangles, count);
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
     }
@@ -419,12 +440,13 @@ public sealed class CelRenderer : IDisposable
                 b.ViewCount[k] = count[k];
                 at += count[k];
                 b.LodEdges[k] = b.At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
-                b.LodTriangles[k] = b.At(k).TrianglesFrom(near / pixelsPerMeter);
+                b.LodTriangles[k] = k > FarBand ? b.LodTriangles[FarBand] : b.At(k).TrianglesFrom(near / pixelsPerMeter);
                 near = LineBands[k];
                 count[k] = b.ViewStart[k];
             }
             for (int n = 0; n < found; n++) _places[count[_band[n]]++] = Shifted(b.Places[_found[n]]);
 
+            if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
             for (int c = 0; c < CascadeCount; c++)
             {
