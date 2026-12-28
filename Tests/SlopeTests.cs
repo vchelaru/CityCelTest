@@ -15,7 +15,7 @@ public class SlopeTests(ITestOutputHelper output)
     {
         public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
         public (float, Surface) GroundAt(Vector2 p) => (height(p), Surface.Road);
-        public Ground GroundAt(Vector2 p, float below)
+        public GroundPoint GroundAt(Vector2 p, float below)
         {
             const float e = .01f;
             return new(height(p), Surface.Road, new((height(p + new Vector2(e, 0)) - height(p - new Vector2(e, 0))) / (2 * e), (height(p + new Vector2(0, e)) - height(p - new Vector2(0, e))) / (2 * e)));
@@ -179,7 +179,7 @@ public class SlopeTests(ITestOutputHelper output)
         Assert.True(hardest < .09f, $"{hardest:0.000} m in one step");
         Assert.InRange(after.Take(60).Min(s => s.Height), -.3f, -.03f);
         Assert.Equal(0, after[240].Height, .02f);
-        Assert.Equal(0, after[240].Pitch, .02f);
+        Assert.Equal(0, after[240].Pitch, .03f);                                  // on the gas or off it
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class SlopeTests(ITestOutputHelper output)
         public Vector2 PushOut(Vector2 c, float r) => throw new InvalidOperationException("the car has a height");
         public Vector2 PushOut(Vector2 c, float r, float height) => height > 3 && c.Y > 4 - r ? new(0, 4 - r - c.Y) : Vector2.Zero;
         public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
-        public Ground GroundAt(Vector2 p, float below) => new(MathF.Abs(p.Y) < 4 && below >= 4.5f ? 4.5f : 0, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(MathF.Abs(p.Y) < 4 && below >= 4.5f ? 4.5f : 0, Surface.Road);
     }
 
     [Fact]

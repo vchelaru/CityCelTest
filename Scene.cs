@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
 sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop) : IDisposable
 {
-    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root)
+    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null)
     {
         var home = region.Hubs[0];
         string models = CityFiles.Models;
@@ -45,6 +45,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         }
         batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => new Batch(m, origin, false)));
         batches.AddRange(city.Rails(device).Select(m => new Batch(m, origin, true)));
+        if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), origin, true));
         batches.Add(mountain);
         batches.Add(clouds);
         var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true);

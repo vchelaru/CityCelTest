@@ -17,13 +17,15 @@ namespace CityCelTest;
 /// </summary>
 public sealed class CityGame : Game
 {
-    static readonly (Flat Position, float Heading) Start = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    static readonly (Flat Position, float Heading) Town = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    (Flat Position, float Heading) Start => _playground == null ? Town : Playground.Start;
 
     string _root = CityFiles.FindRoot();
     readonly GraphicsDeviceManager _graphics;
     CityRuns _runs;
     bool _mapOnly;
     MapOrder? _map;
+    Playground? _playground;                 // in place of the city
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
     readonly WorldMap _worldMap = new();
@@ -46,7 +48,7 @@ public sealed class CityGame : Game
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
     double _markedFor;
-    float _lookYaw, _lookZ;
+    float _lookYaw, _lookZ, _lookSlope;
     KeyboardState _keys;
     MouseState _mouse;
     GamePadState _pad;
@@ -119,14 +121,15 @@ public sealed class CityGame : Game
 
         // ---- layers 1 and 2
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        Region = _runs.City ?? ReadRegion();
+        _playground = _runs.Playground ? new Playground() : null;
+        Region = _playground?.Region ?? _runs.City ?? ReadRegion();
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
             return;
         }
-        if (_runs.City == null) WriteLayout(Region, values);
-        if (!_runs.Ordered)
+        if (_runs.City == null && _playground == null) WriteLayout(Region, values);
+        if (!_runs.Ordered && _playground == null)
         {
             string output = Path.Combine(_root, "out");
             Draw(null, Path.Combine(output, "map.png"));
@@ -139,7 +142,7 @@ public sealed class CityGame : Game
         var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
         _car = new Car(values, null!, handling) { Stepped = _effects.Step };
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root));
+        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, _playground));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -165,7 +168,7 @@ public sealed class CityGame : Game
         (Region, _scene) = (region, scene);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
-        _car.World = _world = new World(region);
+        _car.World = _world = new World(region, _playground?.Terrain);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
     }
@@ -222,6 +225,7 @@ public sealed class CityGame : Game
         _car.Place(position, heading);
         _lookYaw = heading;
         _lookZ = _car.State.Height;
+        _lookSlope = Uphill() ?? 0;
     }
 
     protected override void Update(GameTime time)
@@ -257,7 +261,7 @@ public sealed class CityGame : Game
                     day.Set(_day.Hour);                                               // new colors, same time
                     _day = day;
                 }
-                Reload();
+                if (_playground == null) Reload();
             }
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
@@ -350,16 +354,24 @@ public sealed class CityGame : Game
         var v = _car.Values;
         var (sin, cos) = MathF.SinCos(s.Heading);
         _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll));
+        var stands = Matrix.CreateRotationX(s.Stands.Y) * Matrix.CreateRotationY(s.Stands.X);
         for (int i = 0; i < 4; i++)
         {
-            var w = new Vector3((i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, (i & 1) == 0 ? v.Track / 2 : -v.Track / 2, v.WheelRadius);
+            // square to the ground, which on a slope is not straight up
+            var w = Vector3.Transform(new Vector3((i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, (i & 1) == 0 ? v.Track / 2 : -v.Track / 2, v.WheelRadius), stands);
             float ground = i == 0 ? s.Wheels.X : i == 1 ? s.Wheels.Y : i == 2 ? s.Wheels.Z : s.Wheels.W;
-            _scene.Wheels.Move(i, new Copy(new Vector4(s.Position.X + w.X * cos - w.Y * sin, s.Position.Y + w.X * sin + w.Y * cos, ground + w.Z,
+            _scene.Wheels.Move(i, new Copy(new Vector4(s.Position.X + w.X * cos - w.Y * sin, s.Position.Y + w.X * sin + w.Y * cos, ground + v.WheelRadius * MathF.Cos(s.Stands.X) * MathF.Cos(s.Stands.Y),
                 s.Heading + (i < 2 ? s.SteerAngle : 0)), new Vector4(0, 0, 0, s.WheelSpin)));
         }
+        float? uphill = Uphill();
+        _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
+        _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
+
+    /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
+    float? Uphill() => _car.Contacts.ToArray().Any(c => c.Touches) ? -MathF.Tan(_car.State.Stands.X) : null;
 
     (Vector3 Eye, Vector3 Target) Follow()
     {
@@ -369,7 +381,9 @@ public sealed class CityGame : Game
         float share = Math.Max(_world.Sight(s.Position, s.Position + back * distance, .45f), .3f);
         var eye = s.Position + back * distance * share;
         var ahead = s.Position - back * (distance / 2);
-        return (new Vector3(eye.X, eye.Y, _lookZ + up + (1 - share) * 1.2f), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f));
+        float z = _lookZ + up + (1 - share) * 1.2f - _lookSlope * distance * share;
+        z = Math.Max(z, _world.GroundAt(eye, z + 1).Height + .6f);                    // never in a hill behind the car
+        return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + _lookSlope * distance / 2));
     }
 
     protected override void Draw(GameTime time)

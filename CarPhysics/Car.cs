@@ -23,7 +23,7 @@ public readonly record struct DriverInput(float Throttle, float Steer, bool Dire
 public enum Surface { Road, Sidewalk, Grass }
 
 /// <summary>The ground at a point. Slope: meters up for each meter along x and along y.</summary>
-public readonly record struct Ground(float Height, Surface Surface, Vector2 Slope = default);
+public readonly record struct GroundPoint(float Height, Surface Surface, Vector2 Slope = default);
 
 /// <summary>
 /// What the car drives on and bumps into. The game answers; the physics doesn't know where the answers come from. A level world without
@@ -38,7 +38,7 @@ public interface IWorld
     (float Height, Surface Surface) GroundAt(Vector2 point);
 
     /// <summary>The highest ground at a point that is not above this height: under a bridge the road, and on it the bridge.</summary>
-    Ground GroundAt(Vector2 point, float below)
+    GroundPoint GroundAt(Vector2 point, float below)
     {
         var (height, surface) = GroundAt(point);
         return new(height, surface);

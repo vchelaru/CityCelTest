@@ -1,7 +1,7 @@
 using CityCelTest;
 using Microsoft.Xna.Framework;
 
-// --pair: the first test, one car and one building. Otherwise the city.
+// --pair: the first test, one car and one building. --playground: ramps, jumps and a bridge. Otherwise the city.
 bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--map");
 if (hidden) Hidden.Prepare();
 using Game game = pair ? new CelGame(args) : new CityGame(args);

@@ -248,6 +248,14 @@ public sealed class CityMesh
             }
     }
 
+    /// <summary>The ramps, the hill and the bridge of the playground.</summary>
+    public CelModel Shapes(GraphicsDevice device, Playground playground)
+    {
+        foreach (var f in playground.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
+        foreach (var (a, b, n0, n1) in playground.Edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
+        return Take(device)!;
+    }
+
     // ------------------------------------------------------------ along curves
     /// <summary>A strip in straight pieces, cut at the same places whatever part of it is asked for: right start, right end, left end, left start.</summary>
     static IEnumerable<(double X, double Y)[]> Quads(Strip t, double from = 0, double to = double.MaxValue)

@@ -114,11 +114,13 @@ public sealed class CityRuns
     public string? Picture { get; init; }
     /// <summary>A city that is not the one in city.txt.</summary>
     public Region? City { get; init; }
+    /// <summary>The playground instead of a city.</summary>
+    public readonly bool Playground;
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
     readonly string[]? _only;
-    readonly Shot[] _shots = Places;
+    readonly Shot[] _shots;
     public readonly bool Ordered;
     public readonly bool Bench;
     public readonly double? Hour;
@@ -142,6 +144,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         Bench = args.Contains("--bench");
+        _shots = (Playground = args.Contains("--playground")) ? CityCelTest.Playground.Shots : Places;
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
@@ -209,8 +212,8 @@ public sealed class CityRuns
         {
             var car = game.Car;
             var (sin, cos) = MathF.SinCos(car.Heading);
-            target = new(car.Position.X, car.Position.Y, .45f);
-            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, b.Z);
+            target = new(car.Position.X, car.Position.Y, car.Height + .45f);
+            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
         }
         game.Look(eye, target);
         _wait = 2;

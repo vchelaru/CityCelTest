@@ -1,0 +1,254 @@
+using System.Numerics;
+using CityGen;
+
+namespace CityCelTest;
+
+/// <summary>
+/// A place to try slopes, apart from the city: climbs of three steepnesses, a jump with a landing and one without, a hill, a banked curve
+/// and an overpass, on level asphalt. Everything is made here, in meters. No graphics: Faces and Edges say what to draw.
+/// </summary>
+public sealed class Playground
+{
+    /// <summary>Four corners, counterclockwise from outside. Lift: how much it is drawn in front of what it lies on.</summary>
+    public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 D, string Color, float Lift = 0);
+
+    public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
+    static readonly Rect Pad = new(-75, -95, 185, 95);
+
+    public readonly Region Region;
+    public readonly Terrain Terrain = new();
+    public readonly List<Face> Faces = new();
+    /// <summary>Outlines: a line, and the directions of the two faces that meet there.</summary>
+    public readonly List<(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1)> Edges = new();
+
+    const string Top = "concrete", Wall = "block";
+    const float Rail = .9f, RailHalf = .1f, Deck = .6f;          // height and half width of a railing, thickness of a bridge
+
+    public Playground()
+    {
+        // a level place in the city's own terms; its one road is where the map puts the car
+        var plan = RegionPlan.Parse("hub Playground 練習場 at 0,0\nroad Run street -70,0 -> 10,0");
+        Region = new Region { Plan = plan, Land = new Layout { Bounds = Pad } };
+        var pad = new Layout { Bounds = Pad };
+        var marks = pad.Add("asphalt").Marks;
+        marks.Add(new("road", Pad));
+        marks.Add(new("dash", new(-70, -.08, 19, .08)));
+        marks.Add(new("dash", new(-70, -16.08, -11, -15.92)));
+        foreach (double x in new[] { -28.0, -19.6 }) marks.Add(new("line", new(x - .08, -88, x + .08, -6)));               // the road under the bridge
+        marks.Add(new("dash", new(-23.88, -88, -23.72, -6)));
+        Region.Hubs.Add(pad);
+
+        Straight(new(20, 0), 0, 8, "orange", false, (8.5f, 16));                                            // the jump
+        Straight(new(36, 0), 0, 11, "orange", true, (5, 22), (4, 0), (12.8f, -9), (2, 0));                  // its landing
+        Straight(new(-10, -16), 0, 7, "yellow", false, (6, 10));                                            // a small one onto level ground
+        Climb(16, 8, "green");
+        Climb(27, 14, "yellow");
+        Climb(38, 20, "red");
+        Overpass(new(-60, -45), 9);
+        Bank(new(120, 30), 30, 10, 18);
+        Hill(new(110, -50), 24, 4);
+    }
+
+    void Climb(float y, float degrees, string color)
+    {
+        float length = 3 / MathF.Tan(degrees * MathF.PI / 180);
+        Straight(new(-20, y), 0, 8, color, true, (length, degrees), (10, 0), (length, -degrees), (2, 0));
+    }
+
+    // ------------------------------------------------------------ shapes
+    /// <summary>Height along a row of slopes, every half meter. Each slope bends into the next over 2 m.</summary>
+    static List<(float Along, float Z)> Profile((float Length, float Degrees)[] slopes)
+    {
+        const float bend = 2, step = .5f;
+        var points = new List<(float, float)> { (0, 0) };
+        float along = 0, z = 0, before = 0;
+        foreach (var (length, degrees) in slopes)
+        {
+            float slope = MathF.Tan(degrees * MathF.PI / 180);
+            int n = (int)MathF.Ceiling(length / step);
+            for (int i = 0; i < n; i++)
+            {
+                float a = length * i / n, b = length * (i + 1) / n;
+                z += (At(a) + At(b)) / 2 * (b - a);
+                points.Add((along + b, MathF.Abs(z) < .002f ? 0 : z));
+            }
+            float At(float s) => before + (slope - before) * Math.Min(s / bend, 1);
+            along += length;
+            before = slope;
+        }
+        return points;
+    }
+
+    /// <summary>A straight ramp that begins at the middle of its foot. down: it comes back to the ground instead of ending in the air.</summary>
+    void Straight(Vector2 foot, float heading, float width, string color, bool down, params (float, float)[] slopes)
+    {
+        var ahead = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
+        var left = new Vector2(-ahead.Y, ahead.X) * (width / 2);
+        var profile = Profile(slopes);
+        if (down) while (profile.Count > 2 && profile[^2].Z <= .002f) profile.RemoveAt(profile.Count - 1);
+        Ribbon(profile.Select(p => (new Vector3(foot + ahead * p.Along + left, p.Z), new Vector3(foot + ahead * p.Along - left, p.Z))).ToList(), color);
+    }
+
+    /// <summary>A road through pairs of points, left and right. It is solid down to the ground, but for the part between open, which is a bridge.</summary>
+    void Ribbon(List<(Vector3 L, Vector3 R)> p, string color, Func<int, bool>? open = null)
+    {
+        open ??= _ => false;
+        float since = 0;
+        for (int i = 0; i + 1 < p.Count; i++)
+        {
+            var (l0, r0) = p[i];
+            var (l1, r1) = p[i + 1];
+            Terrain.Surface(r0, r1, l1, l0);
+            Faces.Add(new(r0, r1, l1, l0, Top, .01f));
+            var up = Up(r0, r1, l1, l0);
+            // a colored stripe along both edges, and a thin line across every 2 m, closer together where it is seen from below
+            Vector3 a0 = Vector3.Normalize(l0 - r0), a1 = Vector3.Normalize(l1 - r1);
+            Faces.Add(new(r0, r1, r1 + a1 * .35f, r0 + a0 * .35f, color, .03f));
+            Faces.Add(new(l0 - a0 * .35f, l1 - a1 * .35f, l1, l0, color, .03f));
+            since += Vector3.Distance((l0 + r0) / 2, (l1 + r1) / 2);
+            if (since >= 1.99f)
+            {
+                since = 0;
+                Vector3 back = Vector3.Normalize(l0 + r0 - l1 - r1) * .12f, x = r1 + a1 * .35f, y = l1 - a1 * .35f;
+                Faces.Add(new(x + back, x, y, y + back, "paint", .03f));
+            }
+
+            bool bridge = open(i);
+            Side(r0, r1, up, bridge);
+            Side(l1, l0, up, bridge);
+            if (bridge)
+            {
+                var d = -Vector3.UnitZ * Deck;
+                Faces.Add(new(l0 + d, l1 + d, r1 + d, r0 + d, Wall));
+            }
+            // where solid ground ends below a bridge
+            if (!bridge && i + 2 < p.Count && open(i + 1)) End(r1, l1, Deck);
+            if (bridge && !open(i + 1)) End(l1, r1, Deck);
+        }
+        End(p[0].L, p[0].R, 0);
+        End(p[^1].R, p[^1].L, 0);
+
+        // a and b: an upper edge, with the outside to the right
+        void Side(Vector3 a, Vector3 b, Vector3 up, bool bridge)
+        {
+            if (a.Z <= 0 && b.Z <= 0) return;
+            Vector3 c = Bottom(a), d = Bottom(b);
+            var n = Up(c, d, b, a);
+            Faces.Add(new(c, d, b, a, Wall));
+            Edges.Add((a, b, up, n));
+            if (bridge) Edges.Add((c, d, n, -Vector3.UnitZ)); else Terrain.Side(a, b);
+            Vector3 Bottom(Vector3 v) => v with { Z = bridge ? v.Z - Deck : 0 };
+        }
+
+        void End(Vector3 a, Vector3 b, float below)
+        {
+            if (a.Z <= .01f && b.Z <= .01f) return;
+            Vector3 lower = Vector3.UnitZ * below, c = a with { Z = 0 }, d = b with { Z = 0 };
+            var n = Up(c, d, b, a);
+            Faces.Add(new(c, d, b - lower, a - lower, Wall));
+            Edges.Add((a - lower, b - lower, below > 0 ? n : Vector3.UnitZ, n));
+            foreach (var v in new[] { a, b }) if (v.Z > .05f) Edges.Add((v with { Z = 0 }, v - lower, n, n));
+            Terrain.Side(a, b);
+        }
+    }
+
+    static Vector3 Up(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Vector3.Normalize(Vector3.Cross(c - a, d - b));
+
+    void Overpass(Vector2 foot, float width)
+    {
+        const float degrees = 11, high = 4.6f, deck = 24;
+        float length = high / MathF.Tan(degrees * MathF.PI / 180);
+        var profile = Profile(new[] { (length, degrees), (deck, 0), (length, -degrees), (2, 0) });
+        while (profile[^2].Z <= .002f) profile.RemoveAt(profile.Count - 1);
+        var points = profile.Select(p => (L: new Vector3(foot.X + p.Along, foot.Y + width / 2, p.Z), R: new Vector3(foot.X + p.Along, foot.Y - width / 2, p.Z))).ToList();
+        float middle = foot.X + length + deck / 2;
+        Ribbon(points, "blue", i => i + 1 < points.Count && MathF.Abs((points[i].L.X + points[i + 1].L.X) / 2 - middle) < 8);
+        for (int i = 0; i + 1 < points.Count; i++)
+            if (points[i].L.Z > 1 && points[i + 1].L.Z > 1)
+            {
+                bool first = points[i - 1].L.Z <= 1, last = points[i + 2].L.Z <= 1;
+                Beam(points[i].L - Vector3.UnitY * .12f, points[i + 1].L - Vector3.UnitY * .12f, first, last);
+                Beam(points[i].R + Vector3.UnitY * .12f, points[i + 1].R + Vector3.UnitY * .12f, first, last);
+            }
+    }
+
+    /// <summary>A piece of a concrete railing.</summary>
+    void Beam(Vector3 a, Vector3 b, bool first, bool last)
+    {
+        Terrain.Railing(a, b, Rail, RailHalf);
+        var way = Vector3.Normalize(b - a);
+        Vector3 side = Vector3.Normalize(new Vector3(-way.Y, way.X, 0)) * RailHalf, up = Vector3.UnitZ * Rail;
+        Faces.Add(new(b + side, a + side, a + side + up, b + side + up, "white"));
+        Faces.Add(new(a - side, b - side, b - side + up, a - side + up, "white"));
+        Faces.Add(new(a - side + up, b - side + up, b + side + up, a + side + up, "white"));
+        foreach (var s in new[] { side, -side })
+        {
+            Edges.Add((a + s + up, b + s + up, Vector3.UnitZ, Vector3.Normalize(s)));
+            Edges.Add((a + s, b + s, Vector3.Normalize(s), Vector3.Normalize(s)));
+        }
+        if (first) Cap(a + side, a - side, -way);
+        if (last) Cap(b - side, b + side, way);
+        void Cap(Vector3 c, Vector3 d, Vector3 n)
+        {
+            Faces.Add(new(c, d, d + up, c + up, "white"));
+            foreach (var (e, f) in new[] { (c, c + up), (d, d + up), (c + up, d + up) }) Edges.Add((e, f, n, n));
+        }
+    }
+
+    /// <summary>Half a circle to the left, from heading east to heading west. The bank grows over the first eighth of a circle and goes back over the last.</summary>
+    void Bank(Vector2 middle, float radius, float width, float degrees)
+    {
+        var points = new List<(Vector3, Vector3)>();
+        for (int i = 0; i <= 72; i++)
+        {
+            float a = (-90 + i * 2.5f) * MathF.PI / 180, ease = Math.Clamp(Math.Min(i, 72 - i) / 18f, 0, 1);
+            var way = new Vector2(MathF.Cos(a), MathF.Sin(a));
+            float high = width * MathF.Tan(degrees * MathF.PI / 180) * ease * ease * (3 - 2 * ease);
+            points.Add((new(middle + way * (radius - width / 2), 0), new(middle + way * (radius + width / 2), high)));
+        }
+        Ribbon(points, "vermilion");
+    }
+
+    /// <summary>A round hill, steepest half way up, with a line around it for every meter of height.</summary>
+    void Hill(Vector2 middle, float radius, float high)
+    {
+        const int rings = 24, sides = 48;
+        float High(float r) => high * (1 + MathF.Cos(MathF.PI * Math.Min(r / radius, 1))) / 2;
+        Vector3 At(float r, int side)
+        {
+            float a = side * MathF.Tau / sides;
+            return new(middle.X + r * MathF.Cos(a), middle.Y + r * MathF.Sin(a), High(r));
+        }
+        for (int k = 0; k < rings; k++)
+            for (int s = 0; s < sides; s++)
+            {
+                float inner = radius * k / rings, outer = radius * (k + 1) / rings;
+                Vector3 a = At(inner, s), b = At(outer, s), c = At(outer, s + 1), d = At(inner, s + 1);
+                Terrain.Surface(a, b, c, d);
+                Faces.Add(new(a, b, c, d, "field", .01f));
+            }
+        for (float z = high - .5f; z > 0; z -= 1)
+        {
+            float r = radius * MathF.Acos(2 * z / high - 1) / MathF.PI;
+            for (int s = 0; s < sides; s++) Faces.Add(new(At(r - .1f, s), At(r + .1f, s), At(r + .1f, s + 1), At(r - .1f, s + 1), "paint", .04f));
+        }
+    }
+
+    // ------------------------------------------------------------ pictures for -- --playground --shots DIR
+    internal static readonly CityRuns.Shot[] Shots =
+    {
+        new("overview", "playground", 0, 0, 0, Eye: new(-20, -128, 62), Target: new(42, -8, 0)),
+        new("climb", "climbing 14 degrees", -45, 27, 0, 2.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
+        new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 2.95f, 1),
+        new("air", "in the air", -60, 0, 0, 5.75f, 1, Beside: new(1.5f, -8, .8f)),
+        new("air_follow", "in the air, from the driving camera", -60, 0, 0, 5.75f, 1),
+        new("landing", "landing", -60, 0, 0, 6.35f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("small_jump", "small jump, landing on level ground", -60, -16, 0, 5.3f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("over", "on the overpass", -68, -45, 0, 4.4f, .6f, Beside: new(-6, -10, 3)),
+        new("over_follow", "on the overpass, from the driving camera", -68, -45, 0, 4.4f, .6f),
+        new("under", "under the overpass", -21.7f, -75, 90, 3.6f, .6f, Beside: new(-9, 2, 2.2f)),
+        new("under_follow", "under the overpass, from the driving camera", -21.7f, -75, 90, 3.6f, .6f),
+        new("hill", "over the hill", 75, -50, 0, 3.6f, .7f, Beside: new(-4, -8, 2)),
+        new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 1.5f, Throttle2: .5f, Steer2: .4f),
+    };
+}
