@@ -58,7 +58,7 @@ public sealed class CelGame : Game
         _one = new[]
         {
             new Batch(building, new[] { Vector4.Zero }, true), new Batch(car, new[] { new Vector4(0, -4.6f, 0, 0) }, true),
-            new Batch(strip, origin, true), new Batch(plane, origin, false), new Batch(clouds, origin, false),
+            new Batch(strip, origin, true), new Batch(plane, origin, false), new Batch(clouds, origin, false) { Tinted = Tinted.Clouds },
         };
 
         const int rows = 16, perRow = 25;                                 // 400 buildings and 400 cars
@@ -78,7 +78,7 @@ public sealed class CelGame : Game
         _many = new[]
         {
             new Batch(building, buildings, true), new Batch(car, cars, true), new Batch(strip, strips, true),
-            new Batch(plane, origin, false), new Batch(clouds, origin, false),
+            new Batch(plane, origin, false), new Batch(clouds, origin, false) { Tinted = Tinted.Clouds },
         };
         _renderer = new CelRenderer(GraphicsDevice, fx, rows * perRow * 2 + rows + 2);
         Jump(0);

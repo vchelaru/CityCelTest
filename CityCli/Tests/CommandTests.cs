@@ -311,6 +311,42 @@ public class CommandTests
         Assert.True(new FileInfo(text.Split('\n')[^1].Trim()).Length > 20000);
     }
 
+    /// <summary>The colors are those of kit.py and, for the reflection on tower glass, of CelRenderer.</summary>
+    [Fact]
+    public void Glass_and_what_is_behind_it_show_through_reflections()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "lot on Side at 40 west = office");      // no freeway, whose signs have no models
+        int[] Between(string spot, params string[] pairs)
+        {
+            var (text, code) = f.Draw(pairs.Prepend(spot).Prepend("between").ToArray());
+            Assert.True(code == 0, text);
+            return text.Split('\n').Select(int.Parse).ToArray();
+        }
+        var shop = Between("Alpha.Side at 40 east", "A8DCDC-FFFFFF", "F4882C-FFFFFF", "5C98A8-FFFFFF");
+        var tower = Between("Alpha.Side at 40 west", "3C9CB8-A4E4EC", "28708C-A4E4EC");
+        string all = string.Join(' ', shop.Concat(tower));
+        Assert.True(shop[0] + shop[2] > 500, all);       // glass in the sun or in shade
+        Assert.True(shop[1] > 100, all);                 // orange goods on the shelves
+        Assert.True(tower.Max() > 2000, all);
+    }
+
+    [Fact]
+    public void Reflections_have_no_outline_and_everything_else_keeps_its_own()
+    {
+        int stripes = 0;
+        foreach (var path in Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh"))
+        {
+            var file = File.ReadAllBytes(path);
+            int corners = BitConverter.ToInt32(file, 0), indices = BitConverter.ToInt32(file, 4), edges = BitConverter.ToInt32(file, 8);
+            Vector3 At(int i) => new(BitConverter.ToSingle(file, i), BitConverter.ToSingle(file, i + 4), BitConverter.ToSingle(file, i + 8));
+            var white = Enumerable.Range(0, corners).Select(k => 36 + k * 32).Where(i => file[i + 28] == 255 && file[i + 29] == 255 && file[i + 30] == 255).Select(At).ToHashSet();
+            int others = Enumerable.Range(0, edges).Select(k => 36 + corners * 32 + indices * 4 + k * 64).Count(i => !white.Contains(At(i)) || !white.Contains(At(i + 12)));
+            Assert.True(new CelModel(null, path).Outlines == others, path);
+            stripes += edges - others;
+        }
+        Assert.True(stripes > 1000, $"{stripes}");
+    }
+
     /// <summary>Two faces of different colors in one plane, with the same lift, flicker wherever they are seen.</summary>
     [Fact]
     public void No_model_has_two_colors_in_one_plane()

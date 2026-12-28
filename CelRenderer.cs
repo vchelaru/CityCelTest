@@ -69,6 +69,7 @@ public sealed class CelRenderer : IDisposable
     public const int CascadeCount = 4;
     const int ShadowSize = 2048;
     public const float Near = .3f;
+    const float GlintStrength = .6f;         // of the reflections on glass, 0 to 1
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
@@ -93,13 +94,20 @@ public sealed class CelRenderer : IDisposable
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly EffectPass _solid, _caster, _outline, _sky;
     readonly EffectParameter _viewProjection, _depths, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
         new VertexElement(32, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 3));
     static readonly RasterizerState FrontFaces = new() { CullMode = CullMode.CullClockwiseFace, MultiSampleAntiAlias = true };
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
+
+    /// <summary>Lets the glass show through the reflections on it. Alpha becomes the blend factor, whatever the opacity.</summary>
+    static readonly BlendState Solids = new()
+    {
+        ColorSourceBlend = Blend.SourceAlpha, ColorDestinationBlend = Blend.InverseSourceAlpha,
+        AlphaSourceBlend = Blend.BlendFactor, AlphaDestinationBlend = Blend.InverseSourceAlpha,
+    };
 
     public int DrawCalls { get; private set; }
     public int Triangles { get; private set; }
@@ -122,8 +130,9 @@ public sealed class CelRenderer : IDisposable
 
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
+        (_glintStrength, _room) = (p["GlintStrength"], p["MarkRoom"]);
         SetTime(14, Look.Painted());
-        p["MarkRoom"].SetValue(1f);
+        _room.SetValue(1f);
         _depths = p["Depths"];
         p["Near"].SetValue(Near);
         p["Super"].SetValue((float)Super);
@@ -235,6 +244,8 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
+        _device.BlendState = Solids;
+        _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
         int tinted = -1;
         foreach (var b in batches)
         {
@@ -245,6 +256,7 @@ public sealed class CelRenderer : IDisposable
                 _tintLight.SetValue(_tints[t]);
                 _tintMid.SetValue(_tints[t + 1]);
                 _tintShade.SetValue(_tints[t + 2]);
+                _glintStrength.SetValue(b.Tinted == Tinted.City ? GlintStrength : 1);
                 _solid.Apply();
             }
             for (int k = 0; k < LineBands.Length;)
@@ -256,6 +268,7 @@ public sealed class CelRenderer : IDisposable
         }
 
         _device.RasterizerState = BothSides;
+        _device.BlendState = BlendState.Opaque;
         DrawCalls += effects?.DrawMarks() ?? 0;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _sky.Apply();

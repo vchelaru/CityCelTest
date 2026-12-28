@@ -48,6 +48,7 @@ public sealed class CelModel : IDisposable
     public string Name { get; init; } = "";
     public readonly BoundingBox Box;
     public readonly int Triangles;
+    public int Outlines => _sizes.Length;
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
@@ -69,9 +70,15 @@ public sealed class CelModel : IDisposable
             for (int i = 0; i < v.Length; i++) v[i].Position *= scale;
             for (int i = 0; i < e.Length; i++) e[i] = e[i] with { A = e[i].A * scale, B = e[i].B * scale, Size = e[i].Size * scale };
         }
+        // reflections have no outline, on any glass
+        var corners = v.Where(IsReflection).Select(c => c.Position).ToHashSet();
+        e = Array.FindAll(e, edge => !(corners.Contains(edge.A) && corners.Contains(edge.B)));
         SortBySize(v, ix);
         Upload(device, v, ix, e);
     }
+
+    /// <summary>As IsGlint in Cel.fx.</summary>
+    static bool IsReflection(SolidVertex v) => v.Shade is { R: 255, G: 255, B: 255 };
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
     /// everything that hangs together.</summary>
@@ -99,6 +106,9 @@ public sealed class CelModel : IDisposable
             float large = Math.Max(d.X, Math.Max(d.Y, d.Z)), small = Math.Min(d.X, Math.Min(d.Y, d.Z));
             return MathF.Sqrt(large * Math.Max(d.X + d.Y + d.Z - large - small, .02f));          // so a long thin strip counts as small
         });
+        // what stands behind a reflection has to be drawn before it. Clouds are white too, but larger
+        for (int i = 0; i < v.Length; i++)
+            if (IsReflection(v[i]) && sizes[Find(i)] < 2) sizes[Find(i)] = Math.Min(sizes[Find(i)], .2f);
         var order = Enumerable.Range(0, ix.Length / 3).OrderByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
         _solidSizes = Array.ConvertAll(order, t => sizes[Find(ix[t * 3])]);
         var sorted = order.SelectMany(t => new[] { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] }).ToArray();
@@ -194,6 +204,7 @@ public sealed class CelModel : IDisposable
     void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (v, ix);
+        _sizes = Array.ConvertAll(edges, e => e.Size);
         if (device == null) return;
         if (ix.Length > 0)
         {
@@ -202,7 +213,6 @@ public sealed class CelModel : IDisposable
             SolidIndex = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly);
             SolidIndex.SetData(ix);
         }
-        _sizes = Array.ConvertAll(edges, e => e.Size);
         if (edges.Length == 0) return;
         var lv = new LineVertex[edges.Length * 4];
         var li = new int[edges.Length * 6];

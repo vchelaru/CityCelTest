@@ -14,7 +14,8 @@ float SunStrength;                  // 0 to 1
 float2 ShadeAt;                     // a surface that faces the sun less than this is in shade. x: walls, y: level ground, so a low sun still lights it
 float Fade;                         // see Cut
 float4 TintLight, TintMid, TintShade;   // see Tint
-float3 Glint;                       // sky reflections on glass
+float3 Glint;                       // sky reflections on tower glass
+float GlintStrength;                // of all reflections on glass, 0 to 1. The glass shows through the rest
 float3 Ink, LeafInk;
 float3 SunDisc, SunColor;           // where the disc stands
 float SunSize;                      // cosine of its radius
@@ -66,6 +67,12 @@ float4 ToClip(float3 p)
     return c;
 }
 
+// Only painted reflections are white in all three steps, even in shade (and clouds, which cast no shadow and get a strength of 1).
+bool IsGlint(float4 shade)
+{
+    return dot(shade.rgb, 1) > 2.999;
+}
+
 // ------------------------------------------------------------ solid surfaces
 struct SolidIn
 {
@@ -84,7 +91,7 @@ struct SolidOut
     float4 Clip : POSITION0;
     float4 World : TEXCOORD0;       // w: glass
     float3 Normal : TEXCOORD1;
-    float3 Light : TEXCOORD2;
+    float4 Light : TEXCOORD2;       // w: opacity
     float3 Mid : TEXCOORD3;
     float3 Shade : TEXCOORD4;
 };
@@ -100,7 +107,7 @@ SolidOut SolidVS(SolidIn i)
     o.Clip.z -= Near * i.Normal.w * .05 * .06;
     o.World = float4(turned + i.Place.xyz, 1 - i.Light.a);
     o.Normal = n;
-    o.Light = i.Light.rgb;
+    o.Light = float4(i.Light.rgb, IsGlint(i.Shade) ? GlintStrength : 1);
     o.Mid = i.Mid.rgb;
     o.Shade = i.Shade.rgb;
     float slot = i.Mid.a * 255;
@@ -108,11 +115,11 @@ SolidOut SolidVS(SolidIn i)
     if (paint > .5)
     {
         int k = (int)(paint - .5) * 3;
-        o.Light = Paints[k].rgb;
+        o.Light.rgb = Paints[k].rgb;
         o.Mid = Paints[k + 1].rgb;
         o.Shade = Paints[k + 2].rgb;
     }
-    o.Light = Tint(o.Light, TintLight);
+    o.Light.rgb = Tint(o.Light.rgb, TintLight);
     o.Mid = Tint(o.Mid, TintMid);
     o.Shade = Tint(o.Shade, TintShade);
     return o;
@@ -179,14 +186,14 @@ float4 SolidPS(SolidOut i) : COLOR0
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
     float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl)) * SunStrength;
-    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit);
+    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04));
     float e = max(fwidth(d), .0001);
     float r = frac(d);
     float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);
-    color = lerp(color, Glint, stripe * i.World.w);
-    return float4(color, MarkRoom);
+    color = lerp(color, Glint, stripe * i.World.w * GlintStrength);
+    return float4(color, i.Light.w);              // the blend state writes MarkRoom to alpha
 }
 
 // ------------------------------------------------------------ shadow casters
@@ -196,11 +203,12 @@ struct CasterOut
     float Depth : TEXCOORD0;
 };
 
-CasterOut CasterVS(float3 position : POSITION0, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+CasterOut CasterVS(float3 position : POSITION0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
     float3 p = mul(float4(Turn(position, place.w, paint.w, lean) + place.xyz, 1), LightView).xyz;
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
+    if (IsGlint(shade)) o.Clip = float4(0, 0, -2, 1);      // it would darken the glass that shows through it
     o.Depth = p.z;
     return o;
 }
