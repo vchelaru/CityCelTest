@@ -18,22 +18,30 @@ public sealed class World : IWorld
     }
     readonly record struct Wall(Point A, Point B, float Half);
     readonly Rect[] _solids, _buildings;
+    readonly float[] _tops;                                          // of the solids: a car above that height is past them
     readonly Wall[] _walls;                                          // rails, barriers and the ends of the world
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
 
-    readonly Terrain? _terrain;
+    readonly Terrain[] _terrains;
+    readonly IRough[] _rough;
     readonly Vector2 _origin;
 
     public IWorld From(Vector2 origin) => origin == _origin ? this : new World(this, origin);
 
     World(World same, Vector2 origin) =>
-        (_ground, _solids, _buildings, _walls, _cells, _terrain, _origin) = (same._ground, same._solids, same._buildings, same._walls, same._cells, same._terrain, origin);
+        (_ground, _solids, _buildings, _walls, _cells, _terrains, _rough, _tops, _origin) = (same._ground, same._solids, same._buildings, same._walls, same._cells, same._terrains, same._rough, same._tops, origin);
 
-    /// <summary>terrain: ramps, hills and bridges on top of the region's level ground.</summary>
+    /// <summary>terrain: ramps, hills and bridges on top of the region's ground.</summary>
     public World(Region region, Terrain? terrain = null)
     {
-        (_ground, _terrain) = (region.Ground, terrain);
-        _solids = region.All.SelectMany(l => l.Pieces).SelectMany(p => p.Solids()).ToArray();
+        _ground = region.Ground;
+        _terrains = new[] { terrain }.OfType<Terrain>().Concat(Works.In(region).Select(w => w.Terrain)).ToArray();
+        _rough = region.Hubs.Where(h => h.Relief != null).Select(h => (IRough)new HubGround(h.Relief!, _ground)).ToArray();
+        // what stands under a deck ends below it
+        var decks = region.Hubs.SelectMany(h => h.Decks).ToArray();
+        float Top(Rect r) => decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
+        _solids = region.All.SelectMany(l => l.Pieces).SelectMany(p => p.Solids()).Concat(region.Hubs.SelectMany(h => h.Piers).Select(p => p.Area)).ToArray();
+        _tops = _solids.Select(Top).ToArray();
         _buildings = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Walls(p.Name))).ToArray();
 
         var walls = new List<Wall>();
@@ -43,6 +51,7 @@ public sealed class World : IWorld
             Point At(double f) => t.Line.At(t.S0 + (t.S1 - t.S0) * f, t.Off0 + (t.Off1 - t.Off0) * f) is var (x, y) ? new(x, y) : default;
             for (int k = 0; k < n; k++) walls.Add(new(At((double)k / n), At((k + 1.0) / n), (float)t.Half));
         }
+        foreach (var f in region.Hubs.SelectMany(h => h.Fences).Where(f => f.Shut)) walls.Add(new(new(f.X0, f.Y0), new(f.X1, f.Y1), .08f));
         // each town ends behind its outermost trees, except between the rails of a freeway
         foreach (var hub in region.Hubs.Where(h => h.Start == null))
         {
@@ -86,37 +95,47 @@ public sealed class World : IWorld
 
     (Vector2 Min, Vector2 Max) Near(in Rect r) => (new Point(r.X0, r.Y0).From(_origin), new Point(r.X1, r.Y1).From(_origin));
 
-    public (float Height, Surface Surface) GroundAt(Vector2 p)
+    /// <summary>The land itself, level or not. Every kind of uneven ground comes in here, and nowhere else.</summary>
+    GroundPoint Land(Vector2 p)
     {
         double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
-        return _ground.IsRoad(x, y) ? (0, Surface.Road) : (GroundMap.Curb, _ground.IsWalk(x, y) ? Surface.Sidewalk : Surface.Grass);
+        foreach (var r in _rough) if (r.At(x, y) is { } g) return g;
+        return _ground.IsRoad(x, y) ? new(0, Surface.Road) : new(GroundMap.Curb, _ground.IsWalk(x, y) ? Surface.Sidewalk : Surface.Grass);
     }
+
+    public (float Height, Surface Surface) GroundAt(Vector2 p) => Land(p) is var g ? (g.Height, g.Surface) : default;
 
     public GroundPoint GroundAt(Vector2 p, float below)
     {
-        var (height, surface) = GroundAt(p);
-        return _terrain?.Under(p, below, _origin) is { } t && t.Height >= height ? new(t.Height, Surface.Road, t.Slope) : new(height, surface);
+        var land = Land(p);
+        foreach (var terrain in _terrains)
+            if (terrain.Under(p, below, _origin) is { } t && t.Height >= land.Height) land = new(t.Height, Surface.Road, t.Slope);
+        return land;
     }
 
     public Vector2 PushOut(Vector2 center, float radius, float height)
     {
-        var push = PushOut(center, radius);
-        return _terrain == null ? push : push + _terrain.PushOut(center + push, radius, height, _origin);
+        var push = Solid(center, radius, height);
+        foreach (var terrain in _terrains) push += terrain.PushOut(center + push, radius, height, _origin);
+        return push;
     }
 
     public Vector2 PushOut(Vector3 point)
     {
-        var at = new Vector2(point.X, point.Y);
-        var push = PushOut(at, .001f);
-        return push == Vector2.Zero && _terrain != null ? _terrain.PushOut(point, _origin) : push;
+        var push = Solid(new Vector2(point.X, point.Y), .001f, point.Z);
+        foreach (var terrain in _terrains) if (push == Vector2.Zero) push = terrain.PushOut(point, _origin);
+        return push;
     }
 
-    public Vector2 PushOut(Vector2 center, float radius)
+    public Vector2 PushOut(Vector2 center, float radius) => Solid(center, radius, float.MinValue);
+
+    Vector2 Solid(Vector2 center, float radius, float height)
     {
         if (!_cells.TryGetValue((Index((double)center.X + _origin.X), Index((double)center.Y + _origin.Y)), out var near)) return Vector2.Zero;
         var at = center;
         foreach (int i in near.Solids)
         {
+            if (_tops[i] <= height) continue;
             var b = Near(_solids[i]);
             if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
             var close = Vector2.Clamp(at, b.Min, b.Max);
@@ -146,7 +165,7 @@ public sealed class World : IWorld
     /// <summary>The height for the camera at a place: not in a hill, and below a deck that the car is below too. wanted: without either. car: the height of the car's roof there.</summary>
     public float EyeAt(Vector2 p, float wanted, float car)
     {
-        var deck = _terrain?.Over(p, car, _origin);
+        var deck = _terrains.Select(t => t.Over(p, car, _origin)).FirstOrDefault(d => d != null);
         float z = Math.Max(wanted, GroundAt(p, Math.Min(wanted + 1, deck?.Top - .01f ?? float.MaxValue)).Height + .6f);
         return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }

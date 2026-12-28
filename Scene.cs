@@ -47,7 +47,8 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         }
         batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => Fixed(m, false)));
         batches.AddRange(city.Rails(device).Select(m => Fixed(m, true)));
-        if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
+        if (playground != null) batches.Add(new Batch(city.Shapes(device, playground.Faces, playground.Edges), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
+        foreach (var w in Works.In(region)) batches.Add(new Batch(city.Shapes(device, w.Faces, w.Edges), new[] { new Vector4(w.At.X, w.At.Y, 0, 0) }, true));
         // things that move: a batch for each kind, in their order, which Movables begins with
         var moving = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray())).Select(g => (Batch: new Batch(
             new CelModel(device, Path.Combine(models, g.Key + ".mesh")), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
@@ -74,6 +75,6 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
     {
         float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? palette.Number(p.Paint[i]) + 1 : 0;
         var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
-        return new Copy(new Vector4((float)(p.X + dx), (float)(p.Y + dy), city.HeightAt(p.X, p.Y) + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
+        return new Copy(new Vector4((float)(p.X + dx), (float)(p.Y + dy), ((float?)p.Base ?? city.HeightAt(p.X, p.Y)) + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
     }
 }

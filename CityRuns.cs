@@ -175,7 +175,7 @@ public sealed class CityRuns
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
-    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway" };
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Tenjin", "Tenjin" };
     int _toward;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
@@ -216,6 +216,15 @@ public sealed class CityRuns
             {
                 if (i == 0) { game.Put(Route[0], 0); _toward = 1; }
                 game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
+                return true;
+            }
+            if (run >= 6)
+            {
+                // up the avenue of the big city, with most of it in view
+                var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+                if (i == 0) game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
+                float side = (float)hub.X - 5.3f - game.Car.InWorld.X;
+                game.Drive(new(Math.Clamp((14 - game.Car.Speed) * 3, -1, 1), Math.Clamp((MathF.PI / 2 - side * .1f - game.Car.Heading) * 3, -1, 1)), 1 / 30f);
                 return true;
             }
             if (i == 0)

@@ -79,6 +79,9 @@ public sealed class CityBuilder
     readonly List<Rect> _taken = new();                                           // lots and landmarks
     readonly List<(Road Road, double At, int Side)> _open = new();                // landmark fronts, kept free of rails and parked cars
 
+    readonly Relief? _relief;
+    readonly List<Rect> _walls = new();                                           // steps in the ground, where nothing can stand
+
     readonly List<Mistake> _mistakes;
 
     public static Layout Build(Plan plan)
@@ -100,7 +103,12 @@ public sealed class CityBuilder
                 .Select(o => new Crossing(o.C, o, o.B > r.C + 1, o.A < r.C - 1)).OrderBy(c => c.U).ToList();
         _deepest = plan.Areas.Select(a => a.Zone).Append(Usual).SelectMany(Uses).Max(l => l.Depth);
         var all = plan.Roads.Select(r => Corridor(r).Grow(11)).ToArray();
-        _layout = new Layout { Bounds = new(all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1)) };
+        _relief = plan.Relief();
+        if (_relief != null) all = all.Append(_relief.Land).ToArray();
+        _layout = new Layout
+        {
+            Bounds = new(all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1)), Relief = _relief, Canals = plan.Canals, Fences = plan.Fences.ToList(),
+        };
     }
 
     // ------------------------------------------------------------ geometry
@@ -137,6 +145,7 @@ public sealed class CityBuilder
     Layout Run()
     {
         CheckRoads();
+        PlaceHeights();
         foreach (var m in _plan.Landmarks) PlaceLandmark(m);
         var orders = new HashSet<LotPlan>(_plan.Lots);
         foreach (var r in _plan.Roads.Select((r, i) => (r, i)).OrderBy(p => p.r.Rank).ThenBy(p => p.i).Select(p => p.r))
@@ -144,6 +153,7 @@ public sealed class CityBuilder
             foreach (int side in new[] { -1, 1 })
                 foreach (var (a, b, zone) in Frontages(r, side))
                 {
+                    if (zone.Type == "park") continue;
                     _layout.Stretches.Add(new(r, side, a, b, zone.Type));
                     PlaceLots(r, side, a, b, zone, orders);
                 }
@@ -152,8 +162,10 @@ public sealed class CityBuilder
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
                 : $"there is no building lot at {o.At:0.#} on the {SideName(o.Road, o.Side)} side of {o.Road.Name}: a crossing, a landmark or the back of another road's lots is there. Pick a spot in front of a building on the map"));
+        PlacePiers();
         PlaceGreen();
         PlaceHorizon();
+        if (_relief != null) Stand();
         return _layout;
     }
 
@@ -167,6 +179,102 @@ public sealed class CityBuilder
                 double need = r.Half + r.Walk + o.Half + o.Walk, have = Math.Abs(r.C - o.C);
                 if (have < need) _mistakes.Add(new(r.Line, $"{r.Name} runs over {o.Name}, which lies {have:0.#} m beside it: with their sidewalks the two need {need:0.#} m"));
             }
+    }
+
+    // ------------------------------------------------------------ heights
+    /// <summary>What the ground does before anything stands on it: steps, canals and decks.</summary>
+    void PlaceHeights()
+    {
+        foreach (var d in _plan.Decks)
+        {
+            (double, double) Way((double X, double Y, double Z) a, (double X, double Y, double Z) b) =>
+                Math.Abs(b.X - a.X) > Math.Abs(b.Y - a.Y) ? (Math.Sign(b.X - a.X), 0) : (0, Math.Sign(b.Y - a.Y));       // it leaves and arrives along a road
+            var deck = new Deck(d.Name, d.Half, d.Walk, d.Through, Way(d.Through[0], d.Through[1]), Way(d.Through[^2], d.Through[^1]));
+            _layout.Decks.Add(deck);
+            // where it leaves the ground it is still as low as a road
+            foreach (var (s, way) in new[] { (0.0, 1), (deck.Line.Length, -1) })
+            {
+                double foot = 0;
+                while (foot < 20 && deck.Line.At(s + way * foot) is var (fx, fy) && deck.At(s + way * foot).Z < (_relief?.Solid(fx, fy).Z ?? 0) + GroundMap.Curb + .03) foot += .1;
+                var ((ax, ay), (bx, by)) = (deck.Line.At(s, -deck.Half), deck.Line.At(s + way * foot, deck.Half));
+                _layout.Add($"foot of {d.Name}").Marks.Add(new("road", Rect.Of(ax, ay, bx, by)));
+            }
+            foreach (var (x, y, z) in new[] { d.Through[0], d.Through[^1] })
+                if (Math.Abs((_relief?.At(x, y) ?? 0) - z) > .05) _mistakes.Add(new(d.Line, FormattableString.Invariant($"{d.Name} begins or ends at {x:0.#},{y:0.#} at a height of {z:0.##}, and the ground there is at {_relief?.At(x, y) ?? 0:0.##}")));
+        }
+        foreach (var c in _plan.Canals)
+        {
+            _taken.Add(c.Area.Grow(.4));
+            // a railing on both banks, and on both sides of every bridge
+            bool along = c.Area.X1 - c.Area.X0 > c.Area.Y1 - c.Area.Y0;
+            double a = along ? c.Area.X0 : c.Area.Y0, b = along ? c.Area.X1 : c.Area.Y1;
+            var over = _plan.Roads.Where(r => r.Vertical == along && Corridor(r).Overlaps(c.Area)).OrderBy(r => r.C).ToList();
+            void Rail(double u0, double v0, double u1, double v1) => _layout.Fences.Add(along ? new(u0, v0, u1, v1, true) : new(v0, u0, v1, u1, true));
+            foreach (double v in along ? new[] { c.Area.Y0 - .2, c.Area.Y1 + .2 } : new[] { c.Area.X0 - .2, c.Area.X1 + .2 })
+            {
+                double at = a;
+                foreach (var r in over) { Rail(at, v, r.C - r.Half - r.Walk, v); at = r.C + r.Half + r.Walk; }
+                Rail(at, v, b, v);
+            }
+            foreach (var r in over)
+                foreach (int k in new[] { -1, 1 }) Rail(r.C + k * (r.Half + r.Walk - .1), (along ? c.Area.Y0 : c.Area.X0) - .2, r.C + k * (r.Half + r.Walk - .1), (along ? c.Area.Y1 : c.Area.X1) + .2);
+            foreach (double end in new[] { a, b }) if (end > (along ? _layout.Bounds.X0 : _layout.Bounds.Y0) + 1 && end < (along ? _layout.Bounds.X1 : _layout.Bounds.Y1) - 1) Rail(end, along ? c.Area.Y0 : c.Area.X0, end, along ? c.Area.Y1 : c.Area.X1);
+        }
+        if (_relief == null) return;
+        foreach (var (vertical, from, to) in _relief.Walls())
+        {
+            double a = vertical ? _relief.Land.Y0 : _relief.Land.X0, b = vertical ? _relief.Land.Y1 : _relief.Land.X1;
+            for (double u = a; u < b; u += 2)
+            {
+                double Z(double v) => vertical ? _relief.At(v, u + 1) : _relief.At(u + 1, v);
+                if (Math.Abs(Z(from) - Z(to)) < .4) continue;
+                var piece = vertical ? new Rect(from - .3, u, to + .3, u + 2) : new Rect(u, from - .3, u + 2, to + .3);
+                _walls.Add(piece);
+            }
+        }
+        _taken.AddRange(_walls);
+        foreach (var r in _plan.Roads)
+        {
+            foreach (var (vertical, from, to) in _relief.Walls())
+                if (vertical != r.Vertical && from > r.A && to < r.B && r.At(from, 0) is var a && r.At(to, 0) is var b && Math.Abs(_relief.At(a.X, a.Y) - _relief.At(b.X, b.Y)) is > .02 and var step)
+                    _mistakes.Add(new(r.Line, $"{r.Name} runs over the wall at {from:0.#}, a step of {step:0.#} m: give both lines of the heights table the same height at {r.C:0.#}"));
+            if (_relief.Tilt(r) is > .02 and var tilt) _mistakes.Add(new(r.Line, $"{r.Name} tilts {tilt * 100:0} % to its side: give the heights table a line at {r.C:0.#} {(r.Vertical ? "in its x line" : "for y")}"));
+            if (_relief.Climb(r) is > .2 and var climb) _mistakes.Add(new(r.Line, $"{r.Name} climbs {climb * 100:0} %, and 20 % is the most: bring the heights along it closer together"));
+        }
+    }
+
+    bool UnderDeck(Rect r, double margin) => _layout.Decks.Exists(d => d.Over(r, margin));
+
+    void PlacePiers()
+    {
+        foreach (var d in _layout.Decks)
+        {
+            double last = -100;
+            for (double s = 0; s <= d.Line.Length; s += 1)
+            {
+                var (x, y) = d.Line.At(s);
+                double ground = _relief?.At(x, y) ?? 0, z = d.At(s).Z;
+                if (z - ground < Deck.Open || s - last < 22) continue;
+                var pier = new Pier(x, y, ground, z - Deck.Thick, d.Edge, d.Line.Degrees(s));
+                if (_plan.Roads.Exists(r => Carriage(r).Overlaps(pier.Area.Grow(s - last < 34 ? r.Walk + .2 : .3))) || _walls.Exists(w => w.Overlaps(pier.Area)) || _taken.Exists(t => t.Overlaps(pier.Area))) continue;
+                _layout.Piers.Add(pier);
+                last = s;
+            }
+        }
+    }
+
+    /// <summary>On a slope all parts of a building stand on one height: that of the ground in the middle of its front.</summary>
+    void Stand()
+    {
+        foreach (var s in _layout.Sections)
+        {
+            if (s.On is not { } on) continue;
+            double middle = s.Landmark?.At ?? (s.Along.From + s.Along.To) / 2;
+            var (x, y) = on.Road.At(middle, on.Side * (on.Road.Half + on.Road.Walk));
+            double z = _relief!.At(x, y) + GroundMap.Curb;
+            for (int i = 0; i < s.Pieces.Count; i++)
+                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
+        }
     }
 
     // ------------------------------------------------------------ landmarks
@@ -431,7 +539,13 @@ public sealed class CityBuilder
         foreach (var lot in lots)
         {
             if (lot.Id == "") lot.Id = $"{row}/{Whole(lot.Start)}";
-            _taken.Add(r.Band(lot.Start, lot.Start + lot.Width, side * (r.Half + r.Walk), side * (r.Half + r.Walk + .05 + lot.Use.Depth)));
+            var land = r.Band(lot.Start, lot.Start + lot.Width, side * (r.Half + r.Walk), side * (r.Half + r.Walk + .05 + lot.Use.Depth));
+            if (UnderDeck(land, .6))
+            {
+                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where a deck runs: move it along {r.Name}"));
+                continue;
+            }
+            _taken.Add(land);
             PlaceBuilding(lot);
         }
     }
@@ -643,7 +757,15 @@ public sealed class CityBuilder
 
         foreach (var (a, b) in Runs(4.9))
         {
-            if (r.Rank == 0)
+            if (r.Class == "avenue")
+            {
+                foreach (int k in new[] { -1, 1 })
+                {
+                    s.Marks.Add(new("line", r.Band(a, b, k * .2 - .07, k * .2 + .07)));
+                    foreach (double lane in new[] { 3.6, 7.0 }) s.Marks.Add(new("dash", r.Band(a, b, k * lane - .07, k * lane + .07)));
+                }
+            }
+            else if (r.Rank == 0)
             {
                 s.Marks.Add(new("line", r.Band(a, b, -.09, .09)));
                 foreach (int k in new[] { -1, 1 }) s.Marks.Add(new("dash", r.Band(a, b, k * r.Half / 2 - .07, k * r.Half / 2 + .07)));
@@ -680,6 +802,16 @@ public sealed class CityBuilder
             }
 
         // ---- poles stand on one side of narrow streets; none in the old town
+        if (_plan.Trees.TryGetValue(r, out var sort))
+            foreach (int side in new[] { -1, 1 })
+                for (double u = Math.Ceiling(r.A / 9) * 9; u <= r.B; u += 9)
+                {
+                    if (!Clear(r, u, r.Rank == 0 ? 6 : 4.5) || _open.Exists(o => o.Road == r && o.Side == side && Math.Abs(o.At - u) < 9)) continue;
+                    var (x, y) = r.At(u, side * (r.Half + (r.Rank == 0 ? 1.5 : .7)));
+                    if (_layout.Canals.Exists(c => c.Area.Grow(1).Contains(x, y)) || _layout.Decks.Exists(d => d.Over(new Rect(x, y, x, y), 3.5))) continue;
+                    var one = Roll($"crown {r.Name}/{side}/{Whole(u)}");
+                    s.Pieces.Add(new($"crown_{sort}_{one.Of("seed", 1, 2)}_{(r.Class == "avenue" ? one.Of("size", 11, 13, 12) : one.Of("size", 7, 9, 8))}", x, y, 0, one.Below("turn", 8) * 45));
+                }
         if (r.Rank > 0)
         {
             int side = dice.Chance("poles", .5) ? 1 : -1, n = 0;
@@ -703,7 +835,7 @@ public sealed class CityBuilder
                     if (Clear(r, u, 6.6, side) && Clear(r, u, 6.6) && !Shut(u, 13) && u >= r.A + 2 && u <= r.B - 2)
                         Put(s, r, side, u, r.Half + .25, "guardrail");
                 for (double u = Math.Ceiling(r.A / 12) * 12 + 6; u <= r.B; u += 12)
-                    if (Clear(r, u, 7) && !Shut(u, 7))
+                    if (sort == null && Clear(r, u, 7) && !Shut(u, 7))
                         Put(s, r, side, u, r.Half + 1.0, $"tree_{Roll($"{r.Name}/{side}/{Whole(u)}").Of("seed", 1, 2)}_7", 0, 0, 0, 0, "leaf");
             }
 
@@ -739,6 +871,7 @@ public sealed class CityBuilder
     void PlaceGreen()
     {
         var s = _layout.Add("trees behind the lots");
+        if (_relief != null) { PlaceWoods(s); return; }
         var keep = _plan.Roads.Select(Corridor).Concat(_taken).ToArray();
         var land = _layout.Bounds.Grow(14);
         for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
@@ -750,6 +883,24 @@ public sealed class CityBuilder
                 if (!dice.Chance("here", inside ? .45 : .6) || Array.Exists(keep, k => k.Grow(2.3).Contains(x, y))) continue;
                 s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
+            }
+    }
+
+    /// <summary>Large trees wherever nothing else is: in parks, behind the houses and on the slopes around the hub.</summary>
+    void PlaceWoods(Layout.Section s)
+    {
+        var keep = _plan.Roads.Select(Corridor).Concat(_taken).ToArray();
+        var land = _layout.Bounds.Grow(-2);
+        const double step = 7;
+        for (int j = (int)(land.Y0 / step); j * step <= land.Y1; j++)
+            for (int i = (int)(land.X0 / step); i * step <= land.X1; i++)
+            {
+                var dice = Roll($"crown {i},{j}");
+                double x = i * step + 4 * dice.Unit("x"), y = j * step + 4 * dice.Unit("y");
+                bool park = AreaAt(x, y) == "park";
+                int size = park ? dice.Of("size", 9, 11, 13, 8) : dice.Of("size", 7, 8, 9, 11);
+                if (!land.Contains(x, y) || !dice.Chance("here", park ? .5 : .8) || Array.Exists(keep, k => k.Grow(size * .22).Contains(x, y)) || UnderDeck(new(x, y, x, y), size * .3) || _layout.Piers.Exists(p => p.Area.Grow(1).Contains(x, y))) continue;
+                s.Pieces.Add(new($"crown_{dice.Of("sort", "zelkova", "camphor", "zelkova", "camphor", "ginkgo", "cherry")}_{dice.Of("seed", 1, 2)}_{size}", x, y, 0, dice.Below("turn", 8) * 45));
             }
     }
 

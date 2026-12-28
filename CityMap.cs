@@ -39,9 +39,11 @@ public static class CityMap
         Strips(sprites, dot, around.Strips, At, scale, land.Grow(40));
         foreach (var m in layout.Marks.Where(m => m.Kind == "pave_stone" && layout.Marks.Any(r => r.Kind == "road" && r.Area.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2))))
             Box(m.Area, new(236, 220, 190));
+        foreach (var c in layout.Canals) foreach (var r in layout.Marks.Where(m => m.Kind == "walk").Aggregate(new List<Rect> { c.Area }, (left, m) => left.SelectMany(l => RegionBuilder.Without(l, m.Area)).ToList())) Box(r, new(60, 130, 210));
         foreach (var p in layout.Pieces)
         {
             string kind = Catalog.Kind(p.Name);
+            if (kind is "crown") { float wide = int.Parse(p.Name.Split('_')[3]) * .3f; Box(new(p.X - wide, p.Y - wide, p.X + wide, p.Y + wide), p.Name.Contains("cherry") ? new(250, 160, 200) : new(40, 120, 50)); }
             if (kind is "track") Box(p.ToWorld(new(-20, -1.6, 20, 1.6)), new(150, 130, 110));
             if (kind is "train") Box(p.ToWorld(new(-7, -1.35, 36, 1.35)), new(240, 120, 60));
             Color? c = kind switch
@@ -62,6 +64,21 @@ public static class CityMap
                 At((body.X0 + body.X1) / 2, (body.Y0 + body.Y1) / 2), kind is "kura" or "ramen" ? Color.Black : Color.White, 0, .8f);
         }
         foreach (var x in layout.Wires) Box(Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05), Color.Black);
+        if (layout.Relief is { } ground)
+        {
+            foreach (var (vertical, from, to) in ground.Walls())
+                for (double u = vertical ? ground.Land.Y0 : ground.Land.X0; u < (vertical ? ground.Land.Y1 : ground.Land.X1); u++)
+                    if (Math.Abs(vertical ? ground.At(from, u) - ground.At(to, u) : ground.At(u, from) - ground.At(u, to)) > .5)
+                        Box(vertical ? new(from - .4, u, to + .4, u + 1) : new(u, from - .4, u + 1, to + .4), new(120, 90, 60));
+            foreach (var r in plan.Roads)
+                foreach (var o in plan.Roads.Where(o => r.Vertical && !o.Vertical && o.C >= r.A && o.C <= r.B && r.C >= o.A && r.C <= o.B))
+                {
+                    var spot = At(r.C + plan.X, o.C + plan.Y);
+                    sprites.Draw(dot, new Rectangle((int)spot.X - 30, (int)spot.Y - 11, 60, 22), new Color(200, 40, 60));
+                    Text($"+{ground.At(r.C + plan.X, o.C + plan.Y):0.#} m", spot, Color.White, 0, .9f);
+                }
+        }
+        Decks(layout, sprites, dot, At, scale);
         foreach (var r in plan.Roads)
         {
             bool Free(double u) => plan.Roads.TrueForAll(o => o.Vertical == r.Vertical || Math.Abs(o.C - u) > o.Half + 3 || r.C < o.A - 1 || r.C > o.B + 1);
@@ -99,6 +116,18 @@ public static class CityMap
         "ramp_blue" => new(80, 120, 230), "ramp_vermilion" => new(230, 90, 60), "ramp_field" => new(90, 170, 70), _ => null,
     };
 
+    static void Decks(Layout layout, SpriteBatch sprites, Texture2D dot, Func<double, double, Vector2> at, float scale)
+    {
+        foreach (var d in layout.Decks)
+            foreach (var (half, color) in new[] { (d.Edge + .8, new Color(60, 60, 70)), (d.Edge, new Color(240, 170, 60)) })
+                for (double s = 0; s < d.Line.Length; s += 2)
+                {
+                    var (x, y) = d.Line.At(s + 1);
+                    var way = d.Line.Way(s + 1);
+                    sprites.Draw(dot, at(x, y), null, color, MathF.Atan2(-(float)way.Y, (float)way.X), new Vector2(.5f), new Vector2(2.2f * scale + 1, Math.Max((float)half * 2 * scale, 1)), SpriteEffects.None, 0);
+                }
+    }
+
     static void Strips(SpriteBatch sprites, Texture2D dot, IEnumerable<Strip> strips, Func<double, double, Vector2> at, float scale, Rect inside)
     {
         foreach (var kind in new[] { "road", "line" })
@@ -131,16 +160,18 @@ public static class CityMap
                 "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => Ramp(m) ?? new(200, 204, 190),
             });
         Strips(sprites, dot, region.Land.Strips, At, (float)view.Scale, view.Seen(target.Width, target.Height));
+        foreach (var c in region.Hubs.SelectMany(h => h.Canals)) foreach (var r in region.All.SelectMany(l => l.Marks).Where(m => m.Kind == "walk").Aggregate(new List<Rect> { c.Area }, (left, m) => left.SelectMany(l => RegionBuilder.Without(l, m.Area)).ToList())) Box(r, new(60, 130, 210));
         foreach (var p in region.All.SelectMany(l => l.Pieces))
         {
             string kind = Catalog.Kind(p.Name);
             if (kind is "grove") Box(new(p.X - 6, p.Y - 6, p.X + 6, p.Y + 6), new(40, 120, 50));
-            else if (kind is "tree") Box(new(p.X - 1.5, p.Y - 1.5, p.X + 1.5, p.Y + 1.5), new(40, 120, 50));
+            else if (kind is "tree" or "crown") Box(new(p.X - 1.5, p.Y - 1.5, p.X + 1.5, p.Y + 1.5), new(40, 120, 50));
             else if (kind is "gantry") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(0, 90, 40));
             else if (kind is "tower") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(130, 130, 150));
             else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
                 Box(p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? new(220, 40, 40) : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
         }
+        foreach (var h in region.Hubs) Decks(h, sprites, dot, At, (float)view.Scale);
         sprites.End();
     }
 
