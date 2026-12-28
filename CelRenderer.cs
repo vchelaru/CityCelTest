@@ -36,7 +36,7 @@ public sealed class Batch
     public System.Numerics.Vector2 From;
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
     internal readonly float Radius;
-    internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length];
+    internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
@@ -122,7 +122,7 @@ public sealed class CelRenderer : IDisposable
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly RayStreaks _streaks;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _caster, _outline, _sky;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky;
     readonly EffectParameter _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
 
@@ -134,7 +134,7 @@ public sealed class CelRenderer : IDisposable
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
 
     /// <summary>Lets the glass show through the reflections on it. Alpha becomes the blend factor, whatever the opacity.</summary>
-    static readonly BlendState Solids = new()
+    static readonly BlendState Glass = new()
     {
         ColorSourceBlend = Blend.SourceAlpha, ColorDestinationBlend = Blend.InverseSourceAlpha,
         AlphaSourceBlend = Blend.BlendFactor, AlphaDestinationBlend = Blend.InverseSourceAlpha,
@@ -155,7 +155,7 @@ public sealed class CelRenderer : IDisposable
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
-        (_solid, _caster, _outline, _sky) = (Pass("Solid"), Pass("Caster"), Pass("Outline"), Pass("Sky"));
+        (_solid, _glass, _caster, _outline, _sky) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"));
         var p = fx.Parameters;
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
@@ -287,28 +287,38 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
-        _device.BlendState = Solids;
+        _device.BlendState = BlendState.Opaque;
+        Solids(false);
+        _device.BlendState = Glass;
         _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
-        int tinted = -1;
-        float strength = -1;
-        foreach (var b in batches)
+        Solids(true);
+
+        void Solids(bool glass)
         {
-            int t = (int)b.Tinted * 3;
-            if (t != tinted || b.GlintStrength != strength)
+            int tinted = -1;
+            float strength = -1;
+            foreach (var b in batches)
             {
-                (tinted, strength) = (t, b.GlintStrength);
-                _tintLight.SetValue(_tints[t]);
-                _tintMid.SetValue(_tints[t + 1]);
-                _tintShade.SetValue(_tints[t + 2]);
-                _glintStrength.SetValue(strength);
-                _solid.Apply();
-            }
-            for (int k = 0; k < LineBands.Length;)
-            {
-                int n = 0, first = k;
-                for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++) n += b.ViewCount[k];
-                if (b.Model.Sections.Length == 0 || n == 0) Instanced(b.At(first).Solid, b.At(first).SolidIndex, b.LodTriangles[first], b.ViewStart[first], n);
-                else foreach (var (from, count) in b.Runs) Instanced(b.Model.Solid, b.Model.SolidIndex, count, b.ViewStart[first], 1, from);
+                if (glass && b.Model.Reflections == b.Model.Triangles) continue;
+                int t = (int)b.Tinted * 3;
+                if (t != tinted || b.GlintStrength != strength)
+                {
+                    (tinted, strength) = (t, b.GlintStrength);
+                    _tintLight.SetValue(_tints[t]);
+                    _tintMid.SetValue(_tints[t + 1]);
+                    _tintShade.SetValue(_tints[t + 2]);
+                    _glintStrength.SetValue(strength);
+                    (glass ? _glass : _solid).Apply();
+                }
+                var triangles = glass ? b.LodReflections : b.LodTriangles;
+                for (int k = 0; k < LineBands.Length;)
+                {
+                    int n = 0, first = k;
+                    for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) n += b.ViewCount[k];
+                    var model = b.At(first);
+                    if (model.Sections.Length == 0 || n == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], n, glass ? model.Reflections : 0);
+                    else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
+                }
             }
         }
 
@@ -444,6 +454,7 @@ public sealed class CelRenderer : IDisposable
                 at += count[k];
                 b.LodEdges[k] = b.At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
                 b.LodTriangles[k] = k > FarBand ? b.LodTriangles[FarBand] : b.At(k).TrianglesFrom(near / pixelsPerMeter);
+                b.LodReflections[k] = k > FarBand ? b.LodReflections[FarBand] : b.At(k).ReflectionsFrom(near / pixelsPerMeter);
                 near = LineBands[k];
                 count[k] = b.ViewStart[k];
             }

@@ -29,4 +29,15 @@ public class DrawTests
             }
         Assert.InRange(most, 5, 25);                                // 245 when every tile is a draw
     }
+
+    [Fact]
+    public void Everything_that_lets_the_glass_show_through_comes_after_the_solids()
+    {
+        // solids are drawn without blending, so a reflection among them would be a white bar
+        var car = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "carbody.mesh"));
+        Assert.InRange(car.Reflections, 1, car.Triangles - 1);
+        Assert.Equal(car.Reflections, car.TrianglesFrom(0));
+        Assert.Equal(car.Triangles - car.Reflections, car.ReflectionsFrom(0));
+        for (int t = 0; t < car.Triangles; t++) Assert.Equal(t >= car.Reflections, car.Corners[car.Corner(t)].Shade is { R: 255, G: 255, B: 255 });
+    }
 }

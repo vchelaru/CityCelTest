@@ -55,8 +55,13 @@ public sealed class CelModel : IDisposable
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
     public SolidVertex[] Corners => _corners;
+    /// <summary>The first corner of a triangle.</summary>
+    internal int Corner(int triangle) => _index[triangle * 3];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
+    float[] _glassSizes = Array.Empty<float>();            // and for those of the reflections, which come after all others
+    /// <summary>Where the triangles of the reflections begin.</summary>
+    public int Reflections => Triangles - _glassSizes.Length;
 
     /// <summary>scale: for a backdrop that stands so many times farther away than it was made for. device null: only for its shape.</summary>
     public CelModel(GraphicsDevice? device, string path, float scale = 1)
@@ -110,11 +115,13 @@ public sealed class CelModel : IDisposable
             float large = Math.Max(d.X, Math.Max(d.Y, d.Z)), small = Math.Min(d.X, Math.Min(d.Y, d.Z));
             return MathF.Sqrt(large * Math.Max(d.X + d.Y + d.Z - large - small, .02f));          // so a long thin strip counts as small
         });
-        // what stands behind a reflection has to be drawn before it. Clouds are white too, but larger
+        // Clouds are white too, but larger
         for (int i = 0; i < v.Length; i++)
             if (IsReflection(v[i]) && sizes[Find(i)] < 2) sizes[Find(i)] = Math.Min(sizes[Find(i)], .2f);
-        var order = Enumerable.Range(0, ix.Length / 3).OrderByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
-        _solidSizes = Array.ConvertAll(order, t => sizes[Find(ix[t * 3])]);
+        var order = Enumerable.Range(0, ix.Length / 3).OrderBy(t => IsReflection(v[ix[t * 3]])).ThenByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
+        var all = Array.ConvertAll(order, t => sizes[Find(ix[t * 3])]);
+        int solids = order.Count(t => !IsReflection(v[ix[t * 3]]));
+        (_solidSizes, _glassSizes) = (all[..solids], all[solids..]);
         var sorted = order.SelectMany(t => new[] { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] }).ToArray();
         sorted.CopyTo(ix, 0);
     }
@@ -326,8 +333,10 @@ public sealed class CelModel : IDisposable
         LineIndex.SetData(li);
     }
 
-    /// <summary>How many triangles belong to features of at least this size.</summary>
-    public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Triangles : First(_solidSizes, size);
+    /// <summary>How many triangles belong to features of at least this size, without the reflections.</summary>
+    public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Reflections : First(_solidSizes, size);
+    /// <summary>The same for the reflections.</summary>
+    public int ReflectionsFrom(float size) => First(_glassSizes, size);
 
     /// <summary>How many of the sizes, largest first, are at least this.</summary>
     static int First(float[] sizes, float size)

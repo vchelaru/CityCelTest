@@ -6,7 +6,7 @@ namespace CityCelTest;
 /// <summary>Frame times of a few hundred frames, after some to warm up.</summary>
 public sealed class FrameTimer(int warm, int measured)
 {
-    [DllImport("/System/Library/Frameworks/OpenGL.framework/OpenGL")] static extern void glFinish();
+    [DllImport("/System/Library/Frameworks/OpenGL.framework/OpenGL")] internal static extern void glFinish();
 
     public readonly int Length = warm + measured;
     readonly double[] _frame = new double[measured], _cpu = new double[measured];
