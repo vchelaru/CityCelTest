@@ -22,7 +22,7 @@ static class Spot
         }
         bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";
         if (above) w = w[..^2];
-        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above";
+        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above, or <hub> eye <x,y,height> to <x,y,height>";
         CliError Bad(string m) => new($"'{text}': {m}");
         double Number(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : throw Bad($"'{s}' is not a number");
         if (w.Length == 0) throw Bad(shape);
@@ -44,6 +44,12 @@ static class Spot
             var (x, y) = f.Line.At(s, on ? off : -off);
             return above ? Above(x, y, d) : Drive(x, y, d);
         }
+        if (h >= 0 && w.Length == 5 && w[1] == "eye" && w[3] == "to")
+        {
+            double[] Three(string s) => s.Split(',').Select(Number).ToArray() is { Length: 3 } p ? p : throw Bad($"'{s}' is not a place with a height, like 60,-14,9");
+            var (eye, to) = (Three(w[2]), Three(w[4]));
+            return From(eye[0] + plan.Hubs[h].X, eye[1] + plan.Hubs[h].Y, eye[2], to[0] + plan.Hubs[h].X, to[1] + plan.Hubs[h].Y, to[2]);
+        }
         if (names.Length > 2) throw Bad(shape);
         if (h < 0) throw Bad($"there is no hub{(names.Length == 1 ? " or freeway" : "")} '{names[0]}'. Hubs: {hubs}. Freeways: {string.Join(", ", plan.Freeways.Select(p => p.Name))}");
         var hub = plan.Hubs[h];
@@ -61,10 +67,11 @@ static class Spot
         if (!Ways.TryGetValue(w[3], out var way)) throw Bad($"'{w[3]}' is not one of: {string.Join(", ", Ways.Keys)}");
         var (cx, cy) = road.At(u, 0);
         (cx, cy) = (cx + hub.X, cy + hub.Y);
-        if (above) return Above(cx, cy, way);
+        double z = region.Hubs[h].Relief?.At(cx, cy) ?? 0;
+        if (above) return Up(Above(cx, cy, way));
         if (road.Vertical == (way.X == 0))
         {
-            double lane = road.Class switch { "main" => 3, "street" => 1.7, _ => 0 };          // on the left
+            double lane = road.Class switch { "main" => 3, "avenue" => 5.3, "street" => 1.7, _ => 0 };          // on the left
             return Drive(cx - way.Y * lane, cy + way.X * lane, way);
         }
         // across the road: from the back of one sidewalk, at the middle of the building on the other side
@@ -79,7 +86,9 @@ static class Spot
         // a tree or a pole on this sidewalk would hide everything: then from the edge of the road, in front of it
         bool InFront(Piece p) => Off(p) + road.Half is var off && off < -road.Half && off > -back - 2.5 && Math.Abs(road.Vertical ? p.Y - cy : p.X - cx) < 2.5;
         if (region.Hubs[h].Pieces.Any(p => Catalog.Kind(p.Name) is "tree" or "pole" or "light" or "vending" or "lantern" or "arch" && InFront(p))) back = road.Half - .4;
-        return From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2);
+        return Up(From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2));
+
+        CityRuns.Shot Up(CityRuns.Shot s) => s with { Eye = s.Eye + new Vector3(0, 0, (float)z), Target = s.Target + new Vector3(0, 0, (float)z) };
     }
 
     static CityRuns.Shot Drive(double x, double y, (double X, double Y) way) => new("", "", (float)x, (float)y, MathHelper.ToDegrees((float)Math.Atan2(way.Y, way.X)));

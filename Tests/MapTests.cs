@@ -85,7 +85,8 @@ public class MapTests
                 off *= way;
                 // the car keeps clear of the lines: at 0 (not in a one-lane street), in the middle of each half of a main road, and at the side
                 double half = Kei.Width / 2;
-                return r.Class switch { "main" => off - half > 0 && off + half < 3 || off - half > 3 && off + half < 6, "street" => off - half > 0 && off + half < 3.5, _ => Math.Abs(off) + half < 2.4 };
+                bool In(double from, double to) => off - half > from && off + half < to;
+                return r.Class switch { "avenue" => In(0, 3.6) || In(3.6, 7) || In(7, 10.5), "alley" => Math.Abs(off) + half < 1.4, "main" => off - half > 0 && off + half < 3 || off - half > 3 && off + half < 6, "street" => off - half > 0 && off + half < 3.5, _ => Math.Abs(off) + half < 2.4 };
             }));
         Assert.True(lane, where + ", which is no lane");
 

@@ -19,9 +19,9 @@ public sealed class Road
     public required bool Vertical;
     public required double C, A, B;
     public int Line;                                            // of the plan
-    public double Half => Class switch { "main" => 6, "street" => 3.5, _ => 2.4 };           // half the carriageway
-    public double Walk => Class switch { "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
-    public int Rank => Class switch { "main" => 0, "street" => 1, _ => 2 };
+    public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, _ => 2.4 };           // half the carriageway
+    public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
+    public int Rank => Class switch { "avenue" or "main" => 0, "street" => 1, _ => 2 };
     public (double X, double Y) At(double u, double off) => Vertical ? (C + off, u) : (u, C + off);
     public Rect Band(double u0, double u1, double off0, double off1)
     {
@@ -33,6 +33,8 @@ public sealed class Road
 
 /// <summary>What stands along a road by itself. Often: how often the plan wants some types, as "kura=0 ryokan=2" in the order of the names, and "" for the usual mix.</summary>
 public sealed record Zone(string Type, string Often = "");
+/// <summary>A road on pillars, through points with a height.</summary>
+public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, int Line);
 public sealed record AreaPlan(Zone Zone, Rect Land);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, int Line);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, int Line, bool Centered = false);
@@ -48,7 +50,9 @@ public sealed class Plan
     };
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
-    public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor" };
+    public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park" };
+    public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley" };
+    public static readonly string[] TreeTypes = { "zelkova", "ginkgo", "camphor", "cherry" };
     public static string[] LandmarkTypes => new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school" }.Concat(Catalog.Own.Where(t => t.IsLandmark).Select(t => t.Name)).ToArray();
     public int Line;                                            // of its hub line
     public string Name = "", Title = "";                        // Title: as road signs write it
@@ -59,6 +63,12 @@ public sealed class Plan
     public readonly List<AreaPlan> Areas = new();
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
+    public readonly List<DeckPlan> Decks = new();
+    public readonly List<Canal> Canals = new();
+    public readonly List<Fence> Fences = new();
+    public readonly Dictionary<Road, string> Trees = new();     // roads with a row of large trees on each side
+    double[]? _heightsX;                                        // the table of heights
+    readonly List<(double Y, double[] Z)> _heights = new();
     internal readonly HashSet<string> Broken = new();           // roads with a mistake in their line
     internal bool Incomplete;                                   // a road or an area is missing, so what stands where can't be told
 
@@ -107,9 +117,9 @@ public sealed class Plan
         {
             case "road":
                 Road? road = null;
-                if (Shape(w.Length == 5, "road <name> <main|street|lane> <x,y> -> <x,y>"))
+                if (Shape(w.Length == 5, "road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y>"))
                 {
-                    One(w[2], "main", "street", "lane");
+                    One(w[2], RoadTypes);
                     if (Roads.Exists(r => r.Name == w[1])) Bad($"there are two roads named '{w[1]}' in this hub");
                     bool points = ok;
                     var (ax, ay) = Point(w[3]);
@@ -135,7 +145,7 @@ public sealed class Plan
                         if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
-                    if (ok && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
+                    if (ok && zone.Type != "park" && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
                     if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y)));
                 }
                 Incomplete |= !ok;
@@ -166,9 +176,69 @@ public sealed class Plan
                 }
                 if (ok) Lots.Add(new(spot.Road, spot.At, spot.Side, w[6], options, line, centered));
                 break;
+            case "heights":
+                if (!Shape(w.Length >= 4 && (w[1] == "x" || w.Length >= 5 && w[1] == "y"), "heights x <x> <x> ..., and below it for every y: heights y <y> <height at each x>")) break;
+                var numbers = w.Skip(2).Select(Number).ToArray();
+                if (!ok) break;
+                if (w[1] == "x")
+                {
+                    if (_heightsX != null) Bad("this hub has a heights x line already");
+                    else if (!Rising(numbers)) Bad("the lines go from west to east, each further than the one before it");
+                    else _heightsX = numbers;
+                }
+                else if (_heightsX == null) Bad("a heights x line comes first");
+                else if (numbers.Length != _heightsX.Length + 1) Bad($"it takes one height for each of the {_heightsX.Length} lines of heights x, and here are {numbers.Length - 1}");
+                else if (_heights.Count > 0 && numbers[0] <= _heights[^1].Y) Bad("the lines go from south to north, each further than the one before it");
+                else _heights.Add((numbers[0], numbers[1..]));
+                break;
+            case "deck":
+                if (!Shape(w.Length >= 5, "deck <name> <width of the road> [walk=<width of a sidewalk>] <x,y,height> -> <x,y,height> ...")) break;
+                double walk = w[3].StartsWith("walk=") ? Number(w[3][5..]) : 0;
+                var through = w.Skip(w[3].StartsWith("walk=") ? 4 : 3).Select(s =>
+                {
+                    var p = s.Split(',');
+                    if (p.Length == 3) return (Number(p[0]), Number(p[1]), Number(p[2]));
+                    Bad($"'{s}' is not a point with a height like 62,0,8");
+                    return (0, 0, 0);
+                }).ToArray();
+                if (through.Length < 2) Bad("a deck needs two points or more");
+                double width = Number(w[2]);
+                if (ok) Decks.Add(new(w[1], width / 2, walk, through, line));
+                break;
+            case "canal":
+                if (!Shape(w.Length == 4, "canal <x,y> -> <x,y> <height of the water>")) break;
+                var (c0, c1) = (Point(w[1]), Point(w[2]));
+                double water = Number(w[3]);
+                if (ok) Canals.Add(new(Rect.Of(c0.X, c0.Y, c1.X, c1.Y), water));
+                break;
+            case "railing":
+                if (!Shape(w.Length == 3, "railing <x,y> -> <x,y>")) break;
+                var (f0, f1) = (Point(w[1]), Point(w[2]));
+                if (ok) Fences.Add(new(f0.X, f0.Y, f1.X, f1.Y));
+                break;
+            case "trees":
+                if (!Shape(w.Length == 3, $"trees <road> <{string.Join('|', TreeTypes)}>")) break;
+                One(w[2], TreeTypes);
+                if (Roads.Find(r => r.Name == w[1]) is not { } lined) Bad($"there is no road '{w[1]}' above this line. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                else if (ok) Trees[lined] = w[2];
+                break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, heights, deck, canal, railing, trees, freeway, sea");
                 break;
         }
+    }
+
+    static bool Rising(double[] v) => Enumerable.Range(1, v.Length - 1).All(i => v[i] > v[i - 1]);
+
+    /// <summary>The height of the ground, or null for a hub on level land.</summary>
+    internal Relief? Relief()
+    {
+        if (_heightsX == null || _heightsX.Length < 2 || _heights.Count < 2) return null;
+        var z = new double[_heightsX.Length, _heights.Count];
+        for (int i = 0; i < _heightsX.Length; i++)
+            for (int j = 0; j < _heights.Count; j++) z[i, j] = _heights[j].Z[i];
+        double Beside(double at, bool vertical) => Roads.Where(r => r.Vertical == vertical && Math.Abs(r.C - at) < .01).Select(r => r.Half + r.Walk).DefaultIfEmpty(0).Max();
+        var y = _heights.Select(h => h.Y).ToArray();
+        return new(_heightsX, y, z, _heightsX.Select(v => Beside(v, true)).ToArray(), y.Select(v => Beside(v, false)).ToArray());
     }
 }
