@@ -21,6 +21,8 @@ public sealed class Road
     public int Line;                                            // of the plan
     public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, _ => 2.4 };           // half the carriageway
     public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
+    public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
+    public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
     public int Rank => Class switch { "avenue" or "main" => 0, "street" => 1, _ => 2 };
     public (double X, double Y) At(double u, double off) => Vertical ? (C + off, u) : (u, C + off);
     public Rect Band(double u0, double u1, double off0, double off1)
@@ -35,6 +37,10 @@ public sealed class Road
 public sealed record Zone(string Type, string Often = "");
 /// <summary>A road on pillars, through points with a height.</summary>
 public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, int Line);
+/// <summary>A row of large trees on each side of a road, from one place on it to another.</summary>
+public sealed record TreePlan(Road Road, string Sort, double From, double To);
+/// <summary>A bridge for people over a road.</summary>
+public sealed record FootbridgePlan(Road Road, double At, int Line);
 public sealed record AreaPlan(Zone Zone, Rect Land);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, int Line);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, int Line, bool Centered = false);
@@ -50,7 +56,7 @@ public sealed class Plan
     };
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
-    public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park" };
+    public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park", "plaza" };
     public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley" };
     public static readonly string[] TreeTypes = { "zelkova", "ginkgo", "camphor", "cherry" };
     public static string[] LandmarkTypes => new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school" }.Concat(Catalog.Own.Where(t => t.IsLandmark).Select(t => t.Name)).ToArray();
@@ -66,7 +72,8 @@ public sealed class Plan
     public readonly List<DeckPlan> Decks = new();
     public readonly List<Canal> Canals = new();
     public readonly List<Fence> Fences = new();
-    public readonly Dictionary<Road, string> Trees = new();     // roads with a row of large trees on each side
+    public readonly List<TreePlan> Trees = new();
+    public readonly List<FootbridgePlan> Footbridges = new();
     double[]? _heightsX;                                        // the table of heights
     readonly List<(double Y, double[] Z)> _heights = new();
     internal readonly HashSet<string> Broken = new();           // roads with a mistake in their line
@@ -145,7 +152,7 @@ public sealed class Plan
                         if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
-                    if (ok && zone.Type != "park" && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
+                    if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
                     if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y)));
                 }
                 Incomplete |= !ok;
@@ -217,13 +224,27 @@ public sealed class Plan
                 if (ok) Fences.Add(new(f0.X, f0.Y, f1.X, f1.Y));
                 break;
             case "trees":
-                if (!Shape(w.Length == 3, $"trees <road> <{string.Join('|', TreeTypes)}>")) break;
+                if (!Shape(w.Length >= 3 && w.Skip(3).All(o => o.Split('=') is { Length: 2 } p && p[0] is "from" or "to" or "deep"), $"trees <road> <{string.Join('|', TreeTypes)}> [from=<x or y>] [to=<x or y>] [deep=<meters of lawn with more trees behind the sidewalk>]")) break;
                 One(w[2], TreeTypes);
+                double Given(string key, double usual) => w.Skip(3).FirstOrDefault(o => o.StartsWith(key + "=")) is { } o ? Number(o[(key.Length + 1)..]) : usual;
                 if (Roads.Find(r => r.Name == w[1]) is not { } lined) Bad($"there is no road '{w[1]}' above this line. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
-                else if (ok) Trees[lined] = w[2];
+                else
+                {
+                    var row = new TreePlan(lined, w[2], Given("from", lined.A), Given("to", lined.B));
+                    double deep = Given("deep", 0);
+                    if (!ok) break;
+                    Trees.Add(row);
+                    lined.Green = Math.Max(lined.Green, deep);
+                }
+                break;
+            case "footbridge":
+                if (!Shape(w.Length == 4 && w[2] == "at", "footbridge <road> at <x or y>")) break;
+                double spanned = Number(w[3]);
+                if (Roads.Find(r => r.Name == w[1]) is not { } under) Bad($"there is no road '{w[1]}' above this line. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                else if (ok) Footbridges.Add(new(under, spanned, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, heights, deck, canal, railing, trees, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, freeway, sea");
                 break;
         }
     }

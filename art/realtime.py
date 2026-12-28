@@ -287,13 +287,15 @@ def piece(name):
     kind, *a = name.split("_")
     O = (0, 0, 0)
     size = lambda s: int(s) / 10
-    if kind == "far":                            # the same piece with coarse balls, for the distance
+    if kind == "far":                            # the same piece with coarse balls and plain windows, for the distance
         ball = Mesh.ball
         Mesh.ball = lambda self, c, r, mat, squash=1.0, rings=10, seg=16: ball(self, c, r * 1.06, mat, squash, 4, 6)
+        window, bigcity.FAR = Site.window, True
+        Site.window = lambda self, wall, u, z, w, h, *rest: self.slab(wall, u, z, w, h, .06, "glassdark")
         try:
             build = piece("_".join(a))
         finally:
-            Mesh.ball = ball
+            Mesh.ball, Site.window, bigcity.FAR = ball, window, False
         return build
     if kind == "zakkyo":
         w, floors = a[0].split("x")
@@ -399,6 +401,15 @@ def piece(name):
         return {"leaf": 1}
     elif kind == "crown":                        # kind of tree, one of two shapes, height in meters
         bigcity.crown(name, a[0], int(a[1]), int(a[2]))
+    elif kind == "footbridge":                   # half the width of the road under it
+        bigcity.footbridge(name, size(a[0]))
+    elif kind == "board":                        # width and height in tenths of a meter, and what it says
+        bigcity.board(name, size(a[0]), size(a[1]), a[2])
+        return {"red": 1, "white": 2}
+    elif kind == "cumulus":
+        bigcity.cumulus(name)
+    elif kind == "booth":
+        bigcity.booth(name)
     elif kind == "tower":
         kit.tower(name, 0, 0, 14, 14, int(a[1]), "wall_gray", a[0])
         return {"wall_gray": 1}

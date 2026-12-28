@@ -30,7 +30,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and this car are drawn with.</summary>
     public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Distinct()
-        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Keys).Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys).Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)
@@ -43,7 +43,7 @@ public static class CityFiles
         return PlanCheck.Run(texts[0].Text, Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
     }
 
-    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
+    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown" || Catalog.OwnType(piece) is { Far: true };
 
     /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>
     public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>

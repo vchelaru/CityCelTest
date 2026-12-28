@@ -512,7 +512,13 @@ public sealed class CityGame : Game
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
-        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from), _origin);
+        // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
+        float near = Region.Hubs.Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
+        _scene.Towering.Move(0, new Copy(from + new Vector4(0, 0, -900 * (1 - near) - 15, 0)), _origin);
+        var peak = _scene.Backdrop[0].Place;
+        var (sin, cos) = MathF.SinCos(-.62f * near);
+        var aside = new Vector4(peak.X * cos - peak.Y * sin, peak.X * sin + peak.Y * cos, peak.Z, peak.W);
+        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy((i == 0 ? aside : _scene.Backdrop[i].Place) + from), _origin);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);
