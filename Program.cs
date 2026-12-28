@@ -2,7 +2,7 @@ using CityCelTest;
 using Microsoft.Xna.Framework;
 
 // --pair: the first test, one car and one building. Otherwise the city.
-bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--drive") || args.Contains("--map");
+bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--drive") || args.Contains("--map") || args.Contains("--video");
 if (hidden) Hidden.Prepare();
 using Game game = pair ? new CelGame(args) : new CityGame(args);
 if (hidden) Hidden.Run(game, () => game is CelGame { Done: true } or CityGame { Done: true });

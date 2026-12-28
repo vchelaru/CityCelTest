@@ -12,6 +12,7 @@ namespace CityCelTest;
 /// Automatic runs, for checking the city without a person. --shots DIR saves a labeled frame of every place below;
 /// --bench measures frame times along fixed routes, with vsync off, and --drive FILE at every 240th step (--every) of a recorded drive.
 /// With --shots too, it saves those places as pictures without a label.
+/// --video SECONDS records a drive through the big city like V does, and measures frames with and without it.
 /// The clock stands still, at the start of daylight.txt or at --hour.
 /// </summary>
 public sealed class CityRuns
@@ -212,8 +213,9 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
+        if (Array.IndexOf(args, "--video") is >= 0 and var v) _video = new(double.Parse(args[v + 1], System.Globalization.CultureInfo.InvariantCulture), args.Contains("--quit"), args.Contains("--finish"));
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
-        Bench = args.Contains("--bench") || _driveFile != null;
+        Bench = args.Contains("--bench") || _driveFile != null || _video != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -225,6 +227,7 @@ public sealed class CityRuns
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
     const int Times = 5;
     readonly string? _driveFile;
+    readonly VideoRun? _video;
     readonly int _every = 240;
     readonly double[] _ms = new double[Times], _cpu = new double[Times];
     Session? _drive;
@@ -254,6 +257,7 @@ public sealed class CityRuns
     public bool Next(CityGame game)
     {
         if (_driveFile != null) return NextPlace(game);
+        if (_video != null) return _video.Next(game);
         if (Bench)
         {
             _n++;
@@ -281,11 +285,7 @@ public sealed class CityRuns
             }
             if (run >= 8)
             {
-                // up the avenue of the big city, with most of it in view
-                var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
-                if (i == 0) game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
-                float side = (float)hub.X - 5.3f - game.Car.InWorld.X;
-                game.Drive(new(Math.Clamp((14 - game.Car.Speed) * 3, -1, 1), Math.Clamp((MathF.PI / 2 - side * .1f - game.Car.Heading) * 3, -1, 1)), 1 / 30f);
+                UpTheAvenue(game, i == 0, 1 / 30f);
                 return true;
             }
             if (i == 0)
@@ -340,6 +340,15 @@ public sealed class CityRuns
         return true;
     }
 
+    /// <summary>Up the avenue of the big city, with most of it in view.</summary>
+    internal static void UpTheAvenue(CityGame game, bool begin, float seconds)
+    {
+        var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+        if (begin) game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
+        float side = (float)hub.X - 5.3f - game.Car.InWorld.X;
+        game.Drive(new(Math.Clamp((14 - game.Car.Speed) * 3, -1, 1), Math.Clamp((MathF.PI / 2 - side * .1f - game.Car.Heading) * 3, -1, 1)), seconds);
+    }
+
     static DriverInput Toward(CarState car, Flat to, float speed)
     {
         var d = to - car.InWorld;
@@ -369,6 +378,7 @@ public sealed class CityRuns
             Array.Sort(_cpu);
             Console.WriteLine(FormattableString.Invariant($"step {_step} at {game.Car.InWorld.X:F0},{game.Car.InWorld.Y:F0}: {_ms[1]:F2} ms, cpu {_cpu[1]:F2} ms, {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F2} M triangles"));
         }
+        else if (_video != null) _video.AfterDraw(device);
         else if (Bench)
         {
             int run = _n / _timer.Length;

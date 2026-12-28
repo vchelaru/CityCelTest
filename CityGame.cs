@@ -13,7 +13,7 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, R: back to the start,
+/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, R: back to the start, V: record a video,
 /// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed class CityGame : Game
@@ -34,6 +34,7 @@ public sealed class CityGame : Game
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
     readonly WorldMap _worldMap = new();
+    readonly Video _video;
     CelRenderer _renderer = null!;
     SpriteBatch _sprites = null!;
     SpriteFont _font = null!;
@@ -102,7 +103,7 @@ public sealed class CityGame : Game
 
     CityGame(CityRuns runs, bool mapOnly, MapOrder? map)
     {
-        (_runs, _mapOnly, _map) = (runs, mapOnly, map);
+        (_runs, _mapOnly, _map, _video) = (runs, mapOnly, map, new Video(!runs.Active));
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _runs.Size[0], PreferredBackBufferHeight = _runs.Size[1], GraphicsProfile = GraphicsProfile.HiDef,
@@ -134,6 +135,7 @@ public sealed class CityGame : Game
 
     protected override void Dispose(bool disposing)
     {
+        _video.Dispose();
         Session?.Dispose();
         base.Dispose(disposing);
     }
@@ -324,6 +326,7 @@ public sealed class CityGame : Game
             if (keys.IsKeyDown(Keys.Escape) && !Web) Exit();
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
             if (Pressed(Keys.H) && !Web) LoadFiles();
+            if (Pressed(Keys.V) && !Web) _video.Toggle(GraphicsDevice);
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
@@ -438,6 +441,7 @@ public sealed class CityGame : Game
     internal Region Region { get; private set; } = null!;
     /// <summary>The recording, only while someone plays.</summary>
     internal SessionLog? Session { get; set; }
+    internal Video Video => _video;
     internal Day Day => _day;
     internal CarState Car => _car.State;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
@@ -501,6 +505,7 @@ public sealed class CityGame : Game
         {
             var car = _car.State;
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.InWorld, car.Heading);
+            _video.Frame(GraphicsDevice, time);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -527,6 +532,7 @@ public sealed class CityGame : Game
         if (rays > 0) StepRays(view, projection);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays);
         if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look);
+        _video.Frame(GraphicsDevice, time);
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
@@ -612,6 +618,7 @@ public sealed class CityGame : Game
             _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
         }
         _sprites.End();
+        _video.Draw(_sprites, _font, _dot, Wrapped);
     }
 
     /// <summary>In lines that fit. The font has only plain letters, and names in the plan can have others.</summary>
