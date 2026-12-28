@@ -62,9 +62,21 @@ The app stops with a message when the layout uses a piece that has no model yet.
 
 A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler models for the distance, of trees and of the `buildings/` types that say `far`.
 
+## Speed
+
+A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The budget is 700 draws and 10 million triangles (`FrameTimer.cs`).
+
+- All copies of a model are one instanced draw for each level of detail and each shadow cascade (`Batch` in `CelRenderer.cs`). So a new kind of thing costs draws, and more copies of an old one cost triangles.
+- `Cull` picks the copies in view, square by square: 800 m, then 100 m. What stands completely behind large walls is left out (`Occlusion.cs`). A building hides things only with flat walls of 6 square meters or more in its model.
+- A thing is in a shadow cascade only if its shadow can reach the picture there (`Casts`).
+- Solids are drawn without blending, and the reflections on glass after them. Blending on solids makes the GPU color what is hidden, too.
+- Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on.
+
+Not ready for a much larger world: everything is built when the game starts and stays in memory, and cities far away are drawn building by building.
+
 ## Checks
 
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
-- `-- --bench` measures frame times in the first town, downtown and on a freeway.
+- `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
 - `-- --drive <recording>` measures them at every 240th step (`--every <n>`) of a recorded drive, and with `--shots <folder>` also saves the pictures. Run two versions in turns to compare them: other programs change the times.
 - `-- --pair` is the first test, one car and one building. Its models: `realtime.py -- --export Content/Models`.
