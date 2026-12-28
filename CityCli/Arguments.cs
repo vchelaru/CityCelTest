@@ -1,6 +1,6 @@
 namespace CityCli;
 
-/// <summary>A command's arguments, checked against the options it takes. Every option takes a value.</summary>
+/// <summary>A command's arguments, checked against the options it takes. An option takes a value, unless its name in the list ends with a question mark.</summary>
 class Arguments
 {
     readonly Dictionary<string, string> _options = new();
@@ -14,6 +14,7 @@ class Arguments
         {
             if (!args[i].StartsWith("--", StringComparison.Ordinal)) { Positional.Add(args[i]); continue; }
             var name = args[i][2..];
+            if (options.Contains(name + "?")) { _options[name] = ""; continue; }
             if (!options.Contains(name)) throw Wrong($"unknown option {args[i]}");
             if (i + 1 == args.Length) throw Wrong($"{args[i]} needs a value");
             if (!_options.TryAdd(name, args[++i])) throw Wrong($"--{name} was given more than once");

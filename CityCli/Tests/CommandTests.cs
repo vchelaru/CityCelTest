@@ -735,4 +735,37 @@ public class CommandTests
         Assert.Equal(new[] { "map_click_130,60.png", "map.png" }, files.Select(Path.GetFileName));
         Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
     }
+
+    [Fact]
+    public void A_played_session_is_reported_and_drives_again_exactly()
+    {
+        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");
+        City.Open();
+        Blender.Export(City.ToExport(City.Build()));
+        Assert.Contains("play the game", f.Refuses("session"));
+        var (path, played) = f.Draw("play");
+        Assert.True(played == 0, path);
+        var (report, code) = f.Run("session");
+        Assert.Equal(0, code);
+        Assert.StartsWith(path, report);
+        Assert.Contains("placed by=start", report);
+        Assert.Contains("placed by=map", report);
+        Assert.Contains(": H at=", report);
+        Assert.Contains("(handling.txt, cars/kei.txt)", report);
+        Assert.Contains("ended by leaving", report);
+
+        var (replay, same) = f.Run("session", "--replay");
+        Assert.Contains("the replay is exact", replay);
+        Assert.Equal(0, same);
+        Assert.Equal(21, f.Run("session", "--around", "700").Text.Split('\n').Length);
+
+        // another input at one step, as if the physics had changed there
+        var lines = File.ReadAllLines(path);
+        int at = Array.FindIndex(lines, l => l.StartsWith("700 "));
+        lines[at] = lines[at].Replace("input=1,0,0", "input=0,0,0");
+        f.Write("changed.txt", string.Join('\n', lines) + "\n");
+        (replay, same) = f.Run("session", "changed.txt", "--replay");
+        Assert.Contains("differs from step 700 on", replay);
+        Assert.Equal(1, same);
+    }
 }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CityCelTest;
 using CityCli;
 
@@ -10,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -126,4 +127,25 @@ static string PlaygroundH()
         lines.Add(FormattableString.Invariant($"{(stayed ? "stayed" : "moved")}, {(before.Height > 1 && MathF.Abs(game.Car.Height - before.Height) < 1 ? "still up there" : $"from {before.Height:0.0} to {game.Car.Height:0.0} m")}"));
     }
     return string.Join('\n', lines);
+}
+
+// Plays with the recording on: from the start, after a click on the map, and after changes to the car's file and city.txt that H loads. Says which file it is in.
+static string Play()
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    game.Record();
+    void Drive(float seconds, float gas, float steer) { for (float t = 0; t < seconds; t += 1 / 50f) game.Drive(new(gas, steer), 1 / 50f); }
+    Drive(3, 1, .2f);
+    game.ClickMap(game.OnMap(Playground.InCity));
+    Drive(9, 1, 0);
+    File.WriteAllText("cars/kei.txt", Regex.Replace(File.ReadAllText("cars/kei.txt"), @"^(grip\s+)\S+", "${1}5", RegexOptions.Multiline));
+    File.AppendAllText("city.txt", "\n# changed\n");
+    game.LoadFiles();
+    Drive(3, -1, -1);
+    game.Session!.Dispose();
+    var path = game.Session.Path;
+    game.Session = null;
+    return path;
 }

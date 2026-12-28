@@ -94,6 +94,23 @@ static class Help
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
             """,
             "citycli mark 3"),
+        new("session",
+            "Report what happened in the last played session, print its steps, or drive it again to see if a bug is still there",
+            "citycli session [<recording>] [--replay | --around <step>]",
+            """
+            The game records every session while someone plays, in out/sessions/, and the file's first lines explain it. When the game
+            starts, it deletes recordings older than ten minutes, except the last one. Copy one that you work with.
+            Without a file it takes the last recording, also of a game that still runs.
+            Without options: when and how long, events (start, R, map clicks, H), top speed, and the suspicious moments, worst first:
+            a place, height or angle that changed more in one step than the speeds explain, a sudden gain of speed, spin or energy, a car
+            that is stuck or tipped over for seconds, and values that are not finite. It reports what the numbers do, not why.
+            --replay                   Drives the recorded input through the physics of the code as it is now, with the car and the city of the
+                                       recording. Says that every step is exactly the same, or which one differs first, and then also
+                                       lists the suspicious moments of the new drive. Exit code 1 when it differs.
+            --around <step>            The lines of the 10 steps before and after a step.
+            --around <first>-<last>    The lines from one step to another.
+            """,
+            "citycli session --around 1234"),
         new("new-building",
             "Start a new building type or landmark from a working template, and export its model",
             "citycli new-building <name> [--as landmark]",

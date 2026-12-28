@@ -241,16 +241,18 @@ public class EffectTests
         var (effects, car) = Skid(new(start, 0));
         float x = car.Latest.Origin.X;
         Assert.Equal(2_048, x);
-        Assert.Equal((0, effects.Marks.Laid - 1), effects.Marks.Changed());
-        var v = effects.Marks.Vertices;
-        for (int i = 0; i < effects.Marks.Laid * 4; i++) Assert.InRange(v[i].Position.X + x, start - 3, car.Latest.InWorld.X + 3);
-        for (int i = 0; i < effects.Marks.Laid; i++) Assert.True(Vector3.Distance(v[i * 4].Position, v[i * 4 + 2].Position) < 1);
+        int last = effects.Marks.Changed()!.Value.Last;
+        var v = effects.Marks.Vertices.Take((last + 1) * 4).ToArray();
+        for (int i = 0; i < v.Length; i++) Assert.InRange(v[i].Position.X + x, start - 3, car.Latest.InWorld.X + 3);
+        for (int i = 0; i <= last; i++) Assert.True(Vector3.Distance(v[i * 4].Position, v[i * 4 + 2].Position) < 1);
         var puffs = new PuffCopy[512];
         int n = effects.Puffs.Write(puffs, effects.Time);
         Assert.All(puffs.Take(n), p => Assert.InRange(p.Place.X + x, start - 3, car.Latest.InWorld.X + 3));
         // the skid is on both sides of the move
-        Assert.Contains(v.Take(effects.Marks.Laid * 4), c => c.Info.X > .1f && c.Position.X + x < 2_047);
-        Assert.Contains(v.Take(effects.Marks.Laid * 4), c => c.Info.X > .1f && c.Position.X + x > 2_049);
+        Assert.Contains(v, c => c.Info.X > .1f && c.Position.X + x < 2_047);
+        Assert.Contains(v, c => c.Info.X > .1f && c.Position.X + x > 2_049);
+        effects.Follow(default);
+        Assert.Equal((0, effects.Marks.Laid - 1), effects.Marks.Changed());  // all of them go to the graphics card again
     }
 
     /// <summary>Numbers from before the car reported its tires: watching them must not move it.</summary>

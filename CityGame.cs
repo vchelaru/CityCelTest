@@ -41,6 +41,7 @@ public sealed class CityGame : Game
     Car _car = null!;
     Day _day = null!;
     string _carFile = "";
+    readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
     string? _problem;                        // what is wrong with one of the text files, shown until it loads
@@ -109,7 +110,21 @@ public sealed class CityGame : Game
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
         _dot.SetData(new[] { Color.White });
+        if (_runs.Active || _mapOnly) LoadCity();
+        else Record();
+    }
+
+    /// <summary>Loads the city and records from there on what happens to the car.</summary>
+    internal void Record()
+    {
+        Session = new SessionLog(SessionLog.Folder);
         LoadCity();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        Session?.Dispose();
+        base.Dispose(disposing);
     }
 
     /// <summary>The city of the folder.</summary>
@@ -121,8 +136,9 @@ public sealed class CityGame : Game
         var values = Load(_carFile, CarValues.Parse) ?? throw new FormatException(_problem);
 
         // ---- layers 1 and 2
-        Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        Region = _runs.City ?? ReadRegion();
+        var texts = CityFiles.CityTexts();
+        if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        Region = _runs.City ?? CityFiles.Read(texts, Ramps);
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
@@ -141,16 +157,15 @@ public sealed class CityGame : Game
         _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
         var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
-        _car = new Car(values, null!, handling) { Stepped = _effects.Step };
+        _car = new Car(values, null!, handling) { Stepped = Stepped };
+        Session?.Uses("car", CarTexts);
+        Session?.Uses("city", texts);
         Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
-        Restart(Start.Position, Start.Heading);
+        Restart(Start.Position, Start.Heading, "start");
     }
-
-    /// <summary>The city of city.txt, and the playground.</summary>
-    static Region ReadRegion() => PlanCheck.Run(File.ReadAllText(Path.Combine(CityFiles.Root, "city.txt")), CityFiles.Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : Ramps.AddTo(region!);
 
     void WriteLayout(Region region, CarValues values)
     {
@@ -175,18 +190,36 @@ public sealed class CityGame : Game
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
     }
 
+    /// <summary>What H does.</summary>
+    internal void LoadFiles()
+    {
+        _problem = null;
+        Session?.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"H at={_car.Latest.Position.X},{_car.Latest.Position.Y} heading={_car.Latest.Heading}"));
+        _car.Handling = Load("handling.txt", Handling.Parse) ?? _car.Handling;
+        _dashboard.Build(_car.Values = Load(_carFile, CarValues.Parse) ?? _car.Values);
+        Session?.Uses("car", CarTexts);
+        _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
+        if (Load("daylight.txt", Day.Parse) is { } day)
+        {
+            day.Set(_day.Hour);                                               // new colors, same time
+            _day = day;
+        }
+        Reload();
+    }
+
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
     {
         var own = Catalog.Own.ToArray();
         try
         {
-            Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-            var region = ReadRegion();
+            var texts = CityFiles.CityTexts();
+            var region = CityFiles.Read(texts, Ramps);
             WriteLayout(region, _car.Values);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
             var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand);
             Show(region, scene);
+            Session?.Uses("city", texts);
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
         catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
@@ -195,7 +228,7 @@ public sealed class CityGame : Game
             Problem(e.Message);
             return;
         }
-        if (_car.Blocked()) Restart(Start.Position, Start.Heading);
+        if (_car.Blocked()) Restart(Start.Position, Start.Heading, "H");
     }
 
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
@@ -213,7 +246,10 @@ public sealed class CityGame : Game
     {
         try
         {
-            return parse(File.ReadAllText(Path.Combine(_root, file)));
+            var text = File.ReadAllText(Path.Combine(_root, file));
+            var read = parse(text);
+            _texts[file] = text;
+            return read;
         }
         catch (Exception e) when (e is FormatException or IOException)
         {
@@ -222,8 +258,10 @@ public sealed class CityGame : Game
         }
     }
 
-    void Restart(Flat position, float heading)
+    /// <summary>by: what puts the car there, for the recording.</summary>
+    void Restart(Flat position, float heading, string by)
     {
+        Session?.Placed(by, position, heading);
         _car.Place(position, heading);
         Recenter();
         _lookYaw = heading;
@@ -252,20 +290,8 @@ public sealed class CityGame : Game
         if (IsActive)
         {
             if (keys.IsKeyDown(Keys.Escape)) Exit();
-            if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading); _worldMap.Open = false; }
-            if (Pressed(Keys.H))
-            {
-                _problem = null;
-                _car.Handling = Load("handling.txt", Handling.Parse) ?? _car.Handling;
-                _dashboard.Build(_car.Values = Load(_carFile, CarValues.Parse) ?? _car.Values);
-                _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
-                if (Load("daylight.txt", Day.Parse) is { } day)
-                {
-                    day.Set(_day.Hour);                                               // new colors, same time
-                    _day = day;
-                }
-                Reload();
-            }
+            if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
+            if (Pressed(Keys.H)) LoadFiles();
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
@@ -305,6 +331,7 @@ public sealed class CityGame : Game
     // ------------------------------------------------------------ used by the automatic runs too
     internal void Drive(DriverInput input, float seconds)
     {
+        if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
         Recenter();
         Follow(seconds);
@@ -323,10 +350,19 @@ public sealed class CityGame : Game
         _near = (World)_world.From(origin);
     }
 
-    internal void Put(Flat position, float heading)
+    void Stepped(Car car)
+    {
+        _effects.Step(car);
+        Session?.Step(car);
+    }
+
+    /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
+    IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _carFile }.Select(f => (f.Replace('\\', '/'), _texts[f]));
+
+    internal void Put(Flat position, float heading, string by = "run")
     {
         _effects.Clear();
-        Restart(position, heading);
+        Restart(position, heading, by);
     }
 
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
@@ -342,7 +378,7 @@ public sealed class CityGame : Game
     internal void ClickMap(Point pixel)
     {
         var (position, heading) = LaneSpots.Nearest(Region, _world, _car.Values, WorldMap.View(Region, WindowSize).ToLand(new(pixel.X, pixel.Y)));
-        Put(position, heading);
+        Put(position, heading, "map");
         _free = _worldMap.Open = false;
     }
 
@@ -361,6 +397,8 @@ public sealed class CityGame : Game
     }
 
     internal Region Region { get; private set; } = null!;
+    /// <summary>The recording, only while someone plays.</summary>
+    internal SessionLog? Session { get; set; }
     internal Day Day => _day;
     internal CarState Car => _car.State;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";

@@ -1,0 +1,153 @@
+using System.Globalization;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using System.Text.Unicode;
+using CarPhysics;
+
+namespace CityCelTest;
+
+/// <summary>One step of the physics: what the driver did, and the car after it. Two that are equal are equal in every bit that matters.</summary>
+public readonly record struct SessionStep(int Number, DriverInput Input, Vector2 Position, float Height, float Heading, float Pitch, float Roll,
+    CarMotion Motion, int Gear, Vector4 Loads, Vector4 Wheels, (Surface A, Surface B, Surface C, Surface D) On, Vector2 Origin = default)
+{
+    public static SessionStep Of(int number, DriverInput input, Car car)
+    {
+        var s = car.Latest;
+        var c = car.Contacts;
+        return new(number, input, s.Position, s.Height, s.Heading, s.Pitch, s.Roll, car.Motion, s.Gear,
+            new(c[0].Load, c[1].Load, c[2].Load, c[3].Load), s.Wheels, (c[0].Surface, c[1].Surface, c[2].Surface, c[3].Surface), s.Origin);
+    }
+
+    /// <summary>From 0,0.</summary>
+    public Vector2 InWorld => Origin + Position;
+    /// <summary>The way from here to another step, which may count from another origin.</summary>
+    public Vector2 To(SessionStep other) => other.Origin - Origin + other.Position - Position;
+
+    /// <summary>As a line of the recording. Numbers have as many digits as it takes to read back exactly the same float.</summary>
+    public int Write(Span<byte> line)
+    {
+        static char On(Surface s) => s switch { Surface.Road => 'r', Surface.Sidewalk => 's', _ => 'g' };
+        var m = Motion;
+        if (!Utf8.TryWrite(line, CultureInfo.InvariantCulture, $"{Number} t={Number * Car.Step:F4} input={Input.Throttle},{Input.Steer},{(Input.Direct ? 1 : 0)} at={Position.X},{Position.Y},{Height} heading={Heading} pitch={Pitch} roll={Roll} velocity={m.Velocity.X},{m.Velocity.Y},{m.Rising} turning={m.Turning} pitching={m.Pitching} rolling={m.Rolling} gear={Gear} loads={Loads.X},{Loads.Y},{Loads.Z},{Loads.W} wheels={Wheels.X},{Wheels.Y},{Wheels.Z},{Wheels.W} on={On(this.On.A)}{On(this.On.B)}{On(this.On.C)}{On(this.On.D)} origin={Origin.X},{Origin.Y}\n", out int written))
+            throw new ArgumentException("the line is too short", nameof(line));
+        return written;
+    }
+}
+
+/// <summary>
+/// Records everything that moves the car while someone plays, in out/sessions/, so that a drive can be looked at and repeated afterwards.
+/// The game only adds to a list in memory. Another thread writes it to the file four times a second. "citycli session" reads it.
+/// </summary>
+public sealed class SessionLog : IDisposable
+{
+    const string Intro = """
+        # A played session. "citycli session" reports what is in it, and repeats it.
+        # A line per step of the physics, 1/120 s: its number, t: seconds of driving, input: throttle, steer (1: left) and whether that is a stick,
+        # then the car after the step. at: x, y from the origin at the end of the line, height. heading, pitch (nose down), roll (left side up): radians. velocity: of the center of mass,
+        # x, y and up, m/s. turning, pitching, rolling: radians per second. loads: of the wheels front left, front right, rear left, rear right, 1 at rest.
+        # wheels: height of their contacts. on: r road, s sidewalk, g grass.
+        # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere, H, or the text files it
+        # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
+
+        """;
+    const string Names = "yyyy-MM-dd_HH-mm-ss-fff";
+    static readonly TimeSpan Kept = TimeSpan.FromMinutes(10);
+
+    readonly record struct Line(SessionStep Step, string? Text);
+    readonly FileStream _file;
+    readonly Thread _writer;
+    readonly AutoResetEvent _ending = new(false);
+    List<Line> _new = new(4096), _writing = new(4096);          // half a minute of driving, so that they never grow
+    readonly Dictionary<string, string> _texts = new();
+    volatile bool _ended;
+    int _steps;
+
+    /// <summary>What the driver does in the steps to come.</summary>
+    public DriverInput Input;
+    public string Path { get; }
+    public static string Folder => System.IO.Path.Combine(CityFiles.Root, "out", "sessions");
+
+    public SessionLog(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        CleanUp(folder, DateTime.UtcNow);
+        var now = DateTime.Now;
+        Path = System.IO.Path.Combine(folder, now.ToString(Names, CultureInfo.InvariantCulture) + ".txt");
+        _file = new FileStream(Path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        // the SDK puts the commit that was built behind the version
+        var version = typeof(SessionLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+        Add(new(default, Intro + $"start={now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)} commit={(version.Contains('+') ? version.Split('+')[1] : "unknown")}\n"));
+        _writer = new Thread(WriteAll) { IsBackground = true, Name = "session log" };
+        _writer.Start();
+    }
+
+    /// <summary>All recordings of a folder, the last written one first.</summary>
+    public static FileInfo[] All(string folder) => !Directory.Exists(folder) ? [] : new DirectoryInfo(folder).GetFiles("*.txt")
+        .Where(f => DateTime.TryParseExact(System.IO.Path.GetFileNameWithoutExtension(f.Name), Names, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        .OrderByDescending(f => f.LastWriteTimeUtc).ToArray();
+
+    /// <summary>Deletes the recordings that nobody wrote to for ten minutes, except the last one and those that a running game still has open.</summary>
+    public static void CleanUp(string folder, DateTime now)
+    {
+        foreach (var f in All(folder).Skip(1).Where(f => now - f.LastWriteTimeUtc > Kept))
+            try
+            {
+                using (f.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }          // fails while a game has it open
+                f.Delete();
+            }
+            catch (IOException) { }
+    }
+
+    public void Step(Car car) => Add(new(SessionStep.Of(++_steps, Input, car), null));
+
+    /// <summary>Something other than driving, which comes before the next step.</summary>
+    public void Note(string text) => Add(new(default, $"{_steps + 1} ! {text} clock={DateTime.Now:HH:mm:ss}\n"));
+
+    public void Placed(string by, Vector2 position, float heading) => Note(string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}"));
+
+    /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
+    public void Uses(string what, IEnumerable<(string Name, string Text)> files)
+    {
+        var text = string.Concat(files.Select(f => $"> {f.Name}\n" + string.Concat(f.Text.Split('\n').Select(l => $"| {l}\n"))));
+        if (_texts.GetValueOrDefault(what) == text) return;
+        _texts[what] = text;
+        Note(what);
+        Add(new(default, text));
+    }
+
+    void Add(Line line)
+    {
+        if (_ended) return;
+        lock (_ending) _new.Add(line);
+    }
+
+    void WriteAll()
+    {
+        var bytes = new byte[2048];
+        try
+        {
+            for (bool last = false; !last;)
+            {
+                last = _ending.WaitOne(250);
+                lock (_ending) (_new, _writing) = (_writing, _new);
+                foreach (ref readonly var line in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_writing))
+                    if (line.Text != null) _file.Write(Encoding.UTF8.GetBytes(line.Text));
+                    else _file.Write(bytes, 0, line.Step.Write(bytes));
+                _writing.Clear();
+                _file.Flush();
+            }
+        }
+        catch (IOException) { _ended = true; }                  // a full disk ends the recording, not the game
+    }
+
+    public void Dispose()
+    {
+        if (_ended) return;
+        Note("end");
+        _ended = true;
+        _ending.Set();
+        _writer.Join();
+        _file.Dispose();
+    }
+}
