@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace CityCelTest;
 
 /// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
-sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, CarSheen Sheen, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop) : IDisposable
+sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop) : IDisposable
 {
     public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null)
     {
@@ -53,7 +53,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
         batches.Add(body);
         batches.Add(wheels);
-        return new(city, palette, batches.ToArray(), body, new CarSheen(body.Model, palette), wheels, mountain, clouds, backdrop);
+        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, backdrop);
     }
 
     public void Dispose()
