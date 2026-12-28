@@ -76,7 +76,7 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
         }
         var at = car.Latest.Position;
         output.WriteLine($"at {at - Playground.InCity}, height {car.Latest.Height:0.000}, most {step * 1000:0.0} mm up in a step");
-        Assert.False(Land.Contains(at.X, at.Y));
+        Assert.False(Land.Grow(15).Contains(at.X, at.Y));                    // past where a town would end
         Assert.Equal(GroundMap.Curb, car.Latest.Height, .03f);
         Assert.True(step < .012f && tilt < .05f, $"{step} {tilt}");
         // the ground itself has no step anywhere around
