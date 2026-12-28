@@ -13,6 +13,7 @@ static class Cli
         ["compare"] = CompareCommand.Run,
         ["show"] = ShowCommand.Run,
         ["mark"] = MarkCommand.Run,
+        ["flicker"] = FlickerCommand.Run,
         ["session"] = SessionCommand.Run,
         ["new-building"] = NewBuildingCommand.Run,
     };

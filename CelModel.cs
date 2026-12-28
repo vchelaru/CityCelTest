@@ -170,7 +170,7 @@ public sealed class CelModel : IDisposable
     }
 
     const int Part = 3 * 24;                 // indices
-    BoundingBox[]? _parts;                   // around each so many triangles, because the crown of a tree has thousands
+    BoundingBox[] _parts = Array.Empty<BoundingBox>();      // around each so many triangles, because the crown of a tree has thousands
 
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
@@ -180,10 +180,41 @@ public sealed class CelModel : IDisposable
         way = Vector3.TransformNormal(way, back);
         var ray = new Ray(from, way);
         if (ray.Intersects(Box) == null) return false;
-        _parts ??= _index.Chunk(Part).Select(p => BoundingBox.CreateFromPoints(p.Select(i => _corners[i].Position))).ToArray();
         for (int i = 0; i < _parts.Length; i++)
             if (ray.Intersects(_parts[i]) != null && Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)) < float.PositiveInfinity) return true;
         return false;
+    }
+
+    /// <summary>From the eye to the closest surface of this copy that isn't behind it, or most.</summary>
+    internal float Closest(in Copy copy, Vector3 eye, Vector3 way, float most)
+    {
+        var back = Matrix.Transpose(copy.Turn);
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
+        way = Vector3.TransformNormal(way, back);
+        if (Away(Box) >= most) return most;
+        for (int n = 0; n < _parts.Length; n++)
+        {
+            if (Away(_parts[n]) >= most) continue;
+            for (int i = n * Part; i < Math.Min((n + 1) * Part, _index.Length); i += 3)
+            {
+                Vector3 a = _corners[_index[i]].Position - eye, b = _corners[_index[i + 1]].Position - eye, c = _corners[_index[i + 2]].Position - eye;
+                if (Vector3.Dot(a, way) > 0 || Vector3.Dot(b, way) > 0 || Vector3.Dot(c, way) > 0) most = Math.Min(most, ToTriangle(a, b, c));
+            }
+        }
+        return most;
+
+        float Away(in BoundingBox box) => Vector3.Distance(eye, Vector3.Clamp(eye, box.Min, box.Max));
+    }
+
+    /// <summary>From 0,0,0 to a triangle.</summary>
+    static float ToTriangle(Vector3 a, Vector3 b, Vector3 c)
+    {
+        var n = Vector3.Cross(b - a, c - a);
+        // above the inside of the triangle its plane is closest, and otherwise one of its edges
+        if (n.LengthSquared() > 1e-12f && Vector3.Dot(Vector3.Cross(a, b), n) >= 0 && Vector3.Dot(Vector3.Cross(b, c), n) >= 0 && Vector3.Dot(Vector3.Cross(c, a), n) >= 0)
+            return MathF.Abs(Vector3.Dot(a, n)) / n.Length();
+        return MathF.Min(Edge(a, b), MathF.Min(Edge(b, c), Edge(c, a)));
+        static float Edge(Vector3 p, Vector3 q) => (p + (q - p) * Math.Clamp(-Vector3.Dot(p, q - p) / Math.Max((q - p).LengthSquared(), 1e-12f), 0, 1)).Length();
     }
 
     /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>
@@ -239,6 +270,13 @@ public sealed class CelModel : IDisposable
     void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (v, ix);
+        _parts = new BoundingBox[(ix.Length + Part - 1) / Part];
+        Array.Fill(_parts, new(new(float.MaxValue), new(float.MinValue)));
+        for (int i = 0; i < ix.Length; i++)
+        {
+            ref var part = ref _parts[i / Part];
+            part = new(Vector3.Min(part.Min, v[ix[i]].Position), Vector3.Max(part.Max, v[ix[i]].Position));
+        }
         _sizes = Array.ConvertAll(edges, e => e.Size);
         if (device == null) return;
         if (ix.Length > 0)
