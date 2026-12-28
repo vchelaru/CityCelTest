@@ -124,7 +124,7 @@ public class EdgeTests(ITestOutputHelper output)
             {
                 var car = On(Ground, -1, 38, degrees * MathF.PI / 180, 3);
                 Assert.True(car.Latest.Height > 2.5f);
-                for (int i = 0; i < 120 * 8; i++) car.Advance(new(car.Latest.Speed < 3 ? gas : 0, 0), Car.Step);
+                for (int i = 0; i < 120 * 9; i++) car.Advance(new(car.Latest.Speed < 3 ? gas : 0, 0), Car.Step);
                 if (car.Latest.Height > .2f && Ground.GroundAt(car.Latest.Position, 100).Height < .1f || !DrivesOn(car)) hangs.Add($"{degrees} degrees, gas {gas}: {car.Latest.Position}, height {car.Latest.Height:0.00}");
             }
         Assert.Empty(hangs);

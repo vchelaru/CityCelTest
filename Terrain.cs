@@ -21,6 +21,8 @@ public sealed class Terrain(Vector2 origin = default)
 
     readonly List<Face> _faces = new();
     readonly List<Wall> _walls = new();
+    readonly List<(int Before, int After)> _joints = new();                       // of each wall: the ones that it goes on in at A and at B, or -1
+    readonly Dictionary<(Vector3 End, bool Side, bool Begins), int> _ends = new();
     readonly Dictionary<(int, int), (List<int> Faces, List<int> Walls)> _cells = new();
     static readonly (List<int> Faces, List<int> Walls) Empty = (new(), new());
 
@@ -48,7 +50,16 @@ public sealed class Terrain(Vector2 origin = default)
     void Add(Wall w)
     {
         Enter(Flat(Vector3.Min(w.A, w.B)), Flat(Vector3.Max(w.A, w.B)), Widest).ForEach(l => l.Walls.Add(_walls.Count));
+        int i = _walls.Count, before = Joined(w.A, false), after = Joined(w.B, true);
         _walls.Add(w);
+        _joints.Add((before, after));
+        if (before >= 0) _joints[before] = _joints[before] with { After = i };
+        if (after >= 0) _joints[after] = _joints[after] with { Before = i };
+        (_ends[(w.A, w.OneSided, true)], _ends[(w.B, w.OneSided, false)]) = (i, i);
+
+        // a wall that begins or ends there and runs on without a corner
+        int Joined(Vector3 end, bool begins) => _ends.TryGetValue((end, w.OneSided, begins), out int o)
+            && Vector2.Dot(Vector2.Normalize(Flat(_walls[o].B - _walls[o].A)), Vector2.Normalize(Flat(w.B - w.A))) > .9f ? o : -1;
     }
 
     static Vector2 Flat(Vector3 p) => new(p.X, p.Y);
@@ -85,6 +96,13 @@ public sealed class Terrain(Vector2 origin = default)
 
     static float Beside(Vector3 a, Vector3 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
 
+    /// <summary>Where a point is beside a wall: from 0 at A to 1 at B.</summary>
+    static float Along(in Wall w, Vector2 p)
+    {
+        Vector2 a = Flat(w.A), along = Flat(w.B) - a;
+        return Vector2.Dot(p - a, along) / Math.Max(along.LengthSquared(), 1e-6f);
+    }
+
     /// <summary>As IWorld.PushOut. from: what the center counts from.</summary>
     public Vector2 PushOut(Vector2 center, float radius, float height, Vector2 from = default)
     {
@@ -94,7 +112,11 @@ public sealed class Terrain(Vector2 origin = default)
         {
             var w = _walls[i];
             Vector2 a = Flat(w.A), along = Flat(w.B) - a;
-            float t = Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
+            float t = Along(w, at);
+            // Beside a joint there is no end to run into: the wall goes on smoothly, also where the piece next to the car is low enough to drive on
+            var (before, after) = _joints[i];
+            if (t < 0 && before >= 0 && Along(_walls[before], at) < 1 || t > 1 && after >= 0 && Along(_walls[after], at) > 0) continue;
+            t = Math.Clamp(t, 0, 1);
             if (w.A.Z + (w.B.Z - w.A.Z) * t < height + Step || w.BottomA + (w.BottomB - w.BottomA) * t > height + Tall) continue;
             var d = at - a - along * t;
             float length = d.Length(), reach = radius + w.Half;

@@ -13,7 +13,7 @@ public static class SessionMoments
     const float Dt = (float)Car.Step, Gravity = 9.81f;
     const int Together = 60, Window = 30;                        // steps: findings this close are one moment; the time over which energy is compared
     // What just gets a mention. An ordinary drive over curbs, ramps and against walls stays below.
-    const float Meters = .1f, Turned = .05f, Speed = 1, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f;
+    const float Meters = .1f, Turned = .05f, Speed = 1, Stopped = 3, Turning = 2, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f;
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
@@ -89,19 +89,22 @@ public static class SessionMoments
             Add(MathF.Abs(by) - speed * Dt, Turned, Text($"{name} changed by {Degrees(by):F1} degrees in one step, its speed explains {Degrees(speed * Dt):F1}"));
         }
 
-        // the wheels as they are drawn, seen from the car
+        // the wheels as they are drawn, seen from the car. Up and down they follow their springs, over an edge a long way in one step
         for (int w = 0; w < 4; w++)
         {
-            float popped = Vector3.Distance(OnCar(a, w, car), OnCar(b, w, car));
-            Add(popped, Popped, Text($"wheel {Wheels[w]} is drawn {popped:F3} m from where it was on the car one step before"));
+            float popped = Vector2.Distance(OnCar(a, w, car), OnCar(b, w, car));
+            Add(popped, Popped, Text($"wheel {Wheels[w]} is drawn {popped:F3} m along or across the car from where it was one step before"));
         }
 
         float before = Fast(a), after = Fast(b);
         Add(after - before, Speed, Text($"speed went from {before:F2} to {after:F2} m/s in one step"));
-        Gain("turning", m.Turning, n.Turning);
-        Gain("pitching", m.Pitching, n.Pitching);
-        Gain("rolling", m.Rolling, n.Rolling);
-        void Gain(string name, float from, float to) => Add(MathF.Abs(to) - MathF.Abs(from), Spin, Text($"{name} went from {Degrees(from):F0} to {Degrees(to):F0} degrees per second in one step"));
+        // only along the ground: a landing stops the fall in one step too
+        float fast = m.Velocity.Length(), slow = n.Velocity.Length();
+        Add(fast - slow, Stopped, Text($"stopped by something: from {fast * 3.6f:F0} to {slow * 3.6f:F0} km/h in one step"));
+        Gain("turning", m.Turning, n.Turning, Turning);
+        Gain("pitching", m.Pitching, n.Pitching, Spin);
+        Gain("rolling", m.Rolling, n.Rolling, Spin);
+        void Gain(string name, float from, float to, float least) => Add(MathF.Abs(to) - MathF.Abs(from), least, Text($"{name} went from {Degrees(from):F0} to {Degrees(to):F0} degrees per second in one step"));
 
         // speed and height together, so that a slope explains itself, and no more than the engine can give on the way
         var old = steps[Math.Max(i - Window, begin)];
@@ -113,12 +116,13 @@ public static class SessionMoments
 
     static readonly string[] Wheels = { "front left", "front right", "rear left", "rear right" };
 
-    /// <summary>Where a wheel is drawn, counted from the car and in its own directions.</summary>
-    static Vector3 OnCar(SessionStep s, int wheel, CarValues car)
+    /// <summary>Where a wheel is drawn, counted from the car: ahead and to the left, in its own directions.</summary>
+    static Vector2 OnCar(SessionStep s, int wheel, CarValues car)
     {
         var state = new CarState(s.Position, s.Heading, 0, 0, 0, 0, s.Gear, s.Height, s.Pitch, s.Roll, s.Wheels, 0, s.Stands, 0, s.Origin, s.Held);
         var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
-        return Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
+        var at = Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
+        return new(at.X, at.Y);
     }
 
     /// <summary>The most that the engine pulls in a gear, m/s2.</summary>
