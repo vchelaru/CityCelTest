@@ -135,7 +135,7 @@ public readonly record struct CarMotion(Vector2 Velocity, float Rising, float Tu
 /// So a hill holds the car back or speeds it up, and a car that leaves a ramp flies, without a rule for either.
 /// Forces are per kilogram of car, so they read as accelerations.
 /// </summary>
-public sealed class Car(CarValues values, IWorld world, Handling handling)
+public sealed partial class Car(CarValues values, IWorld world, Handling handling)
 {
     public const double Step = 1 / 120.0;
     const float Kmh = 1 / 3.6f, Degrees = MathF.PI / 180, Gravity = 9.81f;
@@ -380,6 +380,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         _heading += _turning * dt;
         _position += (_velocity - Left(Direction(_heading)) * Ahead * _turning) * dt;
         Collide(dt);
+        Hit(dt);
 
         speed = Moving().X;
         _spin += speed / Values.WheelRadius * dt;

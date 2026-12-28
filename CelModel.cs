@@ -146,9 +146,7 @@ public sealed class CelModel : IDisposable
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
     internal float Hit(in Copy copy, Vector3 eye, Vector3 way)
     {
-        // as Turn in Cel.fx
-        var turn = Matrix.CreateRotationX(copy.Lean) * Matrix.CreateRotationY(copy.Paint.W) * Matrix.CreateRotationZ(copy.Place.W);
-        var back = Matrix.Transpose(turn);
+        var back = Matrix.Transpose(copy.Turn);
         eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
         float near = float.PositiveInfinity;

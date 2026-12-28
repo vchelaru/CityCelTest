@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
 
 namespace CityCelTest;
 
@@ -37,6 +38,7 @@ public sealed class CityGame : Game
     Scene _scene = null!;
     World _world = null!, _near = null!;      // near: counted from _origin
     Flat _origin;
+    Flat? _drawn;                            // what the things in the scene count from, once they are there
     Dashboard _dashboard = null!;
     Car _car = null!;
     Day _day = null!;
@@ -160,7 +162,13 @@ public sealed class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand));
+        if (OnLand is { } land)
+        {
+            var things = Things.InCity(land.At);
+            _car.Things = new Movables(things, Things.Kinds);
+            Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
+        }
+        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -181,7 +189,7 @@ public sealed class CityGame : Game
         _scene?.Dispose();
         _renderer?.Dispose();
         _effectBuffers?.Dispose();
-        (Region, _scene) = (region, scene);
+        (Region, _scene, _drawn) = (region, scene, null);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
         _car.World = _world = new World(region, OnLand?.Terrain);
@@ -204,6 +212,7 @@ public sealed class CityGame : Game
             day.Set(_day.Hour);                                               // new colors, same time
             _day = day;
         }
+        ThingsBack();
         Reload();
     }
 
@@ -217,7 +226,7 @@ public sealed class CityGame : Game
             var region = CityFiles.Read(texts, Ramps);
             WriteLayout(region, _car.Values);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
-            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand);
+            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand, _car.Things);
             Show(region, scene);
             Session?.Uses("city", texts);
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
@@ -258,9 +267,18 @@ public sealed class CityGame : Game
         }
     }
 
+    /// <summary>What was pushed around stands where it began again.</summary>
+    void ThingsBack()
+    {
+        if (_car.Things == null) return;
+        Session?.Note("back");
+        _car.Things.Reset();
+    }
+
     /// <summary>by: what puts the car there, for the recording.</summary>
     void Restart(Flat position, float heading, string by)
     {
+        if (by is "R" or "run") ThingsBack();
         Session?.Placed(by, position, heading);
         _car.Place(position, heading);
         Recenter();
@@ -413,11 +431,28 @@ public sealed class CityGame : Game
             var w = s.Wheel(i, _car.Values);
             _scene.Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
         }
+        if (_car.Things is { } things)
+        {
+            foreach (var (batch, of) in _scene.Things)
+                for (int k = 0; k < of.Length; k++)
+                    if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
+            _drawn = _origin;
+        }
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
+    }
+
+    Copy ToCopy(Movables things, int i, float share)
+    {
+        var (at, turn) = things.Place(i, _origin, share);
+        Flat3 x = Flat3.Transform(Flat3.UnitX, turn), y = Flat3.Transform(Flat3.UnitY, turn), z = Flat3.Transform(Flat3.UnitZ, turn);
+        // straight up or down, its heading and its lean are the same thing
+        var (heading, lean) = MathF.Abs(x.Z) < .9999f ? (MathF.Atan2(x.Y, x.X), MathF.Atan2(y.Z, z.Z)) : (MathF.Atan2(-y.X, y.Y), 0);
+        var color = things.Begins(i).Color;
+        return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(color == "-" ? 0 : _scene.Palette.Number(color) + 1, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>

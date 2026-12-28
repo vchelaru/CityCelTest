@@ -109,6 +109,13 @@ public sealed class CityRuns
     /// <summary>In the playground, counted from its own 0,0.</summary>
     static readonly Shot[] Slopes =
     {
+        new("things", "THINGS TO PUSH, at the playground's start", -60, 0, 0),
+        new("things_above", "things to push, from above", -60, 0, 0, Eye: new(-60, -14, 9), Target: new(-37, 0, 0)),
+        new("things_south", "things to push, toward the south field", -60, 0, 0, Eye: new(-16, -66, 9), Target: new(6, -83, 0)),
+        new("things_crates", "into the crates", -60, -8, 0, 2.75f, 1, Beside: new(-4, -6, 2.4f)),
+        new("things_car", "into the back of a parked car", -52, 7, 0, 2.45f, 1, Beside: new(-3, -6, 2.4f)),
+        new("things_side", "into the side of a parked car", -38, 8.4f, 0, 2.1f, 1, Beside: new(-3, -6, 2.4f)),
+        new("things_wall", "into the wall of crates", -24, -82, 0, 3.1f, 1, Beside: new(-6, -5, 3)),
         new("overview", "playground", -60, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
         new("playground_land", "playground and the land around it", -60, 0, 0, Eye: new(-120, -330, 210), Target: new(50, 20, 0)),
         new("field", "SOUTH FIELD and north edge of the playground", -60, 0, 0, Eye: new(45, -365, 205), Target: new(53, -112, 0)),
