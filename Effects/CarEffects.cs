@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, ExhaustAmount, SteamAmount;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, ExhaustAmount, SteamAmount;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -19,14 +19,16 @@ public sealed class EffectSettings
 public sealed class CarEffects
 {
     const float Heavy = 1.8f, Press = 1.5f;                 // from what load a tire scrubs even without sliding, and how much
-    const float MarkFrom = 1.1f, SmokeFrom = 3, Soft = 4;   // in m/s of a tire that slides under its normal load
-    const float SmokeRate = 36, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hardest slide, and puffs of the exhaust
+    const float MarkFrom = 1.1f, Soft = 4;   // in m/s of a tire that slides under its normal load
+    const float SmokeRate = 24, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hottest, and puffs of the exhaust
     const int Cluster = 3;
+    const float Cooling = .5f;                              // seconds from the hottest to cold
 
     public EffectSettings Settings;
     public readonly Marks Marks = new(4096);
     public readonly Puffs Puffs = new(512);
     readonly float[] _smoke = new float[4];                 // share of the next cluster that is due
+    readonly float[] _heat = new float[4];                  // of each tire, 0 to 1
     float _exhaust;
     int _gear;
     long _steps;
@@ -44,7 +46,7 @@ public sealed class CarEffects
     public static float MarkStrength(in WheelContact w, float sensitivity) => Over(Rub(w) * sensitivity, MarkFrom);
 
     /// <summary>0 to 1. Rubber doesn't smoke on grass.</summary>
-    public static float SmokeStrength(in WheelContact w) => w.Surface == Surface.Grass ? 0 : Over(Rub(w), SmokeFrom);
+    public static float SmokeStrength(in WheelContact w, float from) => w.Surface == Surface.Grass ? 0 : Over(Rub(w), from);
 
     static float Over(float rub, float from) => rub <= from ? 0 : 1 - MathF.Exp((from - rub) / Soft);
 
@@ -53,6 +55,7 @@ public sealed class CarEffects
         Marks.Clear();
         Puffs.Clear();
         Array.Clear(_smoke);
+        Array.Clear(_heat);
         _exhaust = _steps = 0;
     }
 
@@ -65,17 +68,21 @@ public sealed class CarEffects
         _origin = origin;
     }
 
-    /// <summary>One step of a tire. The harder it slides, the more puffs, and the bigger.</summary>
+    /// <summary>One step of a tire. Sliding heats it, up to how hard it slides, and it cools when it grips. The hotter, the more puffs, and the bigger.</summary>
     public void Smoke(int wheel, in WheelContact w)
     {
-        float smoke = SmokeStrength(w);
-        _smoke[wheel] += SmokeRate * Settings.SmokeAmount * smoke * (float)Car.Step;
+        const float dt = (float)Car.Step;
+        float slides = SmokeStrength(w, Settings.SmokeFrom);
+        ref float heat = ref _heat[wheel];
+        heat = heat < slides ? Math.Min(heat + dt / Settings.SmokeBuildup, slides) : Math.Max(heat - dt / Cooling, slides);
+        if (!w.Touches || w.Surface == Surface.Grass) return;
+        _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
         if (_smoke[wheel] < 1) return;
         _smoke[wheel] = 0;
         // it drifts the way the rubber throws it, and up
         var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
         for (int i = 0; i < Cluster; i++)
-            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .5f + .35f * smoke, .14f + .26f * smoke, Time);
+            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, .08f + .27f * heat, Time);
     }
 
     /// <summary>Call after every step of the physics.</summary>
