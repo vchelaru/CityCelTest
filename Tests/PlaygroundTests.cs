@@ -191,6 +191,52 @@ public class PlaygroundTests(ITestOutputHelper output)
         Assert.Empty(stuck);
     }
 
+    /// <summary>
+    /// Along both edges of every ramp, up and down, half on it and half beside it, drifting outward or inward. The side of a ramp is smooth: it may
+    /// push the car sideways, but nothing on it stops the car or spins it around.
+    /// </summary>
+    [Theory]
+    [InlineData("jump", 0, 4, 18, 34, false)]
+    [InlineData("landing", 0, 5.5f, 36, 73, true)]
+    [InlineData("small jump", -16, 3.5f, -10, -4, false)]
+    [InlineData("climb 8", 16, 4, -20, 32, true)]
+    [InlineData("climb 14", 27, 4, -20, 14, true)]
+    [InlineData("climb 20", 38, 4, -20, 7, true)]
+    [InlineData("overpass", -45, 4.5f, -60, 12, true)]
+    public void Nothing_stops_a_car_along_the_edge_of_a_ramp(string ramp, float middle, float half, float from, float to, bool both)
+    {
+        float slowed = 0, spun = 0;
+        string slow = "", spin = "";
+        foreach (bool back in both ? new[] { false, true } : new[] { false })
+            foreach (int side in new[] { 1, -1 })
+                foreach (float beyond in new[] { -.6f, -.3f, 0, .15f, .3f, .5f, .8f })
+                    foreach (float degrees in new[] { -6f, -2, 0, 2, 6 })
+                        foreach (float run in new[] { 6f, 14, 30 })
+                        {
+                            float way = back ? -1 : 1, heading = degrees * MathF.PI / 180 + (back ? MathF.PI : 0), foot = back ? to : from;
+                            // straight at the edge where the ramp begins, from this far away
+                            var start = new Vector2(foot - way * run, middle + side * (half + beyond)) - new Vector2(0, MathF.Tan(degrees * MathF.PI / 180) * way * run);
+                            var car = new Car(Kei, Ground, Rules);
+                            car.Place(start, heading);
+                            if (car.Latest.Height > .01f || car.Blocked()) continue;                       // something else stands there
+                            for (int i = 0; i < 120 * 7; i++)
+                            {
+                                var before = car.Motion;
+                                car.Advance(new(1, 0), Car.Step);
+                                var s = car.Latest;
+                                if ((s.Position.X - from) * (to - s.Position.X) < 0) continue;                 // before or past it
+                                if (ramp == "overpass" && s.Height > .6f) continue;                          // where its railing begins, which has an end to run into
+                                if (MathF.Abs(MathF.Abs(s.Position.Y - middle) - half) > 1.5f) continue;     // off to somewhere else
+                                float loss = (before.Velocity.X - car.Motion.Velocity.X) * MathF.Sign(before.Velocity.X), gain = MathF.Abs(car.Motion.Turning) - MathF.Abs(before.Turning);
+                                string where = $"side {side}, {beyond} beyond, {degrees} degrees, run-up {run}, back {back}, step {i}, at {s.Position}, height {s.Height:0.00}, roll {s.Roll:0.00}, {before} to {car.Motion}";
+                                if (loss > slowed) (slowed, slow) = (loss, where);
+                                if (gain > spun) (spun, spin) = (gain, where);
+                            }
+                        }
+        output.WriteLine($"{ramp}: at most {slowed:0.00} m/s slower in a step: {slow}\nand {spun:0.00} radians per second faster turning: {spin}");
+        Assert.True(slowed < 1.5f && spun < 1.5f, $"{slowed} {slow}\n{spun} {spin}");
+    }
+
     /// <summary>Hitting ramps from the side tips the car. Its wheels are drawn on it then, and don't stay behind upright.</summary>
     [Fact]
     public void Wheels_stay_on_a_car_that_tips_over()
