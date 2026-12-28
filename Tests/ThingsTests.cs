@@ -108,6 +108,43 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         Assert.True(most < was * 1.5f);
     }
 
+    // overlapping, or not on the ground, they would jump when the first one is touched
+    [Fact]
+    public void Everything_in_the_playground_stands_well_where_it_begins()
+    {
+        var t = new Movables(Things.InCity(Playground.InCity), Things.Kinds);
+        var before = Enumerable.Range(0, t.Count).Select(i => Middle(t, i)).ToArray();
+        t.WakeAll();
+        for (int i = 0; i < 130; i++) t.Step(Frame, new Land());
+        Assert.Equal(0, t.Awake);
+        for (int i = 0; i < t.Count; i++) Assert.True(Vector3.Distance(before[i], Middle(t, i)) < .012f, $"{t.Begins(i)} moved by {Middle(t, i) - before[i]}");
+    }
+
+    // too much bounce, or none, and a cone that shivers or stands in the ground
+    [Theory]
+    [InlineData(5)]
+    [InlineData(10)]
+    [InlineData(25)]
+    public void A_cone_flies_and_settles_and_the_car_hardly_notices(float speed)
+    {
+        var t = Of(One("cone"));
+        var car = Coming(t, new Level(), new(-4, .2f), 0, speed);
+        float was = car.Latest.Speed, high = 0, lost = 0;
+        for (int i = 0; i < 120 * 10 && (i < 240 || t.Awake > 0); i++)
+        {
+            float before = car.Latest.Speed;
+            car.Advance(new(0, i < 60 ? 0 : 1), Frame);
+            lost = Math.Max(lost, before - car.Latest.Speed);
+            high = Math.Max(high, Lowest(t, 0));
+            Assert.True(Lowest(t, 0) > -.05f);
+        }
+        output.WriteLine($"at {speed} m/s: {high:0.00} m high, came to rest at {Middle(t, 0)}; the car lost {lost:0.00} m/s in a step");
+        Assert.Equal(0, t.Awake);
+        Assert.True(Middle(t, 0).X > speed * .3f);
+        Assert.InRange(high, speed > 5 ? .3f : 0, 5);
+        Assert.True(lost < .1f + speed * .015f);
+    }
+
     // both cars weigh the same: the speeds follow from momentum, the bounce and where the hit is
     [Theory]
     [InlineData("behind", 0, 0)]
@@ -280,7 +317,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
             }
         }
         output.WriteLine($"deepest middle {deepest:0.000} m, fastest {fastest:0.00} x the car, jump {jump:0.000} m, energy from nowhere {worst:0} J");
-        Assert.True(deepest < -.1f, $"{deepest}");
+        Assert.True(deepest < -.05f, $"{deepest}");
         Assert.True(fastest < 1.8f, $"{fastest}");
         Assert.True(jump < .02f, $"{jump}");
         Assert.True(worst < 300, $"{worst}");

@@ -369,6 +369,11 @@ def piece(name):
         kit.guardrail(name, [(-2, 0), (2, 0)])
         for o in bpy.data.objects:
             o.location.z -= .15                  # kit draws it standing on a sidewalk already
+    elif kind == "cone":
+        kit.cone(name)
+    elif kind == "barrel":
+        kit.barrel(name)
+        return {"blue": 1}
     elif kind == "crate":
         kit.crate(name)
     elif kind == "carton":

@@ -546,6 +546,26 @@ def guardrail(name, pts):
     m.build(name, "rails")
 
 
+def cone(name):
+    """A road cone, red with two white bands, on a square foot."""
+    m = Mesh()
+    m.box((0, 0, .02), (.38, .38, .04), "vermilion")
+    r = lambda z: .15 - (z - .04) * .175
+    for z0, z1, color in ((.04, .24, "vermilion"), (.24, .36, "white"), (.36, .46, "vermilion"), (.46, .56, "white"), (.56, .70, "vermilion")):
+        m.cyl((0, 0, z0), (0, 0, z1), r(z0), color, r1=r(z1))
+    m.build(name, "props")
+
+
+def barrel(name):
+    """An oil drum with two ribs, a rim at both ends and a white label."""
+    m = Mesh()
+    m.cyl((0, 0, .015), (0, 0, .865), .275, "blue", seg=24)
+    for z in (0, .28, .565, .845):
+        m.cyl((0, 0, z), (0, 0, z + .035), .29, "blue", seg=24)
+    m.cyl((.14, 0, .865), (.14, 0, .885), .035, "chrome", seg=10)
+    m.build(name, "props")
+
+
 def crate(name, size=.7):
     """A wooden box: boards around every edge, a slanted one on each side, and darker planks behind them."""
     m, h, t = Mesh(), size / 2, .085

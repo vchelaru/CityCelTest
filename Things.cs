@@ -14,6 +14,8 @@ public static class Things
     {
         new("crate", 14, Solid.Box(.7f, .7f, .7f)) { Grip = .5f, Bounce = .25f, Lift = .35f },
         new("carton", 4, Solid.Box(.6f, .45f, .4f)) { Grip = .45f, Bounce = .2f, Lift = .5f, Drag = .4f },
+        new("cone", 3, Solid.Tapered(.38f, .07f, .7f, new(0, 0, .15f))) { Grip = .5f, Bounce = .35f, Lift = .3f, Drag = .3f },
+        new("barrel", 22, Solid.Barrel(.29f, .88f)) { Grip = .45f, Bounce = .3f, Lift = .3f },
         // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
         new("car", 700, Solid.Profile(CarSide, 1.46f, new(.1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
@@ -33,10 +35,23 @@ public static class Things
         Car(-31.5f, 7.2f, 4, "blue");
         Car(-25, 8, 90, "yellow");
 
+        // cones in a triangle, that points at the start, and barrels
+        for (int row = 0; row < 4; row++)
+            for (int i = 0; i <= row; i++) all.Add(new("cone", new(-50 + row * .9f, -6.5f + (i - row / 2f) * .9f), 0, 0));
+        for (int i = 0; i < 5; i++) all.Add(new("barrel", new(-16, 5.4f + i * .62f), 0, i, i % 2 == 0 ? "blue" : "yellow"));
+        for (int i = 0; i < 4; i++) all.Add(new("barrel", new(-16, 5.71f + i * .62f), .88f, i, i % 2 == 0 ? "vermilion" : "blue"));
+
+        // ---- on the first of the decks in the north, near its open edge
+        const float deck = 3.4f;
+        for (int i = 0; i < 8; i++) all.Add(new("barrel", new(-28 + i * 1.3f, 119.5f), deck, i, i % 2 == 0 ? "blue" : "vermilion"));
+        for (int row = 0; row < 2; row++)
+            for (int i = 0; i < 4; i++) all.Add(new("crate", new(-1.2f, 130 + i * .72f), deck + row * .7f, 0));
+
         // ---- at the south field: a wall of crates, boxes and more cars
         for (int row = 0; row < 3; row++)
             for (int i = 0; i < 6; i++) all.Add(new("crate", new(0, -82 + (i - 2.5f) * .72f), row * .7f, 0));
         Pyramid("carton", new(6, -88), 4, .4f);
+        for (int i = 0; i < 9; i++) all.Add(new("cone", new(-48 + i * 9, -97), 0, 0));                    // a slalom
         Car(14, -80, 180, "teal");
         Car(20, -84, 70, "pink");
         Car(-58, -88, 90, "white");
