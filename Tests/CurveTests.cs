@@ -157,8 +157,9 @@ public class CurveTests(ITestOutputHelper output)
         IWorld world = shape == "spiral" ? new Spiral() : Ground;
         var high = Shapes[shape];
         var rough = new List<string>();
+        var tight = new[] { "from side to side", "up, inside", "up, outside" };             // faster than 9 m/s, no tire holds the car there and it falls off
         foreach (var (_, name, way) in Ways.Where(w => w.Shape == shape))
-            foreach (float speed in shape == "spiral" ? new[] { 3f, 6, 9 } : new[] { 3f, 6, 10, 15 })     // faster, no tire holds in the spiral
+            foreach (float speed in new[] { 3f, 6, 9, 15 }.Where(v => v <= (tight.Contains(name) ? 9 : 15)))
             {
                 Ride there = Drive(world, high, speed, way), exact = Drive(new Exact(world, high), high, speed, way);
                 string line = $"{name}, {speed} m/s: steps {there.Steps}/{exact.Steps}, worst {there.Worst:0.00}/{exact.Worst:0.00}, bumps {there.Bumps:0.0}/{exact.Bumps:0.0}, tilts {there.Tilts:0.0}/{exact.Tilts:0.0}, kicks {there.Kicks:0.0}/{exact.Kicks:0.0}, speed {there.Speed:0.0}/{exact.Speed:0.0}";
