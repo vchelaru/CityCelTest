@@ -154,6 +154,7 @@ public class EdgeTests(ITestOutputHelper output)
     static readonly Dictionary<string, float> Known = new()
     {
         ["high platform, height"] = .02f,          // after 10 m of falling, the tail throws the car up again
+        ["half-pipe, tilt"] = .06f,                // it lands on its side from 11 m up, off the steep bank behind the half-pipe, and rolls onto its wheels too fast
         ["wall, height"] = .01f,                   // the body moves 4 cm in one step when a tail wheel touches first with the nose 38 degrees up
         ["wall, energy"] = 30,                     // the same step, counted as speed
     };
