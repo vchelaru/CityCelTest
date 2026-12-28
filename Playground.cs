@@ -264,7 +264,13 @@ public sealed class Playground
             var (l1, r1) = p[i + 1];
             Terrain.Surface(r0, r1, l1, l0);
             if (i % 3 == 0) Show(color, l0, r0, p[Math.Min(i + 3, p.Count - 1)].L, p[Math.Min(i + 3, p.Count - 1)].R);
-            Faces.Add(new(r0, r1, l1, l0, Top, .01f));
+            // drawn as flat faces: narrow ones where the road twists, to lie less than 1 cm from the round surface that carries the car
+            int strips = Math.Max((int)MathF.Ceiling(MathF.Abs(l0.Z - l1.Z + r1.Z - r0.Z) / 4 / .01f), 1);
+            for (int k = 0; k < strips; k++)
+            {
+                float from = (float)k / strips, to = (k + 1f) / strips;
+                Faces.Add(new(Vector3.Lerp(r0, l0, from), Vector3.Lerp(r1, l1, from), Vector3.Lerp(r1, l1, to), Vector3.Lerp(r0, l0, to), Top, .01f));
+            }
             var up = Up(r0, r1, l1, l0);
             // a colored stripe along both edges, and a thin line across every 2 m, closer together where it is seen from below
             Vector3 a0 = Vector3.Normalize(l0 - r0), a1 = Vector3.Normalize(l1 - r1);

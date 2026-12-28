@@ -154,7 +154,7 @@ public readonly record struct CarMotion(Vector2 Velocity, float Rising, float Tu
 /// So a hill holds the car back or speeds it up, and a car that leaves a ramp flies, without a rule for either.
 /// Forces are per kilogram of car, so they read as accelerations.
 /// </summary>
-public sealed class Car(CarValues values, IWorld world, Handling handling)
+public sealed partial class Car(CarValues values, IWorld world, Handling handling)
 {
     public const double Step = 1 / 120.0;
     const float Kmh = 1 / 3.6f, Degrees = MathF.PI / 180, Gravity = 9.81f;
@@ -162,6 +162,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
     const float Bounce = 3;                             // m/s at which a part of the car may leave the ground in the step that stops it
+    const float Spins = 9;                              // radians per second that the car rolls at most while the ground pushes it
     const float Settle = .05f;                          // seconds in which the plane follows the ground
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
@@ -410,6 +411,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         _position += (_velocity - Left(Direction(_heading)) * Ahead * _turning) * dt;
         Collide(dt);
         Lean(dt);
+        Hit(dt);
 
         speed = Moving().X;
         _spin += speed / Values.WheelRadius * dt;
@@ -563,6 +565,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         if (tips && lift > 0) _riseSpeed = Math.Min(_riseSpeed, Math.Max(rising, 1.5f));
         _pitchSpeed += pitch / h.PitchInertia * dt;
         _rollSpeed += roll / h.RollInertia * dt;
+        if (lift > 0) _rollSpeed = Math.Clamp(_rollSpeed, -Spins, Spins);      // the rest of a hard fall on one side goes into the bodywork
         _rise += _riseSpeed * dt;
         _pitch += _pitchSpeed * dt;
         _roll += _rollSpeed * dt;

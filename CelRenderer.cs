@@ -12,6 +12,9 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
 {
     public Vector4 Place = place, Paint = paint;
     public float Lean = lean;
+
+    /// <summary>As Turn in Cel.fx.</summary>
+    public readonly Matrix Turn => Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
 }
 
 public enum Tinted { City, Clouds, Mountain }
@@ -40,17 +43,18 @@ public sealed class Batch
 
     public Batch(CelModel model, Vector4[] places, bool castsShadow) : this(model, Array.ConvertAll(places, p => new Copy(p)), castsShadow) { }
 
-    public Batch(CelModel model, Copy[] places, bool castsShadow)
+    /// <summary>moves: any of them may move, so they keep their order and form no groups.</summary>
+    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false)
     {
         const float cell = 100;
         static (int, int) Cell(Copy p) => ((int)MathF.Floor(p.Place.X / cell), (int)MathF.Floor(p.Place.Y / cell));
-        if (places.Length > 8) places = places.OrderBy(Cell).ToArray();
+        moves |= places.Length <= 8;
+        if (!moves) places = places.OrderBy(Cell).ToArray();
         (Model, Places, CastsShadow) = (model, places, castsShadow);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
         Centers = Array.ConvertAll(places, Center);
-        // few copies may move, so they form no groups
         var groups = new List<Group>();
-        for (int i = 0; places.Length > 8 && i < places.Length;)
+        for (int i = 0; !moves && i < places.Length;)
         {
             int n = i;
             var box = new BoundingBox(Centers[i], Centers[i]);
@@ -61,7 +65,7 @@ public sealed class Batch
         Groups = groups.ToArray();
     }
 
-    Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, Matrix.CreateRotationZ(p.Place.W)) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
+    Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
     /// <summary>from: what its place counts from, which is one point for all copies.</summary>
     public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);

@@ -30,7 +30,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and this car are drawn with.</summary>
     public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Distinct()
-        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Keys).Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)

@@ -5,7 +5,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// Everything a car can drive on or run into that is not level ground: ramps, hills, bridges and what stands on them. Surfaces are the
-/// same triangles that are drawn, and several may lie above each other. All of it counts from origin, a point
+/// same pieces that are drawn, and several may lie above each other. All of it counts from origin, a point
 /// of the city. No graphics.
 /// </summary>
 public sealed class Terrain(Vector2 origin = default)
@@ -13,8 +13,8 @@ public sealed class Terrain(Vector2 origin = default)
     const float Cell = 4, Widest = 1.5f;             // no wheel or circle of a car is bigger than this
     const float Step = .3f, Tall = 1.5f;             // a wall stops a car that is this much lower than its top, and not this much below its bottom
 
-    /// <summary>One triangle, counterclockwise from above.</summary>
-    readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector2 Slope);
+    /// <summary>One triangle, counterclockwise from above. With D, four corners that lie in no plane: the surface between them is round.</summary>
+    readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector2 Slope, Vector3? D = null);
 
     /// <summary>From A to B, with the height of its top. OneSided: the side of something solid, which pushes to the right of that way only.</summary>
     readonly record struct Wall(Vector3 A, Vector3 B, float BottomA, float BottomB, float Half, bool OneSided);
@@ -26,9 +26,20 @@ public sealed class Terrain(Vector2 origin = default)
     readonly Dictionary<(int, int), (List<int> Faces, List<int> Walls)> _cells = new();
     static readonly (List<int> Faces, List<int> Walls) Empty = (new(), new());
 
-    /// <summary>A surface to drive on: four corners, counterclockwise from above.</summary>
+    /// <summary>
+    /// A surface to drive on: four corners, counterclockwise from above. Where they lie in no plane it stays one round piece. As two triangles, one
+    /// has the slope of one edge and one that of the other, so a bank or a spiral would go up and down like stairs, however short its pieces are.
+    /// </summary>
     public void Surface(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
     {
+        Vector3 n = Vector3.Cross(b - a, c - a), m = Vector3.Cross(c - a, d - a);
+        bool convex = n.Z > 1e-6f && m.Z > 1e-6f && Vector3.Cross(c - b, d - b).Z > 1e-6f && Vector3.Cross(b - a, d - a).Z > 1e-6f;
+        if (convex && Vector2.Distance(SlopeOf(n), SlopeOf(m)) > .001f)
+        {
+            Enter(Flat(Vector3.Min(Vector3.Min(a, b), Vector3.Min(c, d))), Flat(Vector3.Max(Vector3.Max(a, b), Vector3.Max(c, d))), 0).ForEach(l => l.Faces.Add(_faces.Count));
+            _faces.Add(new(a, b, c, default, d));
+            return;
+        }
         Triangle(a, b, c);
         Triangle(a, c, d);
     }
@@ -38,7 +49,26 @@ public sealed class Terrain(Vector2 origin = default)
         var n = Vector3.Cross(b - a, c - a);
         if (n.Z < 1e-6f) return;                     // no area from above
         Enter(Flat(Vector3.Min(a, Vector3.Min(b, c))), Flat(Vector3.Max(a, Vector3.Max(b, c))), 0).ForEach(l => l.Faces.Add(_faces.Count));
-        _faces.Add(new(a, b, c, new(-n.X / n.Z, -n.Y / n.Z)));
+        _faces.Add(new(a, b, c, SlopeOf(n)));
+    }
+
+    static Vector2 SlopeOf(Vector3 normal) => new(-normal.X / normal.Z, -normal.Y / normal.Z);
+
+    /// <summary>Height and slope at a point of a round piece, whose heights are straight along its edges and between them.</summary>
+    static (float Height, Vector2 Slope) Round(in Face f, Vector3 d, Vector2 p)
+    {
+        Vector3 ab = f.B - f.A, ad = d - f.A, twist = f.C - f.B - ad;
+        var at = p - Flat(f.A);
+        float u = .5f, v = .5f;                      // the point's place from A to B and from A to D, by Newton's method
+        for (int k = 0; ; k++)
+        {
+            Vector3 along = ab + twist * v, across = ad + twist * u;
+            float area = along.X * across.Y - along.Y * across.X;
+            if (k == 5) return (f.A.Z + ab.Z * u + ad.Z * v + twist.Z * u * v, new((along.Z * across.Y - across.Z * along.Y) / area, (across.Z * along.X - along.Z * across.X) / area));
+            var miss = at - Flat(ab * u + ad * v + twist * (u * v));
+            u += (miss.X * across.Y - miss.Y * across.X) / area;
+            v += (along.X * miss.Y - along.Y * miss.X) / area;
+        }
     }
 
     /// <summary>The side of something solid: a and b are its upper edge, seen from outside from right to left.</summary>
@@ -87,9 +117,10 @@ public sealed class Terrain(Vector2 origin = default)
         foreach (int i in At(p).Faces)
         {
             var f = _faces[i];
-            if (Beside(f.A, f.B, p) < -1e-4f || Beside(f.B, f.C, p) < -1e-4f || Beside(f.C, f.A, p) < -1e-4f) continue;
-            float z = f.A.Z + Vector2.Dot(p - Flat(f.A), f.Slope);
-            if (z <= below && (best == null || z > best.Value.Height)) best = (z, f.Slope);
+            if (Beside(f.A, f.B, p) < -1e-4f || Beside(f.B, f.C, p) < -1e-4f) continue;
+            if (f.D is { } d ? Beside(f.C, d, p) < -1e-4f || Beside(d, f.A, p) < -1e-4f : Beside(f.C, f.A, p) < -1e-4f) continue;
+            var (z, slope) = f.D is { } last ? Round(f, last, p) : (f.A.Z + Vector2.Dot(p - Flat(f.A), f.Slope), f.Slope);
+            if (z <= below && (best == null || z > best.Value.Height)) best = (z, slope);
         }
         return best;
     }

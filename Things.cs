@@ -1,0 +1,69 @@
+using System.Globalization;
+using System.Numerics;
+using CarPhysics;
+
+namespace CityCelTest;
+
+/// <summary>The kinds of things that can be pushed around, and where they stand in the playground. No graphics: a kind has the name of its model.</summary>
+public static class Things
+{
+    /// <summary>Half the width, tail and nose of a parked car, as kit.car in art/ draws it, with its cabin.</summary>
+    static readonly Vector2[] CarSide = [new(-1.5f, .24f), new(1.45f, .24f), new(1.5f, .45f), new(1.46f, .7f), new(.4f, 1.5f), new(-1.38f, 1.5f), new(-1.52f, .6f)];
+
+    public static readonly IReadOnlyDictionary<string, MovableKind> Kinds = new MovableKind[]
+    {
+        new("crate", 14, Solid.Box(.7f, .7f, .7f)) { Grip = .5f, Bounce = .25f, Lift = .35f },
+        new("carton", 4, Solid.Box(.6f, .45f, .4f)) { Grip = .45f, Bounce = .2f, Lift = .5f, Drag = .4f },
+        // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
+        new("car", 700, Solid.Profile(CarSide, 1.46f, new(.1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
+        {
+            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f,
+            Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
+        },
+    }.ToDictionary(k => k.Name);
+
+    /// <summary>In the playground, counted from its own 0,0, clear of the ways to its ramps.</summary>
+    public static IEnumerable<Placed> InPlayground()
+    {
+        var all = new List<Placed>();
+        // ---- at the start: boxes to the right of the first lane, and parked cars to its left
+        Pyramid("crate", new(-40, -8), 4, .7f);
+        Pyramid("carton", new(-47, 7.5f), 3, .4f);
+        Car(-36, 7, 0, "white");
+        Car(-31.5f, 7.2f, 4, "blue");
+        Car(-25, 8, 90, "yellow");
+
+        // ---- at the south field: a wall of crates, boxes and more cars
+        for (int row = 0; row < 3; row++)
+            for (int i = 0; i < 6; i++) all.Add(new("crate", new(0, -82 + (i - 2.5f) * .72f), row * .7f, 0));
+        Pyramid("carton", new(6, -88), 4, .4f);
+        Car(14, -80, 180, "teal");
+        Car(20, -84, 70, "pink");
+        Car(-58, -88, 90, "white");
+        Car(-55.5f, -88, 90, "yellow");
+        return all;
+
+        void Car(float x, float y, float degrees, string color) => all.Add(new("car", new(x, y), 0, degrees * MathF.PI / 180, color));
+
+        // side by side across the way of a car that comes from the west, one less in every row
+        void Pyramid(string kind, Vector2 at, int wide, float high)
+        {
+            float apart = Kinds[kind].Solid.Wide * 2 + .03f;
+            for (int row = 0; row < wide; row++)
+                for (int i = 0; i < wide - row; i++) all.Add(new(kind, at + new Vector2(0, (i - (wide - row - 1) / 2f) * apart), row * high, 0));
+        }
+    }
+
+    /// <summary>In the city.</summary>
+    public static Placed[] InCity(Vector2 playground) => InPlayground().Select(p => p with { Position = p.Position + playground }).ToArray();
+
+    /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
+    public static string ToText(IEnumerable<Placed> all) =>
+        string.Join('\n', all.Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Kind} {p.Position.X} {p.Position.Y} {p.Height} {p.Heading} {p.Color}")));
+
+    public static Movables Parse(string text) => new(text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split(' ')).Select(w =>
+    {
+        float Number(int i) => float.Parse(w[i], CultureInfo.InvariantCulture);
+        return new Placed(w[0], new(Number(1), Number(2)), Number(3), Number(4), w[5]);
+    }), Kinds);
+}
