@@ -1,0 +1,272 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>
+/// Rules that hold in every drive, however it hits a ramp, an edge or a wall: nothing jumps from one step to the next, no speed or height
+/// comes from nowhere, and the car can always drive on.
+/// </summary>
+public class EdgeTests(ITestOutputHelper output)
+{
+    static readonly CarValues Kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
+    static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
+    static readonly Playground Place = new();
+    static readonly World Ground = new(Place.Region, Place.Terrain);
+    const float Step = (float)Car.Step, Gravity = 9.81f;
+
+    static Car On(IWorld world, float x, float y, float heading, float height = 0)
+    {
+        var car = new Car(Kei, world, Rules);
+        car.Place(new(x, y), heading, height);
+        return car;
+    }
+
+    static float Between(float a, float b) => MathF.Abs(MathF.IEEERemainder(a - b, MathF.Tau));
+
+    /// <summary>Stands on its wheels and gets somewhere, back or ahead, within some seconds.</summary>
+    static bool DrivesOn(Car car)
+    {
+        float way = 0;
+        for (int i = 0; i < 120 * 16; i++)
+        {
+            var from = car.Latest.Position;
+            car.Advance(new(i / 240 % 2 == 0 ? 1 : -1, .3f), Car.Step);
+            var s = car.Latest;
+            way = Math.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll)) < .5f ? way + Vector2.Distance(from, s.Position) : 0;
+            if (way > 4) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Drives and keeps the worst break of each rule. Zero and less: it holds.</summary>
+    sealed class Watch(Car car)
+    {
+        const int Window = 30;
+        CarState _before = car.Latest, _last = car.Latest;
+        readonly Queue<(float Energy, float Way)> _past = new();
+        float _way;
+        public readonly Dictionary<string, (float Over, string Where)> Worst = new();
+
+        public void Advance(DriverInput input)
+        {
+            car.Advance(input, Car.Step);
+            CarState a = _before, b = _last, s = car.Latest;
+            (_before, _last) = (_last, s);
+            float moved = Vector2.Distance(s.Position, b.Position), moving = Vector2.Distance(b.Position, a.Position);
+            // a wall may stop the car, and turn it with the speed that it stops. It eases out what got inside at 1 m/s
+            Rule("position", moved - moving - .015f);
+            Rule("heading", Between(s.Heading, b.Heading) - Between(b.Heading, a.Heading) - .02f - .6f * moving);
+            Rule("height", MathF.Abs(s.Height - b.Height) - MathF.Abs(b.Height - a.Height) - .035f);
+            Rule("tilt", Math.Max(Between(s.Pitch, b.Pitch), Between(s.Roll, b.Roll)) - .08f);
+
+            // the engine adds at most its pull along the way
+            float up = (s.Height - b.Height) / Step, energy = Gravity * s.Height + (moved * moved / (Step * Step) + up * up) / 2;
+            _way += moved;
+            _past.Enqueue((energy, _way));
+            if (_past.Count > Window)
+            {
+                var (was, way) = _past.Dequeue();
+                Rule("energy", energy - was - Kei.Acceleration * (_way - way) - 9);
+            }
+
+            void Rule(string name, float over)
+            {
+                if (!Worst.TryGetValue(name, out var w) || over > w.Over)
+                    Worst[name] = (over, $"at {s.Position}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}, {moving / Step:0.0} m/s");
+            }
+        }
+    }
+
+    [Fact]
+    public void Nothing_jumps_and_nothing_comes_from_nowhere()
+    {
+        var dice = new Random(7);
+        var worst = new Dictionary<string, (float Over, string Where)>();
+        var stuck = new List<string>();
+        int drives = 0;
+        for (int run = 0; run < 260; run++)
+        {
+            // toward a place among the ramps, from 18 m away. The first one is the drive that was thrown sideways out of a ramp
+            float a = run == 0 ? 69 * MathF.PI / 180 : dice.NextSingle() * MathF.Tau;
+            var at = run == 0 ? new(34, -14) : new Vector2(dice.Next(-60, 60), dice.Next(-50, 45)) - 18 * new Vector2(MathF.Cos(a), MathF.Sin(a));
+            if (Ground.GroundAt(at, 100).Height > .01f || Ground.PushOut(at, 2.2f, 0) != Vector2.Zero) continue;
+            drives++;
+            var car = On(Ground, at.X, at.Y, a);
+            var watch = new Watch(car);
+            float gas = run == 0 ? 1 : .4f + .6f * dice.NextSingle(), steer = 0;
+            for (int i = 0; i < 120 * 9; i++)
+            {
+                if (run > 0 && i % 100 == 99) steer = dice.NextSingle() < .4f ? dice.NextSingle() * 2 - 1 : 0;
+                watch.Advance(new(gas, steer));
+            }
+            foreach (var (rule, w) in watch.Worst)
+                if (!worst.TryGetValue(rule, out var most) || w.Over > most.Over) worst[rule] = (w.Over, $"drive {run}, {w.Where}");
+
+            if (!DrivesOn(car)) stuck.Add($"drive {run}: {car.Latest.Position}");
+        }
+        output.WriteLine($"{drives} drives. How close to its limit each rule came:");
+        foreach (var (rule, w) in worst) output.WriteLine($"{rule}: {w.Over:0.000}, {w.Where}");
+        Assert.True(drives > 150);
+        Assert.All(worst, w => Assert.True(w.Value.Over <= 0, $"{w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
+        Assert.Empty(stuck);
+    }
+
+    /// <summary>Creeping over the side of a climb, 3 m up, at any angle: it tips and falls off, and no wheel holds it up there.</summary>
+    [Fact]
+    public void It_falls_off_an_edge_and_does_not_hang_there()
+    {
+        var hangs = new List<string>();
+        for (int degrees = 10; degrees < 180; degrees += 5)
+            foreach (float gas in new[] { .15f, .4f })
+            {
+                var car = On(Ground, -1, 38, degrees * MathF.PI / 180, 3);
+                Assert.True(car.Latest.Height > 2.5f);
+                for (int i = 0; i < 120 * 8; i++) car.Advance(new(car.Latest.Speed < 3 ? gas : 0, 0), Car.Step);
+                if (car.Latest.Height > .2f && Ground.GroundAt(car.Latest.Position, 100).Height < .1f || !DrivesOn(car)) hangs.Add($"{degrees} degrees, gas {gas}: {car.Latest.Position}, height {car.Latest.Height:0.00}");
+            }
+        Assert.Empty(hangs);
+    }
+
+    /// <summary>A block to the left of y = 0, that pushes whatever is in it out to the right, however deep.</summary>
+    sealed class Block : IWorld
+    {
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+        public Vector2 PushOut(Vector2 c, float r) => c.Y > -r ? new(0, -r - c.Y) : Vector2.Zero;
+    }
+
+    [Fact]
+    public void An_obstacle_eases_out_a_car_that_is_inside_it()
+    {
+        var car = On(new Block(), 0, 1, .3f);
+        float last = 1;
+        for (int i = 0; i < 120 * 4; i++)
+        {
+            car.Advance(default, Car.Step);
+            Assert.InRange(last - car.Latest.Position.Y, -.001f, 1.05f * Step);
+            last = car.Latest.Position.Y;
+        }
+        Assert.True(last < -Kei.Width / 2 + .01f, $"still inside at {last}");
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(12)]
+    [InlineData(25)]
+    public void A_wall_stops_a_car_at_any_speed(float speed)
+    {
+        // from below, straight at it and at an angle
+        foreach (float heading in new[] { 90, 60, 20 })
+        {
+            float a = heading * MathF.PI / 180;
+            var car = On(new Block(), 0, -300 * MathF.Sin(a), a);
+            for (int i = 0; i < 120 * 60 && car.Latest.Position.Y < -2.5f; i++) car.Advance(new(Math.Clamp((speed - car.Latest.Speed) * 2, -1, 1), 0), Car.Step);
+            Assert.True(car.Latest.Speed > speed * .9f, $"only {car.Latest.Speed} m/s");
+            float most = -9;
+            for (int i = 0; i < 240; i++)
+            {
+                car.Advance(new(1, 0), Car.Step);
+                most = Math.Max(most, car.Latest.Position.Y);
+            }
+            Assert.True(most < -Kei.Width / 2 + .02f, $"{heading} degrees: {most + Kei.Width / 2:0.000} m into the wall");
+        }
+    }
+
+    // ------------------------------------------------------------ landings
+    /// <summary>Level ground up to x = 60, and as much lower beyond it. It falls away ahead of the car, turned by an angle.</summary>
+    sealed class Ledge(float high, float turned = 0, Func<float, float, float>? shape = null) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public (float, Surface) GroundAt(Vector2 p)
+        {
+            var (s, c) = MathF.SinCos(turned);
+            float x = p.X * c + p.Y * s, y = p.Y * c - p.X * s;
+            return (shape?.Invoke(x, y) ?? (x < 60 ? high : 0), Surface.Road);
+        }
+        public GroundPoint GroundAt(Vector2 p, float below)
+        {
+            const float e = .01f;
+            float H(float x, float y) => GroundAt(p + new Vector2(x, y)).Item1;
+            return new(H(0, 0), Surface.Road, shape == null ? default : new((H(e, 0) - H(-e, 0)) / (2 * e), (H(0, e) - H(0, -e)) / (2 * e)));
+        }
+    }
+
+    [Theory]
+    [InlineData(.5f, 8)]
+    [InlineData(1, 12)]
+    [InlineData(2, 15)]
+    [InlineData(3, 15)]
+    public void A_drop_ends_on_the_wheels_without_a_big_bounce(float high, float speed)
+    {
+        var car = On(new Ledge(high), 0, 0, 0, high);
+        float lowest = 9, bounce = 0;
+        bool down = false;
+        for (int i = 0; i < 120 * 14; i++)
+        {
+            car.Advance(new(car.Latest.Position.X < 58 && car.Latest.Speed < speed ? 1 : 0, 0), Car.Step);
+            var s = car.Latest;
+            if (s.Position.X < 62) continue;
+            down |= car.Contacts.ToArray().Any(c => c.Touches);
+            if (!down) continue;
+            foreach (float x in new[] { -1.5f, 0, 1.5f }) lowest = Math.Min(lowest, s.Height + Kei.Clearance * MathF.Cos(s.Pitch) - x * MathF.Sin(s.Pitch));
+            if (s.Pitch < .05f) bounce = Math.Max(bounce, s.Height);
+            Assert.True(MathF.Abs(s.Pitch) < .75f && MathF.Abs(s.Roll) < .05f, $"{s}");
+        }
+        output.WriteLine($"lowest part {lowest:0.000} m, bounced {bounce:0.00} m");
+        Assert.True(down);
+        Assert.True(lowest > -.15f, $"{lowest:0.000} m into the ground");
+        Assert.InRange(bounce, -.05f, .35f * high);
+        Assert.Equal(0, car.Latest.Height, .02f);
+        Assert.Equal(0, car.Latest.Pitch, .02f);
+    }
+
+    // ------------------------------------------------------------ the same from every side
+    /// <summary>A ramp under the left wheels only, that ends in the air.</summary>
+    static float Half(float x, float y) => x is > 40 and < 45 && y > 0 ? (x - 40) * .2f : 0;
+
+    static List<CarState> OverHalf(bool mirrored, float turned)
+    {
+        var car = On(new Ledge(0, turned, (x, y) => Half(x, mirrored ? -y : y)), 0, 0, turned);
+        var states = new List<CarState>();
+        for (int i = 0; i < 120 * 7; i++)
+        {
+            float t = i / 120f, steer = t is > 5.5f and < 6 ? .5f : 0;
+            car.Advance(new(car.Latest.Speed < 11 ? .8f : 0, mirrored ? -steer : steer), Car.Step);
+            states.Add(car.Latest);
+        }
+        Assert.True(states.Max(s => MathF.Abs(s.Roll)) > .3f);
+        return states;
+    }
+
+    [Fact]
+    public void Left_and_right_are_the_same()
+    {
+        List<CarState> a = OverHalf(false, 0), b = OverHalf(true, 0);
+        for (int i = 0; i < a.Count; i++)
+        {
+            Assert.Equal(a[i].Position.X, b[i].Position.X, .02f);
+            Assert.Equal(a[i].Position.Y, -b[i].Position.Y, .02f);
+            Assert.Equal(a[i].Heading, -b[i].Heading, .01f);
+            Assert.Equal(a[i].Roll, -b[i].Roll, .01f);
+            Assert.Equal(a[i].Pitch, b[i].Pitch, .01f);
+        }
+    }
+
+    [Theory]
+    [InlineData(90)]
+    [InlineData(-130)]
+    public void Every_direction_is_the_same(float degrees)
+    {
+        float turned = degrees * MathF.PI / 180;
+        List<CarState> a = OverHalf(false, 0), b = OverHalf(false, turned);
+        for (int i = 0; i < a.Count; i++)
+        {
+            var (s, c) = MathF.SinCos(turned);
+            Assert.Equal(a[i].Position.X, b[i].Position.X * c + b[i].Position.Y * s, .05f);
+            Assert.Equal(a[i].Heading, b[i].Heading - turned, .02f);
+            Assert.Equal(a[i].Height, b[i].Height, .02f);
+            Assert.Equal(a[i].Roll, b[i].Roll, .02f);
+        }
+    }
+}

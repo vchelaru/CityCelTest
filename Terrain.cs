@@ -11,7 +11,6 @@ public sealed class Terrain
 {
     const float Cell = 4, Widest = 1.5f;             // no wheel or circle of a car is bigger than this
     const float Step = .3f, Tall = 1.5f;             // a wall stops a car that is this much lower than its top, and not this much below its bottom
-    const float Most = .1f;                          // meters that a wall moves a car at once, so that one that slides off an edge isn't thrown
 
     /// <summary>One triangle, counterclockwise from above.</summary>
     readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector2 Slope);
@@ -98,9 +97,9 @@ public sealed class Terrain
             float length = d.Length(), reach = radius + w.Half;
             if (length >= reach) continue;
             var right = Vector2.Normalize(new Vector2(along.Y, -along.X));
-            if (!w.OneSided) at += (length > 1e-5f ? d / length : right) * Math.Min(reach - length, Most);
-            else if (Vector2.Dot(d, right) is var off && off >= 0) at += (length > 1e-5f ? d / length : right) * Math.Min(reach - length, Most);
-            else if (t is > 0 and < 1) at += right * Math.Min(reach - off, Most);                     // the middle is inside
+            if (!w.OneSided) at += (length > 1e-5f ? d / length : right) * (reach - length);
+            else if (Vector2.Dot(d, right) is var off && off >= 0) at += (length > 1e-5f ? d / length : right) * (reach - length);
+            else if (t is > 0 and < 1) at += right * (reach - off);                     // the middle is inside
         }
         return at - center;
     }

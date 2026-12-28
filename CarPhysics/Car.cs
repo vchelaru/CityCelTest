@@ -122,6 +122,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     public const double Step = 1 / 120.0;
     const float Kmh = 1 / 3.6f, Degrees = MathF.PI / 180, Gravity = 9.81f;
     const float Rolling = .15f;                         // m/s2 that the tires take when nothing else holds the car
+    const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
+    const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
     const float Settle = .05f;                          // seconds in which the plane follows the ground
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
@@ -411,6 +413,10 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         bool flies = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
         float most = tips ? 12 * Gravity : float.MaxValue;
         var plane = Direction(_heading) * _up.X + Left(Direction(_heading)) * _up.Y;
+        // An edge that a tipped car hangs from pushes square to its underside and not straight up, so the car slides off
+        var under = CarState.Axes(_pitch, _roll).Up;
+        float middle = tips && under.Z > .2f ? World.GroundAt(_position + Direction(_heading) * Ahead, _rise + h.WheelRadius).Height : float.MaxValue;
+        Vector2 Edge(float height, Vector2 slope) => height - middle < .5f ? slope : -(Direction(_heading) * under.X + Left(Direction(_heading)) * under.Y) / under.Z;
         for (int i = 0; i < 4; i++)
         {
             var c = Corner(i);
@@ -428,8 +434,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             float pressed = (wheel - body) * _up.Z, pressing = ((climb > 0 ? step * h.CurbKick + slope : wheel - was) / dt - bodySpeed) * _up.Z;
             _loads[i] = wheel > ground + .002f ? 0
                 : Math.Max(share * (Gravity + stiff * pressed + damp * pressing + Stop(pressed - h.WheelTravel, pressing)), 0);
-            _loads[i] = Math.Min(_loads[i], most * share);
-            Carry(c, _loads[i], _slopes[i]);
+            _loads[i] = Math.Min(_loads[i], Math.Min(most * share, Most(pressed - h.WheelTravel, c, moving, _slopes[i])));
+            Carry(c, _loads[i], Edge(ground, _slopes[i]));
 
             // climbing a curb takes speed at that wheel, which also pulls the car toward its side
             if (step > 0) Push(arm, -moving * Math.Min(h.CurbDrag * h.CurbKick * step, .5f));
@@ -444,8 +450,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             bool edge = ground.Height > _under[i] + Plane(c) - Plane(Corner(i)) + .01f;
             float force = Stop(ground.Height - low - (edge ? GiveAtEdge : Give), -BodySpeed(c)) / 2;
             if (force <= 0) continue;
-            force = Math.Min(force, most / 4);
-            Carry(c, force, ground.Slope);
+            force = Math.Min(force, Math.Min(most / 4, Most(ground.Height - low, c, _velocity + Left(arm) * _turning, ground.Slope)));
+            Carry(c, force, Edge(ground.Height, ground.Slope));
             var moving = _velocity + Left(arm) * _turning;
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
         }
@@ -481,6 +487,11 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             _velocity += flat * (force * dt);
             _turning += Cross(Arm(at), flat - plane) * force / Inertia * dt;       // a ramp under one side only
         }
+
+        // Where the car got into the ground, deeper than its stops bend, the ground only stops the fall and lifts it a little faster than the
+        // slope rises. So nothing is shot out of a ramp that it got into from the side
+        float Most(float into, Vector2 at, Vector2 moving, Vector2 slope) => into < Inside ? float.MaxValue
+            : Math.Max(Math.Max(Vector2.Dot(slope, moving), 0) + EaseUp - BodySpeed(at), 0) / (dt * (1 + at.X * at.X / h.PitchInertia + at.Y * at.Y / h.RollInertia));
 
         // a hard stop of rubber: only pushes, and swallows most of the hit
         static float Stop(float into, float speed) => into <= 0 ? 0 : 1200 * into + 35 * Math.Max(speed, 0);
@@ -563,6 +574,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     {
         float radius = Values.Width / 2, reach = Values.Length / 2 - radius;
         int half = Math.Max((int)MathF.Ceiling(reach / (radius * 1.05f)), 1);       // circles ahead of the middle one
+        var (was, turning) = (_velocity, _turning);                                 // before any of it is stopped
+        Span<float> pushed = stackalloc float[2 * half + 1];                        // meters, by circle
         bool touched = false;
         for (int pass = 0; pass < 3; pass++)
         {
@@ -577,6 +590,11 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
                     var push = World.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
                     if (push == Vector2.Zero) continue;
                     free = false;
+                    // It undoes the way into the obstacle, and no more: a car that got into something, or is on its way out of it, only eases out
+                    var away = Vector2.Normalize(push);
+                    float into = -Vector2.Dot(was + Left(circle - middle - ahead * Ahead) * turning, away), length = Math.Min(push.Length(), Math.Max((Math.Max(into, 0) + EaseOut) * dt - pushed[half + side * k], 0));
+                    pushed[half + side * k] += length;
+                    push = away * length;
                     Stop(push, circle, radius);
                     if ((k == 0 || side > 0) && push.LengthSquared() >= frontPush.LengthSquared()) frontPush = push;
                     if ((k == 0 || side < 0) && push.LengthSquared() >= rearPush.LengthSquared()) rearPush = push;

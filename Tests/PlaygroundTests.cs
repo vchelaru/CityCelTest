@@ -34,6 +34,49 @@ public class PlaygroundTests(ITestOutputHelper output)
 
     static DriverInput Hold(CarState s, float speed) => new(Math.Clamp((speed - s.Speed) * 2, -1, 1), 0);
 
+    /// <summary>The same world, that notices when something stops the car.</summary>
+    sealed class Free : IWorld
+    {
+        public bool Touched;
+        public (float, Surface) GroundAt(Vector2 p) => Ground.GroundAt(p);
+        public GroundPoint GroundAt(Vector2 p, float below) => Ground.GroundAt(p, below);
+        public Vector2 PushOut(Vector2 c, float r) => Ground.PushOut(c, r);
+        public Vector2 PushOut(Vector2 c, float r, float height)
+        {
+            var push = Ground.PushOut(c, r, height);
+            Touched |= push != Vector2.Zero;
+            return push;
+        }
+    }
+
+    /// <summary>After a wanted change, record them again: RECORD=1 dotnet test --filter Ramps_jumps.</summary>
+    [Fact]
+    public void Ramps_jumps_hills_and_banks_drive_as_recorded()
+    {
+        var world = new Free();
+        (Car, float, Func<float, DriverInput>) Drive(float x, float y, float degrees, float seconds, Func<float, DriverInput> keys)
+        {
+            var car = new Car(Kei, world, Rules);
+            car.Place(new(x, y), degrees * MathF.PI / 180);
+            return (car, seconds, keys);
+        }
+        Recording.Check("playground_drives.txt", new()
+        {
+            ["jump"] = Drive(-60, 0, 0, 11, _ => new(1, 0)),
+            ["jump_slow"] = Drive(-20, 0, 0, 9, _ => new(.6f, 0)),
+            ["small_jump"] = Drive(-60, -16, 0, 9, _ => new(1, 0)),
+            ["climb_8"] = Drive(-45, 16, 0, 9, _ => new(1, 0)),
+            ["climb_14"] = Drive(-30, 27, 0, 10, _ => new(.6f, 0)),
+            ["climb_20"] = Drive(-30, 38, 0, 10, _ => new(.7f, 0)),
+            ["roll_back"] = Drive(-26, 38, 0, 9, t => new(t < 1.7f ? 1 : 0, 0)),
+            ["bridge"] = Drive(-68, -45, 0, 12, _ => new(.6f, 0)),
+            ["hill"] = Drive(75, -50, 0, 9, _ => new(.7f, 0)),
+            ["hill_side"] = Drive(80, -60, 0, 9, _ => new(.6f, .1f)),
+            ["bank"] = Drive(100, 0, 0, 6, t => t < 3 ? new(1, 0) : new(.5f, .27f)),
+        }, output);
+        Assert.False(world.Touched);
+    }
+
     [Fact]
     public void The_jump_from_the_start_ends_on_its_landing()
     {

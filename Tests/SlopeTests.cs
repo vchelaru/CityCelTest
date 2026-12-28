@@ -228,7 +228,7 @@ public class SlopeTests(ITestOutputHelper output)
     {
         var over = new Car(Kei, new Bridge(), Rules);
         over.Place(Vector2.Zero, .15f, 4.5f);
-        Run(over, 3, new(.6f, 0));
+        Run(over, 5, new(.6f, 0));                                                 // long enough to reach the railing
         Assert.Equal(4.5f, over.Latest.Height, .02f);
         Assert.InRange(over.Latest.Position.Y, 2, 4 - Kei.Width / 2 + .05f);       // along the railing
 
