@@ -9,14 +9,14 @@ namespace CityCelTest;
 
 /// <summary>One step of the physics: what the driver did, and the car after it. Two that are equal are equal in every bit that matters.</summary>
 public readonly record struct SessionStep(int Number, DriverInput Input, Vector2 Position, float Height, float Heading, float Pitch, float Roll,
-    CarMotion Motion, int Gear, Vector4 Loads, Vector4 Wheels, (Surface A, Surface B, Surface C, Surface D) On, Vector2 Origin = default)
+    CarMotion Motion, int Gear, Vector4 Loads, Vector4 Wheels, (Surface A, Surface B, Surface C, Surface D) On, Vector2 Origin = default, Vector2 Stands = default, float Held = 0)
 {
     public static SessionStep Of(int number, DriverInput input, Car car)
     {
         var s = car.Latest;
         var c = car.Contacts;
         return new(number, input, s.Position, s.Height, s.Heading, s.Pitch, s.Roll, car.Motion, s.Gear,
-            new(c[0].Load, c[1].Load, c[2].Load, c[3].Load), s.Wheels, (c[0].Surface, c[1].Surface, c[2].Surface, c[3].Surface), s.Origin);
+            new(c[0].Load, c[1].Load, c[2].Load, c[3].Load), s.Wheels, (c[0].Surface, c[1].Surface, c[2].Surface, c[3].Surface), s.Origin, s.Stands, s.Held);
     }
 
     /// <summary>From 0,0.</summary>
@@ -29,7 +29,7 @@ public readonly record struct SessionStep(int Number, DriverInput Input, Vector2
     {
         static char On(Surface s) => s switch { Surface.Road => 'r', Surface.Sidewalk => 's', _ => 'g' };
         var m = Motion;
-        if (!Utf8.TryWrite(line, CultureInfo.InvariantCulture, $"{Number} t={Number * Car.Step:F4} input={Input.Throttle},{Input.Steer},{(Input.Direct ? 1 : 0)} at={Position.X},{Position.Y},{Height} heading={Heading} pitch={Pitch} roll={Roll} velocity={m.Velocity.X},{m.Velocity.Y},{m.Rising} turning={m.Turning} pitching={m.Pitching} rolling={m.Rolling} gear={Gear} loads={Loads.X},{Loads.Y},{Loads.Z},{Loads.W} wheels={Wheels.X},{Wheels.Y},{Wheels.Z},{Wheels.W} on={On(this.On.A)}{On(this.On.B)}{On(this.On.C)}{On(this.On.D)} origin={Origin.X},{Origin.Y}\n", out int written))
+        if (!Utf8.TryWrite(line, CultureInfo.InvariantCulture, $"{Number} t={Number * Car.Step:F4} input={Input.Throttle},{Input.Steer},{(Input.Direct ? 1 : 0)} at={Position.X},{Position.Y},{Height} heading={Heading} pitch={Pitch} roll={Roll} velocity={m.Velocity.X},{m.Velocity.Y},{m.Rising} turning={m.Turning} pitching={m.Pitching} rolling={m.Rolling} gear={Gear} loads={Loads.X},{Loads.Y},{Loads.Z},{Loads.W} wheels={Wheels.X},{Wheels.Y},{Wheels.Z},{Wheels.W} on={On(this.On.A)}{On(this.On.B)}{On(this.On.C)}{On(this.On.D)} origin={Origin.X},{Origin.Y} stands={Stands.X},{Stands.Y} held={Held}\n", out int written))
             throw new ArgumentException("the line is too short", nameof(line));
         return written;
     }
@@ -47,6 +47,7 @@ public sealed class SessionLog : IDisposable
         # then the car after the step. at: x, y from the origin at the end of the line, height. heading, pitch (nose down), roll (left side up): radians. velocity: of the center of mass,
         # x, y and up, m/s. turning, pitching, rolling: radians per second. loads: of the wheels front left, front right, rear left, rear right, 1 at rest.
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.
+        # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere, H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 

@@ -13,7 +13,7 @@ public static class SessionMoments
     const float Dt = (float)Car.Step, Gravity = 9.81f;
     const int Together = 60, Window = 30;                        // steps: findings this close are one moment; the time over which energy is compared
     // What just gets a mention. An ordinary drive over curbs, ramps and against walls stays below.
-    const float Meters = .1f, Turned = .05f, Speed = 1, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f;
+    const float Meters = .1f, Turned = .05f, Speed = 1, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f;
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
@@ -89,6 +89,13 @@ public static class SessionMoments
             Add(MathF.Abs(by) - speed * Dt, Turned, Text($"{name} changed by {Degrees(by):F1} degrees in one step, its speed explains {Degrees(speed * Dt):F1}"));
         }
 
+        // the wheels as they are drawn, seen from the car
+        for (int w = 0; w < 4; w++)
+        {
+            float popped = Vector3.Distance(OnCar(a, w, car), OnCar(b, w, car));
+            Add(popped, Popped, Text($"wheel {Wheels[w]} is drawn {popped:F3} m from where it was on the car one step before"));
+        }
+
         float before = Fast(a), after = Fast(b);
         Add(after - before, Speed, Text($"speed went from {before:F2} to {after:F2} m/s in one step"));
         Gain("turning", m.Turning, n.Turning);
@@ -102,6 +109,16 @@ public static class SessionMoments
         float gained = Has(b) - Has(old), engine = 0;
         for (int k = Math.Max(i - Window, begin) + 1; k <= i; k++) engine += steps[k - 1].To(steps[k]).Length() * Pull(car, steps[k].Gear) * MathF.Abs(steps[k].Input.Throttle);
         Add(gained - engine, Energy, Text($"energy of speed and height grew by {gained:F1} J/kg in {(b.Number - old.Number) * Dt:F2} s, the engine explains at most {engine:F1}; speed {Fast(old):F1} to {after:F1} m/s, height {old.Height:F2} to {b.Height:F2} m"));
+    }
+
+    static readonly string[] Wheels = { "front left", "front right", "rear left", "rear right" };
+
+    /// <summary>Where a wheel is drawn, counted from the car and in its own directions.</summary>
+    static Vector3 OnCar(SessionStep s, int wheel, CarValues car)
+    {
+        var state = new CarState(s.Position, s.Heading, 0, 0, 0, 0, s.Gear, s.Height, s.Pitch, s.Roll, s.Wheels, 0, s.Stands, 0, s.Origin, s.Held);
+        var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+        return Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
     }
 
     /// <summary>The most that the engine pulls in a gear, m/s2.</summary>

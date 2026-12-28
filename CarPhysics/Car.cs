@@ -77,9 +77,10 @@ public readonly record struct WheelContact(Vector2 Position, float Height, Surfa
 /// it. Pitch: nose down. Roll: left side up. Wheels: height of each tire's contact, front left, front right, rear left, rear right.
 /// Gas: what the engine gets, 0 to 1. SteerAngle: of the front wheels in the physics, which turns them less at speed and lets them
 /// follow a slide. Origin: the point of the world that Position counts from, see Car.Near. WheelAngle: the way to draw them, where the driver steers them. Stands: pitch and roll of the ground below the car, and of the car itself while it flies.
+/// Held: from 0, wheels that stand on the ground below a leaning body, to 1, wheels that move with the body, as in the air and when it tips over. Only for drawing.
 /// </summary>
 public readonly record struct CarState(Vector2 Position, float Heading, float Speed, float SteerAngle, float WheelSpin, float Rpm, int Gear,
-    float Height, float Pitch, float Roll, Vector4 Wheels, float Gas, Vector2 Stands = default, float WheelAngle = 0, Vector2 Origin = default)
+    float Height, float Pitch, float Roll, Vector4 Wheels, float Gas, Vector2 Stands = default, float WheelAngle = 0, Vector2 Origin = default, float Held = 0)
 {
     /// <summary>The position from 0,0, for maps and texts: far away it is only as fine as floats are there.</summary>
     public Vector2 InWorld => Origin + Position;
@@ -91,7 +92,6 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
     public (Vector3 Center, float Heading, float Pitch, float Roll) Wheel(int i, CarValues v)
     {
         float x = (i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, y = (i & 1) == 0 ? v.Track / 2 : -v.Track / 2;
-        float tips = Tips(Pitch - Stands.X, Roll - Stands.Y);
         var ground = Axes(Stands.X, Stands.Y);
         var center = ground.Along * x + ground.Across * y + ground.Up * v.WheelRadius;
         center.Z = Wheels[i] + v.WheelRadius * ground.Up.Z;
@@ -99,10 +99,10 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
         var body = Axes(Pitch, Roll);
         var foot = body.Along * x + body.Across * y + new Vector3(0, 0, Height);
         var onBody = foot + body.Up * (v.WheelRadius + Math.Clamp(Wheels[i] - foot.Z, -v.WheelDrop, v.WheelTravel));
-        center = Vector3.Lerp(center, onBody, tips);
+        center = Vector3.Lerp(center, onBody, Held);
 
         // the wheel turns by its steering and its spin first, and then with what it is fixed to
-        var on = Axes(Stands.X + MathF.IEEERemainder(Pitch - Stands.X, MathF.Tau) * tips, Stands.Y + MathF.IEEERemainder(Roll - Stands.Y, MathF.Tau) * tips);
+        var on = Axes(Stands.X + MathF.IEEERemainder(Pitch - Stands.X, MathF.Tau) * Held, Stands.Y + MathF.IEEERemainder(Roll - Stands.Y, MathF.Tau) * Held);
         var (sa, ca) = MathF.SinCos(i < 2 ? WheelAngle : 0);
         var (ss, cs) = MathF.SinCos(WheelSpin);
         Vector3 rolls = on.Along * ca + on.Across * sa, axle = on.Across * ca - on.Along * sa;
@@ -153,6 +153,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     Vector2 _origin;                                    // of the numbers below. Floats are fine close to it and coarse far away, so it follows the car
     Vector2 _position, _velocity;                       // middle of the car, from _origin; velocity of its center of mass
     float _heading, _turning, _steer, _spin;            // turning: radians per second
+    float _held;                                        // how far the wheels are drawn as part of the body; no force depends on it
     float _drawn;                                       // the front wheels' angle on screen; no force depends on it
     float _rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed;       // the body on its springs, at the center of mass
     readonly float[] _wheels = new float[4], _loads = new float[4], _grips = new float[4];
@@ -189,7 +190,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             CarState a = _before, b = _now;
             return new(Vector2.Lerp(a.Origin - b.Origin + a.Position, b.Position, f), Mix(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
                 Mix(a.WheelSpin, b.WheelSpin), Mix(a.Rpm, b.Rpm), b.Gear, Mix(a.Height, b.Height), Turn(a.Pitch, b.Pitch), Turn(a.Roll, b.Roll),
-                Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f), Mix(a.WheelAngle, b.WheelAngle), b.Origin);
+                Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f), Mix(a.WheelAngle, b.WheelAngle), b.Origin, Mix(a.Held, b.Held));
             float Mix(float a, float b) => a + (b - a) * f;
             float Turn(float a, float b) => a + MathF.IEEERemainder(b - a, MathF.Tau) * f;
         }
@@ -221,7 +222,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         _origin = whole;
         position += origin - whole;
         _near = World.From(_origin);
-        (_position, _heading, _velocity, _turning, _steer, _drawn, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0);
+        (_position, _heading, _velocity, _turning, _steer, _drawn, _held, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0, 0);
         MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
         _gas = 0;
@@ -271,7 +272,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     float Inertia => ToFront * ToRear * Values.YawInertia;
 
     CarState Snapshot(float speed) => new(_position, _heading, speed, _steer, _spin, _rpm, _gear, Body(new(-Ahead, 0)), _pitch, _roll,
-        new Vector4(_wheels[0], _wheels[1], _wheels[2], _wheels[3]), _gas, new(_planePitch, _planeRoll), _drawn, _origin);
+        new Vector4(_wheels[0], _wheels[1], _wheels[2], _wheels[3]), _gas, new(_planePitch, _planeRoll), _drawn, _origin, _held);
 
     // ------------------------------------------------------------ the plane the car stands on
     void Lie(float pitch, float roll)
@@ -457,7 +458,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         float swing = 2 * MathF.PI * h.Spring, stiff = swing * swing, damp = 2 * h.Damping * swing;
         float lift = 0, pitch = -_pull.X * h.MassHeight, roll = _pull.Y * h.MassHeight;
         // There is no roof to land on. The ground stops a car that tips over but never throws it up, and swallows its spinning.
-        bool flies = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
+        bool flies = true, off = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
         float most = tips ? 12 * Gravity : float.MaxValue;
         var plane = Direction(_heading) * _up.X + Left(Direction(_heading)) * _up.Y;
         // An edge that a tipped car hangs from pushes square to its underside and not straight up, so the car slides off
@@ -477,6 +478,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             float climb = Math.Max(Math.Min(wheel, ground) - was, 0);              // a wheel hanging in the air climbs nothing
             float slope = Math.Clamp(Vector2.Dot(_slopes[i], moving) * dt, 0, climb), step = climb - slope;       // of it, up a slope, and up a curb
             _wheels[i] = wheel;
+            off &= wheel > ground + .002f;
             flies &= wheel > ground + .002f && wheel < body - h.WheelDrop + .001f;
             float pressed = (wheel - body) * _up.Z, pressing = ((climb > 0 ? step * h.CurbKick + slope : wheel - was) / dt - bodySpeed) * _up.Z;
             _loads[i] = wheel > ground + .002f ? 0
@@ -521,6 +523,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var (toPitch, toRoll) = flies ? (Math.Clamp(_pitch, -1.2f, 1.2f), Math.Clamp(_roll, -1.2f, 1.2f)) : Slope(i => _loads[i] > 0);
         float part = 1 - MathF.Exp(-dt / Settle);
         Lie(Near(_planePitch, toPitch), Near(_planeRoll, toRoll));
+        // In the air the body takes the wheels along, and after a landing it hands them back to the ground little by little
+        _held = Math.Max(CarState.Tips(_pitch - _planePitch, _roll - _planeRoll), Math.Clamp(_held + (off ? dt / .1f : -dt / .25f), 0, 1));
         float Near(float from, float to) => MathF.Abs(to - from) < 1e-5f ? to : from + (to - from) * part;
 
         // the ground pushes at a place of the car, along its normal

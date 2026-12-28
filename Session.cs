@@ -63,7 +63,8 @@ public sealed class Session
         var origin = w.Length > 15 && Numbers(15) is var o ? new Vector2(o[0], o[1]) : default;            // the first recordings had none
         return new(int.Parse(w[0], CultureInfo.InvariantCulture), new(input[0], input[1], input[2] != 0), new(at[0], at[1]), at[2], Numbers(4)[0], Numbers(5)[0], Numbers(6)[0],
             new(new(v[0], v[1]), v[2], Numbers(8)[0], Numbers(9)[0], Numbers(10)[0]), (int)Numbers(11)[0],
-            new(loads[0], loads[1], loads[2], loads[3]), new(wheels[0], wheels[1], wheels[2], wheels[3]), (On(on[0]), On(on[1]), On(on[2]), On(on[3])), origin);
+            new(loads[0], loads[1], loads[2], loads[3]), new(wheels[0], wheels[1], wheels[2], wheels[3]), (On(on[0]), On(on[1]), On(on[2]), On(on[3])), origin,
+            w.Length > 17 && Numbers(16) is var stands ? new(stands[0], stands[1]) : default, w.Length > 17 ? Numbers(17)[0] : 0);
     }
 
     /// <summary>Drives it again from the start with the physics of today, and gives every step that comes out. A car that was given other files or put somewhere is so again, at the same step.</summary>
