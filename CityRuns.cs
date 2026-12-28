@@ -151,9 +151,26 @@ public sealed class CityRuns
         new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 2.2f, Throttle2: .5f, Steer2: .27f, Beside: new(-9, 6, 3.5f)),
     };
 
-    static Shot InCity(Shot s)
+    /// <summary>In the countryside, counted from its own 0,0. Eyes stand where the photos named in Countryside.cs were taken from.</summary>
+    static readonly Shot[] Valley =
     {
-        var at = new Vector3(Playground.InCity.X, Playground.InCity.Y, 0);
+        new("valley", "YATSUDA, from above, looking north", -18.5f, -140, 100, Eye: new(30, -290, 150), Target: new(0, 0, 0)),
+        new("valley_top", "Yatsuda, straight from above", -18.5f, -140, 100, Eye: new(0, -40, 380), Target: new(0, 5, 0)),
+        new("valley_start", "Yatsuda, from the driver, at the start", -18.5f, -140, 100),
+        new("valley_drive", "Yatsuda, from the driver, along the ditch", -33.5f, -88, 92, 1.5f, .6f),
+        new("valley_photo", "standpoint of Jike photo (6): lane, racks, woods, far hill", -18.5f, -140, 100, Eye: new(-32, -101, 5.3f), Target: new(-18, -40, 4.2f)),
+        new("valley_terraces", "terraces, as at Oyama Senmaida", -18.5f, -140, 100, Eye: new(-32, 48, 9.5f), Target: new(-75, 82, 7)),
+        new("valley_lane", "lane cut through the ridge, as at Jike (kiritoshi)", 72, 46, -14, 1.4f, .5f),
+        new("valley_farm", "farm at the foot of the hill, as in Jike photo (9)", -18.5f, -140, 100, Eye: new(22, -26, 6), Target: new(62, -8, 6)),
+        new("valley_ford", "through the ford", -10, 111.5f, -8, 1.6f, .5f, Beside: new(3, -7, 2.2f)),
+        new("valley_bridge", "on the plank bridge", -12, -41, 5, 1.7f, .5f, Beside: new(4, -6, 2)),
+        new("valley_jump", "off the natural jump", -106, 116, 25, 2.5f, 1, Beside: new(2, -7, 1.4f)),
+        new("valley_rise", "above the terraces, from the driver", -122, 86, 75, 1.0f, .5f),
+    };
+
+    static Shot InCity(Shot s, Flat place)
+    {
+        var at = new Vector3(place.X, place.Y, 0);
         return s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at };
     }
 
@@ -193,7 +210,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         Bench = args.Contains("--bench");
-        _shots = Places.Concat(Slopes.Select(InCity)).ToArray();
+        _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
