@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount;
+    public float SmokeAmount, ExhaustAmount, SteamAmount;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -20,12 +20,13 @@ public sealed class CarEffects
 {
     const float Heavy = 1.8f, Press = 1.5f;                 // from what load a tire scrubs even without sliding, and how much
     const float MarkFrom = 1.1f, SmokeFrom = 3, Soft = 4;   // in m/s of a tire that slides under its normal load
-    const float SmokeRate = 14, IdleRate = 6, FullRate = 17;        // puffs per second
+    const float SmokeRate = 36, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hardest slide, and puffs of the exhaust
+    const int Cluster = 3;
 
     public EffectSettings Settings;
     public readonly Marks Marks = new(4096);
     public readonly Puffs Puffs = new(512);
-    readonly float[] _smoke = new float[4];                 // share of the next puff that is due
+    readonly float[] _smoke = new float[4];                 // share of the next cluster that is due
     float _exhaust;
     int _gear;
     long _steps;
@@ -64,6 +65,19 @@ public sealed class CarEffects
         _origin = origin;
     }
 
+    /// <summary>One step of a tire. The harder it slides, the more puffs, and the bigger.</summary>
+    public void Smoke(int wheel, in WheelContact w)
+    {
+        float smoke = SmokeStrength(w);
+        _smoke[wheel] += SmokeRate * Settings.SmokeAmount * smoke * (float)Car.Step;
+        if (_smoke[wheel] < 1) return;
+        _smoke[wheel] = 0;
+        // it drifts the way the rubber throws it, and up
+        var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
+        for (int i = 0; i < Cluster; i++)
+            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .5f + .35f * smoke, .14f + .26f * smoke, Time);
+    }
+
     /// <summary>Call after every step of the physics.</summary>
     public void Step(Car car)
     {
@@ -75,13 +89,7 @@ public sealed class CarEffects
         {
             ref readonly var w = ref wheels[i];
             Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity), Time);
-            float smoke = SmokeStrength(w);
-            _smoke[i] += SmokeRate * Settings.SmokeAmount * smoke * dt;
-            if (_smoke[i] < 1) continue;
-            _smoke[i] = 0;
-            // it drifts the way the rubber throws it, and up
-            var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
-            Puffs.Add(new(w.Position.X, w.Position.Y, w.Height + .1f), new(slide * .22f, .55f), PuffKind.Smoke, 1.1f, .10f, .55f, .35f + .65f * smoke, Time);
+            Smoke(i, w);
         }
 
         var s = car.Latest;
@@ -96,6 +104,6 @@ public sealed class CarEffects
         var at = s.Position - ahead * v.ExhaustBack - left * v.ExhaustRight;
         for (; _exhaust >= 1; _exhaust--)
             Puffs.Add(new(at.X, at.Y, s.Height + v.ExhaustHeight + v.ExhaustBack * s.Pitch), new(ahead * (s.Speed * .35f - .5f - 1.3f * effort), .22f), PuffKind.Exhaust,
-                .55f + .2f * effort, .035f, .11f + .09f * effort, .55f + .45f * effort, Time);
+                .45f + .15f * effort, .06f + .05f * effort, Time);
     }
 }
