@@ -39,7 +39,7 @@ public class EffectTests
             foreach (var w in c.Contacts)
             {
                 mark = Math.Max(mark, CarEffects.MarkStrength(w, 1));
-                smoke = Math.Max(smoke, CarEffects.SmokeStrength(w));
+                smoke = Math.Max(smoke, CarEffects.SmokeStrength(w, Settings.SmokeFrom));
             }
         };
         for (int i = 0; i < Math.Round(seconds * fps); i++) car.Advance(input((double)i / fps), 1.0 / fps);
@@ -111,11 +111,11 @@ public class EffectTests
         for (float s = 0; s < 12; s += .1f)
         {
             if (marks == 0 && CarEffects.MarkStrength(Sliding(s), 1) > 0) marks = s;
-            if (smokes == 0 && CarEffects.SmokeStrength(Sliding(s)) > 0) smokes = s;
+            if (smokes == 0 && CarEffects.SmokeStrength(Sliding(s), Settings.SmokeFrom) > 0) smokes = s;
         }
         Assert.True(marks > 0 && smokes > marks * 2, $"marks from {marks} m/s, smoke from {smokes}");
-        Assert.Equal(0, CarEffects.SmokeStrength(Sliding(10, Surface.Grass)));
-        var slide = Drive(t => new(t < 4.6 ? 1 : 0, t < 4.6 ? 0 : 1), 6.2, 4.7);
+        Assert.Equal(0, CarEffects.SmokeStrength(Sliding(20, Surface.Grass), Settings.SmokeFrom));
+        var slide = Drive(t => new(t < 12 ? 1 : 0, t < 12 ? 0 : 1), 14, 12);
         Assert.True(slide.Smoke > .1f && slide.Smoke < slide.Mark);
     }
 
@@ -206,7 +206,7 @@ public class EffectTests
         car.Place(Vector2.Zero, 0);
         var effects = new CarEffects(settings);
         car.Stepped = effects.Step;
-        for (int i = 0; i < 360; i++) car.Advance(new(i < 276 ? 1 : 0, i < 276 ? 0 : 1), 1 / 60.0);
+        for (int i = 0; i < 840; i++) car.Advance(new(i < 720 ? 1 : 0, i < 720 ? 0 : 1), 1 / 60.0);
         var copies = new PuffCopy[effects.Puffs.Capacity];
         int n = effects.Puffs.Write(copies, effects.Time, Above);
         Assert.True(n > 0);
@@ -235,14 +235,50 @@ public class EffectTests
         static PuffCopy[] Smoke(float speed)
         {
             var effects = new CarEffects(Settings);
-            for (int i = 0; i < 60; i++) effects.Smoke(0, new(Vector2.Zero, 0, Surface.Road, Vector2.UnitX, 1, speed, 0));
+            for (int i = 0; i < 180; i++) effects.Smoke(0, new(Vector2.Zero, 0, Surface.Road, Vector2.UnitX, 1, speed, 0));
             var copies = new PuffCopy[effects.Puffs.Capacity];
             return copies[..effects.Puffs.Write(copies, .2f, Above)];
         }
-        PuffCopy[] soft = Smoke(4.5f), hard = Smoke(9);
-        Assert.Empty(Smoke(2));
+        PuffCopy[] soft = Smoke(9), hard = Smoke(16);
+        Assert.Empty(Smoke(7));
         Assert.True(soft.Length > 1 && hard.Length > soft.Length * 1.5f, $"{soft.Length}, {hard.Length}");
         Assert.True(hard.Average(p => p.Place.W) > soft.Average(p => p.Place.W) * 1.3f);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void Full_steering_at_full_gas_makes_no_smoke_at_any_speed(float steer)
+    {
+        foreach (double from in new[] { 0, 2, 4, 8, 25 })
+        {
+            var turn = Drive(t => new(1, t < from ? 0 : steer), from + 3);
+            Assert.True(turn.Smoke == 0, $"smoke of {turn.Smoke} after {from} s of gas");
+            Assert.True(turn.Mark > .1f);
+        }
+    }
+
+    [Fact]
+    public void Smoke_builds_up_over_a_second_and_ends_soon_after_the_slide()
+    {
+        var effects = new CarEffects(Settings);
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        // for this long, at one spot: how many puffs there are, and how big the biggest came out
+        (int Count, float Size) Slide(float seconds, float grips = 0)
+        {
+            effects.Clear();
+            for (float t = 0; t < seconds + grips; t += (float)Car.Step) effects.Smoke(0, new(Vector2.Zero, 0, Surface.Road, Vector2.UnitX, 1, t < seconds ? 20 : 0, 0));
+            int n = effects.Puffs.Write(copies, .17f, Above);
+            return (n, copies.Take(n).Select(p => p.Place.W).DefaultIfEmpty(0).Max());
+        }
+        var (chirp, begins, half, full) = (Slide(.15f), Slide(.35f), Slide(.6f), Slide(1.2f));
+        Assert.Equal(0, chirp.Count);
+        Assert.True(begins.Count is > 0 and < 7, $"{begins.Count}");
+        Assert.True(half.Count > begins.Count * 2 && full.Count > half.Count * 2, $"{begins}, {half}, {full}");
+        Assert.True(full.Size > begins.Size * 1.8f, $"{begins}, {half}, {full}");
+        var after = Slide(1.2f, .6f);
+        Assert.True(after.Count > full.Count && after.Count < full.Count * 1.6f, $"{full}, {after}");
+        Assert.Equal(after.Count, Slide(1.2f, 3).Count);
     }
 
     /// <summary>A long pull and then a skid.</summary>
