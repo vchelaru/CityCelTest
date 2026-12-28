@@ -161,6 +161,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     const float Rolling = .15f;                         // m/s2 that the tires take when nothing else holds the car
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
+    const float Bounce = 1, Swallowed = .25f;           // m/s, and share of the speed it comes with, at which a part of the car leaves the ground that stopped it in one step
     const float Settle = .05f;                          // seconds in which the plane follows the ground
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
@@ -181,6 +182,7 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
     float _drawn;                                       // the front wheels' angle on screen; no force depends on it
     float _rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed;       // the body on its springs, at the center of mass
     readonly float[] _wheels = new float[4], _loads = new float[4], _grips = new float[4];
+    readonly (Vector2 At, float Climbs)[] _stops = new (Vector2, float)[8];                  // places that the ground pushes in this step, and how fast its slope lifts them
     Vector2 _pull;                                      // acceleration from the tires in the last step: ahead, left
     float _shifted;                                     // weight moved to the front axle, following _pull with a short delay
     readonly float[] _under = new float[4], _slips = new float[2];         // ground height below each wheel; lengthwise slip of each axle
@@ -485,6 +487,8 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
         var h = Values;
         float swing = 2 * MathF.PI * h.Spring, stiff = swing * swing, damp = 2 * h.Damping * swing;
         float lift = 0, pitch = -_pull.X * h.MassHeight, roll = _pull.Y * h.MassHeight;
+        var (leans, pushed, turned) = (new Vector2(pitch, roll), Vector2.Zero, 0f);          // before the ground pushes, and what its slopes do
+        int holds = 0;
         // There is no roof to land on. The ground stops a car that tips over but never throws it up, and swallows its spinning.
         bool flies = true, off = true, tips = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll)) > .5f;
         float most = tips ? 12 * Gravity : float.MaxValue;
@@ -535,6 +539,20 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
         }
         _off = off;
+        // All these places push without knowing of each other. Where they stop a hard landing they may throw no part of the car back faster than a small bounce
+        float keeps = 1;
+        for (int i = 0; i < holds; i++)
+        {
+            var (at, climbs) = _stops[i];
+            float speed = BodySpeed(at), gains = (lift - at.X * (pitch - leans.X) / h.PitchInertia + at.Y * (roll - leans.Y) / h.RollInertia) * dt;
+            if (speed < 0 && speed + gains > climbs + Bounce - Swallowed * speed) keeps = Math.Min(keeps, (climbs + Bounce - Swallowed * speed - speed) / gains);
+        }
+        if (keeps < 1)
+        {
+            (lift, pitch, roll) = (lift * keeps, leans.X + (pitch - leans.X) * keeps, leans.Y + (roll - leans.Y) * keeps);
+            _velocity -= pushed * (1 - keeps);
+            _turning -= turned * (1 - keeps);
+        }
         if (tips && lift > 0)
         {
             float left = MathF.Exp(-8 * dt);
@@ -566,8 +584,12 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
             lift += force * normal.Z;
             pitch -= force * at.X;
             roll += force * at.Y;
-            _velocity += flat * (force * dt);
-            _turning += Cross(Arm(at), flat - plane) * force / Inertia * dt;       // a ramp under one side only
+            Vector2 push = flat * (force * dt);
+            float turn = Cross(Arm(at), flat - plane) * force / Inertia * dt;     // a ramp under one side only
+            _velocity += push;
+            _turning += turn;
+            (pushed, turned) = (pushed + push, turned + turn);
+            if (force > 0) _stops[holds++] = (at, Math.Max(Vector2.Dot(slope, _velocity), 0));
         }
 
         // Where the car got into the ground, deeper than its stops bend or by a step higher than any curb, the ground only stops the fall and lifts it a little faster than the
