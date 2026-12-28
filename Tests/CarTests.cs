@@ -73,6 +73,25 @@ public class CarTests
         return used;
     }
 
+    /// <summary>The wheels on screen show what the driver does, also where the physics turns them less or into a slide.</summary>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    [InlineData(-1, -1)]
+    public void Front_wheels_are_drawn_where_they_are_steered(float steer, float throttle)
+    {
+        var car = At(90);
+        float full = steer * Kei.SteerSlow * MathF.PI / 180;
+        for (int i = 0; i < 180; i++)
+        {
+            car.Advance(new(throttle, steer), Frame);
+            Assert.True(car.State.WheelAngle * steer >= 0, $"turned the other way after {i} steps");
+            if (i > 60) Assert.Equal(full, car.State.WheelAngle, .001);
+        }
+        for (int i = 0; i < 60; i++) car.Advance(default, Frame);
+        Assert.Equal(0, car.State.WheelAngle, .001);
+    }
+
     [Fact]
     public void Shifts_up_through_every_gear_and_back_down()
     {

@@ -351,17 +351,11 @@ public sealed class CityGame : Game
     void Follow(float seconds)
     {
         var s = _car.State;
-        var v = _car.Values;
-        var (sin, cos) = MathF.SinCos(s.Heading);
         _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll));
-        var stands = Matrix.CreateRotationX(s.Stands.Y) * Matrix.CreateRotationY(s.Stands.X);
         for (int i = 0; i < 4; i++)
         {
-            // square to the ground, which on a slope is not straight up
-            var w = Vector3.Transform(new Vector3((i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, (i & 1) == 0 ? v.Track / 2 : -v.Track / 2, v.WheelRadius), stands);
-            float ground = i == 0 ? s.Wheels.X : i == 1 ? s.Wheels.Y : i == 2 ? s.Wheels.Z : s.Wheels.W;
-            _scene.Wheels.Move(i, new Copy(new Vector4(s.Position.X + w.X * cos - w.Y * sin, s.Position.Y + w.X * sin + w.Y * cos, ground + v.WheelRadius * MathF.Cos(s.Stands.X) * MathF.Cos(s.Stands.Y),
-                s.Heading + (i < 2 ? s.SteerAngle : 0)), new Vector4(0, 0, 0, s.WheelSpin)));
+            var w = s.Wheel(i, _car.Values);
+            _scene.Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll));
         }
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
