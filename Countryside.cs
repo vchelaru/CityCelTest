@@ -15,7 +15,7 @@ namespace CityCelTest;
 public sealed class Countryside
 {
     /// <summary>Its 0,0 in the city: on open land, far from every town and freeway.</summary>
-    public static readonly Vector2 InCity = new(590, 850);
+    public static readonly Vector2 InCity = new(370, 850);
     /// <summary>Where a click on the map puts the car: on the track along the ditch, looking up the valley.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-18.5f, -140), 1.75f);
     public const float Half = 200;                               // of the whole place
@@ -60,7 +60,7 @@ public sealed class Countryside
         public (Vector2 At, Vector2 Way) On(float s)
         {
             int n = Points.Length;
-            int i = (int)MathF.Floor(s);
+            int i = Closed ? (int)MathF.Floor(s) : Math.Clamp((int)MathF.Floor(s), 0, n - 2);         // an open one runs on straight beyond its ends
             Vector2 P(int k) => Points[Closed ? ((k % n) + n) % n : Math.Clamp(k, 0, n - 1)];
             return (Vector2.Lerp(P(i), P(i + 1), s - i), Vector2.Normalize(P(i + 2) - P(i - 1)));
         }
@@ -149,6 +149,7 @@ public sealed class Countryside
     static int Index(Vector2 p) => Math.Clamp((int)MathF.Round((p.Y + Half) / Step), 0, N - 1) * N + Math.Clamp((int)MathF.Round((p.X + Half) / Step), 0, N - 1);
     public float Height(Vector2 p) => Ground.Here((p.X + Half) / Step, (p.Y + Half) / Step).Height;
     public float ToTrack(Vector2 p) => _near[Index(p)];
+    public bool Wooded(Vector2 p) => _wood[Index(p)] > 0;
 
     // ------------------------------------------------------------ shapes
     static float Smooth(float a, float b, float v) { v = Math.Clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
@@ -176,7 +177,7 @@ public sealed class Countryside
     static float Floor(float x, float y) => GroundMap.Curb + (1.0f + .019f * (y + Half)) * Edge(x, y);
     static readonly Vector2 Bowl = new(24, 74);                  // the terraces lie around it
     static float Around(float x, float y) => Vector2.Distance(new(x, y), Bowl) + 1.6f * Noise(x / 17, y / 17);
-    static float InBowl(float x, float y) => Smooth(.56f, .44f, MathF.Abs(MathF.Atan2(y - Bowl.Y, Bowl.X - x))) * Smooth(130, 122, Vector2.Distance(new(x, y), Bowl)) * Smooth(44, 50, Vector2.Distance(new(x, y), Bowl));
+    static float InBowl(float x, float y) => Smooth(.62f, .45f, MathF.Abs(MathF.Atan2(y - Bowl.Y, Bowl.X - x))) * Smooth(142, 122, Vector2.Distance(new(x, y), Bowl)) * Smooth(44, 50, Vector2.Distance(new(x, y), Bowl));
     /// <summary>Meters from the foot of the hills on this side, inward above 0.</summary>
     static float Foot(float x, float y)
     {
@@ -186,12 +187,12 @@ public sealed class Countryside
     }
 
     // places leveled for houses: middle, half sizes and height
-    static readonly (float X, float Y, float HalfX, float HalfY, float Z)[] Pads = { (66, -8, 9, 17, 4.6f), (-60, -57, 5, 5, 4.6f) };
+    static readonly (float X, float Y, float HalfX, float HalfY, float Z)[] Pads = { (66, -8, 9, 17, 4.6f), (-46, -57, 5, 5, 4.4f) };
 
     /// <summary>The land without its paddies, water and tracks.</summary>
     static float Macro(float x, float y)
     {
-        float floor = Floor(x, y), up = -Foot(x, y), high = x < Middle(y) ? 16 + 2.5f * MathF.Sin(y / 38) : 14.5f + 2.5f * MathF.Sin(y / 33 + 1);
+        float floor = Floor(x, y), up = -Foot(x, y), high = x < Middle(y) ? 11 + 1.5f * MathF.Sin(y / 38) : 10.5f + 1.5f * MathF.Sin(y / 33 + 1);
         float hill = Smooth(0, 54, up) * high * Edge(x, y);
         float z = floor + hill;
         float bowl = InBowl(x, y);
@@ -238,11 +239,11 @@ public sealed class Countryside
             var raw = t.Points.Select(p => Macro(p.X, p.Y) + .06f).ToArray();
             float At(int i) => raw[t.Closed ? ((i % n) + n) % n : Math.Clamp(i, 0, n - 1)];
             var cut = t == Loop ? t.Closest(new(98, 41)) : -1000;                                       // the lane through the ridge
-            for (int i = 0; i < n; i++) raw[i] -= 5.2f * Bump(i - cut, 48);
+            for (int i = 0; i < n; i++) raw[i] -= 4.6f * Bump(i - cut, 50);
             t.Heights = Enumerable.Range(0, n).Select(i =>
             {
                 float sum = 0, all = 0;
-                for (int k = -24; k <= 24; k++) { float w = MathF.Exp(-k * k / 162f); (sum, all) = (sum + At(i + k) * w, all + w); }
+                for (int k = -36; k <= 36; k++) { float w = MathF.Exp(-k * k / 392f); (sum, all) = (sum + At(i + k) * w, all + w); }
                 return sum / all;
             }).ToArray();
             if (t.Closed) continue;
@@ -253,8 +254,8 @@ public sealed class Countryside
             }
         }
         // crests that make the car light, and dips
-        foreach (var (track, x, y, high, half) in new[] { (0, -33f, -98f, .45f, 7f), (0, -32f, -60f, -.35f, 6f), (0, -29f, -14f, .5f, 7.5f), (0, -62f, 22f, .4f, 7f), (0, -122f, 60f, .55f, 8f), (0, -48f, 124f, -.4f, 6f),
-            (0, 49f, 78f, .4f, 7f), (0, 150f, 0f, .5f, 7.5f), (0, 147f, -36f, -.4f, 6.5f), (0, 62f, -94f, .45f, 7f), (0, 44f, -116f, -.35f, 6f), (1, 48f, 6f, .4f, 7f), (2, -98f, -66f, .5f, 7.5f), (2, -126f, -22f, .5f, 7f) })
+        foreach (var (track, x, y, high, half) in new[] { (0, -33f, -98f, .32f, 7f), (0, -32f, -60f, -.22f, 7f), (0, -29f, -14f, .38f, 7.5f), (0, -62f, 22f, .3f, 7.5f), (0, -122f, 60f, .4f, 8f), (0, -48f, 124f, -.22f, 7f),
+            (0, 49f, 78f, .25f, 7f), (0, 150f, 0f, .38f, 7.5f), (0, 147f, -36f, -.25f, 7f), (0, 72f, -90f, .25f, 7f), (0, 44f, -116f, -.22f, 7f), (1, 48f, 6f, .32f, 7f), (2, -98f, -66f, .35f, 7.5f), (2, -126f, -22f, .35f, 7f) })
         {
             var t = Tracks[track];
             int at = t.Closest(new(x, y));
@@ -264,7 +265,7 @@ public sealed class Countryside
         foreach (var (track, x, y, high) in new[] { (0, -86f, 123f, .55f), (0, 130f, -63f, .55f), (2, -118f, 12f, .45f) })
         {
             var t = Tracks[track];
-            Add(t, t.Closest(new(x, y)), d => d < 0 ? high * MathF.Pow(Math.Clamp(1 + d / 6, 0, 1), 2) : high * Smooth(3.2f, 0, d), 7);
+            Add(t, t.Closest(new(x, y)), d => d < 0 ? high * MathF.Pow(Math.Clamp(1 + d / 6, 0, 1), 2) : high * Smooth(4.5f, 0, d), 7);
         }
         // through the water at the ford
         int ford = Loop.Closest(new(Middle(110), 110));
@@ -286,13 +287,14 @@ public sealed class Countryside
         if (d >= Reach) return;
         float z = t.Height(along), before = _h[i];
         // two wheel lines, a crown between them, and bumps that differ from one side to the other
-        float worn = -.055f * (MathF.Exp(-MathF.Pow((d - .62f) / .24f, 2))) + .02f * Bump(d, .5f);
-        float bumps = .035f * Noise(along / 2.9f, number * 7 + side / 1.5f) + .012f * Noise(along / 1.3f, number * 7 + 50 + side / .9f);
+        float worn = -.055f * (MathF.Exp(-MathF.Pow((d - .62f) / .38f, 2))) + .02f * Bump(d, .5f);
+        float bumps = .035f * Noise(along / 2.9f, number * 7 + side / 1.5f) + .01f * Noise(along / 1.9f, number * 7 + 50 + side / 1.5f);
         float level = z + (worn + bumps) * Smooth(Flat + .4f, 1.3f, d);
         float away = Math.Max(d - Flat, 0);
         float cut = Most(Least(before, level + 1.15f * away, .35f), level - .5f * away, .35f);
         float on = Smooth(Flat + .3f, Flat - .5f, d);
         cut += (level - cut) * on;
+        cut += (before - cut) * Smooth(5.5f, Reach, d);              // where a bank would go on forever
         if (!float.IsNaN(t.Bridge)) cut = before + (cut - before) * Smooth(1.5f, 2.1f, MathF.Abs(along - t.Bridge));     // the stream stays open below it
         _h[i] = cut;
         if (d < 3 && number == 0 && MathF.Abs(along - Loop.Closest(new(Middle(110), 110))) < 9) _crop[i] = -1;
@@ -302,7 +304,7 @@ public sealed class Countryside
     void Land(int i, float x, float y, float loopSide, float loopAlong)
     {
         float z = Macro(x, y), floor = Floor(x, y), foot = Foot(x, y), u = x - Middle(y), bowl = InBowl(x, y), away = _near[i] - 4.6f;
-        z += .05f * Noise(x / 3.7f, y / 3.7f) + .02f * Noise(x / 1.7f, y / 1.7f);
+        z += (.05f * Noise(x / 3.7f, y / 3.7f) + .015f * Noise(x / 1.9f, y / 1.9f)) * Smooth(1, 12, Half - Math.Max(MathF.Abs(x), MathF.Abs(y)));
         _crop[i] = -1;
 
         // ---- long level strips across the valley, each a step above the last
@@ -311,7 +313,7 @@ public sealed class Countryside
         float inRow = row - k * Row;
         float across = Math.Min(Math.Min(away, MathF.Abs(u) - 3.4f), Math.Min(foot - 2, Math.Min(row + 145, 98 - row)));
         foreach (var p in Pads) across = Math.Min(across, Math.Max(MathF.Abs(x - p.X) - p.HalfX, MathF.Abs(y - p.Y) - p.HalfY) - 2);
-        if (across > -1) Paddy(across, inRow, Row, Level(k), Level(k + 1), k * 2 + (u > 0 ? 1 : 0), 0);
+        if (across > -1.5f) Paddy(across, inRow, Row, Level(k), Level(k + 1), k * 2 + (u > 0 ? 1 : 0), 0);
         float Level(int r) => GroundMap.Curb + 1.0f + .019f * ((r + .5f) * Row + Half) - .02f;
 
         // ---- terraces around the bowl
@@ -324,7 +326,7 @@ public sealed class Countryside
             float beside = Math.Min(a - part, part + 1 - a) * parts * (r + Terraces) - .45f;
             float in_ = Math.Min(Math.Min(away, beside), Math.Min((.47f - MathF.Abs(angle)) * 60, Math.Min(r, 9 * Terrace - .5f - r)));
             float low = Floor(Middle(74), 74);
-            if (r > -1.2f && r < 9 * Terrace + 1) Paddy(in_, r - t * Terrace, Terrace, low + (t + .5f) * Rise, low + (t + 1.5f) * Rise, 300 + t * 7 + part, 1);
+            if (r > -3.6f && r < 9 * Terrace + 3) Paddy(in_, r - t * Terrace, Terrace, low + (t + .5f) * Rise, low + (t + 1.5f) * Rise, 300 + t * 7 + part, 1);
         }
 
         // ---- the stream, and the ditch along the lane
@@ -349,14 +351,14 @@ public sealed class Countryside
         // inside: meters to its sides. on: meters from its lower edge. A step up to the next one lies at its end, with a ridge on top
         void Paddy(float inside, float on, float length, float level, float next, int number, int high)
         {
-            float bank = high == 1 ? 2.1f : 1.1f;
+            float bank = high == 1 ? 2.6f : 1.3f;
             float top = level + (next + .13f - level) * Smooth(length - bank, length - .25f, on);
             if (on < .8f) top = level + .13f * Smooth(.75f, .25f, on);
             float edge = Math.Min(inside, Math.Min(on - .75f, length - bank - on));
             int kind = Kind(number, high);
             top = Math.Max(top, level + .13f * Smooth(.5f, .05f, inside));
             top -= (kind is Flooded or Green ? .09f : .05f) * Smooth(0, .45f, edge);
-            z += (top - z) * Smooth(-1, 0, inside);
+            z += (top - z) * Smooth(high == 1 ? -3.5f : -1.5f, 0, inside);
             if (edge <= 0) return;
             (_crop[i], _kind[i]) = (edge, (byte)kind);
             if (kind is Flooded) _wet[i] = level - .025f;
@@ -420,16 +422,16 @@ public sealed class Countryside
         Put("kura", new(63, -1), 270);
         Put("shed", new(61.5f, 6.5f), 270);
         Put("truck", new(56.5f, 1.5f), 80);
-        Put("shed", new(-58, -57), 90);
+        Put("shed", new(-45, -57), 90);
         Put("tree_1_10", new(58, -22.5f), 20, "leaf");
 
         // ---- where tracks meet: a small shrine under a tree
         Put("hokora", new(-37.5f, -47), 90);
         Put("tree_2_14", new(-41, -51), 0, "leaf_dark");
-        Put("tree_1_14", new(-6, 63), 0, "leaf");
-        Put("tree_2_10", new(14, -103), 0, "leaf");
+        Put("tree_1_14", new(17.8f, 63), 0, "leaf");
+        Put("tree_2_10", new(1.2f, -103), 0, "leaf");
         Put("hokora", new(58.5f, 70), 250);
-        Put("bench", new(-120.5f, 88), 0);
+        Put("bench", new(-126.5f, 88), 90);
 
         // ---- the paddies
         var racks = new Dictionary<int, int>();
@@ -469,11 +471,11 @@ public sealed class Countryside
         }
         int ditch0 = Loop.Closest(new(-26, -112)), ditch1 = Loop.Closest(new(-31, -50));
         Along("stakes", Loop, ditch0, ditch1, 6, -2.35f, 0);
-        foreach (var t in Tracks) Along("susuki", t, 5, t.Points.Length - 5, 11, 2.7f, 0, 6);
-        foreach (var t in Tracks) Along("susuki", t, 9, t.Points.Length - 5, 17, -4.4f, 0, 6);
+        foreach (var t in Tracks) Along("susuki", t, 5, t.Points.Length - 5, 23, 2.9f, 0, 14);
+        foreach (var t in Tracks) Along("susuki", t, 9, t.Points.Length - 5, 31, -4.4f, 0, 20);
         int e0 = Tracks[1].Closest(new(44, -22));
         var tops = new List<Vector3>();
-        foreach (var p in new Vector2[] { new(-37.5f, -142), new(-40.5f, -108), new(-39, -76), new(-37, -36), new(-6, -47), new(27, -42), new(53, -24), new(54, 9), new(57.5f, 40) })
+        foreach (var p in new Vector2[] { new(-37.5f, -142), new(-40.5f, -108), new(-38.5f, -64), new(-37, -36), new(-6, -47), new(27, -42), new(53, -24), new(54, 9), new(57.5f, 40) })
         {
             Put("woodpole", p, 0);
             tops.Add(new(p, Height(p)));
@@ -511,7 +513,7 @@ public sealed class Countryside
 
     /// <summary>
     /// The ground of one tile in flat shapes, counterclockwise from above, each with its color. Fine near tracks and edges, coarser where that
-    /// changes no height by more than 1.2 cm. Colors end where they do in the grid and not at its lines: the shapes are cut there.
+    /// changes no height by more than 2.5 cm, or 6 cm in the woods. Colors end where they do in the grid and not at its lines: the shapes are cut there.
     /// </summary>
     public IEnumerable<(Corner[] Shape, string Color)> Tile(int tx, int ty)
     {
@@ -556,12 +558,13 @@ public sealed class Countryside
         bool Fits(int s)
         {
             int Of(int i, int j) => (j0 + j) * N + i0 + i;
+            float most = _wood[Of(0, 0)] > 0 ? .06f : .025f;
             bool wet = _wet[Of(0, 0)] > _h[Of(0, 0)], crop = _crop[Of(0, 0)] > 0, wood = _wood[Of(0, 0)] > 0;
             for (int i = 0; i <= Block; i++)
                 for (int j = 0; j <= Block; j++)
                 {
                     int at = Of(i, j);
-                    if (_near[at] < 2.5f || _wet[at] > _h[at] != wet || _crop[at] > 0 != crop || _wood[at] > 0 != wood) return false;
+                    if (_near[at] < 2.5f || _wet[at] > _h[at] != wet || _crop[at] > 0 != crop || _wood[at] > 0 != wood && s > 2) return false;
                     int a = i / s * s, b = j / s * s;
                     if (a == Block) a -= s;
                     if (b == Block) b -= s;
@@ -569,7 +572,7 @@ public sealed class Countryside
                     float z00 = _h[Of(a, b)], z10 = _h[Of(a + s, b)], z01 = _h[Of(a, b + s)], z11 = _h[Of(a + s, b + s)];
                     float one = u > v ? z00 + (z10 - z00) * u + (z11 - z10) * v : z00 + (z11 - z01) * u + (z01 - z00) * v;
                     float two = u + v < 1 ? z00 + (z10 - z00) * u + (z01 - z00) * v : z11 + (z01 - z11) * (1 - u) + (z10 - z11) * (1 - v);
-                    if (MathF.Abs(one - _h[at]) > .012f || MathF.Abs(two - _h[at]) > .012f) return false;
+                    if (MathF.Abs(one - _h[at]) > most || MathF.Abs(two - _h[at]) > most) return false;
                 }
             return true;
         }

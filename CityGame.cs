@@ -26,7 +26,7 @@ public sealed class CityGame : Game
     bool _mapOnly;
     MapOrder? _map;
     static readonly Playground Ramps = new(Playground.InCity);
-    static readonly Countryside Valley = new(Countryside.InCity);
+    internal static readonly Countryside Valley = new(Countryside.InCity);
     Playground? OnLand => _runs.City == null ? Ramps : null;      // not in the plans that citycli makes up or compares
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();

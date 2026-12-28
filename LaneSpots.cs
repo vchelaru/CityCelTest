@@ -9,12 +9,16 @@ public static class LaneSpots
 {
     /// <summary>The closest one to a point: in the middle of a lane, along it, on the road with the whole car, clear of crossings and of everything solid.</summary>
     public static (Vector2 Position, float Heading) Nearest(Region region, World world, CarValues car, Vector2 to) =>
-        Starts(region).Select(s => (Spot: s, Start: true)).Concat(Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false)))
-            .OrderBy(s => Vector2.DistanceSquared(s.Spot.Position, to)).First(s => s.Start || Free(world, car, s.Spot.Position, s.Spot.Heading)).Spot;
+        Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false, Far: Vector2.DistanceSquared(s.Position, to))).Concat(Starts(region, to))
+            .OrderBy(s => s.Far).First(s => s.Start || Free(world, car, s.Spot.Position, s.Spot.Heading)).Spot;
 
-    /// <summary>Where a place that is no town wants the car, whatever the ground is there.</summary>
-    static IEnumerable<(Vector2 Position, float Heading)> Starts(Region region) =>
-        region.Hubs.Select(h => h.Start).OfType<(double X, double Y, double Heading)>().Select(s => (new Vector2((float)s.X, (float)s.Y), (float)s.Heading));
+    /// <summary>A place that is no town is as near as its land, and it says itself where on it the car goes.</summary>
+    static IEnumerable<((Vector2 Position, float Heading) Spot, bool Start, float Far)> Starts(Region region, Vector2 to)
+    {
+        foreach (var hub in region.Hubs)
+            if (hub.Start is { } s)
+                yield return ((new((float)s.X, (float)s.Y), (float)s.Heading), true, Vector2.DistanceSquared(to, Vector2.Clamp(to, new((float)hub.Bounds.X0, (float)hub.Bounds.Y0), new((float)hub.Bounds.X1, (float)hub.Bounds.Y1))));
+    }
 
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {

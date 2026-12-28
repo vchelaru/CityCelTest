@@ -215,12 +215,12 @@ def susuki(name):
         for s in (1, -1):
             m.face([p - c * s, p + c * s, q + c * s, q - c * s], "verge")
             m.face([q - c * s, q + c * s, t], "verge")
-    for i in range(5):
-        a = i * 1.3
+    for i in range(8):
+        a = i * 2.4
         d = Vector((math.cos(a), math.sin(a), 0))
-        t = d * .3 + UP * random.uniform(1.25, 1.55)
+        t = d * random.uniform(.15, .45) + UP * random.uniform(1.0, 1.35)
         m.cyl(d * .05, t, .012, "straw", seg=4)
-        m.cyl(t - d * .02, t + d * .16 + UP * .28, .05, "sand", seg=5, r1=.01)
+        m.cyl(t - d * .02, t + d * .13 + UP * .24, .028, "sand", seg=5, r1=.006)
     m.build(name, "towers")
 
 

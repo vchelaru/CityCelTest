@@ -31,7 +31,7 @@ float Time;                         // seconds of driving
 float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
 float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
-float4 Paints[192];                 // light, mid and shadow color of every palette entry, for copies with their own paint
+float4 Paints[216];                 // of up to 72: light, mid and shadow color of every palette entry, for copies with their own paint
 
 texture ShadowMap;
 sampler2D ShadowSampler = sampler_state
