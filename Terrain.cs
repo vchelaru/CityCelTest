@@ -128,4 +128,24 @@ public sealed class Terrain(Vector2 origin = default)
         }
         return at - center;
     }
+
+    /// <summary>The way out of the nearest side of something solid that a point is in, or zero. from: what the point counts from.</summary>
+    public Vector2 PushOut(Vector3 point, Vector2 from = default)
+    {
+        var at = Flat(point) - (origin - from);
+        Vector2 best = default;
+        if (Under(Flat(point), float.MaxValue, from) is not { } top || top.Height <= point.Z) return best;       // nothing above it
+        foreach (int i in At(at).Walls)
+        {
+            var w = _walls[i];
+            float t = Along(w, at);
+            if (!w.OneSided || t < 0 || t > 1 || w.A.Z + (w.B.Z - w.A.Z) * t <= point.Z || w.BottomA + (w.BottomB - w.BottomA) * t >= point.Z) continue;
+            var along = Flat(w.B - w.A);
+            var right = Vector2.Normalize(new Vector2(along.Y, -along.X));
+            float off = Vector2.Dot(at - Flat(w.A), right);
+            float inside = Math.Max(-off, .001f);                                   // a point right on the edge is beside the wall, and not below the surface
+            if (off < .002f && (best == default || inside < best.Length())) best = right * inside;
+        }
+        return best;
+    }
 }

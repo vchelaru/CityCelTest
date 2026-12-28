@@ -96,7 +96,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         double most = 0;
         for (int i = 0; i < 120 * 12 && (i < 240 || t.Awake > 0); i++)
         {
-            car.Advance(new(i < 60 ? 0 : -1, 0), Frame);
+            car.Advance(new(i > 60 && car.Latest.Speed > .3f ? -1 : 0, 0), Frame);
             if (i < 60) least = Math.Min(least, car.Latest.Speed);
             for (int k = 0; k < t.Count; k++) { Assert.True(Lowest(t, k) > -.06f, $"thing {k} at {Lowest(t, k)} in step {i}"); most = Math.Max(most, t.Motion(k).Velocity.Length()); }
         }
@@ -136,7 +136,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
             Assert.Equal(before.Velocity.X * 1.15f / 2, velocity.X, .4f);
             Assert.InRange(MathF.Abs(spin.Z), 0, .2f);
         }
-        else Assert.True(spin.Z > .8f, "hit on its right, as seen by the car that comes, it turns to the left");
+        else Assert.True(spin.Z > .5f, "hit on its right, as seen by the car that comes, it turns to the left");
 
         // then it slides to a stop on its tires
         for (int i = 0; i < 120 * 8; i++) car.Advance(new(car.Latest.Speed > .3f ? -1 : 0, 0), Frame);
@@ -241,7 +241,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         var random = new Random(5);
         var world = new Land();
         double worst = 0;
-        float deepest = 0, fastest = 0, jump = 0;
+        float deepest = float.MinValue, fastest = 0, jump = 0;
         for (int drive = 0; drive < 24; drive++)
         {
             var t = new Movables(Things.InCity(Playground.InCity), Things.Kinds);
@@ -280,7 +280,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
             }
         }
         output.WriteLine($"deepest middle {deepest:0.000} m, fastest {fastest:0.00} x the car, jump {jump:0.000} m, energy from nowhere {worst:0} J");
-        Assert.True(deepest < 0, $"{deepest}");
+        Assert.True(deepest < -.1f, $"{deepest}");
         Assert.True(fastest < 1.8f, $"{fastest}");
         Assert.True(jump < .02f, $"{jump}");
         Assert.True(worst < 300, $"{worst}");

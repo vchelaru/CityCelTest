@@ -17,11 +17,12 @@ public sealed class CityRuns
     /// <summary>
     /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
     /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
+    /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default);
 
     static readonly Shot[] Places =
     {
@@ -68,6 +69,10 @@ public sealed class CityRuns
         new("idle", "exhaust at idle", 60.2f, 13.5f, 90, 2, Beside: new(-4.2f, -1.6f, 1)),
         new("full_gas", "exhaust at full gas", 60.2f, 13.5f, 90, 1.3f, 1, Beside: new(-5.5f, -1.8f, 1.2f)),
         new("full_follow", "full gas, from the driving camera", 60.2f, 13.5f, 90, 1.3f, 1),
+        new("look_ahead", "no arrow key: ahead", 100, -3, 180, 1.2f, 1),
+        new("look_right", "right arrow: to the car's right", 100, -3, 180, 1.2f, 1, Arrows: new(1, 0)),
+        new("look_behind", "down arrow: behind", 100, -3, 180, 1.2f, 1, Arrows: new(0, -1)),
+        new("look_left", "left arrow: to the car's left", 100, -3, 180, 1.2f, 1, Arrows: new(-1, 0)),
         new("to_sun", "main road, toward the evening sun", 40, 1, 180),
         new("from_sun", "main road, toward the morning sun", 150, 1, 0),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
@@ -112,10 +117,10 @@ public sealed class CityRuns
         new("things", "THINGS TO PUSH, at the playground's start", -60, 0, 0),
         new("things_above", "things to push, from above", -60, 0, 0, Eye: new(-60, -14, 9), Target: new(-37, 0, 0)),
         new("things_south", "things to push, toward the south field", -60, 0, 0, Eye: new(-16, -66, 9), Target: new(6, -83, 0)),
-        new("things_crates", "into the crates", -60, -8, 0, 2.75f, 1, Beside: new(-4, -6, 2.4f)),
+        new("things_crates", "into the crates", -60, -8, 0, 3.1f, 1, Beside: new(-4, -6, 2.4f)),
         new("things_car", "into the back of a parked car", -52, 7, 0, 2.45f, 1, Beside: new(-3, -6, 2.4f)),
-        new("things_side", "into the side of a parked car", -38, 8.4f, 0, 2.1f, 1, Beside: new(-3, -6, 2.4f)),
-        new("things_wall", "into the wall of crates", -24, -82, 0, 3.1f, 1, Beside: new(-6, -5, 3)),
+        new("things_side", "into the side of a parked car", -38, 8.4f, 0, 2.7f, 1, Beside: new(-3, -6, 2.4f)),
+        new("things_wall", "into the wall of crates", -24, -82, 0, 3.45f, 1, Beside: new(-6, -5, 3)),
         new("overview", "playground", -60, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
         new("playground_land", "playground and the land around it", -60, 0, 0, Eye: new(-120, -330, 210), Target: new(50, 20, 0)),
         new("field", "SOUTH FIELD and north edge of the playground", -60, 0, 0, Eye: new(45, -365, 205), Target: new(53, -112, 0)),
@@ -241,6 +246,7 @@ public sealed class CityRuns
             if (s.X != 0 || s.Y != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Wait(s.Seconds);
         }
+        game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
         game.Drive(default, 0);
         var eye = s.Eye;
         var target = s.Target;

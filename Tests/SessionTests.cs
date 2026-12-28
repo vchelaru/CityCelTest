@@ -18,6 +18,7 @@ public sealed class SessionTests : IDisposable
         public (float, Surface) GroundAt(Vector2 point) => (0, Surface.Road);
         public GroundPoint GroundAt(Vector2 p, float below) => Ramps.Terrain.Under(p, below) is { } t ? new(t.Height, Surface.Road, t.Slope) : new(0, Surface.Road);
         public Vector2 PushOut(Vector2 center, float radius, float height) => Ramps.Terrain.PushOut(center, radius, height);
+        public Vector2 PushOut(Vector3 point) => Ramps.Terrain.PushOut(point);
     }
 
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
@@ -166,5 +167,17 @@ public sealed class SessionTests : IDisposable
         var texts = SessionMoments.Find(steps, read.Events.Where(e => e.Step < 400)).Where(m => m[0].Lasting).Select(m => (m[0].Step.Number, m[0].Text)).ToArray();
         Assert.Contains((401, "tipped over by more than 57 degrees, for 4.2 s"), texts);
         Assert.Contains(texts, t => t.Text.StartsWith("gas or brake held") && t.Number is > 300 and <= 401);
+    }
+
+    [Fact]
+    public void A_roof_inside_a_ramp_is_reported_where_it_is_deepest()
+    {
+        var steps = Drive(out var read).Take(400).ToList();
+        // on its left side beside the climb whose edge is at y = 31, with the roof toward it
+        for (int i = 0; i < 40; i++)
+            steps.Add(steps[399] with { Number = 401 + i, Origin = default, Position = Playground.InCity + new Vector2(0, 31.7f + MathF.Abs(i - 20) * .02f), Height = .8f, Heading = MathF.PI, Pitch = 0, Roll = -1.5f });
+        var found = SessionMoments.Find(steps, read.Events, new Land()).SelectMany(m => m).Single(f => f.Text.StartsWith("body"));
+        Assert.Equal((421, "body is 0.84 m inside something solid"), (found.Step.Number, found.Text));
+        Assert.DoesNotContain(SessionMoments.Find(steps, read.Events).SelectMany(m => m), f => f.Text.StartsWith("body"));
     }
 }

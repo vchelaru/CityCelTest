@@ -104,6 +104,13 @@ public sealed class World : IWorld
         return _terrain == null ? push : push + _terrain.PushOut(center + push, radius, height, _origin);
     }
 
+    public Vector2 PushOut(Vector3 point)
+    {
+        var at = new Vector2(point.X, point.Y);
+        var push = PushOut(at, .001f);
+        return push == Vector2.Zero && _terrain != null ? _terrain.PushOut(point, _origin) : push;
+    }
+
     public Vector2 PushOut(Vector2 center, float radius)
     {
         if (!_cells.TryGetValue((Index((double)center.X + _origin.X), Index((double)center.Y + _origin.Y)), out var near)) return Vector2.Zero;

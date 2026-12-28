@@ -13,16 +13,17 @@ public static class SessionMoments
     const float Dt = (float)Car.Step, Gravity = 9.81f;
     const int Together = 60, Window = 30;                        // steps: findings this close are one moment; the time over which energy is compared
     // What just gets a mention. An ordinary drive over curbs, ramps and against walls stays below.
-    const float Meters = .1f, Turned = .05f, Speed = 1, Stopped = 3, Turning = 2, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f;
+    const float Meters = .1f, Turned = .05f, Speed = 1, Stopped = 3, Turning = 2, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f, Deep = .25f, Leaning = .5f;
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The moments, worst first, each with its findings in the order they came.</summary>
-    public static List<Finding[]> Find(IReadOnlyList<SessionStep> steps, IEnumerable<Session.Event> events)
+    /// <summary>The moments, worst first, each with its findings in the order they came. world: to notice also a car that tipped over into something solid.</summary>
+    public static List<Finding[]> Find(IReadOnlyList<SessionStep> steps, IEnumerable<Session.Event> events, IWorld? world = null)
     {
         var placed = events.Where(e => e.Kind == "placed").Select(e => e.Step).ToHashSet();
         var cars = events.Where(e => e.Kind == "car").Select(e => (e.Step, Values: CarValues.Parse(e.Files[1].Text))).ToArray();
         var found = new List<Finding>();
+        var (near, from) = (world, Vector2.Zero);
         int begin = 0;                                           // of the drive since the car was last put somewhere
         for (int i = 0; i < steps.Count; i++)
         {
@@ -33,6 +34,10 @@ public static class SessionMoments
                 if (i == 0 || Finite(steps[i - 1])) found.Add(new(steps[i], float.PositiveInfinity, "a value is not finite from here on"));
             }
             else if (i > begin && Finite(steps[i - 1])) Compare(steps, i, begin, car, found);
+            if (world == null || !Finite(steps[i]) || Math.Max(MathF.Abs(steps[i].Pitch), MathF.Abs(steps[i].Roll)) < Leaning) continue;
+            if (steps[i].Origin != from) (near, from) = (world.From(steps[i].Origin), steps[i].Origin);
+            float deep = Inside(near!, steps[i], car);
+            if (deep >= Deep) found.Add(new(steps[i], deep / Deep, Text($"body is {deep:F2} m inside something solid")));
         }
         Last(s => MathF.Abs(s.Pitch) > Tipped || MathF.Abs(s.Roll) > Tipped, TippedFor, "tipped over by more than 57 degrees");
         Last(s => s.Input.Throttle != 0, StuckFor, "gas or brake held, and the car stays within half a meter", true);
@@ -71,6 +76,9 @@ public static class SessionMoments
     static void Compare(IReadOnlyList<SessionStep> steps, int i, int begin, CarValues car, List<Finding> found)
     {
         SessionStep a = steps[i - 1], b = steps[i];
+        // a car that goes over its nose or tail is said to head the other way from then on, rolled over: the same pose in other angles
+        if (MathF.Abs(MathF.IEEERemainder(b.Heading - a.Heading, MathF.Tau)) > 2 && MathF.Abs(a.Pitch) > MathF.PI / 2)
+            a = a with { Heading = a.Heading + MathF.PI, Pitch = MathF.CopySign(MathF.PI, a.Pitch) - a.Pitch, Roll = a.Roll + MathF.PI };
         CarMotion m = a.Motion, n = b.Motion;
         void Add(float value, float least, string text) { if (value >= least) found.Add(new(b, value / least, text)); }
         float Most(Func<CarMotion, float> of) => Math.Max(MathF.Abs(of(m)), MathF.Abs(of(n)));
@@ -114,14 +122,22 @@ public static class SessionMoments
         Add(gained - engine, Energy, Text($"energy of speed and height grew by {gained:F1} J/kg in {(b.Number - old.Number) * Dt:F2} s, the engine explains at most {engine:F1}; speed {Fast(old):F1} to {after:F1} m/s, height {old.Height:F2} to {b.Height:F2} m"));
     }
 
+    /// <summary>Meters that the deepest corner of the body is inside the ground or an obstacle.</summary>
+    static float Inside(IWorld near, SessionStep s, CarValues car)
+    {
+        var body = Body(s) * Matrix4x4.CreateTranslation(new(s.Position, s.Height));
+        return Car.Corners.Max(c => near.Inside(Vector3.Transform(new(c.X * car.Length / 2, c.Y * car.Width / 2, c.Z), body)).Deep);
+    }
+
+    static Matrix4x4 Body(SessionStep s) => Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+
     static readonly string[] Wheels = { "front left", "front right", "rear left", "rear right" };
 
     /// <summary>Where a wheel is drawn, counted from the car: ahead and to the left, in its own directions.</summary>
     static Vector2 OnCar(SessionStep s, int wheel, CarValues car)
     {
         var state = new CarState(s.Position, s.Heading, 0, 0, 0, 0, s.Gear, s.Height, s.Pitch, s.Roll, s.Wheels, 0, s.Stands, 0, s.Origin, s.Held);
-        var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
-        var at = Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
+        var at = Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(Body(s)));
         return new(at.X, at.Y);
     }
 
