@@ -592,10 +592,11 @@ public sealed class Car(CarValues values, IWorld world, Handling handling)
                     free = false;
                     // It undoes the way into the obstacle, and no more: a car that got into something, or is on its way out of it, only eases out
                     var away = Vector2.Normalize(push);
-                    float into = -Vector2.Dot(was + Left(circle - middle - ahead * Ahead) * turning, away), length = Math.Min(push.Length(), Math.Max((Math.Max(into, 0) + EaseOut) * dt - pushed[half + side * k], 0));
+                    float into = -Vector2.Dot(was + Left(ahead * (reach * side * k / half - Ahead)) * turning, away);
+                    float length = Math.Min(push.Length(), Math.Max((Math.Max(into, 0) + EaseOut) * dt - pushed[half + side * k], 0));
                     pushed[half + side * k] += length;
-                    push = away * length;
                     Stop(push, circle, radius);
+                    push = away * length;
                     if ((k == 0 || side > 0) && push.LengthSquared() >= frontPush.LengthSquared()) frontPush = push;
                     if ((k == 0 || side < 0) && push.LengthSquared() >= rearPush.LengthSquared()) rearPush = push;
                 }
