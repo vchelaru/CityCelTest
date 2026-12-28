@@ -106,6 +106,24 @@ public sealed class CityRuns
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
 
+    /// <summary>The same in the playground.</summary>
+    static readonly Shot[] Slopes =
+    {
+        new("overview", "playground", 0, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
+        new("climb", "climbing 14 degrees", -45, 27, 0, 3.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
+        new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 3.7f, 1),
+        new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),
+        new("air_follow", "in the air, from the driving camera", -60, 0, 0, 7.75f, 1),
+        new("landing", "landing", -60, 0, 0, 8.25f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("small_jump", "small jump, landing on level ground", -60, -16, 0, 5.75f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("over", "on the overpass", -68, -45, 0, 4.4f, .6f, Beside: new(-6, -10, 3)),
+        new("over_follow", "on the overpass, from the driving camera", -68, -45, 0, 4.4f, .6f),
+        new("under", "under the overpass", -25.8f, -75, 90, 3.75f, .6f, Beside: new(-9, 2, 2.2f)),
+        new("under_follow", "under the overpass, from the driving camera", -25.8f, -75, 90, 3.75f, .6f),
+        new("hill", "over the hill", 75, -50, 0, 3.6f, .7f, Beside: new(-4, -8, 2)),
+        new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 2.2f, Throttle2: .5f, Steer2: .27f, Beside: new(-9, 6, 3.5f)),
+    };
+
     // on the left side of every road
     static readonly Flat[] Route = { new(3, 3), new(187, 3), new(188, 54), new(124.3f, 54), new(124.3f, 104), new(63.8f, 104), new(63.8f, -2), new(8, -3), new(3, 3) };
 
@@ -114,11 +132,13 @@ public sealed class CityRuns
     public string? Picture { get; init; }
     /// <summary>A city that is not the one in city.txt.</summary>
     public Region? City { get; init; }
+    /// <summary>The playground instead of a city.</summary>
+    public readonly bool Playground;
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
     readonly string[]? _only;
-    readonly Shot[] _shots = Places;
+    readonly Shot[] _shots;
     public readonly bool Ordered;
     public readonly bool Bench;
     public readonly double? Hour;
@@ -142,6 +162,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         Bench = args.Contains("--bench");
+        _shots = (Playground = args.Contains("--playground")) ? Slopes : Places;
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
@@ -209,8 +230,8 @@ public sealed class CityRuns
         {
             var car = game.Car;
             var (sin, cos) = MathF.SinCos(car.Heading);
-            target = new(car.Position.X, car.Position.Y, .45f);
-            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, b.Z);
+            target = new(car.Position.X, car.Position.Y, car.Height + .45f);
+            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
         }
         game.Look(eye, target);
         _wait = 2;

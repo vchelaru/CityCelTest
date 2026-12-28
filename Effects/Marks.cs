@@ -24,6 +24,7 @@ public sealed class Marks(int capacity)
         public Vector2 At, A, B;                // where the piece began: middle and edges
         public Vector2 Last, Way;               // the wheel in the step before, and where the line was going
         public float LastHeight, HalfWidth;
+        public Vector2 Slope;                   // of the ground under the wheel in the step before
         public float Height, Strength, Time;    // where the piece began
         public float Shown;                     // strength where the wheel is
         public int Slot;
@@ -61,10 +62,10 @@ public sealed class Marks(int capacity)
         {
             // in the air the line ends, in a tip: a blunt end would show where the rear wheels roll over the marks of the front ones
             Begin(ref s, s.Last, s.LastHeight, s.Shown, time, s.Way);
-            Write(s, s.Last + s.Way * Tip, s.LastHeight, 0, time);
+            Write(s, s.Last + s.Way * Tip, s.LastHeight + Vector2.Dot(s.Slope, s.Way) * Tip, 0, time);
             s.Open = false;
         }
-        else if (s.Open && MathF.Abs(w.Height - s.LastHeight) > .03f + .3f * step.Length())
+        else if (s.Open && MathF.Abs(w.Height - s.LastHeight - Vector2.Dot(w.Slope, step)) > .03f + .3f * step.Length())
         {
             // at a step in the ground it goes on at the new height
             var edge = (s.Last + w.Position) / 2;
@@ -72,7 +73,7 @@ public sealed class Marks(int capacity)
             Begin(ref s, edge, w.Height, s.Shown, time, s.Way);
         }
         bool follows = s.Grounded && step.LengthSquared() < 1;
-        (s.Last, s.LastHeight) = (w.Position, w.Height);
+        (s.Last, s.LastHeight, s.Slope) = (w.Position, w.Height, w.Slope);
         s.Grounded = w.Touches;
         if (!w.Touches) return;
         strength = Math.Max(strength, follows ? s.Shown - Fading * step.Length() : 0);
@@ -81,7 +82,7 @@ public sealed class Marks(int capacity)
         {
             if (strength <= 0) return;
             var along = step.LengthSquared() is > 1e-6f and < 1 ? Vector2.Normalize(step) : w.Rolls;
-            Begin(ref s, w.Position - along * Tip, w.Height, 0, time, along);
+            Begin(ref s, w.Position - along * Tip, w.Height - Vector2.Dot(w.Slope, along) * Tip, 0, time, along);
             s.Open = true;
         }
         var way = w.Position - s.At;
@@ -98,10 +99,11 @@ public sealed class Marks(int capacity)
     {
         var side = new Vector2(-s.Way.Y, s.Way.X) * s.HalfWidth;
         int o = s.Slot % Capacity * 4;
-        Vertices[o] = Corner(s.A, s.Height, s.Strength, s.Time, s.Slot);
-        Vertices[o + 1] = Corner(s.B, s.Height, s.Strength, s.Time, s.Slot);
-        Vertices[o + 2] = Corner(to + side, height, strength, time, s.Slot);
-        Vertices[o + 3] = Corner(to - side, height, strength, time, s.Slot);
+        float across = Vector2.Dot(s.Slope, side);         // on a bank one edge is higher
+        Vertices[o] = Corner(s.A, s.Height + across, s.Strength, s.Time, s.Slot);
+        Vertices[o + 1] = Corner(s.B, s.Height - across, s.Strength, s.Time, s.Slot);
+        Vertices[o + 2] = Corner(to + side, height + across, strength, time, s.Slot);
+        Vertices[o + 3] = Corner(to - side, height - across, strength, time, s.Slot);
         (_first, _last) = (Math.Min(_first, s.Slot), Math.Max(_last, s.Slot));
     }
 

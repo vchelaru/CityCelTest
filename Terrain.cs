@@ -1,0 +1,107 @@
+using System.Numerics;
+using CarPhysics;
+
+namespace CityCelTest;
+
+/// <summary>
+/// Everything a car can drive on or run into that is not level ground: ramps, hills, bridges and what stands on them. Surfaces are the
+/// same triangles that are drawn, and several may lie above each other. No graphics.
+/// </summary>
+public sealed class Terrain
+{
+    const float Cell = 4, Widest = 1.5f;             // no wheel or circle of a car is bigger than this
+    const float Step = .3f, Tall = 1.5f;             // a wall stops a car that is this much lower than its top, and not this much below its bottom
+    const float Most = .1f;                          // meters that a wall moves a car at once, so that one that slides off an edge isn't thrown
+
+    /// <summary>One triangle, counterclockwise from above.</summary>
+    readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector2 Slope);
+
+    /// <summary>From A to B, with the height of its top. OneSided: the side of something solid, which pushes to the right of that way only.</summary>
+    readonly record struct Wall(Vector3 A, Vector3 B, float BottomA, float BottomB, float Half, bool OneSided);
+
+    readonly List<Face> _faces = new();
+    readonly List<Wall> _walls = new();
+    readonly Dictionary<(int, int), (List<int> Faces, List<int> Walls)> _cells = new();
+    static readonly (List<int> Faces, List<int> Walls) Empty = (new(), new());
+
+    /// <summary>A surface to drive on: four corners, counterclockwise from above.</summary>
+    public void Surface(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        Triangle(a, b, c);
+        Triangle(a, c, d);
+    }
+
+    void Triangle(Vector3 a, Vector3 b, Vector3 c)
+    {
+        var n = Vector3.Cross(b - a, c - a);
+        if (n.Z < 1e-6f) return;                     // no area from above
+        Enter(Flat(Vector3.Min(a, Vector3.Min(b, c))), Flat(Vector3.Max(a, Vector3.Max(b, c))), 0).ForEach(l => l.Faces.Add(_faces.Count));
+        _faces.Add(new(a, b, c, new(-n.X / n.Z, -n.Y / n.Z)));
+    }
+
+    /// <summary>The side of something solid: a and b are its upper edge, seen from outside from right to left.</summary>
+    public void Side(Vector3 a, Vector3 b, float bottom = 0) => Add(new(a, b, bottom, bottom, 0, true));
+
+    /// <summary>A railing along a and b, at the height of the ground it stands on.</summary>
+    public void Railing(Vector3 a, Vector3 b, float height, float half) => Add(new(a + Vector3.UnitZ * height, b + Vector3.UnitZ * height, a.Z, b.Z, half, false));
+
+    void Add(Wall w)
+    {
+        Enter(Flat(Vector3.Min(w.A, w.B)), Flat(Vector3.Max(w.A, w.B)), Widest).ForEach(l => l.Walls.Add(_walls.Count));
+        _walls.Add(w);
+    }
+
+    static Vector2 Flat(Vector3 p) => new(p.X, p.Y);
+    static int Index(float v) => (int)MathF.Floor(v / Cell);
+
+    List<(List<int> Faces, List<int> Walls)> Enter(Vector2 min, Vector2 max, float around)
+    {
+        var all = new List<(List<int>, List<int>)>();
+        for (int x = Index(min.X - around); x <= Index(max.X + around); x++)
+            for (int y = Index(min.Y - around); y <= Index(max.Y + around); y++)
+            {
+                if (!_cells.TryGetValue((x, y), out var l)) _cells[(x, y)] = l = (new(), new());
+                all.Add(l);
+            }
+        return all;
+    }
+
+    (List<int> Faces, List<int> Walls) At(Vector2 p) => _cells.TryGetValue((Index(p.X), Index(p.Y)), out var l) ? l : Empty;
+
+    /// <summary>The highest surface at a point that is not above this height.</summary>
+    public (float Height, Vector2 Slope)? Under(Vector2 p, float below)
+    {
+        (float Height, Vector2 Slope)? best = null;
+        foreach (int i in At(p).Faces)
+        {
+            var f = _faces[i];
+            if (Beside(f.A, f.B, p) < -1e-4f || Beside(f.B, f.C, p) < -1e-4f || Beside(f.C, f.A, p) < -1e-4f) continue;
+            float z = f.A.Z + Vector2.Dot(p - Flat(f.A), f.Slope);
+            if (z <= below && (best == null || z > best.Value.Height)) best = (z, f.Slope);
+        }
+        return best;
+    }
+
+    static float Beside(Vector3 a, Vector3 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+
+    /// <summary>As IWorld.PushOut.</summary>
+    public Vector2 PushOut(Vector2 center, float radius, float height)
+    {
+        var at = center;
+        foreach (int i in At(center).Walls)
+        {
+            var w = _walls[i];
+            Vector2 a = Flat(w.A), along = Flat(w.B) - a;
+            float t = Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
+            if (w.A.Z + (w.B.Z - w.A.Z) * t < height + Step || w.BottomA + (w.BottomB - w.BottomA) * t > height + Tall) continue;
+            var d = at - a - along * t;
+            float length = d.Length(), reach = radius + w.Half;
+            if (length >= reach) continue;
+            var right = Vector2.Normalize(new Vector2(along.Y, -along.X));
+            if (!w.OneSided) at += (length > 1e-5f ? d / length : right) * Math.Min(reach - length, Most);
+            else if (Vector2.Dot(d, right) is var off && off >= 0) at += (length > 1e-5f ? d / length : right) * Math.Min(reach - length, Most);
+            else if (t is > 0 and < 1) at += right * Math.Min(reach - off, Most);                     // the middle is inside
+        }
+        return at - center;
+    }
+}

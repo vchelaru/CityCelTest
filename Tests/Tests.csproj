@@ -13,11 +13,12 @@
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
-    <Compile Include="../World.cs;../MapView.cs;../LaneSpots.cs;../Tour.cs;../CityChecks.cs;../SteamOutlets.cs" />
+    <Compile Include="../World.cs;../Terrain.cs;../Playground.cs;../MapView.cs;../LaneSpots.cs;../Tour.cs;../CityChecks.cs;../SteamOutlets.cs" />
     <None Include="../effects.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../daylight.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="hub1_layout.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="plan.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="flat_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../city.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />

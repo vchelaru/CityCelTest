@@ -15,9 +15,12 @@ public sealed class World : IWorld
     readonly Wall[] _walls;                                          // rails, barriers and the ends of the world
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
 
-    public World(Region region)
+    readonly Terrain? _terrain;
+
+    /// <summary>terrain: ramps, hills and bridges on top of the region's level ground.</summary>
+    public World(Region region, Terrain? terrain = null)
     {
-        _ground = region.Ground;
+        (_ground, _terrain) = (region.Ground, terrain);
         _solids = region.All.SelectMany(l => l.Pieces).SelectMany(p => p.Solids()).Select(r => new Box(r)).ToArray();
         _buildings = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => new Box(p.ToWorld(Catalog.Walls(p.Name)))).ToArray();
 
@@ -66,6 +69,18 @@ public sealed class World : IWorld
 
     public (float Height, Surface Surface) GroundAt(Vector2 p) =>
         _ground.IsRoad(p.X, p.Y) ? (0, Surface.Road) : (GroundMap.Curb, _ground.IsWalk(p.X, p.Y) ? Surface.Sidewalk : Surface.Grass);
+
+    public GroundPoint GroundAt(Vector2 p, float below)
+    {
+        var (height, surface) = GroundAt(p);
+        return _terrain?.Under(p, below) is { } t && t.Height >= height ? new(t.Height, Surface.Road, t.Slope) : new(height, surface);
+    }
+
+    public Vector2 PushOut(Vector2 center, float radius, float height)
+    {
+        var push = PushOut(center, radius);
+        return _terrain == null ? push : push + _terrain.PushOut(center + push, radius, height);
+    }
 
     public Vector2 PushOut(Vector2 center, float radius)
     {

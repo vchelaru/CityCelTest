@@ -11,7 +11,7 @@ public sealed class CarValues
     public float ExhaustBack, ExhaustRight, ExhaustHeight, CameraDistance, CameraHeight;
     public float ReverseSpeed, Coasting, AirDrag, AirSpeed, SteerSlow, SteerSpeed, SteerIn, SteerBack, Caster;
     public float FrontWeight, MassHeight, YawInertia, PitchInertia, RollInertia, BrakeFront, SlipPeak;
-    public float Spring, Damping, WheelDrop, CurbDrag;
+    public float Spring, Damping, WheelDrop, WheelTravel, Clearance, CurbDrag;
     public float[] Gears = Array.Empty<float>();
     public float LeastPull, ReverseGear, FinalDrive, Idle, Redline, ShiftUp, ShiftDown, ShiftTime;
 

@@ -1,0 +1,151 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Effects;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>The car on the real shapes of the playground, through the same World as in the game.</summary>
+public class PlaygroundTests(ITestOutputHelper output)
+{
+    static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+    static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
+    static readonly Playground Place = new();
+    static readonly World Ground = new(Place.Region, Place.Terrain);
+
+    static Car At(float x, float y, float degrees)
+    {
+        var car = new Car(Kei, Ground, Rules);
+        car.Place(new(x, y), degrees * MathF.PI / 180);
+        return car;
+    }
+
+    static List<CarState> Run(Car car, float seconds, Func<CarState, DriverInput> keys)
+    {
+        var states = new List<CarState>();
+        for (int i = 0; i < seconds * 120; i++)
+        {
+            car.Advance(keys(car.Latest), Car.Step);
+            states.Add(car.Latest);
+        }
+        return states;
+    }
+
+    static DriverInput Hold(CarState s, float speed) => new(Math.Clamp((speed - s.Speed) * 2, -1, 1), 0);
+
+    [Fact]
+    public void The_jump_from_the_start_ends_on_its_landing()
+    {
+        var car = At(Playground.Start.Position.X, Playground.Start.Position.Y, 0);
+        var air = new List<Vector2>();
+        car.Stepped = c => { if (c.Latest.Position.X > 25 && c.Contacts.ToArray().All(w => !w.Touches)) air.Add(c.Latest.Position); };
+        var all = Run(car, 11, _ => new(1, 0));
+        float down = air.Where(p => p.X < 50).Max(p => p.X);
+        output.WriteLine($"in the air from {air[0].X:0.0} to {down:0.0}");
+        Assert.InRange(air[0].X, 27, 30);
+        Assert.InRange(down, 38, 52);                                          // on the top or the way down
+        Assert.True(all.First(s => s.Position.X > down).Height > 1);
+        Assert.Equal(0, all[^1].Height, .03f);
+        Assert.All(all, s => Assert.True(MathF.Abs(s.Pitch) < .6f && MathF.Abs(s.Roll) < .1f));
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(27)]
+    [InlineData(38)]
+    public void Every_climb_goes_up_and_down_again(float y)
+    {
+        var all = Run(At(-30, y, 0), 18, s => Hold(s, 5));
+        Assert.InRange(all.Max(s => s.Height), 2.95f, 3.1f);
+        Assert.Equal(0, all[^1].Height, .02f);
+        Assert.True(all[^1].Position.X > 20);
+    }
+
+    [Fact]
+    public void The_bridge_carries_the_car_and_lets_it_through_below()
+    {
+        var over = Run(At(-68, -45, 0), 14, s => Hold(s, 8));
+        Assert.InRange(over.Max(s => s.Height), 4.5f, 4.75f);
+        Assert.Contains(over, s => MathF.Abs(s.Position.X + 25.8f) < 1 && s.Height > 4.5f);
+        var under = Run(At(-25.8f, -70, 90), 7, s => Hold(s, 8));
+        Assert.All(under, s => Assert.InRange(s.Height, -.05f, .05f));
+        Assert.True(under[^1].Position.Y > -30);
+    }
+
+    [Theory]
+    [InlineData(-45, -60, 90)]           // below the solid part of the bridge
+    [InlineData(-3, 10, 90)]             // the first climb, from the side
+    [InlineData(35, 0, 180)]             // the high end of the jump
+    public void It_does_not_drive_into_the_side_of_a_ramp(float x, float y, float degrees)
+    {
+        var all = Run(At(x, y, degrees), 5, _ => new(.5f, 0));
+        Assert.All(all, s => Assert.InRange(s.Height, -.1f, .15f));
+        Assert.True(MathF.Abs(all[^1].Speed) < 1.5f || Vector2.Distance(all[0].Position, all[^1].Position) < 12);
+    }
+
+    [Fact]
+    public void Railings_keep_it_on_the_bridge()
+    {
+        var car = new Car(Kei, Ground, Rules);
+        car.Place(new(-32, -45), .5f, 4.6f);
+        var all = Run(car, 2.8f, _ => new(1, 0));
+        Assert.All(all, s => Assert.True(s.Height > 4 && s.Position.Y < -40.5f - Kei.Width / 2 + .1f, $"{s.Position} {s.Height}"));
+    }
+
+    [Fact]
+    public void No_drive_over_edges_and_ramps_breaks_the_car()
+    {
+        var dice = new Random(5);
+        float worst = 0, fastest = 0, high = 0;
+        string highest = "";
+        var stuck = new List<string>();
+        for (int run = 0; run < 150; run++)
+        {
+            // on top of whatever is there, and not across its edge
+            var at = new Vector2(dice.Next(-65, 150), dice.Next(-85, 85));
+            float top = Ground.GroundAt(at, 100).Height;
+            if (Enumerable.Range(0, 16).Any(i => MathF.Abs(Ground.GroundAt(at + 1.8f * new Vector2(MathF.Cos(i * MathF.Tau / 16), MathF.Sin(i * MathF.Tau / 16)), 100).Height - top) > .8f)) continue;
+            var car = new Car(Kei, Ground, Rules);
+            car.Place(at, dice.Next(360), top);
+            var input = new DriverInput(1, 0);
+            for (int i = 0; i < 120 * 15; i++)
+            {
+                if (i % 100 == 0) input = new(dice.NextSingle() < .8f ? 1 : -1, dice.NextSingle() < .4f ? dice.NextSingle() * 2 - 1 : 0);
+                car.Advance(input, Car.Step);
+                var s = car.Latest;
+                string where = $"run {run}, {i / 120f:0.00} s, at {s.Position}, height {s.Height:0.00}, speed {s.Speed:0.0}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
+                Assert.True(float.IsFinite(s.Height + s.Pitch + s.Roll + s.Speed), where);
+                if (s.Height is <= -1 or >= 12 || s.Speed >= 45) { stuck.Add(where); break; }
+                if (s.Height > high) (high, highest) = (s.Height, where);
+                worst = Math.Max(worst, MathF.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll)));
+                fastest = Math.Max(fastest, s.Speed);
+            }
+            // whatever happened, it can drive away on its wheels
+            for (int i = 0; i < 120 * 8; i++) car.Advance(new(i / 240 % 2 == 0 ? 1 : -1, .3f), Car.Step);
+            if (MathF.Abs(car.Latest.Roll) > .7f || MathF.Abs(car.Latest.Pitch) > .7f) stuck.Add($"run {run}: {car.Latest.Position}");
+        }
+        output.WriteLine($"largest tilt {worst * 57.3f:0} degrees, fastest {fastest * 3.6f:0} km/h, highest: {highest}, stuck: {string.Join("; ", stuck)}");
+        Assert.Empty(stuck);
+    }
+
+    [Fact]
+    public void Tire_marks_lie_on_a_slope()
+    {
+        var marks = new Marks(64);
+        var slope = new Vector2(.3f, .2f);
+        for (int i = 0; i < 60; i++)
+        {
+            var p = new Vector2(i * .1f, 0);
+            marks.Add(0, new(p, Vector2.Dot(p, slope), Surface.Road, Vector2.UnitX, 1, 5, 0, slope), .13f, .8f, i / 120f);
+        }
+        // and the tip where the wheel lifts off
+        marks.Add(0, new(new(6, 0), 1.8f, Surface.Road, Vector2.UnitX, 0, 0, 0, slope), .13f, 0, .5f);
+        Assert.True(marks.Laid > 10);
+        for (int i = 0; i < marks.Laid * 4; i++)
+        {
+            var v = marks.Vertices[i].Position;
+            Assert.Equal(v.X * slope.X + v.Y * slope.Y, v.Z, .002f);
+        }
+    }
+}
