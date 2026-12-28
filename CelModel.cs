@@ -55,8 +55,8 @@ public sealed class CelModel : IDisposable
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
     public SolidVertex[] Corners => _corners;
-    /// <summary>The first corner of a triangle.</summary>
-    internal int Corner(int triangle) => _index[triangle * 3];
+    /// <summary>A corner of a triangle.</summary>
+    internal int Corner(int triangle, int corner = 0) => _index[triangle * 3 + corner];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
     float[] _glassSizes = Array.Empty<float>();            // and for those of the reflections, which come after all others
@@ -133,7 +133,7 @@ public sealed class CelModel : IDisposable
     public CelModel(GraphicsDevice? device, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections = null)
     {
         Name = "ground or rail";
-        BoundingBox Around() => BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
+        BoundingBox Around() => BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.SelectMany(e => new[] { e.A, e.B })));
         Box = Around();
         var middle = (Box.Min + Box.Max) / 2;
         From = CarPhysics.Car.Near(new(middle.X, middle.Y));
@@ -241,6 +241,54 @@ public sealed class CelModel : IDisposable
         float Away(in BoundingBox box) => Vector3.Distance(eye, Vector3.Clamp(eye, box.Min, box.Max));
         // on the screen, and z: meters ahead
         Vector3 Clip(Vector3 p) => new(p.X * m.M11 + p.Y * m.M21 + p.Z * m.M31, p.X * m.M12 + p.Y * m.M22 + p.Z * m.M32, p.X * m.M14 + p.Y * m.M24 + p.Z * m.M34);
+    }
+
+    /// <summary>A large flat face that hides what is behind it: its corners, counterclockwise from outside, and for the edge that begins at each the wall that goes on there, or -1.</summary>
+    internal readonly record struct Wall(Vector3[] Corners, Vector3 Normal, float Area, int[] Beside);
+    /// <summary>The largest walls, for Occlusion.</summary>
+    internal Wall[] Walls => _walls ??= FindWalls();
+    Wall[]? _walls;
+
+    Wall[] FindWalls()
+    {
+        const float close = .001f, least = 6;                    // meters, and square meters
+        static float Area(List<Vector3> p) { var sum = Vector3.Zero; for (int i = 1; i + 1 < p.Count; i++) sum += Vector3.Cross(p[i] - p[0], p[i + 1] - p[0]); return sum.Length() / 2; }
+        static bool Same(Vector3 a, Vector3 b) => Vector3.DistanceSquared(a, b) < close * close;
+        var walls = Enumerable.Range(0, Reflections).Select(t => new List<Vector3> { _corners[_index[t * 3]].Position, _corners[_index[t * 3 + 1]].Position, _corners[_index[t * 3 + 2]].Position })
+            .Select(p => (Corners: p, Area: Area(p))).Where(p => p.Area > least / 4).OrderByDescending(p => p.Area).Take(64)
+            .Select(p => (p.Corners, Normal: Vector3.Normalize(Vector3.Cross(p.Corners[1] - p.Corners[0], p.Corners[2] - p.Corners[0])))).ToList();
+        for (int i = 0; i < walls.Count; i++)
+            for (int k = i + 1; k < walls.Count; k++)
+                if (Joined(walls[i], walls[k]) is { } both)
+                {
+                    walls[i] = (both, walls[i].Normal);
+                    walls.RemoveAt(k);
+                    k = i;
+                }
+        walls.RemoveAll(w => Area(w.Corners) < least || w.Corners.Count > 8);
+        return walls.Select(w => new Wall(w.Corners.ToArray(), w.Normal, Area(w.Corners), w.Corners.Select((a, i) =>
+            walls.FindIndex(o => o.Corners != w.Corners && EdgeOf(o.Corners, w.Corners[(i + 1) % w.Corners.Count], a) >= 0)).ToArray())).ToArray();
+
+        // where the edge from a to b begins
+        static int EdgeOf(List<Vector3> p, Vector3 a, Vector3 b) { for (int i = 0; i < p.Count; i++) if (Same(p[i], a) && Same(p[(i + 1) % p.Count], b)) return i; return -1; }
+
+        // two in one plane with a common edge, when together they have no dent
+        static List<Vector3>? Joined((List<Vector3> Corners, Vector3 Normal) a, (List<Vector3> Corners, Vector3 Normal) b)
+        {
+            if (Vector3.Dot(a.Normal, b.Normal) < .99999f || MathF.Abs(Vector3.Dot(a.Normal, a.Corners[0] - b.Corners[0])) > close) return null;
+            for (int i = 0; i < a.Corners.Count; i++)
+            {
+                int k = EdgeOf(b.Corners, a.Corners[(i + 1) % a.Corners.Count], a.Corners[i]);
+                if (k < 0) continue;
+                var all = a.Corners[..(i + 1)];
+                for (int m = 2; m < b.Corners.Count; m++) all.Add(b.Corners[(k + m) % b.Corners.Count]);
+                all.AddRange(a.Corners[(i + 1)..]);
+                for (int m = 0; m < all.Count; m++)
+                    if (Vector3.Dot(Vector3.Cross(all[(m + 1) % all.Count] - all[m], all[(m + 2) % all.Count] - all[(m + 1) % all.Count]), a.Normal) < -1e-4f) return null;
+                return all;
+            }
+            return null;
+        }
     }
 
     /// <summary>Are there two faces of different colors closer than this in one plane, with nothing that puts one of them in front?</summary>

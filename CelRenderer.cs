@@ -14,6 +14,9 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public Vector4 Place = place, Paint = paint;
     public float Lean = lean;
 
+    /// <summary>The same copy, counted from another point.</summary>
+    public readonly Copy By(Vector3 shift) => new(Place + new Vector4(shift, 0), Paint, Lean);
+
     /// <summary>As Turn in Cel.fx.</summary>
     public readonly Matrix Turn => Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
 }
@@ -28,6 +31,7 @@ public sealed class Batch
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
     internal CelModel At(int band) => band >= CelRenderer.FarBand && Far != null ? Far : Model;
+    internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
     public readonly bool CastsShadow;
     public Tinted Tinted;                    // which colors of the day it takes
@@ -41,6 +45,8 @@ public sealed class Batch
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
     internal readonly List<(int First, int Count)> Runs = new();
+    /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
+    internal (int Start, int End) Found;
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length], ViewCount = new int[CelRenderer.LineBands.Length];
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
@@ -109,8 +115,9 @@ public sealed class CelRenderer : IDisposable
     readonly DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
     readonly Copy[] _places;
-    readonly int[] _found;                   // of one batch while culling: copies in view, and their level of detail
+    readonly int[] _found;                   // while culling: the copies in view, batch by batch, and their level of detail
     readonly byte[] _band;
+    readonly Occlusion _hidden = new();
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly Vector4[] _cascades = new Vector4[CascadeCount];
     readonly BoundingFrustum _frustum = new(Matrix.Identity);
@@ -415,15 +422,14 @@ public sealed class CelRenderer : IDisposable
         int at = 0;
         _closest = DepthStart;                                          // more makes no difference
         float wide = Corner(viewProjection);
-        Span<int> count = stackalloc int[LineBands.Length];
+        int all = 0;                                                    // copies found
         foreach (var b in batches)
         {
             float last = b.Radius * pixelsPerMeter / smallest;
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
-            int groups = Math.Max(b.Groups.Length, 1), found = 0;
-            count.Clear();
-            for (int g = 0; g < groups; g++)
+            b.Found = (all, all);
+            for (int g = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;
                 if (b.Groups.Length > 0)
@@ -438,14 +444,24 @@ public sealed class CelRenderer : IDisposable
                     var center = b.Centers[i] + shift;
                     float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
                     if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
-                    if (d < _closest * wide) _closest = b.Model.Closest(Shifted(b.Places[i]), eye, viewProjection, _closest);
+                    if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
                     int k = 0;
                     while (d >= LineBands[k]) k++;
-                    (_found[found], _band[found++]) = (i, (byte)k);
-                    count[k]++;
+                    (_found[all], _band[all++]) = (i, (byte)k);
                 }
             }
-            Copy Shifted(Copy c) => new(c.Place + new Vector4(shift, 0), c.Paint, c.Lean);
+            b.Found.End = all;
+        }
+        LeaveOutHidden(batches, viewProjection, eye, pixelsPerMeter);
+
+        // ---- what is drawn: the copies of the view band by band, then those of each cascade
+        Span<int> count = stackalloc int[LineBands.Length];
+        foreach (var b in batches)
+        {
+            var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
+            int groups = Math.Max(b.Groups.Length, 1), found = b.Found.End - b.Found.Start;
+            count.Clear();
+            for (int n = b.Found.Start; n < b.Found.End; n++) count[_band[n]]++;
             float near = 0;
             for (int k = 0; k < LineBands.Length; k++)
             {
@@ -458,7 +474,7 @@ public sealed class CelRenderer : IDisposable
                 near = LineBands[k];
                 count[k] = b.ViewStart[k];
             }
-            for (int n = 0; n < found; n++) _places[count[_band[n]]++] = Shifted(b.Places[_found[n]]);
+            for (int n = b.Found.Start; n < b.Found.End; n++) _places[count[_band[n]]++] = b.Places[_found[n]].By(shift);
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
@@ -476,7 +492,7 @@ public sealed class CelRenderer : IDisposable
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
-                        if (Reaches(b.Centers[i] + shift, reach)) _places[at++] = Shifted(b.Places[i]);
+                        if (Reaches(b.Centers[i] + shift, reach)) _places[at++] = b.Places[i].By(shift);
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
 
@@ -488,5 +504,28 @@ public sealed class CelRenderer : IDisposable
             }
         }
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
+    }
+
+    /// <summary>Takes the copies that stand behind walls out of what was found in the view. They still throw their shadows.</summary>
+    void LeaveOutHidden(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
+    {
+        const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
+        _hidden.Begin(viewProjection, eye, (float)_device.PresentationParameters.BackBufferWidth / _device.PresentationParameters.BackBufferHeight);
+        foreach (var b in batches)
+        {
+            if (b.Found.Start == b.Found.End) continue;
+            var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
+            for (int n = b.Found.Start; n < b.Found.End; n++)
+                if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(_band[n]).Walls, b.Places[_found[n]].By(shift));
+        }
+        if (_hidden.Open) return;
+        foreach (var b in batches)
+        {
+            var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
+            int kept = b.Found.Start;
+            for (int n = b.Found.Start; n < b.Found.End; n++)
+                if (!_hidden.Hides(b.Box, b.Places[_found[n]].By(shift))) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
+            b.Found.End = kept;
+        }
     }
 }
