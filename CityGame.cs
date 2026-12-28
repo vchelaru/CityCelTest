@@ -146,7 +146,11 @@ public sealed class CityGame : Game
         // ---- layers 1 and 2
         var texts = CityFiles.CityTexts();
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        var sw = Stopwatch.StartNew(); string log = "";
+        void Lap(string what) { log += FormattableString.Invariant($"{what} {sw.ElapsedMilliseconds} ms, "); sw.Restart(); }
+        if (Environment.GetEnvironmentVariable("SYNTH") is { } synth) texts[0].Text = Prof.Synth(texts[0].Text, int.Parse(synth));
         Region = _runs.City ?? CityFiles.Read(texts, Ramps, Valley);
+        Lap("layout");
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
@@ -174,7 +178,17 @@ public sealed class CityGame : Game
             _car.Things = new Movables(things, Things.Kinds);
             Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
         }
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
+        sw.Restart();
+        var built = Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things, OnLand == null ? null : Valley);
+        Lap("scene");
+        Show(Region, built);
+        Lap("collision and renderer");
+        if (Environment.GetEnvironmentVariable("SYNTH") != null)
+        {
+            GC.Collect();
+            long tris = built.Batches.Sum(b => (long)b.Model.Triangles);
+            File.AppendAllText(Prof.Out + ".load", FormattableString.Invariant($"{Region.Hubs.Count} hubs, {log}managed {GC.GetTotalMemory(true) >> 20} MB, process {Process.GetCurrentProcess().WorkingSet64 >> 20} MB, {built.Batches.Length} batches, {built.Batches.Sum(b => b.Places.Length)} copies, {tris / 1000} ktri in buffers, pieces {Region.All.Sum(l => l.Pieces.Count())}\n"));
+        }
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);

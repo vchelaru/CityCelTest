@@ -94,7 +94,7 @@ public sealed class CelRenderer : IDisposable
     public const int CascadeCount = 4;
     const int ShadowSize = 2048;
     public const float Near = .3f;
-    const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
+    static int Super => Prof.Has("super1") ? 1 : 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
@@ -104,7 +104,7 @@ public sealed class CelRenderer : IDisposable
     readonly Effect _fx;
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
-    RenderTarget2D? _big;
+    RenderTarget2D? _big; readonly Dictionary<(int, bool), RenderTarget2D> _bigs = new();
     readonly DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
     readonly Copy[] _places;
@@ -222,6 +222,7 @@ public sealed class CelRenderer : IDisposable
     public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0)
     {
         DrawCalls = Triangles = 0;
+        Prof.Begin();
         if (origin != _origin)
         {
             _around -= new Vector3(origin.X - _origin.X, origin.Y - _origin.Y, 0);
@@ -237,6 +238,7 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         FitCascades(view, projection);
+        if (Prof.NeedSeen) { Prof.NeedSeen = false; Query(batches, viewProjection, view, projection, eye); FitCascades(view, projection); }
         Cull(batches, viewProjection, eye, projection.M22 * _device.PresentationParameters.BackBufferHeight / 2);
 
         // ---- shadows: every cascade side by side in one texture
@@ -250,21 +252,20 @@ public sealed class CelRenderer : IDisposable
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
+            Prof.Next(1 + c);
             foreach (var b in batches)
                 if (b.CastsShadow && b.ShadowCount[c] > 0)
                 {
                     var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
-                    Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    _now = model.Name; Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
         }
 
         // ---- the scene
+        Prof.Next(5);
         int w = _device.PresentationParameters.BackBufferWidth, h = _device.PresentationParameters.BackBufferHeight;
-        if (_big == null || _big.Width != w * Super || _big.Height != h * Super)
-        {
-            _big?.Dispose();
-            _big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
-        }
+        var key = (Super, Prof.Has("msaa0"));
+        if (!_bigs.TryGetValue(key, out _big)) _bigs[key] = _big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, key.Item2 ? 0 : 4, RenderTargetUsage.DiscardContents);
         _device.SetRenderTarget(_big);
         var vp = _device.Viewport;
         _device.Clear(Color.Black);
@@ -283,7 +284,7 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
-        _device.BlendState = Solids;
+        _device.BlendState = Prof.Has("noblend") ? BlendState.Opaque : Solids;
         _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
         int tinted = -1;
         float strength = -1;
@@ -303,6 +304,7 @@ public sealed class CelRenderer : IDisposable
             {
                 int n = 0, first = k;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++) n += b.ViewCount[k];
+                _now = b.At(first).Name;
                 if (b.Model.Sections.Length == 0 || n == 0) Instanced(b.At(first).Solid, b.At(first).SolidIndex, b.LodTriangles[first], b.ViewStart[first], n);
                 else foreach (var (from, count) in b.Runs) Instanced(b.Model.Solid, b.Model.SolidIndex, count, b.ViewStart[first], 1, from);
             }
@@ -310,6 +312,7 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = BothSides;
         _device.BlendState = BlendState.Opaque;
+        Prof.Next(6);
         DrawCalls += effects?.DrawMarks() ?? 0;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _sky.Apply();
@@ -325,17 +328,19 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _outline.Apply();
+        Prof.Next(7);
         foreach (var b in batches)
             for (int k = 0; k < LineBands.Length;)
             {
                 int n = 0, first = k;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
-                if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
+                if (b.At(first) is { Lines: not null } model) { _now = model.Name; Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n); }
             }
 
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
         // ---- shrink to the window
+        Prof.Next(8);
         _device.SetRenderTarget(null);
         _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
         _sprites.Draw(_big, new Rectangle(0, 0, w, h), Color.White);
@@ -343,9 +348,50 @@ public sealed class CelRenderer : IDisposable
         DrawCalls++;
     }
 
+    /// TEMPORARY: which copies have a pixel in view
+    void Query(Batch[] batches, Matrix viewProjection, Matrix view, Matrix projection, Vector3 eye)
+    {
+        Prof.Seen = null;
+        Cull(batches, viewProjection, eye, projection.M22 * _device.PresentationParameters.BackBufferHeight / 2);
+        var rt = _q ??= new RenderTarget2D(_device, 2560, 1440, false, SurfaceFormat.Color, DepthFormat.Depth24);
+        _device.SetRenderTarget(rt);
+        _device.Clear(Color.Black);
+        var turn = view; turn.Translation = Vector3.Zero;
+        _viewProjection.SetValue(turn * projection); _depths.SetValue(new Vector2(-projection.M33, projection.M43)); _eye.SetValue(eye);
+        _device.DepthStencilState = DepthStencilState.Default; _device.RasterizerState = FrontFaces; _device.BlendState = BlendState.Opaque;
+        _solid.Apply();
+        foreach (var b in batches) for (int k = 0; k < LineBands.Length; k++) if (b.At(k).Solid != null) Instanced(b.At(k).Solid, b.At(k).SolidIndex, b.LodTriangles[k], b.ViewStart[k], b.ViewCount[k]);
+        var seen = new HashSet<(Batch, int)>();
+        var asked = new List<(OcclusionQuery Q, Batch B, int I)>();
+        var shiftless = new Dictionary<Vector4, int>();
+        foreach (var b in batches)
+        {
+            if (b.Places.Length < 1) continue;
+            shiftless.Clear();
+            var shift = new Vector4(b.From.X - _origin.X, b.From.Y - _origin.Y, 0, 0);
+            for (int i = 0; i < b.Places.Length; i++) shiftless[b.Places[i].Place + shift] = i;
+            for (int k = 0; k < LineBands.Length; k++)
+                for (int n = 0; n < b.ViewCount[k]; n++)
+                {
+                    int i = shiftless[_places[b.ViewStart[k] + n].Place];
+                    if (b.At(k).Solid == null) { seen.Add((b, i)); continue; }
+                    var q = _pool.Count > asked.Count ? _pool[asked.Count] : null;
+                    if (q == null) _pool.Add(q = new OcclusionQuery(_device));
+                    q.Begin(); Instanced(b.At(k).Solid, b.At(k).SolidIndex, b.LodTriangles[k], b.ViewStart[k] + n, 1); q.End();
+                    asked.Add((q, b, i));
+                }
+        }
+        foreach (var (q, b, i) in asked) { while (!q.IsComplete) { } if (q.PixelCount > 0) seen.Add((b, i)); }
+        Prof.Seen = seen; Prof.Asked = asked.Count;
+    }
+    RenderTarget2D? _q; readonly List<OcclusionQuery> _pool = new();
+
+    static string _now = "";
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0)
     {
         if (count == 0 || triangles == 0) return;
+        if (Prof.Skip(_now)) return;
+        Prof.Draw(_now, triangles * count);
         _bind[0] = new VertexBufferBinding(vertices);
         _bind[1] = new VertexBufferBinding(_instances, start, 1);
         _device.SetVertexBuffers(_bind);
@@ -408,6 +454,7 @@ public sealed class CelRenderer : IDisposable
                 {
                     var center = b.Centers[i] + shift;
                     float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
+                    if (d > Prof.FarView || Prof.Has("occ") && Prof.Seen != null && !Prof.Seen.Contains((b, i))) continue;
                     if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
                     int k = 0;
                     while (d >= LineBands[k]) k++;
@@ -456,6 +503,8 @@ public sealed class CelRenderer : IDisposable
                 }
             }
         }
+        Prof.Culled();
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
+        Prof.Uploaded(at);
     }
 }

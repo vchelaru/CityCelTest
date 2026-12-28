@@ -222,8 +222,30 @@ public sealed class CityRuns
     /// <summary>What the picture shows; the hour is added.</summary>
     public string? Label => _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
 
+    // TEMPORARY
+    static readonly string? DriveFile = Environment.GetEnvironmentVariable("DRIVE");
+    Session? _session; int _step, _event, _frame; double _update; long _last;
+    bool NextDrive(CityGame game)
+    {
+        Prof.Census = Environment.GetEnvironmentVariable("CENSUS") == "1";
+        _session ??= Session.Read(DriveFile!);
+        if (Prof.NextVariant()) return true;
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (int k = 0; k < Prof.Stride; k++)
+        {
+            if (_step >= _session.Steps.Count) { Prof.W?.Dispose(); return false; }
+            var s = _session.Steps[_step++];
+            for (; _event < _session.Events.Count && _session.Events[_event].Step <= s.Number; _event++)
+                if (_session.Events[_event].Kind == "placed") { var (p, h) = _session.Events[_event].Place; game.Put(p, h); }
+            game.Drive(s.Input, 1 / 120f);
+        }
+        _update = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds;
+        return true;
+    }
+
     public bool Next(CityGame game)
     {
+        if (DriveFile != null) return NextDrive(game);
         if (Bench)
         {
             _n++;
@@ -321,6 +343,17 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
+        if (DriveFile != null)
+        {
+            Prof.Next(0);
+            double cpu = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            long f = System.Diagnostics.Stopwatch.GetTimestamp();
+            Prof.glFinish();
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            Prof.Row(_frame++, FormattableString.Invariant($"{game.Car.InWorld.X:F1},{game.Car.InWorld.Y:F1}"), _update, cpu, System.Diagnostics.Stopwatch.GetElapsedTime(f, now).TotalMilliseconds, System.Diagnostics.Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds);
+            _last = now;
+            return;
+        }
         if (Bench)
         {
             int run = _n / _timer.Length;
