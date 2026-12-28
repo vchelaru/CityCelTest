@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CityCelTest;
 using CityCli;
 
@@ -139,7 +140,7 @@ static string Play()
     Drive(3, 1, .2f);
     game.ClickMap(game.OnMap(Playground.InCity));
     Drive(9, 1, 0);
-    File.WriteAllText("cars/kei.txt", File.ReadAllText("cars/kei.txt").Replace("top_speed", "# faster\ntop_speed"));
+    File.WriteAllText("cars/kei.txt", Regex.Replace(File.ReadAllText("cars/kei.txt"), @"^(grip\s+)\S+", "${1}5", RegexOptions.Multiline));
     File.AppendAllText("city.txt", "\n# changed\n");
     game.LoadFiles();
     Drive(3, -1, -1);
