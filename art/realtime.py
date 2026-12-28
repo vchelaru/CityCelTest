@@ -105,6 +105,8 @@ def color(h):
 def colors(name):
     if name == "towerglass":
         return [(*color(TOWERGLASS[0]), 0)] + [(*color(h), 255) for h in TOWERGLASS[1:]]     # alpha 0: sky reflections
+    if name == "turning":
+        return [(255, 255, 255, a) for a in (255, 255, 0)]                                    # alpha 0: stripes that move, in Cel.fx
     return [(*color(h), 255) for h in ((GLOW[name],) * 3 if name in GLOW else PALETTE[name])]
 
 
@@ -387,8 +389,9 @@ def piece(name):
         return {"red": 1}
     elif kind == "carbody":                      # the car you drive: its wheels are separate copies of "wheel"
         keep, kit.wheels = kit.wheels, lambda *a: None
+        kit.TURNING = True
         car(name, O, 0, "red")
-        kit.wheels = keep
+        kit.wheels, kit.TURNING = keep, False
         wells = Mesh()                           # the body rises off its wheels: close the space between left and right
         for ax in (-.95, .98):
             wells.box((ax, 0, .47), (.62, .94, .28), "black")

@@ -73,6 +73,18 @@ bool IsGlint(float4 shade)
     return dot(shade.rgb, 1) > 2.999;
 }
 
+// The windows of the driven car mirror a world that stands still: pairs of stripes all around the car, the same number of meters apart on
+// every pane. As the car turns left, what a pane mirrors moves to the left, for one who looks at it from outside.
+#define PAIRS 7                     // in a full turn. Whole, so that it closes, and odd, so that the four ways of a street all look different
+#define PAIR_WIDTH 1.3              // meters from one to the next, on the glass
+#define PAIR_LEAN .6                // meters to the side for each one up
+
+float Mirrored(float3 p, float3 n, float heading)
+{
+    float2 out2 = normalize(n.xy);
+    return (dot(p.xy, float2(-out2.y, out2.x)) - p.z * PAIR_LEAN) / PAIR_WIDTH + (heading + atan2(out2.y, out2.x)) * PAIRS / 6.2831853;
+}
+
 // ------------------------------------------------------------ solid surfaces
 struct SolidIn
 {
@@ -80,7 +92,7 @@ struct SolidIn
     float4 Normal : NORMAL0;        // w: how far a decal floats, / 0.05 m
     float4 Light : COLOR0;          // a = 0: tower glass
     float4 Mid : COLOR1;            // a = 1 to 3 (of 255): paint slot
-    float4 Shade : COLOR2;
+    float4 Shade : COLOR2;         // a = 0: glass with stripes that move, see Mirrored
     float4 Place : TEXCOORD1;
     float4 Paint : TEXCOORD2;
     float Lean : TEXCOORD3;
@@ -94,6 +106,7 @@ struct SolidOut
     float4 Light : TEXCOORD2;       // w: opacity
     float3 Mid : TEXCOORD3;
     float3 Shade : TEXCOORD4;
+    float2 Mirror : TEXCOORD5;      // number of the pair that a point mirrors, and 1 where only the stripes show
 };
 
 SolidOut SolidVS(SolidIn i)
@@ -110,6 +123,8 @@ SolidOut SolidVS(SolidIn i)
     o.Light = float4(i.Light.rgb, IsGlint(i.Shade) ? GlintStrength : 1);
     o.Mid = i.Mid.rgb;
     o.Shade = i.Shade.rgb;
+    bool moves = i.Shade.a < .5;
+    o.Mirror = moves ? float2(Mirrored(i.Position, i.Normal.xyz, i.Place.w), 1) : 0;
     float slot = i.Mid.a * 255;
     float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
     if (paint > .5)
@@ -193,7 +208,11 @@ float4 SolidPS(SolidOut i) : COLOR0
     float r = frac(d);
     float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);
     color = lerp(color, Glint, stripe * i.World.w * GlintStrength);
-    return float4(color, i.Light.w);              // the blend state writes MarkRoom to alpha
+    // the two stripes of a pair
+    float m = frac(i.Mirror.x), soft = max(fwidth(i.Mirror.x), .0001);
+    float2 pair = saturate((m - float2(.40, .565)) / soft + .5) * saturate((float2(.515, .61) - m) / soft + .5);
+    float opacity = i.Light.w * lerp(1, pair.x + pair.y, i.Mirror.y);
+    return float4(color, opacity);              // the blend state writes MarkRoom to alpha
 }
 
 // ------------------------------------------------------------ shadow casters

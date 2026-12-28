@@ -13,6 +13,8 @@ public static class LaneSpots
 
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {
+        foreach (var hub in region.Hubs)
+            if (hub.Start is { } s) yield return (new((float)s.X, (float)s.Y), (float)s.Heading);
         foreach (var hub in region.Plan.Hubs)
             foreach (var road in hub.Roads)
             {

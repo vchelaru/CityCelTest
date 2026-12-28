@@ -5,9 +5,10 @@ namespace CityCelTest;
 
 /// <summary>
 /// Everything a car can drive on or run into that is not level ground: ramps, hills, bridges and what stands on them. Surfaces are the
-/// same triangles that are drawn, and several may lie above each other. No graphics.
+/// same triangles that are drawn, and several may lie above each other. All of it counts from origin, a point
+/// of the city. No graphics.
 /// </summary>
-public sealed class Terrain
+public sealed class Terrain(Vector2 origin = default)
 {
     const float Cell = 4, Widest = 1.5f;             // no wheel or circle of a car is bigger than this
     const float Step = .3f, Tall = 1.5f;             // a wall stops a car that is this much lower than its top, and not this much below its bottom
@@ -70,6 +71,7 @@ public sealed class Terrain
     /// <summary>The highest surface at a point that is not above this height.</summary>
     public (float Height, Vector2 Slope)? Under(Vector2 p, float below)
     {
+        p -= origin;
         (float Height, Vector2 Slope)? best = null;
         foreach (int i in At(p).Faces)
         {
@@ -86,6 +88,7 @@ public sealed class Terrain
     /// <summary>As IWorld.PushOut.</summary>
     public Vector2 PushOut(Vector2 center, float radius, float height)
     {
+        center -= origin;
         var at = center;
         foreach (int i in At(center).Walls)
         {

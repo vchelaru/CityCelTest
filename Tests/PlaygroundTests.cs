@@ -11,8 +11,8 @@ public class PlaygroundTests(ITestOutputHelper output)
 {
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
-    static readonly Playground Place = new();
-    static readonly World Ground = new(Place.Region, Place.Terrain);
+    static readonly Playground Place = new(Vector2.Zero);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
 
     static Car At(float x, float y, float degrees)
     {

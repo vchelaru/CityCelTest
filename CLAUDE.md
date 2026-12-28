@@ -1,6 +1,8 @@
 # CityCelTest
 
-- **Ready to test means on `main`.** The user tests by running the game from this folder. When a change builds, its tests pass and you have looked at its pictures, merge it into `main` and push, without asking first. Then tell the user what to try. Leave proposals they haven't agreed to off `main`.
+- **Ready to test means on `main`.** The user tests by running the game from this folder. When a change builds and you have looked at it once, merge it into `main` and push, without asking first, and tell the user what to try. The full test sets run after that, and a failure is fixed in a second commit. Only a change to how the car drives waits for its physics tests. Leave proposals they haven't agreed to off `main`.
+- **Every check needs a reason.** Before testing something, name what in this change could break it. If nothing could, skip it. The user is often waiting to try the result.
 - Several agents work at once, each in its own worktree next to this folder (`../city-wt-<task>`). Don't edit files in this folder while working on a task.
+- **The world will get large.** Positions are 32-bit floats counted from 0,0, whose steps grow with distance: 0.06 mm at 1 km, about 1 mm at 10 km, 8 mm at 100 km. New physics, ground and rendering code works from a nearby point (the car, the eye) and never relies on small differences between large coordinates.
 - `Content/Cel.mgfx` is compiled from `Content/Cel.fx`. When a merge conflicts on it, take either side, `touch Content/Cel.fx` and build.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
