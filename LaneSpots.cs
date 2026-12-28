@@ -27,7 +27,7 @@ public static class LaneSpots
             {
                 var crossing = hub.Roads.Where(o => o.Vertical != road.Vertical && road.C >= o.A - 1 && road.C <= o.B + 1).ToList();
                 // a main road has two lanes each way, as wide as those of a freeway where it begins
-                var lanes = road.Class switch { "main" => new[] { FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0) }, "street" => new[] { 1.7 }, _ => new[] { 0.0 } };
+                var lanes = road.Class switch { "avenue" => new[] { 1.9, 5.3, 8.7 }, "main" => new[] { FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0) }, "street" => new[] { 1.7 }, _ => new[] { 0.0 } };
                 for (double u = road.A + length / 2; u <= road.B - length / 2; u++)
                 {
                     if (crossing.Exists(o => Math.Abs(o.C - u) < o.Half + 4.6 + length / 2)) continue;                // with its zebra and stop line

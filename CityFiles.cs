@@ -43,7 +43,7 @@ public static class CityFiles
         return PlanCheck.Run(texts[0].Text, Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
     }
 
-    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo";
+    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
 
     /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>
     public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>

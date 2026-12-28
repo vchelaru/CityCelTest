@@ -192,7 +192,7 @@ public sealed class CityRuns
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
-    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda" };
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin" };
     int _toward, _along;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
@@ -235,12 +235,21 @@ public sealed class CityRuns
                 game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
                 return true;
             }
-            if (run >= 6)
+            if (run is 6 or 7)
             {
                 var loop = CityGame.Valley.Tracks[0];
                 if (i == 0) { game.Put(Countryside.Start.Position + Countryside.InCity, Countryside.Start.Heading); _along = loop.Closest(Countryside.Start.Position); }
                 while (Flat.Distance(game.Car.InWorld - Countryside.InCity, loop.On(_along).At) < 6) _along++;
                 game.Drive(Toward(game.Car, loop.On(_along).At + Countryside.InCity, 9), 1 / 20f);
+                return true;
+            }
+            if (run >= 8)
+            {
+                // up the avenue of the big city, with most of it in view
+                var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+                if (i == 0) game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
+                float side = (float)hub.X - 5.3f - game.Car.InWorld.X;
+                game.Drive(new(Math.Clamp((14 - game.Car.Speed) * 3, -1, 1), Math.Clamp((MathF.PI / 2 - side * .1f - game.Car.Heading) * 3, -1, 1)), 1 / 30f);
                 return true;
             }
             if (i == 0)

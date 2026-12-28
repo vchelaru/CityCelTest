@@ -52,7 +52,7 @@ public sealed class CityMesh
             }
     }
 
-    public float HeightAt(double x, double y) => _ground.IsRoad(x, y) ? 0 : Curb;
+    public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
     CelModel? Take(GraphicsDevice device)
     {
@@ -71,8 +71,37 @@ public sealed class CityMesh
         _i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
     }
 
+    Relief? _on;                                                    // the heights that level things lie on now
+
+    static IEnumerable<(double A, double B)> Between(double[] cuts, double a, double b)
+    {
+        double last = a;
+        int first = Array.BinarySearch(cuts, a);
+        for (int i = first < 0 ? ~first : first; i < cuts.Length && cuts[i] < b - .001; i++)
+            if (cuts[i] > last + .001) { yield return (last, cuts[i]); last = cuts[i]; }
+        yield return (last, b);
+    }
+
+    /// <summary>As Flat, on ground that has heights: cut where they bend, with their light.</summary>
+    void Bent(Rect r, float z, string material, float lift)
+    {
+        var (light, mid, shade) = _palette[material];
+        foreach (var (x0, x1) in Between(_on!.CutsX, r.X0, r.X1))
+            foreach (var (y0, y1) in Between(_on.CutsY, r.Y0, r.Y1))
+            {
+                int o = _v.Count;
+                foreach (var (x, y) in new[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1) })
+                {
+                    var (_, sx, sy) = _on.Ground(x, y);
+                    _v.Add(new SolidVertex { Position = new((float)x, (float)y, _on.Drawn(x, y) + z), Normal = new NormalizedShort4(new Vector4(Vector3.Normalize(new((float)-sx, (float)-sy, 1)), lift / .05f)), Light = light, Mid = mid, Shade = shade });
+                }
+                _i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+            }
+    }
+
     void Flat(Rect r, float z, string material, float lift = 0)
     {
+        if (_on != null) { Bent(r, z, material, lift); return; }
         const double most = 30;                                     // big faces lose depth precision once clipped
         int nx = Math.Max(1, (int)Math.Ceiling((r.X1 - r.X0) / most)), ny = Math.Max(1, (int)Math.Ceiling((r.Y1 - r.Y0) / most));
         if (r.X1 - r.X0 > 400 || r.Y1 - r.Y0 > 400) (nx, ny) = (Math.Max(1, nx / 5), Math.Max(1, ny / 5));
@@ -155,17 +184,23 @@ public sealed class CityMesh
     /// <summary>The ground of one hub, out to its bounds.</summary>
     public CelModel Ground(GraphicsDevice device, Layout layout)
     {
+        _on = layout.Relief;
         var far = layout.Bounds;
         var roads = _region.All.SelectMany(l => l.Marks).Where(m => m.Kind == "road" && m.Area.Overlaps(far)).Select(m => m.Area).ToArray();
         var walks = layout.Marks.Where(m => m.Kind == "walk").Select(m => m.Area).ToArray();
         var all = roads.Concat(walks).ToArray();
         var xs = all.SelectMany(r => new[] { r.X0, r.X1 }).Append(far.X0).Append(far.X1).Distinct().Order().ToArray();
         var ys = all.SelectMany(r => new[] { r.Y0, r.Y1 }).Append(far.Y0).Append(far.Y1).Distinct().Order().ToArray();
+        // canals and the walls of the ground are drawn by Works
+        var steps = _on?.Walls().Select(w => w.Vertical ? new Rect(w.From, far.Y0, w.To, far.Y1) : new Rect(far.X0, w.From, far.X1, w.To)).ToArray() ?? [];
+        var gaps = layout.Canals.Select(c => c.Area).Concat(steps).ToArray();
+        if (gaps.Length > 0) (xs, ys) = (xs.Concat(gaps.SelectMany(g => new[] { g.X0, g.X1 })).Distinct().Order().ToArray(), ys.Concat(gaps.SelectMany(g => new[] { g.Y0, g.Y1 })).Distinct().Order().ToArray());
         for (int i = 0; i + 1 < xs.Length; i++)
             for (int j = 0; j + 1 < ys.Length; j++)
             {
                 var cell = new Rect(xs[i], ys[j], xs[i + 1], ys[j + 1]);
                 double cx = (cell.X0 + cell.X1) / 2, cy = (cell.Y0 + cell.Y1) / 2;
+                if (layout.Canals.Exists(c => c.Area.Contains(cx, cy)) && !all.Any(r => r.Contains(cx, cy))) continue;
                 if (roads.Any(r => r.Contains(cx, cy))) Flat(cell, 0, "road");
                 else
                 {
@@ -174,6 +209,7 @@ public sealed class CityMesh
                 }
             }
         foreach (var m in layout.Marks) Paint(m);
+        _on = null;
         return Take(device)!;
     }
 
@@ -186,12 +222,13 @@ public sealed class CityMesh
         foreach (var (x, y) in lines) near = new(Math.Min(near.X0, x), Math.Min(near.Y0, y), Math.Max(near.X1, x), Math.Max(near.Y1, y));
         near = near.Grow(480);
         var seas = _region.Plan.Seas;
+        var low = _region.Hubs.SelectMany(h => h.Canals).Select(c => c.Area).ToList();
         IEnumerable<Rect> Dry(Rect r, IEnumerable<Rect> wet) => wet.Aggregate(new List<Rect> { r }, (rest, w) => rest.SelectMany(p => RegionBuilder.Without(p, w)).ToList());
 
         // one sheet a little lower, out to the horizon: it also closes the hairlines between shapes that meet at an angle
         var world = near.Grow(3000);
         foreach (var part in Split(world, 300))
-            foreach (var r in Dry(part, seas)) Flat(r, -.12f, "grass");
+            foreach (var r in Dry(part, seas.Concat(low))) Flat(r, -.12f, "grass");
         foreach (var s in seas)
         {
             var wet = new Rect(Math.Max(s.X0, world.X0), Math.Max(s.Y0, world.Y0), Math.Min(s.X1, world.X1), Math.Min(s.Y1, world.Y1));
@@ -248,15 +285,15 @@ public sealed class CityMesh
             }
     }
 
-    /// <summary>The ramps, the hill and the bridge of the playground, from its own 0,0.</summary>
-    public CelModel Shapes(GraphicsDevice device, Playground playground)
+    /// <summary>The ramps, the hill and the bridge of the playground, from its own 0,0, or the walls and decks of a hub.</summary>
+    public CelModel Shapes(GraphicsDevice device, List<Playground.Face> faces, List<(System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 N0, System.Numerics.Vector3 N1)> edges)
     {
-        foreach (var f in playground.Faces)
+        foreach (var f in faces)
         {
             Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
             for (int k = 0; k < (f.Round?.Length ?? 0); k++) _v[_v.Count - 4 + k] = _v[_v.Count - 4 + k] with { Normal = new NormalizedShort4(new Vector4(f.Round![k], f.Lift / .05f)) };
         }
-        foreach (var (a, b, n0, n1) in playground.Edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
+        foreach (var (a, b, n0, n1) in edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
         return Take(device)!;
     }
 
@@ -354,8 +391,20 @@ public sealed class CityMesh
         bool Edge(double inX, double inY, double outX, double outY) => _ground.IsRoad(outX, outY) && !_ground.IsRoad(inX, inY);
         void Side(double ax, double ay, double bx, double by, Vector3 n, Rect strip)
         {
-            Face(new((float)ax, (float)ay, 0), new((float)bx, (float)by, 0), new((float)bx, (float)by, top), new((float)ax, (float)ay, top), n, "curb", 0);
+            if (_on == null) Upright(ax, ay, bx, by, 0, 0);
+            else
+            {
+                bool x = ay == by, ahead = x ? bx > ax : by > ay;
+                foreach (var (a, b) in Between(x ? _on.CutsX : _on.CutsY, x ? Math.Min(ax, bx) : Math.Min(ay, by), x ? Math.Max(ax, bx) : Math.Max(ay, by)))
+                {
+                    var (u, v) = ahead ? (a, b) : (b, a);
+                    if (x) Upright(u, ay, v, ay, _on.Drawn(u, ay), _on.Drawn(v, ay)); else Upright(ax, u, ax, v, _on.Drawn(ax, u), _on.Drawn(ax, v));
+                }
+            }
             Flat(strip, top, "curb", .02f);
+
+            void Upright(double ax, double ay, double bx, double by, float za, float zb) =>
+                Face(new((float)ax, (float)ay, za), new((float)bx, (float)by, zb), new((float)bx, (float)by, zb + top), new((float)ax, (float)ay, za + top), n, "curb", 0);
         }
         if (Edge(cx, c.Y0 + .05, cx, c.Y0 - .05)) Side(c.X0, c.Y0, c.X1, c.Y0, -Vector3.UnitY, new(c.X0, c.Y0, c.X1, c.Y0 + t));
         if (Edge(cx, c.Y1 - .05, cx, c.Y1 + .05)) Side(c.X1, c.Y1, c.X0, c.Y1, Vector3.UnitY, new(c.X0, c.Y1 - t, c.X1, c.Y1));
@@ -368,6 +417,7 @@ public sealed class CityMesh
         var a = m.Area;
         const float z = .012f, lift = .035f;
         bool wide = a.X1 - a.X0 > a.Y1 - a.Y0;
+        float over = _on == null ? 0 : .025f;                      // twisted ground is drawn as other triangles than what lies on it
         IEnumerable<Rect> Pieces(bool alongX, double on, double pitch, double start)
         {
             double from = alongX ? a.X0 : a.Y0, to = alongX ? a.X1 : a.Y1;
@@ -381,8 +431,8 @@ public sealed class CityMesh
             case "zebra_x": foreach (var r in Pieces(true, .45, .95, .1)) Flat(r, z, "paint", lift); break;
             case "zebra_y": foreach (var r in Pieces(false, .45, .95, .1)) Flat(r, z, "paint", lift); break;
             // paving lies level with the ground around it and a little over its edges: any step or gap would show a line of grass
-            case "pave_sidewalk": Flat(a.Grow(.1), Curb, "sidewalk", .02f); break;
-            case "pave_concrete": Flat(a, Curb, "concrete", .02f); break;
+            case "pave_sidewalk": Flat(a.Grow(.1), Curb + over, "sidewalk", .02f); break;
+            case "pave_concrete": Flat(a, Curb + over, "concrete", .02f); break;
             case "pave_sand": Flat(a, Curb, "sand", .02f); break;
             case "wave": Flat(a, Water + .02f, "wall_blue", .035f); break;
             case "field_rice" or "field_wheat" or "field_soil" or "field_green":
@@ -391,8 +441,8 @@ public sealed class CityMesh
                 foreach (var r in Pieces(true, .5, 3, 1.2)) Flat(r, Curb + .005f, crop == "rice" ? "field" : crop == "field" ? "rice" : crop == "wheat" ? "sand" : "roof_brown", .035f);      // rows
                 break;
             case "pave_stone":
-                float ground = HeightAt((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
-                Flat(ground > 0 ? a.Grow(.1) : a, ground, "stone", .02f);
+                float ground = _ground.IsRoad((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2) ? 0 : Curb;
+                Flat(ground > 0 ? a.Grow(.1) : a, ground > 0 ? ground + over : ground, "stone", .02f);
                 if (ground == 0)
                     foreach (var r in Pieces(wide, .05, 1.02, .5)) Flat(r, .014f, "sidewalk", lift);
                 break;
@@ -402,11 +452,12 @@ public sealed class CityMesh
     /// <summary>Wires are outline edges without a surface: always drawn, never thicker than ink.</summary>
     public static CelModel Wires(GraphicsDevice device, Layout layout)
     {
+        float Foot(double x, double y) => Curb + (layout.Relief?.Drawn(x, y) ?? 0);
         var edges = new List<Edge>();
         foreach (var w in layout.Wires)
         {
-            Vector3 p = new((float)w.X0, (float)w.Y0, Curb), q = new((float)w.X1, (float)w.Y1, Curb);
-            var along = Vector3.Normalize(q - p);
+            Vector3 p = new((float)w.X0, (float)w.Y0, Foot(w.X0, w.Y0)), q = new((float)w.X1, (float)w.Y1, Foot(w.X1, w.Y1));
+            var along = Vector3.Normalize((q - p) with { Z = 0 });
             var across = new Vector3(-along.Y, along.X, 0);
             // the crossarm ends of japan.pole: two arms of four wires, and two phone lines below
             foreach (var (reach, height) in new[] { (1.0f, 9.32f), (.85f, 8.42f) })

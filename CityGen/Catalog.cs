@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel" };
+        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };
@@ -71,6 +71,7 @@ public static class Catalog
             case "lantern": return new[] { Box(0, 0, .42, .42) };
             case "pole": case "light": return new[] { Box(0, 0, .18, .18) };
             case "tree": return new[] { Box(0, 0, .2, .2) };
+            case "crown": return new[] { Box(0, 0, .3, .3) };
             case "woods": case "cedars": return Trunks(part.Length > 1 ? int.Parse(part[1]) : 3).Select(t => Box(t.X, t.Y, .25, .25)).ToArray();
             case "bamboo": return new[] { Box(0, 0, 1.6, 1.6) };
             case "hasa": return new[] { Box(0, 0, 3.0, .15) };
