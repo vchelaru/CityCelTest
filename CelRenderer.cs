@@ -513,7 +513,7 @@ public sealed class CelRenderer : IDisposable
         _hidden.Begin(viewProjection, eye, (float)_device.PresentationParameters.BackBufferWidth / _device.PresentationParameters.BackBufferHeight);
         foreach (var b in batches)
         {
-            if (b.Found.Start == b.Found.End) continue;
+            if (b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
             for (int n = b.Found.Start; n < b.Found.End; n++)
                 if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(_band[n]).Walls, b.Places[_found[n]].By(shift));
