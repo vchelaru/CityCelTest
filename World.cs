@@ -104,6 +104,13 @@ public sealed class World : IWorld
         return _terrain == null ? push : push + _terrain.PushOut(center + push, radius, height, _origin);
     }
 
+    public Vector2 PushOut(Vector3 point)
+    {
+        var at = new Vector2(point.X, point.Y);
+        var push = PushOut(at, .001f);
+        return push == Vector2.Zero && _terrain != null ? _terrain.PushOut(point, _origin) : push;
+    }
+
     public Vector2 PushOut(Vector2 center, float radius)
     {
         if (!_cells.TryGetValue((Index((double)center.X + _origin.X), Index((double)center.Y + _origin.Y)), out var near)) return Vector2.Zero;
@@ -134,6 +141,14 @@ public sealed class World : IWorld
             if (length < reach && length > 1e-5f) at = close + d / length * reach;
         }
         return at - center;
+    }
+
+    /// <summary>The height for the camera at a place: not in a hill, and below a deck that the car is below too. wanted: without either. car: the height of the car's roof there.</summary>
+    public float EyeAt(Vector2 p, float wanted, float car)
+    {
+        var deck = _terrain?.Over(p, car, _origin);
+        float z = Math.Max(wanted, GroundAt(p, Math.Min(wanted + 1, deck?.Top - .01f ?? float.MaxValue)).Height + .6f);
+        return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }
 
     /// <summary>How far one can go from a toward b before coming within margin of a building, as a share of the way.</summary>

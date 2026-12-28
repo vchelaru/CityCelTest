@@ -37,9 +37,10 @@ static class SessionCommand
 
     static string Moments(Session session, IReadOnlyList<SessionStep> steps)
     {
-        var moments = SessionMoments.Find(steps, session.Events);
+        var playground = new Playground(Playground.InCity);
+        var region = CityFiles.Read(session.Events.Last(e => e.Kind == "city").Files.ToArray(), playground);
+        var moments = SessionMoments.Find(steps, session.Events, new World(region, playground.Terrain));
         if (moments.Count == 0) return "no suspicious moments";
-        var region = CityFiles.Read(session.Events.Last(e => e.Kind == "city").Files.ToArray(), new Playground(Playground.InCity));
         return $"{moments.Count} suspicious moment{(moments.Count == 1 ? "" : "s")}, worst first{(moments.Count > Listed ? $", the first {Listed}" : "")}:\n" + string.Join("\n", moments.Take(Listed).Select(m =>
         {
             var s = m[0].Step;
