@@ -6,9 +6,7 @@ mark_sensitivity  1.0     # x         0.6 to 2.    Higher: softer slides and sma
 mark_lifetime     60      # s         10 to 300.   How long a mark stays. It fades out over the last part.
 
 smoke_amount      1.0     # x         0.5 to 2.    Puffs from sliding tires.
-smoke_opacity     0.22    # 0 to 1    0.1 to 0.6.
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
-exhaust_opacity   0.30    # 0 to 1    0.1 to 0.6.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.

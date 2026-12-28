@@ -289,10 +289,10 @@ public sealed class CelRenderer : IDisposable
         _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
         DrawCalls++;
 
-        // steam is solid and hides the lines behind it, so it comes before them
+        // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawSteam(eye, _frustum, origin) ?? 0;
+        DrawCalls += effects?.DrawPuffs(eye, _frustum, origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
@@ -301,8 +301,6 @@ public sealed class CelRenderer : IDisposable
             for (int k = 0; k < LineBands.Length; k++)
                 if (b.At(k) is { Lines: not null } model)
                     Instanced(model.Lines, model.LineIndex!, b.LodEdges[k] * 2, b.ViewStart[k], b.ViewCount[k]);
-
-        DrawCalls += effects?.DrawPuffs() ?? 0;
 
         // ---- shrink to the window
         _device.SetRenderTarget(null);

@@ -18,18 +18,17 @@ public class SteamTests
     /// <summary>One puff followed through its life: its number stays the same.</summary>
     static List<PuffCopy> Life(SteamOutlet outlet)
     {
-        float number = At(100, outlet).MinBy(p => p.Place.Z).Info.Z;
-        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet).Where(p => p.Info.Z == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
+        float number = At(100, outlet).MinBy(p => p.Place.Z).Info.Y;
+        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet).Where(p => p.Info.Y == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
     }
 
     [Fact]
-    public void A_puff_climbs_swells_and_shrinks_to_nothing_without_fading()
+    public void A_puff_climbs_swells_and_shrinks_to_nothing()
     {
         foreach (var outlet in new[] { Chimney, Pool })
         {
             var life = Life(outlet);
             float most = life.Max(p => p.Place.W);
-            Assert.All(life, p => Assert.Equal(1, p.Info.X));
             Assert.All(life.Zip(life.Skip(1)), p => Assert.True(p.Second.Place.Z > p.First.Place.Z));
             Assert.True(life[0].Place.W < most * .5f && life[^1].Place.W < most * .2f);
             Assert.InRange(life.FindIndex(p => p.Place.W == most), life.Count * .2, life.Count * .5);
@@ -44,7 +43,7 @@ public class SteamTests
             var puffs = At(t, Chimney);
             var big = puffs.Where(p => p.Place.W > 1).ToArray();
             Assert.NotEmpty(big);
-            Assert.All(big, p => Assert.Contains(puffs, o => o.Info.Z != p.Info.Z && Vector3.Distance(new(o.Place.X, o.Place.Y, o.Place.Z), new(p.Place.X, p.Place.Y, p.Place.Z)) < o.Place.W + p.Place.W));
+            Assert.All(big, p => Assert.Contains(puffs, o => o.Info.Y != p.Info.Y && Vector3.Distance(new(o.Place.X, o.Place.Y, o.Place.Z), new(p.Place.X, p.Place.Y, p.Place.Z)) < o.Place.W + p.Place.W));
             Assert.True(puffs.MaxBy(p => p.Place.Z).Place.W < big.Max(p => p.Place.W) * .4f);
         }
     }
@@ -54,7 +53,7 @@ public class SteamTests
     {
         float Biggest(Vector3 eye) => At(33, Chimney, eye: eye).Select(p => p.Place.W).DefaultIfEmpty(0).Max();
         Assert.True(Biggest(new(-295, 0, 2)) < Biggest(new(-150, 0, 2)) * .5f);
-        Assert.All(At(33, Chimney), p => Assert.DoesNotContain(At(33, Chimney, eye: new(p.Place.X, p.Place.Y, p.Place.Z)), o => o.Info.Z == p.Info.Z));
+        Assert.All(At(33, Chimney), p => Assert.DoesNotContain(At(33, Chimney, eye: new(p.Place.X, p.Place.Y, p.Place.Z)), o => o.Info.Y == p.Info.Y));
     }
 
     [Fact]

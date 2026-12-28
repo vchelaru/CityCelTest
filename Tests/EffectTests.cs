@@ -9,6 +9,9 @@ public class EffectTests
     static readonly Handling World = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
     static readonly EffectSettings Settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
 
+    /// <summary>An eye that no puff is close to.</summary>
+    static readonly Vector3 Above = new(0, 0, 50);
+
     /// <summary>Level ground that can sink away under the car.</summary>
     sealed class Level : IWorld
     {
@@ -205,9 +208,41 @@ public class EffectTests
         car.Stepped = effects.Step;
         for (int i = 0; i < 360; i++) car.Advance(new(i < 276 ? 1 : 0, i < 276 ? 0 : 1), 1 / 60.0);
         var copies = new PuffCopy[effects.Puffs.Capacity];
-        int n = effects.Puffs.Write(copies, effects.Time);
+        int n = effects.Puffs.Write(copies, effects.Time, Above);
         Assert.True(n > 0);
-        Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.Y));
+        Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.X));
+    }
+
+    [Fact]
+    public void A_puff_swells_shrinks_to_nothing_and_stays_low()
+    {
+        foreach (var kind in new[] { PuffKind.Smoke, PuffKind.Exhaust })
+        {
+            var puffs = new Puffs(8);
+            puffs.Add(default, new(0, 0, .5f), kind, .8f, .4f, 0);
+            var copies = new PuffCopy[8];
+            var life = Enumerable.Range(1, 200).Select(i => puffs.Write(copies, i * .01f, Above) > 0 ? copies[0].Place : default).TakeWhile(p => p.W > 0).ToList();
+            float most = life.Max(p => p.W);
+            Assert.InRange(life.FindIndex(p => p.W == most), life.Count * .2, life.Count * .5);
+            Assert.True(life[^1].W < most * .1f);
+            Assert.All(life, p => Assert.True(p.Z + p.W < 1));
+        }
+    }
+
+    [Fact]
+    public void A_harder_slide_makes_more_and_bigger_smoke()
+    {
+        static PuffCopy[] Smoke(float speed)
+        {
+            var effects = new CarEffects(Settings);
+            for (int i = 0; i < 60; i++) effects.Smoke(0, new(Vector2.Zero, 0, Surface.Road, Vector2.UnitX, 1, speed, 0));
+            var copies = new PuffCopy[effects.Puffs.Capacity];
+            return copies[..effects.Puffs.Write(copies, .2f, Above)];
+        }
+        PuffCopy[] soft = Smoke(4.5f), hard = Smoke(9);
+        Assert.Empty(Smoke(2));
+        Assert.True(soft.Length > 1 && hard.Length > soft.Length * 1.5f, $"{soft.Length}, {hard.Length}");
+        Assert.True(hard.Average(p => p.Place.W) > soft.Average(p => p.Place.W) * 1.3f);
     }
 
     /// <summary>A long pull and then a skid.</summary>
@@ -229,8 +264,8 @@ public class EffectTests
         Assert.Equal(here.Marks.Laid, there.Marks.Laid);
         Assert.Equal(here.Marks.Vertices.Take(here.Marks.Laid * 4), there.Marks.Vertices.Take(here.Marks.Laid * 4));
         PuffCopy[] a = new PuffCopy[512], b = new PuffCopy[512];
-        Assert.True(here.Puffs.Write(a, here.Time) > 3);
-        there.Puffs.Write(b, there.Time);
+        Assert.True(here.Puffs.Write(a, here.Time, Above) > 3);
+        there.Puffs.Write(b, there.Time, Above);
         Assert.Equal(a, b);
     }
 
@@ -246,7 +281,7 @@ public class EffectTests
         for (int i = 0; i < v.Length; i++) Assert.InRange(v[i].Position.X + x, start - 3, car.Latest.InWorld.X + 3);
         for (int i = 0; i <= last; i++) Assert.True(Vector3.Distance(v[i * 4].Position, v[i * 4 + 2].Position) < 1);
         var puffs = new PuffCopy[512];
-        int n = effects.Puffs.Write(puffs, effects.Time);
+        int n = effects.Puffs.Write(puffs, effects.Time, Above);
         Assert.All(puffs.Take(n), p => Assert.InRange(p.Place.X + x, start - 3, car.Latest.InWorld.X + 3));
         // the skid is on both sides of the move
         Assert.Contains(v, c => c.Info.X > .1f && c.Position.X + x < 2_047);
