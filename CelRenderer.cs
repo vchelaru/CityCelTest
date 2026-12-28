@@ -27,6 +27,7 @@ public sealed class Batch
     public readonly Copy[] Places;
     public readonly bool CastsShadow;
     public Tinted Tinted;                    // which colors of the day it takes
+    public float GlintStrength = .6f;        // of the reflections on glass, 0 to 1. Cars and clouds: 1
     internal readonly Vector3[] Centers;     // world bounding spheres
     internal readonly float Radius;
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length];
@@ -69,7 +70,6 @@ public sealed class CelRenderer : IDisposable
     public const int CascadeCount = 4;
     const int ShadowSize = 2048;
     public const float Near = .3f;
-    const float GlintStrength = .6f;         // of the reflections on glass, 0 to 1
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
@@ -247,16 +247,17 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = Solids;
         _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
         int tinted = -1;
+        float strength = -1;
         foreach (var b in batches)
         {
             int t = (int)b.Tinted * 3;
-            if (t != tinted)
+            if (t != tinted || b.GlintStrength != strength)
             {
-                tinted = t;
+                (tinted, strength) = (t, b.GlintStrength);
                 _tintLight.SetValue(_tints[t]);
                 _tintMid.SetValue(_tints[t + 1]);
                 _tintShade.SetValue(_tints[t + 2]);
-                _glintStrength.SetValue(b.Tinted == Tinted.City ? GlintStrength : 1);
+                _glintStrength.SetValue(strength);
                 _solid.Apply();
             }
             for (int k = 0; k < LineBands.Length;)
@@ -276,16 +277,20 @@ public sealed class CelRenderer : IDisposable
         _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
         DrawCalls++;
 
+        // steam is solid and hides the lines behind it, so it comes before them
+        _tintLight.SetValue(_tints[0]);
+        _tintShade.SetValue(_tints[2]);
+        DrawCalls += effects?.DrawSteam(eye, _frustum) ?? 0;
+
         _device.BlendState = BlendState.AlphaBlend;
+        _device.DepthStencilState = DepthStencilState.DepthRead;
         _outline.Apply();
         foreach (var b in batches)
             for (int k = 0; k < LineBands.Length; k++)
                 if (b.At(k) is { Lines: not null } model)
                     Instanced(model.Lines, model.LineIndex!, b.LodEdges[k] * 2, b.ViewStart[k], b.ViewCount[k]);
 
-        _tintLight.SetValue(_tints[0]);
-        _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawPuffs(eye, _frustum) ?? 0;
+        DrawCalls += effects?.DrawPuffs() ?? 0;
 
         // ---- shrink to the window
         _device.SetRenderTarget(null);

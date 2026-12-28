@@ -12,7 +12,7 @@ using Flat = System.Numerics.Vector2;
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. Arrow keys or WASD drive, C: free camera, R: back to the start,
+/// The city from city.txt, and a car to drive through it. Arrow keys or WASD drive, C: free camera, M: map, R: back to the start,
 /// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed class CityGame : Game
@@ -26,6 +26,7 @@ public sealed class CityGame : Game
     MapOrder? _map;
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
+    readonly WorldMap _worldMap = new();
     CelRenderer _renderer = null!;
     SpriteBatch _sprites = null!;
     SpriteFont _font = null!;
@@ -244,7 +245,7 @@ public sealed class CityGame : Game
         if (IsActive)
         {
             if (keys.IsKeyDown(Keys.Escape)) Exit();
-            if (Pressed(Keys.R) || Pushed(Buttons.Back)) Restart(Start.Position, Start.Heading);
+            if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading); _worldMap.Open = false; }
             if (Pressed(Keys.H))
             {
                 _problem = null;
@@ -258,6 +259,12 @@ public sealed class CityGame : Game
                 }
                 Reload();
             }
+            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
+            if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
+        }
+        if (_worldMap.Open) { base.Update(time); return; }                            // everything waits, the car too
+        if (IsActive)
+        {
             if (Pressed(Keys.Z) && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
@@ -299,6 +306,23 @@ public sealed class CityGame : Game
     {
         _effects.Clear();
         Restart(position, heading);
+    }
+
+    /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
+    internal CityRuns Runs { set => _runs = value; }
+
+    internal void ShowMap(bool open) => _worldMap.Open = open;
+    Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+
+    /// <summary>The pixel of the open map that shows this place.</summary>
+    internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(Region, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
+
+    /// <summary>Puts the car on the road that is closest to this pixel of the map, and closes the map.</summary>
+    internal void ClickMap(Point pixel)
+    {
+        var (position, heading) = LaneSpots.Nearest(Region, _world, _car.Values, WorldMap.View(Region, WindowSize).ToLand(new(pixel.X, pixel.Y)));
+        Put(position, heading);
+        _free = _worldMap.Open = false;
     }
 
     /// <summary>Lets time pass around the car.</summary>
@@ -352,6 +376,16 @@ public sealed class CityGame : Game
     {
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        if (_worldMap.Open)
+        {
+            var car = _car.State;
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.Position, car.Heading);
+            if (_runs.Label is { } shown) Label(shown, 1.5f);
+            else DrawHud(time);
+            _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
+            base.Draw(time);
+            return;
+        }
         var (eye, target) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
         const float halfWidth = .70f;                                                 // 70 degrees from left to right

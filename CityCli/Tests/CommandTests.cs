@@ -328,6 +328,8 @@ public class CommandTests
         Assert.True(shop[0] + shop[2] > 500, all);       // glass in the sun or in shade
         Assert.True(shop[1] > 100, all);                 // orange goods on the shelves
         Assert.True(tower.Max() > 2000, all);
+        int[] car = Between("Alpha.Main at 30 east", "D4F4EC-FFFFFF", "5C98A8-FFFFFF");       // full strength on cars
+        Assert.True(car.Max() < 100, string.Join(' ', car));
     }
 
     [Fact]
@@ -460,6 +462,22 @@ public class CommandTests
         // 120 m apart and 60 m to the side: too close for a curve, and the sea leaves no room for a loop
         var none = Assert.Single(PlanCheck.Run(string.Format(Bent, "240,60", "180,30") + "\nsea -900,200 -> 1500,1500\nsea -900,-1500 -> 1500,-100", null, out _), m => m.Message.Contains("bends too tightly"));
         Assert.Contains("No via points were found", none.Message);
+    }
+
+    [Fact]
+    public void A_bathhouse_steams_unless_effects_txt_turns_steam_off()
+    {
+        using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"), "bathhouse.*")) f.Write(Path.Combine("buildings", Path.GetFileName(file)), File.ReadAllText(file));
+        var text = File.ReadAllText(Path.Combine(f.Root, "effects.txt"));
+        byte[] Picture(string amount)
+        {
+            f.Write("effects.txt", System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^steam_amount\s+\S+", "steam_amount " + amount));
+            var (path, code) = f.Draw("shot", "Alpha from above");
+            Assert.True(code == 0, path);
+            return File.ReadAllBytes(path.Split('\n')[^1]);
+        }
+        Assert.NotEqual(Picture("0"), Picture("1"));
     }
 
     [Fact]
@@ -676,5 +694,35 @@ public class CommandTests
         Assert.StartsWith("car stayed\npicture stayed\ncity.txt:5: 'castle' is not one of", Press(Folder.Plan.Replace("= konbini", "= castle")));
         // the konbini comes to stand on the car
         Assert.StartsWith("car is at the start\npicture changed", Press(Folder.Plan.Replace("at 100,50", "at 86,50")));
+    }
+
+    [Fact]
+    public void The_map_shows_the_city_that_is_loaded_and_the_car_waits_while_it_is_open()
+    {
+        using var f = new Folder();
+        // the signs of both plans have to be there
+        f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 100,350 -> 400,500");
+        Assert.Equal(0, f.Draw("shot", "map").Code);
+        f.Write("new.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")));
+        f.Write("city.txt", Folder.Plan);
+        Assert.Equal(0, f.Draw("shot", "map").Code);
+        var (text, code) = f.Draw("open-map", "new.txt");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        Assert.Equal("sea on the map: False, then True", lines[0]);
+        Assert.Matches("^car at 9(59|60|61),30[1-5] speed 0$", lines[1]);              // on Beta.Gate, where it is now, in the northern half: 960 is no crossing
+        Assert.Equal("map open: stands, closed: drives", lines[2]);
+    }
+
+    [Fact]
+    public void Shot_takes_the_map_and_the_place_that_a_click_on_it_leads_to()
+    {
+        using var f = new Folder();
+        foreach (var wrong in new[] { "map click", "map click 5", "map click 5,x", "map at 5,5" }) Assert.Contains("write it as map, or map click <x,y>", f.Refuses("shot", wrong));
+        var (text, code) = f.Draw("shot", "map click 130,60", "map");
+        Assert.True(code == 0, text);
+        var files = text.Split('\n', StringSplitOptions.TrimEntries)[^2..];
+        Assert.Equal(new[] { "map_click_130,60.png", "map.png" }, files.Select(Path.GetFileName));
+        Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
     }
 }

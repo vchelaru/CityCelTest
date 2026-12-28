@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; all puffs are one more.</summary>
+/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke and exhaust are one more, and steam is two.</summary>
 public sealed class EffectBuffers : IDisposable
 {
     static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
@@ -33,7 +33,9 @@ public sealed class EffectBuffers : IDisposable
     readonly VertexBuffer _quad;
     readonly PuffCopy[] _copies;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectPass _mark, _darken, _puff;
+    readonly VertexBuffer _ball;
+    readonly IndexBuffer _ballIndex;
+    readonly EffectPass _mark, _darken, _puff, _ballInk, _ballFill;
     readonly EffectParameter _room, _time, _life, _laid, _kept, _opacity;
     readonly float _capacity;
 
@@ -54,8 +56,10 @@ public sealed class EffectBuffers : IDisposable
         _corners.SetData(new ushort[] { 0, 1, 2, 1, 2, 3 });
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
-        _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity];
+        _copies = new PuffCopy[Math.Max(MostSteam, effects.Puffs.Capacity)];
         _puffs = new DynamicVertexBuffer(device, PuffDeclaration, _copies.Length, BufferUsage.WriteOnly);
+        (_ball, _ballIndex) = Ball(device);
+        (_ballInk, _ballFill) = (fx.Techniques["SteamInk"].Passes[0], fx.Techniques["SteamFill"].Passes[0]);
         (_mark, _darken, _puff) = (fx.Techniques["Mark"].Passes[0], fx.Techniques["Darken"].Passes[0], fx.Techniques["Puff"].Passes[0]);
         var p = fx.Parameters;
         (_room, _time, _life, _laid, _kept, _opacity) = (p["MarkRoom"], p["Time"], p["MarkLife"], p["MarksLaid"], p["MarksKept"], p["PuffOpacity"]);
@@ -63,7 +67,7 @@ public sealed class EffectBuffers : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _corners, _quad }) r.Dispose();
+        foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _corners, _quad, _ball, _ballIndex }) r.Dispose();
     }
 
     bool HasMarks => _effects.Marks.Laid > 0 && _effects.Settings.MarkDarkness > 0 && _effects.Settings.MarkLifetime > 0;
@@ -107,16 +111,61 @@ public sealed class EffectBuffers : IDisposable
         return 2;
     }
 
-    /// <summary>Last, over the outlines.</summary>
-    public int DrawPuffs(Vector3 eye, BoundingFrustum view)
+    /// <summary>
+    /// After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
+    /// whole stack is left as its outline. Returns the number of draw calls.
+    /// </summary>
+    public int DrawSteam(Vector3 eye, BoundingFrustum view)
     {
         _view = view;
-        var s = _effects.Settings;
-        int count = s.SteamOpacity > 0 ? Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, s.SteamAmount, eye.ToNumerics(), _sees) : 0;
-        count += _effects.Puffs.Write(_copies.AsSpan(count), _effects.Time);
+        int count = Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
         if (count == 0) return 0;
         _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
-        _opacity.SetValue(new Vector3(s.SmokeOpacity, s.ExhaustOpacity, s.SteamOpacity));
+        _bind[0] = new VertexBufferBinding(_ball);
+        _bind[1] = new VertexBufferBinding(_puffs, 0, 1);
+        _device.BlendState = BlendState.Opaque;
+        _device.SetVertexBuffers(_bind);
+        _device.Indices = _ballIndex;
+        _device.DepthStencilState = DepthStencilState.DepthRead;
+        _ballInk.Apply();
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _ballIndex.IndexCount / 3, count);
+        _device.DepthStencilState = DepthStencilState.Default;
+        _ballFill.Apply();
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _ballIndex.IndexCount / 3, count);
+        return 2;
+    }
+
+    /// <summary>A ball of radius 1.</summary>
+    static (VertexBuffer, IndexBuffer) Ball(GraphicsDevice device)
+    {
+        const int around = 40, up = 20;
+        var points = new List<Vector3>();
+        var index = new List<ushort>();
+        for (int j = 0; j <= up; j++)
+            for (int i = 0; i <= around; i++)
+            {
+                var (sin, cos) = MathF.SinCos(j * MathF.PI / up);
+                var (y, x) = MathF.SinCos(i * MathF.Tau / around);
+                points.Add(new(x * sin, y * sin, cos));
+                if (j == up || i == around) continue;
+                int a = j * (around + 1) + i, b = a + around + 1;
+                foreach (int k in new[] { a, b, a + 1, a + 1, b, b + 1 }) index.Add((ushort)k);
+            }
+        var vertices = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), points.Count, BufferUsage.WriteOnly);
+        vertices.SetData(points.ToArray());
+        var indices = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Count, BufferUsage.WriteOnly);
+        indices.SetData(index.ToArray());
+        return (vertices, indices);
+    }
+
+    /// <summary>Tire smoke and exhaust. Last, over the outlines.</summary>
+    public int DrawPuffs()
+    {
+        var s = _effects.Settings;
+        int count = _effects.Puffs.Write(_copies, _effects.Time);
+        if (count == 0) return 0;
+        _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
+        _opacity.SetValue(new Vector2(s.SmokeOpacity, s.ExhaustOpacity));
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _puff.Apply();

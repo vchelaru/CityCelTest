@@ -27,7 +27,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
             new(new Vector4(10 * far, (float)(home.Bounds.Y1 + 430 - middle.Y) * far, 2.5f - 2.5f * far, 0)),
         }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * far, 260 * MathF.Cos(i * MathHelper.PiOver2) * far, 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
         var mountain = new Batch(new CelModel(device, Path.Combine(models, "mountain.mesh"), far), new[] { backdrop[0] }, false) { Tinted = Tinted.Mountain };
-        var clouds = new Batch(new CelModel(device, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), backdrop[1..], false) { Tinted = Tinted.Clouds };
+        var clouds = new Batch(new CelModel(device, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
 
         // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
         var stepped = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet(ReferenceEqualityComparer.Instance);
@@ -36,6 +36,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
                 Catalog.Kind(group.Key) is not ("hill" or "tower")) 
             {
                 Tinted = Catalog.Kind(group.Key) is "hill" ? Tinted.Mountain : Tinted.City,
+                GlintStrength = Catalog.Kind(group.Key) is "car" or "taxi" or "truck" ? 1 : .6f,
                 Far = CityFiles.HasFar(group.Key) ? new CelModel(device, Path.Combine(models, "far_" + group.Key + ".mesh")) : null,
             });
         foreach (var hub in region.Hubs)
@@ -47,7 +48,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         batches.AddRange(city.Rails(device).Select(m => new Batch(m, origin, true)));
         batches.Add(mountain);
         batches.Add(clouds);
-        var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true);
+        var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true) { GlintStrength = 1 };
         var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
         batches.Add(body);
         batches.Add(wheels);

@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount, SteamOpacity;
+    public float SmokeAmount, SmokeOpacity, ExhaustAmount, ExhaustOpacity, SteamAmount;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
