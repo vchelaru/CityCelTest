@@ -28,6 +28,7 @@ public sealed class Batch
 {
     public readonly CelModel Model;
     internal readonly Group[] Groups;
+    internal readonly Block[] Blocks;
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
     internal CelModel At(int band) => band >= CelRenderer.FarBand && Far != null ? Far : Model;
@@ -43,6 +44,8 @@ public sealed class Batch
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
+    /// <summary>Groups of a larger square, one after the other, so that most of a large world is passed over quickly.</summary>
+    internal readonly record struct Block(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
     internal readonly List<(int First, int Count)> Runs = new();
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
@@ -55,10 +58,11 @@ public sealed class Batch
     /// <summary>moves: any of them may move, so they keep their order and form no groups.</summary>
     public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false)
     {
-        const float cell = 100;
-        static (int, int) Cell(Copy p) => ((int)MathF.Floor(p.Place.X / cell), (int)MathF.Floor(p.Place.Y / cell));
+        const float cell = 100, block = 800;
+        static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
+        static (int, int) Cell(Copy p) => Square(p, cell);
         moves |= places.Length <= 8;
-        if (!moves) places = places.OrderBy(Cell).ToArray();
+        if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
         (Model, Places, CastsShadow) = (model, places, castsShadow);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
         Centers = Array.ConvertAll(places, Center);
@@ -72,6 +76,21 @@ public sealed class Batch
             i = n;
         }
         Groups = groups.ToArray();
+        var blocks = new List<Block>();
+        for (int i = 0; i < Groups.Length;)
+        {
+            int n = i;
+            var box = new BoundingBox(Groups[i].Center, Groups[i].Center);
+            float most = 0;
+            for (; n < Groups.Length && Square(places[Groups[n].Start], block) == Square(places[Groups[i].Start], block); n++)
+            {
+                box = BoundingBox.CreateMerged(box, new(Groups[n].Center, Groups[n].Center));
+                most = Math.Max(most, Groups[n].Radius);
+            }
+            blocks.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + most));
+            i = n;
+        }
+        Blocks = blocks.ToArray();
     }
 
     Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
@@ -431,11 +450,16 @@ public sealed class CelRenderer : IDisposable
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             b.Found = (all, all);
-            for (int g = 0; g < Math.Max(b.Groups.Length, 1); g++)
+            for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;
                 if (b.Groups.Length > 0)
                 {
+                    if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
+                    {
+                        next++;
+                        if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || _frustum.Contains(new BoundingSphere(block.Center + shift, block.Radius)) == ContainmentType.Disjoint) { g += block.Count - 1; continue; }
+                    }
                     ref readonly var group = ref b.Groups[g];
                     var center = group.Center + shift;
                     if (Vector3.Distance(center, eye) - group.Radius > last || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint) continue;
@@ -486,11 +510,16 @@ public sealed class CelRenderer : IDisposable
             for (int c = 0; c < CascadeCount; c++)
             {
                 b.ShadowStart[c] = at;
-                for (int g = 0; g < groups; g++)
+                for (int g = 0, next = 0; g < groups; g++)
                 {
                     int from = 0, to = b.Places.Length;
                     if (b.Groups.Length > 0)
                     {
+                        if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
+                        {
+                            next++;
+                            if (!Casts(Vector3.Transform(block.Center + shift, _lightView), block.Radius, _cascades, c, _sides)) { g += block.Count - 1; continue; }
+                        }
                         ref readonly var group = ref b.Groups[g];
                         if (!Casts(Vector3.Transform(group.Center + shift, _lightView), group.Radius, _cascades, c, _sides)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);

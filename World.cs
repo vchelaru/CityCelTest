@@ -17,7 +17,9 @@ public sealed class World : IWorld
         public Vector2 From(Vector2 origin) => new((float)(X - origin.X), (float)(Y - origin.Y));
     }
     readonly record struct Wall(Point A, Point B, float Half);
-    readonly Rect[] _solids, _buildings;
+    readonly Rect[] _solids;
+    readonly Dictionary<(int, int), Rect[]> _buildings;              // by the squares of Block meters that they reach into
+    const double Block = 64;
     readonly float[] _tops;                                          // of the solids: a car above that height is past them
     readonly Wall[] _walls;                                          // rails, barriers and the ends of the world
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
@@ -42,7 +44,7 @@ public sealed class World : IWorld
         float Top(Rect r) => decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
         _solids = region.All.SelectMany(l => l.Pieces).SelectMany(p => p.Solids()).Concat(region.Hubs.SelectMany(h => h.Piers).Select(p => p.Area)).ToArray();
         _tops = _solids.Select(Top).ToArray();
-        _buildings = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Walls(p.Name))).ToArray();
+        _buildings = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Walls(p.Name))).SelectMany(r => Blocks(r).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
         var walls = new List<Wall>();
         foreach (var t in region.Land.Rails)
@@ -89,6 +91,12 @@ public sealed class World : IWorld
             Enter(new(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)), i, true);
         }
         foreach (var (key, l) in lists) _cells[key] = (l.Solids.ToArray(), l.Walls.ToArray());
+    }
+
+    static IEnumerable<(int, int)> Blocks(Rect r)
+    {
+        for (int x = (int)Math.Floor(r.X0 / Block); x <= (int)Math.Floor(r.X1 / Block); x++)
+            for (int y = (int)Math.Floor(r.Y0 / Block); y <= (int)Math.Floor(r.Y1 / Block); y++) yield return (x, y);
     }
 
     static int Index(double v) => (int)Math.Floor(v / Cell);
@@ -176,7 +184,9 @@ public sealed class World : IWorld
     {
         float best = 1;
         var d = b - a;
-        foreach (ref readonly var building in _buildings.AsSpan())
+        var way = Rect.Of((double)a.X + _origin.X, (double)a.Y + _origin.Y, (double)b.X + _origin.X, (double)b.Y + _origin.Y).Grow(margin);
+        foreach (var block in Blocks(way))
+        foreach (var building in _buildings.GetValueOrDefault(block, []))
         {
             var w = Near(building);
             float t0 = 0, t1 = best;
