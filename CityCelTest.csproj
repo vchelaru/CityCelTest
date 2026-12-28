@@ -8,7 +8,7 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Tests/**;CityCli/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
     <ProjectReference Include="CarPhysics/CarPhysics.csproj" />

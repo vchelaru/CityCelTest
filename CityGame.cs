@@ -20,6 +20,9 @@ public sealed class CityGame : Game
 {
     static readonly (Flat Position, float Heading) Start = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
 
+    /// <summary>In a browser nothing is recorded, marked or written.</summary>
+    static readonly bool Web = OperatingSystem.IsBrowser();
+
     string _root = CityFiles.FindRoot();
     readonly GraphicsDeviceManager _graphics;
     CityRuns _runs;
@@ -118,7 +121,7 @@ public sealed class CityGame : Game
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
         _dot.SetData(new[] { Color.White });
-        if (_runs.Active || _mapOnly) LoadCity();
+        if (_runs.Active || _mapOnly || Web) LoadCity();
         else Record();
     }
 
@@ -152,8 +155,8 @@ public sealed class CityGame : Game
             Draw(_map.Hub, _map.Path);
             return;
         }
-        if (_runs.City == null) WriteLayout(Region, values);
-        if (!_runs.Ordered)
+        if (_runs.City == null && !Web) WriteLayout(Region, values);
+        if (!_runs.Ordered && !Web)
         {
             string output = Path.Combine(_root, "out");
             Draw(null, Path.Combine(output, "map.png"));
@@ -318,16 +321,16 @@ public sealed class CityGame : Game
         float lookRight = 0, lookAhead = 0;
         if (IsActive)
         {
-            if (keys.IsKeyDown(Keys.Escape)) Exit();
+            if (keys.IsKeyDown(Keys.Escape) && !Web) Exit();
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
-            if (Pressed(Keys.H)) LoadFiles();
+            if (Pressed(Keys.H) && !Web) LoadFiles();
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
         if (_worldMap.Open) { base.Update(time); return; }                            // everything waits, the car too
         if (IsActive)
         {
-            if (Pressed(Keys.Z) && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
+            if (Pressed(Keys.Z) && !Web && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
