@@ -427,6 +427,24 @@ public class CommandTests
     }
 
     [Fact]
+    public void The_steam_style_in_effects_txt_changes_what_is_drawn()
+    {
+        using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"), "bathhouse.*")) f.Write(Path.Combine("buildings", Path.GetFileName(file)), File.ReadAllText(file));
+        var text = File.ReadAllText(Path.Combine(f.Root, "effects.txt"));
+        byte[] Picture(string style, string amount)
+        {
+            f.Write("effects.txt", System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^steam_style\s+\S+", "steam_style " + style), @"(?m)^steam_amount\s+\S+", "steam_amount " + amount));
+            var (path, code) = f.Draw("shot", "Alpha from above");
+            Assert.True(code == 0, path);
+            return File.ReadAllBytes(path.Split('\n')[^1]);
+        }
+        var puffs = Picture("puffs", "1");
+        Assert.NotEqual(Picture("soft", "1"), puffs);
+        Assert.NotEqual(Picture("puffs", "0"), puffs);
+    }
+
+    [Fact]
     public void The_map_of_a_hub_has_room_for_its_deepest_building()
     {
         using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));

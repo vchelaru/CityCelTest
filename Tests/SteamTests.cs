@@ -9,17 +9,17 @@ public class SteamTests
     static readonly SteamOutlet Chimney = new(new(10, 20, 17), 1, Vector2.Zero, 0, 7), Pool = new(new(0, 0, 1), 1, new(30, 10), MathF.PI / 2, 8);
     static readonly Vector3 Eye = new(-20, 0, 2);
 
-    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true)
+    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true, bool solid = false)
     {
         var copies = new PuffCopy[2048];
-        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, eye ?? Eye, (_, _) => seen)];
+        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, eye ?? Eye, (_, _) => seen, solid)];
     }
 
     /// <summary>One puff followed through its life: its number stays the same.</summary>
-    static List<PuffCopy> Life(SteamOutlet outlet)
+    static List<PuffCopy> Life(SteamOutlet outlet, bool solid = false)
     {
-        float number = At(100, outlet).MinBy(p => p.Place.Z).Info.Z;
-        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet).Where(p => p.Info.Z == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
+        float number = At(100, outlet, solid: solid).MinBy(p => p.Place.Z).Info.Z;
+        return Enumerable.Range(0, 100).Select(i => At(100 + i * .1f, outlet, solid: solid).Where(p => p.Info.Z == number).ToArray()).TakeWhile(p => p.Length > 0).Select(p => p[0]).ToList();
     }
 
     [Fact]
@@ -30,6 +30,51 @@ public class SteamTests
         Assert.All(life.Zip(life.Skip(1)), p => Assert.True(p.Second.Place.Z > p.First.Place.Z && p.Second.Place.W > p.First.Place.W));
         Assert.True(life[^1].Place.Z > Chimney.At.Z + 8);
         Assert.True(life[^1].Info.X < life.Max(p => p.Info.X) / 10);
+    }
+
+    [Fact]
+    public void A_solid_puff_climbs_swells_and_shrinks_to_nothing_without_fading()
+    {
+        foreach (var outlet in new[] { Chimney, Pool })
+        {
+            var life = Life(outlet, true);
+            float most = life.Max(p => p.Place.W);
+            Assert.All(life, p => Assert.Equal(1, p.Info.X));
+            Assert.All(life.Zip(life.Skip(1)), p => Assert.True(p.Second.Place.Z > p.First.Place.Z));
+            Assert.True(life[0].Place.W < most * .5f && life[^1].Place.W < most * .2f);
+            Assert.InRange(life.FindIndex(p => p.Place.W == most), life.Count * .2, life.Count * .5);
+        }
+    }
+
+    [Fact]
+    public void Solid_puffs_of_a_chimney_merge_into_a_stack_that_ends_in_small_ones()
+    {
+        for (float t = 0; t < 20; t += .37f)
+        {
+            var puffs = At(t, Chimney, solid: true);
+            var big = puffs.Where(p => p.Place.W > 1).ToArray();
+            Assert.NotEmpty(big);
+            Assert.All(big, p => Assert.Contains(puffs, o => o.Info.Z != p.Info.Z && Vector3.Distance(new(o.Place.X, o.Place.Y, o.Place.Z), new(p.Place.X, p.Place.Y, p.Place.Z)) < o.Place.W + p.Place.W));
+            Assert.True(puffs.MaxBy(p => p.Place.Z).Place.W < big.Max(p => p.Place.W) * .4f);
+        }
+    }
+
+    [Fact]
+    public void Solid_puffs_get_small_far_away_and_close_to_the_eye()
+    {
+        float Biggest(Vector3 eye) => At(33, Chimney, eye: eye, solid: true).Select(p => p.Place.W).DefaultIfEmpty(0).Max();
+        Assert.True(Biggest(new(-295, 0, 2)) < Biggest(new(-150, 0, 2)) * .5f);
+        Assert.All(At(33, Chimney, solid: true), p => Assert.DoesNotContain(At(33, Chimney, eye: new(p.Place.X, p.Place.Y, p.Place.Z), solid: true), o => o.Info.Z == p.Info.Z));
+    }
+
+    [Fact]
+    public void The_steam_style_is_soft_or_puffs_and_a_typo_is_refused()
+    {
+        string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt"));
+        string With(string style) => System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^steam_style\s+\S+", "steam_style " + style);
+        Assert.False(EffectSettings.Parse(With("soft")).SolidSteam);
+        Assert.True(EffectSettings.Parse(With("puffs")).SolidSteam);
+        Assert.Contains("soft or puffs, not 'puff'", Assert.Throws<FormatException>(() => EffectSettings.Parse(With("puff"))).Message);
     }
 
     [Fact]
@@ -77,7 +122,8 @@ public class SteamTests
             for (float t = 0; t < 20; t += .37f)
             {
                 var (center, radius) = Steam.Around(o);
-                Assert.All(At(t, o), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
+                foreach (bool solid in new[] { false, true })
+                    Assert.All(At(t, o, solid: solid), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
             }
     }
 

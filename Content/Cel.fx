@@ -384,6 +384,48 @@ float4 PuffPS(PuffOut i) : COLOR0
     return float4(lerp(shade, light, lit) * a, a);
 }
 
+// ------------------------------------------------------------ solid steam: instanced balls, see DrawSolidSteam
+struct BallOut
+{
+    float4 Clip : POSITION0;
+    float3 Normal : TEXCOORD0;
+};
+
+float3 BallAt(float3 n, float4 place, float kind, float radius)
+{
+    return place.xyz - Eye + n * float3(1, 1, kind > 2.5 ? .75 : 1) * radius;
+}
+
+BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
+{
+    BallOut o;
+    o.Clip = ToClip(BallAt(n, place, info.y, place.w));
+    o.Normal = n;
+    return o;
+}
+
+// The rim is as wide as the outlines of buildings, and thinner around a puff that is nearly gone.
+float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2) : POSITION0
+{
+    float dist = max(length(place.xyz - Eye), .1);
+    float width = 1.3 * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * dist / PixelsPerMeter;
+    return ToClip(BallAt(n, place, info.y, place.w + min(width, place.w * .3)));
+}
+
+float4 BallPS(BallOut i) : COLOR0
+{
+    float nl = dot(normalize(i.Normal), Sun);
+    float lit = saturate((nl - .3) / max(fwidth(nl), .001) + .5) * SunStrength;
+    return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(float3(1, 1, .99), TintLight), lit), 1);
+}
+
+float4 BallInkPS() : COLOR0
+{
+    return float4(Ink, 1);
+}
+
+technique SteamInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
+technique SteamFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
 technique Puff { pass P { VertexShader = compile vs_3_0 PuffVS(); PixelShader = compile ps_3_0 PuffPS(); } }
