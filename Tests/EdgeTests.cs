@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 /// Rules that hold in every drive, however it hits a ramp, an edge or a wall: nothing jumps from one step to the next, no speed or height
 /// comes from nowhere, and the car can always drive on.
 /// </summary>
-public class EdgeTests(ITestOutputHelper output)
+public partial class EdgeTests(ITestOutputHelper output)
 {
     static readonly CarValues Kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));

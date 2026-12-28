@@ -21,7 +21,7 @@ public sealed class CityRuns
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null);
+        bool Map = false, Flat? Click = null, float Height = 0);
 
     static readonly Shot[] Places =
     {
@@ -116,6 +116,10 @@ public sealed class CityRuns
         new("stairs", "on the stairs", -40, 62, 0, 4.2f, .5f, Beside: new(-3, -9, 2.5f)),
         new("twist", "off the twisted ramp", 78, -125, 0, 4.05f, 1, Beside: new(5, -8, 2)),
         new("wall", "up the wall", 90, 82, 0, 5.6f, 1, Beside: new(-3, -14, 3)),
+        new("levels", "LEVELS, from above", -60, 0, 0, Eye: new(45, 25, 105), Target: new(50, 152, 0)),
+        new("levels_side", "LEVELS, from the side", -60, 0, 0, Eye: new(-25, 70, 13), Target: new(12, 150, 5)),
+        new("levels_top", "on the high road, from the driver", 14, 134, 0, 1.5f, .7f, Height: 10.2f),
+        new("levels_under", "under the first deck, from the driver", -40, 146, 0, 1.2f, .5f),
         new("climb", "climbing 14 degrees", -45, 27, 0, 3.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
         new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 3.7f, 1),
         new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),
@@ -225,7 +229,7 @@ public sealed class CityRuns
         }
         else if (s.Eye == null)
         {
-            game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees), height: s.Height);
             for (float t = 0; t < s.Seconds; t += 1 / 60f) game.Drive(new(s.Throttle, s.Steer), 1 / 60f);
             for (float t = 0; t < s.Seconds2; t += 1 / 60f) game.Drive(new(s.Throttle2, s.Steer2), 1 / 60f);
         }

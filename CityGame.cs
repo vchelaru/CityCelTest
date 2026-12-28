@@ -259,10 +259,10 @@ public sealed class CityGame : Game
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
-    void Restart(Flat position, float heading, string by)
+    void Restart(Flat position, float heading, string by, float height = 0)
     {
         Session?.Placed(by, position, heading);
-        _car.Place(position, heading);
+        _car.Place(position, heading, height);
         Recenter();
         _lookYaw = heading;
         _lookZ = _car.State.Height;
@@ -359,10 +359,10 @@ public sealed class CityGame : Game
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
     IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _carFile }.Select(f => (f.Replace('\\', '/'), _texts[f]));
 
-    internal void Put(Flat position, float heading, string by = "run")
+    internal void Put(Flat position, float heading, string by = "run", float height = 0)
     {
         _effects.Clear();
-        Restart(position, heading, by);
+        Restart(position, heading, by, height);
     }
 
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
