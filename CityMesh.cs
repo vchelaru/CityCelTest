@@ -248,7 +248,7 @@ public sealed class CityMesh
             }
     }
 
-    /// <summary>The ramps, the hill and the bridge of the playground.</summary>
+    /// <summary>The ramps, the hill and the bridge of the playground, from its own 0,0.</summary>
     public CelModel Shapes(GraphicsDevice device, Playground playground)
     {
         foreach (var f in playground.Faces)
