@@ -22,7 +22,7 @@ public sealed class FrameTimer(int warm, int measured)
     {
         int i = n - warm;
         long submitted = Stopwatch.GetTimestamp();
-        if (wait) glFinish();
+        if (wait && !OperatingSystem.IsBrowser()) glFinish();
         long now = Stopwatch.GetTimestamp();
         if (i == 0) (_allocated, _draws, _triangles, _mostDraws, _mostTriangles) = (GC.GetAllocatedBytesForCurrentThread(), 0, 0, 0, 0);
         if (i >= 0)

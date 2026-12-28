@@ -45,7 +45,7 @@ public sealed class Dashboard
         TextRuntime.UseFontOversampling = true;                             // sharp numbers when the window is enlarged
         GumService.Default.Initialize(game);
         ShapeRenderer.Self.Initialize();
-        CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice);
+        CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice, OperatingSystem.IsBrowser() ? KernSmith.RasterizerBackend.StbTrueType : null);
         GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
         _device = game.GraphicsDevice;
         _arrow = WorldMap.Arrow(_device);

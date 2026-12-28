@@ -109,6 +109,7 @@ public sealed class Countryside
         new("ridge", false, new Vector2[] { new(-34, -78), new(-52, -73), new(-82, -76), new(-112, -52), new(-126, -10), new(-122, 22), new(-116, 41) }),
     };
     Track Loop => Tracks[0];
+    int _ditchFrom, _ditchTo, _ford;                              // along the loop
 
     public Countryside(Vector2 at)
     {
@@ -124,6 +125,7 @@ public sealed class Countryside
                 if (MathF.Abs(lies[t].Side[i]) < _near[i]) (_near[i], _side[i], _track[i]) = (MathF.Abs(lies[t].Side[i]), lies[t].Side[i], (byte)t);
         Profiles();
         var (loop, loopAt) = (Loop, lies[0]);
+        (_ditchFrom, _ditchTo, _ford) = (Loop.Closest(new(-24, -122)), Loop.Closest(new(-29.5f, -9)), Loop.Closest(new(Middle(110), 110)));
         Parallel.For(0, N, j => { for (int i = 0; i < N; i++) Land(j * N + i, X(i), X(j), loopAt.Side[j * N + i], loopAt.Along[j * N + i]); });
         for (int t = Tracks.Length - 1; t >= 0; t--) { var (track, lie) = (Tracks[t], lies[t]); int number = t; Parallel.For(0, N * N, i => Dig(track, number, i, lie.Side[i], lie.Along[i])); }
 
@@ -301,7 +303,7 @@ public sealed class Countryside
         cut += (before - cut) * Smooth(5.5f, Reach, d);              // where a bank would go on forever
         if (!float.IsNaN(t.Bridge)) cut = before + (cut - before) * Smooth(1.5f, 2.1f, MathF.Abs(along - t.Bridge));     // the stream stays open below it
         _h[i] = cut;
-        if (d < 3 && number == 0 && MathF.Abs(along - Loop.Closest(new(Middle(110), 110))) < 9) _crop[i] = -1;
+        if (d < 3 && number == 0 && MathF.Abs(along - _ford) < 9) _crop[i] = -1;
     }
 
     // ------------------------------------------------------------ paddies, water and woods
@@ -338,7 +340,7 @@ public sealed class Countryside
         float bed = floor - .8f;
         if (end > 0) z += (Least(z, bed + .72f * Math.Max(MathF.Abs(u) - .7f, 0) - .06f * Bump(u, 1), .3f) - z) * end;
         if (MathF.Abs(u) < 5 && end > .9f) _wet[i] = bed + .16f;
-        int from = Loop.Closest(new(-24, -122)), to = Loop.Closest(new(-29.5f, -9));
+        int from = _ditchFrom, to = _ditchTo;
         if (loopAlong > from && loopAlong < to && loopSide < 0 && loopSide > -Reach)
         {
             float ditch = Smooth(from, from + 5, loopAlong) * Smooth(to, to - 5, loopAlong);
