@@ -1,0 +1,9 @@
+# A narrow tiled building with one shop on every floor. Its model is in pencil.py. Meters.
+width   8.4
+depth   13
+beside  0.4
+front   0.3
+paving  pave_sidewalk
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    wall_brick wall_cream wall_gray wall_mint wall_pink wall_blue

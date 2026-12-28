@@ -1,0 +1,9 @@
+# A hotel of two high slabs. Its model is in gridhotel.py. Meters.
+width   28
+depth   20
+beside  0.4
+front   7
+paving  pave_stone
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    white wall_gray wall_cream

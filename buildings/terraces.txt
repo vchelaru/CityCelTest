@@ -1,0 +1,9 @@
+# Flats that step back toward the top, with gardens on the steps. Its model is in terraces.py. Meters.
+width   17
+depth   13
+beside  0.4
+front   1.2
+paving  pave_stone
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    wall_brick wall_cream wall_gray wall_mint

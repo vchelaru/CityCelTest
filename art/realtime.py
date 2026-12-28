@@ -399,6 +399,10 @@ def piece(name):
         return {"leaf": 1}
     elif kind == "crown":                        # kind of tree, one of two shapes, height in meters
         bigcity.crown(name, a[0], int(a[1]), int(a[2]))
+    elif kind == "footbridge":                   # half the width of the road under it
+        bigcity.footbridge(name, size(a[0]))
+    elif kind == "booth":
+        bigcity.booth(name)
     elif kind == "tower":
         kit.tower(name, 0, 0, 14, 14, int(a[1]), "wall_gray", a[0])
         return {"wall_gray": 1}

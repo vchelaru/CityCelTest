@@ -1,0 +1,9 @@
+# A low building under a large billboard. Its model is in adhouse.py. Meters.
+width   11.4
+depth   11
+beside  0.4
+front   0.3
+paving  pave_sidewalk
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    wall_cream wall_blue wall_mint wall_pink

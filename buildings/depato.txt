@@ -1,0 +1,9 @@
+# A department store. Its model is in depato.py. Meters.
+width   32
+depth   15.6
+beside  0.4
+front   0.4
+paving  pave_sidewalk
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    wall_cream wall_pink wall_gray

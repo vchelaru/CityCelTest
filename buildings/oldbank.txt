@@ -1,0 +1,9 @@
+# A low bank of stone. Its model is in oldbank.py. Meters.
+width   18
+depth   13
+beside  0.4
+front   0.8
+paving  pave_stone
+
+# The names of the colors are in Content/Models/City/palette.txt.
+wall    stone wall_cream wall_gray
