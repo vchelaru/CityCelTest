@@ -111,6 +111,11 @@ public sealed class CityRuns
     {
         new("overview", "playground", -60, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
         new("playground_land", "playground and the land around it", -60, 0, 0, Eye: new(-120, -330, 210), Target: new(50, 20, 0)),
+        new("field", "SOUTH FIELD and north edge of the playground", -60, 0, 0, Eye: new(45, -365, 205), Target: new(53, -112, 0)),
+        new("field_driver", "south field from the driver", -72, -203, 0, 1.2f, .6f),
+        new("stairs", "on the stairs", -40, 62, 0, 4.2f, .5f, Beside: new(-3, -9, 2.5f)),
+        new("twist", "off the twisted ramp", 78, -125, 0, 4.05f, 1, Beside: new(5, -8, 2)),
+        new("wall", "up the wall", 90, 82, 0, 5.6f, 1, Beside: new(-3, -14, 3)),
         new("climb", "climbing 14 degrees", -45, 27, 0, 3.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
         new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 3.7f, 1),
         new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),

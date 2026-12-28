@@ -5,7 +5,8 @@ namespace CityCelTest;
 
 /// <summary>
 /// A place to try slopes, on the open land inside the ring of freeways: climbs of three steepnesses, a jump with a landing and one without,
-/// a hill, a banked curve and an overpass, on level asphalt. Everything is made here, in meters from its own 0,0, where floats are finest.
+/// a hill, a banked curve and an overpass, on level asphalt. South of them, and along the north edge, are bumps, stairs, a beam and the extreme
+/// shapes: a big jump, a high platform, a half-pipe, a steep bank and a wall that throws the car up. Everything is made here, in meters from its own 0,0, where floats are finest.
 /// No graphics: Faces and Edges say what to draw.
 /// </summary>
 public sealed class Playground
@@ -18,7 +19,7 @@ public sealed class Playground
     public static readonly Vector2 InCity = new(-80, 864);
     /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
-    static readonly Rect Pad = new(-75, -95, 185, 95);
+    static readonly Rect Pad = new(-75, -250, 185, 95);
     const double Rim = 3;                                        // width of the slope from the grass down to the asphalt
 
     public readonly Vector2 At;
@@ -30,7 +31,7 @@ public sealed class Playground
     public readonly List<(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1)> Edges = new();
 
     const string Top = "concrete", Wall = "block";
-    const float Rail = .9f, RailHalf = .1f, Deck = .6f;          // height and half width of a railing, thickness of a bridge
+    const float Rail = .9f, RailHalf = .1f, Deck = .6f, Steepest = 65 * MathF.PI / 180;          // height and half width of a railing, thickness of a bridge, top of the half-pipe and of the wall
 
     public Playground(Vector2 at)
     {
@@ -56,6 +57,42 @@ public sealed class Playground
         Overpass(new(-60, -45), 9);
         Bank(new(120, 30), 30, 10, 18);
         Hill(new(110, -50), 24, 4);
+
+        // along the north edge
+        Stairs(new(-20, 62), 8);
+        Straight(new(-40, 80), 0, 2.2f, "blue", true, 2, (6, 12), (26, 0), (6, -12), (2, 0));                  // the beam
+        Wave(new(140, 82), 14, "red", 8 * MathF.Sin(Steepest), .25f, x => 8 - MathF.Sqrt(64 - x * x));          // the wall: a piece of a circle
+
+        // the south field, in rows from west to east
+        Row(-108, -56);
+        Wave(new(-50, -108), 8, "green", 24, .1f, x => .025f * (1 - MathF.Cos(x * MathF.Tau)));                  // a washboard
+        for (int i = 0; i < 3; i++)
+        {
+            float high = new[] { .06f, .1f, .15f }[i];
+            Wave(new(-10 + i * 10, -108), 8, "yellow", 1.6f, .1f, x => high * (1 - MathF.Cos(x / 1.6f * MathF.Tau)) / 2);
+        }
+        Wave(new(40, -108), 8, "green", 48, .5f, x => .35f * (1 - MathF.Cos(x / 8 * MathF.Tau)));              // rollers
+
+        Row(-125, -46);
+        // Under one side's wheels. Any higher, and their sides would stop the body of the car
+        Straight(new(-40, -123.9f), 0, 1.6f, "yellow", false, 1, (3.3f, 10));
+        Straight(new(-8, -126.1f), 0, 1.6f, "yellow", true, 1, (3.3f, 10), (12, 0), (3.3f, -10), (1, 0));
+        Wave(new(40, -125), 8, "blue", 36, .5f, x => 1 - MathF.Cos(x / 36 * MathF.Tau));                       // a crest: the car is light over it from 65 km/h
+        Twist(new(108, -125), 12, 5, 3);
+
+        Row(-145, 20);
+        Straight(new(25, -145), 0, 10, "red", false, 6, (8, 12), (12, 24));                                    // the big jump
+        Straight(new(67, -145), 0, 13, "red", true, 4, (9, 24), (10, 0), (22, -11), (4, 0));                   // its landing
+
+        Row(-168, -66);
+        Straight(new(-62, -168), 0, 10, "vermilion", false, 3, (40, 15), (30, 0));                             // a high platform, that ends in a drop
+        Straight(new(80, -168), 0, 10, "red", true, 2, (9, 37), (6, 0), (9, -37), (3, 0));                     // too steep to climb without speed
+
+        HalfPipe(new(-50, -203), 70, 4, 7);
+        Row(-237, 125);
+        Bank(new(130, -220), 17, 10, 35);                                                                    // comes back into the half-pipe
+
+        void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
 
     /// <summary>Puts it into a city, as one more place on the land.</summary>
@@ -123,6 +160,96 @@ public sealed class Playground
         Ribbon(profile.Select(p => (new Vector3(foot + ahead * p.Along + left, p.Z), new Vector3(foot + ahead * p.Along - left, p.Z))).ToList(), color);
     }
 
+    /// <summary>As Straight, eastward and with any heights. step: between two of them.</summary>
+    void Wave(Vector2 foot, float width, string color, float length, float step, Func<float, float> high)
+    {
+        int n = (int)MathF.Round(length / step);
+        Ribbon(Enumerable.Range(0, n + 1).Select(i =>
+        {
+            float x = length * i / n, z = high(x);
+            return (new Vector3(foot.X + x, foot.Y + width / 2, z < .001f ? 0 : z), new Vector3(foot.X + x, foot.Y - width / 2, z < .001f ? 0 : z));
+        }).ToList(), color);
+    }
+
+    /// <summary>Steps up, each higher than the one before it, and equal ones down again.</summary>
+    void Stairs(Vector2 foot, float width)
+    {
+        var points = new List<(Vector3, Vector3)>();
+        float x = foot.X, z = 0;
+        void To(float toX, float toZ)
+        {
+            (x, z) = (toX, toZ);
+            points.Add((new(x, foot.Y + width / 2, z), new(x, foot.Y - width / 2, z)));
+        }
+        To(x, 0);
+        foreach (float up in new[] { .08f, .11f, .14f, .17f, .2f, .23f }) { To(x, z + up); To(x + 2.5f, z); }
+        To(x + 4, z);
+        float down = z / 6;
+        for (int i = 5; i >= 0; i--) { To(x, down * i); if (i > 0) To(x + 1.2f, z); }
+        Ribbon(points, "orange");
+    }
+
+    /// <summary>A ramp whose left edge rises ever more and whose right edge stays low: it throws the car up and rolls it to the right. In short pieces, as each is two flat triangles.</summary>
+    void Twist(Vector2 foot, float length, float width, float high) =>
+        Ribbon(Enumerable.Range(0, 97).Select(i =>
+        {
+            float t = i / 96f, x = foot.X + length * t;
+            return (new Vector3(x, foot.Y + width / 2, high * t * t), new Vector3(x, foot.Y - width / 2, .3f * t * t));
+        }).ToList(), "vermilion");
+
+    /// <summary>Eastward, open at both ends: level in the middle, and on both sides a piece of a circle up to the steepest slope. foot: the middle of its west end.</summary>
+    void HalfPipe(Vector2 foot, float length, float level, float radius)
+    {
+        const int parts = 14, pieces = 35;
+        // across, from the left edge to the right one: place, height and the direction that light sees
+        var across = Enumerable.Range(-parts, 2 * parts + 1).Select(i =>
+        {
+            var (s, c) = MathF.SinCos(Steepest * i / parts);
+            return (Y: foot.Y - MathF.Sign(i) * level - radius * s, Z: radius * (1 - c), Up: new Vector3(0, s, c));
+        }).ToList();
+        across.Insert(parts, across[parts] with { Y = foot.Y + level });
+        across[parts + 1] = across[parts + 1] with { Y = foot.Y - level };
+        Vector3 At(int i, int k) => new(foot.X + length * k / pieces, across[i].Y, across[i].Z);
+        for (int k = 0; k < pieces; k++)
+        {
+            for (int i = 0; i + 1 < across.Count; i++)
+            {
+                if (i == parts) continue;                                                                  // the asphalt itself
+                Vector3 a = At(i + 1, k), b = At(i + 1, k + 1), c = At(i, k + 1), d = At(i, k);
+                Terrain.Surface(a, b, c, d);
+                Faces.Add(new(a, b, c, d, Top, .01f, new[] { across[i + 1].Up, across[i + 1].Up, across[i].Up, across[i].Up }));
+                if (k == 0) Outside(d, a);
+                if (k == pieces - 1) Outside(b, c);
+            }
+            foreach (var (i, side) in new[] { (0, 1), (across.Count - 1, -1) })
+            {
+                Vector3 a = At(i, side > 0 ? k + 1 : k), b = At(i, side > 0 ? k : k + 1), inner = new(0, across[i == 0 ? 1 : i - 1].Y - across[i].Y, across[i == 0 ? 1 : i - 1].Z - across[i].Z);
+                Outside(a, b);
+                inner = Vector3.Normalize(inner) * .35f;
+                Faces.Add(side > 0 ? new(b + inner, a + inner, a, b, "blue", .03f) : new(a, b, b + inner, a + inner, "blue", .03f));
+            }
+            if (k > 0)
+                for (int i = 0; i + 1 < across.Count; i++)
+                    if (i != parts)
+                    {
+                        var x = Vector3.UnitX * .06f;
+                        Faces.Add(new(At(i + 1, k) - x, At(i + 1, k) + x, At(i, k) + x, At(i, k) - x, "paint", .03f));
+                    }
+        }
+        Show("blue", At(0, 0), At(parts, pieces));
+        Show("blue", At(parts + 1, 0), At(across.Count - 1, pieces));
+
+        // a and b: an upper edge, with the outside to the right
+        void Outside(Vector3 a, Vector3 b)
+        {
+            Vector3 c = a with { Z = 0 }, d = b with { Z = 0 };
+            var n = Up(c, d, b, a);
+            Faces.Add(new(c, d, b, a, Wall));
+            Edges.Add((a, b, Vector3.UnitZ, n));
+            Terrain.Side(a, b);
+        }
+    }
+
     /// <summary>A road through pairs of points, left and right. It is solid down to the ground, but for the part between open, which is a bridge.</summary>
     void Ribbon(List<(Vector3 L, Vector3 R)> p, string color, Func<int, bool>? open = null)
     {
@@ -166,7 +293,7 @@ public sealed class Playground
         // a and b: an upper edge, with the outside to the right
         void Side(Vector3 a, Vector3 b, Vector3 up, bool bridge)
         {
-            if (a.Z <= 0 && b.Z <= 0) return;
+            if (a.Z <= 0 && b.Z <= 0 || a.X == b.X && a.Y == b.Y) return;                               // nothing there, or a step up
             Vector3 c = Bottom(a), d = Bottom(b);
             var n = Up(c, d, b, a);
             Faces.Add(new(c, d, b, a, Wall));
