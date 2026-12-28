@@ -47,6 +47,9 @@ public sealed class CityGame : Game
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
+    readonly SunRays _rays = new();
+    Shade _shade = null!;
+    float _unseen;                           // seconds of driving since the last frame
     string? _problem;                        // what is wrong with one of the text files, shown until it loads
     bool _free;
     bool _marking;                           // Z was pressed: mark what the next frame shows
@@ -194,6 +197,7 @@ public sealed class CityGame : Game
         (Region, _scene, _drawn) = (region, scene, null);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
+        _shade = new Shade(scene.Batches, scene.Body, scene.Wheels);
         _car.World = _world = new World(region, OnLand?.Terrain, OnLand == null ? null : Valley);
         _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
@@ -287,6 +291,7 @@ public sealed class CityGame : Game
         _lookYaw = heading;
         _lookZ = _car.State.Height;
         _lookSlope = Uphill() ?? 0;
+        _rays.Jump();
     }
 
     protected override void Update(GameTime time)
@@ -354,6 +359,7 @@ public sealed class CityGame : Game
     // ------------------------------------------------------------ used by the automatic runs too
     internal void Drive(DriverInput input, float seconds)
     {
+        _unseen += seconds;
         if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
         Recenter();
@@ -418,6 +424,7 @@ public sealed class CityGame : Game
     internal void Look(Vector3? eye, Vector3 target)
     {
         _free = eye != null;
+        _rays.Jump();
         var from = new Vector3(_origin.X, _origin.Y, 0);
         if (eye is { } e) _fly.LookAt(e - from, target - from);
     }
@@ -503,7 +510,9 @@ public sealed class CityGame : Game
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
         for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from), _origin);
         _renderer.SetTime(_day.Hour, _day.Look);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin);
+        float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
+        if (rays > 0) StepRays(view, projection);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays);
         if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10);
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
@@ -513,6 +522,15 @@ public sealed class CityGame : Game
         _marking = false;
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
+    }
+
+    /// <summary>The streaks of light know from the drawn models whether the car is in the shade, or the free camera.</summary>
+    void StepRays(in Matrix view, in Matrix projection)
+    {
+        Vector3 light = SunPath.Light(_day.Hour), sun = Vector3.TransformNormal(SunPath.Disc(_day.Hour), view);
+        float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
+        _rays.Step(lit, new(sun.X, sun.Y, -sun.Z), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
+        _unseen = 0;
     }
 
     void Label(string text, float scale)

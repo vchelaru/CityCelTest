@@ -12,3 +12,6 @@ smoke_buildup     1.0     # s         0.3 to 2.    How long a hard slide takes t
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
+
+rays_strength     1.0     # x         0.5 to 1.5.  Streaks of light from the sun, while the car is in it.
+rays_flicker      1.0     # 0 to 1    0 to 1.      How deep they blink when the car gets into the shade or out of it. 0: they only fade.
