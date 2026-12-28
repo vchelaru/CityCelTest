@@ -12,7 +12,7 @@ using Flat = System.Numerics.Vector2;
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. Arrow keys or WASD drive, C: free camera, M: map, R: back to the start,
+/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, R: back to the start,
 /// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed class CityGame : Game
@@ -51,6 +51,7 @@ public sealed class CityGame : Game
     Vector3 _markedAt;
     double _markedFor;
     float _lookYaw, _lookZ, _lookSlope;
+    readonly CameraSwing _swing = new();
     KeyboardState _keys;
     MouseState _mouse;
     GamePadState _pad;
@@ -287,6 +288,7 @@ public sealed class CityGame : Game
             return;
         }
         var input = new DriverInput();
+        float lookRight = 0, lookAhead = 0;
         if (IsActive)
         {
             if (keys.IsKeyDown(Keys.Escape)) Exit();
@@ -310,12 +312,14 @@ public sealed class CityGame : Game
             if (_free) _fly.Update(keys, mouse, lastMouse, pad, _car.Handling.DeadZone, seconds);
             else
             {
-                float Axis(Keys a, Keys b, Keys c, Keys d) => (keys.IsKeyDown(a) || keys.IsKeyDown(b) ? 1 : 0) - (keys.IsKeyDown(c) || keys.IsKeyDown(d) ? 1 : 0);
-                input = new DriverInput(Axis(Keys.Up, Keys.W, Keys.Down, Keys.S), Axis(Keys.Left, Keys.A, Keys.Right, Keys.D))
+                float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
+                (lookRight, lookAhead) = (Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down));
+                input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
             }
         }
         _day.Advance(seconds);
+        LookAround(lookRight, lookAhead, seconds);
         Drive(input, seconds);
         base.Update(time);
     }
@@ -336,6 +340,9 @@ public sealed class CityGame : Game
         Recenter();
         Follow(seconds);
     }
+
+    /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car.</summary>
+    internal void LookAround(float right, float ahead, float seconds) => _swing.Turn(right, ahead, seconds);
 
     /// <summary>Everything that is drawn counts from the car's origin. When that moves, the free camera and the ring of a mark stay where they are in the world.</summary>
     void Recenter()
@@ -427,13 +434,14 @@ public sealed class CityGame : Game
     {
         float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
         var s = _car.State;
-        var back = new Flat(-MathF.Cos(_lookYaw), -MathF.Sin(_lookYaw));
+        float yaw = _lookYaw + _swing.Angle, slope = _lookSlope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
+        var back = new Flat(-MathF.Cos(yaw), -MathF.Sin(yaw));
         float share = Math.Max(_near.Sight(s.Position, s.Position + back * distance, .45f), .3f);
         var eye = s.Position + back * distance * share;
         var ahead = s.Position - back * (distance / 2);
-        float z = _lookZ + up + (1 - share) * 1.2f - _lookSlope * distance * share;
-        z = Math.Max(z, _near.GroundAt(eye, z + 1).Height + .6f);                    // never in a hill behind the car
-        return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + _lookSlope * distance / 2));
+        float z = _lookZ + up + (1 - share) * 1.2f - slope * distance * share;
+        z = _near.EyeAt(eye, z, z - up + 1.2f);                                      // never in a hill behind the car, or over a deck above it
+        return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + slope * distance / 2));
     }
 
     protected override void Draw(GameTime time)

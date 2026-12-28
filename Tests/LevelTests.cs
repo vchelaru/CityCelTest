@@ -85,7 +85,7 @@ public partial class EdgeTests
                 if (gone > 22) { there = s.Height; break; }
                 watch.Advance(new(Math.Clamp((speed - s.Speed) * 2, -1, 1), 0));
             }
-            output.WriteLine($"{leaves:0} km/h at the edge: height {there:0.0} after 22 m, tilt {tilt:0.00}; " + string.Join(", ", watch.Worst.Select(w => $"{w.Key} {w.Value.Over:0.000}")));
+            output.WriteLine($"{name}, {leaves:0} km/h at the edge: height {there:0.0} after 22 m, tilt {tilt:0.00}; " + string.Join(", ", watch.Worst.Select(w => $"{w.Key} {w.Value.Over:0.000}")));
             if (leaves >= clears - 1.5f)
             {
                 made++;
@@ -134,4 +134,16 @@ public partial class EdgeTests
         Assert.Empty(stuck);
         Assert.All(worst, w => Assert.True(w.Value.Over <= (w.Key == "height" ? .12f : w.Key == "energy" ? 220 : 0), $"{w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
     }
+
+    /// <summary>Where the camera wants to be 2.5 m above the ground that the car is on.</summary>
+    [Theory]
+    [InlineData(-25, 122, 0, 2.5f)]              // under the first deck, and not up on it
+    [InlineData(-25, 122, One, One + 2.5f)]      // on it
+    [InlineData(-36, 134, Two, Two + 2.5f)]      // under the third
+    [InlineData(-36, 134, Three, Three + 2.5f)]
+    [InlineData(-25.8f, -45, 4.6f, 7.1f)]        // on the old bridge
+    [InlineData(-25.8f, -45, 0, 2.5f)]
+    [InlineData(118, -50, 0, 3.6f)]              // the hill behind the car, 3 m high there
+    public void The_camera_stays_on_the_level_of_the_car(float x, float y, float ground, float eye) =>
+        Assert.Equal(eye, Ground.EyeAt(new(x, y), ground + 2.5f, ground + 1.2f), .02f);
 }

@@ -94,6 +94,30 @@ public sealed class Terrain(Vector2 origin = default)
         return best;
     }
 
+    readonly List<(Vector3 A, Vector3 B, Vector3 C, float Thick)> _decks = new();
+
+    /// <summary>Says that a surface is a deck this thick and open below, for the camera. Corners as for Surface.</summary>
+    public void OpenBelow(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float thick)
+    {
+        _decks.Add((a, b, c, thick));
+        _decks.Add((a, c, d, thick));
+    }
+
+    /// <summary>The lowest deck over a point whose underside is above this height: its top and its underside. Looks at all of them, so once a frame and not in every step.</summary>
+    public (float Top, float Bottom)? Over(Vector2 p, float above, Vector2 from = default)
+    {
+        p -= origin - from;
+        (float Top, float Bottom)? best = null;
+        foreach (var (a, b, c, thick) in _decks)
+        {
+            float u = Beside(b, c, p), v = Beside(c, a, p), w = Beside(a, b, p);
+            if (u < -1e-4f || v < -1e-4f || w < -1e-4f || u + v + w < 1e-6f) continue;
+            float z = (u * a.Z + v * b.Z + w * c.Z) / (u + v + w);
+            if (z - thick > above && (best == null || z < best.Value.Top)) best = (z, z - thick);
+        }
+        return best;
+    }
+
     static float Beside(Vector3 a, Vector3 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
 
     /// <summary>Where a point is beside a wall: from 0 at A to 1 at B.</summary>

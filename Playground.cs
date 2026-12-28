@@ -283,6 +283,7 @@ public sealed class Playground
             Side(l1, l0, up, bridge);
             if (bridge)
             {
+                Terrain.OpenBelow(r0, r1, l1, l0, Deck);
                 var d = -Vector3.UnitZ * Deck;
                 Faces.Add(new(l0 + d, l1 + d, r1 + d, r0 + d, Wall));
             }
@@ -381,6 +382,7 @@ public sealed class Playground
         Vector3 a = new(x0, y0, z), b = new(x1, y0, z), c = new(x1, y1, z), d = new(x0, y1, z), down = Vector3.UnitZ * Deck;
         Terrain.Surface(a, b, c, d);
         Faces.Add(new(a, b, c, d, Top, .01f));
+        Terrain.OpenBelow(a, b, c, d, Deck);
         Faces.Add(new(d - down, c - down, b - down, a - down, Wall));
         Show(color, a, c);
         foreach (var (from, to) in new[] { (a, b), (b, c), (c, d), (d, a) })
