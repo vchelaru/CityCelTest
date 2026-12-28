@@ -260,10 +260,10 @@ public sealed class CityGame : Game
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
-    void Restart(Flat position, float heading, string by)
+    void Restart(Flat position, float heading, string by, float height = 0)
     {
         Session?.Placed(by, position, heading);
-        _car.Place(position, heading);
+        _car.Place(position, heading, height);
         Recenter();
         _lookYaw = heading;
         _lookZ = _car.State.Height;
@@ -366,10 +366,10 @@ public sealed class CityGame : Game
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
     IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _carFile }.Select(f => (f.Replace('\\', '/'), _texts[f]));
 
-    internal void Put(Flat position, float heading, string by = "run")
+    internal void Put(Flat position, float heading, string by = "run", float height = 0)
     {
         _effects.Clear();
-        Restart(position, heading, by);
+        Restart(position, heading, by, height);
     }
 
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
@@ -440,7 +440,7 @@ public sealed class CityGame : Game
         var eye = s.Position + back * distance * share;
         var ahead = s.Position - back * (distance / 2);
         float z = _lookZ + up + (1 - share) * 1.2f - slope * distance * share;
-        z = Math.Max(z, _near.GroundAt(eye, z + 1).Height + .6f);                    // never in a hill behind the car
+        z = _near.EyeAt(eye, z, z - up + 1.2f);                                      // never in a hill behind the car, or over a deck above it
         return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + slope * distance / 2));
     }
 

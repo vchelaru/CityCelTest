@@ -6,7 +6,7 @@ namespace CityCelTest;
 /// <summary>
 /// A place to try slopes, on the open land inside the ring of freeways: climbs of three steepnesses, a jump with a landing and one without,
 /// a hill, a banked curve and an overpass, on level asphalt. South of them, and along the north edge, are bumps, stairs, a beam and the extreme
-/// shapes: a big jump, a high platform, a half-pipe, a steep bank and a wall that throws the car up. Everything is made here, in meters from its own 0,0, where floats are finest.
+/// shapes: a big jump, a high platform, a half-pipe, a steep bank and a wall that throws the car up. Further north stand decks on three levels. Everything is made here, in meters from its own 0,0, where floats are finest.
 /// No graphics: Faces and Edges say what to draw.
 /// </summary>
 public sealed class Playground
@@ -19,7 +19,7 @@ public sealed class Playground
     public static readonly Vector2 InCity = new(-80, 864);
     /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
-    static readonly Rect Pad = new(-75, -250, 185, 95);
+    static readonly Rect Pad = new(-75, -250, 185, 225);
     const double Rim = 3;                                        // width of the slope from the grass down to the asphalt
 
     public readonly Vector2 At;
@@ -91,6 +91,8 @@ public sealed class Playground
         HalfPipe(new(-50, -203), 70, 4, 7);
         Row(-237, 125);
         Bank(new(130, -220), 17, 10, 35);                                                                    // comes back into the half-pipe
+
+        Levels();
 
         void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
@@ -250,8 +252,9 @@ public sealed class Playground
         }
     }
 
-    /// <summary>A road through pairs of points, left and right. It is solid down to the ground, but for the part between open, which is a bridge.</summary>
-    void Ribbon(List<(Vector3 L, Vector3 R)> p, string color, Func<int, bool>? open = null)
+    /// <summary>A road through pairs of points, left and right. It is solid down to the ground, but for the part between open, which is a bridge.
+    /// ground: the height it stands on. joins: its end meets a level, so there is no wall. solid: the sides of a bridge stop a car that flies into them.</summary>
+    void Ribbon(List<(Vector3 L, Vector3 R)> p, string color, Func<int, bool>? open = null, float ground = 0, bool joins = false, bool solid = false)
     {
         open ??= _ => false;
         float since = 0;
@@ -280,6 +283,7 @@ public sealed class Playground
             Side(l1, l0, up, bridge);
             if (bridge)
             {
+                Terrain.OpenBelow(r0, r1, l1, l0, Deck);
                 var d = -Vector3.UnitZ * Deck;
                 Faces.Add(new(l0 + d, l1 + d, r1 + d, r0 + d, Wall));
             }
@@ -288,29 +292,202 @@ public sealed class Playground
             if (bridge && !open(i + 1)) End(l1, r1, Deck);
         }
         End(p[0].L, p[0].R, 0);
-        End(p[^1].R, p[^1].L, 0);
+        if (!joins) End(p[^1].R, p[^1].L, 0);
 
         // a and b: an upper edge, with the outside to the right
         void Side(Vector3 a, Vector3 b, Vector3 up, bool bridge)
         {
-            if (a.Z <= 0 && b.Z <= 0 || a.X == b.X && a.Y == b.Y) return;                               // nothing there, or a step up
+            if (a.Z <= ground && b.Z <= ground || a.X == b.X && a.Y == b.Y) return;                               // nothing there, or a step up
             Vector3 c = Bottom(a), d = Bottom(b);
             var n = Up(c, d, b, a);
             Faces.Add(new(c, d, b, a, Wall));
             Edges.Add((a, b, up, n));
-            if (bridge) Edges.Add((c, d, n, -Vector3.UnitZ)); else Terrain.Side(a, b);
-            Vector3 Bottom(Vector3 v) => v with { Z = bridge ? v.Z - Deck : 0 };
+            if (bridge) Edges.Add((c, d, n, -Vector3.UnitZ)); else Terrain.Side(a, b, ground);
+            if (bridge && solid) Terrain.Side(a, b, Math.Min(c.Z, d.Z));
+            Vector3 Bottom(Vector3 v) => v with { Z = bridge ? v.Z - Deck : ground };
         }
 
         void End(Vector3 a, Vector3 b, float below)
         {
-            if (a.Z <= .01f && b.Z <= .01f) return;
-            Vector3 lower = Vector3.UnitZ * below, c = a with { Z = 0 }, d = b with { Z = 0 };
+            if (a.Z <= ground + .01f && b.Z <= ground + .01f) return;
+            Vector3 lower = Vector3.UnitZ * below, c = a with { Z = ground }, d = b with { Z = ground };
             var n = Up(c, d, b, a);
             Faces.Add(new(c, d, b - lower, a - lower, Wall));
             Edges.Add((a - lower, b - lower, below > 0 ? n : Vector3.UnitZ, n));
-            foreach (var v in new[] { a, b }) if (v.Z > .05f) Edges.Add((v with { Z = 0 }, v - lower, n, n));
-            Terrain.Side(a, b);
+            foreach (var v in new[] { a, b }) if (v.Z > ground + .05f) Edges.Add((v with { Z = ground }, v - lower, n, n));
+            Terrain.Side(a, b, ground);
+        }
+    }
+
+    // ------------------------------------------------------------ levels
+    const float One = 3.4f, Two = 6.8f, Three = 10.2f;                                                      // green, yellow and red
+
+    /// <summary>
+    /// Decks on three levels, with ways up, jumps from one to the next and open edges. In the west a ramp that switches back, in the middle
+    /// two roofs with a steep shortcut, and over them a long road that a spiral also leads to. It ends in a jump down to the ground.
+    /// </summary>
+    void Levels()
+    {
+        // west: up to the east, back to the west, and to the east again
+        Level(new(-48, 118, 0, 150), One, new Rect(-48, 129, -48, 138));
+        Rise(new(-65, 133.5f), 0, 9, 0, One);
+        Level(new(-70, 128, -31, 150), Two, new Rect(-31, 141, -31, 150));
+        Rise(new(-14, 145.5f), MathF.PI, 9, One, Two);
+        Level(new(-43, 128, -1, 140), Three, new Rect(-43, 129, -43, 138));
+        Rise(new(-60, 133.5f), 0, 9, Two, Three);
+
+        // middle: a roof with a steep ramp from the ground and one up to the high road, and a lower roof behind it
+        Level(new(1, 114, 40, 150), Two, new Rect(26, 114, 34, 114));
+        Rise(new(30, 102.3f), MathF.PI / 2, 8, 0, Two, 11.7f, 2);
+        Level(new(-14, 156, 40, 180), One, new Rect(9, 180, 17, 180));
+        Rise(new(13, 197), -MathF.PI / 2, 8, 0, One);
+
+        // the high road, with a landing for the ramp from the roof and one for the spiral
+        Level(new(8, 128, 118, 140), Three, new Rect(31, 140, 40, 140), new Rect(60.5, 140, 67.5, 140));
+        Level(new(31, 140, 40, 150), Three, new Rect(31, 141, 31, 150), new Rect(31, 140, 40, 140));
+        Rise(new(14, 145.5f), 0, 9, Two, Three);
+        Level(new(60.5, 140, 67.5, 156), Three, new Rect(60.5, 140, 67.5, 140), new Rect(60.5, 156, 67.5, 156));
+        Spiral(new(75, 156), 11, 7);
+
+        // jumps, each with a dashed line where to speed up
+        Kick(new(-6.5f, 143), MathF.PI / 2, 7, One, 7, 12);
+        Kick(new(-8, 134), 0, 8, Three, 7, 12);
+        Kick(new(110, 134), 0, 9, Three, 8, 16);
+        Dashes(new(-6.5f, 120), new(-6.5f, 142), One);
+        Dashes(new(6, 116), new(6, 149), Two);
+        Dashes(new(-42, 134), new(-9, 134), Three);
+        Dashes(new(14, 134), new(109, 134), Three);
+        Dashes(new(30, 97), new(30, 101), 0);
+        var landing = Profile(4, (22, -18), (4, 0)).Select(q => (q.Along, Z: q.Z)).ToList();
+        float low = landing.Min(q => q.Z);
+        Ribbon(landing.Select(q => (new Vector3(132 + q.Along, 141, q.Z - low), new Vector3(132 + q.Along, 127, q.Z - low))).ToList(), "orange");
+
+        foreach (float x in new[] { -46f, -32, -17, -2 }) foreach (float y in new[] { 119.5f, 139.5f, 148.5f }) Pillar(x, y, One);
+        foreach (var (x, y) in new[] { (-69f, 129f), (-69, 149), (-57, 149), (-57, 139.5f), (-46.5f, 149), (-46.5f, 128.7f), (-33, 139.5f), (-33, 128.7f) }) Pillar(x, y, Two);
+        foreach (var (x, y) in new[] { (-42f, 139.3f), (-28, 128.7f), (-28, 139.3f), (-15, 128.7f), (-15, 139.3f), (-1.7f, 128.7f), (-1.7f, 139.3f) }) Pillar(x, y, Three);
+        foreach (float x in new[] { 2f, 14, 26, 39 }) foreach (float y in new[] { 115.5f, 132, 148.5f }) Pillar(x, y, Two);
+        foreach (float x in new[] { -12.5f, 4, 21, 38 }) foreach (float y in new[] { 157.5f, 168, 178.5f }) Pillar(x, y, One);
+        foreach (float x in new[] { 12.5f, 26, 39, 52, 66, 80, 94, 108 }) foreach (float y in new[] { 128.7f, 139.3f }) Pillar(x, y, Three);
+        Pillar(39.3f, 149.3f, Three);
+    }
+
+    static string LevelColor(float z) => z == One ? "green" : z == Two ? "yellow" : "red";
+
+    /// <summary>A flat deck in the color of its level, open below. gates: the parts of its edge where a ramp or another deck joins.</summary>
+    void Level(Rect r, float z, params Rect[] gates)
+    {
+        const float stripe = .5f;
+        string color = LevelColor(z);
+        float x0 = (float)r.X0, y0 = (float)r.Y0, x1 = (float)r.X1, y1 = (float)r.Y1;
+        Vector3 a = new(x0, y0, z), b = new(x1, y0, z), c = new(x1, y1, z), d = new(x0, y1, z), down = Vector3.UnitZ * Deck;
+        Terrain.Surface(a, b, c, d);
+        Faces.Add(new(a, b, c, d, Top, .01f));
+        Terrain.OpenBelow(a, b, c, d, Deck);
+        Faces.Add(new(d - down, c - down, b - down, a - down, Wall));
+        Show(color, a, c);
+        foreach (var (from, to) in new[] { (a, b), (b, c), (c, d), (d, a) })
+        {
+            var way = Vector3.Normalize(to - from);
+            Vector3 right = new(way.Y, -way.X, 0);
+            // the places along this side where a gate begins or ends
+            var open = gates.Select(g => (A: new Vector3((float)g.X0, (float)g.Y0, z), B: new Vector3((float)g.X1, (float)g.Y1, z)))
+                .Where(g => MathF.Abs(Vector3.Dot(g.A - from, right)) < .01f && MathF.Abs(Vector3.Dot(g.B - from, right)) < .01f)
+                .Select(g => (Vector3.Dot(g.A - from, way), Vector3.Dot(g.B - from, way))).Select(g => (From: Math.Min(g.Item1, g.Item2), To: Math.Max(g.Item1, g.Item2))).OrderBy(g => g.From).ToList();
+            float at = 0, length = Vector3.Distance(from, to);
+            foreach (var g in open.Append((From: length, To: length)))
+            {
+                if (g.From - at > .01f) Piece(from + way * at, from + way * g.From);
+                at = g.To;
+            }
+
+            void Piece(Vector3 p, Vector3 q)
+            {
+                Faces.Add(new(p - down, q - down, q, p, color));
+                Faces.Add(new(p, q, q - right * stripe, p - right * stripe, color, .03f));
+                Edges.Add((p, q, Vector3.UnitZ, right));
+                Edges.Add((p - down, q - down, right, -Vector3.UnitZ));
+                foreach (var v in new[] { p, q }) Edges.Add((v - down, v, right, right));
+                Terrain.Side(p, q, z - Deck);
+            }
+        }
+    }
+
+    /// <summary>Height along a way up that begins and ends level, and bends over some meters at both ends.</summary>
+    static float Climbed(float along, float length, float bend, float high)
+    {
+        float slope = high / (length - bend), left = length - along;
+        return along < bend ? slope * along * along / bend / 2 : left < bend ? high - slope * left * left / bend / 2 : slope * (along - bend / 2);
+    }
+
+    /// <summary>Solid where no car fits below, and a bridge from there on.</summary>
+    static Func<int, bool> Above(List<(Vector3 L, Vector3 R)> p, float ground) => i => p[Math.Min(i, p.Count - 1)].L.Z > ground + 2.6f;
+
+    /// <summary>A straight ramp from one level up to the next, in the color of the upper one.</summary>
+    void Rise(Vector2 foot, float heading, float width, float from, float to, float length = 17, float bend = 3)
+    {
+        int n = (int)MathF.Ceiling(length * 2);
+        var points = Across(foot, heading, width, Enumerable.Range(0, n + 1).Select(i => (length * i / n, i == n ? to : from + Climbed(length * i / n, length, bend, to - from))));
+        Ribbon(points, LevelColor(to), Above(points, from), from, true, true);
+    }
+
+    /// <summary>A short ramp on a deck, that ends at its edge and throws the car up.</summary>
+    void Kick(Vector2 foot, float heading, float width, float ground, float length, float degrees)
+    {
+        float bends = MathF.Tan(degrees * MathF.PI / 180) / length / 2;
+        Ribbon(Across(foot, heading, width, Enumerable.Range(0, 15).Select(i => length * i / 14).Select(x => (x, ground + bends * x * x))), "orange", null, ground);
+    }
+
+    static List<(Vector3 L, Vector3 R)> Across(Vector2 foot, float heading, float width, IEnumerable<(float Along, float Z)> profile)
+    {
+        var ahead = new Vector2(MathF.Round(MathF.Cos(heading)), MathF.Round(MathF.Sin(heading)));             // along x or y
+        var left = new Vector2(-ahead.Y, ahead.X) * (width / 2);
+        return profile.Select(p => (new Vector3(foot + ahead * p.Along + left, p.Z), new Vector3(foot + ahead * p.Along - left, p.Z))).ToList();
+    }
+
+    /// <summary>One and a half turns to the left, from its east side, heading north, up to the highest level on its west side.</summary>
+    void Spiral(Vector2 middle, float radius, float width)
+    {
+        const int parts = 216;
+        float length = 3 * MathF.PI * radius;
+        var points = Enumerable.Range(0, parts + 1).Select(i =>
+        {
+            var way = new Vector2(MathF.Cos(3 * MathF.PI * i / parts), MathF.Sin(3 * MathF.PI * i / parts));
+            float z = i == parts ? Three : Climbed(length * i / parts, length, 6, Three);
+            return (L: new Vector3(middle + way * (radius - width / 2), z), R: new Vector3(middle + way * (radius + width / 2), z));
+        }).ToList();
+        Ribbon(points, "blue", Above(points, 0), 0, true, true);
+        for (int i = parts / 3 + 12; i < parts; i += 24)
+        {
+            var at = middle + Vector2.Normalize(new Vector2(points[i].L.X, points[i].L.Y) - middle) * (radius - width / 2 - .25f);
+            Pillar(at.X, at.Y, points[i].L.Z);
+        }
+    }
+
+    /// <summary>From whatever is below up to a deck of this height. Solid.</summary>
+    void Pillar(float x, float y, float deck)
+    {
+        const float half = .5f;
+        float top = deck - Deck, foot = Terrain.Under(new(x, y), top - .5f, At)?.Height ?? 0;
+        Vector3 At4(int i, float z) => new(x + (i is 1 or 2 ? half : -half), y + (i >= 2 ? half : -half), z);
+        for (int i = 0; i < 4; i++)
+        {
+            int k = (i + 1) % 4;
+            Vector3 a = At4(i, foot), b = At4(k, foot), c = At4(k, top), d = At4(i, top), n = Up(a, b, c, d), last = Up(At4((i + 3) % 4, foot), a, d, At4((i + 3) % 4, top));
+            Faces.Add(new(a, b, c, d, Wall));
+            Edges.Add((a, d, n, last));
+            Terrain.Side(d, c, foot);
+        }
+    }
+
+    /// <summary>A dashed line on a deck.</summary>
+    void Dashes(Vector2 from, Vector2 to, float z)
+    {
+        var way = Vector2.Normalize(to - from);
+        var side = new Vector2(way.Y, -way.X) * .1f;
+        for (float s = 0; s + 2 <= Vector2.Distance(from, to); s += 4)
+        {
+            Vector2 a = from + way * s, b = a + way * 2;
+            Faces.Add(new(new(a + side, z), new(b + side, z), new(b - side, z), new(a - side, z), "paint", .03f));
         }
     }
 
