@@ -51,6 +51,8 @@ public sealed class CelModel : IDisposable
     public int Outlines => _sizes.Length;
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
+    public SolidVertex[] Corners => _corners;
+    public int[] Index => _index;
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
 
@@ -78,7 +80,7 @@ public sealed class CelModel : IDisposable
     }
 
     /// <summary>As IsGlint in Cel.fx.</summary>
-    static bool IsReflection(SolidVertex v) => v.Shade is { R: 255, G: 255, B: 255 };
+    internal static bool IsReflection(SolidVertex v) => v.Shade is { R: 255, G: 255, B: 255 };
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
     /// everything that hangs together.</summary>
@@ -127,6 +129,30 @@ public sealed class CelModel : IDisposable
     {
         foreach (var r in new GraphicsResource?[] { Solid, SolidIndex, Lines, LineIndex }) r?.Dispose();
     }
+
+    /// <summary>The triangles whose corners are all like this, as places in Index, one list for everything that hangs together.</summary>
+    internal List<int[]> Parts(Func<SolidVertex, bool> like)
+    {
+        var parts = new List<(HashSet<Vector3> Spots, List<int> Places)>();
+        for (int i = 0; i < _index.Length; i += 3)
+        {
+            var places = new[] { i, i + 1, i + 2 };
+            if (!places.All(k => like(_corners[_index[k]]))) continue;
+            var spots = places.Select(k => _corners[_index[k]].Position).ToHashSet();
+            var all = places.ToList();
+            foreach (var part in parts.Where(p => p.Spots.Overlaps(spots)).ToArray())
+            {
+                spots.UnionWith(part.Spots);
+                all.AddRange(part.Places);
+                parts.Remove(part);
+            }
+            parts.Add((spots, all));
+        }
+        return parts.ConvertAll(p => p.Places.ToArray());
+    }
+
+    /// <summary>Draws these corners where they are now.</summary>
+    internal void Moved(int first, int count) => Solid?.SetData(first * SolidVertex.Declaration.VertexStride, _corners, first, count, SolidVertex.Declaration.VertexStride);
 
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
     internal float Hit(in Copy copy, Vector3 eye, Vector3 way)

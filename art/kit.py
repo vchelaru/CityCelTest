@@ -372,6 +372,10 @@ def car(name, loc, heading, paint, kind="hatch"):
     return root
 
 
+# reflections on the side windows (u0, u1, lean), on the right (-1) and the left. u runs left to right as seen from outside
+SIDE_SHEEN = {s: [(.47, .55, .10), (.60, .63, .10), (.13, .18, .08)] for s in (-1, 1)}
+
+
 def cabin(d, name, root, paint, W, belt, L0, x=None, top=1.56):
     T = W - .10                   # roof height, roof half width
     z0, w0 = belt - .03, W - .015
@@ -397,9 +401,8 @@ def cabin(d, name, root, paint, W, belt, L0, x=None, top=1.56):
         flip = 1 if s < 0 else -1
         d.panel(q, [(f(u), v) for u, v in [(.07, .16), (.37, .16), (.37, .86), (.11, .86), (.07, .78)]][::flip], "glassdark")
         d.panel(q, [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.93, .24), (.90, .86), (.42, .86)]][::flip], "glassdark")
-        d.panel(q, slash(.47, .55, .20, .82, .10), "glint", .018)
-        d.panel(q, slash(.60, .63, .20, .82, .10), "glint", .018)
-        d.panel(q, slash(.13, .18, .20, .82, .08), "glint", .018)
+        for u0, u1, lean in SIDE_SHEEN[s]:
+            d.panel(q, slash(u0, u1, .20, .82, lean), "glint", .018)
 
 
 def kei_truck(name, loc, heading, paint="white", load=True):

@@ -394,6 +394,7 @@ public sealed class CityGame : Game
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
         for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from));
+        _scene.Sheen.Turn(_car.State.Heading, SunPath.Light(_day.Hour));
         _renderer.SetTime(_day.Hour, _day.Look);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers);
         if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10);

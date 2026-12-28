@@ -10,7 +10,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "sheen" ? (Sheen(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -84,4 +84,22 @@ static string OpenMap(string file)
         return System.Numerics.Vector2.Distance(before, game.Car.Position);
     }
     return FormattableString.Invariant($"sea on the map: {Sea(pictures[0])}, then {Sea(pictures[1])}\ncar at {landed.Position.X:0},{landed.Position.Y:0} speed {landed.Speed:0}\nmap open: {(Moved(true) == 0 ? "stands" : "drives")}, closed: {(Moved(false) == 0 ? "stands" : "drives")}");
+}
+
+// The rear window of the driven car, driving east and then west, and other cars while the driven car stands both ways behind the camera.
+static string Sheen()
+{
+    City.Open();
+    var region = City.Build();
+    string[] others = { "car", "taxi", "truck" };
+    for (int i = 0; i < 3; i++) region.Hubs[0].Sections[0].Pieces.Add(new(others[i], 160 + i * 5, 50, 0, 60));
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var shots = new[] { 0f, 180 }.SelectMany(way => new CityRuns.Shot[] { new("", "", 130, 47, way), new("", "", 110, 47, way, Eye: new(165, 41, 2), Target: new(165, 50, .8f)) });
+    CityGame.Take(new CityRuns(shots, "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "sheen.png") });
+    const int wide = 1280;
+    int[] White(Microsoft.Xna.Framework.Color[] picture, int left, int top, int right, int bottom) =>
+        Enumerable.Range(0, picture.Length).Where(i => i % wide >= left && i % wide < right && i / wide >= top && i / wide < bottom && picture[i] == Microsoft.Xna.Framework.Color.White).ToArray();
+    int[] east = White(pictures[0], 520, 425, 760, 520), west = White(pictures[2], 520, 425, 760, 520);
+    return string.Join('\n', east.Length, west.Length, (int)(west.Average(i => i % wide) - east.Average(i => i % wide)), White(pictures[1], 0, 200, wide, 720).Length,
+        pictures[1].Zip(pictures[3]).Count(p => p.First != p.Second));
 }

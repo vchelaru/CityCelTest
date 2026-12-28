@@ -387,8 +387,9 @@ def piece(name):
         return {"red": 1}
     elif kind == "carbody":                      # the car you drive: its wheels are separate copies of "wheel"
         keep, kit.wheels = kit.wheels, lambda *a: None
+        sheen, kit.SIDE_SHEEN = kit.SIDE_SHEEN, {**kit.SIDE_SHEEN, 1: [(.16, .24, .10), (.29, .32, .10), (.69, .74, .08)]}       # clear of the pillar on the left too: CarSheen moves them within each pane
         car(name, O, 0, "red")
-        kit.wheels = keep
+        kit.wheels, kit.SIDE_SHEEN = keep, sheen
         wells = Mesh()                           # the body rises off its wheels: close the space between left and right
         for ax in (-.95, .98):
             wells.box((ax, 0, .47), (.62, .94, .28), "black")
