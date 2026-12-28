@@ -1,6 +1,6 @@
 # City cel test
 
-Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
+Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. A freeway from Shinto leads north to Tenjin, a large city on a hill. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
 
     dotnet run -c Release
 
