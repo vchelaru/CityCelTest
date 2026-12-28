@@ -118,6 +118,8 @@ public sealed class CelRenderer : IDisposable
     readonly int[] _found;                   // while culling: the copies in view, batch by batch, and their level of detail
     readonly byte[] _band;
     readonly Occlusion _hidden = new();
+    readonly List<Vector3> _sides = new();   // of the view along the sunbeams: where away from it, and how far out
+    readonly Vector3[] _ends = new Vector3[8];
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly Vector4[] _cascades = new Vector4[CascadeCount];
     readonly BoundingFrustum _frustum = new(Matrix.Identity);
@@ -453,6 +455,9 @@ public sealed class CelRenderer : IDisposable
             b.Found.End = all;
         }
         LeaveOutHidden(batches, viewProjection, eye, pixelsPerMeter);
+        _frustum.GetCorners(_ends);
+        _ends[3] = eye;                                                 // and the far corners come after it
+        Outline(_ends.AsSpan(3), _lightView, _sides);
 
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
         Span<int> count = stackalloc int[LineBands.Length];
@@ -481,26 +486,19 @@ public sealed class CelRenderer : IDisposable
             for (int c = 0; c < CascadeCount; c++)
             {
                 b.ShadowStart[c] = at;
-                float half = .5f / _cascades[c].Z, reach = half + b.Radius;
                 for (int g = 0; g < groups; g++)
                 {
                     int from = 0, to = b.Places.Length;
                     if (b.Groups.Length > 0)
                     {
                         ref readonly var group = ref b.Groups[g];
-                        if (!Reaches(group.Center + shift, half + group.Radius)) continue;
+                        if (!Casts(Vector3.Transform(group.Center + shift, _lightView), group.Radius, _cascades, c, _sides)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
-                        if (Reaches(b.Centers[i] + shift, reach)) _places[at++] = b.Places[i].By(shift);
+                        if (Casts(Vector3.Transform(b.Centers[i] + shift, _lightView), b.Radius, _cascades, c, _sides)) _places[at++] = b.Places[i].By(shift);
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
-
-                bool Reaches(Vector3 center, float far)
-                {
-                    var p = Vector3.Transform(center, _lightView);
-                    return Math.Abs(p.X - _cascades[c].X) < far && Math.Abs(p.Y - _cascades[c].Y) < far;
-                }
             }
         }
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
@@ -527,5 +525,47 @@ public sealed class CelRenderer : IDisposable
                 if (!_hidden.Hides(b.Box, b.Places[_found[n]].By(shift))) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
             b.Found.End = kept;
         }
+    }
+
+    /// <summary>
+    /// Can a ball throw a shadow on something in the view that takes its shadows from cascade c? at: as the sun sees it. Pixels take the sharpest cascade
+    /// they are in, but far ones never the third (FarModels in Cel.fx), so what is well inside a sharper one isn't needed in this one.
+    /// </summary>
+    internal static bool Casts(Vector3 at, float radius, Vector4[] cascades, int c, List<Vector3> sides)
+    {
+        var own = cascades[c];
+        radius += 4 * own.W;                                            // the filter reaches a few texels
+        float half = .5f / own.Z + radius;
+        if (Math.Abs(at.X - own.X) > half || Math.Abs(at.Y - own.Y) > half) return false;
+        if (c > 0)
+        {
+            var sharper = cascades[c == CascadeCount - 1 ? c - 2 : c - 1];
+            float inside = .49f / sharper.Z - radius;
+            if (Math.Abs(at.X - sharper.X) < inside && Math.Abs(at.Y - sharper.Y) < inside) return false;
+        }
+        foreach (var side in sides) if (side.X * at.X + side.Y * at.Y > side.Z + radius) return false;
+        return true;
+    }
+
+    /// <summary>The outline of the view as the sun sees it: for each side the way out, and how far out it is. ends: the eye and the four far corners.</summary>
+    internal static void Outline(ReadOnlySpan<Vector3> ends, in Matrix light, List<Vector3> sides)
+    {
+        sides.Clear();
+        Span<Vector2> p = stackalloc Vector2[ends.Length];
+        for (int i = 0; i < p.Length; i++)
+        {
+            var at = Vector3.Transform(ends[i], light);
+            p[i] = new(at.X, at.Y);
+        }
+        foreach (var a in p)
+            foreach (var b in p)
+            {
+                var along = b - a;
+                if (along.LengthSquared() < 1) continue;
+                var away = Vector2.Normalize(new(along.Y, -along.X));
+                float at = Vector2.Dot(away, a), most = float.MinValue;
+                foreach (var q in p) most = Math.Max(most, Vector2.Dot(away, q));
+                if (most < at + .01f) sides.Add(new(away, most));
+            }
     }
 }
