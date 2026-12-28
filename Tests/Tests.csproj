@@ -18,6 +18,7 @@
     <None Include="../daylight.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="hub1_layout.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="plan.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="flat_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../city.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />
