@@ -10,7 +10,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "sheen" ? (Sheen(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -86,22 +86,23 @@ static string OpenMap(string file)
     return FormattableString.Invariant($"sea on the map: {Sea(pictures[0])}, then {Sea(pictures[1])}\ncar at {landed.Position.X:0},{landed.Position.Y:0} speed {landed.Speed:0}\nmap open: {(Moved(true) == 0 ? "stands" : "drives")}, closed: {(Moved(false) == 0 ? "stands" : "drives")}");
 }
 
-// The rear window of the driven car, driving east and then west, and other cars while the driven car stands both ways behind the camera.
-static string Sheen()
+// One row of pixels across each window of the driven car in an empty city, 1 for a stripe (the glass has at most 212 red), while the car turns left by 4 degrees at a time:
+// the rear window for a full turn, then the right, left and front ones and, at 12:00, the rear one again for a pair of stripes.
+static string Mirror()
 {
     City.Open();
     var region = City.Build();
-    string[] others = { "car", "taxi", "truck" };
-    for (int i = 0; i < 3; i++) region.Hubs[0].Sections[0].Pieces.Add(new(others[i], 160 + i * 5, 50, 0, 60));
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
-    var shots = new[] { 0f, 180 }.SelectMany(way => new CityRuns.Shot[] { new("", "", 130, 47, way), new("", "", 110, 47, way, Eye: new(165, 41, 2), Target: new(165, 50, .8f)) });
-    CityGame.Take(new CityRuns(shots, "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "sheen.png") });
-    const int wide = 1280;
-    int[] White(Microsoft.Xna.Framework.Color[] picture, int left, int top, int right, int bottom) =>
-        Enumerable.Range(0, picture.Length).Where(i => i % wide >= left && i % wide < right && i / wide >= top && i / wide < bottom && picture[i] == Microsoft.Xna.Framework.Color.White).ToArray();
-    int[] east = White(pictures[0], 520, 425, 760, 520), west = White(pictures[2], 520, 425, 760, 520);
-    return string.Join('\n', east.Length, west.Length, (int)(west.Average(i => i % wide) - east.Average(i => i % wide)), White(pictures[1], 0, 200, wide, 720).Length,
-        pictures[1].Zip(pictures[3]).Count(p => p.First != p.Second));
+    string Rows(double hour, Microsoft.Xna.Framework.Vector3? beside, int turn, int y, int left, int right)
+    {
+        pictures.Clear();
+        var shots = Enumerable.Range(0, turn / 4 + 1).Select(i => new CityRuns.Shot("", "", 160, 50, i * 4, Beside: beside));
+        CityGame.Take(new CityRuns(shots, "out", hour, pictures.Add) { City = region, Picture = Path.Combine("out", "mirror.png") });
+        return string.Join(' ', pictures.Select(p => string.Concat(p.Skip(y * 1280 + left).Take(right - left).Select(c => c.R > 218 ? '1' : '0'))));
+    }
+    return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
+        Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
 }
 
 // Clicks on the playground on the map. Then drives onto a ramp and onto the bridge there, and each time loads the city as H does and drives on a little.
