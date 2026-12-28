@@ -1,0 +1,41 @@
+using System.Numerics;
+
+namespace CarPhysics;
+
+public sealed partial class Car
+{
+    const float Mass = 700, Heavy = .5f;                // kg, and m: height of the center of mass, for things
+    CarValues? _bodyOf;
+    Solid _body = null!;
+
+    /// <summary>What it can push around, or null.</summary>
+    public Movables? Things;
+
+    /// <summary>How far State is between the last two steps, 0 to 1.</summary>
+    public float Share => (float)(_due / Step);
+
+    /// <summary>Its solid corners, and straight down from the lower ones to the ground, so that nothing gets below it.</summary>
+    Solid Outline()
+    {
+        var upper = Array.ConvertAll(Corners, c => new Vector3(c.X * Values.Length / 2, c.Y * Values.Width / 2, c.Z));       // on each side: roof rear and front, tail, nose
+        int[][] faces = [[1, 0, 2, 3], [5, 4, 6, 7], [3, 2, 8, 9], [7, 6, 10, 11], [0, 1, 5, 4], [1, 3, 7, 5], [0, 2, 6, 4], [3, 9, 11, 7], [2, 8, 10, 6], [8, 9, 11, 10]];
+        return new([.. upper, upper[2] with { Z = 0 }, upper[3] with { Z = 0 }, upper[6] with { Z = 0 }, upper[7] with { Z = 0 }], faces, new(Ahead, 0, Heavy));
+    }
+
+    /// <summary>Hits what stands in its way, and loses the speed that this gets.</summary>
+    void Hit(float dt)
+    {
+        if (Things == null) return;
+        if (_bodyOf != Values) (_bodyOf, _body) = (Values, Outline());
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _roll);
+        var hitter = new Hitter
+        {
+            Solid = _body, At = new Vector3(_position + Direction(_heading) * Ahead, _rise) + Vector3.Transform(new Vector3(0, 0, Heavy), turn), Turn = turn,
+            Mass = Mass, Inertia = Inertia, Velocity = new(_velocity, _riseSpeed), Turning = _turning,
+        };
+        if (!Things.Step(dt, _near, _origin, ref hitter)) return;
+        (_velocity, _turning) = (new(hitter.Velocity.X, hitter.Velocity.Y), hitter.Turning);
+        _heading += hitter.TurningOut * dt;
+        _position += (hitter.Out - Left(Direction(_heading)) * Ahead * hitter.TurningOut) * dt;
+    }
+}

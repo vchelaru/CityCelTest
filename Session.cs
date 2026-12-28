@@ -91,6 +91,8 @@ public sealed class Session
                     if (car == null) car = new Car(values!, made, handling!);
                     else car.World = made;
                 }
+                else if (e.Kind == "things") car!.Things = Things.Parse(e.Files[0].Text);
+                else if (e.Kind == "back") car!.Things!.Reset();
                 else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading);
             }
             car!.Advance(step.Input, Car.Step);

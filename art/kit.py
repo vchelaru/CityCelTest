@@ -72,6 +72,8 @@ PALETTE = {
     "field":     ("#6CC858", "#4CAC4C", "#287844"),
     "water":     ("#54B4F0", "#3890DC", "#2464B0"),
     "sand":      ("#F8E8BC", "#E8D09C", "#B09C80"),
+    "crate":     ("#FFD08C", "#E8A85C", "#A06C40"),
+    "cardboard": ("#ECCCA0", "#D4A874", "#946C50"),
 }
 GLOW = {"glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
         "sig_off": "#5C2430", "beacon": "#FF3040", "wire": "#2A3448", "ink": "#1A1C2C", "cloud": "#FFFFFF", "cloud_low": "#BCDCF8"}
@@ -542,6 +544,40 @@ def guardrail(name, pts):
             p = a.lerp(b, i / n)
             m.cyl(p, p + Vector((0, 0, .82)), .055, "white", seg=8)
     m.build(name, "rails")
+
+
+def crate(name, size=.7):
+    """A wooden box: boards around every edge, a slanted one on each side, and darker planks behind them."""
+    m, h, t = Mesh(), size / 2, .085
+    m.box((0, 0, h), (size - .05,) * 3, "wood")
+    e = h - t / 2
+    for a in (-e, e):
+        for b in (-e, e):
+            m.box((a, b, h), (t, t, size), "crate")
+            m.box((0, a, h + b), (size - 2 * t, t, t), "crate")
+            m.box((a, 0, h + b), (t, size - 2 * t, t), "crate")
+    n, w = h - t, .05                        # the slanted boards, as wide as the others and 1 cm behind them
+    for x, y in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        at = lambda u, z, d: (x * d - y * u, y * d + x * u, h + z)
+        c = [(-n, -n), (-n + 2 * w, -n), (n, n - 2 * w), (n, n), (n - 2 * w, n), (-n, -n + 2 * w)]
+        i = len(m.v)
+        m.v += [at(u, z, h - .012) for u, z in c]
+        m._f(range(i, i + 6), "crate")
+    m.build(name, "props")
+
+
+def carton(name, length=.6, width=.45, height=.4):
+    """A cardboard box with tape along its lid, down both ends, and a mark on its long sides."""
+    m, x, y = Mesh(), length / 2, width / 2
+    m.box((0, 0, height / 2), (length, width, height), "cardboard")
+    m.panel([(-x, -y, height), (x, -y, height), (x, y, height), (-x, y, height)], [(0, .42), (1, .42), (1, .58), (0, .58)], "white", .004)
+    for s in (-1, 1):
+        end = [(s * x, -s * y, 0), (s * x, s * y, 0), (s * x, s * y, height), (s * x, -s * y, height)]
+        m.panel(end, [(.42, .62), (.58, .62), (.58, 1), (.42, 1)], "white", .004)
+        side = [(s * -x, s * -y, 0), (s * x, s * -y, 0), (s * x, s * -y, height), (s * -x, s * -y, height)]
+        for u in (.66, .8):                  # two arrows: this side up
+            m.panel(side, [(u, .3), (u + .04, .3), (u + .04, .6), (u + .075, .6), (u + .02, .8), (u - .035, .6), (u, .6)], "vermilion", .004)
+    m.build(name, "props")
 
 
 def tree(m, x, y, size=1.0, leaf="leaf"):

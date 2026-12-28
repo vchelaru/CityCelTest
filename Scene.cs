@@ -6,9 +6,9 @@ using Microsoft.Xna.Framework.Graphics;
 namespace CityCelTest;
 
 /// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
-sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop) : IDisposable
+sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
 {
-    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null)
+    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null, Movables? things = null)
     {
         var home = region.Hubs[0];
         string models = CityFiles.Models;
@@ -48,13 +48,17 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => Fixed(m, false)));
         batches.AddRange(city.Rails(device).Select(m => Fixed(m, true)));
         if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
+        // things that move: a batch for each kind, in their order, which Movables begins with
+        var moving = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray())).Select(g => (Batch: new Batch(
+            new CelModel(device, Path.Combine(models, g.Key + ".mesh")), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
+        batches.AddRange(moving.Select(m => m.Batch));
         batches.Add(mountain);
         batches.Add(clouds);
         var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true) { GlintStrength = 1 };
         var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
         batches.Add(body);
         batches.Add(wheels);
-        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, backdrop);
+        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, backdrop, moving);
     }
 
     public void Dispose()
