@@ -111,7 +111,7 @@ public class CarFileTests
             var effects = new CarEffects(Settings);
             var copies = new PuffCopy[effects.Puffs.Capacity];
             float x = 0;
-            Drive(v, 1, _ => default, c => { effects.Step(c); if (x == 0 && effects.Puffs.Write(copies, effects.Time) > 0) x = copies[0].Place.X; });
+            Drive(v, 1, _ => default, c => { effects.Step(c); if (x == 0 && effects.Puffs.Write(copies, effects.Time, new(0, 0, 50)) > 0) x = copies[0].Place.X; });
             return x;
         }
     }

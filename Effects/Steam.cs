@@ -50,19 +50,28 @@ public static class Steam
                 float full = Puff(o, k, age, k / pace, wide, a, b, out var offset);
                 var at = o.At + offset;
                 // solid can't fade, so far away and right in front of the eye it is smaller instead
-                float radius = full * (.5f + .9f * c) * near * Math.Clamp((Vector3.Distance(at, eye) - 1.5f) / (full + 2), 0, 1);
+                float radius = full * (.5f + .9f * c) * near * NearEye(at, eye, full);
                 if (radius < .01f) continue;
-                copies[n++] = new() { Place = new(at, radius), Info = new(1, (float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97, 0) };
+                copies[n++] = new() { Place = new(at, radius), Info = new((float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97) };
             }
         }
         return n;
     }
 
+    /// <summary>How big a puff is at an age of 0 to 1: it swells quickly and shrinks to nothing.</summary>
+    internal static float Bulk(float age)
+    {
+        float grown = Math.Min(age / .34f, 1), gone = Math.Max(age - .34f, 0) / .66f;
+        return grown * (2 - grown) * (1 - MathF.Pow(gone, 1.4f));
+    }
+
+    /// <summary>0 to 1: what is left of a puff's radius so close to the eye.</summary>
+    internal static float NearEye(Vector3 at, Vector3 eye, float radius) => Math.Clamp((Vector3.Distance(at, eye) - 1.5f) / (radius + 2), 0, 1);
+
     /// <summary>Where a puff is, from its outlet, and returns its radius before its own variation. born: seconds.</summary>
     static float Puff(in SteamOutlet o, int k, float age, float born, bool wide, float a, float b, out Vector3 offset)
     {
-        float grown = Math.Min(age / .34f, 1), gone = Math.Max(age - .34f, 0) / .66f;
-        float bulk = grown * (2 - grown) * (1 - MathF.Pow(gone, 1.4f));
+        float bulk = Bulk(age);
         if (wide)
         {
             // four in a row come up at the same spot and merge there

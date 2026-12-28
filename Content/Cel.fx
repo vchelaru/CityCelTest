@@ -31,7 +31,6 @@ float Time;                         // seconds of driving
 float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
 float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
-float2 PuffOpacity;                 // tire smoke, exhaust
 float4 Paints[192];                 // light, mid and shadow color of every palette entry, for copies with their own paint
 
 texture ShadowMap;
@@ -342,7 +341,7 @@ MarkOut MarkVS(float3 position : POSITION0, float3 info : TEXCOORD0)
     MarkOut o;
     o.Clip = ToClip(position + float3(0, 0, .015) - Eye);
     o.Clip.z -= Near * .15 * .06;                          // as decals do, and above road paint and curbs
-    float left = saturate((MarkLife - (Time - info.y)) / (MarkLife * .4));
+    float left = saturate((MarkLife - (Time - info.x)) / (MarkLife * .4));
     float next = saturate((info.z - (MarksLaid - MarksKept)) / (MarksKept * .1));     // the ones to be replaced next are gone by then
     o.Dark = info.x * left * next;
     return o;
@@ -363,49 +362,13 @@ float4 DarkenPS() : COLOR0
     return float4((1 - MarkRoom).xxx, 1);
 }
 
-// ------------------------------------------------------------ smoke and exhaust
-struct PuffOut
-{
-    float4 Clip : POSITION0;
-    float3 At : TEXCOORD0;          // -1 to 1 across the puff, and its number
-    float3 World : TEXCOORD1;       // its middle
-    float2 Look : TEXCOORD2;        // opacity and kind
-};
-
-PuffOut PuffVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
-{
-    PuffOut o;
-    float3 p = place.xyz + (normalize(RayRight) * corner.x + normalize(RayUp) * corner.y) * place.w;
-    o.Clip = ToClip(p - Eye);
-    o.At = float3(corner.xy, info.z);
-    o.World = place.xyz;
-    float dist = length(place.xyz - Eye);
-    float opacity = lerp(PuffOpacity.x, PuffOpacity.y, info.y);
-    o.Look = float2(info.x * opacity * saturate((dist - 1.5) / 2), info.y);      // never fills the picture
-    return o;
-}
-
-float4 PuffPS(PuffOut i) : COLOR0
-{
-    float r = length(i.At.xy);
-    // smoke has five soft lobes, exhaust is a plain ball
-    float lobes = abs(cos(atan2(i.At.y, i.At.x) * 2.5 + i.At.z));
-    float rim = lerp(.84 + .13 * lobes, .97, i.Look.y);
-    float inside = saturate((rim - r) / max(fwidth(r), .0001) + .5);
-    float3 n = normalize(RayRight) * i.At.x + normalize(RayUp) * i.At.y - RayForward * sqrt(saturate(1 - r * r));
-    float nl = dot(n, Sun);
-    float lit = saturate((nl - .1) / max(fwidth(nl), .001) + .5) * Sunlight(i.World, Sun, 1) * SunStrength;
-    float3 light = Tint(lerp(float3(.98, .96, .93), float3(.80, .84, .90), i.Look.y), TintLight);
-    float3 shade = Tint(lerp(float3(.80, .79, .84), float3(.56, .61, .70), i.Look.y), TintShade);
-    float a = inside * i.Look.x;
-    return float4(lerp(shade, light, lit) * a, a);
-}
-
-// ------------------------------------------------------------ steam: instanced balls, see DrawSteam
+// ------------------------------------------------------------ steam, smoke and exhaust: instanced balls, see DrawPuffs
 struct BallOut
 {
     float4 Clip : POSITION0;
     float3 Normal : TEXCOORD0;
+    float3 Light : TEXCOORD1;       // exhaust is a little gray
+    float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows
 };
 
 float3 BallAt(float3 n, float4 place, float kind, float radius)
@@ -413,27 +376,30 @@ float3 BallAt(float3 n, float4 place, float kind, float radius)
     return place.xyz - Eye + n * float3(1, 1, kind > 2.5 ? .75 : 1) * radius;
 }
 
-BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2)
+BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2)
 {
     BallOut o;
-    o.Clip = ToClip(BallAt(n, place, info.y, place.w));
+    o.Clip = ToClip(BallAt(n, place, info.x, place.w));
     o.Normal = n;
+    o.Light = abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
+    o.World = float4(BallAt(n, place, info.x, place.w) + Eye, info.x > 1.5);
     return o;
 }
 
 // The rim is as wide as the outlines of buildings, and thinner around a puff that is nearly gone.
-float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float4 info : TEXCOORD2) : POSITION0
+float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2) : POSITION0
 {
     float dist = max(length(place.xyz - Eye), .1);
     float width = 1.3 * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * dist / PixelsPerMeter;
-    return ToClip(BallAt(n, place, info.y, place.w + min(width, place.w * .3)));
+    return ToClip(BallAt(n, place, info.x, place.w + min(width, place.w * .3)));
 }
 
 float4 BallPS(BallOut i) : COLOR0
 {
-    float nl = dot(normalize(i.Normal), Sun);
-    float lit = saturate((nl - .3) / max(fwidth(nl), .001) + .5) * SunStrength;
-    return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(float3(1, 1, .99), TintLight), lit), 1);
+    float3 n = normalize(i.Normal);
+    float nl = dot(n, Sun);
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl), i.World.w)) * SunStrength;
+    return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
 }
 
 float4 BallInkPS() : COLOR0
@@ -441,11 +407,10 @@ float4 BallInkPS() : COLOR0
     return float4(Ink, 1);
 }
 
-technique SteamInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
-technique SteamFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
+technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
+technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
-technique Puff { pass P { VertexShader = compile vs_3_0 PuffVS(); PixelShader = compile ps_3_0 PuffPS(); } }
 technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 SolidPS(); } }
 technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
