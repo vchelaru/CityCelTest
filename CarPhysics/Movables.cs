@@ -212,6 +212,9 @@ public sealed class Movables
         for (int i = 0; i < Count; i++) if (!_bodies[i].Awake) Wake(i, 0);
     }
 
+    /// <summary>Sets one that is awake spinning, in radians per second.</summary>
+    public void Turn(int i, Vector3 spin) => _bodies[i].Spin = spin;
+
     void Wake(int i, float dt)
     {
         ref var b = ref _bodies[i];
@@ -523,13 +526,11 @@ public sealed class Movables
             float fast = turning.Length();
             if (fast > 1e-6f)
             {
-                // It keeps its momentum while it tumbles, and gets no energy from the rounding in that
+                // While it tumbles it keeps its momentum, and not its spin
                 var momentum = b.Axes.Out(b.Axes.In(b.Spin) / b.Loose);
-                float energy = Turning(b, b.Spin);
                 b.Turn = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(turning / fast, fast * dt) * b.Turn);
                 b.Axes = Turned.Of(b.Turn);
                 b.Spin = b.Turns(momentum);
-                if (Turning(b, b.Spin) is var now && now > energy && now > 0) b.Spin *= MathF.Sqrt(energy / now);
             }
             if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) continue;
             Unlink(i);

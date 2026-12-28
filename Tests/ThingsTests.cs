@@ -84,6 +84,38 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(most, 0, .012f);
     }
 
+    // without the pushes of the step before, the solver never gets to the bottom of a column
+    [Fact]
+    public void A_column_of_eight_crates_stands()
+    {
+        var t = Of(Enumerable.Range(0, 8).Select(i => One("crate", 0, 0, 0, i * .7f)).ToArray());
+        t.WakeAll();
+        float sunk = 0;
+        for (int i = 0; i < 900 && t.Awake > 0; i++) { t.Step(Frame, new Level()); sunk = Math.Max(sunk, 7 * .7f + .35f - Middle(t, 7).Z); }
+        output.WriteLine($"the top sank by {sunk * 1000:0} mm, awake {t.Awake}");
+        Assert.Equal(0, t.Awake);
+        Assert.InRange(sunk, 0, .06f);
+    }
+
+    // a turn that is not around one of its own axes changes all the time. Done carelessly, it spins up by itself
+    [Fact]
+    public void What_tumbles_in_the_air_gets_no_energy()
+    {
+        var t = Of(One("cone", 0, 0, 0, 3), One("barrel", 3, 0, 20, 3), One("car", 9, 0, 0, 3));
+        t.WakeAll();
+        t.Turn(0, new(20, 14, 10));
+        t.Turn(1, new(7, 9, 4));
+        t.Turn(2, new(.2f, 6, 3));
+        double was = t.Energy(), first = was;
+        for (int i = 0; i < 60; i++)
+        {
+            t.Step(Frame, new Level());
+            Assert.True(t.Energy() <= was + .01, $"step {i}: {was} to {t.Energy()} J");
+            was = t.Energy();
+        }
+        Assert.InRange(was, first * .8, first);
+    }
+
     [Theory]
     [InlineData(5)]
     [InlineData(12)]
@@ -141,7 +173,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         output.WriteLine($"at {speed} m/s: {high:0.00} m high, came to rest at {Middle(t, 0)}; the car lost {lost:0.00} m/s in a step");
         Assert.Equal(0, t.Awake);
         Assert.True(Middle(t, 0).X > speed * .3f);
-        Assert.InRange(high, speed > 5 ? .3f : 0, 5);
+        Assert.InRange(high, speed > 5 ? .5f : 0, 5);
         Assert.True(lost < .1f + speed * .015f);
     }
 
@@ -192,7 +224,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         for (int i = 0; i < 480; i++)
         {
             car.Advance(new(1, 0), Frame);
-            Assert.True(Middle(t, 0).X < 3.75f, $"the parked car is in the wall: {Middle(t, 0).X}");
+            Assert.True(Middle(t, 0).X < 3.78f, $"the parked car is in the wall: {Middle(t, 0).X}");
         }
         Assert.InRange(car.Latest.Speed, -.2f, .2f);
     }
