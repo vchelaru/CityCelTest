@@ -13,7 +13,7 @@ public static class SessionMoments
     const float Dt = (float)Car.Step, Gravity = 9.81f;
     const int Together = 60, Window = 30;                        // steps: findings this close are one moment; the time over which energy is compared
     // What just gets a mention. An ordinary drive over curbs, ramps and against walls stays below.
-    const float Meters = .1f, Turned = .05f, Speed = 1, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f;
+    const float Meters = .1f, Turned = .05f, Speed = 1, Stopped = 3, Turning = 2, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f;
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
@@ -91,10 +91,13 @@ public static class SessionMoments
 
         float before = Fast(a), after = Fast(b);
         Add(after - before, Speed, Text($"speed went from {before:F2} to {after:F2} m/s in one step"));
-        Gain("turning", m.Turning, n.Turning);
-        Gain("pitching", m.Pitching, n.Pitching);
-        Gain("rolling", m.Rolling, n.Rolling);
-        void Gain(string name, float from, float to) => Add(MathF.Abs(to) - MathF.Abs(from), Spin, Text($"{name} went from {Degrees(from):F0} to {Degrees(to):F0} degrees per second in one step"));
+        // only along the ground: a landing stops the fall in one step too
+        float fast = m.Velocity.Length(), slow = n.Velocity.Length();
+        Add(fast - slow, Stopped, Text($"stopped by something: from {fast * 3.6f:F0} to {slow * 3.6f:F0} km/h in one step"));
+        Gain("turning", m.Turning, n.Turning, Turning);
+        Gain("pitching", m.Pitching, n.Pitching, Spin);
+        Gain("rolling", m.Rolling, n.Rolling, Spin);
+        void Gain(string name, float from, float to, float least) => Add(MathF.Abs(to) - MathF.Abs(from), least, Text($"{name} went from {Degrees(from):F0} to {Degrees(to):F0} degrees per second in one step"));
 
         // speed and height together, so that a slope explains itself, and no more than the engine can give on the way
         var old = steps[Math.Max(i - Window, begin)];

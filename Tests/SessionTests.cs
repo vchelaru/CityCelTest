@@ -113,6 +113,8 @@ public sealed class SessionTests : IDisposable
     [InlineData("heading")]
     [InlineData("roll")]
     [InlineData("speed")]
+    [InlineData("stopped")]
+    [InlineData("turning")]
     [InlineData("a value")]
     public void A_planted_jump_is_reported_at_its_step(string what)
     {
@@ -129,6 +131,8 @@ public sealed class SessionTests : IDisposable
                 "heading" => s with { Heading = s.Heading + .2f },
                 "roll" => s with { Roll = s.Roll - .2f },
                 "speed" => s with { Motion = s.Motion with { Velocity = s.Motion.Velocity * 1.3f } },
+                "stopped" => s with { Motion = s.Motion with { Velocity = s.Motion.Velocity * .5f } },
+                "turning" => s with { Motion = s.Motion with { Turning = s.Motion.Turning + 2.5f } },
                 _ => s with { Motion = s.Motion with { Turning = float.NaN } },
             };
         }
