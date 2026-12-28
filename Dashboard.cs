@@ -1,16 +1,18 @@
 using CarPhysics;
+using Daylight;
 using Gum;
 using Gum.GueDeriving;
 using Gum.Renderables;
 using Gum.Wireframe;
 using KernSmith.Gum;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using RenderingLibrary.Graphics;
 
 namespace CityCelTest;
 
 /// <summary>
-/// Tachometer with the gear at the bottom left, speedometer at the bottom right, clock at the top right. Drawn with Gum, in units of 1/720 of the
+/// Speedometer at the bottom right with a small tachometer and the gear beside it, a round map at the bottom left, clock at the top right. Drawn with Gum, in units of 1/720 of the
 /// window's height, so it keeps its proportions in any window.
 /// </summary>
 public sealed class Dashboard
@@ -28,6 +30,11 @@ public sealed class Dashboard
     /// <summary>The colors for the next Build.</summary>
     public Palette Palette { set => _palette = value; }
     readonly ContainerRuntime _root = new();
+    static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
+    readonly GraphicsDevice _device;
+    readonly Texture2D _arrow;
+    ContainerRuntime _north = null!;
+    float _shownNorth;
     RectangleRuntime _speed = null!, _rpm = null!;
     TextRuntime _gear = null!, _clock = null!;
     float _speedTop, _rpmTop;
@@ -40,6 +47,8 @@ public sealed class Dashboard
         ShapeRenderer.Self.Initialize();
         CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice);
         GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
+        _device = game.GraphicsDevice;
+        _arrow = WorldMap.Arrow(_device);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
     }
@@ -50,18 +59,19 @@ public sealed class Dashboard
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
-        _rpm = Dial(Anchor.BottomLeft, _rpmTop / 1000, 1, 2, "x1000 rpm", car.Redline / 1000);
-        _speed = Dial(Anchor.BottomRight, _speedTop, _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
+        _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
+        _speed = Dial(Margin, 1, _speedTop, _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
 
-        var badge = new RectangleRuntime { Width = 58, Height = 66, CornerRadius = 9, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
-        badge.Anchor(Anchor.BottomLeft);
-        badge.X = Margin + Size + 6;
+        var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = 8, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
+        badge.Anchor(Anchor.BottomRight);
+        badge.X = -Margin - Size + 33;                                      // over the rims of both dials
         badge.Y = -Margin;
         _root.AddChild(badge);
-        _gear = Text("1", 50, Ink);
+        _gear = Text("1", 37, Ink);
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
+        MapFrame();
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
@@ -84,49 +94,81 @@ public sealed class Dashboard
         WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, HeightUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
     };
 
-    /// <summary>A round dial from 0 to top with a number every step. Returns its needle.</summary>
-    RectangleRuntime Dial(Anchor corner, float top, float step, int parts, string unit, float? red)
+    /// <summary>The rim of the map, the car on it and the north.</summary>
+    void MapFrame()
     {
-        const float middle = Size / 2;
-        var dial = new ContainerRuntime { Width = Size, Height = Size };
-        dial.Anchor(corner);
-        dial.X = corner == Anchor.BottomLeft ? Margin : -Margin;
+        var frame = new ContainerRuntime { Width = Size, Height = Size };
+        frame.Anchor(Anchor.BottomLeft);
+        (frame.X, frame.Y) = (Margin, -Margin);
+        _root.AddChild(frame);
+        Ring(Size / 2, 5, Ink);
+        Ring(Size / 2 - 4, 7, Color("chrome"));
+        Ring(Size / 2 - 10, 3, Ink);
+        frame.AddChild(new SpriteRuntime
+        {
+            Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
+            XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = Size / 2, Y = Size / 2 + MiniMapView.Low * MapRadius, Rotation = 90,
+        });
+        _north = new ContainerRuntime { Width = 26, Height = 26, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center };
+        frame.AddChild(_north);
+        _north.AddChild(new CircleRuntime { Width = 26, Height = 26, IsFilled = true, FillColor = Color("chrome"), StrokeColor = Ink, StrokeWidth = 2.5f });
+        var n = Text("N", 15, Color("red"));
+        _north.AddChild(n);
+        n.Anchor(Anchor.Center);
+        North(_shownNorth);
+
+        void Ring(float r, float width, Color color) => frame.AddChild(new CircleRuntime { X = Size / 2 - r, Y = Size / 2 - r, Width = r * 2, Height = r * 2, IsFilled = false, StrokeColor = color, StrokeWidth = width });
+    }
+
+    void North(float heading)
+    {
+        var at = MiniMapView.North(_shownNorth = heading) * (Size / 2 - 13);
+        (_north.X, _north.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
+    }
+
+    /// <summary>A round dial from 0 to top with a number every step, at the bottom, this far from the right. scale: 1 is as large as the map. Returns its needle.</summary>
+    RectangleRuntime Dial(float right, float scale, float top, float step, int parts, string unit, float? red)
+    {
+        float size = Size * scale, middle = size / 2, thin = Math.Max(scale, .75f);          // rims and numbers shrink less than the dial
+        var dial = new ContainerRuntime { Width = size, Height = size };
+        dial.Anchor(Anchor.BottomRight);
+        dial.X = -right;
         dial.Y = -Margin;
         _root.AddChild(dial);
 
         Disc(middle, Ink);
-        Disc(middle - 4, Color("chrome"));
-        Disc(middle - 10, Ink);
-        Disc(middle - 13, _palette["indigo"].Shade);
+        Disc(middle - 4 * thin, Color("chrome"));
+        Disc(middle - 10 * thin, Ink);
+        Disc(middle - 13 * thin, _palette["indigo"].Shade);
         if (red is { } from)
         {
-            float a = Angle(from, top), b = Angle(top, top), r = middle - 17;
-            dial.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9, Color = Color("red") });
+            float a = Angle(from, top), b = Angle(top, top), r = middle - 17 * thin;
+            dial.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9 * scale, Color = Color("red") });
         }
-        int count = (int)MathF.Round(top / step);
-        for (int i = 0; i <= count * parts; i++)
+        int ticks = (int)MathF.Round(top / step * parts);
+        for (int i = 0; i <= ticks; i++)
         {
             bool major = i % parts == 0;
-            float value = i * step / parts, a = Angle(value, top), length = major ? 13 : 7;
-            var tick = Bar(length, major ? 4 : 2.5f, Microsoft.Xna.Framework.Color.White, 0);
-            (tick.X, tick.Y) = At(a, middle - 17 - length);
+            float value = i * step / parts, a = Angle(value, top), length = (major ? 13 : 7) * scale;
+            var tick = Bar(length, (major ? 4 : 2.5f) * thin, Microsoft.Xna.Framework.Color.White, 0);
+            (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
             tick.Rotation = a;
             if (!major) continue;
-            var number = Text(((int)MathF.Round(value)).ToString(), 17, Microsoft.Xna.Framework.Color.White);
+            var number = Text(((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
             (number.XOrigin, number.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-            (number.X, number.Y) = At(a, middle - 43);
+            (number.X, number.Y) = At(a, middle - 43 * scale);
             dial.AddChild(number);
         }
-        var label = Text(unit, 14, Color("yellow"));
-        (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62);
+        var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
+        (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
         dial.AddChild(label);
 
         // ends just inside the numbers, so it never hides the one it points at
-        var needle = Bar(42, 8.5f, Color("orange"), 4);
+        var needle = Bar(42 * scale, 8.5f * scale, Color("orange"), 4 * scale);
         (needle.X, needle.Y) = (middle, middle);
-        (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f);
-        Disc(12, Ink);
-        Disc(8, Color("chrome"));
+        (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
+        Disc(12 * scale, Ink);
+        Disc(8 * scale, Color("chrome"));
         return needle;
 
         (float X, float Y) At(float degrees, float r) => (middle + MathF.Cos(MathHelper.ToRadians(degrees)) * r, middle - MathF.Sin(MathHelper.ToRadians(degrees)) * r);
@@ -145,9 +187,15 @@ public sealed class Dashboard
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
-    /// <summary>step: minutes from one time on the clock to the next.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step)
+    /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look)
     {
+        var window = _device.Viewport;
+        float unit = window.Height / 720f;
+        // as dark as the shade is now, and with a little of its color
+        var shade = System.Numerics.Vector3.Min(Look.Apply(look.Shadow, System.Numerics.Vector3.One), System.Numerics.Vector3.One);
+        map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade * (.5f + .5f * (shade.X * .299f + shade.Y * .587f + shade.Z * .114f))));
+        if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];

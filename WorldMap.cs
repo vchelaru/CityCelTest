@@ -50,7 +50,7 @@ public sealed class WorldMap
     }
 
     /// <summary>A yellow arrowhead with a dark edge that points right.</summary>
-    static Texture2D Arrow(GraphicsDevice device)
+    public static Texture2D Arrow(GraphicsDevice device)
     {
         const int size = 64, parts = 4;
         // inside when it is behind the side that runs back from the tip, and ahead of the notch at the back

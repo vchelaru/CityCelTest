@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 
 namespace CityGen;
@@ -24,7 +25,17 @@ public sealed record Piece(string Name, double X, double Y, double Z, int Turn, 
 }
 
 /// <summary>Something flat on the ground: road, walk, pave_*, line, dash, zebra (bars across x or y), field_*, wave.</summary>
-public sealed record Mark(string Kind, Rect Area);
+public sealed record Mark(string Kind, Rect Area)
+{
+    /// <summary>Only for a piece of something that a car drives on above the ground: Area is the land around it.</summary>
+    public Slab? Top { get; init; }
+}
+
+/// <summary>Four corners, around it, with their heights. Closed: it has an edge on all four sides, and otherwise only from A to B and from C to D.</summary>
+public sealed record Slab(Vector3 A, Vector3 B, Vector3 C, Vector3 D, bool Closed)
+{
+    public Slab Moved(Vector3 by) => new(A + by, B + by, C + by, D + by, Closed);
+}
 
 /// <summary>
 /// The same along a curve: road, line or dash. It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
@@ -83,7 +94,7 @@ public sealed class Layout
             var to = moved.Add(s.Title);
             (to.Order, to.Landmark, to.On, to.Along) = (s.Order, s.Landmark, s.On, s.Along);
             to.Pieces.AddRange(s.Pieces.Select(p => p with { X = p.X + dx, Y = p.Y + dy }));
-            to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area) }));
+            to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area), Top = m.Top?.Moved(new((float)dx, (float)dy, 0)) }));
             to.Wires.AddRange(s.Wires.Select(w => new Wire(w.X0 + dx, w.Y0 + dy, w.X1 + dx, w.Y1 + dy)));
         }
         moved.Stretches.AddRange(Stretches);

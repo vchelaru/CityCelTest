@@ -41,6 +41,7 @@ public sealed class CityGame : Game
     Flat _origin;
     Flat? _drawn;                            // what the things in the scene count from, once they are there
     Dashboard _dashboard = null!;
+    MiniMap _miniMap = null!;
     Car _car = null!;
     Day _day = null!;
     string _carFile = "";
@@ -191,6 +192,8 @@ public sealed class CityGame : Game
         _scene?.Dispose();
         _renderer?.Dispose();
         _effectBuffers?.Dispose();
+        _miniMap?.Dispose();
+        _miniMap = new MiniMap(GraphicsDevice, region);
         (Region, _scene, _drawn) = (region, scene, null);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
@@ -494,6 +497,7 @@ public sealed class CityGame : Game
             base.Draw(time);
             return;
         }
+        if (!_free) _miniMap.Prepare(_car.State);
         var (eye, target) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
         const float halfWidth = .70f;                                                 // 70 degrees from left to right
@@ -504,7 +508,7 @@ public sealed class CityGame : Game
         for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from), _origin);
         _renderer.SetTime(_day.Hour, _day.Look);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin);
-        if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10);
+        if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look);
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));

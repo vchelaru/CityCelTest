@@ -118,32 +118,56 @@ public static class CityMap
     /// <summary>All hubs and freeways, without any text. The target stays set.</summary>
     public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, Region region, RenderTarget2D target, MapView view)
     {
-        Vector2 At(double x, double y) => view.ToPicture(x, y);
-        void Box(Rect r, Color c) => sprites.Draw(dot, At(r.X0, r.Y1), null, c, 0, Vector2.Zero, Vector2.Max(At(r.X1, r.Y0) - At(r.X0, r.Y1), Vector2.One), SpriteEffects.None, 0);
         device.SetRenderTarget(target);
-        device.Clear(new Color(112, 184, 100));
+        device.Clear(Grass);
         sprites.Begin();
-        foreach (var s in region.Plan.Seas) Box(s, new(60, 130, 210));
-        foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill")) for (int i = 0; i < 12; i++) Box(new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
+        foreach (var s in Shapes(region))
+            sprites.Draw(dot, view.ToPicture(s.X, s.Y), null, s.Color, -MathF.Atan2(s.Way.Y, s.Way.X), new Vector2(.5f), Vector2.Max(new Vector2(s.Length, s.Width) * (float)view.Scale, Vector2.One), SpriteEffects.None, 0);
+        sprites.End();
+    }
+
+    public static readonly Color Grass = new(112, 184, 100), Road = new(46, 156, 156);
+
+    public enum On { Ground, Road, Line, Tree, Grove, Building }
+
+    /// <summary>A rectangle around X, Y, as long as Length along Way. Top: what it is above the ground.</summary>
+    public readonly record struct Shape(On On, double X, double Y, Vector2 Way, float Length, float Width, Color Color, Slab? Top = null);
+
+    /// <summary>All that a map of the land shows, in the order to paint it. The map that M opens and the small one on the dashboard both draw this.</summary>
+    public static IEnumerable<Shape> Shapes(Region region)
+    {
+        static Shape Box(On on, Rect r, Color c, Slab? top = null) => new(on, (r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, Vector2.UnitX, (float)(r.X1 - r.X0), (float)(r.Y1 - r.Y0), c, top);
+        static Shape Square(On on, Piece p, double half, Color c) => Box(on, new(p.X - half, p.Y - half, p.X + half, p.Y + half), c);
+        foreach (var s in region.Plan.Seas) yield return Box(On.Ground, s, new(60, 130, 210));
+        foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill"))
+            for (int i = 0; i < 12; i++) yield return Box(On.Ground, new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
         foreach (var m in region.All.SelectMany(l => l.Marks))
-            Box(m.Area, m.Kind switch
+            yield return Box(m.Kind switch { "road" => On.Road, "line" or "dash" or "zebra_x" or "zebra_y" or "wave" => On.Line, _ => On.Ground }, m.Area, m.Kind switch
             {
-                "road" => new(46, 156, 156), "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
-                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => Ramp(m) ?? new(200, 204, 190),
-            });
-        Strips(sprites, dot, region.Land.Strips, At, (float)view.Scale, view.Seen(target.Width, target.Height));
+                "road" => Road, "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
+                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
+            }, m.Top);
+        foreach (var kind in new[] { "road", "line" })
+            foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))
+                for (double s = t.S0; s < t.S1; s += 4)
+                {
+                    double e = Math.Min(s + 4, t.S1), f = ((s + e) / 2 - t.S0) / (t.S1 - t.S0), right = t.Right0 + (t.Right1 - t.Right0) * f, left = t.Left0 + (t.Left1 - t.Left0) * f;
+                    var (x, y) = t.Line.At((s + e) / 2, (left + right) / 2);
+                    var d = t.Line.Way((s + e) / 2);
+                    yield return new(kind == "road" ? On.Road : On.Line, x, y, new((float)d.X, (float)d.Y), (float)(e - s) + 1.6f, (float)(left - right), kind == "road" ? Road : Color.White);     // over the next one, so that no gap opens in a bend
+                }
         foreach (var p in region.All.SelectMany(l => l.Pieces))
         {
             string kind = Catalog.Kind(p.Name);
-            if (kind is "grove") Box(new(p.X - 6, p.Y - 6, p.X + 6, p.Y + 6), new(40, 120, 50));
-            else if (kind is "tree") Box(new(p.X - 1.5, p.Y - 1.5, p.X + 1.5, p.Y + 1.5), new(40, 120, 50));
-            else if (kind is "gantry") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(0, 90, 40));
-            else if (kind is "tower") Box(new(p.X - 7, p.Y - 7, p.X + 7, p.Y + 7), new(130, 130, 150));
+            if (kind is "grove") yield return Square(On.Grove, p, 6, new(40, 120, 50));
+            else if (kind is "tree") yield return Square(On.Tree, p, 1.5, new(40, 120, 50));
+            else if (kind is "gantry") yield return Square(On.Line, p, 7, new(0, 90, 40));
+            else if (kind is "tower") yield return Square(On.Building, p, 7, new(130, 130, 150));
             else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
-                Box(p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? new(220, 40, 40) : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
+                yield return Box(On.Building, p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? Landmark : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
         }
-        sprites.End();
     }
+    public static readonly Color Landmark = new(220, 40, 40);
 
     /// <summary>All hubs and freeways in one picture.</summary>
     public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Region region, string path)
