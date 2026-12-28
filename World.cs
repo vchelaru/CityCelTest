@@ -32,8 +32,8 @@ public sealed class World : IWorld
             Vector2 At(double f) => V(t.Line.At(t.S0 + (t.S1 - t.S0) * f, t.Off0 + (t.Off1 - t.Off0) * f));
             for (int k = 0; k < n; k++) walls.Add(new(At((double)k / n), At((k + 1.0) / n), (float)t.Half));
         }
-        // each hub ends behind its outermost trees, except between the rails of a freeway
-        foreach (var hub in region.Hubs)
+        // each town ends behind its outermost trees, except between the rails of a freeway
+        foreach (var hub in region.Hubs.Where(h => h.Start == null))
         {
             var e = hub.Bounds.Grow(10);
             var c = new[] { (e.X0, e.Y0), (e.X1, e.Y0), (e.X1, e.Y1), (e.X0, e.Y1) };

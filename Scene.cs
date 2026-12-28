@@ -46,7 +46,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         }
         batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => new Batch(m, origin, false)));
         batches.AddRange(city.Rails(device).Select(m => new Batch(m, origin, true)));
-        if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), origin, true));
+        if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
         batches.Add(mountain);
         batches.Add(clouds);
         var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true) { GlintStrength = 1 };

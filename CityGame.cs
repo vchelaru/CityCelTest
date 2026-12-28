@@ -17,15 +17,15 @@ namespace CityCelTest;
 /// </summary>
 public sealed class CityGame : Game
 {
-    static readonly (Flat Position, float Heading) Town = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
-    (Flat Position, float Heading) Start => _playground == null ? Town : Playground.Start;
+    static readonly (Flat Position, float Heading) Start = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
 
     string _root = CityFiles.FindRoot();
     readonly GraphicsDeviceManager _graphics;
     CityRuns _runs;
     bool _mapOnly;
     MapOrder? _map;
-    Playground? _playground;                 // in place of the city
+    static readonly Playground Ramps = new(Playground.InCity);
+    Playground? OnLand => _runs.City == null ? Ramps : null;      // not in the plans that citycli makes up or compares
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
     readonly WorldMap _worldMap = new();
@@ -121,15 +121,14 @@ public sealed class CityGame : Game
 
         // ---- layers 1 and 2
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        _playground = _runs.Playground ? new Playground() : null;
-        Region = _playground?.Region ?? _runs.City ?? ReadRegion();
+        Region = _runs.City ?? ReadRegion();
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path);
             return;
         }
-        if (_runs.City == null && _playground == null) WriteLayout(Region, values);
-        if (!_runs.Ordered && _playground == null)
+        if (_runs.City == null) WriteLayout(Region, values);
+        if (!_runs.Ordered)
         {
             string output = Path.Combine(_root, "out");
             Draw(null, Path.Combine(output, "map.png"));
@@ -142,14 +141,15 @@ public sealed class CityGame : Game
         var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
         _car = new Car(values, null!, handling) { Stepped = _effects.Step };
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, _playground));
+        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
         Restart(Start.Position, Start.Heading);
     }
 
-    static Region ReadRegion() => PlanCheck.Run(File.ReadAllText(Path.Combine(CityFiles.Root, "city.txt")), CityFiles.Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : region!;
+    /// <summary>The city of city.txt, and the playground.</summary>
+    static Region ReadRegion() => PlanCheck.Run(File.ReadAllText(Path.Combine(CityFiles.Root, "city.txt")), CityFiles.Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : Ramps.AddTo(region!);
 
     void WriteLayout(Region region, CarValues values)
     {
@@ -168,7 +168,7 @@ public sealed class CityGame : Game
         (Region, _scene) = (region, scene);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
-        _car.World = _world = new World(region, _playground?.Terrain);
+        _car.World = _world = new World(region, OnLand?.Terrain);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
     }
@@ -183,7 +183,7 @@ public sealed class CityGame : Game
             var region = ReadRegion();
             WriteLayout(region, _car.Values);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
-            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root);
+            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand);
             Show(region, scene);
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
@@ -261,7 +261,7 @@ public sealed class CityGame : Game
                     day.Set(_day.Hour);                                               // new colors, same time
                     _day = day;
                 }
-                if (_playground == null) Reload();
+                Reload();
             }
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);

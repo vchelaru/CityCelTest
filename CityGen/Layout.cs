@@ -64,6 +64,8 @@ public sealed class Layout
     public readonly List<Section> Sections = new();
     public readonly List<Stretch> Stretches = new();
     public required Rect Bounds { get; init; }               // the roads and the lots along them
+    /// <summary>Only for a place that is no town. It lies open on the land, without an end that stops a car, and this is where the map puts one.</summary>
+    public (double X, double Y, double Heading)? Start { get; init; }
     public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
     public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
     public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
@@ -75,7 +77,7 @@ public sealed class Layout
     public Layout Moved(double dx, double dy)
     {
         Rect Shift(Rect r) => new(r.X0 + dx, r.Y0 + dy, r.X1 + dx, r.Y1 + dy);
-        var moved = new Layout { Bounds = Shift(Bounds) };
+        var moved = new Layout { Bounds = Shift(Bounds), Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null };
         foreach (var s in Sections)
         {
             var to = moved.Add(s.Title);

@@ -34,6 +34,7 @@ public static class CityMap
         foreach (var kind in new[] { "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y" })
             foreach (var m in layout.Marks.Where(m => m.Kind == kind))
                 Box(m.Area, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
+        foreach (var m in layout.Marks) if (Ramp(m) is { } ramp) Box(m.Area, ramp);
         foreach (var m in around.Marks.Where(m => m.Kind == "road")) Box(m.Area, new(46, 156, 156));
         Strips(sprites, dot, around.Strips, At, scale, land.Grow(40));
         foreach (var m in layout.Marks.Where(m => m.Kind == "pave_stone" && layout.Marks.Any(r => r.Kind == "road" && r.Area.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2))))
@@ -91,6 +92,13 @@ public static class CityMap
     public static IEnumerable<Rect> Reach(Layout layout) => layout.Sections.Where(s => s.Title.StartsWith("landmark ") || s.Title.StartsWith("lot "))
         .SelectMany(s => s.Marks.Select(m => m.Area).Concat(s.Pieces.SelectMany(p => Catalog.IsBuilding(p.Name) ? new[] { p.ToWorld(Catalog.Footprint(p.Name)) } : p.Solids())));
 
+    /// <summary>The shapes of the playground, in the colors of their stripes.</summary>
+    static Color? Ramp(Mark m) => m.Kind switch
+    {
+        "ramp_orange" => new(244, 136, 44), "ramp_yellow" => new(250, 210, 60), "ramp_green" => new(90, 200, 90), "ramp_red" => new(220, 50, 50),
+        "ramp_blue" => new(80, 120, 230), "ramp_vermilion" => new(230, 90, 60), "ramp_field" => new(90, 170, 70), _ => null,
+    };
+
     static void Strips(SpriteBatch sprites, Texture2D dot, IEnumerable<Strip> strips, Func<double, double, Vector2> at, float scale, Rect inside)
     {
         foreach (var kind in new[] { "road", "line" })
@@ -120,7 +128,7 @@ public static class CityMap
             Box(m.Area, m.Kind switch
             {
                 "road" => new(46, 156, 156), "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
-                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => new(200, 204, 190),
+                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => new(46, 156, 156), _ => Ramp(m) ?? new(200, 204, 190),
             });
         Strips(sprites, dot, region.Land.Strips, At, (float)view.Scale, view.Seen(target.Width, target.Height));
         foreach (var p in region.All.SelectMany(l => l.Pieces))

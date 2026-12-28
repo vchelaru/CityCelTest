@@ -697,6 +697,16 @@ public class CommandTests
     }
 
     [Fact]
+    public void The_playground_is_on_the_map_and_H_keeps_it_under_the_car()
+    {
+        using var f = new Folder();
+        f.Draw("shot", "map");                         // builds the signs of the freeway
+        var (text, code) = f.Draw("playground-H");
+        Assert.True(code == 0, text);
+        Assert.Equal("car at -60,0 heading 0\nstayed, still up there\nstayed, still up there", text);
+    }
+
+    [Fact]
     public void The_map_shows_the_city_that_is_loaded_and_the_car_waits_while_it_is_open()
     {
         using var f = new Folder();

@@ -106,10 +106,11 @@ public sealed class CityRuns
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
 
-    /// <summary>The same in the playground.</summary>
+    /// <summary>In the playground, counted from its own 0,0.</summary>
     static readonly Shot[] Slopes =
     {
-        new("overview", "playground", 0, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
+        new("overview", "playground", -60, 0, 0, Eye: new(-8, -128, 66), Target: new(38, -18, 0)),
+        new("playground_land", "playground and the land around it", -60, 0, 0, Eye: new(-120, -330, 210), Target: new(50, 20, 0)),
         new("climb", "climbing 14 degrees", -45, 27, 0, 3.95f, 1, Beside: new(-1, -7.5f, 1.6f)),
         new("climb_follow", "climbing 20 degrees, from the driving camera", -45, 38, 0, 3.7f, 1),
         new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),
@@ -125,6 +126,12 @@ public sealed class CityRuns
         new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 2.2f, Throttle2: .5f, Steer2: .27f, Beside: new(-9, 6, 3.5f)),
     };
 
+    static Shot InCity(Shot s)
+    {
+        var at = new Vector3(Playground.InCity.X, Playground.InCity.Y, 0);
+        return s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at };
+    }
+
     // on the left side of every road
     static readonly Flat[] Route = { new(3, 3), new(187, 3), new(188, 54), new(124.3f, 54), new(124.3f, 104), new(63.8f, 104), new(63.8f, -2), new(8, -3), new(3, 3) };
 
@@ -133,8 +140,6 @@ public sealed class CityRuns
     public string? Picture { get; init; }
     /// <summary>A city that is not the one in city.txt.</summary>
     public Region? City { get; init; }
-    /// <summary>The playground instead of a city.</summary>
-    public readonly bool Playground;
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
@@ -163,7 +168,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         Bench = args.Contains("--bench");
-        _shots = (Playground = args.Contains("--playground")) ? Slopes : Places;
+        _shots = Places.Concat(Slopes.Select(InCity)).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);

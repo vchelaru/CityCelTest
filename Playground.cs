@@ -4,8 +4,9 @@ using CityGen;
 namespace CityCelTest;
 
 /// <summary>
-/// A place to try slopes, apart from the city: climbs of three steepnesses, a jump with a landing and one without, a hill, a banked curve
-/// and an overpass, on level asphalt. Everything is made here, in meters. No graphics: Faces and Edges say what to draw.
+/// A place to try slopes, on the open land inside the ring of freeways: climbs of three steepnesses, a jump with a landing and one without,
+/// a hill, a banked curve and an overpass, on level asphalt. Everything is made here, in meters from its own 0,0, where floats are finest.
+/// No graphics: Faces and Edges say what to draw.
 /// </summary>
 public sealed class Playground
 {
@@ -13,11 +14,17 @@ public sealed class Playground
     /// sees at the corners, where the shape is round and not flat.</summary>
     public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 D, string Color, float Lift = 0, Vector3[]? Round = null);
 
+    /// <summary>Its 0,0 in the city: far enough from every freeway that no fields, trees or hills are laid there.</summary>
+    public static readonly Vector2 InCity = new(-80, 864);
+    /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
     static readonly Rect Pad = new(-75, -95, 185, 95);
+    const double Rim = 3;                                        // width of the slope from the grass down to the asphalt
 
-    public readonly Region Region;
-    public readonly Terrain Terrain = new();
+    public readonly Vector2 At;
+    public readonly Terrain Terrain;
+    readonly Layout _layout;
+    readonly Layout.Section _shapes;                             // on the map
     public readonly List<Face> Faces = new();
     /// <summary>Outlines: a line, and the directions of the two faces that meet there.</summary>
     public readonly List<(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1)> Edges = new();
@@ -25,20 +32,21 @@ public sealed class Playground
     const string Top = "concrete", Wall = "block";
     const float Rail = .9f, RailHalf = .1f, Deck = .6f;          // height and half width of a railing, thickness of a bridge
 
-    public Playground()
+    public Playground(Vector2 at)
     {
-        // a level place in the city's own terms; its one road is where the map puts the car
-        var plan = RegionPlan.Parse("hub Playground 練習場 at 0,0\nroad Run street -70,0 -> 10,0");
-        Region = new Region { Plan = plan, Land = new Layout { Bounds = Pad } };
-        var pad = new Layout { Bounds = Pad };
-        var marks = pad.Add("asphalt").Marks;
-        marks.Add(new("road", Pad));
+        At = at;
+        Terrain = new Terrain(at);
+        var land = Pad.Grow(Rim);
+        _layout = new Layout { Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
+        var marks = _layout.Add("asphalt").Marks;
+        _shapes = _layout.Add("shapes");
+        marks.Add(new("road", land));
         marks.Add(new("dash", new(-70, -.08, 17, .08)));
         marks.Add(new("dash", new(-70, -16.08, -11, -15.92)));
         foreach (double x in new[] { -28.0, -19.6 }) marks.Add(new("line", new(x - .08, -88, x + .08, -6)));               // the road under the bridge
         marks.Add(new("dash", new(-23.88, -88, -23.72, -6)));
-        Region.Hubs.Add(pad);
 
+        Edge();
         Straight(new(18, 0), 0, 8, "orange", false, 5, (10, 16));                                            // the jump
         Straight(new(36, 0), 0, 11, "orange", true, 2, (5, 22), (4, 0), (12.8f, -9), (2, 0));                  // its landing
         Straight(new(-10, -16), 0, 7, "yellow", false, 3, (6, 10));                                            // a small one onto level ground
@@ -48,6 +56,31 @@ public sealed class Playground
         Overpass(new(-60, -45), 9);
         Bank(new(120, 30), 30, 10, 18);
         Hill(new(110, -50), 24, 4);
+    }
+
+    /// <summary>Puts it into a city, as one more place on the land.</summary>
+    public Region AddTo(Region region)
+    {
+        region.Plan.Hubs.Add(new Plan { Name = "Playground", Title = "練習場", X = At.X, Y = At.Y });
+        region.Hubs.Add(_layout.Moved(At.X, At.Y));
+        return region;
+    }
+
+    /// <summary>All around, from the asphalt up to the grass, which lies as high as a curb.</summary>
+    void Edge()
+    {
+        var r = Pad.Grow(Rim);
+        var inner = new Vector3[] { new((float)Pad.X0, (float)Pad.Y0, 0), new((float)Pad.X1, (float)Pad.Y0, 0), new((float)Pad.X1, (float)Pad.Y1, 0), new((float)Pad.X0, (float)Pad.Y1, 0) };
+        var outer = new Vector3[] { new((float)r.X0, (float)r.Y0, GroundMap.Curb), new((float)r.X1, (float)r.Y0, GroundMap.Curb), new((float)r.X1, (float)r.Y1, GroundMap.Curb), new((float)r.X0, (float)r.Y1, GroundMap.Curb) };
+        const int parts = 20;
+        for (int side = 0; side < 4; side++)
+            for (int i = 0; i < parts; i++)
+            {
+                Vector3 On(Vector3[] c, int k) => k == parts ? c[(side + 1) % 4] : Vector3.Lerp(c[side], c[(side + 1) % 4], (float)k / parts);
+                Vector3 a = On(outer, i), b = On(outer, i + 1), c = On(inner, i + 1), d = On(inner, i);
+                Terrain.Surface(a, b, c, d);
+                Faces.Add(new(a, b, c, d, Top, .01f));
+            }
     }
 
     void Climb(float y, float degrees, string color)
@@ -100,6 +133,7 @@ public sealed class Playground
             var (l0, r0) = p[i];
             var (l1, r1) = p[i + 1];
             Terrain.Surface(r0, r1, l1, l0);
+            if (i % 3 == 0) Show(color, l0, r0, p[Math.Min(i + 3, p.Count - 1)].L, p[Math.Min(i + 3, p.Count - 1)].R);
             Faces.Add(new(r0, r1, l1, l0, Top, .01f));
             var up = Up(r0, r1, l1, l0);
             // a colored stripe along both edges, and a thin line across every 2 m, closer together where it is seen from below
@@ -152,6 +186,9 @@ public sealed class Playground
             Terrain.Side(a, b);
         }
     }
+
+    /// <summary>On the map: the land around these points, in a color.</summary>
+    void Show(string color, params Vector3[] p) => _shapes.Marks.Add(new("ramp_" + color, new(p.Min(v => v.X), p.Min(v => v.Y), p.Max(v => v.X), p.Max(v => v.Y))));
 
     static Vector3 Up(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Vector3.Normalize(Vector3.Cross(c - a, d - b));
 
@@ -225,6 +262,7 @@ public sealed class Playground
             float a = side * MathF.Tau / sides, slope = -high * MathF.PI / radius / 2 * MathF.Sin(MathF.PI * r / radius);
             return Vector3.Normalize(new(-slope * MathF.Cos(a), -slope * MathF.Sin(a), 1));
         }
+        for (int s = 0; s < sides / 4; s++) Show("field", At(radius, s), At(radius, s + sides / 2));
         for (int k = 0; k < rings; k++)
             for (int s = 0; s < sides; s++)
             {

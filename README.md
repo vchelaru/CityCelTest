@@ -3,7 +3,6 @@
 Five small Japanese towns joined by a ring of freeways, to drive through in flat cel colors. In order: Sakura (the start), Minato (harbor), Shinto (downtown), Teramachi (temples), Midori (suburb), and back. It is meant to grow into reusable parts. The car physics is the part to keep iterating on.
 
     dotnet run -c Release
-    dotnet run -c Release -- --playground      # ramps, jumps, a hill, a banked curve and a bridge, without the city
 
 | Key | Gamepad | |
 |---|---|---|
@@ -11,7 +10,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Left, Right or A, D | left stick | steer |
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start |
-| M | | map of the whole land. Click: put the car on the nearest road there. M again: close it |
+| M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. No road leads there |
 | Z | | mark what is under the mouse as flickering, in `marks.txt` |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
