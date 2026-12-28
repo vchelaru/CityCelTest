@@ -55,6 +55,8 @@ public sealed class CelModel : IDisposable
     SolidVertex[] _corners = Array.Empty<SolidVertex>();
     int[] _index = Array.Empty<int>();
     public SolidVertex[] Corners => _corners;
+    /// <summary>The first corner of a triangle.</summary>
+    internal int Corner(int triangle) => _index[triangle * 3];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
     float[] _glassSizes = Array.Empty<float>();            // and for those of the reflections, which come after all others
