@@ -10,10 +10,12 @@ import bpy
 
 from mathutils import Vector
 
+from japan import Site
 from kit import MATS, Mesh
 
 # leaves: (light, mid, shadow) of the clumps low in the crown, in its middle and on top. Not in the palette: no copy is painted with them
 LEAVES = {
+    "cumulus": ("#FFFFFF", "#E4F0FF", "#A8CCF8"),
     "zelkova_low": ("#44A848", "#2C8C48", "#145848"), "zelkova_mid": ("#6CCC4C", "#3CA448", "#1C6C4C"), "zelkova_top": ("#A4E45C", "#64C450", "#2C8450"),
     "camphor_low": ("#2C8C50", "#1C7048", "#104C48"), "camphor_mid": ("#48AC50", "#2C8C4C", "#18604C"), "camphor_top": ("#78CC58", "#48A850", "#24744C"),
     "ginkgo_low": ("#70B040", "#4C9444", "#28644C"), "ginkgo_mid": ("#9CD048", "#6CB044", "#387848"), "ginkgo_top": ("#CCEC64", "#98CC4C", "#54904C"),
@@ -21,7 +23,10 @@ LEAVES = {
 }
 
 # trunk height and radius of the crown, as shares of the whole height; how pointed it is; clumps in each ring, from below
-SHAPES = {"zelkova": (.30, .37, 0, (7, 8, 5)), "camphor": (.24, .43, 0, (8, 9, 5)), "ginkgo": (.20, .24, 1, (6, 6, 5, 3)), "cherry": (.26, .46, 0, (8, 7, 4))}
+SHAPES = {"zelkova": (.36, .37, 0, (7, 8, 5)), "camphor": (.30, .43, 0, (8, 9, 5)), "ginkgo": (.34, .24, 1, (6, 6, 5, 3)), "cherry": (.33, .46, 0, (8, 7, 4))}
+
+
+FAR = False                                      # realtime.py sets it while it builds a piece for the distance
 
 
 def lump(m, c, r, color, squash, rings, seg, dice, rough=.13):
@@ -45,6 +50,18 @@ def crown(name, sort, seed, height):
     low, r = stem * height, wide * height
     high = height - low
     m = Mesh()
+    if FAR:                                      # a few large clumps in the same three greens
+        m.cyl((0, 0, 0), (0, 0, low + high * .2), .026 * height, "trunk", seg=4)
+        if pointed:
+            for t, part, color in ((.22, .9, "_low"), (.50, .72, "_mid"), (.80, .42, "_top")):
+                m.ball((0, 0, low + high * t), r * part, sort + color, high * .24 / (r * part))
+        else:
+            m.ball((0, 0, low + high * .36), r * .98, sort + "_low", high * .36 / (r * .98))
+            for i in range(3):
+                a = i * 2.1 + dice.random()
+                m.ball((math.cos(a) * r * .42, math.sin(a) * r * .42, low + high * .62), r * .56, sort + ("_mid" if i else "_top"), .72)
+        m.build(name, "trees")
+        return
     m.cyl((0, 0, 0), (0, 0, low + high * .25), .024 * height, "trunk", seg=8, r1=.016 * height)
     for i in range(3):                           # boughs up into the crown
         a = i * 2.1 + dice.random()
@@ -119,7 +136,11 @@ def booth(name):
 
 # ---------------------------------------------------------------- parts of buildings: s is a japan.Site
 def panes(s, wall, span, z0, z1, columns, rows, w, h, mat="towerglass", rim=None):
-    """Single windows in a grid between two heights."""
+    """Single windows in a grid between two heights. From afar they are one band on every floor."""
+    if FAR:
+        for j in range(rows):
+            s.slab(wall, 0, z0 + (j + .5) * (z1 - z0) / rows, span - span / columns + w, h * .8, .06, mat)
+        return
     for i in range(columns):
         for j in range(rows):
             u, z = (i - (columns - 1) / 2) * span / columns, z0 + (j + .5) * (z1 - z0) / rows
@@ -128,30 +149,36 @@ def panes(s, wall, span, z0, z1, columns, rows, w, h, mat="towerglass", rim=None
             s.slab(wall, u, z, w, h, .06, mat)
 
 
-def board(s, x, y, z, w, h, text, ground, ink, picture=None, rows=1):
-    """A painted billboard on a steel frame on a roof. It faces -Y, and its back shows the frame."""
+def board(name, w, h, text):
+    """A painted billboard on a steel frame, for a roof. It faces -Y, and its back shows the frame. Red and white are painted over."""
+    s = Site(name, (0, 0, 0))
     m = s.m
-    m.box((x, y, z + 1.0 + h / 2), (w, .3, h), ground)
-    m.box((x, y - .02, z + 1.0 + h + .1), (w + .3, .5, .2), "chrome")
-    m.box((x, y - .02, z + .9), (w + .3, .5, .2), "chrome")
+    m.box((0, 0, 1.0 + h / 2), (w, .3, h), "red")
+    m.box((0, -.02, 1.0 + h + .1), (w + .3, .5, .2), "chrome")
+    m.box((0, -.02, .9), (w + .3, .5, .2), "chrome")
     n = max(int(w / 2.2), 2)
     for i in range(n + 1):
-        u = x - w / 2 + i * w / n
-        m.box((u, y + .3, z + h / 2 + .5), (.12, .12, h + 1), "pole")
-        m.cyl((u, y + .3, z + h * .8), (u, y + 1.9, z), .06, "pole", seg=5)
+        u = -w / 2 + i * w / n
+        m.box((u, .3, h / 2 + .5), (.12, .12, h + 1), "pole")
+        m.cyl((u, .3, h * .8), (u, 1.9, 0), .06, "pole", seg=5)
     for i in range(3):
-        m.box((x, y + .3, z + 1 + h * (i + .5) / 3), (w, .1, .1), "pole")
-    for i in range(max(int(w / 2.5), 1)):          # lamps that light it at night
-        u = x - w / 2 + (i + .5) * w / max(int(w / 2.5), 1)
-        m.box((u, y - .75, z + h + 1.35), (.4, .25, .2), "white")
-        m.box((u, y - .4, z + h + 1.3), (.06, .8, .06), "pole")
-    wall = (Vector((x, y - .15, 0)), Vector((0, -1, 0)))
-    if picture:
-        s.slab(wall, -w * .33, z + 1 + h / 2, w * .3, h * .84, .04, picture[0])
-        m.ball((x - w * .33, y - .18, z + 1 + h * .5), min(w * .11, h * .3), picture[1], 1, 6, 14)
-        s.text(wall, text, w * .16, z + 1 + h / 2, w * .62, h * .8, ink, .03)
-    else:
-        s.text(wall, text, 0, z + 1 + h / 2, w * .92, h * .84, ink, .03)
+        m.box((0, .3, 1 + h * (i + .5) / 3), (w, .1, .1), "pole")
+    k = max(int(w / 2.5), 1)
+    for i in range(k):                             # lamps that light it at night
+        u = -w / 2 + (i + .5) * w / k
+        m.box((u, -.75, h + 1.35), (.4, .25, .2), "chrome")
+        m.box((u, -.4, h + 1.3), (.06, .8, .06), "pole")
+    wall = (Vector((0, -.15, 0)), Vector((0, -1, 0)))
+    kind = sum(map(ord, text)) % 3                 # plain, in a frame, or with a band below the name
+    if kind == 1:
+        for z in (1.3, h + .7):
+            s.slab(wall, 0, z, w - .3, .18, .04, "white")
+        for u in (-w / 2 + .25, w / 2 - .25):
+            s.slab(wall, u, 1 + h / 2, .18, h - .5, .04, "white")
+    if kind == 2:
+        s.slab(wall, 0, 1 + h * .14, w, h * .16, .04, "white")
+    s.text(wall, text, 0, 1 + h * (.6 if kind == 2 else .5), w * .86, h * (.62 if kind == 2 else .74), "white", .03)
+    s.done()
 
 
 def tank(s, x, y, z, size=1.0):
@@ -174,6 +201,27 @@ def garden(s, x, y, z, w, d, seed=1, big=1.0):
     """Shrubs and small trees along a roof, spilling over its edge."""
     dice = random.Random(seed)
     s.m.box((x, y, z + .25), (w, d, .5), "concrete")
+    if FAR:
+        s.m.box((x, y, z + 1.0 * big), (w, d, 1.3 * big), "leaf_dark")
+        return
     for i in range(max(int(w * d / 2.2), 3)):
         a, b, r = x + dice.uniform(-.5, .5) * w, y + dice.uniform(-.5, .5) * d, dice.uniform(.6, 1.15) * big
         lump(s.m, (a, b, z + .4 + r * .7), r, dice.choice(("leaf", "leaf", "leaf_dark")), .85, 5, 9, dice)
+
+
+# ---------------------------------------------------------------- in the sky
+def cumulus(name):
+    """Towers of summer cloud all around, 260 m off, with flat feet: the game shows them seven times as large and as far."""
+    dice = random.Random(90)
+    MATS.setdefault("cumulus", bpy.data.materials.get("cumulus") or bpy.data.materials.new("cumulus"))
+    m = Mesh()
+    for at, wide, high in ((-24, 70, 66), (17, 62, 88), (62, 80, 58), (104, 60, 80), (150, 84, 60), (196, 60, 86), (243, 76, 62), (296, 66, 82)):
+        a = math.radians(at)
+        out, side = Vector((math.sin(a), math.cos(a), 0)), Vector((math.cos(a), -math.sin(a), 0))
+        for i in range(30):
+            t = i / 29                             # from the foot to the top, which is narrow and leans over
+            across = dice.uniform(-1, 1) * wide * .5 * (1 - t) ** .8 + t * high * .12
+            r = (15 - 6 * t) * dice.uniform(.75, 1.2)
+            c = out * (265 + dice.uniform(-12, 12)) + side * across + Vector((0, 0, 14 + t * (high - 20)))
+            lump(m, c, r, "cumulus", .86, 7, 12, dice, .04)
+    m.build(name, "sky")

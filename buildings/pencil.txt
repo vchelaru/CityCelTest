@@ -7,3 +7,12 @@ paving  pave_sidewalk
 
 # The names of the colors are in Content/Models/City/palette.txt.
 wall    wall_brick wall_cream wall_gray wall_mint wall_pink wall_blue
+
+# A billboard: x to the right and y back from the middle of the front wall, z up, width and height. The city picks what it says.
+board   0 1.3 29.4  8 5.2
+
+# A column of signs that stick out: x, the height of the lowest, and how many at most. The city picks these, too.
+signs   3.65 5.4 8
+
+# It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.
+far

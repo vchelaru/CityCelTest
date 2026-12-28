@@ -2,8 +2,11 @@
 width   28
 depth   20
 beside  0.4
-front   7
+front   4.6
 paving  pave_stone
 
 # The names of the colors are in Content/Models/City/palette.txt.
 wall    white wall_gray wall_cream
+
+# It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.
+far

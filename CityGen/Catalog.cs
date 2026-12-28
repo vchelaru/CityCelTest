@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth" };
+        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "cumulus" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };

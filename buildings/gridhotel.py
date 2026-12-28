@@ -1,6 +1,7 @@
 """gridhotel: two white slabs beside each other, one further back, all of them a grid of small windows. After the Keio Plaza Hotel (1971)."""
 from mathutils import Vector
 
+import bigcity
 from bigcity import garden, panes
 from japan import Site, walls
 
@@ -22,7 +23,7 @@ def build(name, width, depth):
         for wall, span in (((Vector((x, y - d / 2, 0)), Vector((0, -1, 0))), w), ((Vector((x, y + d / 2, 0)), Vector((0, 1, 0))), w)):
             n = round(span / 2.6)
             panes(s, wall, span - 1, 10.5, high - 2, n, rows, 1.55, 1.75)
-            for i in range(n + 1):
+            for i in range(0 if bigcity.FAR else n + 1):
                 s.slab(wall, (i / n - .5) * (span - 1), high / 2 + 4, .3, high - 10, .34, "white")
         for wall in ((Vector((x - w / 2, y, 0)), Vector((-1, 0, 0))), (Vector((x + w / 2, y, 0)), Vector((1, 0, 0)))):
             s.slab(wall, 0, high / 2 + 4, 1.4, high - 12, .06, "towerglass")

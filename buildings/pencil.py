@@ -1,9 +1,8 @@
 """pencil: a narrow building of nine floors in tiles, a round corner of windows, a stack of signs down its edge, a billboard on top. After the bar and shop
 buildings of the 1980s in Ginza."""
-from bigcity import antenna, board, tank
+from bigcity import antenna, tank
 from japan import Site, walls
 
-SHOPS = (("純喫茶", "wood_dark", "yellow"), ("寿司", "white", "indigo"), ("麻雀", "green", "white"), ("歯科", "blue", "white"), ("英会話", "yellow", "ink"), ("囲碁", "white", "black"), ("酒場", "red", "white"))
 
 
 def build(name, width, depth):
@@ -33,11 +32,8 @@ def build(name, width, depth):
     for i in range(floors):
         z = 4 + (i - .5) * f if i else 2
         m.cyl((-width / 2 + .7, .7, z - .9), (-width / 2 + .7, .7, z + .9), .95, "towerglass", seg=14)
-    for i, (word, ground, ink) in enumerate(SHOPS):
-        s.blade(front, width / 2 - .55, 5.6 + i * 3.1, 1.15, 2.7, word, ground, ink, .12)
     m.box((0, depth / 2, high + .4), (width + .2, depth + .2, .8), "wall_brick")
     m.box((1.4, depth * .6, high + 2), (3.6, 3.6, 3), "concrete")
-    board(s, 0, 1.3, high + .6, width - .4, 4.6, "桜カメラ", "red", "white")
     tank(s, -2.2, depth * .75, high + .8, .8)
     antenna(s, 2.4, depth * .6, high + 3.5)
     s.done()

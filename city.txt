@@ -179,6 +179,7 @@ canal -300,-246 -> 300,-228 -2.4
 
 trees Tenjin-dori zelkova deep=8
 trees Tani        zelkova to=-104
+trees Tani        ginkgo from=-66 to=16
 trees Kawabata    cherry
 trees Ue          ginkgo
 
@@ -189,13 +190,19 @@ area plaza     6,-83.4    -> 142,-76
 area plaza     158,-83.4  -> 236,-76
 area park      25,76      -> 72,144
 area park      -234,76    -> -126,144
-area downtown  -57,-198   -> 72,224    office=1.2 zakkyo=0 pencil=3 adhouse=2 oldbank=0.8 terraces=2
+area downtown  -57,-198   -> 72,224    office=2.5 zakkyo=0.6 pencil=2.5 adhouse=2 oldbank=1 terraces=1
 area shopping  80,-70     -> 300,144   zakkyo=4 ramen=1 pencil=2 adhouse=1.5
 area downtown  -300,-300  -> 300,345   office=5 zakkyo=1 pencil=1.5 terraces=2 oldbank=0.4
 
 landmark ribtower on Ue at 0 north
 lot on Tenjin-dori at -50 west  = depato
 lot on Tenjin-dori at 176 east  = depato
+lot on Tenjin-dori at -120 east = slittower
+lot on Tenjin-dori at -40 east  = oldbank
+lot on Tani        at -72 west  = oldbank
+lot on Tani        at -72 east  = zakkyo floors=2
+lot on Ue          at 152 north = slittower
+lot on Ue          at 100 north = gridhotel
 lot on Tera        at -150 west = slittower
 lot on Tera        at 185 west  = gridhotel
 lot on Tera        at -60 west  = slittower

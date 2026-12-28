@@ -65,6 +65,10 @@ public sealed class CityBuilder
     static readonly string[] Words = { "歯科", "英会話", "カラオケ", "旅行", "居酒屋", "美容室", "寿司", "内科", "学習塾", "麻雀", "喫茶", "写真", "ホテル", "囲碁", "焼肉", "そろばん" };
     static readonly (string Board, string Ink)[] SignColors =
         { ("red", "white"), ("yellow", "ink"), ("blue", "white"), ("white", "red"), ("green", "white"), ("orange", "white"), ("pink", "white") };
+    static readonly (string Word, string Board, string Ink)[] Boards =
+    {
+        ("桜カメラ", "red", "white"), ("ミドリ電機", "green", "white"), ("コーラ", "vermilion", "white"), ("天神ビール", "yellow", "ink"), ("カセット", "indigo", "yellow"), ("石けん", "white", "blue"),
+    };
     static readonly (string Word, string Cloth, string Ink, string Board)[] Trades =
     {
         ("茶", "green", "white", "お茶"), ("そば", "indigo", "white", "手打そば"), ("だんご", "pink", "white", "だんご"), ("酒", "wood", "white", "地酒"),
@@ -267,6 +271,8 @@ public sealed class CityBuilder
         }
     }
 
+    // A hub on a hill is a large one: it uses few different models, each many times, because every model costs several draw calls.
+
     /// <summary>On a slope all parts of a building stand on one height: that of the ground in the middle of its front.</summary>
     void Stand()
     {
@@ -277,7 +283,7 @@ public sealed class CityBuilder
             var (x, y) = on.Road.At(middle, on.Side * on.Road.Front);
             double z = _relief!.At(x, y) + GroundMap.Curb;
             for (int i = 0; i < s.Pieces.Count; i++)
-                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
+                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
         }
     }
 
@@ -656,6 +662,23 @@ public sealed class CityBuilder
         {
             if (own.Paving != "") s.Marks.Add(new(own.Paving, r.Band(lot.Start, lot.Start + lot.Width, side * (off - .05), side * (off + lot.Use.Depth))));
             P(type, 0, own.Front, 0, 0, own.Walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, own.Walls) : "", own.Roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, own.Roofs) : "");
+            foreach (var (bx, by, bz, bw, bh) in own.Boards)
+            {
+                var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
+                P($"board_{bw}_{bh}_{word}", bx, own.Front + by, bz, 0, ground, ink);
+            }
+            foreach (var (sx, sz, most) in own.Signs)
+            {
+                // some hang closer together and some leave a gap, and no two houses have the same ones
+                int from = dice.Below($"word {sx}", Words.Length), tone = dice.Below($"color {sx}", SignColors.Length), step = dice.Of($"step {sx}", 3, 5, 7);
+                double up = sz + 1.4 * dice.Unit($"up {sx}");
+                for (int i = 0, n = Math.Max(most - dice.Below($"signs {sx}", 4), 1); i < n; i++)
+                {
+                    var (ground, ink) = SignColors[(tone + i * 3) % SignColors.Length];
+                    P($"blade_{Words[(from + i * step) % Words.Length]}", sx, own.Front, up, 0, ground, ink);
+                    up += dice.Chance($"gap {sx} {i}", .25) ? 5.4 : 2.62;
+                }
+            }
             return;
         }
         if (type is "warehouse" or "yard") s.Marks.Add(new("pave_concrete", r.Band(lot.Start, lot.Start + lot.Width, side * (off - .05), side * (off + lot.Use.Depth))));
@@ -677,8 +700,9 @@ public sealed class CityBuilder
                 double w = Catalog.Width(lot.Use.Type);
                 // the sun stands in the southwest: lower houses on that side let it reach the road
                 int floors = side < 0 ? dice.Alternate("floors", k, 3, 2, 4, 3, 5, 2) : r.Rank == 0 ? dice.Alternate("floors", k, 5, 7, 6, 4, 8, 9) : dice.Alternate("floors", k, 4, 3, 6, 5, 2, 7);
+                if (_relief != null) floors = dice.Alternate("few floors", k, 5, 3, 7);
                 if (Option("floors") is { } f) floors = int.Parse(f);
-                string shop = Option("shop") ?? dice.Alternate("shop", k, Plan.ShopKinds);
+                string shop = Option("shop") ?? dice.Alternate("shop", k, _relief != null ? Plan.ShopKinds[..4] : Plan.ShopKinds);
                 P($"{lot.Use.Type}x{floors}", 0, 0, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", 0, 0);
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets
@@ -720,8 +744,10 @@ public sealed class CityBuilder
             case "office":
                 // the sun stands in the southwest: lower ones on that side
                 int high = side < 0 ? dice.Alternate("floors", k, 6, 9, 8, 7, 5, 10) : dice.Alternate("floors", k, 9, 14, 12, 8, 16, 11);
+                string style = dice.Alternate("style", k, "a", "b", "c", "a");
+                if (_relief != null) (high, style) = dice.Alternate("few floors", k, (9, "a"), (15, "b"), (6, "c"), (12, "a"));
                 if (Option("floors") is { } of) high = int.Parse(of);
-                P($"{lot.Use.Type}x{high}{dice.Alternate("style", k, "a", "b", "c", "a")}", 0, 1.6, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
+                P($"{lot.Use.Type}x{high}{style}", 0, 1.6, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 foreach (int j in new[] { -1, 1 }) P($"tree_{(j < 0 ? 1 : 2)}_7", j * (half - 1.3), .9, 0, 0, "leaf");
                 break;
             case "warehouse":
@@ -815,7 +841,7 @@ public sealed class CityBuilder
                     var (x, y) = r.At(u, side * (r.Half + (r.Rank == 0 ? 1.5 : .7)));
                     if (_layout.Canals.Exists(c => c.Area.Grow(1).Contains(x, y)) || _layout.Decks.Exists(d => d.Over(new Rect(x, y, x, y), 3.5))) continue;
                     var one = Roll($"crown {r.Name}/{side}/{Whole(u)}");
-                    s.Pieces.Add(new($"crown_{sort}_{one.Of("seed", 1, 2)}_{(r.Class == "avenue" ? one.Of("size", 11, 13, 12) : one.Of("size", 7, 9, 8))}", x, y, 0, one.Below("turn", 8) * 45));
+                    s.Pieces.Add(new($"crown_{sort}_1_{(r.Class == "avenue" ? 12 : 8)}", x, y, 0, one.Below("turn", 8) * 45));
                 }
         if (r.Rank > 0)
         {
@@ -886,7 +912,7 @@ public sealed class CityBuilder
                         var one = Roll($"lawn {row.Road.Name}/{side}/{line}/{i}");
                         var (x, y) = row.Road.At(i * 6 + (line % 2) * 3 + 2 * one.Unit("u"), side * (row.Road.Half + row.Road.Walk + 2 + line * 4));
                         if (Array.Exists(paths, p => p.Grow(.6).Contains(x, y)) || UnderDeck(new(x, y, x, y), 4)) continue;
-                        s.Pieces.Add(new($"crown_{(one.Chance("other", .35) ? "camphor" : row.Sort)}_{one.Of("seed", 1, 2)}_{one.Of("size", 8, 11, 7, 9)}", x, y, 0, one.Below("turn", 8) * 45));
+                        s.Pieces.Add(new($"crown_{(one.Chance("other", .35) ? "camphor" : row.Sort)}_1_{one.Of("size", 8, 12)}", x, y, 0, one.Below("turn", 8) * 45));
                     }
     }
 
@@ -912,7 +938,7 @@ public sealed class CityBuilder
                 {
                     double x = a.Land.X0 + (i + .5) * w / nx, y = a.Land.Y0 + (j + .5) * h / ny;
                     var one = Roll($"plaza {Whole(x)},{Whole(y)}");
-                    if (Free(x, y, 1.4)) s.Pieces.Add(new($"crown_{one.Of("sort", "zelkova", "zelkova", "camphor")}_{one.Of("seed", 1, 2)}_{one.Of("size", 8, 9, 11)}", x, y, 0, one.Below("turn", 8) * 45));
+                    if (Free(x, y, 1.4)) s.Pieces.Add(new($"crown_{one.Of("sort", "zelkova", "zelkova", "camphor")}_1_{one.Of("size", 8, 12)}", x, y, 0, one.Below("turn", 8) * 45));
                     if (Free(x + w / nx / 2, y, 1)) s.Pieces.Add(new((i + j) % 4 == 1 ? "booth" : "bench", x + w / nx / 2, y, 0, 0));
                 }
         }
@@ -951,9 +977,9 @@ public sealed class CityBuilder
                 double x = i * step + 4 * dice.Unit("x"), y = j * step + 4 * dice.Unit("y");
                 bool park = AreaAt(x, y) == "park";
                 if (AreaAt(x, y) == "plaza") continue;
-                int size = park ? dice.Of("size", 9, 11, 13, 8) : dice.Of("size", 7, 8, 9, 11);
+                int size = dice.Of("size", 8, 12);
                 if (!land.Contains(x, y) || !dice.Chance("here", .5) || Array.Exists(keep, k => k.Grow(size * .22).Contains(x, y)) || UnderDeck(new(x, y, x, y), size * .3) || _layout.Piers.Exists(p => p.Area.Grow(1).Contains(x, y))) continue;
-                s.Pieces.Add(new($"crown_{dice.Of("sort", "zelkova", "camphor", "zelkova", "camphor", "ginkgo", park ? "cherry" : "camphor")}_{dice.Of("seed", 1, 2)}_{size}", x, y, 0, dice.Below("turn", 8) * 45));
+                s.Pieces.Add(new($"crown_{dice.Of("sort", "zelkova", "camphor", "zelkova", "camphor", "ginkgo", park ? "cherry" : "camphor")}_1_{size}", x, y, 0, dice.Below("turn", 8) * 45));
             }
     }
 

@@ -1,4 +1,5 @@
 """terraces: flats of ten floors that step back twice, with trees on the steps and washing on the balconies. After the tiled flats of the 1980s in Tokyo."""
+import bigcity
 from bigcity import antenna, garden, tank
 from japan import Site, balcony
 
@@ -20,6 +21,10 @@ def build(name, width, depth):
                 s.slab(front, 0, 1.8, w - 1.6, 2.6, .06, "towerglass")
                 s.door(front, 0, 2.2, 2.3)
                 s.slab(front, 0, 3.4, w + .1, .4, .8, "stone")
+                continue
+            if bigcity.FAR:
+                s.slab(front, 0, a + 1.75, w - 1, 1.3, .06, "towerglass")
+                s.slab(front, 0, a + .55, w - .3, 1.1, 1.0, "white")
                 continue
             for k in range(n):
                 u = (k - (n - 1) / 2) * w / n

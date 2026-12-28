@@ -1,5 +1,5 @@
 """depato: a department store of the Showa years: closed tiled walls, a long sign, shop windows under awnings, a garden and an advertising balloon on the roof."""
-from bigcity import board, garden, tank
+from bigcity import garden, tank
 from japan import Site, walls
 
 
@@ -30,7 +30,6 @@ def build(name, width, depth):
     m.box((0, depth / 2, high + .5), (width + .2, depth + .2, 1.0), "stone")
     garden(s, -width * .3, 3.4, high + .6, width * .34, 4.6, 7, 1.4)
     m.box((width * .32, depth * .62, high + 2.6), (7, 6, 4), "concrete")
-    board(s, width * .27, 1.6, high + .8, 11, 5.6, "ミドリ電機", "green", "white")
     tank(s, -width * .1, depth * .7, high + .8, 1.2)
     # the balloon on its rope, with a banner below it
     x, y, z = -width * .36, depth * .7, high + 24

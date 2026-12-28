@@ -5,8 +5,8 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
-sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
+/// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera. Towering: the high clouds around a hub on a hill.</summary>
+sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Batch Towering, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
 {
     public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null, Movables? things = null, Countryside? country = null)
     {
@@ -29,6 +29,8 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * far, 260 * MathF.Cos(i * MathHelper.PiOver2) * far, 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
         var mountain = new Batch(new CelModel(device, Path.Combine(models, "mountain.mesh"), far), new[] { backdrop[0] }, false) { Tinted = Tinted.Mountain };
         var clouds = new Batch(new CelModel(device, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
+
+        var towering = new Batch(new CelModel(device, Path.Combine(models, "cumulus.mesh"), far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
 
         // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
         var stepped = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet(ReferenceEqualityComparer.Instance);
@@ -57,11 +59,12 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         batches.AddRange(moving.Select(m => m.Batch));
         batches.Add(mountain);
         batches.Add(clouds);
+        batches.Add(towering);
         var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true) { GlintStrength = 1 };
         var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
         batches.Add(body);
         batches.Add(wheels);
-        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, backdrop, moving);
+        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, towering, backdrop, moving);
     }
 
     public void Dispose()
