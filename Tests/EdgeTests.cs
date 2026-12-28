@@ -143,22 +143,32 @@ public partial class EdgeTests(ITestOutputHelper output)
                 steps.Add(SessionStep.Of(i + 1, input, car));
             }
             return SessionMoments.Find(steps, events).SelectMany(m => m).Where(f => f.Text.StartsWith("energy") || f.Text.StartsWith("speed"))
-                .Select(f => (New: f.Step.Position.Y is < -95 or > 50, Text: $"drive {seed}, step {f.Step.Number}, at {f.Step.Position}, height {f.Step.Height:0.00}, pitch {f.Step.Pitch:0.00}, roll {f.Step.Roll:0.00}: {f.Text}"));
+                .Select(f => $"drive {seed}, step {f.Step.Number}, at {f.Step.Position}, height {f.Step.Height:0.00}, pitch {f.Step.Pitch:0.00}, roll {f.Step.Roll:0.00}: {f.Text}");
         }).ToList();
-        output.WriteLine(string.Join("\n", gains.Select(g => g.Text)));
-        Assert.DoesNotContain(gains, g => !g.New);
-        // On the extreme shapes a car that falls on its side or into a steep slope still gets a kick now and then. It must not become more
-        Assert.InRange(gains.Count, 0, 12);
+        output.WriteLine(string.Join("\n", gains));
+        Assert.Empty(gains);
     }
 
-    /// <summary>What the physics still gets wrong on the extreme shapes, and by how much. Take a line out when it is fixed.</summary>
-    static readonly Dictionary<string, float> Known = new()
+    /// <summary>10 m down from the high platform: the tail comes down at 11 m/s. The car squashes, bounces a little and settles.</summary>
+    [Theory]
+    [InlineData(15)]
+    [InlineData(30)]
+    public void A_hard_landing_does_not_throw_the_car_up_again(float speed)
     {
-        ["high platform, height"] = .02f,          // after 10 m of falling, the tail throws the car up again
-        ["half-pipe, tilt"] = .06f,                // it lands on its side from 11 m up, off the steep bank behind the half-pipe, and rolls onto its wheels too fast
-        ["wall, height"] = .01f,                   // the body moves 4 cm in one step when a tail wheel touches first with the nose 38 degrees up
-        ["wall, energy"] = 30,                     // the same step, counted as speed
-    };
+        var car = On(Ground, -72, -168, 0);
+        int down = -1;
+        float bounce = 0;
+        for (int i = 0; i < 120 * 30 && (down < 0 || i < down + 240); i++)
+        {
+            car.Advance(new(Math.Clamp((speed - car.Latest.Speed) * 2, -1, 1), 0), Car.Step);
+            if (down < 0 && car.Latest.Position.X > 0 && car.Latest.Height < .1f) down = i;
+            if (down >= 0) bounce = Math.Max(bounce, car.Latest.Height);
+        }
+        output.WriteLine($"{bounce:0.00} m up again");
+        Assert.True(down > 0);
+        Assert.InRange(bounce, 0, 1.1f);
+        Assert.InRange(car.Latest.Height, -.1f, .1f);
+    }
 
     /// <summary>The shapes of the south field and the north edge, each from its own run-up, slowly and up to all it has. Same rules, and at the end the car drives on. top: how high it gets at least, at one of the speeds.</summary>
     [Theory]
@@ -197,7 +207,7 @@ public partial class EdgeTests(ITestOutputHelper output)
             var end = car.Latest;
             highest = Math.Max(highest, high);
             output.WriteLine($"{speed} m/s: up to {high:0.0} m, tilt {tilt:0.00}, {fast:0.0} m/s; ends at {end.Position}, height {end.Height:0.00}. " + string.Join(", ", watch.Worst.Select(w => $"{w.Key} {w.Value.Over:0.000}")));
-            bad.AddRange(watch.Worst.Where(w => w.Value.Over > Known.GetValueOrDefault($"{name}, {w.Key}")).Select(w => $"{speed} m/s, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
+            bad.AddRange(watch.Worst.Where(w => w.Value.Over > 0).Select(w => $"{speed} m/s, {w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
             if (!DrivesOn(car)) bad.Add($"{speed} m/s: stuck at {car.Latest}");
         }
         Assert.True(bad.Count == 0, string.Join("\n", bad));
