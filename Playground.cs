@@ -38,7 +38,7 @@ public sealed class Playground
         At = at;
         Terrain = new Terrain(at);
         var land = Pad.Grow(Rim);
-        _layout = new Layout { Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
+        _layout = new Layout { Levels = 3, Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
         var marks = _layout.Add("asphalt").Marks;
         _shapes = _layout.Add("shapes");
         marks.Add(new("road", land));
@@ -263,7 +263,7 @@ public sealed class Playground
             var (l0, r0) = p[i];
             var (l1, r1) = p[i + 1];
             Terrain.Surface(r0, r1, l1, l0);
-            if (i % 3 == 0) Show(color, l0, r0, p[Math.Min(i + 3, p.Count - 1)].L, p[Math.Min(i + 3, p.Count - 1)].R);
+            if (i % 3 == 0) Show(color, new Slab(r0, p[Math.Min(i + 3, p.Count - 1)].R, p[Math.Min(i + 3, p.Count - 1)].L, l0, false));
             // drawn as flat faces: narrow ones where the road twists, to lie less than 1 cm from the round surface that carries the car
             int strips = Math.Max((int)MathF.Ceiling(MathF.Abs(l0.Z - l1.Z + r1.Z - r0.Z) / 4 / .01f), 1);
             for (int k = 0; k < strips; k++)
@@ -398,7 +398,7 @@ public sealed class Playground
         Faces.Add(new(a, b, c, d, Top, .01f));
         Terrain.OpenBelow(a, b, c, d, Deck);
         Faces.Add(new(d - down, c - down, b - down, a - down, Wall));
-        Show(color, a, c);
+        Show(color, new Slab(a, b, c, d, true));
         foreach (var (from, to) in new[] { (a, b), (b, c), (c, d), (d, a) })
         {
             var way = Vector3.Normalize(to - from);
@@ -507,6 +507,12 @@ public sealed class Playground
 
     /// <summary>On the map: the land around these points, in a color.</summary>
     void Show(string color, params Vector3[] p) => _shapes.Marks.Add(new("ramp_" + color, new(p.Min(v => v.X), p.Min(v => v.Y), p.Max(v => v.X), p.Max(v => v.Y))));
+
+    void Show(string color, Slab top)
+    {
+        Show(color, top.A, top.B, top.C, top.D);
+        _shapes.Marks[^1] = _shapes.Marks[^1] with { Top = top };
+    }
 
     static Vector3 Up(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Vector3.Normalize(Vector3.Cross(c - a, d - b));
 

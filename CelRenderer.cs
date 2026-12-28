@@ -1,4 +1,5 @@
 using Daylight;
+using Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -100,6 +101,8 @@ public sealed class CelRenderer : IDisposable
     System.Numerics.Vector2 _origin;         // of the world that the shaders see, and of the view
     readonly Vector4[] _tints = new Vector4[9];                       // light, mid and shade for each kind of Tinted
     readonly Vector3[] _bands = new Vector3[Look.Bands];
+    readonly RayStreaks _streaks;
+    float _gold;                             // of the light, for the streaks
     readonly EffectPass _solid, _caster, _outline, _sky;
     readonly EffectParameter _viewProjection, _depths, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
@@ -131,6 +134,7 @@ public sealed class CelRenderer : IDisposable
         _instances = new DynamicVertexBuffer(device, PlaceDeclaration, _places.Length, BufferUsage.WriteOnly);
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
+        _streaks = new RayStreaks(device, fx);
         (_solid, _caster, _outline, _sky) = (Pass("Solid"), Pass("Caster"), Pass("Outline"), Pass("Sky"));
         var p = fx.Parameters;
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
@@ -152,6 +156,7 @@ public sealed class CelRenderer : IDisposable
 
     public void Dispose()
     {
+        _streaks.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _sprites, _instances, _screen }) r?.Dispose();
     }
 
@@ -191,12 +196,13 @@ public sealed class CelRenderer : IDisposable
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
         (_tints[0], _tints[1], _tints[2]) = (look.Light, look.Mid, look.Shadow);
+        _gold = Math.Min(look.Light.W / .55f, 1);
         _tints[3] = _tints[4] = _tints[5] = look.Clouds;
         _tints[6] = _tints[7] = _tints[8] = look.Mountain;
     }
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default)
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0)
     {
         DrawCalls = Triangles = 0;
         if (origin != _origin)
@@ -305,6 +311,8 @@ public sealed class CelRenderer : IDisposable
             for (int k = 0; k < LineBands.Length; k++)
                 if (b.At(k) is { Lines: not null } model)
                     Instanced(model.Lines, model.LineIndex!, b.LodEdges[k] * 2, b.ViewStart[k], b.ViewCount[k]);
+
+        if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
         // ---- shrink to the window
         _device.SetRenderTarget(null);
