@@ -95,14 +95,21 @@ public sealed class Relief
     /// <summary>The ground that carries a car: as Ground, but a wall is as high as its upper side all the way to its lower one.</summary>
     public (double Z, double SlopeX, double SlopeY) Solid(double x, double y)
     {
-        int i = Array.FindIndex(_x, v => v + _dx > x) - 1, j = Array.FindIndex(_y, v => v + _dy > y) - 1;
+        int i = Before(_x, x - _dx), j = Before(_y, y - _dy);
         bool inX = i >= 0 && Wall(_x[i], _x[i + 1]), inY = j >= 0 && Wall(_y[j], _y[j + 1]);
         if (!inX && !inY) return Ground(x, y);
         var best = (Z: double.MinValue, SlopeX: 0.0, SlopeY: 0.0);
-        foreach (double u in inX ? new[] { _x[i] + _dx, _x[i + 1] + _dx } : new[] { x })
-            foreach (double v in inY ? new[] { _y[j] + _dy, _y[j + 1] + _dy } : new[] { y })
-                if (Ground(u, v) is var g && g.Z > best.Z) best = g;
+        for (int a = 0; a < (inX ? 2 : 1); a++)
+            for (int b = 0; b < (inY ? 2 : 1); b++)
+                if (Ground(inX ? _x[i + a] + _dx : x, inY ? _y[j + b] + _dy : y) is var g && g.Z > best.Z) best = g;
         return best;
+    }
+
+    /// <summary>The last line at or before v, -1 before the first and after the last.</summary>
+    static int Before(double[] lines, double v)
+    {
+        for (int i = 0; i < lines.Length; i++) if (lines[i] > v) return i - 1;
+        return -1;
     }
 
     /// <summary>The height of the ground as it is drawn: less than a centimeter from At on every road.</summary>
