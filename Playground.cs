@@ -269,7 +269,8 @@ public sealed class Playground
             for (int k = 0; k < strips; k++)
             {
                 float from = (float)k / strips, to = (k + 1f) / strips;
-                Faces.Add(new(Vector3.Lerp(r0, l0, from), Vector3.Lerp(r1, l1, from), Vector3.Lerp(r1, l1, to), Vector3.Lerp(r0, l0, to), Top, .01f));
+                Faces.Add(new(Vector3.Lerp(r0, l0, from), Vector3.Lerp(r1, l1, from), Vector3.Lerp(r1, l1, to), Vector3.Lerp(r0, l0, to), Top, .01f,
+                    strips == 1 ? null : new[] { Light(i, from), Light(i + 1, from), Light(i + 1, to), Light(i, to) }));
             }
             var up = Up(r0, r1, l1, l0);
             // a colored stripe along both edges, and a thin line across every 2 m, closer together where it is seen from below
@@ -280,8 +281,8 @@ public sealed class Playground
             if (since >= 1.99f)
             {
                 since = 0;
-                Vector3 back = Vector3.Normalize(l0 + r0 - l1 - r1) * .12f, x = r1 + a1 * .35f, y = l1 - a1 * .35f;
-                Faces.Add(new(x + back, x, y, y + back, "paint", .03f));
+                Vector3 backR = Vector3.Normalize(r0 - r1) * .12f, backL = Vector3.Normalize(l0 - l1) * .12f, x = r1 + a1 * .35f, y = l1 - a1 * .35f;
+                Faces.Add(new(x + backR, x, y, y + backL, "paint", .03f));
             }
 
             bool bridge = open(i);
@@ -299,6 +300,13 @@ public sealed class Playground
         }
         End(p[0].L, p[0].R, 0);
         if (!joins) End(p[^1].R, p[^1].L, 0);
+
+        // the direction that light sees at a pair of points, this far from the right one to the left one
+        Vector3 Light(int k, float across)
+        {
+            var (before, after) = (p[Math.Max(k - 1, 0)], p[Math.Min(k + 1, p.Count - 1)]);
+            return Vector3.Normalize(Vector3.Cross(Vector3.Lerp(after.R - before.R, after.L - before.L, across), p[k].L - p[k].R));
+        }
 
         // a and b: an upper edge, with the outside to the right
         void Side(Vector3 a, Vector3 b, Vector3 up, bool bridge)
