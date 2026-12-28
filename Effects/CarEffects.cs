@@ -29,6 +29,7 @@ public sealed class CarEffects
     float _exhaust;
     int _gear;
     long _steps;
+    Vector2 _origin;                                        // the car's, which everything here counts from too
 
     public CarEffects(EffectSettings settings) => Settings = settings;
 
@@ -54,9 +55,19 @@ public sealed class CarEffects
         _exhaust = _steps = 0;
     }
 
+    /// <summary>Marks and puffs stay where they are in the world when the car counts from another point.</summary>
+    public void Follow(Vector2 origin)
+    {
+        if (origin == _origin) return;
+        Marks.MoveOrigin(origin - _origin);
+        Puffs.MoveOrigin(origin - _origin);
+        _origin = origin;
+    }
+
     /// <summary>Call after every step of the physics.</summary>
     public void Step(Car car)
     {
+        Follow(car.Latest.Origin);
         _steps++;
         const float dt = (float)Car.Step;
         var wheels = car.Contacts;

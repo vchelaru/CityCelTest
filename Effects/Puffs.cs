@@ -33,6 +33,12 @@ public sealed class Puffs(int capacity)
         _made = 0;
     }
 
+    /// <summary>As Marks.MoveOrigin.</summary>
+    public void MoveOrigin(Vector2 by)
+    {
+        foreach (ref var p in _all.AsSpan()) p.At -= new Vector3(by, 0);
+    }
+
     /// <summary>from, to: radius in meters at the start and the end of its life. No two puffs in a row come out the same.</summary>
     public void Add(Vector3 at, Vector3 velocity, PuffKind kind, float life, float from, float to, float opacity, float time)
     {

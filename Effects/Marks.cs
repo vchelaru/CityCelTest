@@ -44,6 +44,14 @@ public sealed class Marks(int capacity)
         (_first, _last) = (int.MaxValue, -1);
     }
 
+    /// <summary>Everything counts from another point from now on, this far from the one before.</summary>
+    public void MoveOrigin(Vector2 by)
+    {
+        for (int i = 0; i < Vertices.Length; i++) Vertices[i].Position -= new Vector3(by, 0);
+        foreach (ref var s in _strips.AsSpan()) (s.At, s.A, s.B, s.Last) = (s.At - by, s.A - by, s.B - by, s.Last - by);
+        if (Laid > 0) (_first, _last) = (0, Laid - 1);
+    }
+
     /// <summary>The numbers of the first and last piece that changed since the last call. A piece lies at its number % Capacity.</summary>
     public (int First, int Last)? Changed()
     {

@@ -19,6 +19,7 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         var city = new CityMesh(region, palette);
         var batches = new List<Batch>();
         var origin = new[] { Vector4.Zero };
+        Batch Fixed(CelModel m, bool castsShadow) => new(m, origin, castsShadow) { From = m.From };
         // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
         const float far = 7;
         var middle = new Vector2((float)(home.Bounds.X0 + home.Bounds.X1) / 2, (float)(home.Bounds.Y0 + home.Bounds.Y1) / 2);
@@ -41,11 +42,11 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
             });
         foreach (var hub in region.Hubs)
         {
-            batches.Add(new Batch(city.Ground(device, hub), origin, false));
-            if (hub.Wires.Any()) batches.Add(new Batch(CityMesh.Wires(device, hub), origin, false));
+            batches.Add(Fixed(city.Ground(device, hub), false));
+            if (hub.Wires.Any()) batches.Add(Fixed(CityMesh.Wires(device, hub), false));
         }
-        batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => new Batch(m, origin, false)));
-        batches.AddRange(city.Rails(device).Select(m => new Batch(m, origin, true)));
+        batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => Fixed(m, false)));
+        batches.AddRange(city.Rails(device).Select(m => Fixed(m, true)));
         if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
         batches.Add(mountain);
         batches.Add(clouds);

@@ -15,6 +15,7 @@ float2 ShadeAt;                     // a surface that faces the sun less than th
 float Fade;                         // see Cut
 float4 TintLight, TintMid, TintShade;   // see Tint
 float3 Glint;                       // sky reflections on tower glass
+float GlintFrom;                    // where in its pattern of reflections on tower glass 0,0 is
 float GlintStrength;                // of all reflections on the glass of a model, 0 to 1. The glass shows through the rest
 float3 Ink, LeafInk;
 float3 SunDisc, SunColor;           // where the disc stands
@@ -203,7 +204,7 @@ float4 SolidPS(SolidOut i) : COLOR0
     float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl)) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
-    float d = dot(i.World.xyz, float3(.055, .055, .04));
+    float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;
     float e = max(fwidth(d), .0001);
     float r = frac(d);
     float stripe = saturate((r - .72) / e + .5) * saturate((1 - r) / e + .5);

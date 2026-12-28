@@ -59,10 +59,10 @@ public sealed class Tour
     public DriverInput Follow(CarState car, float speed)
     {
         for (int k = 0; k < 40 && Distance(_at + 1) <= Distance(_at); k++) _at = (_at + 1) % Path.Count;
-        var d = Path[(_at + 2 + (int)(car.Speed * .15f)) % Path.Count] - car.Position;
+        var d = Path[(_at + 2 + (int)(car.Speed * .15f)) % Path.Count] - car.InWorld;
         float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
         return new(Math.Clamp((speed - car.Speed) * 3, -1, 1), Math.Clamp(off * 3, -1, 1));
 
-        float Distance(int i) => Vector2.DistanceSquared(Path[i % Path.Count], car.Position);
+        float Distance(int i) => Vector2.DistanceSquared(Path[i % Path.Count], car.InWorld);
     }
 }

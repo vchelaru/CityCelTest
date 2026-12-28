@@ -236,8 +236,8 @@ public sealed class CityRuns
         {
             var car = game.Car;
             var (sin, cos) = MathF.SinCos(car.Heading);
-            target = new(car.Position.X, car.Position.Y, car.Height + .45f);
-            eye = new(car.Position.X + b.X * cos - b.Y * sin, car.Position.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
+            target = new(car.InWorld.X, car.InWorld.Y, car.Height + .45f);
+            eye = new(car.InWorld.X + b.X * cos - b.Y * sin, car.InWorld.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
         }
         game.Look(eye, target);
         _wait = 2;
@@ -247,8 +247,8 @@ public sealed class CityRuns
     /// <summary>Steers toward the next point of the route.</summary>
     DriverInput Follow(CarState car)
     {
-        if (Flat.Distance(car.Position, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
-        var d = Route[_toward] - car.Position;
+        if (Flat.Distance(car.InWorld, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
+        var d = Route[_toward] - car.InWorld;
         float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
         return new(MathF.Abs(off) > .4f && car.Speed > 6 ? -1 : .8f, Math.Clamp(off * 3, -1, 1));
     }

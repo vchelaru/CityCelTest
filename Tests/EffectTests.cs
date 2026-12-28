@@ -210,6 +210,49 @@ public class EffectTests
         Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.Y));
     }
 
+    /// <summary>A long pull and then a skid.</summary>
+    static (CarEffects Effects, Car Car) Skid(Vector2 from)
+    {
+        var car = new Car(Kei, new Level(), World);
+        car.Place(default, 0, origin: from);
+        var effects = new CarEffects(Settings);
+        car.Stepped = effects.Step;
+        for (int i = 0; i < 300; i++) car.Advance(new(i < 276 ? 1 : 0, i < 276 ? 0 : 1), 1 / 60.0);
+        return (effects, car);
+    }
+
+    [Fact]
+    public void Marks_and_puffs_are_the_same_far_from_the_middle_of_the_world()
+    {
+        CarEffects here = Skid(default).Effects, there = Skid(new(102_400, 71_680)).Effects;
+        Assert.True(here.Marks.Laid is > 50 and < 4096);
+        Assert.Equal(here.Marks.Laid, there.Marks.Laid);
+        Assert.Equal(here.Marks.Vertices.Take(here.Marks.Laid * 4), there.Marks.Vertices.Take(here.Marks.Laid * 4));
+        PuffCopy[] a = new PuffCopy[512], b = new PuffCopy[512];
+        Assert.True(here.Puffs.Write(a, here.Time) > 3);
+        there.Puffs.Write(b, there.Time);
+        Assert.Equal(a, b);
+    }
+
+    [Fact]
+    public void Marks_and_puffs_stay_in_place_when_the_origin_moves_on()
+    {
+        const float start = 2_001;                                          // it passes 2 km during the skid
+        var (effects, car) = Skid(new(start, 0));
+        float x = car.Latest.Origin.X;
+        Assert.Equal(2_048, x);
+        Assert.Equal((0, effects.Marks.Laid - 1), effects.Marks.Changed());
+        var v = effects.Marks.Vertices;
+        for (int i = 0; i < effects.Marks.Laid * 4; i++) Assert.InRange(v[i].Position.X + x, start - 3, car.Latest.InWorld.X + 3);
+        for (int i = 0; i < effects.Marks.Laid; i++) Assert.True(Vector3.Distance(v[i * 4].Position, v[i * 4 + 2].Position) < 1);
+        var puffs = new PuffCopy[512];
+        int n = effects.Puffs.Write(puffs, effects.Time);
+        Assert.All(puffs.Take(n), p => Assert.InRange(p.Place.X + x, start - 3, car.Latest.InWorld.X + 3));
+        // the skid is on both sides of the move
+        Assert.Contains(v.Take(effects.Marks.Laid * 4), c => c.Info.X > .1f && c.Position.X + x < 2_047);
+        Assert.Contains(v.Take(effects.Marks.Laid * 4), c => c.Info.X > .1f && c.Position.X + x > 2_049);
+    }
+
     /// <summary>Numbers from before the car reported its tires: watching them must not move it.</summary>
     [Fact]
     public void The_car_drives_as_it_did_before()

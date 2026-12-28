@@ -24,7 +24,9 @@ public sealed class EffectBuffers : IDisposable
 
     const int MostSteam = 2048;
     readonly CarEffects _effects;
-    readonly SteamOutlet[] _outlets;
+    readonly SteamOutlet[] _outlets;                 // in the world
+    SteamOutlet[] _near;                             // the same, from _origin
+    System.Numerics.Vector2 _origin;
     readonly Func<System.Numerics.Vector3, float, bool> _sees;
     BoundingFrustum _view = null!;
     readonly GraphicsDevice _device;
@@ -41,7 +43,7 @@ public sealed class EffectBuffers : IDisposable
 
     public EffectBuffers(GraphicsDevice device, Effect fx, CarEffects effects, SteamOutlet[] outlets)
     {
-        _outlets = outlets;
+        _outlets = _near = outlets;
         _sees = (center, radius) => _view.Contains(new BoundingSphere(center, radius)) != ContainmentType.Disjoint;
         (_device, _effects, _capacity) = (device, effects, effects.Marks.Capacity);
         int pieces = effects.Marks.Capacity;
@@ -115,10 +117,11 @@ public sealed class EffectBuffers : IDisposable
     /// After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
     /// whole stack is left as its outline. Returns the number of draw calls.
     /// </summary>
-    public int DrawSteam(Vector3 eye, BoundingFrustum view)
+    public int DrawSteam(Vector3 eye, BoundingFrustum view, System.Numerics.Vector2 origin)
     {
+        if (origin != _origin) (_origin, _near) = (origin, Array.ConvertAll(_outlets, o => o with { At = o.At - new System.Numerics.Vector3(origin, 0) }));
         _view = view;
-        int count = Steam.Write(_outlets, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
+        int count = Steam.Write(_near, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
         if (count == 0) return 0;
         _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
         _bind[0] = new VertexBufferBinding(_ball);

@@ -35,7 +35,8 @@ public sealed class CityGame : Game
     Texture2D _dot = null!;
     Effect _fx = null!;
     Scene _scene = null!;
-    World _world = null!;
+    World _world = null!, _near = null!;      // near: counted from _origin
+    Flat _origin;
     Dashboard _dashboard = null!;
     Car _car = null!;
     Day _day = null!;
@@ -169,6 +170,7 @@ public sealed class CityGame : Game
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
         _car.World = _world = new World(region, OnLand?.Terrain);
+        _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
     }
@@ -223,6 +225,7 @@ public sealed class CityGame : Game
     void Restart(Flat position, float heading)
     {
         _car.Place(position, heading);
+        Recenter();
         _lookYaw = heading;
         _lookZ = _car.State.Height;
         _lookSlope = Uphill() ?? 0;
@@ -303,7 +306,21 @@ public sealed class CityGame : Game
     internal void Drive(DriverInput input, float seconds)
     {
         _car.Advance(input, seconds);
+        Recenter();
         Follow(seconds);
+    }
+
+    /// <summary>Everything that is drawn counts from the car's origin. When that moves, the free camera and the ring of a mark stay where they are in the world.</summary>
+    void Recenter()
+    {
+        var origin = _car.Latest.Origin;
+        if (origin == _origin) return;
+        var by = new Vector3(origin.X - _origin.X, origin.Y - _origin.Y, 0);
+        _origin = origin;
+        _fly.Eye -= by;
+        _markedAt -= by;
+        _effects.Follow(origin);
+        _near = (World)_world.From(origin);
     }
 
     internal void Put(Flat position, float heading)
@@ -339,23 +356,24 @@ public sealed class CityGame : Game
     internal void Look(Vector3? eye, Vector3 target)
     {
         _free = eye != null;
-        if (eye is { } e) _fly.LookAt(e, target);
+        var from = new Vector3(_origin.X, _origin.Y, 0);
+        if (eye is { } e) _fly.LookAt(e - from, target - from);
     }
 
     internal Region Region { get; private set; } = null!;
     internal Day Day => _day;
     internal CarState Car => _car.State;
-    internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.Position.X:F1}, {_car.State.Position.Y:F1}";
+    internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     /// <summary>Moves the drawn car to where the physics has it, and swings the camera behind it.</summary>
     void Follow(float seconds)
     {
         var s = _car.State;
-        _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll));
+        _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
         for (int i = 0; i < 4; i++)
         {
             var w = s.Wheel(i, _car.Values);
-            _scene.Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll));
+            _scene.Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
         }
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
@@ -372,11 +390,11 @@ public sealed class CityGame : Game
         float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
         var s = _car.State;
         var back = new Flat(-MathF.Cos(_lookYaw), -MathF.Sin(_lookYaw));
-        float share = Math.Max(_world.Sight(s.Position, s.Position + back * distance, .45f), .3f);
+        float share = Math.Max(_near.Sight(s.Position, s.Position + back * distance, .45f), .3f);
         var eye = s.Position + back * distance * share;
         var ahead = s.Position - back * (distance / 2);
         float z = _lookZ + up + (1 - share) * 1.2f - _lookSlope * distance * share;
-        z = Math.Max(z, _world.GroundAt(eye, z + 1).Height + .6f);                    // never in a hill behind the car
+        z = Math.Max(z, _near.GroundAt(eye, z + 1).Height + .6f);                    // never in a hill behind the car
         return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + _lookSlope * distance / 2));
     }
 
@@ -387,7 +405,7 @@ public sealed class CityGame : Game
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.Position, car.Heading);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.InWorld, car.Heading);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -401,9 +419,9 @@ public sealed class CityGame : Game
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
-        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from));
+        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy(_scene.Backdrop[i].Place + from), _origin);
         _renderer.SetTime(_day.Hour, _day.Look);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin);
         if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10);
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
@@ -429,10 +447,11 @@ public sealed class CityGame : Game
         var size = new Point(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
         var way = Vector3.Normalize(Vector3.TransformNormal(
             new Vector3((2f * _mouse.X / size.X - 1) / projection.M11, (1 - 2f * _mouse.Y / size.Y) / projection.M22, -1), Matrix.Transpose(view)));
-        var hit = ZMark.Find(_scene.Batches, eye, way);
+        var inWorld = eye + new Vector3(_origin.X, _origin.Y, 0);
+        var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
-        _marked = new ZMark(0, "open", eye, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.Position.X, s.Position.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, Region)).Add();
+        _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, Region)).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }

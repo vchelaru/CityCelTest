@@ -63,13 +63,17 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     {
         Hit? best = null;
         foreach (var b in batches)
+        {
+            var from = new Vector3(b.From.X, b.From.Y, 0);
+            var near = eye - from;                          // from the same point as its places
             for (int i = 0; i < b.Places.Length; i++)
             {
-                float ahead = Vector3.Dot(b.Centers[i] - eye, way);
-                if (Vector3.DistanceSquared(b.Centers[i], eye + way * ahead) > b.Radius * b.Radius) continue;
-                float near = b.Model.Hit(b.Places[i], eye, way);
-                if (near < (best?.Distance ?? float.PositiveInfinity)) best = new(b.Model.Name, b.Places[i], eye + way * near, near);
+                float ahead = Vector3.Dot(b.Centers[i] - near, way);
+                if (Vector3.DistanceSquared(b.Centers[i], near + way * ahead) > b.Radius * b.Radius) continue;
+                float d = b.Model.Hit(b.Places[i], near, way);
+                if (d < (best?.Distance ?? float.PositiveInfinity)) best = new(b.Model.Name, new(b.Places[i].Place + new Vector4(from, 0), b.Places[i].Paint, b.Places[i].Lean), eye + way * d, d);
             }
+        }
         return best;
     }
 

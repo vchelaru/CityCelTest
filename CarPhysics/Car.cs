@@ -81,6 +81,9 @@ public readonly record struct WheelContact(Vector2 Position, float Height, Surfa
 public readonly record struct CarState(Vector2 Position, float Heading, float Speed, float SteerAngle, float WheelSpin, float Rpm, int Gear,
     float Height, float Pitch, float Roll, Vector4 Wheels, float Gas, Vector2 Stands = default, float WheelAngle = 0, Vector2 Origin = default)
 {
+    /// <summary>The position from 0,0, for maps and texts: far away it is only as fine as floats are there.</summary>
+    public Vector2 InWorld => Origin + Position;
+
     /// <summary>
     /// Where to draw a wheel: front left, front right, rear left, rear right. Center: of the wheel. Angles as for the body, with the
     /// steering and the spin in them. The body leans over wheels that stand square to the ground, and one that tips over takes them along.

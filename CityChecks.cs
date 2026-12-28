@@ -130,7 +130,7 @@ public static class CityChecks
         {
             car.Advance(tour.Follow(car.State, Fast), 1 / 60f);
             if (watched.Trouble != null) return $"{who} {watched.Trouble}";
-            if (time > 30 + f.Line.Length / 10) return $"{who} doesn't get past {car.State.Position.X:0},{car.State.Position.Y:0}";
+            if (time > 30 + f.Line.Length / 10) return $"{who} doesn't get past {car.State.InWorld.X:0},{car.State.InWorld.Y:0}";
         }
         return null;
     }

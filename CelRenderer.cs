@@ -28,7 +28,9 @@ public sealed class Batch
     public readonly bool CastsShadow;
     public Tinted Tinted;                    // which colors of the day it takes
     public float GlintStrength = .6f;        // of the reflections on glass, 0 to 1. Cars and clouds: 1
-    internal readonly Vector3[] Centers;     // world bounding spheres
+    /// <summary>The point of the world that the places count from.</summary>
+    public System.Numerics.Vector2 From;
+    internal readonly Vector3[] Centers;     // bounding spheres, from the same point
     internal readonly float Radius;
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places.</summary>
@@ -61,7 +63,8 @@ public sealed class Batch
 
     Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, Matrix.CreateRotationZ(p.Place.W)) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
-    public void Move(int i, Copy copy) => (Places[i], Centers[i]) = (copy, Center(copy));
+    /// <summary>from: what its place counts from, which is one point for all copies.</summary>
+    public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);
 }
 
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
@@ -90,11 +93,12 @@ public sealed class CelRenderer : IDisposable
     readonly BoundingFrustum _frustum = new(Matrix.Identity);
     Matrix _lightView, _paintedView, _paintedWorld;
     Vector3 _sunNow, _around;                // the shadow maps reach DepthRange / 2 from here
+    System.Numerics.Vector2 _origin;         // of the world that the shaders see, and of the view
     readonly Vector4[] _tints = new Vector4[9];                       // light, mid and shade for each kind of Tinted
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly EffectPass _solid, _caster, _outline, _sky;
     readonly EffectParameter _viewProjection, _depths, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
@@ -130,7 +134,7 @@ public sealed class CelRenderer : IDisposable
 
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
-        (_glintStrength, _room) = (p["GlintStrength"], p["MarkRoom"]);
+        (_glintStrength, _glintFrom, _room) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
         _depths = p["Depths"];
@@ -187,9 +191,17 @@ public sealed class CelRenderer : IDisposable
         _tints[6] = _tints[7] = _tints[8] = look.Mountain;
     }
 
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null)
+    /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default)
     {
         DrawCalls = Triangles = 0;
+        if (origin != _origin)
+        {
+            _around -= new Vector3(origin.X - _origin.X, origin.Y - _origin.Y, 0);
+            _origin = origin;
+            AimLight();
+        }
+        _glintFrom.SetValue((float)(((double)origin.X + origin.Y) * .055 % 1));
         var viewProjection = view * projection;
         const float jump = 512;                                       // seldom, because the texels of the shadow maps shift with it
         if (Math.Abs(eye.X - _around.X) > jump * .75f || Math.Abs(eye.Y - _around.Y) > jump * .75f)
@@ -280,7 +292,7 @@ public sealed class CelRenderer : IDisposable
         // steam is solid and hides the lines behind it, so it comes before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawSteam(eye, _frustum) ?? 0;
+        DrawCalls += effects?.DrawSteam(eye, _frustum, origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
@@ -347,6 +359,7 @@ public sealed class CelRenderer : IDisposable
         foreach (var b in batches)
         {
             float last = b.Radius * pixelsPerMeter / smallest;
+            var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             int groups = Math.Max(b.Groups.Length, 1), found = 0;
             count.Clear();
@@ -356,19 +369,22 @@ public sealed class CelRenderer : IDisposable
                 if (b.Groups.Length > 0)
                 {
                     ref readonly var group = ref b.Groups[g];
-                    if (Vector3.Distance(group.Center, eye) - group.Radius > last || _frustum.Contains(new BoundingSphere(group.Center, group.Radius)) == ContainmentType.Disjoint) continue;
+                    var center = group.Center + shift;
+                    if (Vector3.Distance(center, eye) - group.Radius > last || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint) continue;
                     (from, to) = (group.Start, group.Start + group.Count);
                 }
                 for (int i = from; i < to; i++)
                 {
-                    float d = Math.Max(Vector3.Distance(b.Centers[i], eye) - b.Radius, 0);
-                    if (d > last || _frustum.Contains(new BoundingSphere(b.Centers[i], b.Radius)) == ContainmentType.Disjoint) continue;
+                    var center = b.Centers[i] + shift;
+                    float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
+                    if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
                     int k = 0;
                     while (d >= LineBands[k]) k++;
                     (_found[found], _band[found++]) = (i, (byte)k);
                     count[k]++;
                 }
             }
+            Copy Shifted(Copy c) => new(c.Place + new Vector4(shift, 0), c.Paint, c.Lean);
             float near = 0;
             for (int k = 0; k < LineBands.Length; k++)
             {
@@ -380,7 +396,7 @@ public sealed class CelRenderer : IDisposable
                 near = LineBands[k];
                 count[k] = b.ViewStart[k];
             }
-            for (int n = 0; n < found; n++) _places[count[_band[n]]++] = b.Places[_found[n]];
+            for (int n = 0; n < found; n++) _places[count[_band[n]]++] = Shifted(b.Places[_found[n]]);
 
             if (!b.CastsShadow) continue;
             for (int c = 0; c < CascadeCount; c++)
@@ -393,11 +409,11 @@ public sealed class CelRenderer : IDisposable
                     if (b.Groups.Length > 0)
                     {
                         ref readonly var group = ref b.Groups[g];
-                        if (!Reaches(group.Center, half + group.Radius)) continue;
+                        if (!Reaches(group.Center + shift, half + group.Radius)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
-                        if (Reaches(b.Centers[i], reach)) _places[at++] = b.Places[i];
+                        if (Reaches(b.Centers[i] + shift, reach)) _places[at++] = Shifted(b.Places[i]);
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
 

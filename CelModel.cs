@@ -116,10 +116,24 @@ public sealed class CelModel : IDisposable
         sorted.CopyTo(ix, 0);
     }
 
+    /// <summary>The point of the world that this model counts from, close to it. (0,0) for the models of pieces, which stand where their copies do.</summary>
+    public readonly System.Numerics.Vector2 From;
+
+    /// <summary>Takes places in the world.</summary>
     public CelModel(GraphicsDevice device, SolidVertex[] vertices, int[] indices, Edge[] edges)
     {
         Name = "ground or rail";
-        Box = BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
+        BoundingBox Around() => BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.Select(e => e.A)));
+        Box = Around();
+        var middle = (Box.Min + Box.Max) / 2;
+        From = CarPhysics.Car.Near(new(middle.X, middle.Y));
+        if (From != default)
+        {
+            var from = new Vector3(From.X, From.Y, 0);
+            for (int i = 0; i < vertices.Length; i++) vertices[i].Position -= from;
+            for (int i = 0; i < edges.Length; i++) edges[i] = edges[i] with { A = edges[i].A - from, B = edges[i].B - from };
+            Box = Around();
+        }
         Triangles = indices.Length / 3;
         Upload(device, vertices, indices, edges);
     }
