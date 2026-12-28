@@ -51,6 +51,8 @@ brake_front       0.78    # 0 to 1    share of the braking done by the front whe
 slip_peak         8       # degrees   tire slip angle with the most grip; beyond it the tire slides
 
 wheel_drop        0.12    # m         how far a wheel hangs down when it is in the air
+wheel_travel      0.20    # m         how far a wheel is pushed up from where it rests before it hits its stop. A curb at speed takes up to 0.197
+clearance         0.18    # m         from the road to the bottom of the bumpers, which hold the car when it lands on its nose or tail
 curb_drag         0.25    # 1/m       share of speed lost for every meter one wheel is lifted
 
 gears             3.1 1.85 1.25 0.9 0.72   # ratios  first to top gear; write as many as the car should have
