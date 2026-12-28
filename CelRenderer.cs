@@ -157,8 +157,9 @@ public sealed class CelRenderer : IDisposable
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
         new VertexElement(32, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 3));
-    static readonly RasterizerState FrontFaces = new() { CullMode = CullMode.CullClockwiseFace, MultiSampleAntiAlias = true, DepthClipEnable = false };
-    static readonly RasterizerState AllFaces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = false };
+    static readonly bool Clip = OperatingSystem.IsBrowser();                     // MonoGame can't turn it off there: the page does, see index.html
+    static readonly RasterizerState FrontFaces = new() { CullMode = CullMode.CullClockwiseFace, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
+    static readonly RasterizerState AllFaces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
 
     /// <summary>Lets the glass show through the reflections on it. Alpha becomes the blend factor, whatever the opacity.</summary>
