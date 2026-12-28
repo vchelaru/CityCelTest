@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TieredPGO>true</TieredPGO>
+    <!-- a long loop is compiled for speed the first time, so that no frame of a drive waits for it -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
