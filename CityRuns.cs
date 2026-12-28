@@ -151,9 +151,26 @@ public sealed class CityRuns
         new("bank", "in the banked curve", 100, 0, 0, 3, 1, 0, Seconds2: 2.2f, Throttle2: .5f, Steer2: .27f, Beside: new(-9, 6, 3.5f)),
     };
 
-    static Shot InCity(Shot s)
+    /// <summary>In the countryside, counted from its own 0,0. Eyes stand where the photos named in Countryside.cs were taken from.</summary>
+    static readonly Shot[] Valley =
     {
-        var at = new Vector3(Playground.InCity.X, Playground.InCity.Y, 0);
+        new("valley", "YATSUDA, from above, looking north", -18.5f, -140, 100, Eye: new(30, -290, 150), Target: new(0, 0, 0)),
+        new("valley_top", "Yatsuda, straight from above", -18.5f, -140, 100, Eye: new(0, -40, 380), Target: new(0, 5, 0)),
+        new("valley_start", "Yatsuda, from the driver, at the start", -18.5f, -140, 100),
+        new("valley_drive", "Yatsuda, from the driver, along the ditch", -33.5f, -88, 92, 1.5f, .6f),
+        new("valley_photo", "standpoint of Jike photo (6): lane, racks, woods, far hill", -18.5f, -140, 100, Eye: new(-32, -101, 5.3f), Target: new(-18, -40, 4.2f)),
+        new("valley_terraces", "terraces, as at Oyama Senmaida", -18.5f, -140, 100, Eye: new(-104, 104, 21.5f), Target: new(-52, 66, 8)),
+        new("valley_lane", "lane cut through the ridge, as at Jike (kiritoshi)", 71, 46.3f, -24, 1.6f, .5f),
+        new("valley_farm", "farm at the foot of the hill, as in Jike photo (9)", -18.5f, -140, 100, Eye: new(22, -26, 6), Target: new(62, -8, 6)),
+        new("valley_ford", "through the ford", -2, 112.3f, -11, 2.2f, .5f, Beside: new(4, -6, 2.0f)),
+        new("valley_bridge", "on the plank bridge", -7, -40.2f, 6, 2.1f, .5f, Beside: new(4.5f, -6, 1.8f)),
+        new("valley_jump", "off the natural jump", -104, 118, 25, 2.35f, 1, Beside: new(1, -8, 1.2f)),
+        new("valley_rise", "above the terraces, from the driver", -123.6f, 77, 87, 2.0f, .5f),
+    };
+
+    static Shot InCity(Shot s, Flat place)
+    {
+        var at = new Vector3(place.X, place.Y, 0);
         return s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at };
     }
 
@@ -175,8 +192,8 @@ public sealed class CityRuns
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
-    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway" };
-    int _toward;
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda" };
+    int _toward, _along;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
 
@@ -193,7 +210,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         Bench = args.Contains("--bench");
-        _shots = Places.Concat(Slopes.Select(InCity)).ToArray();
+        _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
@@ -216,6 +233,14 @@ public sealed class CityRuns
             {
                 if (i == 0) { game.Put(Route[0], 0); _toward = 1; }
                 game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
+                return true;
+            }
+            if (run >= 6)
+            {
+                var loop = CityGame.Valley.Tracks[0];
+                if (i == 0) { game.Put(Countryside.Start.Position + Countryside.InCity, Countryside.Start.Heading); _along = loop.Closest(Countryside.Start.Position); }
+                while (Flat.Distance(game.Car.InWorld - Countryside.InCity, loop.On(_along).At) < 6) _along++;
+                game.Drive(Toward(game.Car, loop.On(_along).At + Countryside.InCity, 9), 1 / 20f);
                 return true;
             }
             if (i == 0)
@@ -268,6 +293,12 @@ public sealed class CityRuns
         game.Look(eye, target);
         _wait = 2;
         return true;
+    }
+
+    static DriverInput Toward(CarState car, Flat to, float speed)
+    {
+        var d = to - car.InWorld;
+        return new(Math.Clamp(speed - car.Speed, -1, 1), Math.Clamp(MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI) * 2, -1, 1));
     }
 
     /// <summary>Steers toward the next point of the route.</summary>

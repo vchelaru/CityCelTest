@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera.</summary>
 sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
 {
-    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null, Movables? things = null)
+    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null, Movables? things = null, Countryside? country = null)
     {
         var home = region.Hubs[0];
         string models = CityFiles.Models;
@@ -48,6 +48,8 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         batches.AddRange(city.Land(device).Concat(city.Freeways(device)).Select(m => Fixed(m, false)));
         batches.AddRange(city.Rails(device).Select(m => Fixed(m, true)));
         if (playground != null) batches.Add(new Batch(city.Shapes(device, playground), new[] { new Vector4(playground.At.X, playground.At.Y, 0, 0) }, true));
+        // the uneven ground casts no shadow: under a low sun its ruts would speckle themselves. The last one is the bridge and the wires.
+        if (country != null) batches.AddRange(city.Country(device, country).Select((m, i) => new Batch(m, new[] { new Vector4(country.At.X, country.At.Y, 0, 0) }, i == Countryside.Tiles * Countryside.Tiles)));
         // things that move: a batch for each kind, in their order, which Movables begins with
         var moving = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray())).Select(g => (Batch: new Batch(
             new CelModel(device, Path.Combine(models, g.Key + ".mesh")), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();

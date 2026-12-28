@@ -1,0 +1,233 @@
+"""Pieces for the paddy valley of Countryside.cs, after photos that were only looked at: rice racks, woods and bamboo of Jike Furusato Village
+(commons.wikimedia.org/wiki/File:寺家ふるさと村_-_panoramio_(6).jpg and (4), 寺家ふるさと村_切り通し_-_panoramio.jpg), the scarecrow of Oyama Senmaida
+(commons.wikimedia.org/wiki/File:大山千枚田_-_panoramio.jpg) and the stakes and bench of Yokosawairi (www.yamakei-online.com/cl_record/detail.php?id=186828)."""
+import math
+import random
+
+from mathutils import Vector
+
+from japan import UP, Site, gable, gable_end, walls
+from kit import Mesh
+
+
+def trunks(seed):
+    """Where the five trees of a piece stand: the same formula as Trunks in CityGen/Catalog.cs, where they are solid."""
+    for i in range(5):
+        a, r = i * 2 * math.pi / 5 + seed, 2.2 + 1.3 * ((i * 2 + seed) % 3) / 2
+        yield r * math.cos(a), r * math.sin(a)
+
+
+def woods(name, seed):
+    """Broad round trees that grow into each other."""
+    random.seed(seed * 17)
+    m = Mesh()
+    for i, (x, y) in enumerate(trunks(seed)):
+        k = random.uniform(2.3, 3.1)
+        m.cyl((x, y, -.6), (x, y, 2.0 * k), .22, "trunk", seg=6, r1=.14)
+        for j in range(3):
+            b, o = j * 2.1 + i, .62 * k if j else 0
+            m.ball((x + o * math.cos(b), y + o * math.sin(b), (2.35 - .25 * j if j else 2.95) * k), (.82 if j else .9) * k, "leaf", .85, 6, 9)
+    m.build(name, "trees")
+
+
+def cedars(name):
+    """Planted cedars: dark, narrow, straight."""
+    random.seed(5)
+    m = Mesh()
+    for x, y in trunks(3):
+        h = random.uniform(11, 14.5)
+        m.cyl((x, y, -.6), (x, y, h * .5), .2, "trunk", seg=6, r1=.12)
+        z = h * .2
+        for i in range(4):
+            r, top = 2.05 - .4 * i, z + h * .36
+            m.cyl((x, y, z), (x, y, min(top, h)), r, "cedar", seg=9, r1=.12 if i == 3 else r * .38)
+            z += h * .19
+    m.build(name, "trees")
+
+
+def bamboo(name):
+    """A clump of culms that lean outward, with light leaves at their tops."""
+    random.seed(9)
+    m = Mesh()
+    for i in range(15):
+        a, r = i * 2.4, .5 + .85 * math.sqrt(i)
+        x, y, h = r * math.cos(a), r * math.sin(a), random.uniform(7.5, 10.5)
+        lean = Vector((math.cos(a), math.sin(a), 0)) * random.uniform(.4, 1.3)
+        foot, middle, top = Vector((x, y, -.6)), Vector((x, y, h * .6)) + lean * .35, Vector((x, y, h)) + lean
+        m.cyl(foot, middle, .065, "culm", seg=5)
+        m.cyl(middle, top, .05, "culm", seg=5, r1=.02)
+        for f, s in ((.62, .75), (.85, .95), (1.0, .7)):
+            p = foot.lerp(top, f)
+            m.ball((p.x + random.uniform(-.3, .3), p.y + random.uniform(-.3, .3), p.z), s, "bamboo", 1.25, 5, 7)
+    m.build(name, "trees")
+
+
+def hasa(name):
+    """A rack for drying rice: legs of bamboo crossed at the top, a long pole on them, and sheaves hung over it."""
+    random.seed(3)
+    m = Mesh()
+    top = 1.75
+    for x in (-2.7, 0, 2.7):
+        for s in (-1, 1):
+            m.cyl((x, s * .75, -.15), (x + .05 * s, -s * .14, top + .28), .04, "culm", seg=5)
+    m.cyl((-3.15, 0, top), (3.15, 0, top), .05, "culm", seg=6)
+    n = 17
+    for i in range(n):
+        x = -2.9 + 5.8 * i / (n - 1)
+        for s in (-1, 1):                    # half of the sheaf on each side
+            low, w = .62 + random.uniform(-.06, .06), .19
+            m.hexa([(x - w, s * .36 - .13, low), (x + w, s * .36 - .13, low), (x + w, s * .36 + .13, low), (x - w, s * .36 + .13, low)],
+                   [(x - .10, s * .07 - .07, top + .1), (x + .10, s * .07 - .07, top + .1), (x + .10, s * .07 + .07, top + .1), (x - .10, s * .07 + .07, top + .1)], "straw")
+    m.build(name, "props")
+
+
+def rows(name, mat, height, base, lean=0.0, size=2.0):
+    """A square of paddy, planted in rows along X: tufts of three blades."""
+    random.seed(4)
+    m = Mesh()
+    n = 6
+    for j in range(n):
+        y = -size / 2 + size * (j + .5) / n
+        for i in range(n):
+            x = -size / 2 + size * (i + .5 + (.5 if j % 2 else 0)) / n
+            h = height * random.uniform(.85, 1.1)
+            for a in (.3, 1.35, 2.4):
+                dx, dy = math.cos(a + i) * base, math.sin(a + i) * base
+                m.face([(x - dx * .45, y - dy * .45, -.03), (x + dx * .45, y + dy * .45, -.03), (x + dx + lean * h, y + dy, h), (x - dx + lean * h, y - dy, h)], mat)
+                m.face([(x - dx + lean * h, y - dy, h), (x + dx + lean * h, y + dy, h), (x + dx * .45, y + dy * .45, -.03), (x - dx * .45, y - dy * .45, -.03)], mat)
+    m.build(name, "towers")
+
+
+def ripe(name):
+    """Ripe rice stands closed like a mat: ridges whose tops hang over."""
+    random.seed(6)
+    m = Mesh()
+    n, k = 5, 8
+    for j in range(n):
+        y0 = -1 + 2 * j / n
+        top = [(-1 + 2 * i / k, y0 + .2 + random.uniform(-.05, .05), .55 + random.uniform(-.05, .07)) for i in range(k + 1)]
+        for i in range(k):
+            (x0, a, z0), (x1, b, z1) = top[i], top[i + 1]
+            m.face([(x0, y0, .3), (x1, y0, .3), (x1, b, z1), (x0, a, z0)], "wheat")
+            m.face([(x1, y0 + .4, .3), (x0, y0 + .4, .3), (x0, a, z0), (x1, b, z1)], "wheat")
+    for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        m.face([(*a, -.05), (*b, -.05), (*b, .3), (*a, .3)], "rice")
+    m.build(name, "towers")
+
+
+def scarecrow(name):
+    """Arms out on a pole: straw hat, white face with a grin, gray clothes, red vest, white scarf."""
+    m = Mesh()
+    m.cyl((0, 0, -.2), (0, 0, 1.5), .035, "wood", seg=6)
+    m.cyl((-.8, 0, 1.22), (.8, 0, 1.22), .03, "wood", seg=6)
+    m.cyl((0, 0, .5), (0, 0, 1.3), .27, "gray", seg=10, r1=.17)
+    m.cyl((0, 0, .72), (0, 0, 1.31), .265, "red", seg=10, r1=.2)
+    for s in (-1, 1):
+        m.cyl((s * .12, 0, 1.22), (s * .66, 0, 1.2), .1, "gray", seg=8, r1=.12)
+        m.ball((s * .75, 0, 1.21), .07, "white", 1, 5, 7)
+    m.cyl((0, 0, 1.28), (0, 0, 1.38), .16, "white", seg=10)
+    m.ball((0, 0, 1.54), .19, "white", 1.05, 8, 12)
+    for s in (-1, 1):
+        m.box((s * .07, -.182, 1.58), (.035, .02, .06), "black")
+    for i in range(5):
+        a = (i - 2) * .32
+        m.box((math.sin(a) * .1, -.178, 1.485 - .035 * math.cos(a) + .01), (.045, .02, .018), "black")
+    m.cyl((0, 0, 1.64), (0, 0, 1.67), .36, "straw", seg=14, r1=.33)
+    m.cyl((0, 0, 1.67), (0, 0, 1.86), .2, "straw", seg=12, r1=.11)
+    m.build(name, "props")
+
+
+def hokora(name):
+    """A small roadside shrine: a wooden house as tall as a child on a stone foot, with a rope and an offering."""
+    s = Site(name, (0, 0, 0))
+    s.m.box((0, .45, .1), (1.3, 1.2, .5), "stone")
+    s.m.box((0, .5, .45), (.95, .85, .2), "stone")
+    s.m.box((0, .5, .92), (.72, .62, .75), "wood")
+    F, _, _ = walls(.72, .62)
+    F = (Vector((0, .19, 0)), F[1])
+    s.slab(F, 0, .9, .46, .56, .02, "wood_dark")
+    for a in (-.38, .38):
+        s.m.box((a, .1, .9), (.07, .07, .75), "wood_dark")
+    for side in (-1, 1):
+        s.m.hexa([(side * .62, -.15, 1.2), (side * .62, 1.1, 1.2), (0, 1.1, 1.62), (0, -.15, 1.62)][::side],
+                 [(side * .64, -.17, 1.27), (side * .64, 1.12, 1.27), (0, 1.12, 1.7), (0, -.17, 1.7)][::side], "roof_brown")
+    s.m.cyl((-.36, .06, 1.2), (.36, .06, 1.2), .045, "straw", seg=6)
+    for a in (-.2, 0, .2):
+        s.m.box((a, .04, 1.08), (.08, .015, .16), "white")
+    for a in (-.3, .3):
+        s.m.cyl((a, .0, .35), (a, .0, .52), .05, "white", seg=8)
+        s.m.ball((a, 0, .6), .1, "leaf", 1, 5, 7)
+    s.done()
+
+
+def shed(name):
+    """A small shed of dark boards with a tin roof that slopes to the back, and firewood in front."""
+    s = Site(name, (0, 0, 0))
+    F, L, R = walls(5, 4)
+    m = s.m
+    m.box((0, 2, 1.1), (5, 4, 2.4), "wood_dark")
+    m.hexa([(-2.8, -.5, 2.75), (2.8, -.5, 2.75), (2.8, 4.4, 2.15), (-2.8, 4.4, 2.15)], [(-2.8, -.5, 2.87), (2.8, -.5, 2.87), (2.8, 4.4, 2.27), (-2.8, 4.4, 2.27)], "roof_gray")
+    m.hexa([(-2.5, 0, 2.3), (2.5, 0, 2.3), (2.5, 4, 2.2), (-2.5, 4, 2.2)], [(-2.5, 0, 2.7), (2.5, 0, 2.7), (2.5, 4, 2.21), (-2.5, 4, 2.21)], "wood_dark")
+    for i in range(9):
+        s.slab(F, -2.3 + i * .575, 1.1, .05, 2.4, .03, "wood")
+    s.slab(F, .9, 1.05, 1.9, 2.0, .05, "wood")
+    for side in (L, R):
+        for z in (.7, 1.6):
+            s.slab(side, 0, z, 3.9, .07, .03, "wood")
+    for i in range(12):
+        m.cyl((-2.2 + .26 * (i % 6) + .06, -.55, .14 + .24 * (i // 6)), (-2.2 + .26 * (i % 6) + .06, -.02, .14 + .24 * (i // 6)), .12, "trunk", cap="crate", seg=7)
+    m.box((-1.5, -.3, .72), (1.8, .75, .05), "blue")
+    s.done()
+
+
+def woodpole(name):
+    """An old wooden utility pole with one short arm."""
+    m = Mesh()
+    m.cyl((0, 0, -.4), (0, 0, 7.5), .15, "wood", seg=8, r1=.11)
+    m.box((0, 0, 7.05), (1.3, .1, .1), "wood_dark")
+    for x in (-.55, .55):
+        m.cyl((x, 0, 7.1), (x, 0, 7.24), .05, "white", seg=6)
+    m.cyl((0, -.12, 6.2), (0, -.2, 6.2), .05, "white", seg=6)
+    m.cyl((0, 0, 1.7), (0, 0, 2.1), .15, "chrome", seg=8, r1=.147)
+    m.build(name, "props")
+
+
+def stakes(name):
+    """Two low stakes with a rope through them, 6 m from one piece to the next."""
+    m = Mesh()
+    for x in (-1.5, 1.5):
+        m.cyl((x, 0, -.2), (x, 0, .75), .06, "wood", seg=7)
+        for a, b in ((-1.5, -.75), (-.75, 0), (0, .75), (.75, 1.5)):
+            z = lambda u: .6 - .13 * (1 - (u / 1.5) ** 2)
+            m.cyl((x + a, 0, z(a)), (x + b, 0, z(b)), .018, "straw", seg=4)
+    m.build(name, "props")
+
+
+def susuki(name):
+    """Silver grass: long blades that bend outward, and pale plumes above them."""
+    random.seed(8)
+    m = Mesh()
+    for i in range(15):
+        a, r = i * 2.4, random.uniform(.25, .6)
+        d, c = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)) * .035
+        h = random.uniform(.7, 1.1)
+        p, q, t = d * .06 - UP * .05, d * r * .5 + UP * h * .75, d * r * 1.3 + UP * h * .8
+        for s in (1, -1):
+            m.face([p - c * s, p + c * s, q + c * s, q - c * s], "verge")
+            m.face([q - c * s, q + c * s, t], "verge")
+    for i in range(8):
+        a = i * 2.4
+        d = Vector((math.cos(a), math.sin(a), 0))
+        t = d * random.uniform(.15, .45) + UP * random.uniform(1.0, 1.35)
+        m.cyl(d * .05, t, .012, "straw", seg=4)
+        m.cyl(t - d * .02, t + d * .13 + UP * .24, .028, "sand", seg=5, r1=.006)
+    m.build(name, "towers")
+
+
+def bench(name):
+    """Half a log on two short ones."""
+    m = Mesh()
+    m.box((0, 0, .42), (1.6, .36, .1), "wood")
+    for x in (-.55, .55):
+        m.cyl((x, -.17, .18), (x, .17, .18), .19, "wood_dark", cap="crate", seg=9)
+    m.build(name, "props")
