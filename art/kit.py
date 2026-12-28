@@ -73,7 +73,7 @@ PALETTE = {
     "water":     ("#54B4F0", "#3890DC", "#2464B0"),
     "sand":      ("#F8E8BC", "#E8D09C", "#B09C80"),
 }
-GLOW = {"glint": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
+GLOW = {"glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
         "sig_off": "#5C2430", "beacon": "#FF3040", "wire": "#2A3448", "ink": "#1A1C2C", "cloud": "#FFFFFF", "cloud_low": "#BCDCF8"}
 INK, INK_LEAF, INK_TOWER = "#161826", "#0E4838", "#4C5C78"
 SKY_TOP, SKY_LOW = "#0C48D0", "#58B8FF"
@@ -372,8 +372,20 @@ def car(name, loc, heading, paint, kind="hatch"):
     return root
 
 
-# reflections on the side windows (u0, u1, lean), on the right (-1) and the left. u runs left to right as seen from outside
-SIDE_SHEEN = {s: [(.47, .55, .10), (.60, .63, .10), (.13, .18, .08)] for s in (-1, 1)}
+TURNING = False      # the reflections on car windows move as the car turns: Cel.fx draws them, in a strip of glass
+
+
+def between(uv, v0, v1):
+    """The part of a panel from height v0 to v1."""
+    for at, side in ((v0, 1), (v1, -1)):
+        cut = []
+        for (u, v), (s, t) in zip(uv, uv[1:] + uv[:1]):
+            if (v - at) * side >= 0:
+                cut.append((u, v))
+            if (v - at) * (t - at) < 0:
+                cut.append((u + (s - u) * (at - v) / (t - v), at))
+        uv = cut
+    return uv
 
 
 def cabin(d, name, root, paint, W, belt, L0, x=None, top=1.56):
@@ -386,23 +398,29 @@ def cabin(d, name, root, paint, W, belt, L0, x=None, top=1.56):
     c.hexa(B, R, paint)
     c.build(name + "_cabin", "cars", .09, root, 4)
 
+    def reflect(q, pane, v0, v1, stripes, lift):
+        for uv, mat in [(between(pane, v0, v1), "turning")] if TURNING else [(slash(u0, u1, v0, v1, lean), "glint") for u0, u1, lean in stripes]:
+            d.panel(q, uv, mat, lift)
+
     rear = [B[3], B[0], R[0], R[3]]
-    d.panel(rear, rr(.09, .20, .91, .84, .05, .08), "glass")
+    pane = rr(.09, .20, .91, .84, .05, .08)
+    d.panel(rear, pane, "glass")
     d.panel(rear, [(.09 + .02, .70), (.91 - .02, .70), (.91 - .02, .78), (.86, .84), (.14, .84), (.11, .78)], "glassdark", .016)
-    d.panel(rear, slash(.20, .30, .26, .66, .12), "glint", .020)
-    d.panel(rear, slash(.35, .39, .26, .66, .12), "glint", .020)
+    reflect(rear, pane, .26, .66, [(.20, .30, .12), (.35, .39, .12)], .020)
     d.panel(rear, [(.50, .20), (.53, .20), (.74, .40), (.72, .43)], "tire", .030)          # wiper
     front = [B[1], B[2], R[2], R[1]]
-    d.panel(front, rr(.08, .10, .92, .88, .05, .08), "glass")
-    d.panel(front, slash(.18, .32, .16, .82, .14), "glint", .020)
-    d.panel(front, slash(.38, .43, .16, .82, .14), "glint", .020)
+    pane = rr(.08, .10, .92, .88, .05, .08)
+    d.panel(front, pane, "glass")
+    reflect(front, pane, .16, .82, [(.18, .32, .14), (.38, .43, .14)], .020)
     for s, q in ((-1, [B[0], B[1], R[1], R[0]]), (1, [B[2], B[3], R[3], R[2]])):
         f = (lambda u: u) if s < 0 else (lambda u: 1 - u)
         flip = 1 if s < 0 else -1
-        d.panel(q, [(f(u), v) for u, v in [(.07, .16), (.37, .16), (.37, .86), (.11, .86), (.07, .78)]][::flip], "glassdark")
-        d.panel(q, [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.93, .24), (.90, .86), (.42, .86)]][::flip], "glassdark")
-        for u0, u1, lean in SIDE_SHEEN[s]:
-            d.panel(q, slash(u0, u1, .20, .82, lean), "glint", .018)
+        small = [(f(u), v) for u, v in [(.07, .16), (.37, .16), (.37, .86), (.11, .86), (.07, .78)]][::flip]
+        large = [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.93, .24), (.90, .86), (.42, .86)]][::flip]
+        d.panel(q, small, "glassdark")
+        d.panel(q, large, "glassdark")
+        reflect(q, large, .20, .82, [(.47, .55, .10), (.60, .63, .10)], .018)
+        reflect(q, small, .20, .82, [(.13, .18, .08)], .018)
 
 
 def kei_truck(name, loc, heading, paint="white", load=True):
