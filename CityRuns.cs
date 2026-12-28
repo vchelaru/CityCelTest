@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CarPhysics;
 using CityGen;
 using Daylight;
@@ -9,7 +10,8 @@ namespace CityCelTest;
 
 /// <summary>
 /// Automatic runs, for checking the city without a person. --shots DIR saves a labeled frame of every place below;
-/// --bench measures frame times along fixed routes, with vsync off.
+/// --bench measures frame times along fixed routes, with vsync off, and --drive FILE at every 240th step (--every) of a recorded drive.
+/// With --shots too, it saves those places as pictures without a label.
 /// The clock stands still, at the start of daylight.txt or at --hour.
 /// </summary>
 public sealed class CityRuns
@@ -209,7 +211,9 @@ public sealed class CityRuns
 
     public CityRuns(string[] args)
     {
-        Bench = args.Contains("--bench");
+        if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
+        if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
+        Bench = args.Contains("--bench") || _driveFile != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -218,12 +222,38 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
     }
 
+    // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
+    const int Times = 5;
+    readonly string? _driveFile;
+    readonly int _every = 240;
+    readonly double[] _ms = new double[Times], _cpu = new double[Times];
+    Session? _drive;
+    int _step, _event, _time = Times - 1;
+    long _began;
+
+    bool NextPlace(CityGame game)
+    {
+        if (++_time < Times) return true;
+        _time = 0;
+        _drive ??= Session.Read(_driveFile!);
+        for (int k = 0; k < _every; k++)
+        {
+            if (_step == _drive.Steps.Count) return false;
+            var s = _drive.Steps[_step++];
+            for (; _event < _drive.Events.Count && _drive.Events[_event].Step <= s.Number; _event++)
+                if (_drive.Events[_event] is { Kind: "placed", Place: var (at, heading) }) game.Put(at, heading);
+            game.Drive(s.Input, (float)CarPhysics.Car.Step);
+        }
+        return true;
+    }
+
     public bool Active => Bench || _dir != null;
     /// <summary>What the picture shows; the hour is added.</summary>
-    public string? Label => _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
+    public string? Label => _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
 
     public bool Next(CityGame game)
     {
+        if (_driveFile != null) return NextPlace(game);
         if (Bench)
         {
             _n++;
@@ -321,7 +351,19 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
-        if (Bench)
+        if (_driveFile != null)
+        {
+            double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            FrameTimer.glFinish();
+            long now = Stopwatch.GetTimestamp();
+            (_ms[_time], _cpu[_time], _began) = (Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu, now);
+            if (_time < Times - 1) return;
+            if (_dir != null) Capture.Save(device, Path.Combine(_dir, $"{_step:D6}.png"));
+            Array.Sort(_ms);
+            Array.Sort(_cpu);
+            Console.WriteLine(FormattableString.Invariant($"step {_step} at {game.Car.InWorld.X:F0},{game.Car.InWorld.Y:F0}: {_ms[1]:F2} ms, cpu {_cpu[1]:F2} ms, {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F2} M triangles"));
+        }
+        else if (Bench)
         {
             int run = _n / _timer.Length;
             if (run < Benches.Length) _timer.Frame(_n % _timer.Length, Benches[run], run % 2 == 1, start, renderer);

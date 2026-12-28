@@ -66,4 +66,5 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
 
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
 - `-- --bench` measures frame times in the first town, downtown and on a freeway.
+- `-- --drive <recording>` measures them at every 240th step (`--every <n>`) of a recorded drive, and with `--shots <folder>` also saves the pictures. Run two versions in turns to compare them: other programs change the times.
 - `-- --pair` is the first test, one car and one building. Its models: `realtime.py -- --export Content/Models`.
