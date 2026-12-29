@@ -2,6 +2,8 @@
 
 start     14:00     # when the app starts
 minutes   48        # of real time for a whole day; 0 stops the clock
+lamplight 1.0       # at night, on roads and sidewalks: 0 none, 0.5 small dim pools, 1 as made, 1.5 large bright ones
+headlights 1.0 42   # of your car: how bright, and how many meters they reach. They get weaker with distance
 
 # The colors at a few times, blended in between. The sun rises in the east at 5:23, is south at 12:00 and sets in the west at 18:37.
 #   sky        from the horizon up, 2 to 8 colors; always drawn as 8 flat bands

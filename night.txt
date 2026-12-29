@@ -1,0 +1,44 @@
+# The night, added to the times in daylight.txt. The same lines as there. Edit, save, and press H.
+
+start     21:00     # not used
+minutes   48        # not used
+
+time      4:30 end of the night
+sky       #4C4890 #2C2C74 #181A54 #0E1040
+light     #20295E 0.93
+mid       #20295E 0.93
+shadow    #161244 0.95
+clouds    #1A2056 0.96
+mountain  #20245C 0.94
+ink       #080A20
+sun       #FFF6D0
+
+time      18:35 dusk
+sky       #FF9C5C #E8607C #A44894 #643C98 #3C3088 #282474 #1A1C60 #141850
+light     #8C5CB0 0.80
+mid       #7C50A8 0.80
+shadow    #38308C 0.86
+clouds    #B05C98 0.80
+mountain  #40307C 0.88
+ink       #120E30
+sun       #FFE080
+
+time      19:15 blue hour
+sky       #C06090 #80489C #503C94 #343084 #262870 #1C205C #14184C #101440
+light     #40509C 0.88
+mid       #40509C 0.88
+shadow    #242470 0.92
+clouds    #5C4890 0.88
+mountain  #28286C 0.92
+ink       #0A0A24
+sun       #FFF6D0
+
+time      20:15 night
+sky       #3C3C88 #2C307C #20266C #181E5C #12184C #0E1440 #0A1036 #080C2C
+light     #20295E 0.93
+mid       #20295E 0.93
+shadow    #161244 0.95
+clouds    #1A2056 0.96
+mountain  #1C2058 0.95
+ink       #080A20
+sun       #FFF6D0
