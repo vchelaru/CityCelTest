@@ -267,8 +267,8 @@ def van(name):
         for u in (.68, .745):
             d.panel(low, sorted_quad(f(u), .78, .017, .87), "black", .014)
         d.panel(low, [(0, .40), (1, .40), (1, .50), (0, .50)], "white", .008)
-        disc(signs, sides[s], f(.095), .50, .25, "orange", .010)
-        letters(signs, sides[s], "ひだまり便", f(.415), .50, .40, "vermilion")
+        disc(signs, sides[s], f(.085), .50, .21, "orange", .010)
+        letters(signs, sides[s], "ひだまり便", f(.42), .50, .36, "vermilion")
         d.box((1.90, s * (W + .08), 1.32), (.08, .15, .26), "black")
 
     ribs = Mesh()                                # pressed into the roof
