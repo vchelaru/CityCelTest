@@ -38,6 +38,9 @@ public struct LineVertex
 /// <summary>An edge that may be drawn as an outline.</summary>
 public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1, float Always, float Width, float Size, float Lift);
 
+/// <summary>Hands work to the graphics card: at once, or later and in small portions, on the thread that draws.</summary>
+public delegate void ToGraphics(Action<GraphicsDevice> work);
+
 /// <summary>Static triangles and outline edges: written by 3d-art/realtime.py, or made by CityMesh.</summary>
 public sealed class CelModel : IDisposable
 {
@@ -64,8 +67,8 @@ public sealed class CelModel : IDisposable
     /// <summary>Where the triangles of the reflections begin.</summary>
     public int Reflections => Triangles - _glassSizes.Length;
 
-    /// <summary>scale: for a backdrop that stands so many times farther away than it was made for. device null: only for its shape.</summary>
-    public CelModel(GraphicsDevice? device, string path, float scale = 1)
+    /// <summary>scale: for a backdrop that stands so many times farther away than it was made for. graphics null: only for its shape.</summary>
+    public CelModel(ToGraphics? graphics, string path, float scale = 1)
     {
         Name = Path.GetFileNameWithoutExtension(path);
         using var r = new BinaryReader(File.OpenRead(path));
@@ -84,7 +87,7 @@ public sealed class CelModel : IDisposable
         var corners = v.Where(IsReflection).Select(c => c.Position).ToHashSet();
         e = Array.FindAll(e, edge => !(corners.Contains(edge.A) && corners.Contains(edge.B)));
         SortBySize(v, ix);
-        Upload(device, v, ix, e);
+        Upload(graphics, v, ix, e);
     }
 
     /// <summary>As IsGlint in Cel.fx.</summary>
@@ -131,7 +134,7 @@ public sealed class CelModel : IDisposable
     public readonly System.Numerics.Vector2 From;
 
     /// <summary>Takes places in the world. sections: how many triangles each piece has that is culled on its own.</summary>
-    public CelModel(GraphicsDevice? device, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections = null)
+    public CelModel(ToGraphics? graphics, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections = null)
     {
         Name = "ground or rail";
         BoundingBox Around() => BoundingBox.CreateFromPoints(vertices.Select(p => p.Position).Concat(edges.SelectMany(e => new[] { e.A, e.B })));
@@ -153,7 +156,7 @@ public sealed class CelModel : IDisposable
                 var box = BoundingBox.CreateFromPoints(indices[(first * 3)..((first + count) * 3)].Select(i => vertices[i].Position));
                 return new Section((first += count) - count, count, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2);
             });
-        Upload(device, vertices, indices, edges);
+        Upload(graphics, vertices, indices, edges);
     }
 
     public void Dispose()
@@ -348,10 +351,10 @@ public sealed class CelModel : IDisposable
         return left.Count < 3 ? 0 : left.Select((p, i) => Side(Vector2.Zero, p, left[(i + 1) % left.Count])).Sum() / 2;
     }
 
-    void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
+    void Upload(ToGraphics? graphics, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
-        if (device == null) Corners = v;
+        if (graphics == null) Corners = v;
         Walls = FindWalls();
         _parts = new BoundingBox[(ix.Length + Part - 1) / Part];
         Array.Fill(_parts, new(new(float.MaxValue), new(float.MinValue)));
@@ -361,13 +364,13 @@ public sealed class CelModel : IDisposable
             part = new(Vector3.Min(part.Min, v[ix[i]].Position), Vector3.Max(part.Max, v[ix[i]].Position));
         }
         _sizes = Array.ConvertAll(edges, e => e.Size);
-        if (device == null) return;
+        if (graphics == null) return;
         if (ix.Length > 0)
         {
-            Solid = new VertexBuffer(device, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly);
-            Solid.SetData(v);
-            SolidIndex = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly);
-            SolidIndex.SetData(ix);
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly));
+            Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
+            graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
+            Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
         }
         if (edges.Length == 0) return;
         var lv = new LineVertex[edges.Length * 4];
@@ -384,10 +387,20 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        Lines = new VertexBuffer(device, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly);
-        Lines.SetData(lv);
-        LineIndex = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly);
-        LineIndex.SetData(li);
+        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly));
+        Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
+        graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
+        Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));
+
+        void Portions(int count, int size, Action<int, int> set)
+        {
+            int most = (1 << 20) / size;
+            for (int i = 0; i < count; i += most)
+            {
+                int from = i;
+                graphics(_ => set(from, Math.Min(most, count - from)));
+            }
+        }
     }
 
     /// <summary>How many triangles belong to features of at least this size, without the reflections.</summary>

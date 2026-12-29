@@ -51,7 +51,7 @@ public sealed class CelGame : Game
         _font = Content.Load<SpriteFont>("Hud");
         string dir = Path.Combine(AppContext.BaseDirectory, "Content");
         var fx = new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(dir, "Cel.mgfx")));
-        CelModel Load(string name) => new(GraphicsDevice, Path.Combine(dir, "Models", name + ".mesh"));
+        CelModel Load(string name) => new(work => work(GraphicsDevice), Path.Combine(dir, "Models", name + ".mesh"));
         CelModel plane = Load("plane"), strip = Load("strip"), building = Load("building"), car = Load("car"), clouds = Load("clouds");
 
         var origin = new[] { Vector4.Zero };

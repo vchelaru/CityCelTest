@@ -50,6 +50,11 @@ public class LargeWorldTests
         var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"));
         var batch = new Batch(model, Enumerable.Range(0, 3000).Select(_ => new Vector4(random.Next(-3000, 3000), random.Next(-3000, 3000), random.Next(50), random.NextSingle() * 6)).ToArray(), true);
         Assert.InRange(batch.Blocks.Length, 40, 81);
+        Holds(batch);
+    }
+
+    static void Holds(Batch batch)
+    {
         int next = 0;
         foreach (var block in batch.Blocks)
         {
@@ -61,5 +66,17 @@ public class LargeWorldTests
         }
         Assert.Equal(batch.Groups.Length, next);
         Assert.Equal(batch.Places.Length, batch.Groups.Sum(g => g.Count));
+    }
+
+    [Fact]
+    public void A_batch_made_from_those_of_two_areas_has_all_their_copies_where_they_were()
+    {
+        var random = new Random(2);
+        var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"));
+        Batch Part(Flat from, int count) => new(model, Enumerable.Range(0, count).Select(_ => new Copy(new Vector4(random.Next(-900, 900), random.Next(-900, 900), 0, random.NextSingle() * 6))).ToArray(), true, part: true) { From = from };
+        Batch near = Part(new(4096, 0), 300), far = Part(new(12288, -8192), 5), all = new(new[] { near, far }, near.From);
+        Holds(all);
+        Assert.Equal(305, all.Places.Length);
+        Assert.Equal(near.Places.Concat(far.Places.Select(c => c.By(new(8192, -8192, 0)))), all.Places);
     }
 }

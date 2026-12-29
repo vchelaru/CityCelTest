@@ -54,10 +54,10 @@ public sealed class CityMesh
 
     public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
-    CelModel? Take(GraphicsDevice? device, int[]? sections = null)
+    CelModel? Take(ToGraphics? graphics, int[]? sections = null)
     {
         if (_v.Count == 0) return null;
-        var model = new CelModel(device, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
+        var model = new CelModel(graphics, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
         (_v, _i, _e) = (new(), new(), new());
         return model;
     }
@@ -182,7 +182,7 @@ public sealed class CityMesh
 
     // ------------------------------------------------------------ models
     /// <summary>The ground of one hub, out to its bounds.</summary>
-    public CelModel Ground(GraphicsDevice device, Layout layout)
+    public CelModel Ground(ToGraphics? graphics, Layout layout)
     {
         _on = layout.Relief;
         var far = layout.Bounds;
@@ -210,11 +210,11 @@ public sealed class CityMesh
             }
         foreach (var m in layout.Marks) Paint(m);
         _on = null;
-        return Take(device)!;
+        return Take(graphics)!;
     }
 
     /// <summary>Everything between the hubs: grass, fields, shore and sea, in chunks.</summary>
-    public IEnumerable<CelModel> Land(GraphicsDevice device)
+    public IEnumerable<CelModel> Land(ToGraphics? graphics)
     {
         var land = _region.Land;
         var lines = _region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 40) + 1).Select(i => f.Line.At(i * 40))).ToList();
@@ -241,7 +241,7 @@ public sealed class CityMesh
                 if (part.Y1 == s.Y1) Face(new((float)part.X0, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Curb), new((float)part.X0, (float)s.Y1, Curb), -Vector3.UnitY, "concrete", 0);
             }
         }
-        yield return Take(device)!;
+        yield return Take(graphics)!;
 
         var hubs = _region.Hubs.Select(h => h.Bounds).ToList();
         foreach (var chunk in Split(near, Chunk))
@@ -250,12 +250,12 @@ public sealed class CityMesh
                 foreach (var r in Dry(part, seas.Concat(hubs))) Open(r, Curb, "grass");
             foreach (var m in land.Marks)
                 if (m.Kind is not ("road" or "line" or "dash") && chunk.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2)) Paint(m);
-            if (Take(device) is { } model) yield return model;
+            if (Take(graphics) is { } model) yield return model;
         }
     }
 
     /// <summary>The surface and paint of the freeways, piece by piece.</summary>
-    public IEnumerable<CelModel> Freeways(GraphicsDevice device)
+    public IEnumerable<CelModel> Freeways(ToGraphics? graphics)
     {
         foreach (var f in _region.Freeways)
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -268,25 +268,25 @@ public sealed class CityMesh
                         CurbAlong(q[1], q[0], -1);
                         CurbAlong(q[2], q[3], 1);
                     }
-                if (Take(device) is { } model) yield return model;
+                if (Take(graphics) is { } model) yield return model;
             }
         foreach (var m in _region.Land.Marks.Where(m => m.Kind is "line" or "dash")) Paint(m);
-        if (Take(device) is { } mouths) yield return mouths;
+        if (Take(graphics) is { } mouths) yield return mouths;
     }
 
     /// <summary>The barriers and rails along the freeways.</summary>
-    public IEnumerable<CelModel> Rails(GraphicsDevice device)
+    public IEnumerable<CelModel> Rails(ToGraphics? graphics)
     {
         foreach (var f in _region.Freeways)
             for (double from = 0; from < f.Line.Length; from += Chunk)
             {
                 foreach (var t in _region.Land.Rails.Where(t => t.Line == f.Line)) Raise(t, Math.Max(from, t.S0), Math.Min(from + Chunk, t.S1));
-                if (Take(device) is { } model) yield return model;
+                if (Take(graphics) is { } model) yield return model;
             }
     }
 
     /// <summary>The ramps, the hill and the bridge of the playground, from its own 0,0, or the walls and decks of a hub.</summary>
-    public CelModel Shapes(GraphicsDevice device, List<Playground.Face> faces, List<(System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 N0, System.Numerics.Vector3 N1)> edges)
+    public CelModel Shapes(ToGraphics? graphics, List<Playground.Face> faces, List<(System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 N0, System.Numerics.Vector3 N1)> edges)
     {
         foreach (var f in faces)
         {
@@ -294,11 +294,11 @@ public sealed class CityMesh
             for (int k = 0; k < (f.Round?.Length ?? 0); k++) _v[_v.Count - 4 + k] = _v[_v.Count - 4 + k] with { Normal = new NormalizedShort4(new Vector4(f.Round![k], f.Lift / .05f)) };
         }
         foreach (var (a, b, n0, n1) in edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
-        return Take(device)!;
+        return Take(graphics)!;
     }
 
     /// <summary>The ground of the countryside, with a section for each tile, and its bridge and wires, both from its own 0,0.</summary>
-    public (CelModel Ground, CelModel Bridge) Country(GraphicsDevice? device, Countryside country)
+    public (CelModel Ground, CelModel Bridge) Country(ToGraphics? graphics, Countryside country)
     {
         var sections = new List<int>();
         int before = 0;
@@ -315,10 +315,10 @@ public sealed class CityMesh
                 sections.Add(_i.Count / 3 - before);
                 before = _i.Count / 3;
             }
-        var ground = Take(device, sections.ToArray())!;
+        var ground = Take(graphics, sections.ToArray())!;
         foreach (var f in country.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
         foreach (var (a, b) in country.Lines) _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
-        return (ground, Take(device)!);
+        return (ground, Take(graphics)!);
     }
 
     // ------------------------------------------------------------ along curves
@@ -454,7 +454,7 @@ public sealed class CityMesh
     }
 
     /// <summary>Wires are outline edges without a surface: always drawn, never thicker than ink.</summary>
-    public static CelModel Wires(GraphicsDevice device, Layout layout)
+    public static CelModel Wires(ToGraphics? graphics, Layout layout)
     {
         float Foot(double x, double y) => Curb + (layout.Relief?.Drawn(x, y) ?? 0);
         var edges = new List<Edge>();
@@ -481,6 +481,6 @@ public sealed class CityMesh
                 }
             }
         }
-        return new CelModel(device, Array.Empty<SolidVertex>(), Array.Empty<int>(), edges.ToArray());
+        return new CelModel(graphics, Array.Empty<SolidVertex>(), Array.Empty<int>(), edges.ToArray());
     }
 }

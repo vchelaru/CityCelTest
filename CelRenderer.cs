@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Daylight;
 using Effects;
 using Microsoft.Xna.Framework;
@@ -55,13 +56,33 @@ public sealed class Batch
 
     public Batch(CelModel model, Vector4[] places, bool castsShadow) : this(model, Array.ConvertAll(places, p => new Copy(p)), castsShadow) { }
 
-    /// <summary>moves: any of them may move, so they keep their order and form no groups.</summary>
-    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false)
+    /// <summary>All copies of these batches of one model, with as little work as possible. from: the point that they count from.</summary>
+    public Batch(Batch[] parts, System.Numerics.Vector2 from)
+    {
+        (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
+        int count = parts.Sum(p => p.Places.Length), all = 0;
+        (Places, Centers) = (new Copy[count], new Vector3[count]);
+        List<Group> groups = new();
+        List<Block> blocks = new();
+        foreach (var p in parts)
+        {
+            var shift = new Vector3(p.From.X - from.X, p.From.Y - from.Y, 0);
+            foreach (var b in p.Blocks) blocks.Add(b with { Start = b.Start + groups.Count, Center = b.Center + shift });
+            foreach (var g in p.Groups) groups.Add(g with { Start = g.Start + all, Center = g.Center + shift });
+            for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
+        }
+        (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
+    }
+
+    const int Few = 8;                       // copies that need no groups
+
+    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case.</summary>
+    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false)
     {
         const float cell = 100, block = 800;
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
         static (int, int) Cell(Copy p) => Square(p, cell);
-        moves |= places.Length <= 8;
+        moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
         (Model, Places, CastsShadow) = (model, places, castsShadow);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
@@ -131,11 +152,11 @@ public sealed class CelRenderer : IDisposable
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
     RenderTarget2D? _big;
-    readonly DynamicVertexBuffer _instances;
+    DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
-    readonly Copy[] _places;
-    readonly int[] _found;                   // while culling: the copies in view, batch by batch, and their level of detail
-    readonly byte[] _band;
+    Copy[] _places;
+    int[] _found;                   // while culling: the copies in view, batch by batch, and their level of detail
+    byte[] _band;
     readonly Occlusion _hidden = new();
     readonly List<Vector3> _sides = new();   // of the view along the sunbeams: where away from it, and how far out
     readonly Vector3[] _ends = new Vector3[8];
@@ -172,15 +193,24 @@ public sealed class CelRenderer : IDisposable
     public int DrawCalls { get; private set; }
     public int Triangles { get; private set; }
 
+    /// <summary>For so many copies in all batches together.</summary>
+    [MemberNotNull(nameof(_places), nameof(_found), nameof(_band), nameof(_instances))]
+    public void MakeRoom(int copies)
+    {
+        if (_found?.Length >= copies && _places != null && _band != null && _instances != null) return;
+        _instances?.Dispose();
+        _places = new Copy[copies * (1 + CascadeCount)];
+        (_found, _band) = (new int[copies], new byte[copies]);
+        _instances = new DynamicVertexBuffer(_device, PlaceDeclaration, _places.Length, BufferUsage.WriteOnly);
+    }
+
     public CelRenderer(GraphicsDevice device, Effect fx, int maxCopies, float sharp = 13)
     {
         _splits = new[] { Near, sharp, 42, 130, 420 };
         (_device, _fx) = (device, fx);
         _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24);
         _sprites = new SpriteBatch(device);
-        _places = new Copy[maxCopies * (1 + CascadeCount)];
-        (_found, _band) = (new int[maxCopies], new byte[maxCopies]);
-        _instances = new DynamicVertexBuffer(device, PlaceDeclaration, _places.Length, BufferUsage.WriteOnly);
+        MakeRoom(maxCopies);
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
