@@ -51,7 +51,7 @@ public class MiniMapTests
     [Fact]
     public void The_playground_tells_the_map_its_decks_at_their_heights_and_moves_them_along()
     {
-        var region = new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
+        var region = new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(TinyTown.Text)));
         var tops = region.Hubs[^1].Marks.Where(m => m.Top != null).ToList();
         Assert.Equal(new[] { 0, 1, 2, 3 }, tops.Select(m => MiniMapView.Level((m.Top!.A.Z + m.Top.C.Z) / 2, 3)).Distinct().Order());
         foreach (var m in tops)
@@ -77,7 +77,7 @@ public class MiniMapTests
     [Fact]
     public void On_a_road_over_a_town_with_hills_it_is_one_level_from_ramp_to_ramp_and_the_streets_below_are_the_ground()
     {
-        var hub = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt")))) is var region ? region.Hubs[region.Plan.Hubs.FindIndex(h => h.Name == "Tenjin")] : null!;
+        var hub = RegionTests.Region is var region ? region.Hubs[region.Plan.Hubs.FindIndex(h => h.Name == "Tenjin")] : null!;
         var places = MiniMapPlace.In(region);
         var deck = hub.Decks.First(d => d.Name == "Kosoku");
         int level = 0, changes = 0;

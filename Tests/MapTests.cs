@@ -18,8 +18,8 @@ public class MapTests
     [InlineData(3000, 400)]
     public void Everything_is_on_the_map_in_any_window_and_a_pixel_leads_back_to_its_place(int width, int height)
     {
-        var view = MapView.Fit(MapView.Around(Region), width, height);
-        var places = Region.Hubs.SelectMany(h => new[] { (h.Bounds.X0, h.Bounds.Y0), (h.Bounds.X1, h.Bounds.Y1) }).Concat(Region.Freeways.SelectMany(f => Enumerable.Range(0, 50).Select(i => f.Line.At(f.Line.Length * i / 49))));
+        var view = MapView.Fit(MapView.Around(RegionTests.Fixed), width, height);
+        var places = RegionTests.Fixed.Hubs.SelectMany(h => new[] { (h.Bounds.X0, h.Bounds.Y0), (h.Bounds.X1, h.Bounds.Y1) }).Concat(RegionTests.Fixed.Freeways.SelectMany(f => Enumerable.Range(0, 50).Select(i => f.Line.At(f.Line.Length * i / 49))));
         foreach (var (x, y) in places)
         {
             var p = view.ToPicture(x, y);
@@ -33,19 +33,19 @@ public class MapTests
     public void A_click_near_a_town_street_a_freeway_or_nothing_ends_in_a_lane()
     {
         // Sakura's Shotengai runs north from 62,0. The click is on the sidewalk east of it, where traffic drives south
-        var (at, heading) = Land(68, 40);
+        var (at, heading) = Land(68, 40, RegionTests.Fixed, RegionTests.FixedWorld);
         Assert.True(Vector2.Distance(at, new(63.7f, 40)) < 1.5f, $"{at}");
         Assert.Equal(-MathF.PI / 2, heading, .001f);
 
         // beside a freeway, on its left
-        var wangan = Region.Freeways.First(f => f.Plan.Name == "Wangan").Line;
+        var wangan = RegionTests.Fixed.Freeways.First(f => f.Plan.Name == "Wangan").Line;
         var (x, y) = wangan.At(700, 40);
-        (at, heading) = Land(x, y);
+        (at, heading) = Land(x, y, RegionTests.Fixed, RegionTests.FixedWorld);
         Assert.True(wangan.Locate(at.X, at.Y, out double s, out double off) && Math.Abs(s - 700) < 10 && Math.Abs(off - 6.2) < .1, $"{at}");
         Assert.True(Math.Abs(MathF.IEEERemainder(heading - (float)(wangan.Degrees(s) * Math.PI / 180), MathF.Tau)) < .01f);
 
         // far from every road
-        foreach (var (far, up) in new[] { (0, 900), (-5000, -5000), (3000, 800) }) Land(far, up);
+        foreach (var (far, up) in new[] { (0, 900), (-5000, -5000), (3000, 800) }) Land(far, up, RegionTests.Fixed, RegionTests.FixedWorld);
     }
 
     [Fact]
@@ -53,17 +53,17 @@ public class MapTests
     {
         var land = MapView.Around(Region);
         for (double x = land.X0; x < land.X1; x += 290)
-            for (double y = land.Y0; y < land.Y1; y += 290) Land(x, y);
+            for (double y = land.Y0; y < land.Y1; y += 290) Land(x, y, Region, World);
         foreach (var hub in Region.Hubs)
             for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 41)
-                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 41) Land(x, y);
+                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 41) Land(x, y, Region, World);
     }
 
     /// <summary>Where a click at this place puts the car, after looking at everything that must be true there.</summary>
-    static (Vector2 Position, float Heading) Land(double x, double y)
+    static (Vector2 Position, float Heading) Land(double x, double y, Region region, World world)
     {
         var click = new Vector2((float)x, (float)y);
-        var (at, heading) = LaneSpots.Nearest(Region, World, Kei, click);
+        var (at, heading) = LaneSpots.Nearest(region, world, Kei, click);
         string where = $"a click at {x:0},{y:0} leads to {at}, heading {heading * 180 / MathF.PI:0}";
         Vector2 ahead = new(MathF.Cos(heading), MathF.Sin(heading)), left = new(-ahead.Y, ahead.X);
 
@@ -72,13 +72,13 @@ public class MapTests
             for (float v = -.5f; v <= .5f; v += .25f)
             {
                 var p = at + ahead * (u * Kei.Length) + left * (v * Kei.Width);
-                Assert.True(World.GroundAt(p).Surface == Surface.Road, where + " and is off the road");
-                Assert.True(World.PushOut(p, .05f) == Vector2.Zero, where + " and touches something");
+                Assert.True(world.GroundAt(p).Surface == Surface.Road, where + " and is off the road");
+                Assert.True(world.PushOut(p, .05f) == Vector2.Zero, where + " and touches something");
             }
 
         // in a lane of a road that runs that way, left of its middle
-        bool lane = Region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - FreewayShape.Lane(0, End(f, s))), Math.Abs(way * off - FreewayShape.Lane(1, End(f, s)))) < .05)
-            || Region.Plan.Hubs.Any(h => h.Roads.Any(r =>
+        bool lane = region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - FreewayShape.Lane(0, End(f, s))), Math.Abs(way * off - FreewayShape.Lane(1, End(f, s)))) < .05)
+            || region.Plan.Hubs.Any(h => h.Roads.Any(r =>
             {
                 double along = r.Vertical ? at.Y - h.Y : at.X - h.X, off = r.Vertical ? h.X + r.C - at.X : at.Y - h.Y - r.C;
                 if (along < r.A || along > r.B || !Aligned(r.Vertical ? (0, 1) : (1, 0), out int way)) return false;
@@ -94,7 +94,7 @@ public class MapTests
         float gone = Vector2.Distance(click, at);
         for (float r = 0; r < gone - 22; r += 4)
             for (int k = 0; k < 90; k++)
-                Assert.False(World.GroundAt(click + r * new Vector2(MathF.Cos(k * MathF.Tau / 90), MathF.Sin(k * MathF.Tau / 90))).Surface == Surface.Road, where + $", but a road is {r:0} m from it");
+                Assert.False(world.GroundAt(click + r * new Vector2(MathF.Cos(k * MathF.Tau / 90), MathF.Sin(k * MathF.Tau / 90))).Surface == Surface.Road, where + $", but a road is {r:0} m from it");
         return (at, heading);
 
         bool Aligned((double X, double Y) d, out int way) { double dot = d.X * ahead.X + d.Y * ahead.Y; way = Math.Sign(dot); return Math.Abs(dot) > .9999; }

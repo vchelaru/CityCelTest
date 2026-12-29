@@ -3,8 +3,8 @@ using Xunit;
 
 public class CityTests
 {
-    // the first hub, as a plan of its own
-    static readonly string PlanText = string.Join('\n', RegionTests.Text.Split('\n').SkipWhile(l => !l.StartsWith("hub ")).Skip(1).TakeWhile(l => !l.StartsWith("hub ")));
+    // the first hub of the fixed plan, as a plan of its own
+    static readonly string PlanText = string.Join('\n', RegionTests.FixedText.Split('\n').SkipWhile(l => !l.StartsWith("hub ")).Skip(1).TakeWhile(l => !l.StartsWith("hub ")));
     static Layout Build(string text) => CityBuilder.Build(Plan.Parse(text));
 
     [Fact]
