@@ -52,6 +52,8 @@ public sealed class Batch
     public readonly bool CastsShadow;
     /// <summary>In how many of the shadow maps, from the closest one on.</summary>
     public int ShadowMaps = CelRenderer.CascadeCount;
+    /// <summary>The first of the shadow maps that its far model is in. Under a low sun thousands of trees throw shadows into the view.</summary>
+    public int FarShadows = CelRenderer.CascadeCount - 1;
     public Tinted Tinted;                    // which colors of the day it takes
     public bool Own;                         // the body of the driven car
     public bool AtNight;                     // it is there only while the night shaders draw
@@ -80,6 +82,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
+        FarShadows = parts.Min(p => p.FarShadows);
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -369,7 +372,7 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
-                    var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
+                    var model = c >= b.FarShadows && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
             // the last one shows places so far away that smoke is hardly seen there
