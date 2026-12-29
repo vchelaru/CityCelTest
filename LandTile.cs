@@ -202,6 +202,7 @@ public sealed class LandWays : IRough
     const double Part = 4;
     readonly Freeway[] _roads;
     readonly (Rect At, double Z)[] _mouths;
+    readonly Rect[] _towns;
     readonly bool[][,] _guarded;                                     // of each road, by Part meters: right and left
     public Rect Land { get; }
 
@@ -209,6 +210,7 @@ public sealed class LandWays : IRough
     {
         _roads = region.Freeways.ToArray();
         _mouths = new LandGround(region).Mouths;
+        _towns = region.Hubs.Select(h => h.Bounds).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
         _guarded = _roads.Select(f =>
         {
@@ -241,7 +243,7 @@ public sealed class LandWays : IRough
         }
         if (best == null)
             foreach (var (r, z) in _mouths)
-                if (r.Grow(Landscape.Verge).Contains(x, y)) return new((float)z, r.Contains(x, y) ? Surface.Road : Surface.Grass);
+                if (r.Contains(x, y) || r.Grow(Landscape.Verge).Contains(x, y) && !Array.Exists(_towns, t => t.Contains(x, y))) return new((float)z, r.Contains(x, y) ? Surface.Road : Surface.Grass);
         return best;
     }
 

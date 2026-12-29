@@ -156,11 +156,11 @@ public sealed class RoadMap
                 {
                     double s = a + (b - a) * k / n;
                     if (!forward) s = length - s;
-                    double share = (double)k / n, e = Math.Min(s, length - s), lane = off(share * share * (3 - 2 * share));
-                    var (x, y) = f.Line.At(s, (forward ? 1 : -1) * (FreewayShape.Lane(0, e) * (1 - lane) + FreewayShape.Lane(1, e) * lane));
-                    return new Vector3((float)(x - ox), (float)(y - oy), 0);
+                    double share = (double)k / n, lane = off(share * share * (3 - 2 * share));
+                    var (x, y) = f.Line.At(s, (forward ? 1 : -1) * (f.Lane(0, s) * (1 - lane) + f.Lane(1, s) * lane));
+                    return new Vector3((float)(x - ox), (float)(y - oy), (float)f.Z(s));
                 }).ToArray();
-                var l = new Link(kind, f.Plan.Name, (float)((end < 60 ? 45 : end < 160 ? 60 : 80) / 3.6), ox, oy, points) { Leaves = leaves };
+                var l = new Link(kind, f.Plan.Name, (float)((end < 60 ? 45 : end < 160 || f.Narrow ? 60 : 80) / 3.6), ox, oy, points) { Leaves = leaves };
                 net.Links.Add(l);
                 return l;
             }
@@ -171,6 +171,15 @@ public sealed class RoadMap
                 lanes[lane] = Enumerable.Range(0, parts).Select(i => New(LinkKind.Lane, i, _ => lane, i == parts - 1 ? gate : null)).ToArray();
                 for (int i = 1; i < parts; i++) lanes[lane][i - 1].Next.Add(lanes[lane][i]);
                 net.Enter[gate] = lanes[lane][0];
+            }
+            if (f.Narrow)
+            {
+                // only at its ends there are two lanes, which become one and part again
+                foreach (var l in lanes[1][1..^1]) net.Links.Remove(l);
+                lanes[1][0].Next.Clear();
+                lanes[1][0].Next.Add(lanes[0][1]);
+                lanes[0][^2].Next.Add(lanes[1][^1]);
+                continue;
             }
             // where a car can get into the lane that it needs at the end
             for (int i = 1; i + 1 < parts; i += 3)
