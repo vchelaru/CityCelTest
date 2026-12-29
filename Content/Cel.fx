@@ -146,16 +146,18 @@ SolidOut SolidVS(SolidIn i)
 
 // Compares one texel with the depth the receiving surface has at that texel, so slopes don't shadow themselves.
 // plane: depth where the surface point is, then its change per texel in x and y.
-float Tap(float2 cell, float2 t, float corner, float3 plane)
+// puff: it isn't darkened by tire smoke, whose depth is below 0, see SmokeCasterVS.
+float Tap(float2 cell, float2 t, float corner, float3 plane, bool puff)
 {
     float depth = min(plane.x + dot(plane.yz, cell - t), 1);      // nothing stands beyond the end of the map
-    return step(depth, tex2D(ShadowSampler, (cell + .5) * float2(1.0 / (CASCADES * ShadowSize), 1.0 / ShadowSize) + float2(corner, 0)).r);
+    float caster = tex2D(ShadowSampler, (cell + .5) * float2(1.0 / (CASCADES * ShadowSize), 1.0 / ShadowSize) + float2(corner, 0)).r;
+    return step(depth, puff && caster < 0 ? 1 : abs(caster));
 }
 
-float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx)
+float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx, bool puff)
 {
-    return dot(float4(Tap(b + float2(-1, y), t, corner, plane), Tap(b + float2(0, y), t, corner, plane),
-                      Tap(b + float2(1, y), t, corner, plane), Tap(b + float2(2, y), t, corner, plane)), wx);
+    return dot(float4(Tap(b + float2(-1, y), t, corner, plane, puff), Tap(b + float2(0, y), t, corner, plane, puff),
+                      Tap(b + float2(1, y), t, corner, plane, puff), Tap(b + float2(2, y), t, corner, plane, puff)), wx);
 }
 
 // Takes cascade k when the point lies inside it. Called from the widest to the sharpest.
@@ -171,7 +173,7 @@ void Prefer(float2 p, float4 cascade, float k, inout float pick, inout float4 c)
 // gives an edge that is hard but not stair-stepped.
 // curved: the surface is made of flat faces but shaded as if it was round. Where the sun only grazes such a face, it shadows itself in
 // stripes as wide as the texels, although its shading says light. So the point that is looked up stands out of it by two texels.
-float Sunlight(float3 world, float3 n, float nl, bool curved)
+float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
 {
     float3 p = mul(float4(world, 1), LightView).xyz;
     float3 up = mul(float4(n, 0), LightView).xyz;
@@ -190,8 +192,8 @@ float Sunlight(float3 world, float3 n, float nl, bool curved)
     float3 plane = float3(p.z - (.004 + c.w * .7) / DepthRange, tilt * float2(1, -1) * c.w / DepthRange);
     float4 wx = float4(1 - f.x, 1, 1, f.x) / 3;
     float4 wy = float4(1 - f.y, 1, 1, f.y) / 3;
-    float sum = Row(b, -1, t, corner, plane, wx) * wy.x + Row(b, 0, t, corner, plane, wx) * wy.y
-              + Row(b, 1, t, corner, plane, wx) * wy.z + Row(b, 2, t, corner, plane, wx) * wy.w;
+    float sum = Row(b, -1, t, corner, plane, wx, puff) * wy.x + Row(b, 0, t, corner, plane, wx, puff) * wy.y
+              + Row(b, 1, t, corner, plane, wx, puff) * wy.z + Row(b, 2, t, corner, plane, wx, puff) * wy.w;
     float lit = saturate((sum - .5) / max(fwidth(sum), .02) + .5);
     return pick > CASCADES - .5 ? 1 : lit;
 }
@@ -208,7 +210,7 @@ float3 Shaded(SolidOut i)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001)) * SunStrength;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001, false)) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;
@@ -256,6 +258,16 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
 float4 CasterPS(CasterOut i) : COLOR0
 {
     return float4(i.Depth, 0, 0, 1);
+}
+
+// The shadow of a ball is that of a disc through its middle that faces the sun. Its depth is written below 0, so that puffs can tell it from other shadows.
+CasterOut SmokeCasterVS(float3 rim : POSITION0, float4 place : TEXCOORD1)
+{
+    CasterOut o;
+    float3 p = mul(float4(place.xyz, 1), LightView).xyz + rim * place.w;
+    o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
+    o.Depth = -p.z;
+    return o;
 }
 
 // ------------------------------------------------------------ outlines
@@ -419,7 +431,7 @@ float4 BallPS(BallOut i) : COLOR0
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
-    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true), i.World.w)) * SunStrength;
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), i.World.w)) * SunStrength;
     return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
 }
 
@@ -509,5 +521,6 @@ technique Streak { pass P { VertexShader = compile vs_3_0 StreakVS(); PixelShade
 technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 SolidPS(); } }
 technique Glass { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 GlassPS(); } }
 technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
+technique SmokeCaster { pass P { VertexShader = compile vs_3_0 SmokeCasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
 technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 SkyPS(); } }

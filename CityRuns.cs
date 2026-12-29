@@ -126,6 +126,9 @@ public sealed class CityRuns
         new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
+        new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
+        new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
@@ -186,6 +189,14 @@ public sealed class CityRuns
         new("valley_jump", "off the natural jump", -104, 118, 25, 2.35f, 1, Beside: new(1, -8, 1.2f)),
         new("valley_rise", "above the terraces, from the driver", -123.6f, 77, 87, 2.0f, .5f),
     };
+
+    /// <summary>Its first talk is over, so that a quest shows.</summary>
+    static bool WithQuest(CityGame game)
+    {
+        if (game.Story.Current == null) game.Story.Start("genzo");
+        while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        return true;
+    }
 
     static Shot InCity(Shot s, Flat place)
     {

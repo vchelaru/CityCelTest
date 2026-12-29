@@ -214,6 +214,60 @@ public class EffectTests
         Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.X));
     }
 
+    /// <summary>Into the side of a car that stands, a parked one or one of the traffic. Its puffs, and the pieces of its marks: only the tires of the driven car leave none here.</summary>
+    static (int Puffs, float Marks, long Bytes, Movables Things) HitSide(string kind, float kmh, Surface surface = Surface.Road, bool effect = true)
+    {
+        var things = new Movables([new(kind, new(kmh > 20 ? 40 : 8, 0), 0, MathF.PI / 2)], CityCelTest.Things.Kinds);
+        var car = new Car(Kei, new Level { Surface = surface }, World) { Things = things };
+        car.Place(Vector2.Zero, 0);
+        var effects = new CarEffects(Settings);
+        if (effect) car.Stepped = effects.Step;
+        long bytes = 0;
+        bool hit = false;
+        for (int i = 0; i < 960; i++)
+        {
+            if (!hit && things.Awake > 0) (hit, bytes) = (true, GC.GetAllocatedBytesForCurrentThread());
+            car.Advance(new(!hit && car.Latest.Speed * 3.6f < kmh ? kmh > 20 ? 1 : .3f : 0, 0), Car.Step);
+        }
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        float laid = effects.Marks.Vertices.Take(effects.Marks.Laid * 4).Where(v => MathF.Abs(v.Position.Y) > .8f).Select(v => v.Info.X).DefaultIfEmpty(0).Max();
+        return (effects.Puffs.Others!.Made, laid, bytes, things);
+    }
+
+    [Theory]
+    [InlineData("car")]
+    [InlineData("carbody")]
+    [InlineData("taxibody")]
+    public void A_car_that_is_hit_from_the_side_smokes_and_marks_but_not_from_a_nudge(string kind)
+    {
+        var hard = HitSide(kind, 50);
+        var nudge = HitSide(kind, 5);
+        var grass = HitSide(kind, 50, Surface.Grass);
+        Assert.True(hard.Puffs >= 12 && hard.Marks > .1f, $"{hard}");
+        Assert.True(nudge.Things.Place(0, default).At.X > 8.02f, "the nudge has to move it");
+        Assert.Equal((0, 0f), (nudge.Puffs, nudge.Marks));
+        Assert.Equal(0, grass.Puffs);
+        // no garbage, and the cars move as they do without
+        var without = HitSide(kind, 50, effect: false);
+        Assert.Equal(without.Bytes, HitSide(kind, 50).Bytes);
+        Assert.Equal(without.Things.Place(0, default), hard.Things.Place(0, default));
+    }
+
+    /// <summary>EffectBuffers writes the tire smoke first, which is what casts a shadow, and then the rest.</summary>
+    [Fact]
+    public void Smoke_of_the_driven_car_and_of_shoved_ones_is_written_once_and_apart_from_the_exhaust()
+    {
+        var puffs = new Puffs(8, 8);
+        puffs.Add(default, default, PuffKind.Smoke, .8f, .4f, 0);
+        puffs.Add(default, default, PuffKind.Exhaust, .8f, .1f, 0);
+        puffs.Others!.Add(new(5, 0, 0), default, PuffKind.Smoke, .8f, .4f, 0);
+        var copies = new PuffCopy[puffs.Capacity];
+        int smoke = puffs.Write(copies, .3f, Above, true), rest = puffs.Write(copies.AsSpan(smoke), .3f, Above, false);
+        Assert.Equal((2, 1), (smoke, rest));
+        Assert.Equal([0f, 0, 1], copies.Take(3).Select(c => c.Info.X));
+        Assert.True(copies[1].Place.X > 4, "the shoved car's smoke is in the part that casts a shadow");
+    }
+
     [Fact]
     public void A_puff_swells_shrinks_to_nothing_and_stays_low()
     {
@@ -249,7 +303,7 @@ public class EffectTests
     [Theory]
     [InlineData(1)]
     [InlineData(-1)]
-    public void Full_steering_at_full_gas_makes_no_smoke_at_any_speed(float steer)
+    public void Full_steering_at_full_gas_is_no_slide_at_any_speed(float steer)
     {
         foreach (double from in new[] { 0, 2, 4, 8, 25 })
         {
@@ -315,6 +369,37 @@ public class EffectTests
         Assert.Equal(0, Brake(3, surface: Surface.Grass));
     }
 
+    [Theory]
+    [InlineData("kei", 95)]
+    [InlineData("van", 100)]
+    [InlineData("offroad", 110)]
+    [InlineData("sports", 180)]
+    public void Full_steering_at_top_speed_smokes_but_calmer_turns_do_not(string name, float top)
+    {
+        var values = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", name + ".txt")));
+        // puffs made in some seconds from a speed
+        int Turn(float kmh, float seconds, Func<float, float> steer, float gas = 1)
+        {
+            var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+            settings.ExhaustAmount = 0;
+            var car = new Car(values, new Level(), World);
+            car.Place(Vector2.Zero, 0);
+            for (int i = 0; i < 6000 && car.State.Speed < kmh / 3.6f; i++) car.Advance(new(1, 0), 1 / 60.0);
+            var effects = new CarEffects(settings);
+            car.Stepped = effects.Step;
+            for (int i = 0; i < seconds * 60; i++) car.Advance(new(gas, steer(i / 60f)), 1 / 60.0);
+            return effects.Puffs.Made;
+        }
+        int soon = Turn(top, .7f, _ => 1), later = Turn(top, 1.5f, _ => 1);
+        Assert.Equal(0, Turn(top, .3f, _ => 1));
+        Assert.InRange(soon, 1, 16);
+        Assert.True(later > soon * 2, $"{soon}, {later}");
+        Assert.Equal(0, Turn(top, 3, t => t < .3f ? 1 : t < .6f ? -1 : 0));     // a quick lane change
+        Assert.Equal(0, Turn(top, 3, _ => .5f, .4f));
+        Assert.Equal(0, Turn(45, 2, _ => .6f, .3f));                            // a corner in town
+        if (name != "sports") Assert.Equal(0, Turn(20, 1.5f, _ => 1));          // whose tail comes around
+    }
+
     /// <summary>A long pull and then a skid.</summary>
     static (CarEffects Effects, Car Car) Skid(Vector2 from)
     {
@@ -366,7 +451,7 @@ public class EffectTests
     {
         var world = new Bumpy();
         var then = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
-        (then.Spring, then.Damping, then.RollInertia, then.WheelDrop) = (2.2f, .4f, .3f, .09f);      // the suspension it had
+        (then.Spring, then.Damping, then.RollInertia, then.WheelDrop, then.Braking, then.BrakeFront) = (2.2f, .4f, .3f, .09f, 8, .78f);      // the suspension and brakes it had
         var car = new Car(then, world, World);
         car.Place(Vector2.Zero, 0);
         for (int i = 0; i < 540; i++) car.Advance(new(i < 280 ? 1 : i < 340 ? 0 : i < 400 ? -1 : .7f, i < 280 ? 0 : i < 400 ? 1 : -.6f), 1 / 60.0);

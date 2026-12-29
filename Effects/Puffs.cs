@@ -12,7 +12,8 @@ public struct PuffCopy
 }
 
 /// <summary>Puffs that hang in the air where they were made, slow down, swell and shrink to nothing. A ring: a new one takes the place of the oldest.</summary>
-public sealed class Puffs(int capacity)
+/// <param name="others">Room for those of other cars. They have a ring of their own, so that they never take the place of the driven car's.</param>
+public sealed class Puffs(int capacity, int others = 0)
 {
     struct Puff
     {
@@ -25,7 +26,8 @@ public sealed class Puffs(int capacity)
     readonly Puff[] _all = new Puff[capacity];
     int _made;
 
-    public int Capacity => _all.Length;
+    public readonly Puffs? Others = others > 0 ? new(others) : null;
+    public int Capacity => _all.Length + (Others?.Capacity ?? 0);
     /// <summary>How many there have been so far.</summary>
     public int Made => _made;
 
@@ -33,12 +35,14 @@ public sealed class Puffs(int capacity)
     {
         Array.Clear(_all);
         _made = 0;
+        Others?.Clear();
     }
 
     /// <summary>As Marks.MoveOrigin.</summary>
     public void MoveOrigin(Vector2 by)
     {
         foreach (ref var p in _all.AsSpan()) p.At -= new Vector3(by, 0);
+        Others?.MoveOrigin(by);
     }
 
     /// <summary>radius: in meters, when it is biggest. No two puffs in a row come out the same.</summary>
@@ -53,12 +57,14 @@ public sealed class Puffs(int capacity)
     }
 
     /// <summary>Writes every puff that shows at a time, oldest first, and returns how many. Those right in front of the eye are smaller.</summary>
-    public int Write(Span<PuffCopy> copies, float time, Vector3 eye)
+    /// <param name="smoke">Only tire smoke, or all but that.</param>
+    public int Write(Span<PuffCopy> copies, float time, Vector3 eye, bool? smoke = null)
     {
         int n = 0;
         for (int i = Math.Max(_made - _all.Length, 0); i < _made; i++)
         {
             ref readonly var p = ref _all[i % _all.Length];
+            if (smoke is { } only && only != (p.Kind == PuffKind.Smoke)) continue;
             float t = time - p.Born, age = t / p.Life;
             if (age is < 0 or >= 1) continue;
             var at = p.At + p.Velocity * ((1 - MathF.Exp(-Drag * t)) / Drag);
@@ -68,6 +74,6 @@ public sealed class Puffs(int capacity)
             if (radius < .005f) continue;
             copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, i % 97) };
         }
-        return n;
+        return n + (Others?.Write(copies[n..], time, eye, smoke) ?? 0);
     }
 }

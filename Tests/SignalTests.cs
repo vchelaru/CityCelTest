@@ -232,6 +232,7 @@ public class SignalTests(ITestOutputHelper output)
                     if (way[k - 1].Doing != Doing.Hit || way[k].Doing != Doing.Driving || way[k].Why is "turns around" or "waits for room to turn around") continue;
                     int far = After(way, k, 6);
                     if (far < 0) continue;
+                    if (way.Skip(k).Take(far - k).Any(s => s.Why == "turns around")) continue;      // it waited first, and then signaled that
                     float left = MathF.Cos(way[k].Heading) * (float)(way[far].Y - way[k].Y) - MathF.Sin(way[k].Heading) * (float)(way[far].X - way[k].X);
                     if (MathF.Abs(left) < .7f) continue;
                     Assert.True(way[k].Signal == Math.Sign(left), $"drives {left:0.0} m to the left at {way[k].X:0},{way[k].Y:0}: signal {way[k].Signal} {Tell(way, k, k + 40)}");

@@ -135,6 +135,10 @@ public sealed class Batch
     public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);
 }
 
+/// <summary>A small picture besides the main one, drawn before it. Finish makes it from the large one, in Into. Without: what isn't in it. Reach: how far it shows the city, in meters.
+/// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.</summary>
+public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch Without, float Reach, float[] Shadows);
+
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
 public sealed class CelRenderer : IDisposable
 {
@@ -144,7 +148,7 @@ public sealed class CelRenderer : IDisposable
     const float DepthStart = 4;              // where depth begins at the latest
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
-    readonly float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
+    float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
     internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
 
@@ -152,7 +156,11 @@ public sealed class CelRenderer : IDisposable
     readonly Effect _fx;
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
-    RenderTarget2D? _big;
+    RenderTarget2D? _big, _bigSmall;         // of the main picture, and of the small one
+    readonly float[] _mainSplits;
+    int _maps = CascadeCount;                // shadow maps of this picture
+    Point _size;                             // of this picture
+    bool _more;                              // the small picture was just drawn, and the counts go on from it
     DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
     Copy[] _places;
@@ -207,7 +215,7 @@ public sealed class CelRenderer : IDisposable
 
     public CelRenderer(GraphicsDevice device, Effect fx, int maxCopies, float sharp = 13)
     {
-        _splits = new[] { Near, sharp, 42, 130, 420 };
+        _splits = _mainSplits = new[] { Near, sharp, 42, 130, 420 };
         (_device, _fx) = (device, fx);
         _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24);
         _sprites = new SpriteBatch(device);
@@ -236,7 +244,7 @@ public sealed class CelRenderer : IDisposable
     public void Dispose()
     {
         _streaks.Dispose();
-        foreach (var r in new GraphicsResource?[] { _shadow, _big, _sprites, _instances, _screen }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
     }
 
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
@@ -281,9 +289,13 @@ public sealed class CelRenderer : IDisposable
     }
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null)
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null)
     {
-        DrawCalls = Triangles = 0;
+        if (!_more) DrawCalls = Triangles = 0;
+        _more = small != null;
+        _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight) : new(small.Into.Width, small.Into.Height);
+        _splits = small?.Shadows ?? _mainSplits;
+        _maps = _splits.Length - 1;
         if (origin != _origin)
         {
             _around -= new Vector3(origin.X - _origin.X, origin.Y - _origin.Y, 0);
@@ -299,7 +311,10 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         FitCascades(view, projection);
-        Cull(batches, viewProjection, eye, projection.M22 * _device.PresentationParameters.BackBufferHeight / 2);
+        Cull(batches, viewProjection, eye, projection.M22 * _size.Y / 2, small);
+
+        effects?.FindPuffs(eye, _frustum, origin);
+        var smoke = effects?.Smoke;
 
         // ---- shadows: every cascade side by side in one texture
         _device.SetRenderTarget(_shadow);
@@ -307,7 +322,7 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
         _device.RasterizerState = BothSides;
-        for (int c = 0; c < CascadeCount; c++)
+        for (int c = 0; c < _maps; c++)
         {
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
@@ -318,16 +333,19 @@ public sealed class CelRenderer : IDisposable
                     var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
+            // the last one shows places so far away that smoke is hardly seen there
+            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _sides)) DrawCalls += effects!.DrawSmokeShadow();
         }
 
         // ---- the scene
-        int w = _device.PresentationParameters.BackBufferWidth, h = _device.PresentationParameters.BackBufferHeight;
-        if (_big == null || _big.Width != w * Super || _big.Height != h * Super)
+        int w = _size.X, h = _size.Y;
+        ref var big = ref small == null ? ref _big : ref _bigSmall;
+        if (big == null || big.Width != w * Super || big.Height != h * Super)
         {
-            _big?.Dispose();
-            _big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
+            big?.Dispose();
+            big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
         }
-        _device.SetRenderTarget(_big);
+        _device.SetRenderTarget(big);
         var vp = _device.Viewport;
         _device.Clear(Color.Black);
         var turn = view;
@@ -340,7 +358,7 @@ public sealed class CelRenderer : IDisposable
         _eye.SetValue(eye);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
-        _scale.SetValue(vp.Height / 720f);
+        _scale.SetValue(small == null ? vp.Height / 720f : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
         _right.SetValue(new Vector3(view.M11, view.M21, view.M31) / projection.M11);
         _up.SetValue(new Vector3(view.M12, view.M22, view.M32) / projection.M22);
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));
@@ -394,7 +412,7 @@ public sealed class CelRenderer : IDisposable
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawPuffs(eye, _frustum, origin) ?? 0;
+        DrawCalls += effects?.DrawPuffs() ?? 0;
         DrawCalls += circles?.Draw(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
@@ -410,10 +428,19 @@ public sealed class CelRenderer : IDisposable
 
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
+        if (small != null)
+        {
+            _device.SetRenderTarget(small.Into);
+            small.Finish(big);
+            _device.SetRenderTarget(null);
+            DrawCalls += 2;
+            return;
+        }
+
         // ---- shrink to the window
         _device.SetRenderTarget(null);
         _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        _sprites.Draw(_big, new Rectangle(0, 0, w, h), Color.White);
+        _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
         _sprites.End();
         DrawCalls++;
     }
@@ -448,7 +475,8 @@ public sealed class CelRenderer : IDisposable
     {
         var world = Matrix.Invert(view);
         float tx = 1 / projection.M11, ty = 1 / projection.M22, k = tx * tx + ty * ty;
-        for (int c = 0; c < CascadeCount; c++)
+        for (int c = _maps; c < CascadeCount; c++) _cascades[c] = new(1e9f, 1e9f, 1, 1);          // nothing is in it
+        for (int c = 0; c < _maps; c++)
         {
             float n = _splits[c], f = _splits[c + 1];
             float mid = Math.Min((n + f) * (1 + k) / 2, f);          // center of the smallest sphere around the slice
@@ -469,7 +497,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>
     /// Picks the copies to draw. What would be smaller than a few pixels is left out, and of far copies the features smaller than one.
     /// </summary>
-    void Cull(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
+    void Cull(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter, SmallPicture? small)
     {
         const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         _frustum.Matrix = viewProjection;
@@ -479,10 +507,11 @@ public sealed class CelRenderer : IDisposable
         int all = 0;                                                    // copies found
         foreach (var b in batches)
         {
-            float last = b.Radius * pixelsPerMeter / smallest;
+            float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             b.Found = (all, all);
+            if (b == small?.Without) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;
@@ -540,7 +569,7 @@ public sealed class CelRenderer : IDisposable
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
-            for (int c = 0; c < CascadeCount; c++)
+            for (int c = 0; c < _maps; c++)
             {
                 b.ShadowStart[c] = at;
                 for (int g = 0, next = 0; g < groups; g++)
@@ -570,7 +599,7 @@ public sealed class CelRenderer : IDisposable
     void LeaveOutHidden(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
     {
         const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
-        _hidden.Begin(viewProjection, eye, (float)_device.PresentationParameters.BackBufferWidth / _device.PresentationParameters.BackBufferHeight);
+        _hidden.Begin(viewProjection, eye, (float)_size.X / _size.Y);
         foreach (var b in batches)
         {
             if (b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
