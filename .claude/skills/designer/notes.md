@@ -46,6 +46,8 @@ Each one gets a quick prototype that only answers whether it can work, in this o
 4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
 5. Lots of dialog: can a writer agent keep many characters distinct over hundreds of lines?
 
+Large changes in the height of the land are a risky system too: how do they look in the game? As of 2026-12-29 agents are working on this, on night lighting and on people.
+
 Co-op belongs in this list too, proposed for the top next to night lighting, because it touches every system. Can two players online drive in the same city, with the same traffic, and bump into each other smoothly?
 
 ## Quests and money

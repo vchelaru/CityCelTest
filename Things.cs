@@ -19,13 +19,16 @@ public static class Things
         // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
         new("car", 700, Solid.Profile(CarSide, 1.46f, new(.1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
-            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f,
+            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f,
             Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
         },
     }.Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody")]).ToDictionary(k => k.Name);
 
     /// <summary>The same car as one of the traffic, with its wheels in the model.</summary>
     static MovableKind Parked(string name, string body) => Array.Find(Traffic.CarKind.All, k => k.Model == body)!.Body with { Name = name };
+
+    /// <summary>The model of a kind while it moves: of a parked car the body alone, which leans over its wheels.</summary>
+    public static string Model(string kind) => kind is "car" or "taxi" or "truck" ? kind + "body" : kind;
 
     /// <summary>In the playground, counted from its own 0,0, clear of the ways to its ramps.</summary>
     public static IEnumerable<Placed> InPlayground()

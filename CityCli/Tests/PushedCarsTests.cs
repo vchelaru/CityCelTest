@@ -9,9 +9,9 @@ namespace CityCli.Tests;
 /// <summary>How a parked car is drawn: with its area until it is hit, and by itself from then on.</summary>
 public class PushedCarsTests
 {
-    static bool IsCar(Batch b) => b.Model.Name is "car" or "taxi" or "truck";
+    static bool IsCar(Batch b) => b.Model.Name is "car" or "taxi" or "truck" or "carbody" or "taxibody" or "truckbody";
     static IEnumerable<(string Name, Vector4 Place, Vector4 Paint)> Shown(IEnumerable<Batch> batches) =>
-        batches.Where(IsCar).SelectMany(b => b.Places.Select(c => c.By(new(b.From.X, b.From.Y, 0))).Where(c => c.Place.Z > -1000).Select(c => (b.Model.Name, c.Place, c.Paint)));
+        batches.Where(IsCar).SelectMany(b => b.Places.Select(c => c.By(new(b.From.X, b.From.Y, 0))).Where(c => c.Place.Z > -1000).Select(c => (b.Model.Name.Replace("body", ""), c.Place, c.Paint)));
 
     [Fact]
     public async Task A_parked_car_looks_the_same_before_and_after_it_becomes_a_thing_and_is_never_there_twice()
@@ -55,6 +55,7 @@ public class PushedCarsTests
                 Assert.True(MathF.Abs(MathF.IEEERemainder(a.Place.W - b.Place.W, MathF.Tau)) < .001f, $"{a} and {b}");
             }
         }
+        int Wheels() => pushed.Batches.Where(b => b.Model.Name == "wheel").Sum(b => b.Places.Count(c => c.Place.Z > -1000));
         foreach (var s in parked)
         {
             var origin = Car.Near(new((float)s.X, (float)s.Y));
@@ -63,21 +64,23 @@ public class PushedCarsTests
             things.Step(1e-6f, world.From(origin), origin, ref hitter);
             Assert.Equal(was + 1, things.PushedCount);
             pushed.Take(things, areas);
-            pushed.Follow(things, false, default, At);
+            pushed.Follow(things, false, default, 1, At);
             if (things.PushedCount is 1 or 33 or 40) Same(areas.Concat(pushed.Batches));
         }
         Same(areas.Concat(pushed.Batches));
         Assert.Empty(Shown(areas));
+        Assert.Equal(4 * parked.Length, Wheels());
         // the areas come anew, as after a long drive
         areas = Areas();
         pushed.Hide(things, areas);
-        pushed.Follow(things, true, default, At);
+        pushed.Follow(things, true, default, 1, At);
         Assert.Empty(Shown(areas));
         Same(areas.Concat(pushed.Batches));
         // twice for the same areas, and then R
         pushed.Hide(things, areas);
         things.Reset();
         pushed.Back();
+        Assert.Equal(0, Wheels());
         Same(areas.Concat(pushed.Batches));
         Same(areas);
     }

@@ -7,6 +7,7 @@ public sealed partial class Cars
 {
     const float Brake = 2.2f, Gas = 1.9f, Hard = 7;       // m/s2: for what it sees coming, to get faster, and at most
     const float Behind = 1.6f, BehindWreck = 9.5f;        // m that it leaves to a car in a queue, and to what it may have to drive around
+    const float Closes = 1;                               // m less than it could that a queue closes up, for each car in it
     const float Seen = 90;                                // m that it looks ahead at most
     const float Patience = 12, Round = 40;                // seconds after which others let it go first, and the same at a light, where it is once around
 
@@ -24,6 +25,9 @@ public sealed partial class Cars
 
     /// <summary>Speed from which it can brake to another one in some meters.</summary>
     static float Limit(float to, float meters) => MathF.Sqrt(to * to + 2 * Brake * Math.Max(meters, 0));
+
+    /// <summary>How far it looks ahead at a speed.</summary>
+    static float Sees(float v) => Math.Min(v * v / (2 * Brake) + v * 1.3f + 14, Seen);
 
     // ------------------------------------------------------------ every step: along the way
     void Drive(TrafficCar c)
@@ -82,7 +86,7 @@ public sealed partial class Cars
         if (last.Kind == LinkKind.In && c.Left < .12f) { c.Trips++; Park(c); return; }
 
         float v = c.Speed, nose = c.Kind.Nose, mood = _set.Speed * (.94f + c.Number % 7 * .02f);
-        float seen = Math.Min(v * v / (2 * Brake) + v * 1.3f + 14, Seen);
+        float seen = Sees(v);
         bool may = MayChangeLane(c);
         Look(c, seen);
         c.Merges = v < 1 && (!may || c.Blocker != TrafficCar.Nobody && Wreck(c.Blocker) && c.Gap < 14);
@@ -102,7 +106,7 @@ public sealed partial class Cars
             if (c.Held.Contains(l))
             {
                 // gives the right back while it can still stop, when the light has changed or it couldn't leave the crossing any more
-                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _) && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical))) continue;
+                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _, out _) && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical))) continue;
                 l.Crossing.Holders.Remove((c, l));
                 c.Held.Remove(l);
             }
@@ -119,7 +123,7 @@ public sealed partial class Cars
         if (c.Blocker != TrafficCar.Nobody)
         {
             ref readonly var o = ref _shapes[Index(c.Blocker)];
-            free = Math.Min(free, Math.Max(c.Gap - Behind, 0) + (c.Blocker < 0 ? 0 : _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : 0));
+            free = Math.Min(free, Math.Max(c.Gap - Behind - Closes, 0) + (c.Blocker < 0 ? 0 : _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : 0));
             float along = Math.Max(o.Vx * c.WayX + o.Vy * c.WayY, 0), room = Wreck(c.Blocker) ? BehindWreck : Behind;
             float wish = room + v * .8f + v * Math.Max(v - along, -v) / (2 * MathF.Sqrt(Gas * Brake)), gap = Math.Max(c.Gap, .05f);
             gas = Math.Min(gas, c.Gap < room && along < .3f ? -Hard : Math.Max(Gas * (1 - wish * Math.Abs(wish) / (gap * gap)), -Hard));
@@ -169,6 +173,8 @@ public sealed partial class Cars
                 d -= c.Kind.Half + r;
                 if (d < c.Gap) (c.Gap, c.Blocker) = (d, j < _cars.Length ? j : j == _cars.Length ? TrafficCar.Player : TrafficCar.Thing - (j - _cars.Length - 1));
             }
+            // what follows is only to be polite, and not to one that can't go before this one does: they would wait for each other for good
+            if (j < _cars.Length && _cars[j] is var asks && (asks.Merges || asks.Turned || asks.Around) && StandsBehind(asks, c)) continue;
             // one that waits beside its lane to get into it is let in, by whoever can still stop for it
             if (j < _cars.Length && _cars[j].Merges && !c.Merges && c.On is { Network.Freeway: >= 0 } && o.WayX * c.WayX + o.WayY * c.WayY > .7f)
             {
@@ -195,6 +201,17 @@ public sealed partial class Cars
                     if (d > 4 && d - 3 < c.Gap) (c.Gap, c.Blocker) = (d - 3, j);
                 }
         }
+    }
+
+    /// <summary>Does it wait behind this car, or behind others that do?</summary>
+    bool StandsBehind(TrafficCar c, TrafficCar first)
+    {
+        for (int n = 0; n < 12 && c.Doing == Doing.Driving && c.Swings.Count == 0 && c.Blocker >= 0; n++)
+        {
+            if (c.Blocker == first.Number) return true;
+            c = _cars[c.Blocker];
+        }
+        return false;
     }
 
     /// <summary>How far along a way a circle touches it first, or -1.</summary>
@@ -250,17 +267,18 @@ public sealed partial class Cars
         c.WantsIn = Math.Max(to, 0) / Math.Max(v, 3);
         c.Stuck = false;
         if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? "waits at a red light" : ""; return false; }
-        if (!Clear(c, turn, to, out bool queues))
+        if (!Clear(c, turn, to, out bool queues, out int by))
         {
             // the others needn't wait for it then, unless it is one of them who is in its way: that one will soon be gone
-            bool crosses = !queues && c.Blocker >= 0 && Holds(x, c.Blocker);
+            bool crosses = !queues && by >= 0 && Holds(x, by);
+            c.WaitsFor = by;
             c.Stuck = !crosses;
-            why = v >= 1 ? "" : Say(crosses ? Said.Lets : queues ? Said.Queues : Said.Room, c.Blocker);
+            why = v >= 1 ? "" : Say(crosses ? Said.Lets : queues ? Said.Queues : Said.Room, by);
             return false;
         }
         if (to > v * v / (2 * Brake) + v * .8f + 5) return false;              // early enough
-        foreach (var (by, other) in x.Holders)
-            if (other != turn && x.Meet(other, turn)) { c.WaitsFor = by.Number; why = v < 1 ? Say(Said.Lets, by.Number) : ""; return false; }
+        foreach (var (holder, other) in x.Holders)
+            if (other != turn && x.Meet(other, turn)) { c.WaitsFor = holder.Number; why = v < 1 ? Say(Said.Lets, holder.Number) : ""; return false; }
         float mine = (Math.Max(to, 0) + turn.Length + c.Kind.Length) / Math.Max(Math.Min(turn.Fastest, v + 2), 2);
         foreach (var o in x.Wanting)
         {
@@ -279,16 +297,25 @@ public sealed partial class Cars
         return true;
     }
 
-    /// <summary>Somebody in front of it goes first, and behind the crossing there has to be room for all of it.</summary>
-    bool Clear(TrafficCar c, Link turn, float to, out bool queues)
+    /// <summary>Somebody in front of it goes first, and behind the crossing there has to be room for all of it. by: who is in its way.</summary>
+    bool Clear(TrafficCar c, Link turn, float to, out bool queues, out int by)
     {
         queues = false;
-        if (c.Blocker == TrafficCar.Nobody) return true;
-        ref readonly var o = ref _shapes[Index(c.Blocker)];
-        queues = c.Gap < to && o.Vx * c.WayX + o.Vy * c.WayY < 2;
+        float gap = c.Gap, needs = to + turn.Length + c.Kind.Length + BehindWreck;
+        by = c.Blocker;
+        if (by == TrafficCar.Nobody && needs > Sees(c.Speed))
+        {
+            // a slow one doesn't look that far for its driving, and would stop in the middle of the crossing
+            Look(c, needs);
+            (by, gap) = (c.Blocker, c.Gap);
+            (c.Blocker, c.Gap) = (TrafficCar.Nobody, float.MaxValue);
+        }
+        if (by == TrafficCar.Nobody) return true;
+        ref readonly var o = ref _shapes[Index(by)];
+        queues = gap < to && o.Vx * c.WayX + o.Vy * c.WayY < 2;
         // the one ahead makes room as far as it can go itself
-        float free = c.Blocker >= 0 && _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : o.Speed > 2.5f ? Seen : 0;
-        return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + (Wreck(c.Blocker) ? BehindWreck : Behind + .6f);
+        float free = by >= 0 && _cars[by].Doing == Doing.Driving ? _cars[by].Free : o.Speed > 2.5f ? Seen : 0;
+        return !queues && gap - to - turn.Length + free > c.Kind.Length + (Wreck(by) ? BehindWreck : Behind + .6f);
     }
 
     static bool Holds(Crossing x, int car)

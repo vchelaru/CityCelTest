@@ -79,18 +79,18 @@ public class CurveTests(ITestOutputHelper output)
 
     /// <summary>
     /// Drives toward the points one after the other at a speed, while on the shape. Worst: the largest load of a wheel. Bumps: how much the loads change from step to step,
-    /// per second. Tilts: the same of the ground's pitch, in degrees. Kicks: the same of the body's speed up and down.
+    /// per second. It ends a second after the car left the shape: one that is too fast misses a point, and comes back over the wall behind it. Tilts: the same of the ground's pitch, in degrees. Kicks: the same of the body's speed up and down.
     /// </summary>
     static Ride Drive(IWorld world, Func<Vector2, float?> shape, float speed, Vector2[] way)
     {
         var car = new Car(Kei, world, Rules);
         var first = way[1] - way[0];
         car.Place(way[0], MathF.Atan2(first.Y, first.X), world.GroundAt(way[0], 4).Height);
-        int next = 1, steps = 0;
+        int next = 1, steps = 0, beside = 0;
         float worst = 0, bumps = 0, tilts = 0, kicks = 0;
         float[] loads = new float[4];
         var (stands, rising) = (car.Latest.Stands, 0f);
-        for (int i = 0; i < 120 * 30 && next < way.Length; i++)
+        for (int i = 0; i < 120 * 30 && next < way.Length && beside < 120; i++)
         {
             var s = car.Latest;
             var to = way[next] - s.Position;
@@ -108,6 +108,7 @@ public class CurveTests(ITestOutputHelper output)
                 tilts += MathF.Abs(car.Latest.Stands.X - stands.X) * 57.3f;
                 kicks += MathF.Abs(car.Motion.Rising - rising);
             }
+            beside = steps == 0 || shape(car.Latest.Position) != null ? 0 : beside + 1;
             for (int k = 0; k < 4; k++) loads[k] = car.Contacts[k].Load;
             (stands, rising) = (car.Latest.Stands, car.Motion.Rising);
         }
