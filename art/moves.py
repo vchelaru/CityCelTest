@@ -46,5 +46,76 @@ def wave(i):
 MOVES = {f"walk_{i}": walk(i) for i in range(8)} | {f"leap_{i}": p for i, p in enumerate(LEAP)} | {f"wave_{i}": wave(i) for i in range(8)}
 
 
+
+# ---------------------------------------------------------------- in the street: everybody has a walk of their own, and an opinion about cars
+def stride(i, n, far, lean=6, up=0, swing=.5, high=1.0, hold={}, **more):
+    """far: how far a foot goes on the ground, in legs, so it is also how fast they walk. swing: of the arms. hold: what the arms do instead."""
+    p, k = walk(i * 8 / n), far / .54
+    for q in "LR":
+        x, y, z = p[q + "f"]
+        p[q + "f"], p[q + "t"] = (x, y * k, z * high), p[q + "t"] * min(k, 1.3)
+    s = math.cos(math.tau * i / n)
+    p.update(lean=(lean, p["lean"][1], p["lean"][2] * k), head=(-lean * .7, p["head"][1], p["head"][2] * k), up=up * abs(math.sin(math.tau * i / n)),
+             hips=(p["hips"][0], 0, -.014 * abs(s) - .05 * max(0, k - 1) * abs(s)), L=(.14, -.10 + swing * s, -.88), R=(-.14, -.10 - swing * s, -.88), swing=p["swing"] * k)
+    return p | more | hold
+
+
+CASE = dict(L=(.14, -.04, -.96), Lh="fist", Ln=(-1, 0, 0))
+CANE = dict(R=(.02, -.70, -.40), Rp=(-1, .1, -.3), Rh="fist", Rd=(.3, -1, -.35), Rn=(.6, .2, -1))
+BACK = dict(L=(-.16, .42, -.58), Lp=(1, .8, 0), Lh="fist", Ln=(0, -1, 0), R=(.16, .42, -.60), Rp=(-1, .8, 0), Rh="fist", Rn=(0, -1, 0))
+BOX = dict(L=(-.10, -.66, -.42), Lp=(1, .3, -.7), R=(.10, -.66, -.42), Rp=(-1, .3, -.7), Lh="flat", Rh="flat", Ld=(-.5, -1, 0), Rd=(.5, -1, 0), Ln=(-.2, 0, 1), Rn=(.2, 0, 1))
+UNDER = dict(box=(.205, -.03, .22), L=(.62, -.48, -.42), Lp=(1, .6, -.3), Lh="flat", Ld=(-.2, -1, -.2), Ln=(-1, 0, .1))       # the box under one arm
+WRENCH = dict(Rh="fist")
+
+
+def jog(i, n):
+    s = math.cos(math.tau * i / n)
+    return dict(L=(.22, -.30 + .5 * s, -.10 + .25 * s), Lp=(.5, .6, -1), Lh="fist", R=(-.22, -.30 - .5 * s, -.10 - .25 * s), Rp=(-.5, .6, -1), Rh="fist")
+
+
+# pictures of the walk, its stride, and the rest of it
+WALKS = {
+    "hana": lambda i: stride(i, 8, .54, 3, .012, .42),
+    "genzo": lambda i: stride(i, 8, .46, -4, 0, 0, hold=BACK),
+    "mika": lambda i: stride(i, 6, .92, 13, .03, hold=jog(i, 6)),
+    "tetsu": lambda i: stride(i, 8, .62, 2, 0, .45, hold=WRENCH, hips=(.03 * math.sin(math.tau * i / 8), 0, -.01)),
+    "sato": lambda i: stride(i, 8, .80, 9, 0, .62, hold=CASE),
+    "tome": lambda i: stride(i, 8, .26, 32, 0, .2, .4, hold=CANE | dict(head=(-30, -4, 0), hips=(0, .045, 0))),
+    "riku": lambda i: stride(i, 6, .78, 6, .06, .75, 1.6),
+    "nao": lambda i: stride(i, 8, .60, -6, .01, 0, hold=BOX | dict(head=(4, 0, 0))),
+}
+HOLDS = {"tome": CANE, "sato": CASE, "nao": BOX}
+
+# the same thought in two pictures that take turns
+laughs = lambda i: dict(L=(.18, -.50, -.46), Lp=(1, .4, -.4), Lh="flat", Ln=(0, 1, 0), R=(-.16, -.52, -.50), Rp=(-1, .4, -.4), Rh="flat", Rn=(0, 1, 0), mood="laugh", lean=((-12, 14)[i], 0, 0), head=((-10, 2)[i], (4, -4)[i], 0))
+waves = lambda i: {k: v for k, v in wave((3, 5)[i]).items() if k not in ("box", "L", "Lp", "Lh", "Ld", "Ln")}
+cheers = lambda i: dict(mood="shout", up=(.0, .14)[i], L=(.45, -.10, (.70, .86)[i]), Lp=(1, .3, 0), Lh="fist", R=(-.45, -.10, (.70, .86)[i]), Rp=(-1, .3, 0), Rh="fist", Lf=(.06, 0, (.0, .14)[i]), Rf=(-.06, 0, (.0, .10)[i]), Lt=(0, 20)[i], Rt=(0, 20)[i], head=(-8, 0, 0))
+fist = lambda i: LEAP[7 + i]
+THINKS = {"hana": waves, "genzo": fist, "mika": lambda i: fist(i) | dict(mood="angry"), "tetsu": lambda i: laughs(i) | WRENCH, "sato": lambda i: fist(i) | CASE,
+          "tome": fist, "riku": cheers, "nao": lambda i: laughs(i) | UNDER | dict(R=(-.30, -.50, -.20))}
+
+STANDS = {"genzo": BACK, "mika": dict(lean=(3, 3, 0), hips=(.02, 0, 0), L=(.20, -.40, .10), Lp=(1, .4, -1), Lh="fist"), "tetsu": WRENCH, "sato": CASE | dict(R=(.02, -.52, -.22), Rp=(-1, .2, -.6), Rh="fist", head=(10, -4, 8)),
+          "tome": CANE | dict(lean=(28, 0, 0), head=(-28, 0, 0), hips=(0, .045, 0)), "riku": dict(head=(-10, 4, -14), lean=(-3, 0, 0)), "nao": BOX | dict(lean=(-7, 0, 0), head=(4, -6, 0)), "hana": dict(L=(.02, -.42, -.66), Lp=(1, .4, 0), R=(-.02, -.42, -.66), Rp=(-1, .4, 0))}
+talks = lambda i: (dict(mood="happy", lean=(4, -4, 5), head=(-2, 8, 4), hips=(.02, 0, 0), R=(-.28, -.58, -.06), Rp=(-1, .3, -1), Rh="open", Rn=(.3, -.2, 1), Rd=(-.5, -1, .3)) if i else dict(mood="laugh", lean=(-3, 3, -3), head=(-7, -6, -3)))
+
+
+def in_street(who, name):
+    """The pose of one picture for the game."""
+    move, i = name.split("_")
+    i = int(i)
+    if move == "walk":
+        p = dict(mood="calm") | WALKS[who](i)
+        return p | dict(mood={"genzo": "stern", "mika": "surprised", "riku": "happy", "nao": "happy", "sato": "sad"}.get(who, "calm"))
+    if move == "leap":
+        return LEAP[i + 1] | (HOLDS.get(who, {}) if who != "tome" else {}) | (WRENCH if who == "tetsu" else {})
+    if move == "after":
+        return THINKS[who](i)
+    if move == "stand":
+        return dict(mood={"genzo": "stern", "sato": "sad"}.get(who, "calm")) | STANDS[who] | (dict(Lf=(.03, -.03, 0), Ly=16))
+    held = STANDS[who] if who in ("genzo", "sato", "tome", "nao", "tetsu") else {}
+    return talks(i) | {k: v for k, v in held.items() if k not in ("head",)}
+
+
 def street_moves(who):
-    return [f"walk_{i}" for i in range(8)]
+    walk = 6 if who in ("mika", "riku") else 8
+    return [f"walk_{i}" for i in range(walk)] + ["stand_0", "talk_0", "talk_1"] + [f"leap_{i}" for i in range(6)] + ["after_0", "after_1"]

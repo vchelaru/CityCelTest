@@ -224,7 +224,8 @@ class Person:
             up = V(0, 1, 0)
             if cover < .98:
                 c0 = max(c - 3, round(hidden * n))
-                self.F.add(tube(p[c0:], [r * 1.12, r * .92, r * .84, r * .62] if c0 < n * .4 else [r * .95, r * .84, r * .62], 1, 18, 1, (True, True), up), self.skin)
+                skin = p[c0:round((1 - sock_to) * n) + 2] if sock and self.F.few else p[c0:]      # few triangles would let it come through the sock
+                self.F.add(tube(skin, [r * 1.12, r * .92, r * .84, r * .62] if c0 < n * .4 else [r * .95, r * .84, r * .62] if len(skin) == len(p[c0:]) else [r * .95, r * .92], 1, 18, 1, (True, True), up), self.skin)
                 if sock:
                     s = round((1 - sock_to) * n)
                     self.F.add(tube(p[s:], [r * .93, r * .92, r * .72], 1, 18, 1, (False, True), up), sock)
@@ -804,7 +805,7 @@ class Person:
                 self.F.add(tube([(.125 * H, 0, a * .008 * H), (.150 * H, 0, a * .026 * H), (.178 * H, 0, a * .020 * H)], [.012 * H, .012 * H, .009 * H], 4, 10, .7), "chrome", c)
         elif what == "cane":
             top = put(c, (0, 0, 0))
-            self.F.add(tube([(top[0], top[1], .01), (top[0], top[1], top[2] + .005)], [.010 * H, .011 * H], 2, 10), "wood")
+            self.F.add(tube([(top[0], top[1], max(.01, top[2] - .5 * H)), (top[0], top[1], top[2] + .005)], [.010 * H, .011 * H], 2, 10), "wood")
             self.F.add(tube([(top[0], top[1] - .045 * H, top[2] + .01), (top[0], top[1] + .04 * H, top[2] + .014)], [.014 * H, .012 * H], 3, 10), "wood")
         elif what == "case":
             top = put(c, (0, 0, 0))
@@ -823,17 +824,18 @@ class Person:
                 self.F.add(tube([top + V(.01 * H, (y * 2.6 - .02) * H, .015 * H), top + V(.012 * H, (y * 4 - .035) * H, .09 * H)], [.012 * H, .015 * H], 2, 10, .5), "green")
 
 
-from moves import MOVES, street_moves                                   # noqa: E402
+from moves import MOVES, in_street, street_moves                                   # noqa: E402
 from cast import CAST, MOODS, POSES                       # noqa: E402  who they are
 
 
 def make(name, few=0):
     who, pose, mood = (name.split(":") + ["", ""])[:3]
+    who, street, _ = who.partition("*")          # "mika*:walk_1": as in the game
     who, _, style = who.partition("@")
     spec = dict(CAST[who])
     spec["style"] = style or spec.get("style", "B")
     poses = spec.pop("poses", {})
-    p = dict(poses.get(pose or "own", {}) if pose in poses or not pose else MOVES.get(pose) or POSES[pose])
+    p = dict(in_street(who, pose)) if street else dict(poses.get(pose or "own", {}) if pose in poses or not pose else MOVES.get(pose) or POSES[pose])
     spec["mood"] = mood or p.pop("mood", spec.get("mood", "calm"))
     p.pop("mood", None)
     spec["pose"] = p
@@ -860,7 +862,7 @@ def street(who):
         for name in street_moves(who):
             files = [os.path.join(d, f"{name}_{few}.mesh") for few in STREET]
             for f, few in zip(files, STREET):
-                write(f, f"{who}:{name}", few)
+                write(f, f"{who}*:{name}", few)
             pictures.append((name, *files))
         out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Content", "Models", "People")
         os.makedirs(out, exist_ok=True)
@@ -870,6 +872,7 @@ def street(who):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--export")
+    ap.add_argument("--few", type=int, default=0, help="with --export: triangles of the body, 1800 as in the street")
     ap.add_argument("--street", action="store_true", help="write Content/Models/People/<name>.people instead")
     ap.add_argument("names", nargs="+")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -881,7 +884,7 @@ def main():
         return
     os.makedirs(a.export, exist_ok=True)
     for name in a.names:
-        write(os.path.join(a.export, name.replace(":", "_").replace("@", "") + ".mesh"), name)
+        write(os.path.join(a.export, name.replace(":", "_").replace("@", "").replace("*", "") + ".mesh"), name, a.few)
 
 
 if __name__ == "__main__":

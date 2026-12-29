@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Graphics.PackedVector;
+using Traffic;
 
 namespace CityCelTest;
 
@@ -38,6 +40,20 @@ static class Folk
             var lines = Array.ConvertAll(Some<Side>(r, edges), e => new Edge(v[e.A].Position, v[e.B].Position, Vector3.Normalize(new(e.Ax, e.Ay, e.Az)), Vector3.Normalize(new(e.Bx, e.By, e.Bz)), 0, Width, 1.5f, 0));
             return new CelModel(graphics, v, index, lines) { Name = Path.GetFileNameWithoutExtension(path) };
         }
+    }
+
+    /// <summary>For each kind of person a batch for each picture, with room for so many copies. Read beside each other, and then handed to the graphics card.</summary>
+    public static Batch[][] Batches(ToGraphics graphics, int room)
+    {
+        var all = PersonKind.All.AsParallel().AsOrdered().Select(k =>
+        {
+            var work = new List<Action<GraphicsDevice>>();
+            var pictures = Read(work.Add, File(k.Name)).ToArray();
+            if (!pictures.Select(p => p.Picture).SequenceEqual(k.Pictures)) throw new InvalidDataException($"{File(k.Name)} has other pictures than PersonKind. Write it again: Blender -b -P art/people.py -- --street {k.Name}");
+            return (work, Batches: Array.ConvertAll(pictures, p => new Batch(p.Near, new Copy[room], true, moves: true) { Far = p.Far, FarFrom = 2, ShadowMaps = 3, Count = 0 }));
+        }).ToArray();
+        foreach (var (work, _) in all) foreach (var w in work) graphics(w);
+        return Array.ConvertAll(all, a => a.Batches);
     }
 
     static Color Of(int packed) => new() { PackedValue = (uint)packed };

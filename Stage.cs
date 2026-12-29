@@ -5,7 +5,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// For pictures of people before the game has any: models put anywhere, and cameras with a lens of their own. Read from a file:
-/// "size w,h", "put mesh x,y,z degrees", and "shot name eye x,y,z to x,y,z lens [lines n]" (lens: half the picture's width at 1 m; the game's is .70)
+/// "size w,h", "put mesh x,y,z degrees" (or person*picture, as in the street), and "shot name eye x,y,z to x,y,z lens [lines n]" (lens: half the picture's width at 1 m; the game's is .70)
 /// or "shot name car x,y degrees [plain]" from the driving camera. A # begins a comment.
 /// </summary>
 public sealed class Stage
@@ -30,7 +30,7 @@ public sealed class Stage
                 case "size": stage.Size = new((int)N(1)[0], (int)N(1)[1]); break;
                 case "put":
                     var p = N(2);
-                    stage.Put.Add((Path.Combine(folder, line[1] + ".mesh"), new(p[0], p[1], p[2], MathHelper.ToRadians(N(3)[0]))));
+                    stage.Put.Add((line[1].Contains('*') ? line[1] : Path.Combine(folder, line[1] + ".mesh"), new(p[0], p[1], p[2], MathHelper.ToRadians(N(3)[0]))));
                     break;
                 case "shot" when line[2] == "eye":
                     var (e, t) = (N(3), N(5));
@@ -55,5 +55,8 @@ public sealed class Stage
     /// <summary>Without the dials and the map.</summary>
     public bool Plain => How.Plain;
 
-    public IEnumerable<Batch> Batches(ToGraphics graphics) => Put.GroupBy(p => p.Model).Select(g => new Batch(new CelModel(graphics, g.Key), g.Select(p => new Copy(p.Place)).ToArray(), true, moves: true) { GlintStrength = 1 });
+    /// <summary>A file, or a person*picture as in the street.</summary>
+    static CelModel Model(ToGraphics graphics, string name) => name.Split('*') is [var who, var picture] ? Folk.Read(graphics, Folk.File(who)).First(p => p.Picture == picture).Near : new(graphics, name);
+
+    public IEnumerable<Batch> Batches(ToGraphics graphics) => Put.GroupBy(p => p.Model).Select(g => new Batch(Model(graphics, g.Key), g.Select(p => new Copy(p.Place)).ToArray(), true, moves: true) { GlintStrength = 1 });
 }

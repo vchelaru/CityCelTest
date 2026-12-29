@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -184,8 +184,10 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
+        LoadPeople();
         Show(source, NewThings(), Start.Position);
         NewTraffic();
+        NewPeople();
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -220,12 +222,12 @@ public sealed partial class CityGame : Game
             next.Dispose();
             throw;
         }
-        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things);
+        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany);
         _surroundings?.Dispose();
         if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
-        (_traffic, _lights) = (null, null);                                   // of the world before
+        (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _lost = things == null ? null : new(GraphicsDevice, things, scene);
         _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
@@ -255,6 +257,7 @@ public sealed partial class CityGame : Game
         _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
+        if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
         _lights = new TrafficLights(_scene, _traffic);
@@ -318,9 +321,11 @@ public sealed partial class CityGame : Game
             var region = Beside.Wait(built).Region;
             WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
+            LoadPeople();
             Show(source, NewThings(), _car.State.InWorld);
             Session?.Uses("city", texts);
             NewTraffic();
+            NewPeople();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
         catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
@@ -504,6 +509,7 @@ public sealed partial class CityGame : Game
     void Stepped(Car car)
     {
         _traffic?.Move(Traffic.Player.Of(car));
+        MovePeople(Traffic.Player.Of(car));
         _effects.Step(car);
         Fume(car);
         Session?.Step(car);
@@ -598,6 +604,7 @@ public sealed partial class CityGame : Game
             _drawn = _origin;
         }
         DrawTraffic();
+        DrawPeople();
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay

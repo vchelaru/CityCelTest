@@ -40,7 +40,7 @@ sealed class Shade(Batch[] batches, params Batch[] own)
             int groups = Math.Max(b.Groups.Length, 1);
             for (int g = 0; g < groups; g++)
             {
-                int from = 0, to = b.Places.Length;
+                int from = 0, to = b.Count;
                 if (b.Groups.Length > 0)
                 {
                     var group = b.Groups[g];

@@ -17,6 +17,7 @@
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
     <None Include="../traffic.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../people.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../Stories/Stories.csproj" />
     <ProjectReference Include="../Font/FontCut.csproj" />
     <None Include="$(JapaneseFont)" Link="NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />

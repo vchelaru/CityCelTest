@@ -47,6 +47,8 @@ public sealed class Batch
     internal CelModel At(int band) => band >= FarFrom && Far != null ? Far : Model;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
+    /// <summary>So many of them are in use, for one without groups.</summary>
+    public int Count;
     public readonly bool CastsShadow;
     /// <summary>In how many of the shadow maps, from the closest one on.</summary>
     public int ShadowMaps = CelRenderer.CascadeCount;
@@ -85,6 +87,7 @@ public sealed class Batch
             foreach (var g in p.Groups) groups.Add(g with { Start = g.Start + all, Center = g.Center + shift });
             for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
         }
+        Count = count;
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
 
@@ -98,7 +101,7 @@ public sealed class Batch
         static (int, int) Cell(Copy p) => Square(p, cell);
         moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
-        (Model, Places, CastsShadow) = (model, places, castsShadow);
+        (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();
@@ -530,7 +533,7 @@ public sealed class CelRenderer : IDisposable
             if (b == small?.Without) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
-                int from = 0, to = b.Places.Length;
+                int from = 0, to = b.Count;
                 if (b.Groups.Length > 0)
                 {
                     if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
@@ -590,7 +593,7 @@ public sealed class CelRenderer : IDisposable
                 b.ShadowStart[c] = at;
                 for (int g = 0, next = 0; g < groups; g++)
                 {
-                    int from = 0, to = b.Places.Length;
+                    int from = 0, to = b.Count;
                     if (b.Groups.Length > 0)
                     {
                         if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)

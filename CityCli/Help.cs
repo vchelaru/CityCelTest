@@ -68,7 +68,7 @@ static class Help
             "Take pictures of models put into the city by a file, such as people",
             "citycli stage <file> [--hour 17:45] [--dir <folder>]",
             """
-            The file has lines "put <model> <x,y,z> <degrees>", with the .mesh beside it, "shot <name> eye <x,y,z> to <x,y,z> <lens> [lines <n>]",
+            The file has lines "put <model> <x,y,z> <degrees>", with the .mesh beside it or a model as "mika*walk_2" for one of the street, "shot <name> eye <x,y,z> to <x,y,z> <lens> [lines <n>]",
             where the lens is half the picture's width at 1 m (the game's: .70), "shot <name> car <x,y> <degrees> [plain]" from the driving
             camera, and "size <w>,<h>". Models of people come from art/people.py.
             """,
