@@ -301,6 +301,9 @@ public sealed class CelRenderer : IDisposable
         FitCascades(view, projection);
         Cull(batches, viewProjection, eye, projection.M22 * _device.PresentationParameters.BackBufferHeight / 2);
 
+        effects?.FindPuffs(eye, _frustum, origin);
+        var smoke = effects?.Smoke;
+
         // ---- shadows: every cascade side by side in one texture
         _device.SetRenderTarget(_shadow);
         _device.Clear(Color.White);
@@ -318,6 +321,8 @@ public sealed class CelRenderer : IDisposable
                     var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
+            // the last one shows places so far away that smoke is hardly seen there
+            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _sides)) DrawCalls += effects!.DrawSmokeShadow();
         }
 
         // ---- the scene
@@ -394,7 +399,7 @@ public sealed class CelRenderer : IDisposable
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawPuffs(eye, _frustum, origin) ?? 0;
+        DrawCalls += effects?.DrawPuffs() ?? 0;
         DrawCalls += circles?.Draw(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;

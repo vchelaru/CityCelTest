@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke, exhaust and steam are two more.</summary>
+/// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke, exhaust and steam are two more, and one for each shadow map that tire smoke shows in.</summary>
 public sealed class EffectBuffers : IDisposable
 {
     static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
@@ -36,7 +36,11 @@ public sealed class EffectBuffers : IDisposable
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly VertexBuffer _ball;
     readonly IndexBuffer _ballIndex;
-    readonly EffectPass _mark, _darken, _ballInk, _ballFill;
+    readonly VertexBuffer _disc;
+    readonly IndexBuffer _discIndex;
+    int _count, _smoke;                              // puffs in _puffs, tire smoke first
+    BoundingSphere _cloud;                           // around the tire smoke
+    readonly EffectPass _mark, _darken, _ballInk, _ballFill, _smokeCaster;
     readonly EffectParameter _room, _time, _life, _laid, _kept;
     readonly float _capacity;
 
@@ -57,6 +61,8 @@ public sealed class EffectBuffers : IDisposable
         _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity];
         _puffs = new DynamicVertexBuffer(device, PuffDeclaration, _copies.Length, BufferUsage.WriteOnly);
         (_ball, _ballIndex) = Ball(device);
+        (_disc, _discIndex) = Disc(device);
+        _smokeCaster = fx.Techniques["SmokeCaster"].Passes[0];
         (_ballInk, _ballFill) = (fx.Techniques["PuffInk"].Passes[0], fx.Techniques["PuffFill"].Passes[0]);
         (_mark, _darken) = (fx.Techniques["Mark"].Passes[0], fx.Techniques["Darken"].Passes[0]);
         var p = fx.Parameters;
@@ -65,7 +71,7 @@ public sealed class EffectBuffers : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex }) r.Dispose();
+        foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex, _disc, _discIndex }) r.Dispose();
     }
 
     /// <summary>In the world.</summary>
@@ -114,29 +120,59 @@ public sealed class EffectBuffers : IDisposable
         return 2;
     }
 
+    /// <summary>Finds the puffs to draw, before the shadows.</summary>
+    public void FindPuffs(Vector3 eye, BoundingFrustum view, System.Numerics.Vector2 origin)
+    {
+        if (origin != _origin) { _origin = origin; Near(); }
+        _view = view;
+        _smoke = _count = _effects.Puffs.Write(_copies, _effects.Time, eye.ToNumerics(), true);
+        _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
+        _count += _effects.Puffs.Write(_copies.AsSpan(_count), _effects.Time, eye.ToNumerics(), false);
+        if (_count > 0) _puffs.SetData(_copies, 0, _count, SetDataOptions.Discard);
+        if (_smoke == 0) return;
+        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (ref readonly var p in _copies.AsSpan(0, _smoke))
+        {
+            var at = new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
+            (low, high) = (Vector3.Min(low, at - new Vector3(p.Place.W)), Vector3.Max(high, at + new Vector3(p.Place.W)));
+        }
+        _cloud = new((low + high) / 2, Vector3.Distance(low, high) / 2);
+    }
+
+    /// <summary>A ball around all tire smoke, if there is any.</summary>
+    public BoundingSphere? Smoke => _smoke > 0 ? _cloud : null;
+
+    /// <summary>Tire smoke, into the shadow map that is being drawn. Returns the number of draw calls.</summary>
+    public int DrawSmokeShadow()
+    {
+        _smokeCaster.Apply();
+        DrawCopies(_disc, _discIndex, _smoke);
+        return 1;
+    }
+
+    void DrawCopies(VertexBuffer model, IndexBuffer index, int count)
+    {
+        _bind[0] = new VertexBufferBinding(model);
+        _bind[1] = new VertexBufferBinding(_puffs, 0, 1);
+        _device.SetVertexBuffers(_bind);
+        _device.Indices = index;
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, index.IndexCount / 3, count);
+    }
+
     /// <summary>
     /// Steam, tire smoke and exhaust. After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
     /// whole stack is left as its outline. Returns the number of draw calls.
     /// </summary>
-    public int DrawPuffs(Vector3 eye, BoundingFrustum view, System.Numerics.Vector2 origin)
+    public int DrawPuffs()
     {
-        if (origin != _origin) { _origin = origin; Near(); }
-        _view = view;
-        int count = Steam.Write(_near, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
-        count += _effects.Puffs.Write(_copies.AsSpan(count), _effects.Time, eye.ToNumerics());
-        if (count == 0) return 0;
-        _puffs.SetData(_copies, 0, count, SetDataOptions.Discard);
-        _bind[0] = new VertexBufferBinding(_ball);
-        _bind[1] = new VertexBufferBinding(_puffs, 0, 1);
+        if (_count == 0) return 0;
         _device.BlendState = BlendState.Opaque;
-        _device.SetVertexBuffers(_bind);
-        _device.Indices = _ballIndex;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _ballInk.Apply();
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _ballIndex.IndexCount / 3, count);
+        DrawCopies(_ball, _ballIndex, _count);
         _device.DepthStencilState = DepthStencilState.Default;
         _ballFill.Apply();
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _ballIndex.IndexCount / 3, count);
+        DrawCopies(_ball, _ballIndex, _count);
         return 2;
     }
 
@@ -156,6 +192,26 @@ public sealed class EffectBuffers : IDisposable
                 int a = j * (around + 1) + i, b = a + around + 1;
                 foreach (int k in new[] { a, b, a + 1, a + 1, b, b + 1 }) index.Add((ushort)k);
             }
+        return Buffers(device, points, index);
+    }
+
+    /// <summary>A disc of radius 1, level.</summary>
+    static (VertexBuffer, IndexBuffer) Disc(GraphicsDevice device)
+    {
+        const int around = 20;
+        var points = new List<Vector3>();
+        var index = new List<ushort>();
+        for (int i = 0; i < around; i++)
+        {
+            var (y, x) = MathF.SinCos(i * MathF.Tau / around);
+            points.Add(new(x, y, 0));
+            if (i > 1) index.AddRange([0, (ushort)(i - 1), (ushort)i]);
+        }
+        return Buffers(device, points, index);
+    }
+
+    static (VertexBuffer, IndexBuffer) Buffers(GraphicsDevice device, List<Vector3> points, List<ushort> index)
+    {
         var vertices = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), points.Count, BufferUsage.WriteOnly);
         vertices.SetData(points.ToArray());
         var indices = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Count, BufferUsage.WriteOnly);

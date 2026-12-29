@@ -53,12 +53,14 @@ public sealed class Puffs(int capacity)
     }
 
     /// <summary>Writes every puff that shows at a time, oldest first, and returns how many. Those right in front of the eye are smaller.</summary>
-    public int Write(Span<PuffCopy> copies, float time, Vector3 eye)
+    /// <param name="smoke">Only tire smoke, or all but that.</param>
+    public int Write(Span<PuffCopy> copies, float time, Vector3 eye, bool? smoke = null)
     {
         int n = 0;
         for (int i = Math.Max(_made - _all.Length, 0); i < _made; i++)
         {
             ref readonly var p = ref _all[i % _all.Length];
+            if (smoke is { } only && only != (p.Kind == PuffKind.Smoke)) continue;
             float t = time - p.Born, age = t / p.Life;
             if (age is < 0 or >= 1) continue;
             var at = p.At + p.Velocity * ((1 - MathF.Exp(-Drag * t)) / Drag);
