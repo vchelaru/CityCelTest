@@ -22,7 +22,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     public sealed record Hit(string Name, Copy Copy, Vector3 At, float Distance);
 
     /// <summary>What Z does in this frame. Aims: it is down, and a ring shows what it would mark. Marks: it was let go. Neither with the mouse outside the window.</summary>
-    public static (bool Aims, bool Marks) Key(bool down, bool wasDown, bool inWindow) => (down && inWindow, !down && wasDown && inWindow);
+    public static (bool Aims, bool Marks) Key(bool down, bool letGo, bool inWindow) => (down && inWindow, letGo && inWindow);
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
     static string Text(Vector3 v, string digits) => string.Join(',', new[] { v.X, v.Y, v.Z }.Select(x => x.ToString(digits, CultureInfo.InvariantCulture)));
