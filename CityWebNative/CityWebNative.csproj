@@ -41,5 +41,7 @@
       <_SiteContent Include="site/Content/**" />
     </ItemGroup>
     <WriteLinesToFile File="site/_monogame/content-manifest.txt" Lines="@(_SiteContent->'Content/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+    <!-- index.html loads these -->
+    <Exec Command="find site/Content -name '*.mesh' -exec gzip -9 {} +" />
   </Target>
 </Project>
