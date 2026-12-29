@@ -753,6 +753,8 @@ public class CommandTests
         Assert.Contains(": H at=", report);
         Assert.Contains("(handling.txt, cars/kei.txt)", report);
         Assert.Contains("ended by leaving", report);
+        Assert.Matches(@"driven: cars/kei\.txt from step 1, then cars/van\.txt from step 1\d{3}\n", report);
+        Assert.Contains("placed by=car", report);
 
         var (replay, same) = f.Run("session", "--replay");
         Assert.Contains("the replay is exact", replay);

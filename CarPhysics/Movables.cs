@@ -51,6 +51,7 @@ public sealed class Movables
     const int Rounds = 14, RoundsOut = 5;               // of looking for the pushes
     const float Hit = .8f;                              // m/s from which on something bounces
     const float Slack = .004f, FastestOut = 3;          // m that things may be inside each other, and m/s at which they leave
+    const float Under = .5f;                            // the car touches something from above when it pushes this steeply down, 1 being straight
     const float Quiet = .07f, Rest = .5f;               // m/s below which something rests, and seconds until it sleeps
     const float Fastest = 30;                           // rad/s
 
@@ -91,6 +92,7 @@ public sealed class Movables
         public Vector3 ArmA, ArmB, Normal, Along, Across, Own;             // the normal pushes A away. Own: the place in A's own directions
         public float Apart, Leave, GripAlong, GripAcross;                  // Leave: the least speed apart after the step
         public float Mass, MassAlong, MassAcross, Push, PushAlong, PushAcross, PushOut;
+        public bool Below;                              // under the car: it only moves out
     }
 
     const int Ground = -1;
@@ -298,6 +300,23 @@ public sealed class Movables
         return touched;
     }
 
+    /// <summary>Is any of them inside the car?</summary>
+    public bool Holds(in Hitter car, Vector2 origin)
+    {
+        var axes = Turned.Of(car.Turn);
+        Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
+        for (int i = 0; i < Count; i++)
+        {
+            ref readonly var b = ref _bodies[i];
+            var to = car.At - b.At - new Vector3(b.Origin - origin, 0);
+            float far = b.Kind.Solid.Radius + car.Solid.Radius;
+            if (to.LengthSquared() > far * far) continue;
+            int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, to, 0, touches);
+            for (int k = 0; k < n; k++) if (touches[k].Apart < -.01f) return true;
+        }
+        return false;
+    }
+
     /// <summary>Where the car touches things. One that sleeps wakes when the car moves into it, and not when it only stands against it.</summary>
     void Meet(in Hitter car, float dt)
     {
@@ -328,15 +347,43 @@ public sealed class Movables
                         if (!moves) continue;
                         Wake(i, dt);
                     }
+                    bool below = false;
                     for (int k = 0; k < n; k++)
                     {
                         var t = touches[k];
+                        if (t.Normal.Z < -Under)
+                        {
+                            below |= t.Apart < 0;
+                            continue;
+                        }
                         // the slanted front of a car throws light things up
                         if (b.Kind.Lift > 0 && MathF.Abs(t.Normal.Z) < .5f && Vector3.Dot(c.VelocityAt(t.Point - to) - b.VelocityAt(t.Point), t.Normal) > 2)
                             t = t with { Normal = Vector3.Normalize(t.Normal + new Vector3(0, 0, b.Kind.Lift)) };
                         Add(i, Count, Key(i, Count), t, t.Point - to, MathF.Min(b.Kind.Grip, .35f));
                     }
+                    if (below) Add(i, Count, Key(i, Count), Beside(b, car.Solid, axes, to), -to, 0).Below = true;
                 }
+    }
+
+    /// <summary>
+    /// The shortest way out to a side for something below the car. The car can't be lifted here and the ground can't give way, so pushes
+    /// between them would grow without end, and their grip would hold the car.
+    /// </summary>
+    static Solid.Touch Beside(in Body b, Solid car, in Turned axes, Vector3 to)
+    {
+        var best = new Solid.Touch(default, Vector3.UnitX, float.MinValue);
+        for (int k = 0; k < 6; k++)
+        {
+            var way = (k / 2) switch { 0 => axes.X, 1 => axes.Y, _ => axes.Z } * (k % 2 == 0 ? 1 : -1);
+            way.Z = 0;
+            if (way.LengthSquared() < .5f) continue;
+            way = Vector3.Normalize(way);
+            float mine = float.MaxValue, its = float.MinValue;
+            foreach (var c in b.Kind.Solid.Corners) mine = Math.Min(mine, Vector3.Dot(b.Axes.Out(c), way));
+            foreach (var c in car.Corners) its = Math.Max(its, Vector3.Dot(to + axes.Out(c), way));
+            if (mine - its > best.Apart) best = new(default, way, mine - its);
+        }
+        return best;
     }
 
     /// <summary>Where a thing touches others. Each pair is looked at once, by the one that is earlier in the list.</summary>
@@ -441,6 +488,7 @@ public sealed class Movables
         c.Across = Vector3.Cross(c.Normal, c.Along);
         (c.Mass, c.MassAlong, c.MassAcross) = (Mass(c, c.Normal), Mass(c, c.Along), Mass(c, c.Across));
 
+        if (c.Below) return;
         // What hits within this step bounces now. What only comes close may do so
         float speed = Vector3.Dot(Between(c), c.Normal), own = _bodies[c.A].Kind.Bounce, bounce = c.B == Ground || c.B == Count ? own : Math.Min(own, _bodies[c.B].Kind.Bounce);
         c.Leave = speed < -Hit && c.Apart + speed * dt < 0 ? -bounce * speed : -Math.Max(c.Apart, 0) / dt;
@@ -481,6 +529,7 @@ public sealed class Movables
 
     void Solve(ref Contact c)
     {
+        if (c.Below) return;
         // ---- grip, no more than the push allows
         var v = Between(c);
         float along = c.PushAlong - Vector3.Dot(v, c.Along) * c.MassAlong, across = c.PushAcross - Vector3.Dot(v, c.Across) * c.MassAcross;

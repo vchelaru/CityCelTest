@@ -12,10 +12,11 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start. Crates, boxes and parked cars in the Playground that were pushed around stand where they began again, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
+| G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Z | | mark what is under the mouse as flickering, in `marks.txt` |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the car's file, `handling.txt`, `daylight.txt`, `effects.txt`, `city.txt` and `buildings/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `city.txt` and `buildings/` again |
 | Esc | | quit |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -23,8 +24,8 @@ A gamepad can be plugged in at any time, and the keys keep working.
 ## Files to edit
 
 - `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
-- `cars/kei.txt`: everything about the car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
-- `handling.txt`: which car is driven, the grip of sidewalks and grass, walls, and the gamepad. A new car is a new file in `cars/`. Press H to see a change; another car needs a restart.
+- `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
+- `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 
@@ -61,6 +62,13 @@ The app stops with a message when the layout uses a piece that has no model yet.
     Blender -b -P art/realtime.py -- --export Content/Models/City --pieces out/pieces.txt --buildings buildings
 
 A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler models for the distance, of trees and of the `buildings/` types that say `far`.
+
+## Another car
+
+1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with bars that come from its values.
+2. For a new look, add a function for the body to `art/cars.py`, as `van`, and its wheel to `WHEELS`. The function's name is the end of the pieces' names: `carbody_van`, `wheel_van`. Put `carbody_<name>` and `wheel_<name>` in a text file, a line each, and build them with the command above and that file behind `--pieces`.
+3. Set `body`, `wheel` and the sizes in the car's file to what the model has.
+4. Add its name to `Names` in `Tests/FourCarsTests.cs`: every car there drives into walls and over curbs, ramps and decks at top speed.
 
 ## Speed
 

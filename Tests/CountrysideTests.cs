@@ -22,9 +22,9 @@ public class CountrysideTests(ITestOutputHelper output)
     sealed record Trip(bool Arrived, float Seconds, float Roll, float Off, float Kick, float Air, string Where);
 
     /// <summary>Steers along a track at a speed, as a driver who looks ahead.</summary>
-    static Trip Follow(Countryside.Track t, float kmh, int way, float from, float length)
+    static Trip Follow(Countryside.Track t, float kmh, int way, float from, float length, CarValues? values = null)
     {
-        var car = new Car(Kei, Ground, Rules);
+        var car = new Car(values ?? Kei, Ground, Rules);
         var (p, d) = t.On(from);
         car.Place(p + Place.At, MathF.Atan2(d.Y * way, d.X * way));
         float s = from, gone = 0, roll = 0, off = 0, kick = 0, air = 0, flying = 0, time = 0, rising = 0;
@@ -71,6 +71,26 @@ public class CountrysideTests(ITestOutputHelper output)
                 var trip = Follow(t, kmh, way, t.Closed || way > 0 ? 3 : t.Points.Length - 3, t.Closed ? t.Points.Length : t.Points.Length - 8);
                 output.WriteLine($"{t.Name} {(way > 0 ? "on" : "back")} {kmh}: {trip}");
                 Assert.True(trip.Arrived && trip.Roll < .5f && trip.Off < 2.6f && trip.Kick < 6, $"{t.Name} {way}: {trip}");
+            }
+    }
+
+    [Theory]
+    [InlineData("sports", 30)]
+    [InlineData("sports", 50)]
+    [InlineData("offroad", 40)]
+    [InlineData("offroad", 70)]
+    [InlineData("van", 30)]
+    [InlineData("van", 50)]
+    // the sports car is low: on a crest its belly hits the ground
+    public void The_other_cars_drive_every_track_too(string name, int kmh)
+    {
+        var values = CarValues.Parse(Recording.Read("cars", name + ".txt"));
+        foreach (var t in Place.Tracks)
+            foreach (int way in new[] { 1, -1 })
+            {
+                var trip = Follow(t, kmh, way, t.Closed || way > 0 ? 3 : t.Points.Length - 3, t.Closed ? t.Points.Length : t.Points.Length - 8, values);
+                output.WriteLine($"{t.Name} {(way > 0 ? "on" : "back")} {kmh}: {trip}");
+                Assert.True(trip.Arrived && trip.Roll < .5f && trip.Off < 2.6f && trip.Kick < (name == "sports" ? 10 : 6), $"{t.Name} {way}: {trip}");
             }
     }
 
