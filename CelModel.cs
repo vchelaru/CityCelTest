@@ -52,9 +52,10 @@ public sealed class CelModel : IDisposable
     internal readonly record struct Section(int First, int Count, Vector3 Center, float Radius);
     internal readonly Section[] Sections = Array.Empty<Section>();
     public int Outlines => _sizes.Length;
-    SolidVertex[] _corners = Array.Empty<SolidVertex>();
+    Vector3[] _corners = Array.Empty<Vector3>();
     int[] _index = Array.Empty<int>();
-    public SolidVertex[] Corners => _corners;
+    /// <summary>With their colors, of a model that is only for its shape. Of one that is drawn, the graphics card has them, and only the places are kept.</summary>
+    public SolidVertex[] Corners { get; private set; } = Array.Empty<SolidVertex>();
     /// <summary>A corner of a triangle.</summary>
     internal int Corner(int triangle, int corner = 0) => _index[triangle * 3 + corner];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
@@ -174,7 +175,7 @@ public sealed class CelModel : IDisposable
         float near = float.PositiveInfinity;
         for (int i = from; i < to; i += 3)
         {
-            Vector3 a = _corners[_index[i]].Position, ab = _corners[_index[i + 1]].Position - a, ac = _corners[_index[i + 2]].Position - a;
+            Vector3 a = _corners[_index[i]], ab = _corners[_index[i + 1]] - a, ac = _corners[_index[i + 2]] - a;
             var p = Vector3.Cross(way, ac);
             float d = Vector3.Dot(ab, p);
             if (MathF.Abs(d) < 1e-9f) continue;
@@ -215,7 +216,7 @@ public sealed class CelModel : IDisposable
             if (Away(_parts[n]) >= most * wide) continue;
             for (int i = n * Part; i < Math.Min((n + 1) * Part, _index.Length); i += 3)
             {
-                for (int k = 0; k < 3; k++) face[k] = Clip(_corners[_index[i + k]].Position - eye);
+                for (int k = 0; k < 3; k++) face[k] = Clip(_corners[_index[i + k]] - eye);
                 if (Math.Min(face[0].Z, Math.Min(face[1].Z, face[2].Z)) >= most) continue;
                 // cut off what is outside of the picture, side by side
                 int count = 3;
@@ -257,11 +258,11 @@ public sealed class CelModel : IDisposable
         var large = new List<(int Triangle, float Area)>();
         for (int t = 0; t < Reflections; t++)
         {
-            Vector3 a = _corners[_index[t * 3]].Position, across = Vector3.Cross(_corners[_index[t * 3 + 1]].Position - a, _corners[_index[t * 3 + 2]].Position - a);
+            Vector3 a = _corners[_index[t * 3]], across = Vector3.Cross(_corners[_index[t * 3 + 1]] - a, _corners[_index[t * 3 + 2]] - a);
             if (across.Length() / 2 is > least / 4 and var area) large.Add((t, area));
         }
         var walls = large.OrderByDescending(p => p.Area).Take(64)
-            .Select(p => (Corners: Enumerable.Range(0, 3).Select(k => _corners[_index[p.Triangle * 3 + k]].Position).ToList(), p.Area))
+            .Select(p => (Corners: Enumerable.Range(0, 3).Select(k => _corners[_index[p.Triangle * 3 + k]]).ToList(), p.Area))
             .Select(p => (p.Corners, Normal: Vector3.Normalize(Vector3.Cross(p.Corners[1] - p.Corners[0], p.Corners[2] - p.Corners[0])))).ToList();
         for (int i = 0; i < walls.Count; i++)
             for (int k = i + 1; k < walls.Count; k++)
@@ -303,8 +304,8 @@ public sealed class CelModel : IDisposable
         var planes = new Dictionary<(int, int, int), List<(float D, Vector3 N, int At)>>();
         for (int i = 0; i < _index.Length; i += 3)
         {
-            var a = _corners[_index[i]].Position;
-            var n = Vector3.Cross(_corners[_index[i + 1]].Position - a, _corners[_index[i + 2]].Position - a);
+            var a = _corners[_index[i]];
+            var n = Vector3.Cross(_corners[_index[i + 1]] - a, _corners[_index[i + 2]] - a);
             if (n.Length() < 1e-6f) continue;
             n.Normalize();
             var key = ((int)MathF.Round(n.X * 200), (int)MathF.Round(n.Y * 200), (int)MathF.Round(n.Z * 200));
@@ -316,11 +317,11 @@ public sealed class CelModel : IDisposable
             var n = faces[0].N;
             var side = Vector3.Normalize(Vector3.Cross(n, MathF.Abs(n.Z) < .9f ? Vector3.UnitZ : Vector3.UnitX));
             var up = Vector3.Cross(n, side);
-            Vector2[] Flat(int at) => Enumerable.Range(at, 3).Select(k => _corners[_index[k]].Position).Select(p => new Vector2(Vector3.Dot(p, side), Vector3.Dot(p, up))).ToArray();
+            Vector2[] Flat(int at) => Enumerable.Range(at, 3).Select(k => _corners[_index[k]]).Select(p => new Vector2(Vector3.Dot(p, side), Vector3.Dot(p, up))).ToArray();
             for (int i = 0; i < faces.Count; i++)
                 for (int k = i + 1; k < faces.Count && faces[k].D - faces[i].D < close; k++)
                 {
-                    SolidVertex a = _corners[_index[faces[i].At]], b = _corners[_index[faces[k].At]];
+                    SolidVertex a = Corners[_index[faces[i].At]], b = Corners[_index[faces[k].At]];
                     if (a.Mid != b.Mid && MathF.Abs(a.Normal.ToVector4().W - b.Normal.ToVector4().W) < .001f / .05f && Common(Flat(faces[i].At), Flat(faces[k].At)) > .001f) return true;
                 }
         }
@@ -349,7 +350,8 @@ public sealed class CelModel : IDisposable
 
     void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
     {
-        (_corners, _index) = (v, ix);
+        (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
+        if (device == null) Corners = v;
         Walls = FindWalls();
         _parts = new BoundingBox[(ix.Length + Part - 1) / Part];
         Array.Fill(_parts, new(new(float.MaxValue), new(float.MinValue)));

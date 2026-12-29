@@ -169,6 +169,17 @@ public sealed class SessionTests : IDisposable
         Assert.Contains(texts, t => t.Text.StartsWith("gas or brake held") && t.Number is > 300 and <= 401);
     }
 
+    // as someone does who is stuck: some gas, some reverse, and pauses, none of them long
+    [Fact]
+    public void A_car_that_is_stuck_is_reported_also_when_the_gas_comes_in_short_tries()
+    {
+        var steps = Drive(out var read).Take(400).ToList();
+        for (int i = 0; i < 720; i++) steps.Add(steps[399] with { Number = 401 + i, Input = new(i % 180 >= 120 ? 0 : i % 360 < 180 ? 1 : -1, 0) });
+        var moment = Assert.Single(SessionMoments.Find(steps, read.Events.Where(e => e.Step < 400)), m => m[0].Lasting);
+        Assert.StartsWith("gas or brake held", moment[0].Text);
+        Assert.InRange(moment[0].Step.Number, 300, 401);
+    }
+
     [Fact]
     public void A_roof_inside_a_ramp_is_reported_where_it_is_deepest()
     {
