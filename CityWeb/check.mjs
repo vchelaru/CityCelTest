@@ -17,7 +17,7 @@ if (!/^https?:/.test(site)) {
         const name = decodeURIComponent(new URL(q.url, "http://x").pathname);
         const file = path.join(site, name.replace(/^\/CityCelTest\//, "").replace(/^$/, "index.html"));
         if (!name.startsWith("/CityCelTest/") || !fs.existsSync(file)) return r.writeHead(404).end();
-        r.writeHead(200, { "Content-Type": kinds[path.extname(file)] ?? "application/octet-stream" }).end(fs.readFileSync(file));
+        r.writeHead(200, { "Content-Type": kinds[path.extname(file)] ?? "application/octet-stream", "Content-Length": fs.statSync(file).size }).end(fs.readFileSync(file));
     });
     await new Promise(r => server.listen(0, "127.0.0.1", r));
     url = `http://127.0.0.1:${server.address().port}/CityCelTest/`;
@@ -56,9 +56,9 @@ try {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
     await send("Page.navigate", { url });
     let state;
-    for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(500)) state = await ask("document.documentElement.dataset.state");
+    for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(100)) state = await ask("document.documentElement.dataset.state");
     if (state !== "running") throw new Error(`Not running: ${await ask("document.getElementById('status')?.textContent")}`);
-    console.log(`first frame after ${Math.round(await ask("performance.getEntriesByName('first-frame')[0].startTime"))} ms`);
+    console.log(`first frame after ${Math.round(await ask("performance.getEntriesByName('first-frame')[0].startTime"))} ms, the city after about ${Math.round(await ask("performance.now()"))} ms`);
     console.log(`downloaded ${(await ask("performance.getEntriesByType('resource').reduce((s, r) => s + r.encodedBodySize, 0)") / 1e6).toFixed(1)} MB`);
 
     const frames = n => ask(`new Promise(r => { let n = ${n}; const next = () => n-- ? requestAnimationFrame(next) : r(1); next(); })`);
