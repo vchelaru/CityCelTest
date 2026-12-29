@@ -22,7 +22,7 @@ public sealed partial class Cars
 {
     const float Step = (float)Car.Step;
     const int ThinksEvery = 8;                            // steps
-    const float Near = 40, Nowhere = -1000;               // m from the player inside which no car appears; height of those that aren't in the world
+    const float Close = 40, Nowhere = -1000;               // m from the player inside which no car appears; height of those that aren't in the world
 
     /// <summary>A car or a thing as others see it: three circles in a row.</summary>
     struct Shape
@@ -53,6 +53,8 @@ public sealed partial class Cars
     public IWorld? World;
 
     public IReadOnlyList<TrafficCar> All => _cars;
+    /// <summary>The hubs and freeways around the player.</summary>
+    public IReadOnlyList<Network> Near => _near;
     public double Seconds => _step * Car.Step;
     /// <summary>How often a car was taken away because nothing else helped it, and why the last time.</summary>
     public int TakenAway { get; private set; }
@@ -222,7 +224,7 @@ public sealed partial class Cars
         {
             if (c.Keep && c.Doing != Doing.Away) continue;
             Leave(c);
-            for (int k = 0; k < 6 && c.Doing == Doing.Away; k++) Appear(c, Near, _set.ComeAt + 100, _luck.Share() < .25f);
+            for (int k = 0; k < 6 && c.Doing == Doing.Away; k++) Appear(c, Close, _set.ComeAt + 100, _luck.Share() < .25f);
         }
     }
 

@@ -1,3 +1,4 @@
+using Traffic;
 using System.Diagnostics;
 using CarPhysics;
 using CityGen;
@@ -198,6 +199,12 @@ public sealed class CityRuns
     public Func<int, int> Cell { get; init; } = i => i;
     readonly string[]? _only;
     readonly Shot[] _shots;
+    /// <summary>Cars drive around. The pictures of citycli stay without, so that they show the city alone and come out the same again.</summary>
+    public bool Traffic => !Ordered && !_alone;
+    readonly bool _alone;
+    readonly string? _follow;                // --follow: pictures of one car of the traffic, for a whole trip
+    TrafficCar? _followed;
+    float _since;
     public readonly bool Ordered;
     public readonly bool Bench;
     /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
@@ -224,6 +231,8 @@ public sealed class CityRuns
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
         if (Array.IndexOf(args, "--car") is >= 0 and var c) Car = args[c + 1];
+        _alone = args.Contains("--no-traffic") || _driveFile != null && !Session.Read(_driveFile).Events.Exists(e => e.Kind == "traffic");
+        if (Array.IndexOf(args, "--follow") is >= 0 and var t) Directory.CreateDirectory(_follow = args[t + 1]);
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
         Bench = args.Contains("--bench") || _driveFile != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
@@ -263,13 +272,39 @@ public sealed class CityRuns
         return true;
     }
 
-    public bool Active => Bench || _dir != null;
+    public bool Active => Bench || _dir != null || _follow != null;
     /// <summary>What the picture shows; the hour is added.</summary>
-    public string? Label => _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
+    public string? Label => _follow != null ? _told : _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
+
+    string _told = "";
+    int _trips;
+    const float Between = .5f;               // seconds from one picture to the next
+
+    /// <summary>A car that is parked in the hub of the start until it sets off to another hub, and from there until it has parked again.</summary>
+    bool NextOfTrip(CityGame game)
+    {
+        var traffic = game.Cars!;
+        if (_followed == null)
+        {
+            var near = game.Car.InWorld;
+            game.Drive(default, 1 / 60f);
+            _followed = traffic.Nearest(near.X, near.Y, c => c.Doing == Doing.Parked)!;
+            _followed.Keep = true;
+            string hub = traffic.Map.Plan(traffic.Map.From(_followed.GoalHub).First().To).Name;
+            if (!traffic.Send(_followed, hub)) throw new InvalidOperationException($"no way to {hub}");
+            _trips = _followed.Trips;
+        }
+        game.FollowTraffic(_followed, Between);
+        _n++;
+        if (_followed.Trips > _trips) _since += Between;
+        _told = $"{_n * Between:0} s, to {traffic.HubOf(_followed)}, {_followed.Speed * 3.6f:0} km/h, {_followed.Why}";
+        return _since < 4 && _n * Between < 600;
+    }
 
     public bool Next(CityGame game)
     {
         if (_driveFile != null) return NextPlace(game);
+        if (_follow != null) return NextOfTrip(game);
         if (Bench)
         {
             _n++;
@@ -386,6 +421,10 @@ public sealed class CityRuns
             Array.Sort(_ms);
             Array.Sort(_cpu);
             Console.WriteLine(FormattableString.Invariant($"step {_step} at {game.Car.InWorld.X:F0},{game.Car.InWorld.Y:F0}: {_ms[1]:F2} ms, cpu {_cpu[1]:F2} ms, {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F2} M triangles"));
+        }
+        else if (_follow != null)
+        {
+            if (_n >= 0) Capture.Save(device, Path.Combine(_follow, $"{_n:D4}.png"));
         }
         else if (Bench)
         {

@@ -6,6 +6,8 @@ namespace Traffic;
 /// <summary>A model that traffic uses, in meters from the middle of the model along it. Axles, and half the distance between the wheels of one.</summary>
 public sealed record CarKind(string Model, float Nose, float Tail, float Half, float Front, float Rear, float Track, string[] Colors, MovableKind Body)
 {
+    /// <summary>Of the model "wheel".</summary>
+    public const float WheelRadius = .29f;
     public float Length => Nose - Tail;
     public float Wheelbase => Front - Rear;
 
@@ -45,7 +47,7 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     public float Heading { get; internal set; }
     public float Pitch { get; internal set; }
     public float Speed { get; internal set; }
-    /// <summary>Of its front wheels, to the left, and how far all of them have rolled, in radians.</summary>
+    /// <summary>Of its front wheels, to the left, and the meters that all of them have rolled.</summary>
     public float Steer { get; internal set; }
     public float Rolled { get; internal set; }
     public Doing Doing { get; internal set; } = Doing.Away;

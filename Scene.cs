@@ -8,6 +8,13 @@ namespace CityCelTest;
 /// <summary>Layer 3: everything that is drawn of a region and the cars to choose from. Backdrop: where the mountain and the clouds are, from the camera. Towering: the high clouds around a hub on a hill.</summary>
 sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body, Batch Wheels)[] Cars, Batch Mountain, Batch Clouds, Batch Towering, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
 {
+    /// <summary>Four for each car of the traffic, in their order. Null without traffic.</summary>
+    public Batch? TrafficWheels { get; private init; }
+    /// <summary>The traffic lights, by model. With traffic every light is in the red and in the blue one.</summary>
+    public readonly Dictionary<string, Batch> Lights = new();
+    public static bool IsLight(string piece) => Catalog.Kind(piece) == "light";
+    public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
+
     public static Scene Build(GraphicsDevice device, Region region, CarValues[] cars, string root, Playground? playground = null, Movables? things = null, Countryside? country = null)
     {
         var home = region.Hubs[0];
@@ -34,7 +41,8 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body
 
         // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
         var stepped = region.All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet(ReferenceEqualityComparer.Instance);
-        foreach (var group in region.All.SelectMany(l => l.Pieces).GroupBy(p => p.Name))
+        int traffic = things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
+        foreach (var group in region.All.SelectMany(l => l.Pieces).Where(p => traffic == 0 || !IsLight(p.Name)).GroupBy(p => p.Name))
             batches.Add(new Batch(new CelModel(device, Path.Combine(models, group.Key + ".mesh")), group.Select(p => ToCopy(p, city, palette, stepped.Contains(p) ? .008f : 0)).ToArray(),
                 Catalog.Kind(group.Key) is not ("hill" or "tower")) 
             {
@@ -42,6 +50,11 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body
                 GlintStrength = Catalog.Kind(group.Key) is "car" or "taxi" or "truck" ? 1 : .6f,
                 Far = CityFiles.HasFar(group.Key) ? new CelModel(device, Path.Combine(models, "far_" + group.Key + ".mesh")) : null,
             });
+        var lights = new Dictionary<string, Batch>();
+        if (traffic > 0)
+            foreach (var size in region.All.SelectMany(l => l.Pieces).Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
+                foreach (var name in new[] { "light_red" + size.Key, "light_blue" + size.Key })
+                    batches.Add(lights[name] = new Batch(new CelModel(device, Path.Combine(models, name + ".mesh")), size.Select(p => ToCopy(p, city, palette, 0) is var c && p.Name == name ? c : Below(c)).ToArray(), true));
         foreach (var hub in region.Hubs)
         {
             batches.Add(Fixed(city.Ground(device, hub), false));
@@ -63,13 +76,16 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body
         var moving = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray())).Select(g => (Batch: new Batch(
             new CelModel(device, Path.Combine(models, g.Key + ".mesh")), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
         batches.AddRange(moving.Select(m => m.Batch));
+        var wheels = traffic == 0 ? null : new Batch(new CelModel(device, Path.Combine(models, "wheel.mesh")), new Copy[4 * traffic], true, moves: true);
+        if (wheels != null) batches.Add(wheels);
         batches.Add(mountain);
         batches.Add(clouds);
         batches.Add(towering);
         var driven = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(device, Path.Combine(models, c.Body + ".mesh")), new Copy[1], true) { GlintStrength = 1 },
             Wheels: new Batch(new CelModel(device, Path.Combine(models, c.Wheel + ".mesh")), new Copy[4], true)));
         batches.AddRange(driven.SelectMany(d => new[] { d.Body, d.Wheels }));
-        var scene = new Scene(city, palette, batches.ToArray(), driven, mountain, clouds, towering, backdrop, moving);
+        var scene = new Scene(city, palette, batches.ToArray(), driven, mountain, clouds, towering, backdrop, moving) { TrafficWheels = wheels };
+        foreach (var (name, batch) in lights) scene.Lights[name] = batch;
         for (int i = 0; i < cars.Length; i++) scene.PutAway(i);
         return scene;
     }

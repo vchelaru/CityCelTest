@@ -438,6 +438,17 @@ def piece(name):
         pipe.cyl((-1.35, -.42, .23), (-1.66, -.42, .23), .045, "chrome", cap="black")
         pipe.build(name + "_pipe", "cars")
         return {"red": 1}
+    elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too
+        keep, kit.wheels = kit.wheels, lambda *a: None
+        if kind == "truckbody":
+            kit.kei_truck(name, O, 0)
+        else:
+            car(name, O, 0, "yellow", "taxi")
+            wells = Mesh()
+            for ax in (-1.22, 1.28):
+                wells.box((ax, 0, .47), (.62, 1.1, .28), "black")
+            wells.build(name + "_wells", "cars")
+        kit.wheels = keep
     elif kind == "wheel":
         wheel()
     elif kind == "taxi":

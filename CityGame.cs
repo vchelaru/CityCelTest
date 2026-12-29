@@ -14,7 +14,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -169,13 +169,9 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
-        if (OnLand is { } land)
-        {
-            var things = Things.InCity(land.At);
-            _car.Things = new Movables(things, Things.Kinds);
-            Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
-        }
+        _car.Things = NewThings();
         Show(Region, Scene.Build(GraphicsDevice, Region, AllCars, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
+        NewTraffic();
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -237,9 +233,12 @@ public sealed partial class CityGame : Game
             var region = CityFiles.Read(texts, Ramps, Valley);
             WriteLayout(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
-            var scene = Scene.Build(GraphicsDevice, region, AllCars, _root, OnLand, _car.Things, Valley);
+            var things = NewThings();
+            var scene = Scene.Build(GraphicsDevice, region, AllCars, _root, OnLand, things, Valley);
+            _car.Things = things;
             Show(region, scene);
             Session?.Uses("city", texts);
+            NewTraffic();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
         catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
@@ -284,6 +283,7 @@ public sealed partial class CityGame : Game
         if (_car.Things == null) return;
         Session?.Note("back");
         _car.Things.Reset();
+        _traffic?.Reset();
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
@@ -389,6 +389,7 @@ public sealed partial class CityGame : Game
 
     void Stepped(Car car)
     {
+        _traffic?.Move(Traffic.Player.Of(car));
         _effects.Step(car);
         Session?.Step(car);
     }
@@ -460,6 +461,7 @@ public sealed partial class CityGame : Game
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
             _drawn = _origin;
         }
+        DrawTraffic();
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
@@ -471,11 +473,8 @@ public sealed partial class CityGame : Game
     Copy ToCopy(Movables things, int i, float share)
     {
         var (at, turn) = things.Place(i, _origin, share);
-        Flat3 x = Flat3.Transform(Flat3.UnitX, turn), y = Flat3.Transform(Flat3.UnitY, turn), z = Flat3.Transform(Flat3.UnitZ, turn);
-        // straight up or down, its heading and its lean are the same thing
-        var (heading, lean) = MathF.Abs(x.Z) < .9999f ? (MathF.Atan2(x.Y, x.X), MathF.Atan2(y.Z, z.Z)) : (MathF.Atan2(-y.X, y.Y), 0);
         var color = things.Begins(i).Color;
-        return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(color == "-" ? 0 : _scene.Palette.Number(color) + 1, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
+        return Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>

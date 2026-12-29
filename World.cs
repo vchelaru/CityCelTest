@@ -12,6 +12,8 @@ public sealed class World : IWorld
 {
     const float Cell = 8, Widest = 1.5f;                             // no wheel or circle of a car is bigger than this
     readonly GroundMap _ground;
+    /// <summary>What it is made of. Null in one that counts from another point.</summary>
+    public readonly Region? Region;
     readonly record struct Point(double X, double Y)
     {
         public Vector2 From(Vector2 origin) => new((float)(X - origin.X), (float)(Y - origin.Y));
@@ -36,7 +38,7 @@ public sealed class World : IWorld
     /// <summary>terrain: ramps, hills and bridges on top of the region's ground. country: a place whose ground is uneven.</summary>
     public World(Region region, Terrain? terrain = null, Countryside? country = null)
     {
-        _ground = region.Ground;
+        (Region, _ground) = (region, region.Ground);
         _terrains = new[] { terrain, country?.Terrain }.OfType<Terrain>().Concat(Works.In(region).Select(w => w.Terrain)).ToArray();
         _rough = region.Hubs.Where(h => h.Relief != null).Select(h => (IRough)new HubGround(h.Relief!, _ground)).Concat(country == null ? [] : [country.Ground]).ToArray();
         // what stands under a deck ends below it
