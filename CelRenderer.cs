@@ -74,6 +74,15 @@ public sealed class Batch
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
     internal CelModel At(int band) => band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
+    /// <summary>An upright box around a tree, which holds it at any size and turn. Its middle counts from the place.</summary>
+    internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
+    {
+        if (_wide == 0) _wide = Model.Wide > 0 ? Math.Max(Model.Wide, Math.Max(Far?.Wide ?? 0, Farthest?.Wide ?? 0)) : new Vector2(Math.Max(Box.Max.X, -Box.Min.X), Math.Max(Box.Max.Y, -Box.Min.Y)).Length();
+        float slope = Model.Wide > 0 ? 5 * (MathF.Abs(tree.Paint.Y) + MathF.Abs(tree.Paint.Z)) : 0;           // its trunks stand up to 5 m from the middle
+        float high = Box.Max.Z * (Model.Wide > 0 ? (float)LandTrees.Highest : 1) + slope, low = Box.Min.Z - slope;
+        return (new(0, 0, (high + low) / 2), new(_wide, _wide, (high - low) / 2));
+    }
+    float _wide;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
     /// <summary>So many of them are in use, for one without groups.</summary>
@@ -100,6 +109,18 @@ public sealed class Batch
     internal readonly List<(int First, int Count)> Runs = new();
     /// <summary>The sections that are not drawn, because something finer stands there.</summary>
     internal bool[]? Hidden;
+    /// <summary>For each group: whether hills shade all of it, and for which HillMap.Shown that was found out.</summary>
+    (int Shown, bool Shaded)[] _shaded = [];
+    internal bool Shaded(int group, HillMap hills)
+    {
+        if (hills.Shown is not { } shown) return false;
+        if (_shaded.Length != Groups.Length) Array.Fill(_shaded = new (int, bool)[Groups.Length], (int.MinValue, false));
+        ref var known = ref _shaded[group];
+        if (known.Shown == shown) return known.Shaded;
+        ref readonly var g = ref Groups[group];
+        known = (shown, hills.Covers(new System.Numerics.Vector2(g.Center.X, g.Center.Y) + From, new(g.Half.X, g.Half.Y), g.Center.Z + g.Half.Z));
+        return known.Shaded;
+    }
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest
@@ -608,6 +629,9 @@ public sealed class CelRenderer : IDisposable
         }
     }
 
+    /// <summary>For tests: also what stands in the shade of hills throws a shadow.</summary>
+    internal static bool AllShadows;
+
     /// <summary>
     /// Picks the copies to draw. What would be smaller than a few pixels is left out, and of far copies the features smaller than one.
     /// </summary>
@@ -619,45 +643,57 @@ public sealed class CelRenderer : IDisposable
         _closest = DepthStart;                                          // more makes no difference
         float wide = Corner(viewProjection);
         int all = 0;                                                    // copies found
-        foreach (var b in batches)
+        // Trees after everything else: most of those on hills stand behind buildings, and are passed over group by group
+        for (int turn = 0; turn < 2; turn++)
         {
-            float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
-            var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
-            // ---- the view: which copies, and in which band
-            b.Found = (all, all);
-            if (small?.Without == b || b.AtNight && !_night) continue;
-            for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
+        if (turn == 1) AddWalls(batches, viewProjection, eye, pixelsPerMeter);
+            foreach (var b in batches)
             {
-                int from = 0, to = b.Count;
-                if (b.Groups.Length > 0)
+                bool late = b.Trees && b.Groups.Length > 0;
+                if (late != (turn == 1)) continue;
+                float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
+                var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
+                // ---- the view: which copies, and in which band
+                b.Found = (all, all);
+                if (small?.Without == b || b.AtNight && !_night) continue;
+                for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
                 {
-                    if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
+                    int from = 0, to = b.Count;
+                    bool whole = false;
+                    if (b.Groups.Length > 0)
                     {
-                        next++;
-                        if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || _frustum.Contains(new BoundingSphere(block.Center + shift, block.Radius)) == ContainmentType.Disjoint) { g += block.Count - 1; continue; }
+                        if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
+                        {
+                            next++;
+                            if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || _frustum.Contains(new BoundingSphere(block.Center + shift, block.Radius)) == ContainmentType.Disjoint) { g += block.Count - 1; continue; }
+                        }
+                        ref readonly var group = ref b.Groups[g];
+                        var center = group.Center + shift;
+                        if (Vector3.Distance(center, eye) - group.Radius > last) continue;
+                        var seen = _frustum.Contains(new BoundingSphere(center, group.Radius));
+                        if (seen == ContainmentType.Disjoint) continue;
+                        whole = seen == ContainmentType.Contains;
+                        if (late && !_hidden.Open && _hidden.Hides(center, group.Half)) continue;
+                        (from, to) = (group.Start, group.Start + group.Count);
                     }
-                    ref readonly var group = ref b.Groups[g];
-                    var center = group.Center + shift;
-                    if (Vector3.Distance(center, eye) - group.Radius > last || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint) continue;
-                    (from, to) = (group.Start, group.Start + group.Count);
+                    for (int i = from; i < to; i++)
+                    {
+                        var center = b.Centers[i] + shift;
+                        float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
+                        if (d > last || !whole && _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
+                        if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
+                        int k = 0;
+                        float counts = b.Trees ? d * Batch.Counts(b.Places[i]) : d;
+                        while (counts >= LineBands[k]) k++;
+                        for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
+                            if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null)) k = LineBands.Length + c;
+                        (_found[all], _band[all++]) = (i, (byte)k);
+                    }
                 }
-                for (int i = from; i < to; i++)
-                {
-                    var center = b.Centers[i] + shift;
-                    float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
-                    if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
-                    if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
-                    int k = 0;
-                    float counts = b.Trees ? d * Batch.Counts(b.Places[i]) : d;
-                    while (counts >= LineBands[k]) k++;
-                    for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
-                        if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null)) k = LineBands.Length + c;
-                    (_found[all], _band[all++]) = (i, (byte)k);
-                }
+                b.Found.End = all;
             }
-            b.Found.End = all;
         }
-        LeaveOutHidden(batches, viewProjection, eye, pixelsPerMeter);
+        LeaveOutHidden(batches, eye);
         _frustum.GetCorners(_ends);
         _ends[3] = eye;                                                 // and the far corners come after it
         Outline(_ends.AsSpan(3), _lightView, _sides);
@@ -713,7 +749,7 @@ public sealed class CelRenderer : IDisposable
                             if (!Casts(Vector3.Transform(block.Center + shift, _lightView), block.Radius, _cascades, c, _sides)) { g += block.Count - 1; continue; }
                         }
                         ref readonly var group = ref b.Groups[g];
-                        if (!Casts(Vector3.Transform(group.Center + shift, _lightView), group.Radius, _cascades, c, _sides)) continue;
+                        if (!Casts(Vector3.Transform(group.Center + shift, _lightView), group.Radius, _cascades, c, _sides) || !AllShadows && b.Shaded(g, Hills)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
@@ -730,19 +766,24 @@ public sealed class CelRenderer : IDisposable
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
     }
 
-    /// <summary>Takes the copies that stand behind walls out of what was found in the view. They still throw their shadows.</summary>
-    void LeaveOutHidden(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
+    /// <summary>Draws the walls of what was found in the view, except of trees, which have none.</summary>
+    void AddWalls(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
     {
-        const int Many = 8;
         const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
         _hidden.Begin(viewProjection, eye, (float)_size.X / _size.Y);
         foreach (var b in batches)
         {
-            if (b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
+            if (b.Trees || b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
             for (int n = b.Found.Start; n < b.Found.End; n++)
                 if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(Math.Min(_band[n], LineBands.Length - 1)).Walls, b.Places[_found[n]].By(shift));
         }
+    }
+
+    /// <summary>Takes the copies that stand behind walls out of what was found in the view. They still throw their shadows.</summary>
+    void LeaveOutHidden(Batch[] batches, Vector3 eye)
+    {
+        const int Many = 8;
         if (_hidden.Open) return;
         foreach (var b in batches)
         {
@@ -757,7 +798,7 @@ public sealed class CelRenderer : IDisposable
                     ref readonly var group = ref b.Groups[g];
                     int end = group.Start + group.Count, last = n;
                     while (last < b.Found.End && _found[last] < end) last++;
-                    if (last - n > Many && _hidden.Hides(new(-group.Half, group.Half), new Copy(new Vector4(group.Center + shift, 0)))) { n = last - 1; continue; }
+                    if (last - n > Many && !b.Trees && _hidden.Hides(new(-group.Half, group.Half), new Copy(new Vector4(group.Center + shift, 0)))) { n = last - 1; continue; }
                     // far away each is so few triangles that testing it takes longer than drawing it
                     if (last - n > Many && Vector3.Distance(group.Center + shift, eye) - group.Radius > LineBands[FarBand])
                     {
@@ -767,7 +808,15 @@ public sealed class CelRenderer : IDisposable
                     }
                     if (++g == b.Groups.Length) g--;
                 }
-                if (!_hidden.Hides(b.Box, b.Places[_found[n]].By(shift))) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
+                ref readonly var place = ref b.Places[_found[n]];
+                bool hides;
+                if (b.Trees)
+                {
+                    var (middle, half) = b.Around(place);
+                    hides = _hidden.Hides(new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift + middle, half);
+                }
+                else hides = _hidden.Hides(b.Box, place.By(shift));
+                if (!hides) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
             }
             b.Found.End = kept;
         }

@@ -48,6 +48,33 @@ public class OcclusionTests
         Assert.InRange(found, 1000, 48000);
     }
 
+    /// <summary>Trees have sizes of their own. The top of a high one over a roof would be missing if the box were too small. The same steps as Grown and Stand in Cel.fx.</summary>
+    [Theory]
+    [InlineData("woods_1")]
+    [InlineData("woods_2")]
+    [InlineData("cedars")]
+    public void The_box_around_a_tree_holds_it_at_every_size(string name)
+    {
+        var model = Load(name);
+        var (east, north) = (.6f, -.5f);
+        var batch = new Batch(model, [new Copy(default, Copy.Leaning(east, north))], true, part: true, trees: true);
+        foreach (int size in Enumerable.Range(1, 15))
+            foreach (float turn in new[] { 0, 1f, 2.5f, 4 })
+            {
+                var copy = new Copy(new Vector4(0, 0, 0, turn), Copy.Leaning(east, north, size * 0x11111));
+                var (middle, half) = batch.Around(copy);
+                float high = .4f + .27f * ((size - 1) / 3), wide = (.45f + .6f * high) * (.9f + .16f * ((size - 1) % 3)), c = MathF.Cos(turn), s = MathF.Sin(turn);
+                for (int i = 0; i < model.Corners.Length; i++)
+                {
+                    var p = model.Corners[i].Position;
+                    Vector2 trunk = new(model.Middles[i].X, model.Middles[i].Y), at = trunk + (new Vector2(p.X, p.Y) - trunk) * wide;
+                    float up = p.Z * (p.Z > 0 ? high : 1) + (trunk.X * c - trunk.Y * s) * east + (trunk.X * s + trunk.Y * c) * north;
+                    var off = new Vector3(at.X * c - at.Y * s, at.X * s + at.Y * c, up) - middle;
+                    Assert.True(MathF.Abs(off.X) <= half.X && MathF.Abs(off.Y) <= half.Y && MathF.Abs(off.Z) <= half.Z, $"{name} size {size}: {off} of {half}");
+                }
+            }
+    }
+
     /// <summary>Does the line from the eye to a point go through a face of the model?</summary>
     static bool Blocked(CelModel model, in Copy copy, Vector3 eye, Vector3 to)
     {

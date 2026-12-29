@@ -88,6 +88,26 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
     /// <summary>Whether a place in the world lies in the shade of a hill.</summary>
     public bool Shades(Flat at, float height) => _now is var (from, to) && height < MathHelper.Lerp(from.At(at.X, at.Y), to.At(at.X, at.Y), _share);
 
+    /// <summary>Another number for every place of the sun that the shade was worked out for. Null: there is none.</summary>
+    public int? Shown => _now == null ? null : _shown;
+
+    /// <summary>
+    /// Whether all that stands around a place, up to a height, is in the shade of hills until Shown changes. Its own shadow then falls only where the hill's does already,
+    /// because the light is never lower than the disc of the sun.
+    /// </summary>
+    public bool Covers(Flat middle, Flat half, float top)
+    {
+        if (_now is not var (from, to)) return false;
+        top += 2;                                                    // from one corner of the shade to the next it is not quite even
+        foreach (var (x, y) in Corners)
+        {
+            var at = middle + half * new Flat(x, y);
+            if (top > from.At(at.X, at.Y) || top > to.At(at.X, at.Y)) return false;
+        }
+        return true;
+    }
+    static readonly (int, int)[] Corners = [(0, 0), (-1, -1), (1, -1), (-1, 1), (1, 1)];
+
     public void Dispose()
     {
         foreach (var t in _maps.Append(_none)) t?.Dispose();

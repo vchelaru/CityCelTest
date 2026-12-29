@@ -146,8 +146,16 @@ sealed class Occlusion
     {
         var turn = copy.Turn;
         turn.Translation = new(copy.Place.X, copy.Place.Y, copy.Place.Z);
-        var all = turn * _view;
-        Vector3 middle = (box.Min + box.Max) / 2, half = (box.Max - box.Min) / 2;
+        return Hides((box.Min + box.Max) / 2, (box.Max - box.Min) / 2, turn * _view);
+    }
+
+    /// <summary>The same for a box that isn't turned, which is much faster.</summary>
+    [MethodImpl(Fast)]
+    public bool Hides(Vector3 middle, Vector3 half) => Hides(middle, half, _view);
+
+    [MethodImpl(Fast)]
+    bool Hides(Vector3 middle, Vector3 half, in Matrix all)
+    {
         var c = Vector4.Transform(middle, all);
         // most of what is in view is found out by the cell in its middle
         if (c.W < Start) return false;

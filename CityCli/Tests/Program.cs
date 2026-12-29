@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -304,6 +304,37 @@ static string Hill()
     var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
     CityGame.Take(new CityRuns(new[] { shot, shot with { Talk = g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; } } }, "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
     return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
+}
+
+// Woods behind that mountain, at some hours: how many pixels change when the trees that stand in its shade throw no shadows, how many are in warm light, and the triangles without and with them.
+static string HillTrees()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    for (int x = -500; x < 260; x += 14)
+        for (int y = -120; y < 240; y += 14) pieces.Add(new((x / 14 + y / 14) % 2 == 0 ? "woods_1" : "cedars", x, y, 0, (x * 7 + y * 3) % 360));
+    var land = new float[101 * 101];
+    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 280 : 0;
+    CityGame? game = null;
+    double now = 0;
+    var lines = new List<string>();
+    var shot = new CityRuns.Shot("", "", 160, 50, 180, Eye: new(260, 50, 60), Target: new(-100, 60, 0), Talk: g => { game = g; g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(now); return true; });
+    foreach (double hour in new[] { 16, 16.5, 17, 17.4 })
+    {
+        now = hour;
+        var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+        var triangles = new List<int>();
+        foreach (bool all in new[] { false, true })
+        {
+            CelRenderer.AllShadows = all;
+            CityGame.Take(new CityRuns([shot], "out", hour, p => { pictures.Add(p); triangles.Add(game!.Renderer.Triangles); }) { City = region, Picture = Path.Combine("out", "hill.png") });
+        }
+        CelRenderer.AllShadows = false;
+        lines.Add($"{hour} {pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.G > 120 && c.G > c.B + 40)} {string.Join(' ', triangles)}");
+    }
+    return string.Join('\n', lines);
 }
 
 // The shadow of the driven car in the low sun, in an empty city: how often its border on the road goes back and forth from one row of pixels to the next.

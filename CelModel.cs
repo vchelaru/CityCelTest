@@ -151,6 +151,7 @@ public sealed class CelModel : IDisposable
                 if (root != last && min.Z < 0) (at, tree) = (new(MathF.Round(min.X + max.X) / 2, MathF.Round(min.Y + max.Y) / 2), tree + 1);
                 (Middles[i], last) = (new(at.X, at.Y, tree), root);
             }
+            Wide = Enumerable.Range(0, v.Length).Max(i => new Vector2(Middles[i].X, Middles[i].Y) is var trunk ? trunk.Length() + LandTrees.Widest * Vector2.Distance(trunk, new(v[i].Position.X, v[i].Position.Y)) : 0);
         }
         // Clouds are white too, but larger
         for (int i = 0; i < v.Length; i++)
@@ -165,6 +166,8 @@ public sealed class CelModel : IDisposable
     }
 
     /// <summary>For each corner of a piece of several trees the middle of its trunk, in half meters, and the number of the tree. On a slope each tree moves up or down as a whole and keeps its shape.</summary>
+    /// <summary>How far its trees reach from the middle of the piece at the most, whatever size the game gives them. 0: they have no sizes.</summary>
+    internal float Wide { get; private set; }
     internal Vector3[] Middles { get; private set; } = [];
 
     /// <summary>The graphics card gets the middles within the height, see Stand in Cel.fx.</summary>

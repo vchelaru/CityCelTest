@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 import kit
 import bigcity
@@ -174,6 +175,69 @@ def separate(meshes):
     return lift
 
 
+def buried(me):
+    """
+    The faces and edges of trees that nobody can see, because they lie inside another clump of the same tree: faces by number, edges by their ends. A tree of a wood starts at
+    its trunk, the only part that goes into the ground, and the game gives each its own size.
+    """
+    spots, spot = {}, []
+    for v in me.vertices:
+        spot.append(spots.setdefault(tuple(round(x, 4) for x in v.co), len(spots)))
+    parent = list(range(len(spots)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for p in me.polygons:
+        for a in p.vertices:
+            parent[find(spot[a])] = find(spot[p.vertices[0]])
+    parts = {}
+    for p in me.polygons:
+        parts.setdefault(find(spot[p.vertices[0]]), []).append(p)
+    solids, tree = {}, 0
+    for key, faces in parts.items():
+        low, high = [[f(me.vertices[v].co[i] for p in faces for v in p.vertices) for i in range(3)] for f in (min, max)]
+        tree += low[2] < 0
+        sides = {}
+        for p in faces:
+            for a, b in p.edge_keys:
+                if spot[a] != spot[b]:
+                    e = frozenset((spot[a], spot[b]))
+                    sides[e] = sides.get(e, 0) + 1
+        closed = all(n == 2 for n in sides.values())
+        solids[key] = tree, low, high, BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in faces]) if closed else None
+
+    def inside(q, solid):
+        _, low, high, shape = solid
+        if any(not low[i] < q[i] < high[i] for i in range(3)) or shape.find_nearest(q)[3] < .01:
+            return False
+        way, at, times = Vector((.31, .17, .93)).normalized(), q, 0
+        while (hit := shape.ray_cast(at, way))[0] is not None:
+            at, times = hit[0] + way * 1e-4, times + 1
+        return times % 2 == 1
+
+    def hidden(key, points):
+        return any(k != key and s[3] and s[0] == solids[key][0] and all(inside(q, s) for q in points) for k, s in solids.items())
+    faces, edges = set(), set()
+    for key, own in parts.items():
+        for p in own:
+            c = [me.vertices[v].co for v in p.vertices]
+            middle = sum(c, Vector()) / len(c)
+            points = c + [middle] + [a.lerp(b, t) for a, b in zip(c, c[1:] + c[:1]) for t in (.25, .5, .75)] + [a.lerp(middle, .5) for a in c]
+            if hidden(key, points):
+                faces.add(p.index)
+            for a, b in p.edge_keys:
+                a_, b_ = me.vertices[a].co, me.vertices[b].co
+                if (a, b) not in edges and hidden(key, [a_.lerp(b_, t / 6) for t in range(7)]):
+                    edges.add((a, b))
+    return faces, edges
+
+
+TREES = "tree", "grove", "woods", "cedars", "bamboo", "crown"
+
+
 def export(path, objects, slots={}):
     """slots: material -> 1..3. The game may repaint those per copy; the slot travels in the alpha of the mid color."""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -187,7 +251,10 @@ def export(path, objects, slots={}):
         M = ob.matrix_world
         R = M.to_3x3()
         names = [m.name for m in me.materials]
+        no_faces, no_edges = buried(me) if os.path.basename(path)[:-5].replace("far_", "").split("_")[0] in TREES else ((), ())
         for t in me.loop_triangles:
+            if t.polygon_index in no_faces:
+                continue
             name = names[t.material_index].split(".")[0]
             c = colors(name)
             if name in slots:
@@ -229,6 +296,8 @@ def export(path, objects, slots={}):
                 if len(same) == 2:
                     faces[same[0]] += faces.pop(same[1])
             for (a, b), fs in faces.items():
+                if (a, b) in no_edges or all(f in no_faces for f in fs):
+                    continue
                 n0 = me.polygons[fs[0]].normal
                 n1 = me.polygons[fs[1]].normal if len(fs) > 1 else n0
                 bend = n0.angle(n1, 0)
