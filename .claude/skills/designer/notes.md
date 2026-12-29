@@ -54,6 +54,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
 - Every system has a time and place, also the wild ones. Driving fast belongs to the night racing clubs. Wrecking things belongs to a movie studio, with many scenes: a fast course where hitting objects makes the chase exciting, wrecking into another car to stop it, and a cliff or a big jump as the finale.
 - Different movies need different cars, like a jeep for a dinosaur chase. Some lend the player the car and pay less. Others are only open to a player who owns the right one, even if that's a little unrealistic.
+- For movie scenes and similar jobs, the studio may fix the damage for free: "We know this will bang up your car. Don't worry, we'll fix it up."
 
 ## Damage and repairs
 
