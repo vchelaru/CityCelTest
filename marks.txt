@@ -117,6 +117,6 @@
   under: ground or rail at -1024.00,-3072.00,0.00 turn 0, hit -2020.814,-3139.081,179.531, 11.5 m away, Yamate at 2707 toward Midori
   view: eye=-2021.5907,-3127.7041,181.1019 way=-0.114245,-0.991669,-0.059505 wide=69.98 window=1280,720 mouse=472,433 hour=20.1394 car=-2022.346,-3134.261,-456.575
 
-30 open
+30 fixed: the tunnel was drawn in pieces of 8 m from the start of the road, so up to 4 m of it was missing at the mouth
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -824.317,2619.647,106.977, 53.5 m away, Aozora at 2112 toward Tenjin
   view: eye=-876.1182,2606.1440,105.7944 way=0.974427,-0.100842,-0.200807 wide=69.98 window=1280,720 mouse=289,150 hour=19.2641 car=-870.150,2605.526,-5.908
