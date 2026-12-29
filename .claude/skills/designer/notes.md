@@ -22,10 +22,13 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
+- The first neighborhood is an old one at the edge of the big city.
 
 ## Build order
 
 Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
+
+Right now (December 2026) the base systems are being built. Designing the real world comes after them, so systems are tried out in the existing towns.
 
 ## Quests and money
 
