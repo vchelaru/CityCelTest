@@ -19,6 +19,7 @@
     <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
+    <ProjectReference Include="../Damage/Damage.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
