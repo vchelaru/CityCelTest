@@ -1,5 +1,3 @@
-using static CityGen.FreewayShape;
-
 namespace CityGen;
 
 /// <summary>
@@ -59,10 +57,11 @@ public static class TownEdge
                 if ((end ? freeways[f].Plan.To : freeways[f].Plan.From).Hub != plan) continue;
                 var line = freeways[f].Line;
                 for (double s = 0; s < 30; s += .5)
-                    for (double off = -HalfAt(s); off <= HalfAt(s); off += .5) if (line.At(end ? line.Length - s : s, off) is var (x, y)) Fill(new(x - .5, y - .5, x + .5, y + .5), Kept);
+                    for (double off = -freeways[f].HalfAt(s); off <= freeways[f].HalfAt(s); off += .5) if (line.At(end ? line.Length - s : s, off) is var (x, y)) Fill(new(x - .5, y - .5, x + .5, y + .5), Kept);
                 foreach (int side in new[] { -1, 1 })
                 {
-                    (double, double) Rail(double s) => line.At(end ? line.Length - s : s, side * RailAt(s));
+                    var on = freeways[f];
+                    (double, double) Rail(double s) => line.At(end ? line.Length - s : s, side * on.RailAt(s));
                     var list = railCells[(f, side)] = new();
                     for (double s = 0; s < 30; s += .5)
                     {
@@ -154,6 +153,7 @@ public static class TownEdge
                 if (length < (line.Count == 2 ? Narrow : .05)) continue;
                 int parts = (int)Math.Ceiling(length / 4);                         // short enough to follow a slope
                 for (int m = 0; m < parts; m++)
+                    if (!freeways.Any(f => f.Line.Locate(u.X + (v.X - u.X) * (m + .5) / parts, u.Y + (v.Y - u.Y) * (m + .5) / parts, out double s, out double off) && Math.Abs(off) < f.RailAt(s) - .3))      // one that bends soon after the town can be in the way
                     yield return new(u.X + (v.X - u.X) * m / parts, u.Y + (v.Y - u.Y) * m / parts, u.X + (v.X - u.X) * (m + 1) / parts, u.Y + (v.Y - u.Y) * (m + 1) / parts, true);
             }
         }

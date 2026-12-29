@@ -7,6 +7,12 @@ namespace CityCelTest;
 public interface IRough
 {
     GroundPoint? At(double x, double y);
+    /// <summary>The same where several levels lie above each other: the highest one that is not above this height.</summary>
+    GroundPoint? At(double x, double y, float below) => At(x, y);
+    /// <summary>The lowest deck over a place whose underside is above this height: its top and its underside.</summary>
+    (float Top, float Bottom)? Over(double x, double y, float above) => null;
+    /// <summary>As IWorld.PushOut.</summary>
+    Vector2 PushOut(double x, double y, float radius, float height) => Vector2.Zero;
     /// <summary>At finds nothing outside of it.</summary>
     CityGen.Rect Land { get; }
 }

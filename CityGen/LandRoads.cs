@@ -25,11 +25,14 @@ public static class LandRoads
         for (int i = 1; i < plan.Through.Length; i++)
         {
             if (all.Count > 3) heading = (all[^1].At - all[^3].At).Unit;
+            else if (i > 1 && plan.Through[i - 1].How == "straight") heading = (all[^1].At - all[^2].At).Unit;
             var (to, how, within) = plan.Through[i];
             var from = plan.Through[i - 1].At;
+            Spot? arrive = i + 1 < plan.Through.Length && plan.Through[i + 1].How == "straight" ? (plan.Through[i + 1].At - to).Unit : null;
             if (how == "hairpins") { foreach (var p in Hairpins(land, from, to, plan.Grade)) all.Add((p, "")); }
+            else if (how == "straight") all.Add((to, ""));
             else if (how != "") { all.Add((from, how)); all.Add((to, how)); }
-            else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : within < 200 ? 12 : 25, i == 1, i == plan.Through.Length - 1, heading, within)) all.Add((p, ""));
+            else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : within < 200 ? 12 : 25, i == 1, i == plan.Through.Length - 1, heading, arrive, within)) all.Add((p, ""));
         }
         // even steps of 10 m
         var line = new List<(Spot At, string Kind)> { all[0] };
@@ -40,6 +43,15 @@ public static class LandRoads
             for (int k = 1; k <= n; k++) line.Add((all[i - 1].At + w * ((double)k / n), all[i].Kind == all[i - 1].Kind ? all[i].Kind : ""));
         }
         var at = Soft(line.Select(l => l.At.X).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5).Zip(Soft(line.Select(l => l.At.Y).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5), (x, y) => new Spot(x, y)).ToArray();
+        double tightest = freeway ? 160 : plan.Kind == "mountain" ? 16 : 45;
+        if (plan.Through[1].How == "straight")
+        {
+            for (int i = 1; i < 3; i++) (at[i], at[^(i + 1)]) = (line[i].At, line[^(i + 1)].At);
+            var whole = at.Zip(line, (p, l) => (At: p, l.Kind)).ToList();
+            for (int end = 0; end < 2; end++) { Leave(whole, tightest * 1.15); whole.Reverse(); }
+            (line, at) = (whole, whole.Select(w => w.At).ToArray());
+        }
+        Widen(at, tightest);
         double least = plan.Kind == "coast" ? 5 : 2.5;                      // over the sea: a road along it stands on a wall
         var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), least)).ToArray();
         for (int i = 1; i < z.Length;)
@@ -51,7 +63,7 @@ public static class LandRoads
             for (int j = i; j < k; j++) { double t = (double)(j - i + 1) / (k - i + 1); z[j] = a + (b - a) * t + 4 * rise * t * (1 - t); }
             i = k;
         }
-        double z0 = z[0], z1 = z[^1];
+        double z0 = land.Height(at[0].X, at[0].Y), z1 = land.Height(at[^1].X, at[^1].Y);
         z = Soft(z, freeway ? 12 : 5);
         // no steeper than it may: cut where it is too high, fill where too low
         bool more = true;
@@ -78,6 +90,46 @@ public static class LandRoads
             double off = z[i] - land.Height(p.X, p.Y);
             return (p, z[i], off > 9 ? "bridge" : off < -17 ? "tunnel" : "");
         }).ToArray());
+    }
+
+    /// <summary>From the straight out of a town, the way turns toward its further course with a bend of this radius.</summary>
+    static void Leave(List<(Spot At, string Kind)> line, double radius)
+    {
+        var p = line[2].At;
+        var way = (p - line[1].At).Unit;
+        int to = line.FindIndex(3, l => (l.At - p).Length > 2.2 * radius);
+        var target = line[to].At;
+        var bend = new List<(Spot, string)>();
+        while ((target - p).Length > 14)
+        {
+            var w = target - p;
+            double turn = Math.Clamp(Math.Atan2(way.X * w.Y - way.Y * w.X, way.X * w.X + way.Y * w.Y), -10 / radius, 10 / radius), c = Math.Cos(turn), s = Math.Sin(turn);
+            way = new(way.X * c - way.Y * s, way.X * s + way.Y * c);
+            p += way * 10;
+            bend.Add((p, ""));
+        }
+        line.RemoveRange(3, to - 3);
+        line.InsertRange(3, bend);
+    }
+
+    /// <summary>Softens the bends that are tighter than this radius. The ends keep their direction.</summary>
+    static void Widen(Spot[] at, double radius)
+    {
+        bool more = true;
+        for (int turn = 0; turn < 20000 && more; turn++)
+        {
+            more = false;
+            for (int i = 1; i < at.Length - 1; i++)
+            {
+                Spot a = at[i] - at[i - 1], b = at[i + 1] - at[i];
+                if (Math.Abs(Math.Atan2(a.X * b.Y - a.Y * b.X, a.X * b.X + a.Y * b.Y)) <= (a.Length + b.Length) / 2 / radius) continue;
+                more = true;
+                // the first and the last three lie straight out of a town
+                if (i > 2 && i < at.Length - 3) at[i] += (at[i - 1] + at[i + 1] - at[i] * 2) * .25;
+                else if (i == 2) at[3] += (at[2] + a - at[3]) * .25;
+                else if (i == at.Length - 3) at[i - 1] += (at[i] - b - at[i - 1]) * .25;
+            }
+        }
     }
 
     static double[] Soft(double[] v, double reach)
@@ -156,7 +208,7 @@ public static class LandRoads
         return false;
     }
 
-    static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, double within)
+    static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, Spot? arrive, double within)
     {
         double margin = within;
         var straight = to - from;
@@ -204,7 +256,7 @@ public static class LandRoads
         {
             int c = s / 16, d = s % 16;
             if (p > best[s] + Rest(c) + 1e-6) continue;
-            if (c == end)
+            if (c == end && (arrive is not { } a0 || new Spot(Ways[d].X, Ways[d].Y).Unit is var into && into.X * a0.X + into.Y * a0.Y > .7))
             {
                 var way = new List<Spot>();
                 for (int k = s; k >= 0; k = back[k]) way.Add(new(x0 + k / 16 % nx * cell, y0 + k / 16 / nx * cell));

@@ -59,6 +59,8 @@ public sealed class Batch
     internal readonly record struct Block(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
     internal readonly List<(int First, int Count)> Runs = new();
+    /// <summary>The sections that are not drawn, because something finer stands there.</summary>
+    internal bool[]? Hidden;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length], ViewCount = new int[CelRenderer.LineBands.Length];
@@ -131,8 +133,10 @@ public sealed class Batch
     {
         Runs.Clear();
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
-        foreach (ref readonly var p in Model.Sections.AsSpan())
+        for (int i = 0; i < Model.Sections.Length; i++)
         {
+            if (Hidden?[i] == true) continue;
+            ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
             if (Runs.Count > 0 && Runs[^1] is var (first, count) && first + count == p.First) Runs[^1] = (first, count + p.Count);

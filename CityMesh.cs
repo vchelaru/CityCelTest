@@ -27,7 +27,7 @@ public sealed class Palette
 }
 
 /// <summary>What the layouts describe instead of placing a piece: ground, sidewalks, road paint, curved roads, rails and wires.</summary>
-public sealed class CityMesh
+public sealed partial class CityMesh
 {
     const float Curb = GroundMap.Curb;
     const float Water = -.6f;
@@ -390,7 +390,7 @@ public sealed class CityMesh
 
         void Beam(Rail t, double s0, double s1, float z0, float z1, double low, double high, string material, bool startCap, bool endCap)
         {
-            Vector3 P(double s, double side, float z, double half) { var (x, y) = t.Line.At(s, Off(s) + side * half); return new((float)x, (float)y, z); }
+            Vector3 P(double s, double side, float z, double half) { var (x, y) = t.Line.At(s, Off(s) + side * half); return new((float)x, (float)y, z + (float)(_over?.At(s).Z ?? 0)); }
             foreach (int side in new[] { 1, -1 })
             {
                 Vector3 a = P(s0, side, z0, low), b = P(s1, side, z0, low), c = P(s1, side, z1, high), d = P(s0, side, z1, high);

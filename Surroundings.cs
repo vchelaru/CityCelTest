@@ -45,6 +45,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public const float Near = 1800, Far = 4000, Keep = 300;
     /// <summary>The physics waits when anything this close isn't complete. The traffic lives up to 900 m away.</summary>
     public const float Solid = 1100;
+    const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
 
     sealed class Area { public (string, Batch)[]? Copies; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = []; }
@@ -69,7 +70,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
 
     internal static float Distance(in Rect r, Flat p) => MathF.Sqrt((float)(Math.Pow(Math.Max(Math.Max(r.X0 - p.X, p.X - r.X1), 0), 2) + Math.Pow(Math.Max(Math.Max(r.Y0 - p.Y, p.Y - r.Y1), 0), 2)));
     /// <summary>area: a hub, or after them the land between, which takes up the whole region.</summary>
-    internal static Rect Land(BuiltRegion built, int area, Rect all) => area < built.Region.Hubs.Count ? built.Region.Hubs[area].Bounds : all;
+    internal static Rect Land(BuiltRegion built, int area, Rect all) => area < built.Region.Hubs.Count ? built.Region.Hubs[area].Bounds : area > built.Region.Hubs.Count ? built.Tiles!.At(area - built.Region.Hubs.Count - 1) : all;
+    /// <summary>Up to where an area is complete. The squares of a land end sooner: beyond them the whole land is there roughly.</summary>
+    static float Complete(BuiltRegion built, int area) => area > built.Region.Hubs.Count ? Tile : Near;
 
     /// <summary>From the car or the camera. A camera high up sees farther.</summary>
     static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - 6 * Math.Max(at.Eye.Z - 20, 0));
@@ -125,7 +128,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     }
                     (area.Copies, changed) = (copies.ToArray(), true);
                 }
-                if (distance > near || area.Own != null) continue;
+                if (distance > Math.Min(near, Complete(part.Task.Result, i)) || area.Own != null) continue;
                 var own = new List<Batch>();
                 foreach (var b in part.Scene.Own(i))
                 {
@@ -158,7 +161,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     var ground = Land(part.Task.Result, i, land);
                     float distance = Distance(ground, at);
                     if (Array.Exists(moving, p => Distance(ground, p) < Keep)) continue;
-                    if (distance > Near + Keep && area.Own != null)
+                    if (distance > Complete(part.Task.Result, i) + Keep && area.Own != null)
                     {
                         gone.AddRange(area.Own);
                         (area.Own, area.World, area.Steam, changed) = (null, null, [], true);
@@ -179,6 +182,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
+        foreach (var part in _parts.Values)
+            if (part.Scene.Whole is { } whole && batches.IndexOf(whole) is >= 0 and var at0)
+                batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
         yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray());
@@ -191,6 +197,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     /// <summary>Goes on for so many milliseconds, or one step. True: everything around these places is there.</summary>
     bool Go((Flat3 Car, Flat3 Eye) at, double ms, float slack)
     {
+        foreach (var (plan, _) in source.Regions) if (plan.Land is { } on) at.Eye.Z -= (float)Math.Max(on.Land.Height(at.Eye.X, at.Eye.Y), 0);
         long start = Stopwatch.GetTimestamp();
         bool Time() => Stopwatch.GetElapsedTime(start).TotalMilliseconds < ms;
         while (_work.TryDequeue(out var work))

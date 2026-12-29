@@ -37,27 +37,40 @@ public static class CityFiles
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)
-        .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(Path.Combine(Root, "city.txt")))).ToArray();
+        .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(Path.Combine(Root, "city.txt"))))
+        .Concat(new[] { "land.txt" }.Where(f => File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
 
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
     public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
     {
         Use(texts);
-        return Build(texts[0].Text, playground, country);
+        return Steps(texts[0].Text, playground, country, default, Land(texts)).Last()!;
     }
 
     /// <summary>The building types in these texts are the ones from now on.</summary>
-    public static void Use((string Name, string Text)[] texts) => Catalog.Use(texts.Skip(1).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
+    public static void Use((string Name, string Text)[] texts) => Catalog.Use(texts.Where(t => t.Name.StartsWith("buildings/")).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
+
+    static (string Text, Landscape Land)? _land;
+
+    /// <summary>The land in these texts, or null when they have none. It takes a while to make, so the last one is kept.</summary>
+    public static Landscape? Land((string Name, string Text)[] texts)
+    {
+        if (texts.FirstOrDefault(t => t.Name == "land.txt").Text is not { } text) return null;
+        if (_land is { } last && last.Text == text) return last.Land;
+        var made = new Landscape(new Land(text));
+        _land = (text, made);
+        return made;
+    }
 
     /// <summary>With the building types that there are. at: where the 0,0 of the plan goes.</summary>
     public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default) => Steps(plan, playground, country, at).Last()!;
 
     /// <summary>The same in short steps, see Beside.</summary>
-    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at)
+    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at, Landscape? land = null)
     {
         var mistakes = new List<Mistake>();
         Region? region = null;
-        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y))
+        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y, land))
         {
             region = step;
             yield return null;

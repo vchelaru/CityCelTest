@@ -154,6 +154,18 @@ public sealed class Curve
         return true;
     }
 
+    /// <summary>The place on the line closest to a point, looked for close to a place on it.</summary>
+    public double Near(double x, double y, double s)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            var (px, py) = At(s);
+            var d = Way(s);
+            s = Math.Clamp(s + (x - px) * d.X + (y - py) * d.Y, 0, Length);
+        }
+        return s;
+    }
+
     /// <summary>The tightest bend: its radius and where it is.</summary>
     public (double Radius, double S) Tightest()
     {

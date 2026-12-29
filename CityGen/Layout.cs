@@ -83,6 +83,8 @@ public sealed class Layout
     public required Rect Bounds { get; init; }               // the roads and the lots along them
     /// <summary>Only for a place that is no town. It lies open on the land, without an end that stops a car, and this is where the map puts one.</summary>
     public (double X, double Y, double Heading)? Start { get; init; }
+    /// <summary>Over the sea. All heights in it count from there.</summary>
+    public double Rise { get; set; }
     /// <summary>How many levels of road lie over each other here above the ground, at the most.</summary>
     public int Levels { get; init; } = 1;
     public List<DirtTrack> Tracks { get; init; } = new();
@@ -105,7 +107,7 @@ public sealed class Layout
         Rect Shift(Rect r) => new(r.X0 + dx, r.Y0 + dy, r.X1 + dx, r.Y1 + dy);
         var moved = new Layout
         {
-            Bounds = Shift(Bounds), Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null, Relief = Relief?.Moved(dx, dy), Decks = Decks.Select(d => d.Moved(dx, dy)).ToList(),
+            Bounds = Shift(Bounds), Rise = Rise, Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null, Relief = Relief?.Moved(dx, dy), Decks = Decks.Select(d => d.Moved(dx, dy)).ToList(),
             Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
             Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
             Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),

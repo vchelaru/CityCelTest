@@ -19,7 +19,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame : Game
 {
-    static readonly (Flat Position, float Heading) Start = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
     static readonly bool Web = OperatingSystem.IsBrowser();
@@ -219,7 +219,7 @@ public sealed partial class CityGame : Game
             next.Dispose();
             throw;
         }
-        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things);
+        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
@@ -365,10 +365,11 @@ public sealed partial class CityGame : Game
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
-    void Restart(Flat position, float heading, string by, float height = 0)
+    void Restart(Flat position, float heading, string by, float? on = null)
     {
         if (by is "R" or "run") ThingsBack();
         Need(position);
+        float height = on ?? _world.StreetAt(position);
         Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
         _mirror.Away();
@@ -502,7 +503,7 @@ public sealed partial class CityGame : Game
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
     IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _cars[_driven].File }.Select(f => (f, _texts[f]));
 
-    internal void Put(Flat position, float heading, string by = "run", float height = 0)
+    internal void Put(Flat position, float heading, string by = "run", float? height = null)
     {
         _effects.Clear();
         Restart(position, heading, by, height);
@@ -551,6 +552,7 @@ public sealed partial class CityGame : Game
     internal CarState Car => _car.State;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
+    bool _onLand;                            // not on level ground: hills of its own instead of the drawn mountain
     const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
 
     /// <summary>Moves the drawn car to where the physics has it, and swings the camera behind it.</summary>
@@ -633,15 +635,16 @@ public sealed partial class CityGame : Game
         const float halfWidth = .70f;                                                 // 70 degrees from left to right
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
-        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
+        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, _onLand ? 20000 : 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
         // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
         float near = _around.Regions.SelectMany(r => r.Built.Region.Hubs).Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
         _scene.Towering.Move(0, new Copy(from + new Vector4(0, 0, -900 * (1 - near) - 15, 0)), _origin);
         var peak = _scene.Backdrop[0].Place;
         var (sin, cos) = MathF.SinCos(-.62f * near);
+        if (_onLand) from.Z = _free ? _fly.Eye.Z : eye.Z;                              // the clouds stand behind the farthest hills of the land, at any height
         var aside = new Vector4(peak.X * cos - peak.Y * sin, peak.X * sin + peak.Y * cos, peak.Z, peak.W);
-        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy((i == 0 ? aside : _scene.Backdrop[i].Place) + from), _origin);
+        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy((i == 0 ? aside : _scene.Backdrop[i].Place) + from + (i == 0 && _onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);

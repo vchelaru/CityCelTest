@@ -16,7 +16,7 @@ public sealed class Playground
     public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 D, string Color, float Lift = 0, Vector3[]? Round = null);
 
     /// <summary>Its 0,0 in the city: far enough from every freeway that no fields, trees or hills are laid there.</summary>
-    public static readonly Vector2 InCity = new(-80, 864);
+    public static readonly Vector2 InCity = new(2450, -1850);
     /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
     static readonly Rect Pad = new(-75, -250, 185, 225);
@@ -121,6 +121,7 @@ public sealed class Playground
     {
         region.Plan.Hubs.Add(Plan(At));
         region.Hubs.Add(_layout.Moved(At.X, At.Y));
+        region.Raise(region.Hubs.Count - 1);
         return region;
     }
 

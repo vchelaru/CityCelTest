@@ -56,9 +56,10 @@ sealed class SceneRegion
         _stepped = _areas.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet<object>(ReferenceEqualityComparer.Instance);
     }
 
-    public int Count => _areas.Length;
+    public int Count => _built.Areas;
+    float _rise;                                                    // of the area that is made now
 
-    public SteamOutlet[] Steam(int area) => area < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[area].Name, _areas[area], (x, y) => _city.HeightAt(x, y)).ToArray() : [];
+    public SteamOutlet[] Steam(int area) => area < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[area].Name, _areas[area], (x, y) => _city.HeightAt(x, y) + (float)_areas[area].Rise).ToArray() : [];
 
     public static bool IsLight(string piece) => Catalog.Kind(piece) == "light";
     public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
@@ -66,7 +67,9 @@ sealed class SceneRegion
     /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
     public IEnumerable<(string, Batch)?> Copies(int area)
     {
+        if (area >= _areas.Length) yield break;
         var layout = _areas[area];
+        _rise = (float)layout.Rise;
         foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name))
         {
             foreach (var _ in _models.Load(g.Key)) yield return null;
@@ -95,11 +98,30 @@ sealed class SceneRegion
         };
     }
 
+    /// <summary>The whole land roughly, with a section for each of its squares.</summary>
+    public Batch? Whole { get; private set; }
+
     /// <summary>What only this area has: its ground, wires, rails, ramps and walls. In short steps, with null for those that have no result.</summary>
     public IEnumerable<Batch?> Own(int area)
     {
+        if (area >= _areas.Length)
+        {
+            _rise = 0;
+            var tile = _built.Tiles![area - _areas.Length];
+            foreach (var _ in tile.Steps()) yield return null;
+            foreach (var m in _city.Tile(_graphics, tile)) yield return Fixed(m, false);
+            yield break;
+        }
         var layout = _areas[area];
         var (region, playground, country) = _built;
+        _rise = (float)layout.Rise;
+        if (layout == region.Land && _built.Tiles is { } tiles)
+        {
+            foreach (var m in _city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false);
+            foreach (var m in _city.Roads(_graphics)) yield return Fixed(m, false);
+            foreach (var m in _city.Alongside(_graphics)) yield return Fixed(m, true);
+            yield break;
+        }
         if (layout == region.Land)
         {
             foreach (var m in _city.Land(_graphics).Concat(_city.Freeways(_graphics))) yield return Fixed(m, false);
@@ -126,13 +148,13 @@ sealed class SceneRegion
         }
     }
 
-    static Batch? Fixed(CelModel? m, bool castsShadow) => m == null ? null : new(m, new[] { Vector4.Zero }, castsShadow) { From = m.From };
+    Batch? Fixed(CelModel? m, bool castsShadow) => m == null ? null : new(m, new[] { new Vector4(0, 0, _rise, 0) }, castsShadow) { From = m.From };
 
-    static Batch? At(System.Numerics.Vector2 at, CelModel? m, bool castsShadow)
+    Batch? At(System.Numerics.Vector2 at, CelModel? m, bool castsShadow)
     {
         if (m == null) return null;
         var from = CarPhysics.Car.Near(at);
-        return new(m, new[] { new Vector4(at.X - from.X, at.Y - from.Y, 0, 0) }, castsShadow) { From = from };
+        return new(m, new[] { new Vector4(at.X - from.X, at.Y - from.Y, _rise, 0) }, castsShadow) { From = from };
     }
 
     Copy ToCopy(Piece p, float step)
@@ -140,6 +162,6 @@ sealed class SceneRegion
         float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? _palette.Number(p.Paint[i]) + 1 : 0;
         var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
         var from = _built.Middle;
-        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
+        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + _rise + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), new Vector4(Paint(0), Paint(1), Paint(2), 0));
     }
 }

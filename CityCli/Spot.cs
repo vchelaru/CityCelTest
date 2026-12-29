@@ -40,7 +40,7 @@ static class Spot
             bool on = w[4] == to || (w[4] == from ? false : throw Bad($"{names[0]} joins {from} and {to}, so it doesn't lead toward '{w[4]}'"));
             var d = f.Line.Way(s);
             if (!on) d = (-d.X, -d.Y);
-            double off = FreewayShape.Lane(1, Math.Min(s, f.Line.Length - s));
+            double off = f.Lane(1, s);
             var (x, y) = f.Line.At(s, on ? off : -off);
             return above ? Above(x, y, d) : Drive(x, y, d);
         }

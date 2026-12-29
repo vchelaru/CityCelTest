@@ -15,7 +15,7 @@ namespace CityCelTest;
 public sealed class Countryside
 {
     /// <summary>Its 0,0 in the city: on open land, far from every town and freeway.</summary>
-    public static readonly Vector2 InCity = new(370, 850);
+    public static readonly Vector2 InCity = new(-1660, -3560);
     /// <summary>Where a click on the map puts the car: on the track along the ditch, looking up the valley.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-18.5f, -140), 1.75f);
     public const float Half = 200;                               // of the whole place
@@ -192,6 +192,7 @@ public sealed class Countryside
     {
         region.Plan.Hubs.Add(Plan(At));
         region.Hubs.Add(_layout.Moved(At.X, At.Y));
+        region.Raise(region.Hubs.Count - 1);
         return region;
     }
 

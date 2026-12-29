@@ -52,7 +52,7 @@ static class HubRoads
     public static IEnumerable<Network?> Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways, int firstFreeway)
     {
         var net = new Network(plan.Name, index, -1);
-        double Ground(double x, double y) => layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0;
+        double Ground(double x, double y) => (layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0) + layout.Rise;
         var ways = plan.Roads.Where(r => r.Class != "alley").Select(r => Of(r, plan, layout)).ToList();
         var nodes = new List<Node>();
         Node NodeAt(double x, double y)
@@ -78,7 +78,7 @@ static class HubRoads
             var way = new Way
             {
                 Name = d.Name, Half = d.Half, A = 0, B = deck.Line.Length, Lanes = [d.Half > 3.9 ? d.Half / 2 : 1.6], Rank = 1, Speed = Kmh(d.Half > 3.9 ? 50 : 30),
-                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z,
+                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z + layout.Rise,
             };
             ways.Add(way);
             foreach (double s in new[] { 0, deck.Line.Length })

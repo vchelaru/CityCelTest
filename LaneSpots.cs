@@ -46,11 +46,12 @@ public static class LaneSpots
         foreach (var f in region.Freeways)
             for (double s = 0; s <= f.Line.Length; s++)
             {
+                if (f.Over is { } over && over.Kind(s) != "") continue;                  // below a bridge and over a tunnel there is ground too
                 var d = f.Line.Way(s);
                 foreach (int way in new[] { 1, -1 })
                     foreach (int lane in new[] { 0, 1 })
                     {
-                        var (x, y) = f.Line.At(s, way * FreewayShape.Lane(lane, Math.Min(s, f.Line.Length - s)));
+                        var (x, y) = f.Line.At(s, way * f.Lane(lane, s));
                         yield return (new((float)x, (float)y), MathF.Atan2((float)d.Y * way, (float)d.X * way));
                     }
             }

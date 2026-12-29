@@ -28,10 +28,11 @@
 # freeway <name> <name on road signs> <hub>.<main road> <side> via <x,y> <x,y> ... -> <hub>.<main road> <side>
 #   Joins the ends of two main roads in a smooth curve through the points, which are in the coordinates of the whole land.
 #   Below the hubs. No bend may be tighter than a radius of 250 m.
+#   With a land.txt next to this file, the road of that name in it says where it runs, and there are no via points here.
 # sea <x,y> -> <x,y>
 
 # ================================================================ the first town, around its station
-hub Sakura 桜町 at 0,0
+hub Sakura 桜町 at 3300,-1000
 
 road Ekimae     main    0,0    -> 190,0
 road Shotengai  street  62,0   -> 62,106
@@ -53,7 +54,7 @@ lot on Nakasuji at 12 north = konbini
 lot on Shotengai at 24 east = ramen
 
 # ================================================================ harbor: warehouses, a crane on the quay, the sea to the east
-hub Minato 港町 at 1100,800 seed=2 skyline=hills
+hub Minato 港町 at 4900,3490 seed=2 skyline=hills
 
 road Kaigan  main    0,0     -> 0,190
 road Soko    street  -52,45  -> 80,45
@@ -69,7 +70,7 @@ landmark crane on Futo at 95 east
 lot on Kaigan at 60 west = konbini
 
 # ================================================================ downtown: offices around a radio tower
-hub Shinto 新都心 at 400,1700 seed=3
+hub Shinto 新都心 at 900,2150 seed=3
 
 road Chuo     main    0,0     -> 200,0
 road Ginza    main    100,-75 -> 100,85
@@ -86,7 +87,7 @@ landmark radiotower on Minami at 100 south
 lot on Chuo at 20 north = konbini
 
 # ================================================================ temple town
-hub Teramachi 寺町 at -710,1640 seed=4 skyline=hills
+hub Teramachi 寺町 at -1250,-1000 seed=4 skyline=hills
 
 road Monzen  main    0,0    -> 180,0
 road Sando   street  90,0   -> 90,85
@@ -101,7 +102,7 @@ landmark pagoda on Oku    at 90  north
 landmark shrine on Monzen at 50  south
 
 # ================================================================ suburb between the hills
-hub Midori 緑ヶ丘 at -1200,740 seed=5 skyline=hills
+hub Midori 緑ヶ丘 at -500,-4350 seed=5 skyline=hills
 
 road Sakurazaka main   0,0     -> 0,170
 road Aoba       street -78,40  -> 66,40
@@ -117,7 +118,7 @@ landmark school on Wakaba at -38 north
 lot on Sakurazaka at 20 west = konbini
 
 # ================================================================ hot spring village: inns around a steaming pool, the bathhouse behind it
-hub Yunohana 湯ノ花 at -720,140 seed=6 skyline=hills
+hub Yunohana 湯ノ花 at -4650,-1290 seed=6 skyline=hills
 
 road Yukemuri  main    0,0     -> 170,0
 road Yumoto    street  85,0    -> 85,48
@@ -150,7 +151,7 @@ lot on Kajika   at 79 east  = house
 lot on Kajika   at 28 west  = house
 
 # ================================================================ the big city on a hill: an avenue up to a tower, a valley, a canal, an elevated road
-hub Tenjin 天神 at 540,2600 seed=7
+hub Tenjin 天神 at -4000,3560 seed=7
 
 heights x      -300 -240 -120  -60    0   75 142.2 142.5  150 157.5 157.8  240  300
 heights y -300    0    0    0    0    0    0     0     0    0     0     0    0    0
@@ -226,13 +227,12 @@ lot on Higashizaka at -150 west = slittower
 lot on Higashizaka at 110 east  = gridhotel
 lot on Higashizaka at 30 east   = slittower
 
-# ================================================================ the ring of freeways
-freeway Wangan  湾岸線  Sakura.Ekimae east       via 600,-50 990,330    -> Minato.Kaigan south
-freeway Asahi   朝日線  Minato.Kaigan north      via 965,1490          -> Shinto.Chuo east
-freeway Kita    北線    Shinto.Chuo west         via 130,1718 -270,1622 -> Teramachi.Monzen east
-freeway Yamate  山手線  Teramachi.Monzen west    via -1060,1430         -> Midori.Sakurazaka north
-freeway Nishi   西線    Midori.Sakurazaka south  via -1059,316          -> Yunohana.Yukemuri west
-freeway Yunagi  夕凪線  Yunohana.Yukemuri east   via -275,70           -> Sakura.Ekimae west
-freeway Aozora  青空線  Shinto.Ginza north        via 505,2010          -> Tenjin.Ohashi south
-
-sea 1212,-900 -> 6000,4500
+# ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
+freeway Wangan  湾岸線  Sakura.Ekimae east       -> Minato.Kaigan south
+freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Chuo east
+freeway Kita    北線    Shinto.Chuo west         -> Teramachi.Monzen east
+freeway Yamate  山手線  Teramachi.Monzen west    -> Midori.Sakurazaka south
+freeway Nishi   西線    Midori.Sakurazaka north  -> Yunohana.Yukemuri east
+freeway Tatsumi 竜見峠  Yunohana.Yukemuri west   -> Tenjin.Kawabata west
+freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
+freeway Yunagi  夕凪線  Sakura.Ekimae west       -> Shinto.Ginza south

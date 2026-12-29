@@ -116,7 +116,7 @@ public static class CityChecks
         const float half = .7f;                                                          // of a small car
         foreach (var f in region.Freeways)
             for (double s = .5; s < f.Line.Length; s++)
-                if (new[] { -1, 1 }.Any(side => f.Line.At(s, side * (FreewayShape.RailAt(Math.Min(s, f.Line.Length - s)) - .2)) is var (x, y) && world.PushOut(new((float)x, (float)y), half) == Vector2.Zero))
+                if (new[] { -1, 1 }.Any(side => f.Line.At(s, side * (f.RailAt(s) - .2)) is var (x, y) && world.PushOut(new((float)x, (float)y), half) == Vector2.Zero))
                 {
                     yield return new(f.Plan.Line, $"a car can leave {f.Plan.Name} through its rail, {s:0} m from {f.Plan.From.Hub.Name}");
                     break;
@@ -145,7 +145,7 @@ public static class CityChecks
                 if (atEnd)
                 {
                     // on a freeway it is meant to go on
-                    if (region.Freeways.Any(f => f.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < FreewayShape.RailAt(Math.Min(s, f.Line.Length - s)))) continue;
+                    if (region.Freeways.Any(f => f.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < f.RailAt(s))) continue;
                     int k = i;
                     while (from[k] > 1 && world.GroundAt(Spot(k)).Surface == Surface.Grass) k = from[k] - 2;
                     if (!gaps.Exists(g => Vector2.Distance(g, Spot(k)) < 15)) gaps.Add(Spot(k));

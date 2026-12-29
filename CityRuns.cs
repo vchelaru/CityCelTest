@@ -23,11 +23,12 @@ public sealed class CityRuns
     /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
     /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen. To: after a change to this car on the spot.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
+    /// In: the place on the land that X, Y, Eye and Target count from. Null: from its 0,0.
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, string? In = null);
 
     static readonly Shot[] Places =
     {
@@ -104,28 +105,36 @@ public sealed class CityRuns
         new("midori_far", "arriving at Midori", 0, 0, 0, On: ("Yamate", .88, false)),
         new("nishi", "freeway to Sakura from Midori", 0, 0, 0, On: ("Nishi", .5, false)),
         new("sakura_far", "arriving at Sakura from the west", 0, 0, 0, On: ("Nishi", .93, false)),
-        new("minato_street", "Minato, main road", 1096.6f, 830, 90, .8f, .6f),
-        new("minato_quay", "Minato, quay street", 1178, 850, 90, .8f, .6f),
-        new("shinto_street", "Shinto, main road", 560, 1696.6f, 180, .8f, .6f),
-        new("shinto_ginza", "Shinto, Ginza", 496.6f, 1775, 270, .8f, .6f),
-        new("shinto_tower", "Shinto, toward the radio tower", 503, 1690, 270, .4f, .6f),
-        new("tera_street", "Teramachi, main road", -560, 1636.6f, 180, .8f, .6f),
-        new("tera_sando", "Teramachi, toward the pagoda", -621.7f, 1655, 90, .4f, .5f),
-        new("midori_street", "Midori, main road", -1203.4f, 890, 270, .8f, .6f),
-        new("midori_school", "Midori, school street", -1220, 866.6f, 180, .3f, .4f),
-        new("over_minato", "Minato from above", 0, 0, 0, Eye: new(1010, 730, 80), Target: new(1130, 880, 0)),
-        new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(370, 1540, 90), Target: new(500, 1690, 10)),
-        new("over_tera", "Teramachi from above", 0, 0, 0, Eye: new(-730, 1540, 65), Target: new(-620, 1680, 0)),
-        new("over_midori", "Midori from above", 0, 0, 0, Eye: new(-1090, 700, 75), Target: new(-1220, 830, 0)),
+        new("tunnel_in", "Aozora, into the first tunnel", 0, 0, 0, On: ("Aozora", .24, false)),
+        new("tunnel", "Aozora, in the tunnel", 0, 0, 0, On: ("Aozora", .5, false)),
+        new("tunnel_out", "Aozora, out of the tunnel toward Tenjin", 0, 0, 0, On: ("Aozora", .67, false)),
+        new("tenjin_far", "arriving at Tenjin", 0, 0, 0, On: ("Aozora", .85, false)),
+        new("pass_south", "Tatsumi, up to the pass", 0, 0, 0, On: ("Tatsumi", .4, false)),
+        new("pass", "Tatsumi, at the pass", 0, 0, 0, On: ("Tatsumi", .5, false)),
+        new("hairpins", "Tatsumi, down the switchbacks", 0, 0, 0, On: ("Tatsumi", .6, false)),
+        new("yunagi", "Yunagi, over the plain to Shinto", 0, 0, 0, On: ("Yunagi", .5, false)),
+        new("minato_street", "Minato, main road", -3.4f, 30, 90, .8f, .6f, In: "Minato"),
+        new("minato_quay", "Minato, quay street", 78, 50, 90, .8f, .6f, In: "Minato"),
+        new("shinto_street", "Shinto, main road", 160, -3.4f, 180, .8f, .6f, In: "Shinto"),
+        new("shinto_ginza", "Shinto, Ginza", 96.6f, 75, 270, .8f, .6f, In: "Shinto"),
+        new("shinto_tower", "Shinto, toward the radio tower", 103, -10, 270, .4f, .6f, In: "Shinto"),
+        new("tera_street", "Teramachi, main road", 150, -3.4f, 180, .8f, .6f, In: "Teramachi"),
+        new("tera_sando", "Teramachi, toward the pagoda", 88.3f, 15, 90, .4f, .5f, In: "Teramachi"),
+        new("midori_street", "Midori, main road", -3.4f, 150, 270, .8f, .6f, In: "Midori"),
+        new("midori_school", "Midori, school street", -20, 126.6f, 180, .3f, .4f, In: "Midori"),
+        new("over_minato", "Minato from above", 0, 0, 0, Eye: new(-90, -70, 80), Target: new(30, 80, 0), In: "Minato"),
+        new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(-30, -160, 90), Target: new(100, -10, 10), In: "Shinto"),
+        new("over_tera", "Teramachi from above", 0, 0, 0, Eye: new(-20, -100, 65), Target: new(90, 40, 0), In: "Teramachi"),
+        new("over_midori", "Midori from above", 0, 0, 0, Eye: new(110, -40, 75), Target: new(-20, 90, 0), In: "Midori"),
         new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(205, -75, 55), Target: new(265, 5, 0)),
         new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(38, -22, 34), Target: new(66, 40, 0)),
         new("over_old", "old town from above", 0, 0, 0, Eye: new(150, 52, 26), Target: new(122, 100, 0)),
         new("parked", "a parked car, before a hit", 70, 53.45f, 180, .3f),
         new("parked_hit", "a parked car, just hit", 70, 53.45f, 180, 3.1f, 1),
         new("parked_after", "a parked car, after a hit", 70, 53.45f, 180, 3.1f, 1, Seconds2: 1.5f, Throttle2: -.6f),
-        new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
-        new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
-        new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("parked_truck", "a parked truck in Tenjin, before a hit", 147.45f, -150, 90, .3f, In: "Tenjin"),
+        new("parked_truck_hit", "a parked truck in Tenjin, just hit", 147.45f, -150, 90, 2.9f, 1, In: "Tenjin"),
+        new("parked_truck_after", "a parked truck in Tenjin, after a hit", 147.45f, -150, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f, In: "Tenjin"),
         new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
         new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
         new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
@@ -198,10 +207,12 @@ public sealed class CityRuns
         return true;
     }
 
-    static Shot InCity(Shot s, Flat place)
+    /// <summary>Counted from the 0,0 of the whole land.</summary>
+    static (Shot Shot, float Rise) OnLand(Shot s, Region region)
     {
-        var at = new Vector3(place.X, place.Y, 0);
-        return s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at };
+        if (s.In == null || region.Plan.Hubs.Find(h => h.Name == s.In) is not { } hub) return (s, 0);
+        var at = new Vector3((float)hub.X, (float)hub.Y, (float)hub.Rise);
+        return (s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at }, at.Z);
     }
 
     // on the left side of every road
@@ -233,6 +244,7 @@ public sealed class CityRuns
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
     static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north" };
+    Flat _home;                              // where the 0,0 of the first town is
     int _toward, _along;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
@@ -257,7 +269,7 @@ public sealed class CityRuns
         if (args.Contains("--large")) World = Enumerable.Range(0, 20).Select(i => new Flat(i % 5 * 4600, i / 5 * 5000)).ToArray();
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         Bench = args.Contains("--bench") || _driveFile != null || _cross != null;
-        _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
+        _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
@@ -370,7 +382,7 @@ public sealed class CityRuns
             if (run >= Benches.Length) return false;
             if (run < 2)
             {
-                if (i == 0) { game.Put(Route[0], 0); _toward = 1; }
+                if (i == 0) { _home = new((float)game.Region.Plan.Hubs[0].X, (float)game.Region.Plan.Hubs[0].Y); game.Put(Route[0] + _home, 0); _toward = 1; }
                 game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
                 return true;
             }
@@ -409,7 +421,7 @@ public sealed class CityRuns
         if (_wait-- > 0) return true;
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
         if (_shot >= _shots.Length) return false;
-        var s = _shots[_shot];
+        var (s, rise) = OnLand(_shots[_shot], game.Region);
         game.ShowMap(s.Map || s.Click != null);
         game.ShowCars(s.Cars);
         if (s.Click is { } click) game.ClickMap(game.OnMap(click));
@@ -425,13 +437,13 @@ public sealed class CityRuns
         }
         else if (s.Eye == null)
         {
-            game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees), height: s.Height);
+            game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees), height: s.Height == 0 ? null : s.Height + rise);
             for (float t = 0; t < s.Seconds; t += 1 / 60f) game.Drive(new(s.Throttle, s.Steer), 1 / 60f);
             for (float t = 0; t < s.Seconds2; t += 1 / 60f) game.Drive(new(s.Throttle2, s.Steer2), 1 / 60f);
         }
         else
         {
-            if (s.X != 0 || s.Y != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            if (_shots[_shot].X != 0 || _shots[_shot].Y != 0 || rise != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Wait(s.Seconds);
         }
         if (s.To != null) game.ChangeTo(s.To);
@@ -461,8 +473,8 @@ public sealed class CityRuns
     /// <summary>Steers toward the next point of the route.</summary>
     DriverInput Follow(CarState car)
     {
-        if (Flat.Distance(car.InWorld, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
-        var d = Route[_toward] - car.InWorld;
+        if (Flat.Distance(car.InWorld - _home, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
+        var d = Route[_toward] + _home - car.InWorld;
         float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
         return new(MathF.Abs(off) > .4f && car.Speed > 6 ? -1 : .8f, Math.Clamp(off * 3, -1, 1));
     }

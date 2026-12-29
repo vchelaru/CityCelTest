@@ -59,7 +59,7 @@ public sealed partial class CityGame
         Take(to);
         Session?.Uses("car", CarTexts);
         var (position, heading) = spot is { } s ? (s.Position, s.Heading) : LaneSpots.Nearest(Region, _world, next, _car.Latest.InWorld);
-        Put(position, heading, "car", spot?.Height ?? 0);
+        Put(position, heading, "car", spot?.Height);
     }
 
     internal void ChangeTo(string name) => Change(_cars.FindIndex(c => c.File == $"cars/{name}.txt"));

@@ -9,6 +9,11 @@ public sealed record BuiltRegion(Region Region, Playground? Playground = null, C
     /// <summary>All of the source's regions together are the world, and this is where most of this one lies.</summary>
     public Vector2 Middle => new(MathF.Round((float)(Region.Land.Bounds.X0 + Region.Land.Bounds.X1) / 2 / 4096) * 4096, MathF.Round((float)(Region.Land.Bounds.Y0 + Region.Land.Bounds.Y1) / 2 / 4096) * 4096);
 
+    /// <summary>The land that it lies on, in squares. Null where that is level.</summary>
+    public LandTiles? Tiles { get; } = Region.Plan.Land == null ? null : new(Region);
+    /// <summary>The hubs, the land between them, which on a land means the roads there, and the squares of the land.</summary>
+    public int Areas => Region.Hubs.Count + 1 + (Tiles?.Count ?? 0);
+
     /// <summary>Whether this is the hub that the playground or the countryside at such a place is.</summary>
     public static bool Is(Layout hub, Vector2? at) => hub.Start != null && at is { } p && hub.Bounds.Contains(p.X, p.Y);
 }
@@ -48,6 +53,7 @@ public sealed class CitySource : IWorldSource
         Regions = at.Select(a =>
         {
             var plan = RegionPlan.Read(texts[0].Text, new());
+            plan.Land = CityFiles.Land(texts);
             plan.Move(a.X, a.Y);
             plan.Hubs.Add(Playground.Plan(playground.At + a));
             plan.Hubs.Add(Countryside.Plan(country.At + a));
@@ -72,7 +78,7 @@ public sealed class CitySource : IWorldSource
                     yield return null;
                 }
             }
-            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i])) yield return region == null ? null : new(region, ramps, valley);
+            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i], CityFiles.Land(texts))) yield return region == null ? null : new(region, ramps, valley);
         }
     }
 
@@ -99,6 +105,7 @@ public sealed class CitySource : IWorldSource
 
     static Rect Around(RegionPlan plan)
     {
+        if (plan.Land is { } on) return on.Land.Bounds;
         const double beside = 480;                                   // the open land around hubs and freeways
         var parts = plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => new[] { r.At(r.A, 0), r.At(r.B, 0) }).DefaultIfEmpty().Select(p => (X: p.Item1 + h.X, Y: p.Item2 + h.Y))).Concat(plan.Freeways.SelectMany(f => f.Via)).ToArray();
         return new Rect(parts.Min(p => p.X), parts.Min(p => p.Y), parts.Max(p => p.X), parts.Max(p => p.Y)).Grow(beside);

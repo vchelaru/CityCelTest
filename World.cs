@@ -60,13 +60,14 @@ public sealed class World : IWorld
     (Vector2 Min, Vector2 Max) Near(in Rect r) => (new WorldArea.Point(r.X0, r.Y0).From(_origin), new WorldArea.Point(r.X1, r.Y1).From(_origin));
 
     /// <summary>The land itself, level or not. Every kind of uneven ground comes in here, and nowhere else.</summary>
-    GroundPoint Land(Vector2 p)
+    GroundPoint Land(Vector2 p, float below = float.MaxValue)
     {
         double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
         var near = Near(x, y);
-        foreach (var a in near) if (a.Rough?.At(x, y) is { } g) return g;
-        foreach (var a in near) if (a.IsRoad(x, y)) return new(0, Surface.Road);
-        foreach (var a in near) if (a.IsWalk(x, y)) return new(GroundMap.Curb, Surface.Sidewalk);
+        foreach (var a in near) if (a.Rough is { } rough && rough.At(x, y, below - a.Rise) is { } g) return g with { Height = g.Height + a.Rise };
+        foreach (var a in near) if (a.IsRoad(x, y)) return new(a.Rise, Surface.Road);
+        foreach (var a in near) if (a.IsWalk(x, y)) return new(a.Rise + GroundMap.Curb, Surface.Sidewalk);
+        foreach (var a in near) if (a.Rise != 0 && a.Ground.Contains(x, y)) return new(a.Rise + GroundMap.Curb, Surface.Grass);
         return new(GroundMap.Curb, Surface.Grass);
     }
 
@@ -74,9 +75,9 @@ public sealed class World : IWorld
 
     public GroundPoint GroundAt(Vector2 p, float below)
     {
-        var land = Land(p);
+        var land = Land(p, below);
         foreach (var area in Near(p))
-            if (area.Terrain?.Under(p, below, _origin) is { } t && t.Height >= land.Height) land = new(t.Height, Surface.Road, t.Slope);
+            if (area.Terrain?.Under(p, below - area.Rise, _origin) is { } t && t.Height + area.Rise >= land.Height) land = new(t.Height + area.Rise, Surface.Road, t.Slope);
         return land;
     }
 
@@ -84,8 +85,15 @@ public sealed class World : IWorld
     public float FloorAt(Vector2 p, bool deck)
     {
         (float Top, float Bottom)? over = null;
-        if (!deck) foreach (var area in Near(p)) over ??= area.Terrain?.Over(p, Land(p).Height + 2, _origin);
+        if (!deck) foreach (var area in Near(p)) over ??= area.Over(p, Land(p).Height + 2, _origin);
         return GroundAt(p, over?.Top - .01f ?? float.MaxValue).Height;
+    }
+
+    /// <summary>Where a car is put when nothing says how high: on the road there, also in a tunnel, and otherwise on the ground.</summary>
+    public float StreetAt(Vector2 p)
+    {
+        foreach (var a in Near(p)) if (a.Rough is LandWays ways && ways.Street((double)p.X + _origin.X, (double)p.Y + _origin.Y) is { } z) return z;
+        return FloorAt(p, false);
     }
 
     /// <summary>A canal or the sea, where no road leads across on the ground.</summary>
@@ -104,14 +112,14 @@ public sealed class World : IWorld
     public Vector2 PushOut(Vector2 center, float radius, float height)
     {
         var push = Solid(center, radius, height);
-        foreach (var area in Near(center + push)) push += area.Terrain?.PushOut(center + push, radius, height, _origin) ?? Vector2.Zero;
+        foreach (var area in Near(center + push)) push += area.PushOut(center + push, radius, height, _origin);
         return push;
     }
 
     public Vector2 PushOut(Vector3 point)
     {
         var push = Solid(new Vector2(point.X, point.Y), .001f, point.Z);
-        foreach (var area in Near(new Vector2(point.X, point.Y))) if (push == Vector2.Zero) push = area.Terrain?.PushOut(point, _origin) ?? Vector2.Zero;
+        foreach (var area in Near(new Vector2(point.X, point.Y))) if (push == Vector2.Zero) push = area.Terrain?.PushOut(point with { Z = point.Z - area.Rise }, _origin) ?? Vector2.Zero;
         return push;
     }
 
@@ -125,7 +133,7 @@ public sealed class World : IWorld
         foreach (var area in near)
         foreach (int i in area.Near(x, y).Solids)
         {
-            if (area.Tops[i] <= height || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
+            if (area.Tops[i] <= height - area.Rise || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
             var b = Near(area.Solids[i]);
             if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
             var close = Vector2.Clamp(at, b.Min, b.Max);
@@ -157,7 +165,7 @@ public sealed class World : IWorld
     public float EyeAt(Vector2 p, float wanted, float car)
     {
         (float Top, float Bottom)? deck = null;
-        foreach (var area in Near(p)) deck ??= area.Terrain?.Over(p, car, _origin);
+        foreach (var area in Near(p)) deck ??= area.Over(p, car, _origin);
         float z = Math.Max(wanted, GroundAt(p, Math.Min(wanted + 1, deck?.Top - .01f ?? float.MaxValue)).Height + .6f);
         return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }

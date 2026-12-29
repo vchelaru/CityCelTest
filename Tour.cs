@@ -32,7 +32,7 @@ public sealed class Tour
 
         Vector2 Point(Freeway f, double driven)
         {
-            double s = forward ? driven : f.Line.Length - driven, off = FreewayShape.Lane(lane, Math.Min(s, f.Line.Length - s));
+            double s = forward ? driven : f.Line.Length - driven, off = f.Lane(lane, s);
             var (x, y) = f.Line.At(s, forward ? off : -off);
             return new((float)x, (float)y);
         }

@@ -27,17 +27,18 @@ sealed class Scene : IDisposable
     public Batch[] Batches { get; private set; } = [];
 
     /// <summary>home: a hub, whose size says how far away the mountain is.</summary>
-    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, string root, Movables? things)
+    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, string root, Movables? things, bool land)
     {
         Palette = palette;
         // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
         const float far = 7;
+        float sky = land ? 60 : far;
         Backdrop = new Copy[]
         {
             new(new Vector4(10 * far, (float)(home.Y1 + 430 - (float)(home.Y0 + home.Y1) / 2) * far, 2.5f - 2.5f * far, 0)),
-        }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * far, 260 * MathF.Cos(i * MathHelper.PiOver2) * far, 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
+        }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * sky, 260 * MathF.Cos(i * MathHelper.PiOver2) * sky, land ? -14 * sky : 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
         Mountain = new Batch(new CelModel(graphics, CityFiles.Model("mountain"), far), new[] { Backdrop[0] }, false) { Tinted = Tinted.Mountain };
-        Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
+        Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), sky), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
         Towering = new Batch(new CelModel(graphics, CityFiles.Model("cumulus"), far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
         // things that move: a batch for each kind, in their order, which Movables begins with
         Things = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))

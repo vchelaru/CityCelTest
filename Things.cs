@@ -76,7 +76,7 @@ public static class Things
     }
 
     /// <summary>In the city.</summary>
-    public static Placed[] InCity(Vector2 playground) => InPlayground().Select(p => p with { Position = p.Position + playground }).ToArray();
+    public static Placed[] InCity(Vector2 playground, float rise = 0) => InPlayground().Select(p => p with { Position = p.Position + playground, Height = p.Height + rise }).ToArray();
 
     /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
     public static string ToText(IEnumerable<Placed> all) =>

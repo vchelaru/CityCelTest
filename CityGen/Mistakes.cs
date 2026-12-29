@@ -26,9 +26,10 @@ public static class PlanCheck
     public static IReadOnlyList<Mistake> InOrder(IEnumerable<Mistake> mistakes) => mistakes.Distinct().OrderBy(m => m.Line).ToList();
 
     /// <summary>The same in short steps, see Beside. The last one gives the region, or null when there are mistakes.</summary>
-    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0)
+    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0, Landscape? land = null)
     {
         var plan = RegionPlan.Read(text, mistakes);
+        plan.Land = land;
         plan.Move(x, y);
         if (colors != null)
             foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))

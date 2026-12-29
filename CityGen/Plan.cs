@@ -63,6 +63,7 @@ public sealed class Plan
     public int Line;                                            // of its hub line
     public string Name = "", Title = "";                        // Title: as road signs write it
     public double X, Y;                                         // where its 0,0 lies
+    public double Rise;                                         // how high that is over the sea: 0, unless the region has a land
     public string Salt = "";                                    // another one draws all choices anew
     public bool Towers = true;                                  // a skyline around it
     public readonly List<Road> Roads = new();
