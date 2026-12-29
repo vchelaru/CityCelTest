@@ -82,8 +82,8 @@ public class PeopleTests(ITestOutputHelper say)
         var run = TinyTown.Run(0);
         var people = Crowd(run, 1);
         var p = people.All[0];
-        people.Move(Car(65, 50, .1f, 0, 0), 0);
-        var way = Enumerable.Range(0, 1).SelectMany(_ => Ways(run)).First(w => w.Over == null && w.Length > 30);
+        var way = Ways(run).First(w => w.Over == null && w.Length > 30);
+        people.Move(Car(way.A.X, way.A.Y, .1f, 0, 0), 0);
         people.Put(p, way, false, 12);
         var on = way.At(false, 13) - way.At(false, 12);
         float heading = MathF.Atan2(-on.Y, -on.X);                             // at them from ahead
@@ -98,6 +98,24 @@ public class PeopleTests(ITestOutputHelper say)
             did.Add(p.Does);
         }
         Assert.Equal([Does.Walks, Does.Leaps, Does.Minds, Does.Walks], did.Take(4));
+    }
+
+    [Fact]
+    public void Two_beside_each_other_land_in_two_places()
+    {
+        var run = TinyTown.Run(0);
+        var people = Crowd(run, 2);
+        var way = Ways(run).First(w => w.Over == null && w.Length > 30);
+        people.Move(Car(way.A.X, way.A.Y, .1f, 0, 0), 0);                      // nobody comes or goes for a car that is close already
+        people.Put(people.All[0], way, false, 12);
+        people.Put(people.All[1], way, true, way.Length - 12);
+        var on = way.At(false, 13) - way.At(false, 12);
+        float heading = MathF.Atan2(-on.Y, -on.X);
+        // both are to the same side of it
+        double x = people.All[1].X * 1.5 - people.All[0].X * .5 + on.X / on.Length() * 14, y = people.All[1].Y * 1.5 - people.All[0].Y * .5 + on.Y / on.Length() * 14;
+        for (int i = 0; i < 240; i++) people.Move(Car(x += 14 * Math.Cos(heading) / 120, y += 14 * Math.Sin(heading) / 120, .1f, heading, 14), 0);
+        Assert.All(people.All, p => Assert.Equal(Does.Minds, p.Does));
+        Assert.InRange(Vector2.Distance(new((float)people.All[0].X, (float)people.All[0].Y), new((float)people.All[1].X, (float)people.All[1].Y)), .5f, 9);
     }
 
     /// <summary>Traffic that keeps to the road never makes anybody leap: whoever crosses has waited until there was time.</summary>

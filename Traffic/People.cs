@@ -367,6 +367,7 @@ public sealed class People
                     float cost = by.Length() + (way * now < 0 ? 1.5f : 0) + (by.Length() > left * 12 ? 2 : 0);
                     if (cost >= least || !Free(x, y, p.Ground) || !Free(p.X + by.X / 2, p.Y + by.Y / 2, p.Ground, .1f)) continue;
                     if (World != null && Car.Near(new((float)x, (float)y)) is var o && World.From(o).GroundAt(new((float)(x - o.X), (float)(y - o.Y)), p.Ground + 1).Surface == Surface.Road) cost += 2;
+                    foreach (var q in _all) if (q != p && q.Does != Does.Away && Math.Abs((q.Does == Does.Leaps ? q.ToX : q.X) - x) < .6 && Math.Abs((q.Does == Does.Leaps ? q.ToY : q.Y) - y) < .6) cost += 3;
                     if (cost >= least) continue;
                     bool taken = false;
                     foreach (var other in _cars) taken |= other.Covers(x, y, p.Ground, .5f);
