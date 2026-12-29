@@ -731,7 +731,7 @@ public sealed partial class CityGame : Game
         {
             _hitCars!.Follow(_runs.Active);
             for (int k = 0; k < _scene.Parked.Of.Length; k++)
-                if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _scene.Parked.Of[k], _origin, _car.Share);
+                if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _hitCars, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
                 for (int k = 0; k < of.Length; k++)
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
@@ -739,7 +739,7 @@ public sealed partial class CityGame : Game
             if (things.PushedCount > 0)
             {
                 if (pushed.Take(things, _scene.Areas)) Show(_around);
-                pushed.Follow(things, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
+                pushed.Follow(things, _hitCars, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
             }
             _lost!.Follow(_drawn != _origin, _origin, _car.Share);
             _drawn = _origin;
