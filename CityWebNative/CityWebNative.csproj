@@ -1,5 +1,5 @@
 <!-- The same city in a browser as ../CityWeb, compiled by NativeAOT-LLVM: https://github.com/dotnet/runtimelab/tree/feature/NativeAOT-LLVM
-     Its compiler runs on Windows and Linux only and needs Emscripten 3.1.56 in EMSDK, see ../.github/workflows/web-native.yml. dotnet publish makes the site in site. -->
+     Its compiler runs on Windows and Linux only and needs Emscripten 3.1.56 in EMSDK, see ../.github/workflows/pages.yml. dotnet publish makes the site in site. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../CityWeb/City.props" />
   <PropertyGroup>

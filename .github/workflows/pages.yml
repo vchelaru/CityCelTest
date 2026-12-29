@@ -1,4 +1,4 @@
-# Builds the browser version, drives in it, publishes it at https://vchelaru.github.io/CityCelTest/ and drives there too. The branch web builds and checks only.
+# Compiles the browser version with NativeAOT-LLVM (its compiler doesn't run on a Mac), drives in it, publishes it at https://vchelaru.github.io/CityCelTest/ and drives there too. The branch web builds and checks only.
 name: pages
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
       - "*.txt"
       - "!marks.txt"
       - "CityWeb/**"
+      - "CityWebNative/**"
       - "CityGen/**"
       - "CarPhysics/**"
       - "Daylight/**"
@@ -33,32 +34,29 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: CityWeb/global.json
+          dotnet-version: 10.0.300
+      # the version that the compiler is tested with
+      - name: Emscripten 3.1.56
+        run: |
+          git clone --quiet https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          git checkout --quiet ca7b40ae222a2d8763b6ac845388744b0e57cfb7
+          ./emsdk install 3.1.56
+          ./emsdk activate 3.1.56
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
       # There is no Arial here. Liberation Sans has the same widths.
       - name: Font
         run: |
           fc-list | grep -q LiberationSans || (sudo apt-get update -q && sudo apt-get install -qy fonts-liberation)
           sed -i 's/Arial/Liberation Sans/' Content/Hud.spritefont
       - name: Publish
-        working-directory: CityWeb
-        run: |
-          dotnet workload install wasm-tools
-          dotnet publish -c Release -o "$RUNNER_TEMP/publish"
-      # Pages compresses the scripts by itself, and the page unpacks the .wasm.gz.
-      - name: Take out what Pages has no use for
-        working-directory: ${{ runner.temp }}/publish/wwwroot
-        run: |
-          find . -name '*.br' -delete
-          find . -name '*.gz' ! -name '*.wasm.gz' ! -name Content.tar.gz -delete
-          find . -name '*.wasm' -delete
-          touch .nojekyll
-          du -sh .
+        working-directory: CityWebNative
+        run: dotnet publish -c Release
       - name: Drive in it
-        run: node CityWeb/check.mjs "$RUNNER_TEMP/publish/wwwroot" "$RUNNER_TEMP/before.png"
+        run: node CityWeb/check.mjs CityWebNative/site "$RUNNER_TEMP/before.png"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: ${{ runner.temp }}/publish/wwwroot
-          include-hidden-files: true
+          path: CityWebNative/site
           retention-days: 3
   deploy:
     if: github.ref == 'refs/heads/main'
