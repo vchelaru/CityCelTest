@@ -80,6 +80,7 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     /// <summary>Of this trip so far: seconds since it set off, and those that its way takes without anybody else.</summary>
     public float Took { get; internal set; }
     public float Needs { get; internal set; }
+    internal bool Merges;                                // it stands and waits for a gap to change lanes
     internal bool Around;                                // it drives around something, on the link that it is on
     internal float WayX, WayY;                           // ahead
     internal const int Nobody = -1, Player = -2, Thing = -3;

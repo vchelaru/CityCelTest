@@ -85,7 +85,7 @@ public class TrafficTests(ITestOutputHelper output)
     [InlineData(210)]
     public void Try(int cars)
     {
-        const int seeds = 3;
+        int seeds = cars > 100 ? 1 : 6;
         var runs = new TrafficRun[7 * seeds];
         Parallel.For(0, runs.Length, k => { runs[k] = In(k / seeds, cars, 1 + k % seeds); runs[k].Run(600); });
         for (int h = 0; h < 7; h++)
@@ -97,7 +97,7 @@ public class TrafficTests(ITestOutputHelper output)
         output.WriteLine($"ALL {cars}: {all.Count} stood, {runs.Sum(r => r.Trips)} trips, {runs.Sum(r => r.Gone.Count)} taken away");
         // the first of each queue
         foreach (var g in all.Where(s => !Regex.IsMatch(s.Before.Split(" | ")[1], @"^\d+ s behind|queues")).GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(12)) output.WriteLine($"  {g.Count()} x {g.First().Where}: {g.First().Before}");
-        foreach (var s in runs.SelectMany(r => r.Touched).Take(8)) output.WriteLine($"  touched {s}");
+        foreach (var s in runs.SelectMany(r => r.Touched).Take(12)) output.WriteLine($"  touched {s}");
         foreach (var s in runs.SelectMany(r => r.Gone).Take(5)) output.WriteLine($"  gone {s}");
     }
 }

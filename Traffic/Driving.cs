@@ -79,7 +79,8 @@ public sealed partial class Cars
 
         float v = c.Speed, nose = c.Kind.Nose, mood = _set.Speed * (.94f + c.Number % 7 * .02f);
         float seen = Math.Min(v * v / (2 * Brake) + v * 1.3f + 14, Seen);
-        ChangeLane(c);
+        bool may = MayChangeLane(c);
+        c.Merges = !may && v < 1;
         Look(c, seen);
 
         // ---- bends, crossings and the end of its way
@@ -87,6 +88,7 @@ public sealed partial class Cars
         string why = "";
         float free = seen;                                  // m that it can go on, as far as it looks
         c.WaitsFor = c.Blocker;
+        if (!may) (limit, why) = (Math.Min(limit, Limit(0, c.Route[c.At].Length - c.S - 1)), v < 1 ? "waits for a gap to change lanes" : "");
         for (int i = c.At + 1; i < c.Route.Count && to < seen; to += c.Route[i++].Length)
         {
             var l = c.Route[i];
@@ -157,6 +159,12 @@ public sealed partial class Cars
                 if (d < 0) continue;
                 d -= c.Kind.Half + o.Radius;
                 if (d < c.Gap) (c.Gap, c.Blocker) = (d, j < _cars.Length ? j : j == _cars.Length ? TrafficCar.Player : TrafficCar.Thing - (j - _cars.Length - 1));
+            }
+            // one that waits beside its lane to get into it is let in, by whoever can still stop for it
+            if (j < _cars.Length && _cars[j].Merges && !c.Merges && c.On is { Network.Freeway: >= 0 } && o.WayX * c.WayX + o.WayY * c.WayY > .7f)
+            {
+                float d = dx * c.WayX + dy * c.WayY - c.Kind.Length - 8;
+                if (d > c.Speed * c.Speed / (2 * Brake) && MathF.Abs(dy * c.WayX - dx * c.WayY) < 5 && d < c.Gap) (c.Gap, c.Blocker) = (d, j);
             }
             // it stays out of the lane that somebody uses to get around something
             if (j < _cars.Length && _cars[j] is { Around: true, Doing: Doing.Driving } a && a.WayX * c.WayX + a.WayY * c.WayY < .3f)
@@ -270,6 +278,9 @@ public sealed partial class Cars
     /// <summary>Who goes first: one that has waited long, then the larger road, then who doesn't turn right across the others, then who was there first.</summary>
     bool First(TrafficCar a, TrafficCar b)
     {
+        // a whole red light and more: nobody lets a second green go by, however many come toward it
+        bool most = Waited(a) > 2.5f * Patience;
+        if (most != Waited(b) > 2.5f * Patience) return most;
         bool p = Waited(a) > Patience, q = Waited(b) > Patience;
         if (p != q) return p;
         if (!p)
@@ -322,20 +333,30 @@ public sealed partial class Cars
         return false;
     }
 
-    /// <summary>Just before it would change lanes on a freeway: when somebody is there it stays in its lane, and finds another way from there.</summary>
-    void ChangeLane(TrafficCar c)
+    /// <summary>
+    /// Before it changes lanes on a freeway: is the other lane free? When somebody is there it finds another way from its own lane, and where there is none
+    /// it falls back behind them.
+    /// </summary>
+    bool MayChangeLane(TrafficCar c)
     {
-        if (c.At + 1 >= c.Route.Count || c.Route[c.At + 1].Kind != LinkKind.Shift || c.Route[c.At].Length - c.S > c.Speed * .3f) return;
+        if (c.At + 1 >= c.Route.Count || c.Route[c.At + 1].Kind != LinkKind.Shift) return true;
+        float to = c.Route[c.At].Length - c.S;
+        if (to > c.Speed * c.Speed / (2 * Brake) + 6 || !Beside(c)) return true;
+        var shift = c.Route[c.At + 1];
+        // it asks once, and again when it is there
+        if (_searches > 0 || to > c.Speed * .3f + 1 && (_step / ThinksEvery + c.Number) % 16 != 0) return false;
+        return Turn(c, c.GoalHub, c.Goal, shift) || Turn(c, _router.End(shift.Network.Freeway, Forward(c.Route[c.At])), null, shift) || NewWay(c, shift);
+    }
+
+    bool Beside(TrafficCar c)
+    {
         for (int j = 0; j <= _cars.Length; j++)
         {
             ref readonly var o = ref _shapes[j];
             if (j == c.Number || !o.Here) continue;
             float dx = (float)(o.X - c.X), dy = (float)(o.Y - c.Y), along = dx * c.WayX + dy * c.WayY, left = dy * c.WayX - dx * c.WayY, faster = o.Vx * c.WayX + o.Vy * c.WayY - c.Speed;
-            if (MathF.Abs(left) is < 1.7f or > 6 || o.Vx * c.WayX + o.Vy * c.WayY < -1 || along < -8 - 5 * Math.Max(faster, 0) || along > 10 + 5 * Math.Max(-faster, 0)) continue;
-            var shift = c.Route[c.At + 1];
-            if (Turn(c, c.GoalHub, c.Goal, shift) || Turn(c, _router.End(shift.Network.Freeway, Forward(c.Route[c.At])), null, shift)) return;
-            NewWay(c, shift);
-            return;
+            if (MathF.Abs(left) is >= 1.7f and <= 6 && o.Vx * c.WayX + o.Vy * c.WayY >= -1 && along >= -8 - 5 * Math.Max(faster, 0) && along <= 10 + 5 * Math.Max(-faster, 0)) return true;
         }
+        return false;
     }
 }

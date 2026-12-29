@@ -118,7 +118,7 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
     internal readonly List<(TrafficCar Car, Link Turn)> Holders = new();
     internal readonly List<TrafficCar> Wanting = new();
 
-    const float Go = 14, Yellow = 3, AllRed = 3, Half = Go + Yellow + AllRed;
+    const float Go = 14, Yellow = 5, AllRed = 1, Half = Go + Yellow + AllRed;
     float Phase(double seconds, bool vertical)
     {
         // neighbors change at different times

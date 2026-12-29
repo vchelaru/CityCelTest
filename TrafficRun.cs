@@ -96,7 +96,7 @@ public sealed class TrafficRun
                 TrafficCar p = Cars.All[a], q = Cars.All[b];
                 bool touch = p.Doing is Doing.Driving or Doing.Parked && q.Doing is Doing.Driving or Doing.Parked && Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y) < 7 && MathF.Abs(p.Height - q.Height) < 2 && Overlap(p, q);
                 if (!touch) _touching.Remove((a, b));
-                else if (_touching.Add((a, b))) Touched.Add($"{Place(p)} and {Place(q)}");
+                else if (_touching.Add((a, b))) Touched.Add($"{Place(p)} and {Place(q)}: {p.Number} {p.Speed:0.0} m/s along {p.Along:0} of {p.On?.Length:0} waits for {p.WaitsFor} {p.Why}; {q.Number} {q.Speed:0.0} m/s along {q.Along:0} of {q.On?.Length:0} waits for {q.WaitsFor} {q.Why}, {Cars.Seconds:0} s");
             }
     }
 
