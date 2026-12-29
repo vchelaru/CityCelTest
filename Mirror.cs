@@ -4,112 +4,104 @@ using Gum.GueDeriving;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using RenderingLibrary;
 using static CityCelTest.Panels;
 
 namespace CityCelTest;
 
-/// <summary>PROTOTYPE of the rear-view mirror. OnlyReversing: it shows while the car reverses. Always: a small one that grows then.</summary>
-public enum MirrorKind { None, OnlyReversing, Always }
-
-/// <summary>The rear-view mirror at the top center: a second view, backward from the car and flipped, in the frame of the dials. Sizes in units of 1/720 of the window's height.</summary>
+/// <summary>
+/// The rear-view mirror at the top center while the car is in reverse: a second view, backward and flipped, in the frame of the dials. In units of 1/720 of the window's
+/// height, as the dashboard. While it isn't there it draws nothing.
+/// </summary>
 public sealed class Mirror : IDisposable
 {
-    const float Wide = 556, Aspect = 3.6f, Small = .46f, Rim = 12, Top = 14, Round = 20, Grow = .25f;      // Grow: seconds
-    const float HalfWidth = .75f, Down = .07f, EyeUp = 1.3f, EyeBack = 1.2f;                             // tangents of the view, and m from the middle of the car
+    const float Wide = 556, High = 154, Rim = 12, Top = 14, Round = 20;
+    const float HalfWidth = .75f, Down = .07f;                                   // tangents of the view
+    const float Reach = 200;                                                     // m that it shows the city
+    /// <summary>Where each shadow map begins and the last one ends, in meters from the eye.</summary>
+    static readonly float[] Shadows = { CelRenderer.Near, 20, 90 };
+
+    /// <summary>Keeps of the picture what is inside the rounded corners.</summary>
+    static readonly BlendState Cut = new() { ColorSourceBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, ColorDestinationBlend = Blend.SourceAlpha, AlphaDestinationBlend = Blend.SourceAlpha };
 
     readonly GraphicsDevice _device;
     readonly SpriteBatch _sprites;
-    readonly ContainerRuntime _root = Bare(), _frame = Bare(), _parts = Bare();
+    readonly ContainerRuntime _root = Bare(), _frame = Bare();
     readonly SpriteRuntime _glass;
-    readonly RenderTarget2D?[] _pictures = new RenderTarget2D?[2];               // small, large
-    readonly Texture2D?[] _corners = new Texture2D?[2];
-    static readonly BlendState Cut = new() { ColorSourceBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, ColorDestinationBlend = Blend.SourceAlpha, AlphaDestinationBlend = Blend.SourceAlpha };
+    readonly MirrorSlide _slide = new();
+    readonly Action<Texture2D> _finish;
+    RenderTarget2D? _picture;
+    Texture2D? _corners;
 
-    public MirrorKind Kind;
-    /// <summary>For the costs: how far it sees, and whether it draws shadow maps of its own or uses those of the last frame.</summary>
-    public float Far = 8000;
-    public bool OwnShadows = true;
-    /// <summary>From 0, driving forward, to 1.</summary>
-    public float Share { get; private set; }
-    bool Shown => Kind == MirrorKind.Always || Kind == MirrorKind.OnlyReversing && Share > 0;
-
+    /// <summary>After the dashboard, which starts Gum.</summary>
     public Mirror(GraphicsDevice device, Palette colors)
     {
-        (_device, _sprites) = (device, new SpriteBatch(device));
+        (_device, _sprites, _finish) = (device, new SpriteBatch(device), Finish);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
+        _root.Visible = false;
         _root.AddChild(_frame);
         _frame.Anchor(Anchor.Top);
+        (_frame.Width, _frame.Height) = (Wide + 2 * Rim, High + 2 * Rim);
         var stem = Bare();                                                       // what it hangs on
-        (stem.Width, stem.Height) = (44, 40);
         stem.Anchor(Anchor.Top);
-        stem.Y = -24;
+        (stem.Width, stem.Height, stem.Y) = (44, 40, -24);
         _frame.AddChild(stem);
         Fill(stem, 0, 6, Ink);
         Fill(stem, 4, 3, colors["chrome"].Shade);
-        _parts.Dock(Dock.Fill);
-        _frame.AddChild(_parts);
-        Fill(_parts, 0, Round + Rim, Ink);
-        Fill(_parts, 4, Round + Rim - 4, colors["chrome"].Mid);
-        Fill(_parts, 9, Round + Rim - 9, Ink);
-        _glass = new SpriteRuntime { WidthUnits = DimensionUnitType.RelativeToParent, HeightUnits = DimensionUnitType.RelativeToParent, Width = -2 * Rim, Height = -2 * Rim };
+        Fill(_frame, 0, Round + Rim, Ink);
+        Fill(_frame, 4, Round + Rim - 4, colors["chrome"].Mid);
+        Fill(_frame, 9, Round + Rim - 9, Ink);
+        _glass = new SpriteRuntime { WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = Wide, Height = High };
         _glass.Anchor(Anchor.Center);
-        _parts.AddChild(_glass);
-        _root.Visible = false;
+        _frame.AddChild(_glass);
     }
 
     public void Dispose()
     {
-        foreach (var r in _pictures.Concat<GraphicsResource?>(_corners).Append(_sprites)) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _picture, _corners, _sprites }) r?.Dispose();
     }
 
-    /// <summary>For the costs: small or large at once.</summary>
-    internal void Hold(bool large) => Share = large ? 1 : 0;
+    public void Step(in CarState car, float seconds) => _slide.Step(car.Gear < 0, seconds);
+    public void Away() => _slide.Away();
 
-    public void Step(bool reversing, float seconds) => Share = Math.Clamp(Share + (reversing ? 1 : -1) * seconds / Grow, 0, 1);
-
-    /// <summary>Before the normal view. below: the lower edge of a radio call, which it stays clear of. True: it was drawn.</summary>
-    public bool Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, float below)
+    /// <summary>Before the normal view. covered: something else is open that takes its place.</summary>
+    public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, bool covered)
     {
-        _root.Visible = Shown;
-        if (!Shown) return false;
-        float ease = Share * Share * (3 - 2 * Share), start = Kind == MirrorKind.Always ? Small : .8f, scale = MathHelper.Lerp(start, 1, ease);
-        int size = Kind == MirrorKind.Always && Share == 0 ? 0 : 1;
-        float pixel = _device.PresentationParameters.BackBufferHeight / 720f * (size == 0 ? Small : 1);
-        int w = (int)MathF.Round(Wide * pixel), h = (int)MathF.Round(Wide / Aspect * pixel);
-        if (_pictures[size] is not { } picture || picture.Width != w || picture.Height != h)
+        bool shown = _slide.Share > 0 && !covered;
+        if (_root.Visible != shown) _root.Visible = shown;
+        if (!shown) return;
+        float unit = _device.PresentationParameters.BackBufferHeight / 720f;
+        int w = Math.Max((int)MathF.Round(Wide * unit), 1), h = Math.Max((int)MathF.Round(High * unit), 1);
+        if (_picture == null || _picture.Width != w || _picture.Height != h)
         {
-            _pictures[size]?.Dispose();
-            _corners[size]?.Dispose();
-            _pictures[size] = picture = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.None);
-            _corners[size] = Corners(w, h, Round * _device.PresentationParameters.BackBufferHeight / 720f);
+            _picture?.Dispose();
+            _corners?.Dispose();
+            _glass.Texture = _picture = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.None);
+            _corners = Corners(w, h, Round * unit);
         }
+        // from below the roof, right before the rear window
         var (sin, cos) = MathF.SinCos(car.Heading);
-        float uphill = -MathF.Tan(car.Stands.X);
-        var back = new Vector3(-cos, -sin, -uphill);
-        var eye = new Vector3(car.Position.X, car.Position.Y, car.Height + EyeUp) + back * EyeBack;
+        var back = new Vector3(-cos, -sin, MathF.Tan(car.Stands.X));
+        var eye = new Vector3(car.Position.X, car.Position.Y, car.Height + Math.Max(values.RoofHeight - .2f, 1.1f)) + back * (values.Length / 2 - .3f);
         var view = Matrix.CreateLookAt(eye, eye + back - new Vector3(0, 0, Down), Vector3.UnitZ);
-        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / Aspect), Aspect, CelRenderer.Near, Far);
-        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, mirror: picture, finish: big => Finish(_sprites, big, picture, _corners[size]!), ownShadows: OwnShadows, without: own);
-        _device.SetRenderTarget(null);
-        _glass.Texture = picture;
-        (_frame.Width, _frame.Height, _frame.Y) = (Wide * scale + 2 * Rim, Wide / Aspect * scale + 2 * Rim, Math.Max(Top, below));
-        return true;
+        const float aspect = Wide / High;
+        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, 8000);
+        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows));
+        _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
     }
 
-    /// <summary>Of the picture, as the renderer finishes it.</summary>
-    static void Finish(SpriteBatch sprites, Texture2D big, RenderTarget2D into, Texture2D corners)
+    /// <summary>From the large picture of the renderer: flipped, and with round corners.</summary>
+    void Finish(Texture2D large)
     {
-        sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        sprites.Draw(big, into.Bounds, null, Color.White, 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
-        sprites.End();
-        sprites.Begin(SpriteSortMode.Deferred, Cut, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
-        sprites.Draw(corners, into.Bounds, Color.White);
-        sprites.End();
+        _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+        _sprites.Draw(large, _picture!.Bounds, null, Color.White, 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
+        _sprites.End();
+        _sprites.Begin(SpriteSortMode.Deferred, Cut, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
+        _sprites.Draw(_corners!, _picture.Bounds, Color.White);
+        _sprites.End();
     }
 
-    /// <summary>White where the glass is.</summary>
+    /// <summary>White inside the rounded corners.</summary>
     Texture2D Corners(int w, int h, float round)
     {
         var data = new Color[w * h];
