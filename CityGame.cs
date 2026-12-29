@@ -231,17 +231,21 @@ public sealed partial class CityGame : Game
     /// <summary>What is around the car has changed.</summary>
     void Show(Around around)
     {
+        long p0 = Stopwatch.GetTimestamp();
         _around = around;
         _scene.Areas = around.Batches;
         _miniMap.Lands = around.Maps;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
+        Probe.Did("Show: before shade", p0); p0 = Stopwatch.GetTimestamp();
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
+        Probe.Did("Show: shade", p0); p0 = Stopwatch.GetTimestamp();
         _car.World = _world = around.World;
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
         if (_traffic == null) return;
         _traffic.World = _world;
         _lights = new TrafficLights(_scene, _traffic);
+        Probe.Did("Show: rest", p0);
     }
 
     /// <summary>The region that is closest to a place, of those that are there.</summary>
@@ -379,7 +383,7 @@ public sealed partial class CityGame : Game
 
         if (_runs.Active)
         {
-            if (!_runs.Next(this)) Done = true;
+            if (!_runs.Next(this)) { Done = true; Console.WriteLine("CROSS DONE"); }
             return;
         }
         var input = new DriverInput();
@@ -473,9 +477,10 @@ public sealed partial class CityGame : Game
         _near = (World)_world.From(origin);
     }
 
+    internal double Traffics;
     void Stepped(Car car)
     {
-        _traffic?.Move(Traffic.Player.Of(car));
+        long p0 = Stopwatch.GetTimestamp(); _traffic?.Move(Traffic.Player.Of(car)); Probe.Did("traffic step", p0); Traffics += Stopwatch.GetElapsedTime(p0).TotalMilliseconds;
         _effects.Step(car);
         Session?.Step(car);
     }
@@ -598,7 +603,7 @@ public sealed partial class CityGame : Game
             base.Draw(time);
             return;
         }
-        if (!_free) _miniMap.Prepare(_car.State);
+        if (!_free) { long m0 = Stopwatch.GetTimestamp(); _miniMap.Prepare(_car.State); Probe.Did("minimap paint", m0); }
         var (eye, target) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
         const float halfWidth = .70f;                                                 // 70 degrees from left to right

@@ -94,6 +94,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         var wanted = all.Where(r => r.Far <= far || r.Index == closest).ToArray();
         // all at once: they are built beside each other
         var asked = wanted.Where(r => !_parts.ContainsKey(r.Index)).ToDictionary(r => r.Index, r => source.Ask(r.Index));
+        if (asked.Count > 0) { Probe.At = "Ask"; yield return false; }
         foreach (var (index, land, _) in wanted)
         {
             if (!_parts.TryGetValue(index, out var part))
@@ -101,7 +102,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 var task = asked[index];
                 while (!task.IsCompleted) yield return true;
                 var built = task.GetAwaiter().GetResult();
-                CityFiles.CheckModels(built.Region);
+                Probe.At = "check models"; CityFiles.CheckModels(built.Region); yield return false; Probe.At = "SceneRegion";
                 _parts[index] = part = new Part(task, new SceneRegion(built, palette, _models, graphics, lights));
                 changed = true;
                 yield return false;
@@ -112,20 +113,20 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 float distance = Distance(Land(part.Task.Result, i, land), at);
                 if (distance <= far && area.Copies == null)
                 {
-                    var copies = new List<(string, Batch)>();
+                    var copies = new List<(string, Batch)>(); Probe.At = "Copies";
                     foreach (var c in part.Scene.Copies(i)) { copies.Add(c); yield return false; }
                     (area.Copies, changed) = (copies.ToArray(), true);
                 }
                 if (distance > near || area.Own != null) continue;
-                var own = new List<Batch>();
+                var own = new List<Batch>(); Probe.At = $"Own {(i < part.Task.Result.Region.Hubs.Count ? part.Task.Result.Region.Plan.Hubs[i].Name : "land")}";
                 foreach (var b in part.Scene.Own(i)) { own.Add(b); yield return false; }
-                area.World = WorldArea.Of(part.Task.Result, i);
-                yield return false;
+                Probe.At = $"WorldArea {(i < part.Task.Result.Region.Hubs.Count ? part.Task.Result.Region.Plan.Hubs[i].Name : "land")}"; area.World = WorldArea.Of(part.Task.Result, i);
+                yield return false; Probe.At = "steam";
                 area.Steam = part.Scene.Steam(i);
                 (area.Own, changed) = (own.ToArray(), true);
                 yield return false;
                 if (part.Map != null) continue;
-                part.Map = new MiniMapLand(part.Task.Result.Region);
+                Probe.At = "MiniMapLand"; part.Map = new MiniMapLand(part.Task.Result.Region);
                 yield return false;
             }
         }
@@ -150,6 +151,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 if (index != closest && Array.TrueForAll(part.Areas, a => a.Copies == null)) changed |= _parts.Remove(index);
             }
         if (!changed) yield break;
+        Probe.At = "merge batches";
 
         var from = CarPhysics.Car.Near(new(at.Car.X, at.Car.Y));
         var batches = new List<Batch>();
@@ -160,6 +162,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
+        yield return false; Probe.At = "Around + World";
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray());
         yield return false;
@@ -175,12 +178,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         bool Time() => Stopwatch.GetElapsedTime(start).TotalMilliseconds < ms;
         while (_work.TryDequeue(out var work))
         {
-            work(device!);
+            long w0 = Stopwatch.GetTimestamp(); work(device!); Probe.Did("work", w0);
             if (!Time()) return false;
         }
         if (_steps != null)
         {
-            while (_steps.MoveNext()) if (!Time()) return false;
+            while (true) { long s0 = Stopwatch.GetTimestamp(); bool more = _steps.MoveNext(); Probe.Did(Probe.At, s0); if (!more) break; if (!Time()) return false; }
             _steps = null;
             return false;
         }
