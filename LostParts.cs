@@ -1,0 +1,79 @@
+using CarPhysics;
+using Damage;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+using Quaternion = System.Numerics.Quaternion;
+
+namespace CityCelTest;
+
+/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there. It lies on the road, and can be pushed as every other thing.</summary>
+sealed class LostParts
+{
+    /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece.</summary>
+    public sealed record Part(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat3 At, Flat3 Size);
+
+    readonly GraphicsDevice _graphics;
+    readonly Movables _things;
+    readonly Batch[] _batches;
+    readonly CelModel?[] _models;                                       // null until it is used
+    readonly int _first;                                                // of its bodies in Movables
+    readonly CelModel _none;
+    int _next, _count;
+
+    public LostParts(GraphicsDevice graphics, Movables things, Scene scene)
+    {
+        (_graphics, _things, _batches, _none) = (graphics, things, scene.Parts, scene.Pushed!.Whole("carbody"));
+        _models = new CelModel?[_batches.Length];
+        _first = Enumerable.Range(0, things.Count).First(i => things.Begins(i).Kind == Things.Part);
+    }
+
+    /// <summary>Those that this car has lost since it had lost only the ones in before.</summary>
+    public static Part[] Of(BentCar bent, CarDamage car, HashSet<int> before, (Color, Color, Color)? paint) => car.Off.Where(p => !before.Contains(p)).Select(p =>
+    {
+        List<Action<GraphicsDevice>> upload = [];
+        var (model, at, size) = bent.Piece(upload.Add, car, paint, p);
+        return new Part(model, upload, at, size);
+    }).ToArray();
+
+    /// <summary>It leaves a car that is here and moves like this. Returns what the physics got, for the recording.</summary>
+    public Movables.Thrown Drop(Part part, Flat origin, Flat3 at, Quaternion turn, Flat3 velocity)
+    {
+        foreach (var work in part.Upload) work(_graphics);
+        int n = _next;
+        _next = (_next + 1) % _batches.Length;
+        _batches[n].Become(part.Model);
+        _models[n]?.Dispose();
+        _models[n] = part.Model;
+        // away from the middle of the car and up, and each one tumbles in another way
+        var away = Flat3.Transform(Flat3.Normalize(part.At with { Z = 0 }), turn);
+        float luck = MathF.Sin(++_count * 12.9898f) * 43758.547f % 1;
+        var thrown = new Movables.Thrown(_first + n, Flat3.Max(part.Size, new(.06f)), 1 + part.Size.Y * 3, origin, at + Flat3.Transform(part.At, turn), turn, velocity * .8f + away * 1.6f + new Flat3(0, 0, 1.8f + luck * .6f),
+            new Flat3(-away.Y, away.X, 0) * 5 + new Flat3(0, 0, luck * 5));
+        _things.Throw(thrown);
+        return thrown;
+    }
+
+    public void Follow(bool all, Flat origin, float share)
+    {
+        for (int n = 0; n < _batches.Length; n++)
+        {
+            if (_models[n] == null || !_things.Moved(_first + n) && !all) continue;
+            var (at, turn) = _things.Place(_first + n, origin, share);
+            _batches[n].Move(0, Copy.Turned(at, turn, 0), origin);
+        }
+    }
+
+    /// <summary>None of them is there any more.</summary>
+    public void Clear()
+    {
+        for (int n = 0; n < _batches.Length; n++)
+        {
+            _batches[n].Become(_none);
+            _batches[n].Move(0, SceneRegion.Below(new(Vector4.Zero)), _batches[n].From);
+            _models[n]?.Dispose();
+            _models[n] = null;
+        }
+    }
+}

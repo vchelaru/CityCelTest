@@ -363,7 +363,8 @@ def car(name, loc, heading, paint, kind="hatch"):
         h = .06 if s < 0 else .82
         d.panel(e, rr(h, .76, h + .12, .86, .01, .02), "black", .014)
     for s in (-1, 1):                        # mirrors
-        d.box((.56, s * (W + .07), belt + .09), (.10, .16, .12), "black")
+        d.box((.57, s * (W + .06), belt + .07), (.05, .16, .04), "black")
+        d.box((.56, s * (W + .24), belt + .13), (.10, .21, .15), "black")       # far enough out to be seen from behind
 
     if kind == "open":
         cockpit(d, name, root, W, belt)
