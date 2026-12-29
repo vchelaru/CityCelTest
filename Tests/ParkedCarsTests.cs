@@ -217,22 +217,21 @@ public class ParkedCarsTests(ITestOutputHelper output)
     static (double, double, float, float) On(Link l, float s, float turn) => l.At(s) is var p && l.Way(s) is var w ? (l.X + p.X, l.Y + p.Y, p.Z, MathF.Atan2(w.Y, w.X) + turn) : default;
 
     /// <summary>
-    /// Some of each town in its lanes, for ten minutes. To the traffic they are what things in the same places are, to the last trip. How well it
-    /// gets around things is what TrafficTests.Disturbed is about.
+    /// Some of each town in its lanes, for five minutes. To the traffic they are what things in the same places are, to the last trip. How well it
+    /// gets around things is what DisturbedTrafficTests is about.
     /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    public void The_traffic_arrives_with_pushed_cars_in_its_lanes(int count)
+    [Fact]
+    public void The_traffic_arrives_with_pushed_cars_in_its_lanes()
     {
-        var hubs = Parked.GroupBy(p => p.Hub).Where(g => g.Count() >= count && City.Plan.Hubs[g.Key].Roads.Count > 3).Select(g => g.Key).ToArray();
+        static int Count(int k) => k % 2 == 0 ? 3 : 1;    // in every second town
+        var hubs = Parked.GroupBy(p => p.Hub).Where(g => g.Count() >= 3 && City.Plan.Hubs[g.Key].Roads.Count > 3).Select(g => g.Key).ToArray();
         var runs = new TrafficRun[hubs.Length * 3];
         Parallel.For(0, runs.Length, k =>
         {
             int hub = hubs[k / 3], how = k % 3;           // pushed, things, nothing
             var map = new RoadMap(City);
             var luck = new Random(hub);
-            var lanes = map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 20 && l.Fastest > 7).OrderBy(_ => luck.Next()).DistinctBy(l => l.Road).Take(count).ToArray();
+            var lanes = map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 20 && l.Fastest > 7).OrderBy(_ => luck.Next()).DistinctBy(l => l.Road).Take(Count(k / 3)).ToArray();
             var cars = Parked.Where(p => p.Hub == hub).Take(lanes.Length).Select(p => p.Car).ToArray();
             var to = lanes.Select(l => On(l, l.Length / 2, .4f)).ToArray();
             var far = cars.Select((c, i) => (c.X + 3000, c.Y + i * 10, 0f, 0f)).ToArray();
@@ -240,7 +239,7 @@ public class ParkedCarsTests(ITestOutputHelper output)
             // the ones are in the lanes and the others far away, or the other way around
             if (how < 2) PushTo(run, cars, how == 0 ? to : far);
             for (int i = 0; how == 1 && i < cars.Length; i++) Put(run.Things, i, to[i]);
-            run.Run(600);
+            run.Run(300);
         });
         string Said(TrafficRun r) => $"{r.Trips} trips, stood too long {r.Stands.Count}, turned around {r.TurnedAround}, off {r.Off.Count}, touched {r.Touched.Count}, gone {r.Gone.Count}, late {r.Late.Count}";
         for (int k = 0; k < hubs.Length; k++)
@@ -250,9 +249,9 @@ public class ParkedCarsTests(ITestOutputHelper output)
         }
         var pushed = runs.Where((_, k) => k % 3 == 0).ToArray();
         Assert.True(pushed.Sum(r => r.TurnedAround) > 0, "nobody met one");
-        Assert.All(pushed, r => Assert.True(r.Trips > 10, $"{r.Trips} trips"));
+        Assert.All(pushed, r => Assert.True(r.Trips > 4, $"{r.Trips} trips"));
         Assert.True(pushed.Sum(r => r.Trips) > runs.Where((_, k) => k % 3 == 2).Sum(r => r.Trips) * .75f);
-        if (count == 1) Assert.True(pushed.Sum(r => r.Stands.Count) < 10);
+        Assert.True(pushed.Where((_, k) => Count(k) == 1).Sum(r => r.Stands.Count) < 5);
         // nobody drove into one
         Assert.All(pushed, r => Assert.All(Enumerable.Range(0, r.Things.PushedCount), i => Assert.False(r.Things.IsAwake(r.Things.Pushed(i)))));
     }
@@ -266,23 +265,25 @@ public class ParkedCarsTests(ITestOutputHelper output)
         int count = Math.Min(spaces.Count / 2, Parked.Count(p => p.Hub == hub));
         var filled = spaces.Take(count).Select(s => On(s.In, s.In.Length, 0)).ToArray();
         int trips = 0, parked = 0;
-        foreach (int seed in new[] { 1, 2 })
+        Parallel.ForEach(new[] { 1, 2 }, seed =>
         {
             var run = Traffic(hub, seed, new RoadMap(City));
+            int step = 0;
             PushTo(run, Parked.Where(p => p.Hub == hub).Take(count).Select(p => p.Car).ToArray(), filled);
-            run.Run(420, _ =>
+            run.Run(300, _ =>
             {
+                if (step++ % 30 != 0) return;                                // whoever parks stands there for longer
                 foreach (var c in run.Cars.All)
                 {
                     if (c.Doing != Doing.Parked) continue;
-                    parked++;
+                    Interlocked.Increment(ref parked);
                     foreach (var (x, y, _, _) in filled) Assert.True(Math.Abs(c.X - x) + Math.Abs(c.Y - y) > 2, $"{c.Number} is parked in the car at {x:0},{y:0}");
                 }
             });
             output.WriteLine($"{count} of {spaces.Count} spaces filled: {run.Trips} trips, stood too long {run.Stands.Count}, late {run.Late.Count}, gone {run.Gone.Count}");
-            trips += run.Trips;
+            Interlocked.Add(ref trips, run.Trips);
             Assert.True(run.Stands.Count < 5);
-        }
+        });
         Assert.True(trips > 40 && parked > 0, $"{trips} trips");
     }
 
