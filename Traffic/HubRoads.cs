@@ -252,8 +252,10 @@ static class HubRoads
         foreach (double u in free)
         {
             double a = u - dir * Swing, b = u + dir * Swing;
-            var into = New(LinkKind.In, Points(a, u, v => Off(a) + (dir * Parked - Off(a)) * Smooth((v - a) / (u - a)), .5));
-            var away = New(LinkKind.Out, Points(u, b, v => dir * Parked + (Off(b) - dir * Parked) * Smooth((v - u) / (b - u)), .5));
+            // with both axles at the curb: a taxi that stands at an angle leaves no room for another one
+            double axle = dir * 1.4;
+            var into = New(LinkKind.In, Points(a, u, v => Off(a) + (dir * Parked - Off(a)) * Smooth((v - a) / (u - axle - a)), .5));
+            var away = New(LinkKind.Out, Points(u, b, v => dir * Parked + (Off(b) - dir * Parked) * Smooth((v - u - axle) / (b - u - axle)), .5));
             into.Next.Add(away);
             links.First(l => l.B == a).Link.Next.Add(into);
             away.Next.Add(links.First(l => l.A == b).Link);

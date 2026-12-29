@@ -163,7 +163,7 @@ public sealed partial class Cars
             // one that waits beside its lane to get into it is let in, by whoever can still stop for it
             if (j < _cars.Length && _cars[j].Merges && !c.Merges && c.On is { Network.Freeway: >= 0 } && o.WayX * c.WayX + o.WayY * c.WayY > .7f)
             {
-                float d = dx * c.WayX + dy * c.WayY - c.Kind.Length - 8;
+                float d = dx * c.WayX + dy * c.WayY - c.Kind.Length - (c.Speed < 4 ? 2 : 8);              // in a queue one goes in between
                 if (d > c.Speed * c.Speed / (2 * Brake) && MathF.Abs(dy * c.WayX - dx * c.WayY) < 5 && d < c.Gap) (c.Gap, c.Blocker) = (d, j);
             }
             // it stays out of the lane that somebody uses to get around something
@@ -242,7 +242,8 @@ public sealed partial class Cars
         float mine = (Math.Max(to, 0) + turn.Length + c.Kind.Length) / Math.Max(Math.Min(turn.Fastest, v + 2), 2);
         foreach (var o in x.Wanting)
         {
-            if (o == c || o.Stuck || !x.Meet(o.Wants!, turn) || o.WantsIn > mine || !First(o, c)) continue;
+            // one that stands farther back doesn't come yet
+            if (o == c || o.Stuck || o.Speed < 1 && o.WantsIn > 1 || !x.Meet(o.Wants!, turn) || o.WantsIn > mine || !First(o, c)) continue;
             if (x.Lights && !x.Green(Seconds, o.Wants!.Vertical)) continue;
             c.WaitsFor = o.Number;
             why = v < 1 ? "gives way" : "";
@@ -265,7 +266,7 @@ public sealed partial class Cars
         queues = c.Gap < to && o.Vx * c.WayX + o.Vy * c.WayY < 2;
         // the one ahead makes room as far as it can go itself
         float free = c.Blocker >= 0 && _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : o.Speed > 2.5f ? Seen : 0;
-        return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + 1;
+        return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + Behind + .6f;
     }
 
     string Name(int blocker) => blocker switch
@@ -278,9 +279,8 @@ public sealed partial class Cars
     /// <summary>Who goes first: one that has waited long, then the larger road, then who doesn't turn right across the others, then who was there first.</summary>
     bool First(TrafficCar a, TrafficCar b)
     {
-        // a whole red light and more: nobody lets a second green go by, however many come toward it
-        bool most = Waited(a) > 2.5f * Patience;
-        if (most != Waited(b) > 2.5f * Patience) return most;
+        // at a light, one that turns right has its time when the green ends
+        if (a.Wants!.Crossing!.Lights && a.Wants.Side < 0 != b.Wants!.Side < 0) return b.Wants.Side < 0;
         bool p = Waited(a) > Patience, q = Waited(b) > Patience;
         if (p != q) return p;
         if (!p)
@@ -355,7 +355,7 @@ public sealed partial class Cars
             ref readonly var o = ref _shapes[j];
             if (j == c.Number || !o.Here) continue;
             float dx = (float)(o.X - c.X), dy = (float)(o.Y - c.Y), along = dx * c.WayX + dy * c.WayY, left = dy * c.WayX - dx * c.WayY, faster = o.Vx * c.WayX + o.Vy * c.WayY - c.Speed;
-            if (MathF.Abs(left) is >= 1.7f and <= 6 && o.Vx * c.WayX + o.Vy * c.WayY >= -1 && along >= -8 - 5 * Math.Max(faster, 0) && along <= 10 + 5 * Math.Max(-faster, 0)) return true;
+            if (MathF.Abs(left) is >= 1.7f and <= 6 && o.Vx * c.WayX + o.Vy * c.WayY >= -1 && along >= (c.Speed < 1 && faster < 4 ? -6 : -8 - 5 * Math.Max(faster, 0)) && along <= 10 + 5 * Math.Max(-faster, 0)) return true;
         }
         return false;
     }

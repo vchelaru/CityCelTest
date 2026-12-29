@@ -89,6 +89,9 @@ public sealed class TrafficRun
         }
         foreach (var g in Cars.All.Where(c => c.Goal != null).GroupBy(c => c.Goal!))
             if (g.Count() > 1 && Same.Add((g.First().Number, g.Last().Number))) Touched.Add("SAME SPACE " + string.Join(" / ", g.Select(c => $"{c.Number} {c.Doing} {Place(c)} trips {c.Trips} {Cars.Seconds:0} {c.Why}")));
+        foreach (var c in Cars.All)
+            if (c.Stands > 20 && c.WaitsFor >= 0 && Cars.All[c.WaitsFor] is { Doing: Doing.Parked } b && Same.Add((c.Number, -2)))
+                Touched.Add($"PARKED {c.Number} {c.Kind.Model} {Place(c)} {c.X:0.00},{c.Y:0.00} h {c.Heading:0.00} link {c.On?.Kind} {c.Along:0.0}/{c.On?.Length:0.0} behind {b.Number} {b.Kind.Model} {b.X:0.00},{b.Y:0.00} h {b.Heading:0.00} {b.Why} {Cars.Seconds:0}");
         // ---- touching: the outlines, a little smaller
         for (int a = 0; a < Cars.All.Count; a++)
             for (int b = 0; b < a; b++)
