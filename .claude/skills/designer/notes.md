@@ -57,6 +57,8 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Rough driving matters for what's inside: some jobs carry something delicate, like a cake or a carsick passenger, that reacts to hard braking, sharp turns and bumps.
 - Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
 - Damage shows on the car where the wreck happened, and adds up in a way that looks realistic.
+- A repair undoes damage, and nothing else: no tape or mismatched parts. If the player can only afford a little, it undoes a little.
+- Likely: dents, scratches and loose or hanging parts, but no crumpled, realistic wrecks.
 - Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
 - Some quests require a clean car.
 
