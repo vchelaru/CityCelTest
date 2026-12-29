@@ -201,8 +201,8 @@ public sealed class Dashboard
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true)
+    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true, bool paused = false)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -226,7 +226,7 @@ public sealed class Dashboard
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
-        GumService.Default.Update(time);
+        if (!paused) GumService.Default.Update(time);
         GumService.Default.Draw();
     }
 }

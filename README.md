@@ -22,7 +22,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt`, `buildings/` and `talks/` again |
-| Esc | | quit |
+| Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
 
 A gamepad can be plugged in at any time, and the keys keep working.
 
