@@ -1,12 +1,19 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using CityCelTest;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
 using MonoGame.Runtime.Browser.WebGL2;
 
 [assembly: SupportedOSPlatform("browser")]
 
 // The page's host has put the published Content folder into the browser's file system by now. Content/City is the folder with city.txt.
 Directory.SetCurrentDirectory("/Content/City");
+// NativeAOT makes no generic type from its name alone. These are the names in Hud.xnb, with the versions that its builder writes.
+ContentTypeReaderManager.AddTypeCreator("Microsoft.Xna.Framework.Content.ListReader`1[[System.Char, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]", () => new ListReader<char>());
+ContentTypeReaderManager.AddTypeCreator("Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Rectangle, MonoGame.Framework, Version=3.8.7.0, Culture=neutral, PublicKeyToken=null]]", () => new ListReader<Rectangle>());
+ContentTypeReaderManager.AddTypeCreator("Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Vector3, MonoGame.Framework, Version=3.8.7.0, Culture=neutral, PublicKeyToken=null]]", () => new ListReader<Vector3>());
 // index.html?--bench measures as on the desktop. Several arguments: ?--bench&--hour&17:45
 string query = JSHost.GlobalThis.GetPropertyAsJSObject("location")?.GetPropertyAsString("search") ?? "";
-await BrowserGame.RunAsync(new CityGame(query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)));
+try { await BrowserGame.RunAsync(new CityGame(query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))); }
+catch (Exception e) { Console.Error.WriteLine(e); throw; }          // NativeAOT gives the page no message

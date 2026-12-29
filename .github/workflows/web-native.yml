@@ -38,10 +38,11 @@ jobs:
       - name: Publish
         working-directory: CityWebNative
         run: dotnet publish -c Release
-      - run: ls -l CityWebNative/site/_framework
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: CityWebNative/site
           retention-days: 3
           if-no-files-found: error
+      - name: Drive in it
+        run: node CityWeb/check.mjs CityWebNative/site "$RUNNER_TEMP/picture.png"
