@@ -34,6 +34,7 @@ public class PushedCarsTests
 
         var world = new World(Enumerable.Range(0, built.Region.Hubs.Count + 1).Select(i => WorldArea.Of(built, i)));
         var pushed = new PushedCars(_ => { });
+        var hit = Hit(things, palette).Cars;
         // each is touched from below its middle, so softly that it stays where it is
         var parked = Enumerable.Range(0, built.Region.Hubs.Count).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
         Assert.Equal(before.Length, parked.Length);
@@ -64,7 +65,7 @@ public class PushedCarsTests
             things.Step(1e-6f, world.From(origin), origin, ref hitter);
             Assert.Equal(was + 1, things.PushedCount);
             pushed.Take(things, areas);
-            pushed.Follow(things, false, default, 1, At);
+            pushed.Follow(things, hit, false, default, 1, At);
             if (things.PushedCount is 1 or 33 or 40) Same(areas.Concat(pushed.Batches));
         }
         Same(areas.Concat(pushed.Batches));
@@ -73,7 +74,7 @@ public class PushedCarsTests
         // the areas come anew, as after a long drive
         areas = Areas();
         pushed.Hide(things, areas);
-        pushed.Follow(things, true, default, 1, At);
+        pushed.Follow(things, hit, true, default, 1, At);
         Assert.Empty(Shown(areas));
         Same(areas.Concat(pushed.Batches));
         // twice for the same areas, and then R
@@ -83,5 +84,32 @@ public class PushedCarsTests
         Assert.Equal(0, Wheels());
         Same(areas.Concat(pushed.Batches));
         Same(areas);
+    }
+
+    static (HitCars Cars, Scene Scene) Hit(Movables things, Palette palette)
+    {
+        var scene = new Scene(_ => { }, palette, new(0, 0, 1, 1), [], CityFiles.Root, things);
+        return (new HitCars(_ => { }, things, scene, null!), scene);
+    }
+
+    [Fact]
+    public void A_car_that_is_hit_hard_at_a_wheel_loses_the_cap_there_and_the_wheel_leans_in_at_the_top()
+    {
+        CityFiles.FindRoot();
+        var things = new Movables(Things.InPlayground(), Things.Kinds);
+        int car = Enumerable.Range(0, things.Count).First(i => things.Kind(i).Wheels.Length == 4);
+        var (hit, scene) = Hit(things, new Palette(Path.Combine(CityFiles.Models, "palette.txt")));
+        Copy Wheel(int i) => hit.Wheel(car, i, default, System.Numerics.Quaternion.Identity, System.Numerics.Quaternion.Identity, default);
+        Copy[] Bare() => scene.BareWheels!.Places.Where(c => c.Place.Z > -1000).ToArray();
+
+        for (int i = 0; i < 3; i++) things.Hurt!(car, new(new(1, -.74f, .5f), new(0, 1, 0), 10, 1.4f, .75f));
+        hit.Follow(true);
+        for (int i = 0; i < 4; i++) Assert.Equal(i == 1, Wheel(i).Place.Z < -1000);
+        // the right wheel: its top goes left, where the car is
+        Assert.True(Vector3.Transform(Vector3.UnitZ, Assert.Single(Bare()).Turn).Y > .05f);
+
+        hit.Forget(car);
+        Assert.Empty(Bare());
+        Assert.Equal(0, Wheel(1).Lean);
     }
 }

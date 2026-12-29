@@ -32,7 +32,7 @@ sealed class HitCars
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
     readonly LostParts _parts;
-    readonly GraphicsDevice _graphics;
+    readonly ToGraphics _graphics;
     readonly Movables _things;
     readonly Palette _palette;
     readonly Batch[] _batches;
@@ -41,7 +41,7 @@ sealed class HitCars
     readonly Dictionary<int, One> _cars = [];
     readonly Stack<int> _free;
 
-    public HitCars(GraphicsDevice graphics, Movables things, Scene scene, LostParts parts)
+    public HitCars(ToGraphics graphics, Movables things, Scene scene, LostParts parts)
     {
         (_graphics, _things, _palette, _batches) = (graphics, things, scene.Palette, scene.Bent);
         (_parts, _bare) = (parts, scene.BareWheels!);
@@ -131,7 +131,7 @@ sealed class HitCars
     void Take(One car, Look look)
     {
         car.Work = null;
-        foreach (var work in look.Upload) work(_graphics);
+        foreach (var work in look.Upload) _graphics(work);
         look.Upload.Clear();
         var (at, turn) = _things.Place(car.Body, _things.Origin);
         foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity));
