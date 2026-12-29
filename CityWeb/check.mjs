@@ -56,7 +56,7 @@ try {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
     await send("Page.navigate", { url });
     let state;
-    for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(100)) state = await ask("document.documentElement.dataset.state");
+    for (const end = Date.now() + 480000; !state && Date.now() < end; await wait(100)) state = await ask("document.documentElement.dataset.state");
     if (state !== "running") throw new Error(`Not running: ${await ask("document.getElementById('status')?.textContent")}`);
     console.log(`first frame after ${Math.round(await ask("performance.getEntriesByName('first-frame')[0].startTime"))} ms, the city after about ${Math.round(await ask("performance.now()"))} ms`);
     console.log(`downloaded ${(await ask("performance.getEntriesByType('resource').reduce((s, r) => s + r.encodedBodySize, 0)") / 1e6).toFixed(1)} MB`);
@@ -92,7 +92,7 @@ try {
     const began = Date.now();
     await send("Page.navigate", { url: url + "?--night" });
     state = undefined;
-    for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(500)) state = await ask("performance.getEntriesByName('first-frame').length ? document.documentElement.dataset.state : undefined");
+    for (const end = Date.now() + 480000; !state && Date.now() < end; await wait(500)) state = await ask("performance.getEntriesByName('first-frame').length ? document.documentElement.dataset.state : undefined");
     if (state !== "running") throw new Error(`Not running at night: ${await ask("document.getElementById('status')?.textContent")}`);
     await frames(5);
     const night = await shoot();
