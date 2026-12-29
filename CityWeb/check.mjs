@@ -1,5 +1,5 @@
 // Opens the browser version in a hidden Chrome and drives: node check.mjs <site folder or URL> <picture.png>
-// Fails if the game doesn't start, stops, or if holding W doesn't change the picture, and if at 21:00 it is black or as bright as by day. A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
+// Fails if the game doesn't start, stops, or if holding W doesn't change the picture and then run the car into something that dents it, and if at 21:00 it is black or as bright as by day. A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -69,6 +69,10 @@ try {
     await frames(5);
     const driven = await shoot();
     fs.writeFileSync(picture, Buffer.from(driven, "base64"));
+    let condition;
+    const from = Date.now();
+    while (!(condition = await ask("document.documentElement.dataset.condition")) && await ask("document.documentElement.dataset.state") === "running" && Date.now() - from < 120000) await wait(250);
+    await frames(5);
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "w", code: "KeyW", windowsVirtualKeyCode: 87 });
     const changed = await ask(`(async () => {
         const pixels = async data => { const b = await createImageBitmap(await (await fetch("data:image/png;base64," + data)).blob()), c = new OffscreenCanvas(b.width, b.height).getContext("2d"); c.drawImage(b, 0, 0); return c.getImageData(0, 0, b.width, b.height).data; };
@@ -79,7 +83,9 @@ try {
     })()`);
     console.log(`${Math.round(changed * 100)}% of the picture changed while driving`);
     if (!(changed > .25)) throw new Error("The car did not drive.");
-    if (await ask("document.documentElement.dataset.state") !== "running") throw new Error("The game stopped.");
+    if (await ask("document.documentElement.dataset.state") !== "running") throw new Error(`The game stopped: ${await ask("document.getElementById('status')?.textContent")}`);
+    if (!condition) throw new Error("The car hit nothing that dents it.");
+    console.log(`dented after ${((Date.now() - from) / 1000).toFixed(1)} s more, condition ${Math.round(condition)} of 100`);
     if (errors.length) throw new Error("Errors on the page.");
 
     // the night has shaders and a file of its own

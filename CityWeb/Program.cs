@@ -15,5 +15,9 @@ ContentTypeReaderManager.AddTypeCreator("Microsoft.Xna.Framework.Content.ListRea
 ContentTypeReaderManager.AddTypeCreator("Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Vector3, MonoGame.Framework, Version=3.8.7.0, Culture=neutral, PublicKeyToken=null]]", () => new ListReader<Vector3>());
 // index.html?--bench measures as on the desktop. Several arguments: ?--bench&--hour&17:45
 string query = JSHost.GlobalThis.GetPropertyAsJSObject("location")?.GetPropertyAsString("search") ?? "";
-try { await BrowserGame.RunAsync(new CityGame(query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))); }
+var game = new CityGame(query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries));
+// for check.mjs, which waits for a hit
+var page = JSHost.GlobalThis.GetPropertyAsJSObject("document")?.GetPropertyAsJSObject("documentElement")?.GetPropertyAsJSObject("dataset");
+game.Dented = condition => page?.SetProperty("condition", (double)condition);
+try { await BrowserGame.RunAsync(game); }
 catch (Exception e) { Console.Error.WriteLine(e); throw; }          // NativeAOT gives the page no message

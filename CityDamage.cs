@@ -45,6 +45,9 @@ public sealed partial class CityGame
 
     LostParts? _lost;
 
+    /// <summary>Called when the car shows a hit, with its condition.</summary>
+    public Action<float>? Dented;
+
     void Dropped(Movables.Thrown part) => Session?.Note(Things.ToText(part));
 
     internal void Struck(Blow b)
@@ -122,6 +125,7 @@ public sealed partial class CityGame
             if (_lost != null) Dropped(_lost.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed));
         _looks.Remove(look.File, out var old);
         _looks[look.File] = look;
+        Dented?.Invoke(look.Condition);
         if (old == null) return;
         if (_dressed?.Look == old) Undress();
         old.Model.Dispose();
