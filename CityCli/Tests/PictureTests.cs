@@ -80,7 +80,7 @@ public class PictureTests
     {
         using var f = new Folder(here: false);
         // the signs of both plans have to be there
-        f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 100,350 -> 400,500");
+        f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 0,-3000 -> 800,-500");
         Assert.Equal(0, f.Draw("shot", "map").Code);
         f.Write("new.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")));
         f.Write("city.txt", Folder.Plan);

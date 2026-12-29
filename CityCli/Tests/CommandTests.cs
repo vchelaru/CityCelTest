@@ -584,7 +584,9 @@ public class CommandTests
         City.Open();
         // what comes up in the streets of the real plan by itself; the second color of an apartment is its balconies'
         Catalog.Use(BuildingType.Load(Path.Combine(Folder.Real, "buildings")));
-        var real = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "city.txt"))));
+        var plan = RegionPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "city.txt")));
+        plan.Land = CityFiles.Land([("land.txt", File.ReadAllText(Path.Combine(Folder.Real, "land.txt")))]);
+        var real = RegionBuilder.Build(plan);
         foreach (var type in Plan.LotTypes.Select(t => t.Name))
         {
             string[] Colors(Region r) => r.Hubs.SelectMany(h => h.Sections).Where(s => s.Order == null && s.Landmark == null || r != real).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name) && Catalog.Kind(p.Name) == type)
@@ -651,6 +653,22 @@ public class CommandTests
         Assert.Contains("there is no file", f.Refuses("compare", "out/nothing.txt"));
         f.Write("city.txt", Folder.Plan + "\nhub Gamma G at 100,900\nroad Gate main 0,0 -> 120,0");
         Assert.Contains("in out/before.txt, ", f.Refuses("compare", "out/before.txt", "Gamma.Gate at 30 east"));
+    }
+
+    [Fact]
+    public void The_ring_fills_up_steadily_while_a_played_game_loads()
+    {
+        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");
+        City.Open();
+        Blender.Export(City.ToExport(City.Build()));
+        var (text, code) = f.Draw("loading");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        var shown = lines[0].Split(' ').Select(float.Parse).ToArray();
+        Assert.Equal(0, shown[0]);
+        Assert.Equal(1, shown[^1]);
+        Assert.All(shown.Zip(shown.Skip(1)), s => Assert.InRange(s.Second - s.First, 0, .07f));           // never back, and no jump
+        Assert.Equal(lines[1].Split(" of ")[1], lines[1].Split(" of ")[0]);                               // a new part changes CityGame.All too
     }
 
     [Fact]

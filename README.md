@@ -59,6 +59,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder, or `dotnet test Tests --filter TrafficTests` for one area. `SWEEP=1 dotnet test Tests` tries many more drives, for changes to the physics. Both build as Release, with `bin/Release` beside the game's own Debug build. The second needs Blender.
 - The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`, and `KeyHints.cs` for the column of keys), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.
+- Loading: `CityGame.LoadCity` runs in steps while `Loading.cs` shows a ring that fills up. A new part is a step there, or work on another thread that a step waits for. `LoadingCity.cs` says how it counts. In a browser the page draws the first half of the ring while it downloads.
 
 `dotnet run -c Release -- --map` writes `out/layout.txt`, `out/map.png` (everything) and `out/map_<town>.png`, the layout as text and seen from above, and quits. A game doesn't, so that it starts faster. Never edit them; change the plan.
 

@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -84,7 +84,7 @@ static string OpenMap(string file)
         for (int i = 0; i < 10; i++) { Thread.Sleep(5); game.RunOneFrame(); }
         return System.Numerics.Vector2.Distance(before, game.Car.Position);
     }
-    return FormattableString.Invariant($"sea on the map: {Sea(pictures[0])}, then {Sea(pictures[1])}\ncar at {landed.Position.X:0},{landed.Position.Y:0} speed {landed.Speed:0}\nmap open: {(Moved(true) == 0 ? "stands" : "drives")}, closed: {(Moved(false) == 0 ? "stands" : "drives")}");
+    return FormattableString.Invariant($"sea on the map: {Sea(pictures[0])}, then {Sea(pictures[1])}\ncar at {landed.InWorld.X:0},{landed.InWorld.Y:0} speed {landed.Speed:0}\nmap open: {(Moved(true) == 0 ? "stands" : "drives")}, closed: {(Moved(false) == 0 ? "stands" : "drives")}");
 }
 
 // One row of pixels across each window of the driven car in an empty city, 1 for a stripe (the glass has at most 212 red), while the car turns left by 4 degrees at a time:
@@ -166,7 +166,7 @@ static string PlaygroundH()
     var at = Playground.InCity;
     game.ClickMap(game.OnMap(at + new System.Numerics.Vector2(100, 20)));
     var landed = game.Car;
-    var lines = new List<string> { FormattableString.Invariant($"car at {landed.Position.X - at.X:0.#},{landed.Position.Y - at.Y:0.#} heading {landed.Heading:0.#}") };
+    var lines = new List<string> { FormattableString.Invariant($"car at {landed.InWorld.X - at.X:0.#},{landed.InWorld.Y - at.Y:0.#} heading {landed.Heading:0.#}") };
     foreach (var (x, y, seconds, gas) in new[] { (-45, 27, 3.8f, 1f), (-68, -45, 4.4f, .6f) })
     {
         game.Put(at + new System.Numerics.Vector2(x, y), 0);
@@ -202,6 +202,18 @@ static string Play()
     var path = game.Session.Path;
     game.Session = null;
     return path;
+}
+
+// Loads as a played game does. What the ring shows in every frame, and then what all steps gave.
+static string LoadingRing()
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    game.BeginLoading();
+    var shown = new List<string>();
+    for (var start = System.Diagnostics.Stopwatch.StartNew(); game.RingShows is { } ring && start.Elapsed.TotalSeconds < 60; game.RunOneFrame()) shown.Add(ring.ToString("R"));
+    return $"{string.Join(' ', shown)}\n{CityGame.Counted:F2} of {CityGame.All:F2}";
 }
 
 // Esc in the middle of a drive, and while the first letters of a talk are typed.

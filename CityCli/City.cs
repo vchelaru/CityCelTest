@@ -21,7 +21,7 @@ static class City
     public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null)
     {
         var colors = CityFiles.Colors();
-        return PlanCheck.Run(File.ReadAllText(file ?? Path.Combine(CityFiles.Root, "city.txt")), colors, out region);
+        return PlanCheck.Run(File.ReadAllText(file ?? Path.Combine(CityFiles.Root, "city.txt")), colors, out region, land: CityFiles.Land(CityFiles.CityTexts()));
     }
 
     /// <summary>For commands that need a plan without mistakes. file: another one than city.txt.</summary>

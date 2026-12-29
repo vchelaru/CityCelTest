@@ -9,6 +9,12 @@ namespace CityCli.Tests;
 
 public class LargeWorldTests
 {
+    static readonly Playground Ramps = new(new Flat(-80, 864));
+    static readonly Countryside Valley = new(new Flat(370, 850));
+
+    /// <summary>The small level plan that never changes, once or as two regions.</summary>
+    static CitySource Level(params Flat[] at) => new([("city.txt", File.ReadAllText(Path.Combine(Folder.Real, "Tests", "plan.txt"))), .. CityFiles.CityTexts().Where(x => x.Name.StartsWith("buildings/"))], Ramps, Valley, at);
+
     /// <summary>
     /// A drive over two regions with traffic, faster than any car, and a jump back. slow: the areas get on only while the car stands and waits for them, so that they come as late as they can.
     /// everything: with the whole world there from the start. A crate falls onto a hill of Yatsuda, while the car leaves so far that the hill would be let go.
@@ -17,8 +23,7 @@ public class LargeWorldTests
     {
         CityFiles.FindRoot();
         string Text(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
-        var (ramps, valley) = (new Playground(Playground.InCity), new Countryside(Countryside.InCity));
-        var source = new CitySource(CityFiles.CityTexts(), ramps, valley, Flat.Zero, new(4600, 0));
+        var source = Level(Flat.Zero, new(4600, 0));
         Flat start = new(-636.8f, 153.5f), crate = new(247, 909);
         var set = Traffic.TrafficSettings.Parse(Text("traffic.txt"));
         var things = new Movables(Traffic.Cars.Bodies(set).Prepend(new Placed("crate", crate, 160, 0)), Things.Kinds);
@@ -91,7 +96,7 @@ public class LargeWorldTests
     public void The_closest_region_stays_when_the_car_leaves_the_land()
     {
         CityFiles.FindRoot();
-        var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity), Flat.Zero, new(4600, 0));
+        var source = Level(Flat.Zero, new(4600, 0));
         using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
         foreach (var (x, region) in new[] { (-600, 0), (-20000, 0), (30000, 1) })
         {
@@ -109,7 +114,7 @@ public class LargeWorldTests
             var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
             using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
             around.Need(new(-600, 150, 0), new(-600, 150, 0), true);
-            Assert.Equal(9, around.Now!.Regions[0].Complete.Count(c => c));          // all but Tenjin, which is far away
+            Assert.Equal(2, around.Now!.Regions[0].Complete.Distinct().Count());          // only what is near
             return around.Now.Batches.Select(b =>
             {
                 var hash = new HashCode();
