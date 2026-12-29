@@ -49,6 +49,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - The delivery van is always bought, never given, because it's a goal to work toward.
 - Money buys lots of small improvements along the way, so the player doesn't play for a long time getting nothing. The big things, like the house, may be bought in steps. Open: what the small things are.
 - The player can paint their car. A look costs money once, and is free to return to later. Looks matter to the car club, for magazine photo shoots, and for jobs that need the car in the brand's color, like a blue car for pizza deliveries.
+- Some quests are free to start, and others are unlocked by paying for something, like a paint job. The player earns their way to the next set of quests and keeps what they bought.
 - The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
@@ -58,11 +59,20 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 ## Day, night and sleep
 
+- A day lasts 48 minutes (`daylight.txt`), so set times like a 9:00 job or a dinner invitation work. The aim is 2 real minutes for every game hour, day and night.
+- The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
+- The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
 - There is day and night. Night graphics still have to be worked out.
 - Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
 - Lost sleep may add up until the player catches up.
 - Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
 - Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
+
+## Characters
+
+- Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
+- Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
+- When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 
 ## Story (an idea so far)
 

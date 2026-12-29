@@ -166,16 +166,20 @@ void Prefer(float2 p, float4 cascade, float k, inout float pick, inout float4 c)
 
 // 1 in the sun, 0 in shadow. A 3x3 filtered comparison gives a smooth field, and cutting it at one half
 // gives an edge that is hard but not stair-stepped.
-float Sunlight(float3 world, float3 n, float nl)
+// curved: the surface is made of flat faces but shaded as if it was round. Where the sun only grazes such a face, it shadows itself in
+// stripes as wide as the texels, although its shading says light. So the point that is looked up stands out of it by two texels.
+float Sunlight(float3 world, float3 n, float nl, bool curved)
 {
     float3 p = mul(float4(world, 1), LightView).xyz;
-    float2 tilt = mul(float4(n, 0), LightView).xy / max(nl, .15);      // depth gained per meter sideways
+    float3 up = mul(float4(n, 0), LightView).xyz;
+    float2 tilt = up.xy / max(nl, .15);                                // depth gained per meter sideways
     float pick = CASCADES;
     float4 c = Cascades[CASCADES - 1];
     Prefer(p.xy, Cascades[3], 3, pick, c);
     if (distance(world, Eye) < FarModels) Prefer(p.xy, Cascades[2], 2, pick, c);     // farther away only the last one has the shadows of far models
     Prefer(p.xy, Cascades[1], 1, pick, c);
     Prefer(p.xy, Cascades[0], 0, pick, c);
+    if (curved) p += up * c.w * 2;
     float2 t = ((p.xy - c.xy) * c.z * float2(1, -1) + .5) * ShadowSize - .5;
     float2 b = floor(t);
     float2 f = t - b;
@@ -201,7 +205,7 @@ float3 Shaded(SolidOut i)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl)) * SunStrength;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001)) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;
@@ -410,7 +414,7 @@ float4 BallPS(BallOut i) : COLOR0
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
-    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl), i.World.w)) * SunStrength;
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true), i.World.w)) * SunStrength;
     return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
 }
 
