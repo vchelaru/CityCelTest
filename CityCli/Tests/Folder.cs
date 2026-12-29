@@ -54,7 +54,7 @@ sealed class Folder : IDisposable
         else
         {
             _models = new ModelSet(Directory.CreateTempSubdirectory("citycli-models").FullName);
-            Directory.CreateDirectory(Path.Combine(Root, Models, "City"));
+            foreach (var d in Directory.GetDirectories(Path.Combine(Real, Models))) Directory.CreateDirectory(Path.Combine(Root, Path.GetRelativePath(Real, d)));
             foreach (var f in Directory.GetFiles(Path.Combine(Real, Models), "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(Root, Path.GetRelativePath(Real, f)));
             _models.Files = Files();
         }
