@@ -45,10 +45,7 @@ public sealed class Dashboard
     public Dashboard(Game game)
     {
         TextRuntime.UseFontOversampling = true;                             // sharp numbers when the window is enlarged
-        TextRuntime.UseAutomaticFontGrowth = true;                          // letters beyond the usual ones, when a text needs them
         GumService.Default.Initialize(game);
-        ShapeRenderer.Self.Initialize();
-        CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice, OperatingSystem.IsBrowser() ? KernSmith.RasterizerBackend.StbTrueType : null);
         KernSmithFontCreator.RegisterFont(Panels.Japanese, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "NotoSansJP-Bold.otf")), "Bold");
         GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
         _device = game.GraphicsDevice;

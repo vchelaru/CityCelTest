@@ -60,7 +60,8 @@ public sealed partial class StoryView
         Panel(answers, 14, _palette);
         var stack = Stack(answers, 12);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, 22, 9)).ToArray();
-        return new(new DialogBox(all), name, text, More(all, -40, -30), answers, rows);
+        var more = More(all, -40, -30);                                          // before the DialogBox, which looks for it
+        return new(new DialogBox(all), name, text, more, answers, rows);
     }
 
     Box MakeRadio()
@@ -94,7 +95,8 @@ public sealed partial class StoryView
         (answers.ChildrenLayout, answers.WrapsChildren, answers.StackSpacing) = (ChildrenLayout.LeftToRightStack, true, 8);
         all.AddChild(answers);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(answers, i, 18, 6, true)).ToArray();
-        return new(new DialogBox(all), name, text, More(all, -28, -20), answers, rows, () => all.Height = 58 + RadioText + (answers.Visible ? answers.AbsoluteHeight + 6 : 0));
+        var more = More(all, -28, -20);
+        return new(new DialogBox(all), name, text, more, answers, rows, () => all.Height = 58 + RadioText + (answers.Visible ? answers.AbsoluteHeight + 6 : 0));
     }
 
     QuestPlate MakeQuest()
@@ -144,6 +146,7 @@ public sealed partial class StoryView
             var mark = Fill(back, 2, 9, Bright);
             var title = Text(23, Color.White);
             (title.X, title.Y, title.Width, title.WidthUnits, title.MaxNumberOfLines) = (20, 12, -220, DimensionUnitType.RelativeToParent, 1);
+            title.TextOverflowHorizontalMode = TextOverflowHorizontalMode.EllipsisLetter;
             back.AddChild(title);
             var step = Text(18, Rim);
             (step.X, step.Y, step.Width, step.WidthUnits) = (20, 43, -160, DimensionUnitType.RelativeToParent);

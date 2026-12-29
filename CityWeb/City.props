@@ -26,9 +26,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The same versions as ../CityCelTest.csproj -->
-    <PackageReference Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.14.2-preview.4" />
+    <PackageReference Include="Gum.MonoGame" Version="2026.12.26.1-preview.1" />
+    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.26.1-preview.1" />
+    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="KernSmith.Rasterizers.StbTrueType" Version="0.31.0" />
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
     <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" Version="3.8.7-preview.1" GeneratePathProperty="true" />
