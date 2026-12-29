@@ -74,6 +74,6 @@ public sealed class Puffs(int capacity, int others = 0)
             if (radius < .005f) continue;
             copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, i % 97) };
         }
-        return n + (Others?.Write(copies[n..], time, eye) ?? 0);
+        return n + (Others?.Write(copies[n..], time, eye, smoke) ?? 0);
     }
 }

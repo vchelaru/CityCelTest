@@ -253,6 +253,21 @@ public class EffectTests
         Assert.Equal(without.Things.Place(0, default), hard.Things.Place(0, default));
     }
 
+    /// <summary>EffectBuffers writes the tire smoke first, which is what casts a shadow, and then the rest.</summary>
+    [Fact]
+    public void Smoke_of_the_driven_car_and_of_shoved_ones_is_written_once_and_apart_from_the_exhaust()
+    {
+        var puffs = new Puffs(8, 8);
+        puffs.Add(default, default, PuffKind.Smoke, .8f, .4f, 0);
+        puffs.Add(default, default, PuffKind.Exhaust, .8f, .1f, 0);
+        puffs.Others!.Add(new(5, 0, 0), default, PuffKind.Smoke, .8f, .4f, 0);
+        var copies = new PuffCopy[puffs.Capacity];
+        int smoke = puffs.Write(copies, .3f, Above, true), rest = puffs.Write(copies.AsSpan(smoke), .3f, Above, false);
+        Assert.Equal((2, 1), (smoke, rest));
+        Assert.Equal([0f, 0, 1], copies.Take(3).Select(c => c.Info.X));
+        Assert.True(copies[1].Place.X > 4, "the shoved car's smoke is in the part that casts a shadow");
+    }
+
     [Fact]
     public void A_puff_swells_shrinks_to_nothing_and_stays_low()
     {
