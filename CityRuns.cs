@@ -282,7 +282,8 @@ public sealed class CityRuns
     readonly string[]? _only;
     readonly Shot[] _shots;
     /// <summary>Cars drive around. The pictures of citycli stay without, so that they show the city alone and come out the same again.</summary>
-    public bool Traffic => !Ordered && !_alone;
+    public bool Traffic { get => _withTraffic ?? !Ordered && !_alone; init => _withTraffic = value; }
+    readonly bool? _withTraffic;
     readonly bool _alone;
     readonly string? _follow;                // --follow: pictures of one car of the traffic, for a whole trip
     TrafficCar? _followed;
@@ -553,6 +554,7 @@ public sealed class CityRuns
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
         if (_shot >= _shots.Length) return false;
         var s = _shots[_shot];
+        Stage.Now?.Take(s.Name);
         game.ShowMap(s.Map || s.Click != null);
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);

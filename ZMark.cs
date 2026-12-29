@@ -69,7 +69,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         {
             var from = new Vector3(b.From.X, b.From.Y, 0);
             var near = eye - from;                          // from the same point as its places
-            for (int i = 0; i < b.Places.Length; i++)
+            for (int i = 0; i < b.Count; i++)
             {
                 float ahead = Vector3.Dot(b.Centers[i] - near, way);
                 if (Vector3.DistanceSquared(b.Centers[i], near + way * ahead) > b.Radius * b.Radius) continue;
