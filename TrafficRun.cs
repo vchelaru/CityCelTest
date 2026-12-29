@@ -18,7 +18,7 @@ public sealed class TrafficRun
     public readonly Cars Cars;
     public readonly Movables Things;
     readonly World _world;
-    readonly bool[] _stood;
+    readonly bool[] _stood, _hit;
     readonly int[] _trips;
     readonly Dictionary<string, int>[] _whys;               // what each car said while it stood, and how often
     readonly float[] _took, _needs;
@@ -27,6 +27,10 @@ public sealed class TrafficRun
     /// <summary>Where the player is, by seconds. Without one nobody is there, and the traffic is around the middle.</summary>
     public Func<double, Player>? Player;
     readonly Player _nobody;
+    /// <summary>Or somebody who really drives, and hits what is in the way.</summary>
+    public Car? Driver;
+    public Func<Car, DriverInput>? Steers;
+    public int Hits { get; private set; }
 
     public readonly List<Stuck> Stands = new();
     public readonly List<string> Touched = new(), Red = new(), Off = new(), Gone = new(), Late = new();
@@ -40,7 +44,7 @@ public sealed class TrafficRun
         Cars = new Cars(map ?? new RoadMap(region), set, Things) { World = world };
         Cars.OnTakenAway = (c, why) => Gone.Add($"{Place(c)}: {why}");
         int n = Cars.All.Count;
-        (_stood, _trips, _took, _needs) = (new bool[n], new int[n], new float[n], new float[n]);
+        (_stood, _hit, _trips, _took, _needs) = (new bool[n], new bool[n], new int[n], new float[n], new float[n]);
         _whys = Enumerable.Range(0, n).Select(_ => new Dictionary<string, int>()).ToArray();
         _nobody = new(x, y, 500, 0, 3, 1.5f, default);
     }
@@ -53,6 +57,14 @@ public sealed class TrafficRun
         for (int step = 0; Cars.Seconds < end; step++)
         {
             each?.Invoke(Cars.Seconds);
+            if (Driver != null)
+            {
+                Driver.Things = Things;
+                Driver.Advance(Steers!(Driver), Car.Step);
+                Cars.Move(Traffic.Player.Of(Driver));
+                if (step % 30 == 0) Look();
+                continue;
+            }
             var p = Player?.Invoke(Cars.Seconds) ?? _nobody;
             var origin = Car.Near(new((float)p.X, (float)p.Y));
             Things.Step((float)Car.Step, _world.From(origin), origin);
@@ -74,10 +86,12 @@ public sealed class TrafficRun
                 if (_took[i] > 3 * _needs[i] + 120) Late.Add($"{Place(c)}: {_took[i]:0} s for a way of {_needs[i]:0} s");
             }
             (_took[i], _needs[i]) = (c.Took, c.Needs);
+            if (c.Doing == Doing.Hit && !_hit[i]) Hits++;
+            _hit[i] = c.Doing == Doing.Hit;
             if (c.Stands < 1) _whys[i].Clear();
             _whys[i][c.Why] = _whys[i].GetValueOrDefault(c.Why) + 1;
             bool stands = c.Doing is Doing.Driving or Doing.Hit && c.Stands > Limit;
-            if (stands && !_stood[i]) Stands.Add(new(Place(c), c.Why, Cars.Seconds, i, InRing(c), Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
+            if (stands && !_stood[i]) Stands.Add(new(Place(c), c.Why, Cars.Seconds, i, InRing(c), c.No + " # " + Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
             _stood[i] = stands;
             if (c.Doing != Doing.Driving) continue;
             // ---- on the road, and nothing solid in it

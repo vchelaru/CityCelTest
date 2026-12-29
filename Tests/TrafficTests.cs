@@ -67,6 +67,101 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(one.Trips > 10);
     }
 
+    static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+    static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
+
+    /// <summary>Drives along the lanes at 45 km/h as if nobody else were there: over red lights and into whoever is in its way.</summary>
+    static Func<Car, DriverInput> Reckless(TrafficRun run, int hub, int seed)
+    {
+        var luck = new Random(seed);
+        var links = run.Cars.Map.Hub(hub).Links;
+        Link on = links[luck.Next(links.Count)];
+        while (on.Kind != LinkKind.Lane) on = links[luck.Next(links.Count)];
+        float s = 0;
+        var from = on.At(0);
+        var way = on.Way(0);
+        run.Driver = new Car(Kei, Ground, Rules);
+        run.Driver.Place(new((float)(on.X + from.X), (float)(on.Y + from.Y)), MathF.Atan2(way.Y, way.X), from.Z);
+        int still = 0, back = 0;
+        return car =>
+        {
+            var now = car.Latest;
+            double x = (double)now.Origin.X + now.Position.X, y = (double)now.Origin.Y + now.Position.Y;
+            // the place that it steers to stays 7 m ahead
+            for (int k = 0; k < 40; k++)
+            {
+                var p = on.At(s);
+                if (Math.Sqrt((on.X + p.X - x) * (on.X + p.X - x) + (on.Y + p.Y - y) * (on.Y + p.Y - y)) > 7) break;
+                if ((s += .25f) < on.Length) continue;
+                var next = on.Next.Where(l => l.Kind is not (LinkKind.In or LinkKind.Out)).ToList();
+                (on, s) = (next.Count > 0 ? next[luck.Next(next.Count)] : links.First(l => l.Kind == LinkKind.Lane), 0);
+                if (next.Count == 0) { var q = on.At(0); var d = on.Way(0); car.Place(new((float)(on.X + q.X), (float)(on.Y + q.Y)), MathF.Atan2(d.Y, d.X), q.Z); }
+            }
+            var to = on.At(s);
+            float turn = MathF.IEEERemainder(MathF.Atan2((float)(on.Y + to.Y - y), (float)(on.X + to.X - x)) - now.Heading, MathF.Tau);
+            still = MathF.Abs(now.Speed) < .5f ? still + 1 : 0;
+            if (still > 240) (back, still) = (240, 0);
+            if (back-- > 0) return new(-1, -Math.Clamp(turn * 2, -1, 1), true);
+            return new(now.Speed < 12.5f ? 1 : 0, Math.Clamp(turn * 2.5f, -1, 1), true);
+        };
+    }
+
+    /// <summary>The traffic around somebody who gets in its way, at the normal number of cars.</summary>
+    [Theory]
+    [InlineData("across a lane")]
+    [InlineData("in a crossing")]
+    [InlineData("at a ramp")]
+    [InlineData("a crate in a lane")]
+    [InlineData("a car in a lane")]
+    [InlineData("reckless")]
+    public void Disturbed(string how)
+    {
+        var hubs = new[] { "Tenjin", "Shinto", "Midori", "Sakura", "Yunohana", "Minato" }.Select(n => City.Plan.Hubs.FindIndex(h => h.Name == n)).ToArray();
+        const int seeds = 2;
+        var runs = new TrafficRun[hubs.Length * seeds];
+        Parallel.For(0, runs.Length, k =>
+        {
+            int hub = hubs[k / seeds], seed = 1 + k % seeds;
+            var map = new RoadMap(City);
+            var net = map.Hub(hub);
+            var luck = new Random(k);
+            var b = City.Hubs[hub].Bounds;
+            Vector2 middle = new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2);
+            var lanes = net.Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 14 && l.Fastest > 7).ToList();
+            var spot = how switch
+            {
+                "in a crossing" => net.Links.Where(l => l.Kind == LinkKind.Turn && l.Side == 0 && l.Crossing!.Lights).OrderBy(_ => luck.Next()).First(),
+                "at a ramp" => net.Enter.Values.ElementAt(luck.Next(net.Enter.Count)),
+                _ => lanes[luck.Next(lanes.Count)],
+            };
+            var p = spot.At(spot.Length / 2);
+            var way = spot.Way(spot.Length / 2);
+            double x = spot.X + p.X, y = spot.Y + p.Y;
+            float heading = MathF.Atan2(way.Y, way.X);
+            string? thing = how switch { "a crate in a lane" => "crate", "a car in a lane" => "car", _ => null };
+            var run = runs[k] = new(City, Ground, Settings(70, seed), x, y, thing == null ? null : [new(thing, middle + new Vector2(3000, 0), 0, 0)], map);
+            if (how == "reckless") run.Steers = Reckless(run, hub, seed);
+            else if (thing != null)
+            {
+                var origin = Car.Near(new((float)x, (float)y));
+                run.Things.Drive(0, origin, new((float)(x - origin.X), (float)(y - origin.Y), p.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading + .4f), default);
+            }
+            else
+            {
+                var stands = new Player(x, y, p.Z, heading + 1.2f, 3, 1.46f, default);
+                var gone = new Player(x, y, 500, 0, 3, 1.46f, default);
+                run.Player = t => t is > 60 and < 240 ? stands : gone;
+            }
+            run.Run(600);
+        });
+        var all = runs.SelectMany(r => r.Stands).Where(s => runs[0].Player == null || s.At > 330).ToList();
+        output.WriteLine($"ALL {how}: {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, {all.Count} stood (with the player there too: {string.Join("+", runs.Select(r => r.Stands.Count))}), {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit");
+        foreach (var g in all.Where(s => !Regex.IsMatch(s.Before.Split(" | ")[1], @"^\d+ s behind|queues") && !s.Before.StartsWith(" #")).GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(20)) output.WriteLine($"  {g.Count()} x {g.First().Where} at {g.First().At:0} s: {g.First().Before}");
+        foreach (var s in runs.SelectMany(r => r.Touched).Take(4)) output.WriteLine($"  touched {s}");
+        foreach (var s in runs.SelectMany(r => r.Off).Take(4)) output.WriteLine($"  off {s}");
+        foreach (var s in runs.SelectMany(r => r.Gone).Take(4)) output.WriteLine($"  gone {s}");
+    }
+
     /// <summary>Otherwise many seeds in the simulations are one run counted many times.</summary>
     [Fact]
     public void AnotherSeedGivesOtherTraffic()

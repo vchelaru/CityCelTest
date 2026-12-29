@@ -6,7 +6,7 @@ namespace Traffic;
 public sealed partial class Cars
 {
     const float Brake = 2.2f, Gas = 1.9f, Hard = 7;       // m/s2: for what it sees coming, to get faster, and at most
-    const float Behind = 1.6f, BehindWreck = 5.5f;        // m that it leaves to a car in a queue, and to what it may have to drive around
+    const float Behind = 1.6f, BehindWreck = 9.5f;        // m that it leaves to a car in a queue, and to what it may have to drive around
     const float Seen = 90;                                // m that it looks ahead at most
     const float Patience = 12;                            // seconds after which others let it go first
 
@@ -80,8 +80,8 @@ public sealed partial class Cars
         float v = c.Speed, nose = c.Kind.Nose, mood = _set.Speed * (.94f + c.Number % 7 * .02f);
         float seen = Math.Min(v * v / (2 * Brake) + v * 1.3f + 14, Seen);
         bool may = MayChangeLane(c);
-        c.Merges = !may && v < 1;
         Look(c, seen);
+        c.Merges = v < 1 && (!may || c.Blocker != TrafficCar.Nobody && Wreck(c.Blocker) && c.Gap < 14);
 
         // ---- bends, crossings and the end of its way
         float limit = c.Route[c.At].Fastest * mood, to = c.Route[c.At].Length - c.S - nose;
@@ -127,7 +127,7 @@ public sealed partial class Cars
 
         if (Math.Abs(c.X - c.StillX) + Math.Abs(c.Y - c.StillY) > 1) (c.Still, c.StillX, c.StillY) = (_step, c.X, c.Y);
         c.Stands = (_step - c.Still) * Step;
-        if ((_step - c.Still) * Step > Math.Min(_set.WayAround, 6)) Trouble(c);
+        if ((_step - c.Still) * Step > 1.5f) Trouble(c);
     }
 
     int Index(int blocker) => blocker >= 0 ? blocker : blocker == TrafficCar.Player ? _cars.Length : _cars.Length + 1 + TrafficCar.Thing - blocker;
@@ -316,7 +316,10 @@ public sealed partial class Cars
         {
             ref readonly var o = ref _shapes[j];
             if (j == c.Number || !o.Here || j == _cars.Length && o.Speed < .4f) continue;
-            float reach = o.Speed * seconds + 6;
+            // two that wait at the same thing from both sides: the first of them that goes has its whole way
+            bool around = j < _cars.Length && _cars[j].Around;
+            if (!around && c.Merges && j < _cars.Length && _cars[j].Merges) continue;
+            float reach = around ? 40 : o.Speed * seconds + 6;
             if (Math.Abs(o.X - c.X) + Math.Abs(o.Y - c.Y) > reach + 30) continue;
             var other = j < _cars.Length ? _cars[j] : null;
             if (other is { Doing: not Doing.Driving }) continue;

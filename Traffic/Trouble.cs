@@ -30,7 +30,7 @@ public sealed partial class Cars
     void Trouble(TrafficCar c)
     {
         float still = (_step - c.Still) * Step;
-        if (c.Blocker != TrafficCar.Nobody && Wreck(c.Blocker) && still > _set.WayAround && _step % 64 < ThinksEvery && GetAround(c)) return;
+        if (c.Blocker != TrafficCar.Nobody && Wreck(c.Blocker) && still > (c.Blocker <= TrafficCar.Thing ? 1.5f : _set.WayAround) && _step % 32 < ThinksEvery && GetAround(c)) return;
         // another way over the crossing, for one that has waited much longer than a red light takes
         if (still > 40 && c.Wants != null && _searches == 0 && (_step + c.Number * 8) % 1200 < ThinksEvery) NewWay(c, c.Wants);
         if (still > Hopeless && !c.Keep && FromPlayer(c.X, c.Y) > Hidden) TakeAway(c, c.Why);
@@ -41,12 +41,16 @@ public sealed partial class Cars
     bool GetAround(TrafficCar c)
     {
         if (c.Around) return false;
-        const float back = 3, step = .5f, room = .3f;
+        // its parking space is near there: it goes somewhere else
+        if (c.Route[^1].Kind == LinkKind.In && c.Left < 60 && (c.Route[c.At].Kind == LinkKind.In ? !PastSpace(c) : !NewWay(c, c.Route[^1]))) return false;
+        const float back = 3, step = .5f, room = .2f;
         // ---- everything that stands there, along its way and to the left of it
         float from = float.MaxValue, to = 0, left = float.MinValue, right = float.MaxValue;
         float most = Math.Min(c.Left, 45);
         int n = (int)(most / step);
+        c.No = "end near";
         if (n < 30) return false;
+        c.No = "";
         Span<Vector3> way = stackalloc Vector3[n + 1];
         for (int k = 0; k <= n; k++) way[k] = Point(c, k * step, c.X, c.Y);
         for (int pass = 0; pass < 3; pass++)
@@ -65,22 +69,25 @@ public sealed partial class Cars
                     (left, right) = (Math.Max(left, off + o.Radius), Math.Min(right, off - o.Radius));
                 }
             }
-        if (from > to) return false;
+        if (from > to) { c.No = "nothing there"; return false; }
         foreach (int side in new[] { -1, 1 })                                    // past its right side first, over the middle of the road
         {
             float aside = side < 0 ? right - c.Kind.Half - room : left + c.Kind.Half + room;
             if (side < 0 ? aside > 0 : aside < 0) aside = 0;
-            if (MathF.Abs(aside) > 4.5f) continue;
-            float outBy = Math.Max(from - c.Kind.Nose + 1.2f, 3.5f), backAt = to - c.Kind.Tail + .5f, end = backAt + 4 + MathF.Abs(aside) * 2.5f;
-            if (end > most) continue;
+            if (MathF.Abs(aside) > 4.5f) { c.No += $" {side}: aside {aside:0.0}"; continue; }
+            float outBy = Math.Max(from - c.Kind.Nose + 1.2f, 3.5f), backAt = to - c.Kind.Tail + .5f, end = backAt + 3 + MathF.Abs(aside) * 2;
+            if (end > most) { c.No += $" {side}: end {end:0} most {most:0}"; continue; }
             // ---- the link in which that ends: the new one goes on to its end
             int last = c.At;
             float past = c.Route[last].Length - c.S;
             while (past < end && last + 1 < c.Route.Count) past += c.Route[++last].Length;
-            if (c.Route[last].Kind is LinkKind.In or LinkKind.Shift) continue;
+            if (c.Route[last].Kind is LinkKind.In or LinkKind.Shift) { c.No += " in/shift"; continue; }
             bool may = true;
-            for (int i = c.At; i <= last; i++) may &= c.Route[i].Kind != LinkKind.Turn || c.Route[i].Crossing!.Plain || c.Held.Contains(c.Route[i]);
-            if (!may) continue;
+            // over a crossing when it is free
+            for (int i = c.At; i <= last; i++)
+                if (c.Route[i] is { Kind: LinkKind.Turn } t && !t.Crossing!.Plain && !c.Held.Contains(t))
+                    may &= (!t.Crossing.Lights || t.Crossing.Green(Seconds, t.Vertical) || t.Crossing.Late(Seconds, t.Vertical)) && !t.Crossing.Holders.Exists(h => h.Car != c && t.Crossing.Meet(h.Turn, t));
+            if (!may) { c.No += $" turn not held {side} end {end:0} from {from:0} to {to:0} aside {aside:0.0} " + string.Join("/", c.Route.Skip(c.At).Take(last - c.At + 1).Where(l => l.Kind == LinkKind.Turn && !l.Crossing!.Plain).Select(t => $"{t.Road} {t.Side} light {t.Crossing!.Lights} {t.Crossing.Green(Seconds, t.Vertical)} by {string.Join("+", t.Crossing.Holders.Where(h => h.Car != c && t.Crossing.Meet(h.Turn, t)).Select(h => $"{h.Car.Number} {h.Car.Why} {h.Car.X:0},{h.Car.Y:0}"))}")); continue; }
             var points = new List<Vector3>();
             for (float s = -back; s < past; s += step)
             {
@@ -91,11 +98,33 @@ public sealed partial class Cars
             }
             points.Add(Point(c, past, c.X, c.Y));
             var link = Of(c, points, c.Route[last], 4);
-            if (!Free(c, link, back + end, true) || Comes(c, link, link.Length / 3 + 3)) continue;
+            if (!Free(c, link, back + end, true)) { c.No += $" {side}: not free {_free}"; continue; }
+            if (Comes(c, link, link.Length / 3 + 3)) { c.No += $" {side}: comes"; continue; }
+            for (int i = c.At; i <= last; i++)
+                if (c.Route[i] is { Kind: LinkKind.Turn } t && !t.Crossing!.Plain && !c.Held.Contains(t))
+                {
+                    t.Crossing.Holders.Add((c, t));
+                    c.Held.Add(t);
+                }
+            if (c.Wants != null) { c.Wants.Crossing!.Wanting.Remove(c); c.Wants = null; }
             Take(c, link, last, back);
             c.Why = "drives around something";
             return true;
         }
+        return false;
+    }
+
+    /// <summary>On its way into a parking space: through it and out again.</summary>
+    bool PastSpace(TrafficCar c)
+    {
+        if (_searches > 0) return false;
+        var space = c.Goal!;
+        c.Route.Add(space.Out);
+        if (NewTrip(c)) return true;
+        if (c.Goal != null) _taken.Remove(c.Goal);
+        _taken.Add(space);
+        (c.GoalHub, c.Goal) = (space.In.Network.Hub, space);
+        c.Route.RemoveRange(c.Route.LastIndexOf(space.Out), c.Route.Count - c.Route.LastIndexOf(space.Out));
         return false;
     }
 
@@ -131,6 +160,7 @@ public sealed partial class Cars
         (c.At, c.S, c.Around) = (0, s, true);
     }
 
+    string _free = "";
     /// <summary>Is there road below it and nothing solid or standing beside it, up to some meters of it?</summary>
     bool Free(TrafficCar c, Link link, float length, bool road)
     {
@@ -140,14 +170,14 @@ public sealed partial class Cars
         {
             var p = link.At(s);
             var at = new Vector2((float)(link.X - origin.X) + p.X, (float)(link.Y - origin.Y) + p.Y);
-            if (world != null && (world.PushOut(at, c.Kind.Half + .08f, p.Z + .3f) != Vector2.Zero || road && world.GroundAt(at, p.Z + .5f).Surface != Surface.Road)) return false;
+            if (world != null && (world.PushOut(at, c.Kind.Half + .08f, p.Z + .3f) != Vector2.Zero || road && world.GroundAt(at, p.Z + .5f).Surface != Surface.Road)) { _free = $"world at {s:0} {world.GroundAt(at, p.Z + .5f).Surface} {world.PushOut(at, c.Kind.Half + .08f, p.Z + .3f)}"; return false; }
             for (int j = 0; j < _shapeCount; j++)
             {
                 ref readonly var o = ref _shapes[j];
                 if (j == c.Number || !o.Here || MathF.Abs(o.Z - p.Z) > 2) continue;
                 float dx = (float)(o.X - link.X) - p.X, dy = (float)(o.Y - link.Y) - p.Y, wide = c.Kind.Half + o.Radius + .1f;
                 for (int e = -1; e <= 1; e++)
-                    if ((dx + o.WayX * o.Reach * e) * (dx + o.WayX * o.Reach * e) + (dy + o.WayY * o.Reach * e) * (dy + o.WayY * o.Reach * e) < wide * wide) return false;
+                    if ((dx + o.WayX * o.Reach * e) * (dx + o.WayX * o.Reach * e) + (dy + o.WayY * o.Reach * e) * (dy + o.WayY * o.Reach * e) < wide * wide) { _free = $"{j} {(j < _cars.Length ? _cars[j].Doing.ToString() + _cars[j].Speed : "")} at {s:0}"; return false; }
             }
         }
         return true;
