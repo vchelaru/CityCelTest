@@ -54,7 +54,13 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body
         if (traffic > 0)
             foreach (var size in region.All.SelectMany(l => l.Pieces).Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
                 foreach (var name in new[] { "light_red" + size.Key, "light_blue" + size.Key })
-                    batches.Add(lights[name] = new Batch(new CelModel(device, Path.Combine(models, name + ".mesh")), size.Select(p => ToCopy(p, city, palette, 0) is var c && p.Name == name ? c : Below(c)).ToArray(), true));
+                {
+                    // all of them stand while the batch groups them, so that each is found where it will show
+                    var batch = lights[name] = new Batch(new CelModel(device, Path.Combine(models, name + ".mesh")), size.Select(p => ToCopy(p, city, palette, 0)).ToArray(), true);
+                    batches.Add(batch);
+                    var shown = size.Where(p => p.Name == name).Select(p => ToCopy(p, city, palette, 0).Place).ToHashSet();
+                    for (int k = 0; k < batch.Places.Length; k++) if (!shown.Contains(batch.Places[k].Place)) batch.Move(k, Below(batch.Places[k]), default);
+                }
         foreach (var hub in region.Hubs)
         {
             batches.Add(Fixed(city.Ground(device, hub), false));

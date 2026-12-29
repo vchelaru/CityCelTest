@@ -32,7 +32,11 @@ public sealed partial class CityGame
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
-        _traffic = new Cars(new RoadMap(Region), _trafficSettings, things) { World = _world };
+        // the roads of a big town take 40 ms to make, which would show on the way there
+        var roads = new RoadMap(Region);
+        for (int i = 0; i < roads.Hubs; i++) roads.Hub(i);
+        for (int i = 0; i < roads.Freeways; i++) roads.Freeway(i);
+        _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
         _lights = new TrafficLights(Region, _scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
     }
