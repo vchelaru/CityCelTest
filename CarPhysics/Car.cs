@@ -851,12 +851,13 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var middle = new Vector3(_position, Body(new(-Ahead, 0)));
         var mass = new Vector3(_position + Direction(_heading) * Ahead, _rise);
 
-        Span<(Vector3 Arm, Vector3 Out, float Deep)> hits = stackalloc (Vector3, Vector3, float)[Values.Corners.Length];
+        Span<(Vector3 Arm, Vector3 Out, float Deep, Vector3 Own)> hits = stackalloc (Vector3, Vector3, float, Vector3)[Values.Corners.Length];
         int count = 0;
         var free = Vector3.Zero;
         foreach (var c in Values.Corners)
         {
-            var at = middle + along * (c.X * Values.Length / 2) + across * (c.Y * Values.Width / 2) + up * c.Z;
+            var own = new Vector3(c.X * Values.Length / 2, c.Y * Values.Width / 2, c.Z);
+            var at = middle + along * own.X + across * own.Y + up * own.Z;
             var (way, deep) = _solid.Inside(at);
             if (deep <= 0) continue;
             // hooked over an edge that the rest of the car is on the other side of: the edge only carries it there, and does not hold it, so it tips off
@@ -868,7 +869,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
                 if (way.Z > .2f) (way, deep) = (Vector3.UnitZ, deep * way.Z);
                 else if (_aside.Length() > .1f) continue;
             }
-            hits[count++] = (at - mass, way, deep);
+            hits[count++] = (at - mass, way, deep, own);
         }
         if (count == 0) return;
         // a car that came to rest on its side or its roof rolls back onto its wheels
@@ -876,13 +877,14 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         for (int pass = 0; pass < 6; pass++)
             for (int i = 0; i < count; i++)
             {
-                var (arm, way, _) = hits[i];
+                var (arm, way, _, own) = hits[i];
                 float into = -Vector3.Dot(Speed(arm), way);
                 if (into <= 0) continue;
                 float hit = into / Yields(arm, way);
                 Hit(arm, way * hit);
                 var rubs = Speed(arm);
                 rubs -= way * Vector3.Dot(rubs, way);
+                if (Struck != null && way.Z > .5f) _fall.Add(own, Own(way), hit, Own(rubs));
                 float slides = rubs.Length();
                 if (slides > 1e-4f) Hit(arm, rubs / slides * -Math.Min(Rubs * hit, slides / Yields(arm, rubs / slides)));
             }
@@ -898,6 +900,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         _position += new Vector2(free.X, free.Y);
         _rise += free.Z;
 
+        Vector3 Own(Vector3 v) => new(Vector3.Dot(v, along), Vector3.Dot(v, across), Vector3.Dot(v, up));
         Vector3 Speed(Vector3 arm) => new Vector3(_velocity, _riseSpeed) + Vector3.Cross(Vector3.UnitZ * _turning + left * _pitchSpeed + along * _rollSpeed, arm);
         // the speed that a push of 1 there gives to that place
         float Yields(Vector3 arm, Vector3 way)

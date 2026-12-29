@@ -77,13 +77,14 @@ sealed class HitCars
 
     void Hurt(int body, Blow b)
     {
-        if (b.Speed <= CarDamage.Harmless) return;
+        Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
+        if (hit.Speed <= hit.Harmless) return;
         if (!_cars.TryGetValue(body, out var car))
         {
             if (_free.Count == 0) Forget(_cars.Values.MaxBy(c => Flat.Distance(Where(c.Body), Where(body)))!.Body);
             _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
         }
-        car.Hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
+        car.Hits.Add(hit);
     }
 
     Flat Where(int body) => _things.Place(body, default).At is var at ? new(at.X, at.Y) : default;

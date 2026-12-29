@@ -23,7 +23,11 @@ public sealed partial class Movables
 
     void Strikes(in Contact c, Vector3 push)
     {
-        if (MathF.Abs(c.Normal.Z) > .5f) return;         // what it stands on, or what stands on it
+        if (MathF.Abs(c.Normal.Z) > .5f)                 // what it stands on, or what stands on it
+        {
+            if (c.B == Ground) Falls(ref _bodies[c.A], c);
+            return;
+        }
         float hard = push.Length();
         One(ref _bodies[c.A], c.ArmA, c.B, c.Normal);
         if (c.B != Ground && c.B != Count) One(ref _bodies[c.B], c.ArmB, c.A, -c.Normal);
@@ -37,11 +41,21 @@ public sealed partial class Movables
         }
     }
 
+    /// <summary>Of its body, and not of its wheels.</summary>
+    static void Falls(ref Body b, in Contact c)
+    {
+        var at = b.Axes.In(c.ArmA) + b.Kind.Solid.Center;
+        if (b.Kind.Spring == 0 || at.Z < .2f) return;
+        var slides = b.VelocityAt(c.ArmA);
+        b.Fall.Add(at, b.Axes.In(c.Normal), c.Push / b.Kind.Mass, b.Axes.In(slides - c.Normal * Vector3.Dot(slides, c.Normal)));
+    }
+
     /// <summary>At the end of a step, for one car.</summary>
     void EndBlow(int i)
     {
         ref var b = ref _bodies[i];
         ref var hit = ref b.Hit;
+        if (b.Fall.End() is { } fall) Hurt!(i, fall);
         bool on = b.Knocked > Car.Presses && hit.Pushes > 0 && b.Axes.Z.Z > .7f;
         if (on)
         {

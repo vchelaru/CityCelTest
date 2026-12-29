@@ -174,6 +174,8 @@ public sealed class CityRuns
         new("things_side", "into the side of a parked car", -38, 8.4f, 0, 2.7f, 1, Beside: new(-3, -6, 2.4f)),
         new("things_car_after", "a parked car, hit from behind", -60, 7, 0, 3.05f, 1, Seconds2: 1.9f, Throttle2: -1, Eye: new(-37.2f, 3.8f, 2.2f), Target: new(-33.2f, 7, .7f)),
         new("things_side_after", "a parked car, hit from the side", -8, 8.9f, 180, 2.75f, 1, Seconds2: 1.9f, Throttle2: -1, Eye: new(-20.6f, 10.2f, 1.9f), Target: new(-25.6f, 8.3f, .6f)),
+        new("roof", "off a ramp, onto the roof", -2, 30, 180, 3.5f, 1, Beside: new(-5, -3, 2.6f)),
+        new("roof_after", "after a fall on the roof", -2, 30, 180, 3.6f, 1, Seconds2: 3, Beside: new(3.2f, 2.6f, 3.2f)),
         new("things_cones", "into the cones", -64, -6.5f, 0, 2.45f, 1, Beside: new(-3, -5, 2)),
         new("things_barrels", "into the barrels", -21.5f, 6.6f, 0, 1.75f, 1, Beside: new(-4, -6, 2.6f)),
         new("things_deck", "barrels and crates on the first deck", -60, 0, 0, Eye: new(-30, 104, 11), Target: new(-14, 126, 3)),

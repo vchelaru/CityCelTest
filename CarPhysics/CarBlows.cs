@@ -4,9 +4,35 @@ namespace CarPhysics;
 
 /// <summary>
 /// One hit that the car took, for whoever bends it. All directions are the car's own, from its middle on the ground: ahead, left, up. At: the middle of what hit it. Way: of the push,
-/// into the car. Speed: how much of it the car lost or gained, in m/s. Wide and High: of what hit it, in m.
+/// into the car. Speed: how much of it the car lost or gained, in m/s. Wide and High: of what hit it, in m. Slides: only of a fall, how fast the car slid over the ground.
 /// </summary>
-public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High);
+public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High, Vector3? Slides = null);
+
+/// <summary>The ground stops the body of a car that fell on its roof, a side, its nose or its tail. All directions are the car's own.</summary>
+struct Fall
+{
+    Vector3 _at, _way, _slides;                         // each time its push, of the whole fall
+    float _pushes, _step;
+    int _steps;
+
+    /// <summary>push: the speed that the ground took there. slides: over the ground.</summary>
+    public void Add(Vector3 at, Vector3 way, float push, Vector3 slides)
+    {
+        (_at, _way, _slides) = (_at + at * push, _way + way * push, _slides + slides * push);
+        (_pushes, _step) = (_pushes + push, _step + push);
+    }
+
+    /// <summary>At the end of a step: the hit, when it is over.</summary>
+    public Blow? End()
+    {
+        bool on = _step > Car.Presses && ++_steps < Car.Longest;
+        _step = 0;
+        if (on) return null;
+        var fall = this;
+        this = default;
+        return fall._steps == 0 ? null : new(fall._at / fall._pushes, Vector3.Normalize(fall._way), fall._way.Length(), Car.Endless, Car.Endless, fall._slides / fall._pushes);
+    }
+}
 
 public sealed partial class Car
 {
@@ -19,6 +45,7 @@ public sealed partial class Car
     Vector2 _blow, _blowStep;                           // the speed that it changed so far, and in this step, in the car's own directions
     Blow _blowBy;                                       // the strongest part of it
     int _blowSteps;
+    Fall _fall;
 
     /// <summary>arm: to the place that was hit, from the center of mass. from, to: where what hit it ends, to the right and to the left of that place, seen along the push.</summary>
     void Strikes(Vector2 arm, Vector2 change, float from, float to, float high)
@@ -38,6 +65,7 @@ public sealed partial class Car
     void EndBlow()
     {
         if (Struck == null) return;
+        if (_fall.End() is { } fall) Struck(fall);
         _blow += _blowStep;
         bool on = _blowStep.Length() > Presses && ++_blowSteps < Longest;
         _blowStep = default;
