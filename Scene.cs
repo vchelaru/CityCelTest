@@ -5,14 +5,14 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Layer 3: everything that is drawn of a region and the car. Backdrop: where the mountain and the clouds are, from the camera. Towering: the high clouds around a hub on a hill.</summary>
-sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body, Batch Wheels, Batch Mountain, Batch Clouds, Batch Towering, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
+/// <summary>Layer 3: everything that is drawn of a region and the cars to choose from. Backdrop: where the mountain and the clouds are, from the camera. Towering: the high clouds around a hub on a hill.</summary>
+sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, (Batch Body, Batch Wheels)[] Cars, Batch Mountain, Batch Clouds, Batch Towering, Copy[] Backdrop, (Batch Batch, int[] Of)[] Things) : IDisposable
 {
-    public static Scene Build(GraphicsDevice device, Region region, CarValues values, string root, Playground? playground = null, Movables? things = null, Countryside? country = null)
+    public static Scene Build(GraphicsDevice device, Region region, CarValues[] cars, string root, Playground? playground = null, Movables? things = null, Countryside? country = null)
     {
         var home = region.Hubs[0];
         string models = CityFiles.Models;
-        var missing = CityFiles.Pieces(region, values).Where(n => !File.Exists(Path.Combine(models, n + ".mesh"))).ToArray();
+        var missing = CityFiles.Pieces(region, cars).Where(n => !File.Exists(Path.Combine(models, n + ".mesh"))).ToArray();
         if (missing.Length > 0)
             throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
         var palette = new Palette(Path.Combine(models, "palette.txt"));
@@ -66,11 +66,21 @@ sealed record Scene(CityMesh City, Palette Palette, Batch[] Batches, Batch Body,
         batches.Add(mountain);
         batches.Add(clouds);
         batches.Add(towering);
-        var body = new Batch(new CelModel(device, Path.Combine(models, values.Body + ".mesh")), origin, true) { GlintStrength = 1 };
-        var wheels = new Batch(new CelModel(device, Path.Combine(models, values.Wheel + ".mesh")), new Copy[4], true);
-        batches.Add(body);
-        batches.Add(wheels);
-        return new(city, palette, batches.ToArray(), body, wheels, mountain, clouds, towering, backdrop, moving);
+        var driven = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(device, Path.Combine(models, c.Body + ".mesh")), new Copy[1], true) { GlintStrength = 1 },
+            Wheels: new Batch(new CelModel(device, Path.Combine(models, c.Wheel + ".mesh")), new Copy[4], true)));
+        batches.AddRange(driven.SelectMany(d => new[] { d.Body, d.Wheels }));
+        var scene = new Scene(city, palette, batches.ToArray(), driven, mountain, clouds, towering, backdrop, moving);
+        for (int i = 0; i < cars.Length; i++) scene.PutAway(i);
+        return scene;
+    }
+
+    /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
+    public void PutAway(int car)
+    {
+        var (body, wheels) = Cars[car];
+        var below = new Copy(new Vector4(0, 0, -5000, 0));
+        body.Move(0, below, default);
+        for (int i = 0; i < 4; i++) wheels.Move(i, below, default);
     }
 
     public void Dispose()

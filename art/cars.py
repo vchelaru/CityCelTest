@@ -271,6 +271,11 @@ def van(name):
         letters(signs, sides[s], "ひだまり便", f(.415), .50, .40, "vermilion")
         d.box((1.90, s * (W + .08), 1.32), (.08, .15, .26), "black")
 
+    ribs = Mesh()                                # pressed into the roof
+    for y in (-.44, -.15, .15, .44):
+        ribs.box((-.30, y, top + .008), (2.9, .07, .03), "white")
+    ribs.build(name + "_ribs", "cars")
+
     # ---- tail: a hatch with a small window, the sign below it, tall lamps
     disc(signs, rear, .17, .22, .11, "orange", .010)
     letters(signs, rear, "ひだまり便", .57, .22, .185, "vermilion")

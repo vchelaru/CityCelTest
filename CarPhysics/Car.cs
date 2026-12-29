@@ -147,7 +147,7 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
 public readonly record struct CarMotion(Vector2 Velocity, float Rising, float Turning, float Pitching, float Rolling);
 
 /// <summary>
-/// A front-wheel drive car. It runs in fixed steps of 1/120 s whatever the frame rate is, so it always handles the same.
+/// A car whose engine drives the front wheels, the rear ones or all. It runs in fixed steps of 1/120 s whatever the frame rate is, so it always handles the same.
 /// Two axles share the work: each has one budget of grip, from the weight on it, for driving, braking and cornering together.
 /// The body rides on four springs. Against obstacles it is a row of circles.
 /// All forces of the ground act in the plane that the car stands on: the springs push along its normal, and the tires pull along it.
@@ -167,9 +167,6 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
     const float Rubs = .25f, Skin = .02f;                // friction of the body, and m that its corners stay inside what they lie on
-    // of the body: ahead and left in half lengths and widths of the car, and m up. The roof, and the sides below the windows. The underside has its bumpers
-    public static readonly Vector3[] Corners = new float[] { -1, 1 }.SelectMany(side => new Vector3[]
-        { new(-.88f, .86f * side, 1.5f), new(.25f, .86f * side, 1.5f), new(-1, side, .85f), new(1, side, .85f) }).ToArray();
 
     public CarValues Values = values;
     public Handling Handling = handling;
@@ -398,9 +395,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // ---- tires
         _shifted += (-_pull.X * h.MassHeight / Values.Wheelbase - _shifted) * (1 - MathF.Exp(-dt / .06f));
         var front = Axle(0, Gravity * h.FrontWeight + _shifted, new Vector2(speed, sideways + ToFront * _turning), _steer,
-            drive, brake * h.BrakeFront + engineBrake, 1, hill, brake > 0 ? h.FrontWeight : 1, dt);
+            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * h.BrakeFront + engineBrake, 1, hill, brake > 0 ? h.FrontWeight : 1, dt);
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
-            0, brake * (1 - h.BrakeFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
+            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - h.BrakeFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
         _pull = front + rear;
         var push = _along * (_pull.X + air) + _across * _pull.Y;
         _velocity += (ahead * push.X + left * push.Y) * dt;
@@ -432,7 +429,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         float carried = _loads[wheel] + _loads[wheel + 1];
         _slips[wheel / 2] = 0;
         // a car that sits on its underside, with a wheel over an edge, still gets away: at a crawl the driven wheels have the weight that rests there
-        float rests = wheel == 0 && moving.LengthSquared() < 1 ? _rests : 0;
+        float rests = (wheel == 0 ? h.RearDrive < 1 : h.RearDrive > 0) && moving.LengthSquared() < 1 ? _rests : 0;
         if (carried + rests <= 0) return Vector2.Zero;
         float surface = (_loads[wheel] * _grips[wheel] + _loads[wheel + 1] * _grips[wheel + 1] + rests) / (carried + rests);
         carried += rests;
@@ -475,6 +472,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var under = _near.GroundAt(foot, below);
         (_under[i], _surfaces[i]) = (under.Height, under.Surface);
         grip = under.Surface == Surface.Sidewalk ? Handling.SidewalkGrip : under.Surface == Surface.Grass ? Handling.GrassGrip : 1;
+        if (under.Surface != Surface.Road) grip = Math.Min(grip * Values.LooseGrip, 1);
         var touch = _near.GroundAt(center, below);
         (float height, _slopes[i]) = (touch.Height, touch.Slope);
         for (int k = -11; k <= 11; k++)
@@ -768,10 +766,10 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var middle = new Vector3(_position, Body(new(-Ahead, 0)));
         var mass = new Vector3(_position + Direction(_heading) * Ahead, _rise);
 
-        Span<(Vector3 Arm, Vector3 Out, float Deep)> hits = stackalloc (Vector3, Vector3, float)[Corners.Length];
+        Span<(Vector3 Arm, Vector3 Out, float Deep)> hits = stackalloc (Vector3, Vector3, float)[Values.Corners.Length];
         int count = 0;
         var free = Vector3.Zero;
-        foreach (var c in Corners)
+        foreach (var c in Values.Corners)
         {
             var at = middle + along * (c.X * Values.Length / 2) + across * (c.Y * Values.Width / 2) + up * c.Z;
             var (way, deep) = _near.Inside(at);

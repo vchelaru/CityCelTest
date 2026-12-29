@@ -7,7 +7,7 @@ namespace CityCelTest;
 sealed class Shade(Batch[] batches, params Batch[] own)
 {
     readonly Batch[] _casters = batches.Where(b => b.CastsShadow && !own.Contains(b)).ToArray();
-    static readonly Vector2[] Roof = Enumerable.Range(0, 8).Select(i => new Vector2(-.88f + i / 2 * .377f, i % 2 == 0 ? .8f : -.8f)).ToArray();       // ahead and left, in half lengths and widths
+    static readonly Vector2[] Roof = Enumerable.Range(0, 8).Select(i => new Vector2(i / 2 / 3f, i % 2 == 0 ? .8f : -.8f)).ToArray();       // ahead from its rear end to its front, 0 to 1, and left, in half widths
     readonly Vector3[] _points = new Vector3[Roof.Length];
 
     /// <summary>0 to 1. sun: toward the light.</summary>
@@ -16,8 +16,8 @@ sealed class Shade(Batch[] batches, params Batch[] own)
         var (sin, cos) = MathF.SinCos(car.Heading);
         for (int i = 0; i < _points.Length; i++)
         {
-            float x = Roof[i].X * v.Length / 2, y = Roof[i].Y * v.Width / 2;
-            _points[i] = new(car.Position.X + x * cos - y * sin, car.Position.Y + x * sin + y * cos, car.Height + 1.55f);
+            float x = (Roof[i].X * (v.RoofBack + v.RoofAhead) - v.RoofBack) * v.Length / 2, y = Roof[i].Y * v.Width / 2;
+            _points[i] = new(car.Position.X + x * cos - y * sin, car.Position.Y + x * sin + y * cos, car.Height + v.RoofHeight + .05f);
         }
         return Lit(car.Origin, sun);
     }
@@ -31,7 +31,8 @@ sealed class Shade(Batch[] batches, params Batch[] own)
 
     float Lit(System.Numerics.Vector2 origin, Vector3 sun)
     {
-        const float around = 2.5f;                                    // all points lie this close to the first
+        float around = 0;                                             // all points lie this close to the first
+        foreach (var p in _points) around = Math.Max(around, Vector3.Distance(p, _points[0]) + .1f);
         int dark = 0;                                                 // a bit for each point
         foreach (var b in _casters)
         {

@@ -76,6 +76,10 @@ public sealed class CityRuns
         new("look_right", "right arrow: to the car's right", 100, -3, 180, 1.2f, 1, Arrows: new(1, 0)),
         new("look_behind", "down arrow: behind", 100, -3, 180, 1.2f, 1, Arrows: new(0, -1)),
         new("look_left", "left arrow: to the car's left", 100, -3, 180, 1.2f, 1, Arrows: new(-1, 0)),
+        new("car_behind", "from behind", 0, 0, 0, On: ("Wangan", .42, false)),
+        new("car_front", "front quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(5.2f, -4.4f, 1.9f)),
+        new("car_side", "side", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(0, -7, 1.1f)),
+        new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
         new("to_sun", "main road, toward the evening sun", 40, 1, 180),
         new("from_sun", "main road, toward the morning sun", 150, 1, 0),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
@@ -191,6 +195,8 @@ public sealed class CityRuns
     readonly Shot[] _shots;
     public readonly bool Ordered;
     public readonly bool Bench;
+    /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
+    public string? Car { get; init; }
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
@@ -212,6 +218,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
+        if (Array.IndexOf(args, "--car") is >= 0 and var c) Car = args[c + 1];
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
         Bench = args.Contains("--bench") || _driveFile != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();

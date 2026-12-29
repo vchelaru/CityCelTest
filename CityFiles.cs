@@ -28,9 +28,12 @@ public static class CityFiles
         return File.Exists(palette) ? File.ReadLines(palette).Select(l => l.Split(' ')[0]).ToHashSet() : null;
     }
 
-    /// <summary>Every model that this city and this car are drawn with.</summary>
-    public static string[] Pieces(Region region, CarValues car) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Distinct()
-        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys).Append(car.Body).Append(car.Wheel).Distinct().Order(StringComparer.Ordinal).ToArray();
+    /// <summary>Every model that this city and these cars are drawn with.</summary>
+    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Distinct()
+        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
+    public static string[] Cars() => Directory.GetFiles(Path.Combine(Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)

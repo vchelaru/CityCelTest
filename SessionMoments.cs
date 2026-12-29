@@ -126,7 +126,7 @@ public static class SessionMoments
     static float Inside(IWorld near, SessionStep s, CarValues car)
     {
         var body = Body(s) * Matrix4x4.CreateTranslation(new(s.Position, s.Height));
-        return Car.Corners.Max(c => near.Inside(Vector3.Transform(new(c.X * car.Length / 2, c.Y * car.Width / 2, c.Z), body)).Deep);
+        return car.Corners.Max(c => near.Inside(Vector3.Transform(new(c.X * car.Length / 2, c.Y * car.Width / 2, c.Z), body)).Deep);
     }
 
     static Matrix4x4 Body(SessionStep s) => Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
