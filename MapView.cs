@@ -19,10 +19,10 @@ public readonly record struct MapView(double X0, double Y1, double Scale)
     /// <summary>The land on a picture of this size.</summary>
     public Rect Seen(int width, int height) => new(X0, Y1 - height / Scale, X0 + width / Scale, Y1);
 
-    /// <summary>All hubs and freeways, and some land around them.</summary>
-    public static Rect Around(Region region)
+    /// <summary>All hubs and freeways, and some land around them. beside: how much.</summary>
+    public static Rect Around(Region region, double? beside = null)
     {
         var ends = region.Hubs.Select(h => h.Bounds).Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => f.Line.At(i * 20)).Select(p => new Rect(p.X, p.Y, p.X, p.Y)))).ToList();
-        return new Rect(ends.Min(r => r.X0), ends.Min(r => r.Y0), ends.Max(r => r.X1), ends.Max(r => r.Y1)).Grow(region.Plan.Land == null ? 170 : 420);
+        return new Rect(ends.Min(r => r.X0), ends.Min(r => r.Y0), ends.Max(r => r.X1), ends.Max(r => r.Y1)).Grow(beside ?? (region.Plan.Land == null ? 170 : 420));
     }
 }

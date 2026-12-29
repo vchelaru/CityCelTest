@@ -184,7 +184,7 @@ public static class CityMap
         sprites.End();
     }
 
-    public static readonly Color Grass = new(112, 184, 100), Road = new(46, 156, 156);
+    public static readonly Color Grass = new(112, 184, 100), Road = new(46, 156, 156), Tunnel = new(150, 206, 190);
 
     public enum On { Ground, Track, Road, Line, Tree, Grove, Building }
 
@@ -226,13 +226,16 @@ public static class CityMap
             }, m.Top);
         foreach (var kind in new[] { "road", "line" })
             foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))
+            {
+                var over = region.Freeways.Find(f => f.Line == t.Line)?.Over;
                 for (double s = t.S0; s < t.S1; s += 4)
                 {
                     double e = Math.Min(s + 4, t.S1), f = ((s + e) / 2 - t.S0) / (t.S1 - t.S0), right = t.Right0 + (t.Right1 - t.Right0) * f, left = t.Left0 + (t.Left1 - t.Left0) * f;
                     var (x, y) = t.Line.At((s + e) / 2, (left + right) / 2);
                     var d = t.Line.Way((s + e) / 2);
-                    yield return new(kind == "road" ? On.Road : On.Line, x, y, new((float)d.X, (float)d.Y), (float)(e - s) + 1.6f, (float)(left - right), kind == "road" ? Road : Color.White);     // over the next one, so that no gap opens in a bend
+                    yield return new(kind == "road" ? On.Road : On.Line, x, y, new((float)d.X, (float)d.Y), (float)(e - s) + 1.6f, (float)(left - right), kind != "road" ? Color.White : over?.Kind((s + e) / 2) == "tunnel" ? (int)((s - t.S0) / 8) % 2 == 0 ? Tunnel : Grass : Road);     // over the next one, so that no gap opens in a bend
                 }
+            }
         // under the bridges, which are where sidewalks cross it
         foreach (var c in region.Hubs.SelectMany(h => h.Canals))
             foreach (var r in region.All.SelectMany(l => l.Marks).Where(m => m.Kind == "walk").Aggregate(new List<Rect> { c.Area }, (left, m) => left.SelectMany(l => RegionBuilder.Without(l, m.Area)).ToList())) yield return Box(On.Ground, r, new(60, 130, 210));
