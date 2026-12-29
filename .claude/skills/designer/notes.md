@@ -24,6 +24,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
+- Co-op is a must, at least in free roam. How it works in the story gets decided later.
 
 ## Build order
 
@@ -40,6 +41,8 @@ Each one gets a quick prototype that only answers whether it can work, in this o
 3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks.
 4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
 5. Lots of dialog: can a writer agent keep many characters distinct over hundreds of lines?
+
+Co-op belongs in this list too. Its place in the order is open.
 
 ## Quests and money
 
