@@ -249,7 +249,7 @@ public class EffectTests
     [Theory]
     [InlineData(1)]
     [InlineData(-1)]
-    public void Full_steering_at_full_gas_makes_no_smoke_at_any_speed(float steer)
+    public void Full_steering_at_full_gas_is_no_slide_at_any_speed(float steer)
     {
         foreach (double from in new[] { 0, 2, 4, 8, 25 })
         {
@@ -313,6 +313,37 @@ public class EffectTests
         Assert.Equal(0, Brake(3, .35f));                                    // gentle braking
         Assert.True(Brake(1.5f, .75f) < longer, "a pedal pressed less");
         Assert.Equal(0, Brake(3, surface: Surface.Grass));
+    }
+
+    [Theory]
+    [InlineData("kei", 95)]
+    [InlineData("van", 100)]
+    [InlineData("offroad", 110)]
+    [InlineData("sports", 180)]
+    public void Full_steering_at_top_speed_smokes_but_calmer_turns_do_not(string name, float top)
+    {
+        var values = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", name + ".txt")));
+        // puffs made in some seconds from a speed
+        int Turn(float kmh, float seconds, Func<float, float> steer, float gas = 1)
+        {
+            var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+            settings.ExhaustAmount = 0;
+            var car = new Car(values, new Level(), World);
+            car.Place(Vector2.Zero, 0);
+            for (int i = 0; i < 6000 && car.State.Speed < kmh / 3.6f; i++) car.Advance(new(1, 0), 1 / 60.0);
+            var effects = new CarEffects(settings);
+            car.Stepped = effects.Step;
+            for (int i = 0; i < seconds * 60; i++) car.Advance(new(gas, steer(i / 60f)), 1 / 60.0);
+            return effects.Puffs.Made;
+        }
+        int soon = Turn(top, .7f, _ => 1), later = Turn(top, 1.5f, _ => 1);
+        Assert.Equal(0, Turn(top, .3f, _ => 1));
+        Assert.InRange(soon, 1, 16);
+        Assert.True(later > soon * 2, $"{soon}, {later}");
+        Assert.Equal(0, Turn(top, 3, t => t < .3f ? 1 : t < .6f ? -1 : 0));     // a quick lane change
+        Assert.Equal(0, Turn(top, 3, _ => .5f, .4f));
+        Assert.Equal(0, Turn(45, 2, _ => .6f, .3f));                            // a corner in town
+        if (name != "sports") Assert.Equal(0, Turn(20, 1.5f, _ => 1));          // whose tail comes around
     }
 
     /// <summary>A long pull and then a skid.</summary>
