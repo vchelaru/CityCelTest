@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using RenderingLibrary;
 using RenderingLibrary.Graphics;
 using Stories;
+using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
@@ -78,11 +79,12 @@ public sealed partial class StoryView
 
     // ------------------------------------------------------------ keys and mouse
     /// <summary>What the keys do here: Enter goes on, 1 to 4 choose, J opens the list. True: they are not for driving now.</summary>
-    public bool Keys(Func<Key, bool> pressed)
+    public bool Keys(KeyboardState keys, KeyboardState last)
     {
-        if (pressed(Key.J) && !Talks) List(!Lists);
-        bool up = pressed(Key.W) || pressed(Key.Up), down = pressed(Key.S) || pressed(Key.Down);
-        bool enter = pressed(Key.Enter);
+        bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
+        if (Pressed(Key.J) && !Talks) List(!Lists);
+        bool up = Pressed(Key.W) || Pressed(Key.Up), down = Pressed(Key.S) || Pressed(Key.Down);
+        bool enter = Pressed(Key.Enter);
         if (Lists)
         {
             if (up || down) ListMove(down ? 1 : -1);
@@ -90,9 +92,9 @@ public sealed partial class StoryView
             return true;
         }
         if (_story.Talk == null) return false;
-        for (int i = 0; i < 4; i++) if (pressed(Key.D1 + i)) { Pick(i); return Talks; }
+        for (int i = 0; i < 4; i++) if (Pressed(Key.D1 + i)) { Pick(i); return Talks; }
         if (Talks && (up || down)) Choose((_chosen + (down ? 1 : -1) + Math.Max(_story.Choices.Count, 1)) % Math.Max(_story.Choices.Count, 1));
-        if (enter || Talks && pressed(Key.Space)) Press();
+        if (enter || Talks && Pressed(Key.Space)) Press();
         return Talks;
     }
 
@@ -157,6 +159,8 @@ public sealed partial class StoryView
         if (_story.Talk is { Radio: true } && !_asking && _read > 0 && (_read -= seconds) <= 0) _radio.Dialog.Visual.CallClick();
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
         PlaceMarker(toWindow, origin, near, car);
+        bool any = _story.Talk != null || _quest.All.Visible || _marker.Visible || Lists;       // Gum makes garbage for every part that it goes through
+        if (_root.Visible != any) _root.Visible = any;
     }
 
     void Refresh()

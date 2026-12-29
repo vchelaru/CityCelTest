@@ -29,7 +29,8 @@ public sealed class Dashboard
     Palette _palette = null!;
     /// <summary>The colors for the next Build.</summary>
     public Palette Palette { set => _palette = value; }
-    readonly ContainerRuntime _root = new(), _low = new();                       // _low: the dials and the map
+    readonly ContainerRuntime _root = new();
+    readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     CircleRuntime _goal = null!;
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
@@ -53,16 +54,14 @@ public sealed class Dashboard
         _arrow = WorldMap.Arrow(_device);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
-        _low.Dock(Dock.Fill);
-        _root.HasEvents = _low.HasEvents = false;
+        _root.HasEvents = false;
     }
 
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
     public void Build(CarValues car)
     {
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
-        for (int i = _low.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_low.Children[i]).Parent = null;
-        _root.AddChild(_low);
+        _low.Clear();
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
@@ -72,7 +71,8 @@ public sealed class Dashboard
         badge.Anchor(Anchor.BottomRight);
         badge.X = -Margin - Size + 33;                                      // over the rims of both dials
         badge.Y = -Margin;
-        _low.AddChild(badge);
+        _root.AddChild(badge);
+        _low.Add(badge);
         _gear = Text("1", 37, Ink);
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
@@ -106,7 +106,8 @@ public sealed class Dashboard
         var frame = new ContainerRuntime { Width = Size, Height = Size };
         frame.Anchor(Anchor.BottomLeft);
         (frame.X, frame.Y) = (Margin, -Margin);
-        _low.AddChild(frame);
+        _root.AddChild(frame);
+        _low.Add(frame);
         Ring(Size / 2, 5, Ink);
         Ring(Size / 2 - 4, 7, Color("chrome"));
         Ring(Size / 2 - 10, 3, Ink);
@@ -142,7 +143,8 @@ public sealed class Dashboard
         dial.Anchor(Anchor.BottomRight);
         dial.X = -right;
         dial.Y = -Margin;
-        _low.AddChild(dial);
+        _root.AddChild(dial);
+        _low.Add(dial);
 
         Disc(middle, Ink);
         Disc(middle - 4 * thin, Color("chrome"));
@@ -205,7 +207,7 @@ public sealed class Dashboard
         var shade = System.Numerics.Vector3.Min(Look.Apply(look.Shadow, System.Numerics.Vector3.One), System.Numerics.Vector3.One);
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
-        if (_low.Visible == talking) _low.Visible = !talking;
+        if (_low[0].Visible == talking) foreach (var part in _low) part.Visible = !talking;
         if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
         if (goal is { } g)
         {

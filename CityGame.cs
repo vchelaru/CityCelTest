@@ -337,7 +337,7 @@ public sealed class CityGame : Game
         }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
-        bool talks = IsActive && !_free && !_worldMap.Open && _storyView.Keys(Pressed);         // the keys are for a talk or the list of quests
+        bool talks = IsActive && !_free && !_worldMap.Open && _storyView.Keys(keys, last);      // the keys are for a talk or the list of quests
         if (IsActive && keys.IsKeyDown(Keys.Escape) && !Web) Exit();
         if (IsActive && Pressed(Keys.H) && !Web) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !talks)

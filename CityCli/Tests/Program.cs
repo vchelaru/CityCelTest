@@ -160,8 +160,7 @@ static string Story(string[] folder)
     var game = CityGame.Take(order);
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
-    var keys = new HashSet<Microsoft.Xna.Framework.Input.Keys>();
-    bool Key(Microsoft.Xna.Framework.Input.Keys key) { keys.Add(key); bool taken = game.StoryView.Keys(keys.Contains); keys.Clear(); return taken; }
+    bool Key(Microsoft.Xna.Framework.Input.Keys key) => game.StoryView.Keys(new(key), default);
     void Frames(int count) { for (int i = 0; i < count; i++) { game.Story.Drive(game.Car.InWorld, game.Car.Speed); game.RunOneFrame(); } }
     void See(string name)
     {
