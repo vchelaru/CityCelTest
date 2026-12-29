@@ -1,0 +1,447 @@
+using CityGen;
+using Daylight;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
+using Traffic;
+using Flat = System.Numerics.Vector2;
+
+namespace CityCelTest;
+
+/// <summary>Prototype of the night. NIGHT=off: the game as it was. The parts can be left out on their own, to measure them.</summary>
+static class Night
+{
+    public static readonly bool On = Environment.GetEnvironmentVariable("NIGHT") != "off";
+    public static bool Windows = true, Pools = true, Beam = true, Far = true, Moon = true;
+
+    /// <summary>The night shaders draw between these hours.</summary>
+    public static bool At(double hour) => On && (hour > 17.4 || hour < 6);
+
+    static float Step(double x, double from, double to) { float t = (float)Math.Clamp((x - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
+    static double Late(double hour) => hour < 12 ? hour + 24 : hour;                 // 17.4 to 30
+
+    public static float Lamps(double hour) => Step(Late(hour), 17.6, 17.9) * (1 - Step(Late(hour), 29, 29.3));
+    /// <summary>Share of the windows that are lit: most in the evening, few after midnight.</summary>
+    public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
+    public static float MoonStrength(double hour) => Moon ? Step(Late(hour), 19, 20) * (1 - Step(Late(hour), 28, 29)) : 0;
+    public static bool Moonlit(double hour) => At(hour) && (hour > SunPath.Set || hour < SunPath.Rise);
+    /// <summary>The moon stands still for now. Its disc is drawn lower than its light comes from, where the driver sees it.</summary>
+    public static readonly Vector3 MoonSeen = Vector3.Normalize(new(-.62f, .52f, .19f));
+    public static readonly Vector3 MoonWay = Vector3.Normalize(new(-.62f, .52f, .62f));
+}
+
+struct LightVertex
+{
+    public Vector3 At;
+    public Color Color;
+    public Vector4 Info;
+    public static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
+        new VertexElement(12, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
+}
+
+/// <summary>Everything that shines: the picture of the light on the ground, the lamps, the windows of faraway towns, their glow in the sky, and stars.</summary>
+sealed class NightLights : IDisposable
+{
+    const int Size = 1024;                   // of the picture of the light on the ground
+    const float Wide = 512;                  // meters
+    static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
+
+    readonly GraphicsDevice _device;
+    readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
+    readonly HeadlightShade _shade = new();
+    readonly RenderTarget2D _free;
+    readonly DynamicVertexBuffer _columns;
+    readonly LightVertex[] _columnsNow = new LightVertex[HeadlightShade.Columns * 4];
+    readonly EffectPass _column;
+    bool _shaded;
+    readonly EffectParameter _freeWay;
+    readonly EffectPass _pool, _dots, _sky, _stars;
+    readonly Effect _fx;
+    readonly RenderTarget2D _map;
+    readonly DynamicVertexBuffer _moving;
+    readonly VertexBuffer _starQuads;
+    IndexBuffer _quads;
+    int _most;
+    VertexBuffer? _pools, _points;
+    Flat _from;                              // what _pools and _points count from
+    readonly List<LightVertex> _poolList = new(), _pointList = new();
+    LightVertex[] _movingNow = new LightVertex[4096];
+    int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
+    readonly Vector4[] _glows = new Vector4[4];
+    readonly List<(Flat Middle, float Size, VertexBuffer Windows, int Count, Batch Boxes, float Reach)> _towns = new();
+    readonly HashSet<Layout> _known = new();
+
+    public NightLights(GraphicsDevice device, Effect fx)
+    {
+        (_device, _fx) = (device, fx);
+        var p = fx.Parameters;
+        _free = new RenderTarget2D(device, HeadlightShade.Columns, 1, false, SurfaceFormat.Single, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
+        _columns = new DynamicVertexBuffer(device, LightVertex.Declaration, _columnsNow.Length, BufferUsage.WriteOnly);
+        _column = fx.Techniques["Column"].Passes[0];
+        _freeWay = _fx.Parameters["FreeWay"];
+        _freeWay.SetValue(_free);
+        (_view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["LampsOn"], p["LitShare"], p["Ambient"], p["CopyFrom"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
+        (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
+        _map = new RenderTarget2D(device, Size, Size, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
+        p["LightMap"].SetValue(_map);
+        _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, _movingNow.Length, BufferUsage.WriteOnly);
+        _quads = null!;
+        Room(4096);
+        var luck = new Random(5);
+        var stars = new List<LightVertex>();
+        for (int i = 0; i < 420; i++)
+        {
+            double z = .04 + luck.NextDouble() * .9, a = luck.NextDouble() * Math.Tau, r = Math.Sqrt(1 - z * z);
+            float bright = (float)Math.Pow(luck.NextDouble(), 5);
+            Quad(stars, new((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), (float)z), Color.Lerp(new(120, 130, 210), new(255, 250, 230), bright), .9f + bright * 1.6f, 0);
+        }
+        _starQuads = new VertexBuffer(device, LightVertex.Declaration, stars.Count, BufferUsage.WriteOnly);
+        _starQuads.SetData(stars.ToArray());
+    }
+
+    public int Memory => Size * Size * 4;
+    public bool Ready;                       // it is night
+    public EffectPass Solid => _fx.Techniques[(Night.Windows, Night.Pools, Night.Beam) switch
+    {
+        (true, true, true) => "Night", (false, true, true) => "NightNoWindows", (true, false, true) => "NightNoPools", (true, true, false) => "NightNoBeam", _ => "NightMoon",
+    }].Passes[0];
+    public EffectPass Sky => _sky;
+    public void Own(bool own) => _own.SetValue(own ? 1f : 0);
+    public float LampLight { set => _lampLight.SetValue(value); }
+
+    void Room(int quads)
+    {
+        if (quads <= _most) return;
+        _most = quads * 3 / 2;
+        _quads?.Dispose();
+        _quads = new IndexBuffer(_device, IndexElementSize.ThirtyTwoBits, _most * 6, BufferUsage.WriteOnly);
+        _quads.SetData(Enumerable.Range(0, _most).SelectMany(i => new[] { i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3 }).ToArray());
+    }
+
+    static readonly (float X, float Y)[] Corners = [(-1, -1), (-1, 1), (1, -1), (1, 1)];
+    static void Quad(List<LightVertex> to, Vector3 at, Color color, float size, float info)
+    {
+        foreach (var (x, y) in Corners) to.Add(new() { At = at, Color = color, Info = new(x, y, size, info) });
+    }
+
+    /// <summary>A patch of light. ahead: half its length and way; aside: half its width.</summary>
+    static void Pool(List<LightVertex> to, Vector3 middle, Vector2 ahead, Vector2 aside, Color color, int shape, float strength)
+    {
+        foreach (var (x, y) in Corners) to.Add(new() { At = middle + new Vector3(ahead * x + aside * y, 0), Color = color, Info = new(x, y, shape, strength) });
+    }
+
+    static Vector3 Out(in Copy c, Vector3 p, Vector3 shift) => Vector3.Transform(p, c.Turn) + new Vector3(c.Place.X, c.Place.Y, c.Place.Z) + shift;
+
+    /// <summary>What is around the car has changed: finds everything that shines in it.</summary>
+    public void Show(Batch[] batches, Flat from, Batch? avenue)
+    {
+        _from = from;
+        _poolList.Clear();
+        _pointList.Clear();
+        foreach (var b in batches)
+        {
+            string kind = b.Model.Name.Split('_')[0];
+            var shift = new Vector3(b.From.X - from.X, b.From.Y - from.Y, 0);
+            foreach (ref readonly var c in b.Places.AsSpan())
+            {
+                if (c.Place.Z < -1000) continue;
+                void Round(Vector3 lamp, float radius, Color color, float size, in Copy c)
+                {
+                    var at = Out(c, lamp, shift);
+                    Quad(_pointList, at, color, size, 2);
+                    if (radius > 0) Pool(_poolList, at with { Z = c.Place.Z }, new(radius, 0), new(0, radius), color, 0, 1.15f);
+                }
+                switch (kind)
+                {
+                    case "pole": Round(new(0, -1.35f, 6.45f), 6.6f, Warm, .28f, c); break;
+                    case "lamp":
+                        Round(new(0, 3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
+                        Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
+                        break;
+                    case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
+                    case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
+                    case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
+                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "station": Front(c, 0, 2.9f, Warm, 1); break;
+                    case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
+                }
+                void Front(in Copy c, float half, float reach, Color color, float strength)
+                {
+                    // as in Cel.fx: three of ten shops are closed
+                    if (reach > 2.4f && Number(c, b.From) % 10 < 3) return;
+                    float x = (b.Model.Box.Min.X + b.Model.Box.Max.X) / 2;
+                    if (half == 0) half = (b.Model.Box.Max.X - b.Model.Box.Min.X) / 2 * .82f;
+                    float y = b.Model.Name.StartsWith("vending") ? 0 : 0;
+                    var (sin, cos) = MathF.SinCos(c.Place.W);
+                    var ahead = new Vector2(sin, -cos);                             // models face -y
+                    Pool(_poolList, Out(c, new(x, y - reach / 2, 0), shift) with { Z = c.Place.Z }, ahead * reach / 2, new Vector2(cos, sin) * (half + .4f), color, 2, strength);
+                }
+            }
+        }
+        Room(Math.Max(_poolList.Count, _pointList.Count) / 4);
+        Fill(ref _pools, _poolList);
+        Fill(ref _points, _pointList);
+    }
+
+    /// <summary>The number of a building, as in NightVS.</summary>
+    static int Number(in Copy c, Flat from)
+    {
+        static double Part(double x) => ((x + 6400) % 64 + 64) % 64;
+        return (int)(Math.Floor(Part((double)c.Place.X + from.X) * 2 + .5) + Math.Floor(Part((double)c.Place.Y + from.Y) * 2 + .5) * 131 + Math.Floor(c.Place.Z * 2 + .5) * 17);
+    }
+
+    void Fill(ref VertexBuffer? buffer, List<LightVertex> list)
+    {
+        buffer?.Dispose();
+        buffer = null;
+        if (list.Count == 0) return;
+        buffer = new VertexBuffer(_device, LightVertex.Declaration, list.Count, BufferUsage.WriteOnly);
+        buffer.SetData(list.ToArray());
+    }
+
+    /// <summary>The windows of a town as points, and its buildings as boxes for where it is too far away to be drawn.</summary>
+    public void Add(BuiltRegion built, ToGraphics graphics, Palette palette)
+    {
+        foreach (var (plan, hub) in built.Region.Plan.Hubs.Zip(built.Region.Hubs))
+        {
+            if (!_known.Add(hub) || !hub.Pieces.Any(p => Catalog.IsBuilding(p.Name))) continue;
+            var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
+            var points = new List<LightVertex>();
+            var boxes = FarTowns.Make(graphics, plan, hub, middle, points);
+            var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
+            buffer.SetData(points.ToArray());
+            Room(points.Count / 4);
+            float size = (float)Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0);
+            _towns.Add((middle, points.Count / 4, buffer, points.Count, boxes, size / 2));
+        }
+    }
+
+    public IEnumerable<Batch> FarBoxes(Flat eye) => Night.Far ? _towns.Where(t => Flat.Distance(t.Middle, eye) - t.Reach > Surroundings.Far).Select(t => t.Boxes) : [];
+    public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
+
+    /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
+    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, bool braking)
+    {
+        int n = 0;
+        var beams = new List<LightVertex>();
+        var lamps = new List<LightVertex>();
+        if (traffic != null)
+            foreach (var c in traffic.All)
+            {
+                if (c.Doing is Doing.Parked or Doing.Away) continue;
+                var (sin, cos) = MathF.SinCos(c.Heading);
+                var ahead = new Vector2(cos, sin);
+                var aside = new Vector2(-sin, cos);
+                var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
+                float front = c.Kind.Nose;
+                Pool(beams, p + new Vector3(ahead * (front + 7.5f), 0), ahead * 7.5f, aside * 3.4f, Beam, 1, 1.2f);
+                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.3f, 0), new(0, 1.3f), Red, 0, .4f);
+                Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
+                foreach (int side in stackalloc[] { -1, 1 })
+                {
+                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Toward(Beam, c.Heading), .16f, 2);
+                    Quad(lamps, p + new Vector3(ahead * -(c.Kind.Tail + .04f) + aside * side * (c.Kind.Half - .28f), .72f), Toward(Red, c.Heading + MathF.PI), .12f, 2);
+                }
+            }
+        _reach.SetValue(reach);
+        if (strength > 0 && Night.Beam)
+        {
+            var (sin, cos) = MathF.SinCos(heading);
+            Flat ahead = new(cos, sin), lamp = new Flat(at.X, at.Y) + ahead * nose;
+            _shade.Begin(lamp, heading);
+            world.Shade(_shade, lamp, at.Z + .66f, ahead, reach);
+            if (traffic != null)
+                foreach (var c in traffic.All)
+                {
+                    if (c.Doing == Doing.Away) continue;
+                    Flat to = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(MathF.Cos(c.Heading), MathF.Sin(c.Heading));
+                    if (Flat.DistanceSquared(to, lamp) > (reach + 4) * (reach + 4) || Math.Abs(c.Height - at.Z) > 2.5f) continue;
+                    _shade.Box(to + way * (c.Kind.Nose - c.Kind.Tail) / 2, way, (c.Kind.Nose + c.Kind.Tail) / 2, (float)c.Kind.Half);
+                }
+            // drawn, not written into a texture: that would wait 2 ms for the card
+            for (int i = 0; i < HeadlightShade.Columns; i++)
+                for (int j = 0; j < 4; j++)
+                    _columnsNow[i * 4 + j] = new() { At = new((i + j / 2) * 2f / HeadlightShade.Columns - 1, j % 2 * 2 - 1, 0), Color = Color.White, Info = new(0, 0, _shade.Free[i], 0) };
+            _columns.SetData(_columnsNow, 0, _columnsNow.Length, SetDataOptions.Discard);
+            _shaded = true;
+        }
+        if (braking && strength > 0)
+        {
+            var (sin, cos) = MathF.SinCos(heading);
+            Pool(beams, at - new Vector3(cos, sin, 0) * (nose + .1f), new(1.5f, 0), new(0, 1.5f), Red, 0, .4f);
+        }
+        (_beams, _tails) = (beams.Count, lamps.Count);
+        foreach (var v in beams.Concat(lamps)) if (n < _movingNow.Length) _movingNow[n++] = v;
+        if (n > 0) _moving.SetData(_movingNow, 0, n, SetDataOptions.Discard);
+        var (s, k) = MathF.SinCos(heading);
+        _beamAt.SetValue(at + new Vector3(k * nose, s * nose, .66f));
+        _beamWay.SetValue(new Vector4(k, s, -MathF.Tan(pitch), strength));
+    }
+
+    /// <summary>Before the picture: the light on the ground around the eye.</summary>
+    public int Prepare(double hour, Vector3 eye, Vector3 ahead, Flat origin)
+    {
+        _lamps.SetValue(Night.Lamps(hour));
+        _lit.SetValue(Night.Lit(hour));
+        _copyFrom.SetValue(new Vector2(origin.X % 64, origin.Y % 64));
+        // ---- how dark it is here, and the glow of the towns
+        var here = new Flat(eye.X, eye.Y) + origin;
+        float close = float.MaxValue;
+        Array.Clear(_glows);
+        var all = _towns.Select(t => (t, Far: Flat.Distance(t.Middle, here))).ToArray();
+        foreach (var (t, d) in all) close = Math.Min(close, Math.Max(d - t.Reach, 0));
+        float dark = Night.Moonlit(hour) ? Night.MoonStrength(hour) : 0, glow = Night.Lamps(hour) * (hour is > 12 and < 19 ? (float)Math.Clamp((hour - 18.3) / .7, 0, 1) : 1);
+        _ambient.SetValue(Vector3.Lerp(Vector3.One, new Vector3(1.12f), dark) * MathHelper.Lerp(1, .42f, dark * Math.Clamp(close / 260, 0, 1)));
+        int i = 0;
+        if (Night.Far)
+            foreach (var (t, d) in all.OrderByDescending(a => a.t.Size / (a.Far + 400)).Take(4))
+            {
+                var way = Vector2.Normalize(new Vector2(t.Middle.X - here.X, t.Middle.Y - here.Y));
+                float big = Math.Clamp(MathF.Sqrt(t.Size / 5000f), .25f, 1.1f), away = Math.Clamp((d - t.Reach * .6f) / 500, 0, 1);
+                _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1));
+            }
+        _glow.SetValue(_glows);
+        _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(.45f, 1, Math.Clamp(close / 500, 0, 1)));
+        // ---- the picture: it moves in whole texels
+        const float texel = Wide / Size;
+        var flat = new Vector2(ahead.X, ahead.Y);
+        if (flat.LengthSquared() > .001f) flat.Normalize();
+        var mid = new Vector2(eye.X, eye.Y) + flat * Wide * .36f;
+        mid = new(MathF.Floor(mid.X / texel) * texel, MathF.Floor(mid.Y / texel) * texel);
+        _view.SetValue(new Vector4(mid, 1 / Wide, MathF.Floor(eye.Z / 8) * 8 - 64));
+        int draws = 0;
+        if (_shaded)
+        {
+            _shaded = false;
+            _device.SetRenderTarget(_free);
+            (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
+            draws += Draw(_column, _columns, _columnsNow.Length);
+        }
+        if (!Night.Pools) return draws;
+        _device.SetRenderTarget(_map);
+        _device.Clear(Color.Transparent);
+        _device.BlendState = Most;
+        _device.DepthStencilState = DepthStencilState.None;
+        _device.RasterizerState = RasterizerState.CullNone;
+        _shift.SetValue(new Vector3(_from.X - origin.X, _from.Y - origin.Y, 0));
+        draws += Draw(_pool, _pools, _poolList.Count);
+        _shift.SetValue(Vector3.Zero);
+        draws += Draw(_pool, _moving, _beams);
+        return draws;
+    }
+
+    int Draw(EffectPass pass, VertexBuffer? buffer, int vertices, int first = 0)
+    {
+        if (buffer == null || vertices == 0) return 0;
+        pass.Apply();
+        _device.SetVertexBuffer(buffer);
+        _device.Indices = _quads;
+        _device.DrawIndexedPrimitives(PrimitiveType.TriangleList, first, 0, vertices / 2);
+        return 1;
+    }
+
+    /// <summary>After everything else.</summary>
+    public int DrawPoints(Vector3 eye, Flat origin)
+    {
+        _device.BlendState = BlendState.AlphaBlend;
+        _device.DepthStencilState = DepthStencilState.DepthRead;
+        _device.RasterizerState = RasterizerState.CullNone;
+        int draws = 0;
+        if (Night.Pools)
+        {
+            _shift.SetValue(new Vector3(_from.X - origin.X, _from.Y - origin.Y, 0));
+            draws += Draw(_dots, _points, _pointList.Count);
+            _shift.SetValue(Vector3.Zero);
+            draws += Draw(_dots, _moving, _tails, _beams);
+        }
+        if (!Night.Far) return draws;
+        var here = new Flat(eye.X, eye.Y) + origin;
+        foreach (var t in _towns)
+        {
+            float d = Flat.Distance(t.Middle, here);
+            if (d + t.Reach < 350 || d > 7900) continue;
+            _shift.SetValue(new Vector3(t.Middle.X - origin.X, t.Middle.Y - origin.Y, 0));
+            draws += Draw(_dots, t.Windows, t.Count);
+        }
+        return draws;
+    }
+
+    public int DrawStars() => Draw(_stars, _starQuads, _starQuads.VertexCount);
+
+    public void Dispose()
+    {
+        foreach (var r in new GraphicsResource?[] { _map, _free, _columns, _moving, _starQuads, _quads, _pools, _points }) r?.Dispose();
+        foreach (var t in _towns) { t.Windows.Dispose(); t.Boxes.Model.Dispose(); }
+    }
+}
+
+/// <summary>From the prototype on origin/far-towns: a town as one model of boxes. Here with points for its windows and street lamps.</summary>
+static class FarTowns
+{
+    static readonly Dictionary<string, (float X0, float Y0, float X1, float Y1, float Top)> _shapes = new();
+
+    static (float X0, float Y0, float X1, float Y1, float Top) Shape(string name)
+    {
+        if (_shapes.TryGetValue(name, out var s)) return s;
+        using var r = new BinaryReader(File.OpenRead(CityFiles.Model(name)));             // only the box at its beginning
+        r.ReadInt32(); r.ReadInt32(); r.ReadInt32();
+        float x0 = r.ReadSingle(), y0 = r.ReadSingle(); r.ReadSingle();
+        return _shapes[name] = (x0, y0, r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+    }
+
+    public static Batch Make(ToGraphics graphics, CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
+    {
+        var v = new List<SolidVertex>();
+        var ix = new List<int>();
+        var luck = new Random(11);
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color light, Color shade)
+        {
+            var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+            int o = v.Count;
+            foreach (var p in new[] { a, b, c, d }) v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, 0)), Light = light, Mid = light, Shade = shade });
+            ix.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+        }
+        void Point(Vector3 at, Color color, float size, float info)
+        {
+            foreach (var (x, y) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) }) points.Add(new() { At = at - new Vector3(middle.X, middle.Y, -(float)hub.Rise), Color = color, Info = new(x, y, size, info) });
+        }
+        var tallest = hub.Pieces.Where(p => Catalog.IsBuilding(p.Name) && Shape(p.Name).Top > 40).OrderByDescending(p => Shape(p.Name).Top).Take(4).ToHashSet();
+        Color[] neon = [new(255, 90, 150), new(90, 220, 255), new(255, 200, 60), new(120, 255, 160), new(255, 110, 70)];
+        foreach (var p in hub.Pieces.Where(p => p.Name.StartsWith("blade_") || p.Name.StartsWith("board_")))
+            if (luck.NextDouble() < .55)
+                Point(new((float)p.X, (float)p.Y, (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z)), neon[luck.Next(neon.Length)], p.Name[1] == 'o' ? 3 : 1.5f, (float)luck.NextDouble() * .6f);
+        foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street"))
+            for (double u = r.A + 8; u < r.B; u += r.Class == "avenue" ? 14 : 22)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var (x, y) = r.At(u, side * (r.Half + 1));
+                    x += plan.X; y += plan.Y;
+                    Point(new((float)x, (float)y, (float)(hub.Relief?.At(x, y) ?? 0) + 5), new(255, 190, 104), 1.1f, (float)luck.NextDouble() * .98f);
+                }
+        foreach (var p in hub.Pieces)
+        {
+            float ground = (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z);
+            Vector3 At(float x, float y, float z) { var (dx, dy) = Piece.Rotate(x, y, p.Turn); return new((float)(p.X + dx), (float)(p.Y + dy), ground + z); }
+            if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .98f);
+            if (!Catalog.IsBuilding(p.Name)) continue;
+            var (x0, y0, x1, y1, top) = Shape(p.Name);
+            var c = new[] { (X: x0, Y: y0), (X: x1, Y: y0), (X: x1, Y: y1), (X: x0, Y: y1) };
+            for (int i = 0; i < 4; i++)
+            {
+                var (a, b) = (c[i], c[(i + 1) % 4]);
+                Quad(At(a.X, a.Y, -ground), At(b.X, b.Y, -ground), At(b.X, b.Y, top), At(a.X, a.Y, top), new(150, 160, 190), new(110, 120, 160));
+            }
+            foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
+            {
+                if (luck.NextDouble() > .45) continue;
+                double hue = luck.NextDouble();
+                var color = hue < .46 ? new Color(255, 214, 128) : hue < .64 ? new Color(255, 172, 92) : hue < .88 ? new Color(214, 238, 255) : neon[luck.Next(neon.Length)];
+                Point(At(room.X, room.Y, room.Z), color, .62f, (float)luck.NextDouble() * .98f);
+            }
+            Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top), new(150, 160, 190), new(110, 120, 160));
+            if (tallest.Contains(p)) Point(At((x0 + x1) / 2, (y0 + y1) / 2, top + 1.5f), new(255, 56, 60), .5f, 2);       // the red lamp on a high roof
+        }
+        var m = new CelModel(graphics, v.ToArray(), ix.ToArray(), []);
+        return new Batch(m, new[] { new Vector4(0, 0, (float)hub.Rise, 0) }, false) { From = m.From, Tinted = Tinted.City, AtNight = true };
+    }
+}
