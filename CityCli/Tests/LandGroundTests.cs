@@ -341,6 +341,11 @@ public class LandGroundTests
                 if (solids.Length > 0 && world.PushOut(middle, .85f, (float)t.Z + 3) != default) wrong.Add($"{at} stops one 3 m over it");
             }
             const double car = 2;
+            // signs and lamps of the roads
+            foreach (var p in region.Land!.Pieces)
+                if (tiles.At(k).Contains(p.X, p.Y))
+                    foreach (var r in p.Solids())
+                        foreach (var b in hard) if (Math.Max(Math.Max(r.X0 - b.X, b.X - r.X1), Math.Max(r.Y0 - b.Y, b.Y - r.Y1)) - b.Half < car) wrong.Add($"no way between {things[b.Thing]} and {p.Name}");
             foreach (var a in hard)
             {
                 foreach (var b in hard) if (b.Thing > a.Thing && Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)) - a.Half - b.Half < car) wrong.Add($"no way between {things[a.Thing]} and {things[b.Thing]}");

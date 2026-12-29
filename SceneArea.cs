@@ -133,12 +133,21 @@ sealed class SceneRegion
     IEnumerable<(string, Batch)?> Things(LandTile tile)
     {
         var from = CarPhysics.Car.Near(new((float)(tile.X0 + LandTile.Size / 2), (float)(tile.Y0 + LandTile.Size / 2)));
-        foreach (var g in tile.Things.GroupBy(t => t.Model))
+        var things = tile.Things;
+        var numbers = new Dictionary<string, List<int>>();
+        for (int i = 0; i < things.Length; i++) (numbers.TryGetValue(things[i].Model, out var l) ? l : numbers[things[i].Model] = []).Add(i);
+        foreach (var name in numbers.Keys)
         {
-            foreach (var _ in _models.Load(g.Key)) yield return null;
-            var (model, far, _) = _models[g.Key];
-            var copies = g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(0, 0, t.Sizes, LandThings.Far(g.Key)))).ToArray();
-            yield return (g.Key, new Batch(model, copies, true, part: true, cell: 50, trees: true) { From = from, Far = far, FarShadows = CelRenderer.CascadeCount, ShadowMaps = 2, Small = true });
+            foreach (var _ in _models.Load(name)) yield return null;
+            var (model, far, _) = _models[name];
+            var copies = new Copy[numbers[name].Count];
+            float farther = LandThings.Far(name);
+            for (int i = 0; i < copies.Length; i++)
+            {
+                var t = things[numbers[name][i]];
+                copies[i] = new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(0, 0, t.Sizes, farther));
+            }
+            yield return (name, new Batch(model, copies, true, part: true, cell: 50, trees: true) { From = from, Far = far, FarShadows = CelRenderer.CascadeCount, ShadowMaps = 2, Small = true });
         }
     }
 

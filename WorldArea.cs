@@ -205,12 +205,19 @@ public sealed class WorldArea
             if (i % 1000 == 999) yield return null;
         }
         int count = trunks.Count;
-        foreach (var t in tile.Things) foreach (var (r, top) in LandThings.Solids(t)) { trunks.Add(r); tops.Add(top); }
-        Walls = tile.Things.Select(LandThings.Rail).OfType<(double X0, double Y0, double X1, double Y1)>().Select(r => new Wall(new(r.X0, r.Y0), new(r.X1, r.Y1), (float)LandThings.Post)).ToArray();
+        var rails = new List<Wall>();
+        foreach (var t in tile.Things)
+        {
+            if (!LandThings.Stops(t.Model)) continue;
+            foreach (var (r, top) in LandThings.Solids(t)) { trunks.Add(r); tops.Add(top); }
+            if (LandThings.Rail(t) is { } l) rails.Add(new(new(l.X0, l.Y0), new(l.X1, l.Y1), (float)LandThings.Post));
+        }
+        Walls = rails.ToArray();
         (Solids, Tops) = (trunks.ToArray(), tops.ToArray());
         ParkedAs = Array.ConvertAll(Solids, _ => -1);
         _low = count;
-        _feet = Tops.Select((t, i) => i < count ? t - high - low : t - low).ToArray();
+        _feet = new float[Tops.Length];
+        for (int i = 0; i < Tops.Length; i++) _feet[i] = Tops[i] - (i < count ? high + low : low);
         foreach (var _ in Enter()) yield return null;
     }
 

@@ -26,6 +26,7 @@ public static class LandThings
     /// <summary>The side of a fence is a wall for a car, as in the towns.</summary>
     public const double Post = .08;
 
+    public static bool Stops(string model) => model is Stones or Wood or Boat or Fence;
     /// <summary>What stops a car, and up to which height.</summary>
     public static IEnumerable<(Rect At, float Top)> Solids(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Select(r => (r, (float)(t.Z + High)));
     /// <summary>Both ends of a fence.</summary>
@@ -40,10 +41,22 @@ public static class LandThings
         LandTile.Corner Near(double x, double y) => corners[(int)Math.Clamp(Math.Round((y - tile.Y0) / LandTile.Step), 0, LandTile.N) * (LandTile.N + 1) + (int)Math.Clamp(Math.Round((x - tile.X0) / LandTile.Step), 0, LandTile.N)];
 
         // the trees by squares, and with them what is solid here
+        // Plain arrays: a browser interprets generic calls over structs, which takes many times as long
         const double square = 16;
-        var standing = new Dictionary<(int, int), List<(double X, double Y, double R, bool Tree)>>();
-        static (int, int) Square(double x, double y) => ((int)Math.Floor(x / square), (int)Math.Floor(y / square));
-        void Stand(double x, double y, double r, bool tree) { var k = Square(x, y); (standing.TryGetValue(k, out var l) ? l : standing[k] = []).Add((x, y, r, tree)); }
+        const int squares = (int)(LandTile.Size / square);
+        var (first, next, standX, standY, standR, trunk, stands) = (new int[squares * squares], new int[trees.Count + 256], new double[trees.Count + 256], new double[trees.Count + 256], new double[trees.Count + 256], new bool[trees.Count + 256], 0);
+        void Stand(double x, double y, double r, bool tree)
+        {
+            int i = (int)((x - tile.X0) / square), j = (int)((y - tile.Y0) / square);
+            if (i < 0 || j < 0 || i >= squares || j >= squares) return;
+            if (++stands == next.Length)
+            {
+                int more = stands * 2;
+                Array.Resize(ref next, more); Array.Resize(ref standX, more); Array.Resize(ref standY, more); Array.Resize(ref standR, more); Array.Resize(ref trunk, more);
+            }
+            (next[stands], standX[stands], standY[stands], standR[stands], trunk[stands]) = (first[j * squares + i], x, y, r, tree);
+            first[j * squares + i] = stands;                       // 0: none
+        }
         for (int i = 0; i < trees.Count; i++)
         {
             Stand(trees[i].X, trees[i].Y, CityFiles.HasFarthest(trees[i].Model) ? 4 : .4, true);
@@ -51,17 +64,20 @@ public static class LandThings
         }
         bool Free(double x, double y, double r)
         {
-            var (i, j) = Square(x, y);
-            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
-                if (standing.TryGetValue((i + a, j + b), out var l)) foreach (var s in l) if ((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y) < (s.R + r + Room) * (s.R + r + Room)) return false;
+            int i = (int)((x - tile.X0) / square), j = (int)((y - tile.Y0) / square);
+            for (int b = Math.Max(j - 1, 0); b <= Math.Min(j + 1, squares - 1); b++)
+                for (int a = Math.Max(i - 1, 0); a <= Math.Min(i + 1, squares - 1); a++)
+                    for (int k = first[b * squares + a]; k != 0; k = next[k])
+                        if ((standX[k] - x) * (standX[k] - x) + (standY[k] - y) * (standY[k] - y) < (standR[k] + r + Room) * (standR[k] + r + Room)) return false;
             return true;
         }
         // how much there is to see already: 0 where nothing stands
         double Busy(double x, double y, int wide = 3)
         {
-            var (i, j) = Square(x, y);
-            int n = 0;
-            for (int a = -wide; a <= wide; a++) for (int b = -wide; b <= wide; b++) if (standing.TryGetValue((i + a, j + b), out var l)) foreach (var s in l) if (s.Tree) n++;
+            int i = (int)((x - tile.X0) / square), j = (int)((y - tile.Y0) / square), n = 0;
+            for (int b = Math.Max(j - wide, 0); b <= Math.Min(j + wide, squares - 1); b++)
+                for (int a = Math.Max(i - wide, 0); a <= Math.Min(i + wide, squares - 1); a++)
+                    for (int k = first[b * squares + a]; k != 0 && n < 6; k = next[k]) if (trunk[k]) n++;
             return Math.Min(n / 6.0, 1) * .8 + (ground.InTown(x, y, 90) ? .5 : 0);
         }
 
@@ -91,6 +107,7 @@ public static class LandThings
             if (model is not (White or Yellow or Pink or "tuft" or Stones or Wood) && Blocks(x, y)) return null;
             if (solid > 0 && !Free(x, y, solid)) return null;
             // the corners are 4 m apart, and a stream can be narrower
+            if (c.Bank > 8 && c.High > Math.Max(c.Land, c.Low) + 4) return tile.At(x, y)?.Height;
             var g = ground.At(x, y);
             return g.Bank < .3 || g.High < Math.Max(g.Land, g.Low) + .05 ? null : tile.At(x, y)?.Height;
         }
@@ -143,7 +160,8 @@ public static class LandThings
                 {
                     // among crops mostly at the end of a field, along its lane
                     look.Villages(x, y, villages);
-                    var v = villages.MinBy(v => (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y));
+                    var v = villages[0];
+                    for (int k = 1; k < villages.Count; k++) if ((villages[k].X - x) * (villages[k].X - x) + (villages[k].Y - y) * (villages[k].Y - y) < (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y)) v = villages[k];
                     var (turn, wide, high) = look.Fields(v);
                     var (s, c) = Math.SinCos(turn);
                     double u = x * c + y * s, w = y * c - x * s;
@@ -198,7 +216,9 @@ public static class LandThings
                 double x = (x0 + x1) / 2, y = (y0 + y1) / 2;
                 if (on > f.Line.Length - 30 || Foot(Fence, x, y, .5) is not { } z || Foot(Fence, x1, y1, .5) is not { } z1 || tile.At(x0, y0)?.Height is not { } z0 || Math.Abs(z1 - z0) > .18 || Math.Abs(z - f.Z(s)) > 2) break;
                 // no other road passes over or under it
-                if (ground.Roads.Any(o => o != f && o.Line.Locate(x, y, out _, out double far) && Math.Abs(far) < o.HalfAt(0) + 14)) break;
+                bool other = false;
+                foreach (var o in ground.Roads) other |= o != f && o.Line.Locate(x, y, out double at, out double far) && Math.Abs(far) < o.HalfAt(at) + 14;
+                if (other) break;
                 line.Add(new(Fence, x, y, z, (int)Math.Round(Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI)));
                 (s, x0, y0) = (on, x1, y1);
             }
