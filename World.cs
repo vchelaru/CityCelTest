@@ -13,12 +13,11 @@ public sealed class World : IWorld
     readonly WorldArea[] _areas;
     readonly Dictionary<(int, int), WorldArea[]> _near = new();      // by the squares of Square meters that they reach into
     const double Square = 128;
-    readonly Terrain[] _terrains;
     readonly Vector2 _origin;
 
     public IWorld From(Vector2 origin) => origin == _origin ? this : new World(this, origin);
 
-    World(World same, Vector2 origin) => (_areas, _near, _terrains, _origin) = (same._areas, same._near, same._terrains, origin);
+    World(World same, Vector2 origin) => (_areas, _near, _origin) = (same._areas, same._near, origin);
 
     public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) { }
 
@@ -26,7 +25,6 @@ public sealed class World : IWorld
     public World(IEnumerable<WorldArea> areas)
     {
         _areas = areas.ToArray();
-        _terrains = _areas.Reverse().Select(a => a.Terrain).OfType<Terrain>().ToArray();
         foreach (var (square, a) in _areas.SelectMany(a => Squares(a.Reach).Select(s => (s, a))).GroupBy(p => p.s, p => p.a).Select(g => (g.Key, g.ToArray()))) _near[square] = a;
     }
 
@@ -38,6 +36,7 @@ public sealed class World : IWorld
 
     static int Index(double v) => (int)Math.Floor(v / Square);
 
+    WorldArea[] Near(Vector2 p) => Near((double)p.X + _origin.X, (double)p.Y + _origin.Y);
     WorldArea[] Near(double x, double y) => _near.TryGetValue((Index(x), Index(y)), out var areas) ? areas : Array.Empty<WorldArea>();
 
     (Vector2 Min, Vector2 Max) Near(in Rect r) => (new WorldArea.Point(r.X0, r.Y0).From(_origin), new WorldArea.Point(r.X1, r.Y1).From(_origin));
@@ -58,22 +57,22 @@ public sealed class World : IWorld
     public GroundPoint GroundAt(Vector2 p, float below)
     {
         var land = Land(p);
-        foreach (var terrain in _terrains)
-            if (terrain.Under(p, below, _origin) is { } t && t.Height >= land.Height) land = new(t.Height, Surface.Road, t.Slope);
+        foreach (var area in Near(p))
+            if (area.Terrain?.Under(p, below, _origin) is { } t && t.Height >= land.Height) land = new(t.Height, Surface.Road, t.Slope);
         return land;
     }
 
     public Vector2 PushOut(Vector2 center, float radius, float height)
     {
         var push = Solid(center, radius, height);
-        foreach (var terrain in _terrains) push += terrain.PushOut(center + push, radius, height, _origin);
+        foreach (var area in Near(center + push)) push += area.Terrain?.PushOut(center + push, radius, height, _origin) ?? Vector2.Zero;
         return push;
     }
 
     public Vector2 PushOut(Vector3 point)
     {
         var push = Solid(new Vector2(point.X, point.Y), .001f, point.Z);
-        foreach (var terrain in _terrains) if (push == Vector2.Zero) push = terrain.PushOut(point, _origin);
+        foreach (var area in Near(new Vector2(point.X, point.Y))) if (push == Vector2.Zero) push = area.Terrain?.PushOut(point, _origin) ?? Vector2.Zero;
         return push;
     }
 
@@ -119,7 +118,7 @@ public sealed class World : IWorld
     public float EyeAt(Vector2 p, float wanted, float car)
     {
         (float Top, float Bottom)? deck = null;
-        foreach (var t in _terrains) deck ??= t.Over(p, car, _origin);
+        foreach (var area in Near(p)) deck ??= area.Terrain?.Over(p, car, _origin);
         float z = Math.Max(wanted, GroundAt(p, Math.Min(wanted + 1, deck?.Top - .01f ?? float.MaxValue)).Height + .6f);
         return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }

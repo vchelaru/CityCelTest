@@ -97,6 +97,7 @@ public sealed class WorldArea
 
         var reach = new List<Rect> { layout.Bounds, _ground.Reach };
         if (Rough != null) reach.Add(Rough.Land);
+        if (Terrain != null) reach.Add(Terrain.Reach);
         foreach (var (x, y) in _cells.Keys) reach.Add(new(x * Cell, y * Cell, (x + 1) * Cell, (y + 1) * Cell));
         foreach (var (x, y) in _buildings.Keys) reach.Add(new(x * Block, y * Block, (x + 1) * Block, (y + 1) * Block));
         Reach = new(reach.Min(r => r.X0), reach.Min(r => r.Y0), reach.Max(r => r.X1), reach.Max(r => r.Y1));
