@@ -280,7 +280,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
         {
             1 => ("LEVEL 1: THE WHOLE LAND", new[] { "Ranges lift it, two rivers drain it to a sea in the east.", "The first river crosses a basin, cuts a gorge and spreads", "into a plain." }),
             2 => ("LEVEL 2: VALLEYS AND RIDGES", ["Side streams and ravines cut the ranges.", "What stays between two of them is a ridge.", "Valleys get narrower and steeper upstream."]),
-            _ => (level == 3 ? "LEVEL 3: TOWNS, AND ROADS AS LINES" : "THE LAND", ["Towns are 3 to 5 km apart (an assumption, not decided yet).", "Two loops meet in Shinto: lowland in the east, mountains in the west.", "Yellow: viewpoint, and where it looks.  Arrow: the world can go on."]),
+            _ => (level == 3 ? "LEVEL 3: TOWNS, AND ROADS AS LINES" : "THE LAND", ["Towns are 3 to 5 km apart.", "Two loops meet in Shinto: lowland in the east, mountains in the west.", "Yellow: viewpoint, and where it looks.  Arrow: the world can go on."]),
         };
         using var big = new SKFont(Face, 24 * _u);
         using var font = new SKFont(Face, 13.5f * _u);

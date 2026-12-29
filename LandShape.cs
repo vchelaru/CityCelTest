@@ -72,19 +72,21 @@ sealed class LandShape
     public double Height(double x, double y) => Ground(x, y).Z;
 
     /// <summary>The ground with the roads cut into it and filled up below them, and lowered below the towns, which bring their own.</summary>
-    (double Z, double Water, double Road) Ground(double x, double y)
+    (double Z, double Water, double Road, bool Cut) Ground(double x, double y)
     {
         var (z, water) = _land.Ground(x, y, true);
         var (off, h, half) = Road(x, y);
+        bool cut = false;
         if (off < 1e8)
         {
             double beside = off - half - 1.6;
             double bed = h - .25 - (beside > 0 ? 0 : .1);
-            z = beside <= 0 ? bed : Math.Clamp(z, bed - beside * .75, bed + Math.Max(beside - .5, 0) * 1.3);
+            cut = beside > 0 && z > bed + beside * 1.5;
+            z = beside <= 0 ? bed : Math.Clamp(z, bed - beside * (half > 6 ? .75 : 5), bed + Math.Max(beside - .5, 0) * 1.5);
             if (beside < 2) water = -1e9;
         }
         foreach (var t in _towns) if (x > t.X0 + 1 && x < t.X1 - 1 && y > t.Y0 + 1 && y < t.Y1 - 1) { z = Math.Min(z, z - 5); water = -1e9; }
-        return (z, water, off - half);
+        return (z, water, off - half, cut);
     }
 
     static double Hash(double a, double b)
@@ -104,13 +106,16 @@ sealed class LandShape
     bool InTown(double x, double y, double around) { foreach (var t in _towns) if (x > t.X0 - around && x < t.X1 + around && y > t.Y0 - around && y < t.Y1 + around) return true; return false; }
 
     /// <summary>Do trees stand there? slope: of the land.</summary>
-    bool Wood(double x, double y, double z, double slope, double road)
+    bool Wood(double x, double y, double z, double slope, double road) => Dense(x, y, z, slope, road) > .5;
+
+    /// <summary>0 in the open to 1 deep in a wood.</summary>
+    double Dense(double x, double y, double z, double slope, double road)
     {
-        if (z < 4 || road < 6 || z > 1180 + 160 * Noise(x / 120, y / 120)) return false;
-        if (road < 90) foreach (var (a, _, b, _, wide) in _land.Slopes)                 // the slope with the hairpins is half meadow, so that one sees them
-            if (Beside(x, y, a, b) < wide && Noise(x / 45 + 8, y / 45) < .62) return false;
+        if (z < 4 || road < 6 || z > 1180 + 160 * Noise(x / 120, y / 120)) return 0;
         double wild = Noise(x / 260, y / 260) * .6 + Noise(x / 70 + 3, y / 70) * .4;
-        return slope > .2 || slope > .07 && wild > .42 || z > 240 && slope > .035 && wild > .5;
+        double some = Smooth((slope - .03) / .07) * Smooth((wild - .3) / .24);
+        double dense = Math.Max(Smooth((slope - .1) / .16), some) + (Noise(x / 19 + 2, y / 19) - .5) * .5;
+        return Math.Clamp(dense, 0, 1) * Smooth((road - 4) / 9);
     }
 
     static double Beside(double x, double y, Spot a, Spot b)
@@ -134,6 +139,43 @@ sealed class LandShape
         return best;
     }
 
+    /// <summary>Is there high ground a short way inland?</summary>
+    bool Cliffs(double x, double y)
+    {
+        foreach (var (a, b) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7) }) if (_land.Height(x + a * 105, y + b * 105) > 30) return true;
+        return false;
+    }
+
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(double, double), double> _turns = new();
+
+    /// <summary>The fields of a village lie along the nearest river or road.</summary>
+    double Turn(double x, double y) => _turns.GetOrAdd((x, y), _ =>
+    {
+        double best = 1500, turn = Hash(x, y) * 1.5;
+        void Try(Spot a, Spot b)
+        {
+            double d = Beside(x, y, a, b);
+            if (d < best && (b - a).Length > 1) (best, turn) = (d, Math.Atan2(b.Y - a.Y, b.X - a.X));
+        }
+        foreach (var r in _land.Rivers.Where(r => r.Level < 3)) for (int i = 0; i + 1 < r.Nodes.Length; i++) Try(r.Nodes[i].At, r.Nodes[i + 1].At);
+        foreach (var w in Roads) for (int i = 0; i + 20 < w.Points.Length; i += 20) Try(w.Points[i].At, w.Points[i + 20].At);
+        return turn;
+    });
+
+    /// <summary>The land of each village was laid out by itself: which way its fields lie, meters to the lane between it and the next, and how wide its fields are.</summary>
+    (double Turn, double Edge, double Size) Farmland(double x, double y)
+    {
+        const double size = 720;
+        double cx = Math.Floor(x / size), cy = Math.Floor(y / size), best = 1e9, next = 1e9, bx = 0, by = 0;
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
+            {
+                double px = (cx + a + .15 + .7 * Hash(cx + a + 50, cy + b)) * size, py = (cy + b + .15 + .7 * Hash(cy + b, cx + a + 60)) * size, d = Math.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
+                if (d < best) (next, best, bx, by) = (best, d, px, py);
+                else if (d < next) next = d;
+            }
+        return (Turn(bx, by), (next - best) / 2, 26 + 34 * Hash(bx, by + 9));
+    }
+
     const double Trees0 = 420;                                    // up to there every tree is a model
 
     string Kind(double x, double y, double z, double water, double slope, double road, double far)
@@ -141,8 +183,8 @@ sealed class LandShape
         if (z < 0 || water > z && water > -100) return "water";
         double shore = z < 40 ? _land.Shore(x, y) : 1e9;
         if (road < 1.8) return "verge";
-        if (shore < 45 && slope < .3 && z < 5) return "sand";
-        if (shore < 160 && slope > .85) return "stone";
+        if (shore < 200 && slope > .72) return "stone";
+        if (shore < 45 && slope < .3 && z < 5) return Cliffs(x, y) ? shore < 16 + 14 * Noise(x / 14, y / 14) ? "stone" : "verge" : "sand";
         if (Wood(x, y, z, slope, road)) return Noise(x / 190 + 40, y / 190) > .56 ? "cedar" : far > Trees0 ? "leaf_dark" : "bank";
         if (z > 1330 + 230 * Noise(x / 90 + 6, y / 90) && slope < 1.2) return "snow";
         if (z > 1150) return "ballast";
@@ -151,11 +193,13 @@ sealed class LandShape
         if (slope < .065 && z < 330 && !InTown(x, y, 60))
         {
             // paddies, along the way the land falls, in blocks between farm tracks
-            double turn = .22, u = x * Math.Cos(turn) + y * Math.Sin(turn), v = y * Math.Cos(turn) - x * Math.Sin(turn);
-            double across = u - Math.Floor(u / 46) * 46, along = v - Math.Floor(v / 104) * 104;
+            var (turn, edge, size) = Farmland(x, y);
+            if (edge < 3.5 && far < 2600) return "dirt";
+            double u = x * Math.Cos(turn) + y * Math.Sin(turn), v = y * Math.Cos(turn) - x * Math.Sin(turn);
+            double across = u - Math.Floor(u / size) * size, along = v - Math.Floor(v / 104) * 104;
             if (far < 900 && (across < 1.6 || along < 3.2)) return along < 3.2 ? "dirt" : "verge";
-            double h = Hash(Math.Floor(u / 46), Math.Floor(v / 104)) * .75 + Hash(Math.Floor(u / 230), Math.Floor(v / 312)) * .25;
-            return h < .46 ? "rice" : h < .76 ? "field" : h < .83 ? "wheat" : h < .87 ? "water" : h < .91 ? "stubble" : "rice";
+            double h = Hash(Math.Floor(u / size), Math.Floor(v / 104)), wet = Noise(x / 420 + 11, y / 420);
+            return h < (wet > .74 ? .3 : 0) ? "water" : h < .62 ? "rice" : h < .86 ? "field" : wet < .4 ? h < .95 ? "wheat" : "stubble" : "rice";
         }
         return Noise(x / 60, y / 60) > .5 ? "field" : "grass";
     }
@@ -199,9 +243,10 @@ sealed class LandShape
         var bare = new double[(columns + 1) * rings];
         var water = new double[bare.Length];
         var road = new double[bare.Length];
+        var bank = new bool[bare.Length];
         var ways = Enumerable.Range(0, columns + 1).Select(c => heading + half - 2 * half * c / columns).Select(a => (Math.Cos(a), Math.Sin(a))).ToArray();
         (double X, double Y) At(int c, int r) => (eye.X + ways[c].Item1 * dist[r], eye.Y + ways[c].Item2 * dist[r]);
-        Parallel.For(0, rings, r => { for (int c = 0; c <= columns; c++) { var (x, y) = At(c, r); int q = r * (columns + 1) + c; (bare[q], water[q], road[q]) = Ground(x, y); } });
+        Parallel.For(0, rings, r => { for (int c = 0; c <= columns; c++) { var (x, y) = At(c, r); int q = r * (columns + 1) + c; (bare[q], water[q], road[q], bank[q]) = Ground(x, y); } });
         // the slope of the land over some 18 m, however small the squares are
         var top = new float[bare.Length];
         var kind = new string[bare.Length];
@@ -225,13 +270,13 @@ sealed class LandShape
                 }
                 else { double sx = Height(x + 9, y) - Height(x - 9, y), sy = Height(x, y + 9) - Height(x, y - 9); slope = Math.Sqrt(sx * sx + sy * sy) / 18; }
                 double z = bare[q];
-                string k = Kind(x, y, z, water[q], slope, road[q], d);
+                string k = bank[q] ? "concrete" : Kind(x, y, z, water[q], slope, road[q], d);
                 kind[q] = k;
                 if (k == "water") z = Math.Max(water[q], z < 0 ? 0 : z + .05);
-                else if (d > Trees0 - 60 && k is "cedar" or "leaf_dark" && d > Trees0 - 60 && Wood(x, y, z, slope, road[q]) && !InTown(x, y, 15))
+                else if (d > Trees0 - 60 && k is "cedar" or "leaf_dark" && d > Trees0 - 60 && Dense(x, y, z, slope, road[q]) is > .5 and var dense && !InTown(x, y, 15))
                 {
                     double size = d < 1500 ? 9 : d < 3000 ? 14 : d < 5500 ? 24 : 40;
-                    double share = Smooth((d - Trees0 + 60) / 120) * Smooth((road[q] - 5) / 5);
+                    double share = Smooth((d - Trees0 + 60) / 120) * (.25 + .75 * Smooth((dense - .5) / .35));
                     z += share * (4 + Crown(x, y, size) * Math.Min(size * .55, 11));
                     raised[q] = share > .2;
                 }
@@ -293,6 +338,7 @@ sealed class LandShape
         Skyline(place, normal, columns, rings);
         Ways();
         Works();
+        Rocks();
         foreach (var m in Take(graphics, true)) yield return m;
     }
 
@@ -405,6 +451,22 @@ sealed class LandShape
                     else if (w.Road.Plan.Kind == "mountain") Strip(-.1f, .1f, "yellow", .02f, .01f);
                     else if (i % 4 < 2) Strip(-.1f, .1f, "paint", .02f, .01f);
                 }
+                if (far < 900 && kind == "")
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        // the frame of beams that holds a high bank
+                        const float rise = 1.5f, row = 2.4f;
+                        float High(int k)
+                        {
+                            float b = 1;
+                            for (; b < 30; b += 1) { var q = P(k, s * (half + 1.6f + b)); if (_land.Height(q.X, q.Y) - _down < mid[k].Z - .25f + (b - .5f) * rise) break; }
+                            return b - 1;
+                        }
+                        float h0 = High(i), h1 = High(i + 1);
+                        Vector3 On(int k, float b) => P(k, s * (half + 1.6f + b), -.18f + Math.Max(b - .5f, 0) * rise);
+                        for (float b = row; b < Math.Min(h0, h1); b += row) Ink(On(i, b), On(i + 1, b), .9f, 3);
+                        if (i % 2 == 0 && h0 > 2) Ink(On(i, .5f), On(i, h0), .9f, 3);
+                    }
                 Ink(P(i, half), P(i + 1, half), .9f, 5); Ink(P(i, -half), P(i + 1, -half), .9f, 5);
                 // a rail where the ground falls away beside it
                 foreach (int s in new[] { -1, 1 })
@@ -422,6 +484,15 @@ sealed class LandShape
                     }
                     Face(P(i, e, .4f), P(i + 1, e, .4f), P(i + 1, e, .75f), P(i, e, .75f), "white"); Face(P(i + 1, e, .4f), P(i, e, .4f), P(i, e, .75f), P(i + 1, e, .75f), "white");
                     Ink(P(i, e, .75f), P(i + 1, e, .75f), .8f, 3); Ink(P(i, e, .4f), P(i + 1, e, .4f), .8f, 3);
+                    double foot = Height(o.X, o.Y) - _down - 1;
+                    if (half < 6 && mid[i].Z - foot > 2)
+                    {
+                        // the wall it stands on
+                        float deep = (float)(foot - mid[i].Z);
+                        Face(P(i, e + s * .3f, deep), P(i + 1, e + s * .3f, deep), P(i + 1, e + s * .3f, .1f), P(i, e + s * .3f, .1f), "concrete"); Face(P(i + 1, e + s * .3f, deep), P(i, e + s * .3f, deep), P(i, e + s * .3f, .1f), P(i + 1, e + s * .3f, .1f), "concrete");
+                        Ink(P(i, e + s * .3f, .1f), P(i + 1, e + s * .3f, .1f), 1, 5);
+                        Strip(Math.Min(s * half, e + s * .3f), Math.Max(s * half, e + s * .3f), "concrete", 0, .05f);
+                    }
                     if (i % 2 == 0 && far < 500) Box(P(i, e + s * .12f, -.3f), left[i], .06f, .06f, 1.1f, "gray");
                 }
                 if (kind == "bridge")
@@ -547,6 +618,46 @@ sealed class LandShape
 
     // ---------------------------------------------------------------- what stands on the land
 
+    /// <summary>Rocks in the water below the cliffs.</summary>
+    void Rocks()
+    {
+        foreach (var coast in _land.Coasts)
+            for (int i = 0; i < coast.Length; i++)
+            {
+                Spot a = coast[i], b = coast[(i + 1) % coast.Length], way = b - a;
+                if (way.Length > 3000) continue;
+                for (double s = 0; s < way.Length; s += 17)
+                {
+                    double h = Hash(s + a.X, a.Y), k = Hash(a.X, s + 5);
+                    if (h > .55) continue;
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        var p = a + way.Unit * s + new Spot(-way.Y, way.X).Unit * (side * (5 + 55 * k));
+                        if (_land.Shore(p.X, p.Y) > -3) continue;
+                        var inland = a + way.Unit * s - new Spot(-way.Y, way.X).Unit * (side * 100);
+                        if (_land.Height(inland.X, inland.Y) < 26) continue;
+                        float r = 2.5f + 7 * (float)Hash(s + 9, a.X), high = r * (.5f + 1.5f * (float)Hash(s, a.Y + 4));
+                        var foot = new Vector3[7]; var top = new Vector3[7];
+                        for (int n = 0; n < 7; n++)
+                        {
+                            double t = n * Math.Tau / 7;
+                            var d = new Vector3((float)Math.Cos(t), (float)Math.Sin(t), 0);
+                            var m = new Vector3((float)p.X, (float)p.Y, -_down);
+                            foot[n] = m + d * r * (.8f + .4f * (float)Hash(n, s)) - Vector3.UnitZ;
+                            top[n] = m + d * r * (.35f + .3f * (float)Hash(n + 3, s)) + Vector3.UnitZ * high * (.75f + .35f * (float)Hash(n + 6, s));
+                        }
+                        for (int n = 0; n < 7; n++)
+                        {
+                            int o = (n + 1) % 7;
+                            Face(foot[n], foot[o], top[o], top[n], "stone");
+                            Ink(top[n], top[o], 1.1f, r * 2); if (n % 2 == 0) Ink(foot[n], top[n], 1, r * 2);
+                        }
+                        Face(top[0], top[1], top[2], top[3], "stone"); Face(top[0], top[3], top[4], top[5], "stone"); Face(top[0], top[5], top[6], top[0], "stone");
+                    }
+                }
+            }
+    }
+
     /// <summary>A castle on its hill: a stone base and white floors that get smaller, each with its roof.</summary>
     void Works()
     {
@@ -608,12 +719,13 @@ sealed class LandShape
             {
                 double a = cx + i, b = cy + k, x = (a + Hash(a, b)) * apart, y = (b + Hash(b, a + 9)) * apart, d = (new Spot(x, y) - eye).Length;
                 if (d < 14 || d > Trees0 * 1.05 || InTown(x, y, 12)) continue;
-                var (z, water, road) = Ground(x, y);
+                var (z, water, road, _) = Ground(x, y);
                 double slope = Slope(x, y);
-                if (road < 7.5 || water > z || !Wood(x, y, z, slope, road) || _land.Shore(x, y) < 25) continue;
+                double dense = Dense(x, y, z, slope, road);
+                if (road < 5 || water > z || dense < .3 + .4 * Hash(a + 2, b + 8) || _land.Shore(x, y) < 25) continue;
                 bool cedar = Noise(x / 190 + 40, y / 190) > .56;
                 float turn = (float)(Hash(a + 5, b) * Math.Tau);
-                row.Add((cedar ? "cedars" : Hash(a, b + 3) < .5 ? "woods_1" : "woods_2", new Vector4((float)x, (float)y, (float)z - .4f, turn)));
+                row.Add((dense < .62 || road < 13 ? Hash(a, b + 3) < .5 ? "tree_1_14" : "tree_2_14" : cedar ? "cedars" : Hash(a, b + 3) < .5 ? "woods_1" : "woods_2", new Vector4((float)x, (float)y, (float)z - .4f, turn)));
             }
         });
         return rows.SelectMany(r => r).ToList();
@@ -636,7 +748,7 @@ sealed class LandShape
                     // on a loose grid with a common direction
                     double u = (i % 6 - 2.5) * 21 + 7 * Hash(i, a), v = (i / 6 - 2) * 24 + 7 * Hash(i, b), t = .22;
                     double hx = x + u * Math.Cos(t) - v * Math.Sin(t), hy = y + u * Math.Sin(t) + v * Math.Cos(t);
-                    var (z, water, road) = Ground(hx, hy);
+                    var (z, water, road, _) = Ground(hx, hy);
                     if (road < 14 || water > z || Slope(hx, hy) > .08 || InTown(hx, hy, 25) || _land.Shore(hx, hy) < 40) continue;
                     double pick = Hash(i + 3, a + b);
                     all.Add((pick < .4 ? "house_86" : pick < .7 ? "house_74" : pick < .85 ? "kura" : "tree_1_14", new Vector4((float)hx, (float)hy, (float)z, (float)(t + Math.PI / 2 * (int)(Hash(i, b + 4) * 4)))));

@@ -18,17 +18,22 @@ sealed class LandViews : Game
     static readonly View[] Views =
     [
         new("c1_pass", "FROM THE PASS: TENJIN IN ITS BASIN", -4040, 640, 26, -4000, 3300, 0, .62f),
-        new("c2_switchbacks", "THE SWITCHBACKS BELOW THE PASS", -3780, 1900, 330, -4175, 960, 0, .6f),
-        new("c3_gorge", "THE GORGE ROAD TO YUNOHANA", 0, 0, 3.2, 0, 0, 0, .7f, 14, "Nishi", .56),
-        new("c4_bridge", "THE BIG BRIDGE OVER THE RIVER MOUTH", 4020, 330, 45, 4560, 1150, 22, .7f),
-        new("c5_coast", "THE COAST ROAD BELOW THE CLIFFS", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Asahi", .165),
-        new("c6_terrace", "FROM THE TEMPLE TOWN: THE PLAIN AND SHINTO", -1720, -1290, 42, 300, 900, 0, .68f),
-        new("c7_tunnel", "OUT OF THE TUNNEL: TENJIN AHEAD", 0, 0, 3.4, 0, 0, 0, .6f, 14, "Aozora", .72),
+        new("c2_switchbacks", "THE SWITCHBACKS BELOW THE PASS", -3850, 1560, 170, -4170, 840, 20, .6f),
+        new("c3_gorge", "DRIVING: THE GORGE", 0, 0, 3.2, 0, 0, 0, .7f, 14, "Nishi", .63),
+        new("c4_bridge", "DRIVING: ONTO THE BIG BRIDGE", 0, 0, 3.4, 0, 0, 0, .66f, 14, "Wangan", .35),
+        new("c5_coast", "DRIVING: AROUND THE CAPE", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Asahi", .15),
+        new("c6_terrace", "BEHIND THE TEMPLE TOWN, OVER THE PLAIN", -1530, -1120, 62, -100, 150, 0, .68f),
+        new("c7_tunnel", "DRIVING: OUT OF THE TUNNEL, TENJIN AHEAD", 0, 0, 3.4, 0, 0, 0, .6f, 14, "Aozora", .72),
         new("c8_land", "THE WHOLE LAND FROM THE SOUTHEAST", 9600, -5600, 3600, -900, 1300, 0, .62f),
-        new("c9_hairpin", "ON THE PASS ROAD", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Tatsumi", .47),
-        new("d1_ridge", "THE CASTLE HILL IN THE RICE PLAIN", 800, -2350, 40, 1720, -1450, 40, .62f),
-        new("d2_highbridge", "THE HIGH BRIDGE OVER THE YUGAWA", -900, -2330, 26, -1420, -2760, 32, .7f),
+        new("c9_hairpin", "DRIVING: DOWN THE SWITCHBACKS", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Tatsumi", .505),
+        new("d1_castle", "THE CASTLE HILL IN THE RICE PLAIN", 800, -2350, 40, 1720, -1450, 40, .62f),
+        new("d2_highbridge", "THE HIGH BRIDGE OVER THE GORGE", -1640, -2870, 14, -2000, -2960, 60, .75f),
         new("d3_harbor", "MINATO BETWEEN ITS CAPES", 6420, 4560, 90, 5000, 3560, 0, .62f),
+        new("e1_highbridge", "DRIVING: OVER THE HIGH BRIDGE", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Yamate", .458),
+        new("e2_foot", "DRIVING: ALONG THE FOOT OF THE MOUNTAINS", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Kita", .5),
+        new("e3_climb", "DRIVING: UP THE SWITCHBACKS", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Tatsumi", .385),
+        new("e4_shrine", "DRIVING: TO THE SHRINE ISLAND", 0, 0, 3.4, 0, 0, 0, .66f, 14, "Kojima", .5),
+        new("e5_cape", "THE COAST ROAD FROM THE SEA", 6700, 4150, 16, 6330, 4430, 12, .7f),
     ];
 
     readonly GraphicsDeviceManager _graphics;
@@ -115,7 +120,7 @@ sealed class LandViews : Game
                 int k = w.Points.Length * i / 25;
                 var way = (w.Points[k + 1].At - w.Points[k].At).Unit;
                 double Side(double o) => _land.Height(w.Points[k].At.X - way.Y * o, w.Points[k].At.Y + way.X * o) - w.Points[k].Z;
-                return $".{i * 4:00}{w.Points[k].Kind.FirstOrDefault(' ')}{Side(90):0}/{Side(-90):0}";
+                return $".{i * 4:00}@{w.Points[k].At.X:0},{w.Points[k].At.Y:0} {w.Points[k].Kind.FirstOrDefault(' ')}{Side(90):0}/{Side(-90):0}";
             })));
     }
 
@@ -133,12 +138,12 @@ sealed class LandViews : Game
             var (p, h) = (road.Points[k].At, road.Points[k].Z);
             var ahead = road.Points[k + way * 9];
             var a = (ahead.At - p).Unit;
-            double turn = v.Turn * Math.PI / 180;
+            double turn = v.Turn * Math.PI / 180, lane = road.Half > 6 ? 4.4 : 1.7;
             a = new Spot(a.X * Math.Cos(turn) - a.Y * Math.Sin(turn), a.X * Math.Sin(turn) + a.Y * Math.Cos(turn));
             var left = new Spot(-a.Y, a.X);
-            (x, y, z) = (p.X + left.X * (1.5 + v.Aside), p.Y + left.Y * (1.5 + v.Aside), h + v.Up);
+            (x, y, z) = (p.X + left.X * (lane * .8 + v.Aside), p.Y + left.Y * (lane * .8 + v.Aside), h + v.Up);
             (tx, ty, tz) = (p.X + a.X * 30, p.Y + a.Y * 30, h + (ahead.Z - h) * 1.1 + v.Up * .62);
-            Car("carbody_sports", k + way * 3);
+            Car("car", k + way * 3);
             Car("truck", k + way * 24);
             void Car(string name, int at)
             {
@@ -173,7 +178,7 @@ sealed class LandViews : Game
             var (model, farther) = _models[g.Key];
             batches.Add(new Batch(model, g.Select(t => new Copy(t.Item2 - new Vector4(from.X, from.Y, down, 0))).ToArray(), true) { From = from, Far = farther });
         }
-        batches.Add(new Batch(_clouds, [new Vector4(eye.X, eye.Y, -down - 1900, 0)], false) { From = from, Tinted = Tinted.Clouds });
+        if (z < 1500) batches.Add(new Batch(_clouds, [new Vector4(eye.X, eye.Y, -down - 1900, 0)], false) { From = from, Tinted = Tinted.Clouds });
         _renderer.SetTime(hour, _day.Look);
         _renderer.MakeRoom(batches.Sum(b => b.Places.Length));
         _renderer.Draw(batches.ToArray(), view, projection, eye, null, from);

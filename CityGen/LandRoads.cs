@@ -18,6 +18,8 @@ public static class LandRoads
     public static LandRoad Find(Land land, Land.RoadPlan plan)
     {
         bool freeway = plan.Kind == "freeway";
+        // a point in a river: beside it, on the lowest bank
+        plan = plan with { Through = plan.Through.Select(t => t.How != "" || !Wet(land, t.At) ? t : t with { At = Enumerable.Range(0, 160).Select(i => t.At + new Spot(Math.Cos(i * .3927), Math.Sin(i * .3927)) * (6 + i / 16 * 6)).Where(p => !Wet(land, p)).DefaultIfEmpty(t.At).MinBy(p => land.Height(p.X, p.Y) + (p - t.At).Length * .3)! }).ToArray() };
         var all = new List<(Spot At, string Kind)> { (plan.Through[0].At, "") };
         Spot? heading = null;                                     // on through a point, the road keeps its direction
         for (int i = 1; i < plan.Through.Length; i++)
@@ -27,7 +29,7 @@ public static class LandRoads
             var from = plan.Through[i - 1].At;
             if (how == "hairpins") { foreach (var p in Hairpins(land, from, to, plan.Grade)) all.Add((p, "")); }
             else if (how != "") { all.Add((from, how)); all.Add((to, how)); }
-            else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : 25, i == 1, i == plan.Through.Length - 1, heading, within)) all.Add((p, ""));
+            else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : within < 200 ? 12 : 25, i == 1, i == plan.Through.Length - 1, heading, within)) all.Add((p, ""));
         }
         // even steps of 10 m
         var line = new List<(Spot At, string Kind)> { all[0] };
@@ -68,8 +70,11 @@ public static class LandRoads
                     z[o] += s; z[o + 1] -= s;
                 }
         }
+        // over a river on a bridge, however low
+        var wet = at.Select(p => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0).ToArray();
         return new(plan, at.Select((p, i) =>
         {
+            for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return (p, z[i], "bridge");
             double off = z[i] - land.Height(p.X, p.Y);
             return (p, z[i], off > 9 ? "bridge" : off < -17 ? "tunnel" : "");
         }).ToArray());
@@ -139,6 +144,18 @@ public static class LandRoads
         return line;
     }
 
+    /// <summary>Is there water at a place, or closer to it than half a road and its bank?</summary>
+    static bool Wet(Land land, Spot p)
+    {
+        for (int i = 0; i < 9; i++)
+        {
+            double x = p.X + (i == 8 ? 0 : 13 * Math.Cos(i * Math.PI / 4)), y = p.Y + (i == 8 ? 0 : 13 * Math.Sin(i * Math.PI / 4));
+            var (z, water) = land.Ground(x, y, false);
+            if (water > z) return true;
+        }
+        return false;
+    }
+
     static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, double within)
     {
         double margin = within;
@@ -156,7 +173,7 @@ public static class LandRoads
                 z[j * nx + i] = h;
                 var off = new Spot(x, y) - from;
                 double along = Math.Clamp((off.X * straight.X + off.Y * straight.Y) / (straight.Length * straight.Length), 0, 1);
-                extra[j * nx + i] = land.Shore(x, y) < (plan.Kind == "coast" ? 14 : 25) || (off - straight * along).Length > within ? 1e9 : (water > -100 ? 3 : 0) + (plan.Kind == "coast" ? Math.Clamp((h - 14) / 12, 0, 6) : 0);
+                extra[j * nx + i] = land.Shore(x, y) < (plan.Kind == "coast" ? 14 : 25) || (off - straight * along).Length > within ? 1e9 : (water > h || Wet(land, new(x, y)) ? 9 : 0) + (plan.Kind == "coast" ? Math.Clamp((h - 14) / 12, 0, 6) : 0);
                 foreach (var t in land.Towns)
                     if (t.Level.Contains(x, y) && !(first && t.Level.Contains(from.X, from.Y)) && !(last && t.Level.Contains(to.X, to.Y))) extra[j * nx + i] += 6;
             }

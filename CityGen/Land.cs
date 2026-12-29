@@ -119,7 +119,7 @@ public sealed class Land
         if (most < 2) { Rivers.RemoveAll(r => r.Level > 1); Lakes.Clear(); }
         for (int i = 0; i < Rivers.Count; i++) Add(i);
         // the summits that have a name stay as high as the ranges make them
-        _summits = Marks.Where(m => m.Kind == "peak").Select(m => Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50) ? (m.At, 900.0, 420.0) : (m.At, 300.0, 0.0)).ToArray();
+        _summits = Marks.Where(m => m.Kind == "peak").Select(m => Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50) ? (m.At, 900.0, 420.0) : (m.At, 600.0, 0.0)).ToArray();
         Index();
         Lift();
         if (most < 2) return;
@@ -236,7 +236,7 @@ public sealed class Land
         }
         all = Join(all, best);
         // a volcano ends in a crater
-        foreach (var r in Ranges) if (r.Power > 2) { double d = (p - r.Nodes[0].At).Length; if (d < 340) all -= 170 * Smooth(1 - d / 340); }
+        foreach (var r in Ranges) if (r.Power > 2) { double d = (p - r.Nodes[0].At).Length; if (d < 300) all -= .97 * (300 - d) + 70 * Smooth(1 - d / 300); }
         return all + _low + (_inland - _low) * (1 - Math.Exp(-shore / 3500));
     }
 
@@ -252,7 +252,7 @@ public sealed class Land
             double Side(Node v) => v.Side > 0 ? v.Side : .3 + .42 * Smooth(v.Z / 320);
             double Bed(int k) => (r.From + (r.To - r.From) * k / (n - 1)) / 2;
             var way = b.At - a.At;
-            _cuts.Add(new(river, a.At, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Z, b.Z - a.Z, a.Wide, b.Wide - a.Wide, Side(a), Side(b) - Side(a), r.Level > 2 ? 18 : 70 + (a.Wide + b.Wide) * .3 * (1 - Smooth(a.Z / 90)), Bed(i), Bed(i + 1) - Bed(i)));
+            _cuts.Add(new(river, a.At, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Z, b.Z - a.Z, a.Wide, b.Wide - a.Wide, Side(a), Side(b) - Side(a), r.Level > 2 || Side(a) + Side(b) > 2.3 ? 18 : 70 + (a.Wide + b.Wide) * .3 * (1 - Smooth(a.Z / 90)), Bed(i), Bed(i + 1) - Bed(i)));
         }
     }
 
@@ -319,7 +319,12 @@ public sealed class Land
         {
             land |= Inside(c, x, y);
         }
-        return land ? d : -d;
+        d = land ? d : -d;
+        // small coves and points, but not at the quays of a town
+        if (Math.Abs(d) > 150) return d;
+        double calm = 1;
+        foreach (var t in Towns) calm = Math.Min(calm, Smooth(((t.At - p).Length - 280) / 200));
+        return d + calm * (1 - Math.Abs(d) / 150) * (Noise(x / 75 + 4, y / 75) * 15 + Noise(x / 27, y / 27 + 8) * 6);
     }
 
     static bool Inside(Spot[] ring, double x, double y)
@@ -365,7 +370,7 @@ public sealed class Land
         foreach (var (at, reach, flat) in _summits)
         {
             double d = (p - at).Length;
-            if (d < reach) ground = Max(ground, lifted - (flat > 0 ? .4 : .62) * Math.Max(d - flat, 0), 12);
+            if (d < reach) ground = Max(ground, lifted - (flat > 0 ? .4 : .55) * Math.Max(d - flat, 0) - 260 * Math.Pow(d / reach, 4), 12);
         }
         double steep = Smooth((ground - first) / 60);                                      // 0 on valley floors
         if (detail && steep > 0) ground += steep * (Noise(x / 170, y / 170) * 9 + Noise(x / 61 + 9.3, y / 61) * 4);
