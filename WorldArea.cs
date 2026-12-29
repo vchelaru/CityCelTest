@@ -99,10 +99,10 @@ public sealed class WorldArea
             for (int k = 0; k < n; k++) walls.Add(new(At((double)k / n), At((k + 1.0) / n), (float)t.Half));
         }
         foreach (var f in layout.Fences.Where(f => f.Shut)) walls.Add(new(new(f.X0, f.Y0), new(f.X1, f.Y1), .08f));
-        // each town ends behind its outermost trees, except between the rails of a freeway
+        // the end of each town, should a car get past its railings, except between the rails of a freeway
         if (!land && layout.Start == null)
         {
-            var e = layout.Bounds.Grow(10);
+            var e = TownEdge.End(layout);
             var c = new Point[] { new(e.X0, e.Y0), new(e.X1, e.Y0), new(e.X1, e.Y1), new(e.X0, e.Y1) };
             var o = Car.Near(c[0].From(Vector2.Zero));
             Point Far(Vector2 p) => new((double)p.X + o.X, (double)p.Y + o.Y);

@@ -109,6 +109,20 @@ public class RegionTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void No_car_gets_out_of_a_town() => Assert.Empty(CityChecks.Escapes(Region, World));
+
+    [Fact]
+    public void Without_its_railings_a_car_gets_out_of_Tenjin_at_mark_11()
+    {
+        var open = new Region { Plan = Region.Plan, Land = Region.Land };
+        open.Freeways.AddRange(Region.Freeways);
+        open.Hubs.AddRange(Region.Hubs.Select((h, i) => Region.Plan.Hubs[i].Name == "Tenjin" ? h.Moved(0, 0) : h));
+        var canal = open.Hubs.Single(h => h.Canals.Count > 0);
+        canal.Fences.RemoveAll(f => canal.Canals.TrueForAll(c => !c.Area.Grow(.3).Contains(f.X0, f.Y0) || !c.Area.Grow(.3).Contains(f.X1, f.Y1)));
+        Assert.Contains("245,-214", Assert.Single(CityChecks.Escapes(open, new(open))).Message);
+    }
+
+    [Fact]
     public void Every_freeway_can_be_driven_both_ways_at_full_speed() => Assert.Empty(CityChecks.Drive(Region, World, Kei, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")))));
 
     [Theory]

@@ -14,11 +14,11 @@ public class PushedCarsTests
         batches.Where(IsCar).SelectMany(b => b.Places.Select(c => c.By(new(b.From.X, b.From.Y, 0))).Where(c => c.Place.Z > -1000).Select(c => (b.Model.Name, c.Place, c.Paint)));
 
     [Fact]
-    public void A_parked_car_looks_the_same_before_and_after_it_becomes_a_thing_and_is_never_there_twice()
+    public async Task A_parked_car_looks_the_same_before_and_after_it_becomes_a_thing_and_is_never_there_twice()
     {
         CityFiles.FindRoot();
         var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
-        var built = source.Ask(0).Result;
+        var built = await source.Ask(0);
         var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
         var things = new Movables([], Things.Kinds);
         Batch[] Areas()
