@@ -1,11 +1,3 @@
 <Project>
-  <!-- Built as Release unless told otherwise, with all it uses: the simulated drives take a quarter of the time of a Debug build. -->
-  <PropertyGroup>
-    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
-  </PropertyGroup>
-  <ItemDefinitionGroup>
-    <ProjectReference>
-      <SetConfiguration>Configuration=$(Configuration)</SetConfiguration>
-    </ProjectReference>
-  </ItemDefinitionGroup>
+  <Import Project="../../Tests/Directory.Build.props" />
 </Project>

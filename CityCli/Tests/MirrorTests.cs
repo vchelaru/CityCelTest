@@ -5,13 +5,14 @@ using Xunit;
 namespace CityCli.Tests;
 
 /// <summary>The stripes on the windows of the driven car, which move as reflections of a world that stands still.</summary>
+[Collection("pictures")]
 public class MirrorTests
 {
     static readonly string[] Lines = Look();
 
     static string[] Look()
     {
-        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")]);
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("mirror");
         Assert.True(code == 0, text);
         return text.Split('\n');

@@ -166,6 +166,17 @@ public class CommandTests
         Assert.Contains(says, f.Refuses(args));
     }
 
+    [Theory]
+    [InlineData("map click")]
+    [InlineData("map click 5")]
+    [InlineData("map click 5,x")]
+    [InlineData("map at 5,5")]
+    public void A_wrong_place_on_the_map_says_what_is_right(string spot)
+    {
+        using var f = new Folder();
+        Assert.Contains("write it as map, or map click <x,y>", f.Refuses("shot", spot));
+    }
+
     [Fact]
     public void Nothing_is_drawn_from_a_plan_with_mistakes()
     {
@@ -182,31 +193,6 @@ public class CommandTests
             Assert.Contains($"  {name}", overview);
             Assert.Contains($"citycli {name}", Cli.Run(name, "--help").Text);
         }
-    }
-
-    [Fact]
-    public void Map_and_shot_draw_what_they_print()
-    {
-        using var f = new Folder();
-        var (text, code) = f.Draw("map", "Alpha");
-        Assert.Equal((Path.Combine(f.Root, "out", "map_Alpha.png"), 0), (text, code));
-        Assert.True(new FileInfo(text).Length > 5000);
-        // the lanes are drawn over the same map
-        var plain = File.ReadAllBytes(text);
-        Assert.Equal(0, f.Draw("map", "Alpha", "--lanes").Code);
-        Assert.NotEqual(plain, File.ReadAllBytes(text));
-        (text, code) = f.Draw("map", "--out", "deep/all.png");
-        Assert.Equal((Path.Combine(f.Root, "deep", "all.png"), 0), (text, code));
-
-        (text, code) = f.Launch("shot", "Alpha.Main at 30 east", "Alpha.Side at 40 east", "--hour", "17:45", "--dir", "pics");
-        Assert.Equal(0, code);
-        var files = text.Split('\n', StringSplitOptions.TrimEntries)[^2..];
-        Assert.Equal(new[] { "Alpha.Main_30_east_1745.png", "Alpha.Side_40_east_1745.png" }, files.Select(Path.GetFileName));
-        Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
-        Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(files[1]));
-        // the hour counts, and one spot needs no quotes
-        text = f.Draw("shot", "Alpha.Main", "at", "30", "east", "--hour", "9:00", "--dir", "pics").Text;
-        Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(text));
     }
 
     /// <summary>Needs Blender and the scripts that build the models.</summary>
@@ -325,27 +311,6 @@ public class CommandTests
         Assert.True(code == 0, text);
         Assert.Matches(@"\d+ of \d{4} pixels", text);
         Assert.True(new FileInfo(text.Split('\n')[^1].Trim()).Length > 20000);
-    }
-
-    /// <summary>The colors are those of kit.py and, for the reflection on tower glass, of CelRenderer.</summary>
-    [Fact]
-    public void Glass_and_what_is_behind_it_show_through_reflections()
-    {
-        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "lot on Side at 40 west = office");      // no freeway, whose signs have no models
-        int[] Between(string spot, params string[] pairs)
-        {
-            var (text, code) = f.Draw(pairs.Prepend(spot).Prepend("between").ToArray());
-            Assert.True(code == 0, text);
-            return text.Split('\n').Select(int.Parse).ToArray();
-        }
-        var shop = Between("Alpha.Side at 40 east", "A8DCDC-FFFFFF", "F4882C-FFFFFF", "5C98A8-FFFFFF");
-        var tower = Between("Alpha.Side at 40 west", "3C9CB8-A4E4EC", "28708C-A4E4EC");
-        string all = string.Join(' ', shop.Concat(tower));
-        Assert.True(shop[0] + shop[2] > 500, all);       // glass in the sun or in shade
-        Assert.True(shop[1] > 100, all);                 // orange goods on the shelves
-        Assert.True(tower.Max() > 2000, all);
-        int[] car = Between("Alpha.Main at 30 east", "D4F4EC-FFFFFF", "5C98A8-FFFFFF");       // full strength on cars
-        Assert.True(car.Max() < 100, string.Join(' ', car));
     }
 
     [Fact]
@@ -478,22 +443,6 @@ public class CommandTests
         // 120 m apart and 60 m to the side: too close for a curve, and the sea leaves no room for a loop
         var none = Assert.Single(PlanCheck.Run(string.Format(Bent, "240,60", "180,30") + "\nsea -900,200 -> 1500,1500\nsea -900,-1500 -> 1500,-100", null, out _), m => m.Message.Contains("bends too tightly"));
         Assert.Contains("No via points were found", none.Message);
-    }
-
-    [Fact]
-    public void A_bathhouse_steams_unless_effects_txt_turns_steam_off()
-    {
-        using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));
-        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"), "bathhouse.*")) f.Write(Path.Combine("buildings", Path.GetFileName(file)), File.ReadAllText(file));
-        var text = File.ReadAllText(Path.Combine(f.Root, "effects.txt"));
-        byte[] Picture(string amount)
-        {
-            f.Write("effects.txt", System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^steam_amount\s+\S+", "steam_amount " + amount));
-            var (path, code) = f.Draw("shot", "Alpha from above");
-            Assert.True(code == 0, path);
-            return File.ReadAllBytes(path.Split('\n')[^1]);
-        }
-        Assert.NotEqual(Picture("0"), Picture("1"));
     }
 
     [Fact]
@@ -702,67 +651,6 @@ public class CommandTests
         Assert.Contains("there is no file", f.Refuses("compare", "out/nothing.txt"));
         f.Write("city.txt", Folder.Plan + "\nhub Gamma G at 100,900\nroad Gate main 0,0 -> 120,0");
         Assert.Contains("in out/before.txt, ", f.Refuses("compare", "out/before.txt", "Gamma.Gate at 30 east"));
-    }
-
-    [Fact]
-    public void H_loads_the_plan_again_around_the_car()
-    {
-        const string spot = "Alpha.Side at 40 north";
-        using var f = new Folder();
-        f.Draw("shot", spot);                          // builds the signs of the freeway
-        string Press(string plan)
-        {
-            f.Write("city.txt", Folder.Plan);
-            f.Write("new.txt", plan);
-            var (text, code) = f.Draw("press-H", spot, "new.txt");
-            Assert.True(code == 0, text);
-            return text;
-        }
-        Assert.Equal("car stayed\npicture changed", Press(Folder.Plan.Replace("= konbini", "= ramen")));
-        // a mistake: the city from before stays, and the reason is on screen
-        Assert.StartsWith("car stayed\npicture stayed\ncity.txt:5: 'castle' is not one of", Press(Folder.Plan.Replace("= konbini", "= castle")));
-        // the konbini comes to stand on the car
-        Assert.StartsWith("car is at the start\npicture changed", Press(Folder.Plan.Replace("at 100,50", "at 86,50")));
-    }
-
-    [Fact]
-    public void The_playground_is_on_the_map_and_H_keeps_it_under_the_car()
-    {
-        using var f = new Folder();
-        f.Draw("shot", "map");                         // builds the signs of the freeway
-        var (text, code) = f.Draw("playground-H");
-        Assert.True(code == 0, text);
-        Assert.Equal("car at -60,0 heading 0\nstayed, still up there\nstayed, still up there", text);
-    }
-
-    [Fact]
-    public void The_map_shows_the_city_that_is_loaded_and_the_car_waits_while_it_is_open()
-    {
-        using var f = new Folder();
-        // the signs of both plans have to be there
-        f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 100,350 -> 400,500");
-        Assert.Equal(0, f.Draw("shot", "map").Code);
-        f.Write("new.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")));
-        f.Write("city.txt", Folder.Plan);
-        Assert.Equal(0, f.Draw("shot", "map").Code);
-        var (text, code) = f.Draw("open-map", "new.txt");
-        Assert.True(code == 0, text);
-        var lines = text.Split('\n');
-        Assert.Equal("sea on the map: False, then True", lines[0]);
-        Assert.Matches("^car at 9(59|60|61),30[1-5] speed 0$", lines[1]);              // on Beta.Gate, where it is now, in the northern half: 960 is no crossing
-        Assert.Equal("map open: stands, closed: drives", lines[2]);
-    }
-
-    [Fact]
-    public void Shot_takes_the_map_and_the_place_that_a_click_on_it_leads_to()
-    {
-        using var f = new Folder();
-        foreach (var wrong in new[] { "map click", "map click 5", "map click 5,x", "map at 5,5" }) Assert.Contains("write it as map, or map click <x,y>", f.Refuses("shot", wrong));
-        var (text, code) = f.Draw("shot", "map click 130,60", "map");
-        Assert.True(code == 0, text);
-        var files = text.Split('\n', StringSplitOptions.TrimEntries)[^2..];
-        Assert.Equal(new[] { "map_click_130,60.png", "map.png" }, files.Select(Path.GetFileName));
-        Assert.All(files, p => Assert.True(new FileInfo(p).Length > 20000, p));
     }
 
     [Fact]

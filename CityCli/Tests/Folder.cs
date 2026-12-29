@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using CityCelTest;
 using Xunit;
 
-[assembly: CollectionBehavior(DisableTestParallelization = true)]          // the current folder and the building types are shared
+// One after the other, since they share the current folder and the building types. The tests in "pictures" need neither, and run beside them
+[assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
 
 namespace CityCli.Tests;
 
@@ -20,13 +22,16 @@ sealed class Folder : IDisposable
         road Gate main 0,0 -> 120,0
         freeway Link 線 Alpha.Main east -> Beta.Gate west
         """;
+    static readonly string Models = Path.Combine("Content", "Models");
     public static readonly string Real = FindReal();
     static readonly string Before = Directory.GetCurrentDirectory();
-    public string Root { get; private set; } = Directory.CreateTempSubdirectory("citycli").FullName;
+    readonly bool _here;
+    public string Root { get; } = Directory.CreateTempSubdirectory("citycli").FullName;
 
     static Folder()
     {
         if (Environment.GetEnvironmentVariable("CITY_ART") == null) Environment.SetEnvironmentVariable("CITY_ART", Path.Combine(Real, "art"));
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { foreach (var s in Spare) Directory.Delete(Path.GetDirectoryName(s.At)!, true); };
     }
 
     static string FindReal()
@@ -36,16 +41,56 @@ sealed class Folder : IDisposable
         return d.FullName;
     }
 
-    public Folder(string plan = Plan)
+    /// <summary>here: it is the current folder, which Run and City need. Without it, only a test in the collection "pictures" may use it.</summary>
+    public Folder(string plan = Plan, bool here = true)
     {
+        _here = here;
+        if (OperatingSystem.IsMacOS() && Root.StartsWith("/var/")) Root = "/private" + Root;           // what the programs call it: /var is a link
         Directory.CreateDirectory(Path.Combine(Root, "cars"));
         foreach (var f in new[] { "handling.txt", "daylight.txt", "effects.txt", "traffic.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
         Write("city.txt", plan);
-        Directory.CreateDirectory(Path.Combine(Root, "Content", "Models", "City"));
-        var models = Path.Combine("Content", "Models");
-        foreach (var f in Directory.GetFiles(Path.Combine(Real, models), "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(Root, Path.GetRelativePath(Real, f)));
-        Directory.SetCurrentDirectory(Root);
-        Root = Directory.GetCurrentDirectory();                  // without the links in the path of a Mac's temporary folder
+        Directory.CreateDirectory(Path.Combine(Root, "Content"));
+        if (Spare.TryTake(out var spare)) Directory.Move((_models = spare).At, Path.Combine(Root, Models));
+        else
+        {
+            _models = new ModelSet(Directory.CreateTempSubdirectory("citycli-models").FullName);
+            Directory.CreateDirectory(Path.Combine(Root, Models, "City"));
+            foreach (var f in Directory.GetFiles(Path.Combine(Real, Models), "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(Root, Path.GetRelativePath(Real, f)));
+            _models.Files = Files();
+        }
+        if (here) Directory.SetCurrentDirectory(Root);
+    }
+
+    /// <summary>
+    /// Models that go from one folder to the next instead of a new copy: all of the real ones, and those that Blender built for one of them,
+    /// such as the signs of a freeway. It takes a second to start.
+    /// </summary>
+    sealed class ModelSet(string at)
+    {
+        public readonly string At = Path.Combine(at, "Models");
+        public Dictionary<string, (long, DateTime)> Files = new();
+    }
+    static readonly ConcurrentBag<ModelSet> Spare = new();
+    readonly ModelSet _models;
+
+    Dictionary<string, (long, DateTime)> Files() => new DirectoryInfo(Path.Combine(Root, Models)).GetFiles("*", SearchOption.AllDirectories)
+        .ToDictionary(f => Path.GetRelativePath(Root, f.FullName), f => (f.Length, f.LastWriteTimeUtc));
+
+    /// <summary>Gives the models back as they were. New ones of its own buildings go, as another folder has others, and so do empty ones.</summary>
+    void GiveBack()
+    {
+        var now = Files();
+        foreach (var file in now.Keys.Union(_models.Files.Keys))
+        {
+            bool had = _models.Files.TryGetValue(file, out var before), has = now.TryGetValue(file, out var after);
+            bool own = !had && (after.Item1 == 0 || File.Exists(Path.Combine(Root, "buildings", Path.GetFileNameWithoutExtension(file) + ".txt")));
+            if (had && has && before == after || !had && !own) continue;
+            File.Delete(Path.Combine(Root, file));
+            if (File.Exists(Path.Combine(Real, file))) File.Copy(Path.Combine(Real, file), Path.Combine(Root, file));
+        }
+        _models.Files = Files();
+        Directory.Move(Path.Combine(Root, Models), _models.At);
+        Spare.Add(_models);
     }
 
     public void Write(string file, string text)
@@ -65,21 +110,21 @@ sealed class Folder : IDisposable
     public (string Text, int Code) Run(params string[] args) => Cli.Run(args);
     public string Refuses(params string[] args) => Assert.ThrowsAny<Exception>(() => Cli.Run(args)) is var e && e is CliError or FormatException ? e.Message : throw e;
 
-    static Process? _game;
+    static readonly Process?[] Games = new Process?[2];
 
-    /// <summary>A command that draws, in this folder. All tests share one game for it; see Program.cs.</summary>
+    /// <summary>A command that draws, in this folder. All tests share one game for it, and those in "pictures" another; see Program.cs.</summary>
     public (string Text, int Code) Draw(params string[] args)
     {
-        _game ??= Start(typeof(Folder).Assembly.Location);
-        _game.StandardInput.WriteLine(JsonSerializer.Serialize(args.Prepend(Root)));
-        _game.StandardInput.Flush();
-        var answer = JsonSerializer.Deserialize<string[]>(_game.StandardOutput.ReadLine() ?? throw new InvalidOperationException("the game that the tests share has stopped"))!;
+        var game = Games[_here ? 0 : 1] ??= Start(typeof(Folder).Assembly.Location);
+        game.StandardInput.WriteLine(JsonSerializer.Serialize(args.Prepend(Root)));
+        game.StandardInput.Flush();
+        var answer = JsonSerializer.Deserialize<string[]>(game.StandardOutput.ReadLine() ?? throw new InvalidOperationException("the game that the tests share has stopped"))!;
         return (answer[0].Trim(), int.Parse(answer[1]));
     }
 
-    static Process Start(string program, params string[] args)
+    Process Start(string program, params string[] args)
     {
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = args.Length > 0, RedirectStandardInput = true };
+        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = args.Length > 0, RedirectStandardInput = true };
         start.ArgumentList.Add(program);
         foreach (var a in args) start.ArgumentList.Add(a);
         return Process.Start(start)!;
@@ -98,7 +143,8 @@ sealed class Folder : IDisposable
 
     public void Dispose()
     {
-        Directory.SetCurrentDirectory(Before);
+        if (_here) Directory.SetCurrentDirectory(Before);
+        GiveBack();
         Directory.Delete(Root, true);
     }
 }
