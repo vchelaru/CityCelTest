@@ -32,6 +32,14 @@ Right now (December 2026) the base systems are being built. Designing the real w
 
 Prove the big, risky systems first, the ones that may not work or may run too slowly, like night lighting and visible car damage. Money, percentages and other plain logic are certain to work, so they can wait and don't count as proving anything.
 
+Each one gets a quick prototype that only answers whether it can work, in this order. The first two can be done side by side.
+
+1. Night lighting: can headlights, streetlights, signs and lit windows fill a street, look good in this style and still run fast, also in the browser?
+2. Car damage: do dents land where the car was hit, add up over many crashes, and still look right with flat colors and outlines?
+3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks.
+4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
+5. Lots of dialog: can a writer agent keep many characters distinct over hundreds of lines?
+
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
