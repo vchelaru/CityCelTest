@@ -22,6 +22,10 @@ public sealed class WorldArea
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
     readonly Dictionary<(int, int), Rect[]> _buildings;              // by the squares of Block meters that they reach into
     internal readonly Rect[] Solids;
+    /// <summary>The cars that are parked here. They are among the solids, and give way when they are hit.</summary>
+    internal readonly Standing[] Parked;
+    internal readonly int[] ParkedAs;                                // of the solids: the number of the car that it is, or -1
+    readonly Dictionary<(int, int), int[]> _parked = new();          // by the cell that their middle is in
     internal readonly float[] Tops;                                  // of the solids: a car above that height is past them
     internal readonly Wall[] Walls;                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
@@ -51,7 +55,23 @@ public sealed class WorldArea
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
-        Solids = layout.Pieces.SelectMany(p => p.Solids()).Concat(layout.Piers.Select(p => p.Area)).ToArray();
+        List<Rect> solids = new();
+        List<Standing> parked = new();
+        List<int> parkedAs = new();
+        foreach (var p in layout.Pieces)
+        {
+            bool car = p.Name is "car" or "taxi" or "truck";
+            // as it is drawn: level, also on a hill
+            if (car) parked.Add(new(p.Name, p.X, p.Y, ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
+            foreach (var r in p.Solids())
+            {
+                solids.Add(r);
+                parkedAs.Add(car ? parked.Count - 1 : -1);
+            }
+        }
+        foreach (var p in layout.Piers) { solids.Add(p.Area); parkedAs.Add(-1); }
+        (Solids, Parked, ParkedAs) = (solids.ToArray(), parked.ToArray(), parkedAs.ToArray());
+        foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         Tops = Solids.Select(Top).ToArray();
         _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Walls(p.Name))).SelectMany(r => Blocks(r).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
@@ -108,6 +128,18 @@ public sealed class WorldArea
     internal bool IsRoad(double x, double y) => _ground.IsRoad(x, y);
     internal bool IsWalk(double x, double y) => _ground.IsWalk(x, y);
     internal (int[] Solids, int[] Walls) Near(double x, double y) => _cells.GetValueOrDefault((Index(x), Index(y)), Nothing);
+
+    /// <summary>The parked cars whose middle is no farther away than this, by their places along x and y.</summary>
+    internal void Standing(double x, double y, float reach, List<Standing> to)
+    {
+        if (_parked.Count == 0) return;
+        for (int i = Index(x - reach); i <= Index(x + reach); i++)
+            for (int k = Index(y - reach); k <= Index(y + reach); k++)
+            {
+                if (!_parked.TryGetValue((i, k), out var here)) continue;
+                foreach (int n in here) if (Math.Abs(Parked[n].X - x) <= reach && Math.Abs(Parked[n].Y - y) <= reach) to.Add(Parked[n]);
+            }
+    }
 
     /// <summary>The buildings that may stand in the way, some of them more than once.</summary>
     internal IEnumerable<Rect> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
