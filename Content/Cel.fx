@@ -538,7 +538,7 @@ float2 CopyFrom;                    // the renderer's point in the world, modulo
 float3 BeamAt;                      // between the headlights of the driven car
 float4 BeamWay;                     // ahead xy, slope, strength
 float BeamReach;                    // meters
-float4 CityGlow[4];                 // on the horizon: way xy, half its width, strength
+float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
 float StarLight;
 
 texture LightMap;
@@ -756,16 +756,17 @@ DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : T
     DotOut o;
     float3 p = position + LightShift - Eye;
     float dist = length(p), halo = step(1.5, info.w);
-    float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? lerp(1, 1.5, saturate(dist / 3000 - .4)) : lerp(.9, 1.35, saturate(dist / 2500 - .4))) * LineScale;
+    float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? 1 : lerp(.9, 1.2, saturate(dist / 2500 - .4))) * LineScale;
     float shown = LampsOn;
     if (halo < .5)
     {
         // each window has its own number: the lower, the farther away it is still seen
-        float keep = saturate(pow(950 / dist, 1.05)) + .08;
+        float keep = saturate(.55 * pow(1800 / dist, 2.1)) + .004;
         shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), LitShare * lerp(1.3, 2, saturate(dist / 2500 - .4)));
     }
     float turn = color.a * 255 / 250 * 6.2831853;                                 // the way that a lamp of a car shines, above 1: all around
     if (color.a < .99) shown *= saturate(dot(float2(cos(turn), sin(turn)), -p.xy / dist) * 4);
+    else shown *= lerp(1, .55, saturate(dist / 3000 - .5));                       // far away lamps stand closely together
     shown *= saturate(.8 + .2 * size / least);
     float r = max(size, least) * (halo > .5 ? 3.2 : 1);
     o.Clip = ToClip(p - p / dist * (dist < 3000 ? min(.5, dist * .1) : 25));          // far away the buildings are boxes around their real shape
@@ -800,17 +801,17 @@ float4 NightSkyPS(SkyOut i) : COLOR0
         c.rgb = lerp(c.rgb, SunColor * float3(.86, .84, .90), seas * front);
     }
     float2 way = normalize(ray.xy);
-    float glow = 0;
+    // a low band behind each town that thins out to both sides, in two flat steps
+    float high = 0;
     for (int k = 0; k < 4; k++)
     {
-        float2 off = float2(acos(clamp(dot(way, CityGlow[k].xy), -1, 1)), max(ray.z, 0) * 3.8) / max(CityGlow[k].z, .01);
-        glow = max(glow, CityGlow[k].w * saturate(1 - length(off)));
+        float off = acos(clamp(dot(way, CityGlow[k].xy), -1, 1)) / max(CityGlow[k].z, .01), thin = saturate(1 - off * off);
+        high += CityGlow[k].w * thin * thin;
     }
-    float4 steps = saturate((glow - float4(.04, .22, .42, .64)) / max(fwidth(glow), .0005) + .5) * step(.001, glow);
-    c.rgb = lerp(c.rgb, float3(.36, .22, .52), steps.x * .26);
-    c.rgb = lerp(c.rgb, float3(.50, .27, .54), steps.y * .26);
-    c.rgb = lerp(c.rgb, float3(.62, .33, .54), steps.z * .22);
-    c.rgb = lerp(c.rgb, float3(.80, .46, .50), steps.w * .18);
+    high = .115 * high / (1 + high * .5) - .035;             // seen from a height the land ends below 0
+    float soft = max(fwidth(ray.z), .0002);
+    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32);
+    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30);
     return c;
 }
 

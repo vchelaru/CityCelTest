@@ -46,7 +46,7 @@ sealed class NightLights : IDisposable
     const int Size = 1024;                   // of the picture of the light on the ground
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
-    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 192, 122), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
@@ -157,8 +157,8 @@ sealed class NightLights : IDisposable
                 {
                     case "pole": Round(new(0, -1.35f, 6.45f), 6.6f, Warm, .28f, c); break;
                     case "lamp":
-                        Round(new(0, 3, 10), b == avenue ? 8 : 10.5f, b == avenue ? Warm : Sodium, .4f, c);
-                        Round(new(0, -3, 10), b == avenue ? 8 : 10.5f, b == avenue ? Warm : Sodium, .4f, c);
+                        Round(new(0, 3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
+                        Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         break;
                     case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
                     case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
@@ -299,7 +299,7 @@ sealed class NightLights : IDisposable
             {
                 var way = Vector2.Normalize(new Vector2(t.Middle.X - here.X, t.Middle.Y - here.Y));
                 float big = Math.Clamp(MathF.Sqrt(t.Size / 5000f), .25f, 1.1f), away = Math.Clamp((d - t.Reach * .6f) / 500, 0, 1);
-                _glows[i++] = new Vector4(way, .07f + MathF.Atan(t.Reach * 1.25f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1));
+                _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1));
             }
         _glow.SetValue(_glows);
         _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(.45f, 1, Math.Clamp(close / 500, 0, 1)));
@@ -410,20 +410,20 @@ static class FarTowns
         Color[] neon = [new(255, 90, 150), new(90, 220, 255), new(255, 200, 60), new(120, 255, 160), new(255, 110, 70)];
         foreach (var p in hub.Pieces.Where(p => p.Name.StartsWith("blade_") || p.Name.StartsWith("board_")))
             if (luck.NextDouble() < .55)
-                Point(new((float)p.X, (float)p.Y, (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z)), neon[luck.Next(neon.Length)], p.Name[1] == 'o' ? 3 : 1.5f, (float)luck.NextDouble() * .35f);
+                Point(new((float)p.X, (float)p.Y, (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z)), neon[luck.Next(neon.Length)], p.Name[1] == 'o' ? 3 : 1.5f, (float)luck.NextDouble() * .6f);
         foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street"))
             for (double u = r.A + 8; u < r.B; u += r.Class == "avenue" ? 14 : 22)
                 foreach (int side in new[] { -1, 1 })
                 {
                     var (x, y) = r.At(u, side * (r.Half + 1));
                     x += plan.X; y += plan.Y;
-                    Point(new((float)x, (float)y, (float)(hub.Relief?.At(x, y) ?? 0) + 5), new(255, 190, 104), 1.1f, (float)luck.NextDouble() * .3f);
+                    Point(new((float)x, (float)y, (float)(hub.Relief?.At(x, y) ?? 0) + 5), new(255, 190, 104), 1.1f, (float)luck.NextDouble() * .98f);
                 }
         foreach (var p in hub.Pieces)
         {
             float ground = (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z);
             Vector3 At(float x, float y, float z) { var (dx, dy) = Piece.Rotate(x, y, p.Turn); return new((float)(p.X + dx), (float)(p.Y + dy), ground + z); }
-            if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .3f);
+            if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .98f);
             if (!Catalog.IsBuilding(p.Name)) continue;
             var (x0, y0, x1, y1, top) = Shape(p.Name);
             var c = new[] { (X: x0, Y: y0), (X: x1, Y: y0), (X: x1, Y: y1), (X: x0, Y: y1) };
@@ -436,7 +436,7 @@ static class FarTowns
             {
                 if (luck.NextDouble() > .45) continue;
                 double hue = luck.NextDouble();
-                var color = hue < .58 ? new Color(255, 214, 128) : hue < .78 ? new Color(255, 172, 92) : hue < .93 ? new Color(206, 246, 232) : new Color(255, 130, 170);
+                var color = hue < .46 ? new Color(255, 214, 128) : hue < .64 ? new Color(255, 172, 92) : hue < .88 ? new Color(214, 238, 255) : neon[luck.Next(neon.Length)];
                 Point(At(room.X, room.Y, room.Z), color, .62f, (float)luck.NextDouble() * .98f);
             }
             Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top), new(150, 160, 190), new(110, 120, 160));

@@ -522,7 +522,7 @@ public sealed partial class CityGame : Game
 
     internal void Drive(DriverInput input, float seconds)
     {
-        _braking = input.Stop || input.Throttle * _car.State.Speed < -.05f;
+        if (seconds > 0) _braking = input.Stop || input.Throttle * _car.State.Speed < -.05f;
         _unseen += seconds;
         var at = _car.State.InWorld;
         _surroundings!.Follow(new(at, 0), Eye(at));
