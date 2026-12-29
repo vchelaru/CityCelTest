@@ -15,6 +15,7 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public float Drag { get; init; } = .1f;
     /// <summary>Where its tires stand, for a car. They hold less along the car than across it.</summary>
     public Vector3[] Wheels { get; init; } = [];
+    public float WheelRadius { get; init; }
     public float GripAlong { get; init; } = .5f;
     public float GripAcross { get; init; } = .5f;
     /// <summary>Of a car: how often its body swings on its springs in a second, when a hit or its sliding tires make it lean. 0: it is stiff.</summary>
@@ -211,10 +212,18 @@ public sealed class Movables
         var (at, turn) = Place(i, origin, share);
         var lean = Lean(i, share);
         if (lean == Vector2.Zero) return (at, turn);
-        // around the ground below its middle
-        var middle = _bodies[i].Kind.Solid.Center with { Z = 0 };
-        var leans = Quaternion.CreateFromAxisAngle(Vector3.UnitY, lean.X) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, lean.Y);
-        return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans), turn), turn * leans);
+        // around its middle, as high as the wheels, so that none moves along in its well. Where one is at the top of that, the corner goes up
+        var kind = _bodies[i].Kind;
+        var middle = kind.Solid.Center with { Z = kind.WheelRadius };
+        Span<Vector3> wheels = stackalloc Vector3[kind.Wheels.Length];
+        for (int k = 0; k < wheels.Length; k++)
+        {
+            float x = kind.Wheels[k].X - middle.X, y = kind.Wheels[k].Y;
+            wheels[k] = new(x, y, x * MathF.Sin(lean.X) - y * MathF.Sin(lean.Y));
+        }
+        var by = CarState.Fit(wheels, kind.Solid.Inertia.Y, kind.Solid.Inertia.X);
+        var leans = Quaternion.CreateFromAxisAngle(Vector3.UnitY, lean.X + by.X) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, lean.Y + by.Y);
+        return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans) + Vector3.UnitZ * by.Z, turn), turn * leans);
     }
 
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);

@@ -15,7 +15,7 @@ public sealed record CarKind(string Model, float Nose, float Tail, float Half, f
         new(model, nose, tail, half, front, rear, half - .1f, colors, new(model, mass, Solid.Profile(side, 2 * half, new((nose + tail) / 2 + .1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
             // as a parked car that is hit: its brakes are half on
-            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = spring,
+            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = spring, WheelRadius = WheelRadius,
             Wheels = [new(front, half - .1f, 0), new(front, .1f - half, 0), new(rear, half - .1f, 0), new(rear, .1f - half, 0)],
         });
 

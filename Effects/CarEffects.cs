@@ -217,8 +217,8 @@ public sealed class CarEffects
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 
-        var s = car.Latest;
         var v = car.Values;
+        var s = car.Latest.Drawn(v);
         float effort = Math.Clamp(s.Rpm / v.Redline, 0, 1) * s.Gas;
         _exhaust += (IdleRate + (FullRate - IdleRate) * effort) * Settings.ExhaustAmount * dt;
         if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;

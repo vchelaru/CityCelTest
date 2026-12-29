@@ -558,7 +558,8 @@ public sealed partial class CityGame : Game
     void Follow(float seconds)
     {
         var s = _car.State;
-        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
+        var body = s.Drawn(_car.Values);
+        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(0, 0, 0, body.Pitch), body.Roll), _origin);
         for (int i = 0; i < 4; i++)
         {
             var w = s.Wheel(i, _car.Values);
