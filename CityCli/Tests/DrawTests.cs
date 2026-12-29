@@ -13,7 +13,7 @@ public class DrawTests
         var country = new Countryside(default);
         var region = new Region { Plan = new(), Land = new Layout { Bounds = new(0, 0, 1, 1) } };
         var city = new CityMesh(region, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt")));
-        var ground = new Batch(city.Country(null, country).Ground, new[] { Vector4.Zero }, false);
+        var ground = new Batch(city.Country(null, country).First(m => m != null)!, new[] { Vector4.Zero }, false);
         var projection = Matrix.CreatePerspectiveFieldOfView(.75f, 16 / 9f, CelRenderer.Near, 8000);
         int most = 0;
         foreach (var from in country.Tracks[0].Points.Where((_, i) => i % 40 == 0))

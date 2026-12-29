@@ -235,6 +235,7 @@ public sealed partial class CityGame : Game
         _around = around;
         _scene.Areas = around.Batches;
         _miniMap.Lands = around.Maps;
+        Probe.Did("Show: maps", p0); p0 = Stopwatch.GetTimestamp();
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
         Probe.Did("Show: before shade", p0); p0 = Stopwatch.GetTimestamp();
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());

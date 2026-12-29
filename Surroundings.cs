@@ -118,20 +118,20 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 if (distance <= far && area.Copies == null)
                 {
                     var copies = new List<(string, Batch)>(); Probe.At = "Copies";
-                    foreach (var c in part.Scene.Copies(i)) { copies.Add(c); yield return false; }
+                    foreach (var step in part.Scene.Copies(i)) { if (step is { } c) copies.Add(c); yield return false; }
                     (area.Copies, changed) = (copies.ToArray(), true);
                 }
                 if (distance > near || area.Own != null) continue;
                 var own = new List<Batch>(); Probe.At = $"Own {(i < part.Task.Result.Region.Hubs.Count ? part.Task.Result.Region.Plan.Hubs[i].Name : "land")}";
-                foreach (var b in part.Scene.Own(i)) { own.Add(b); yield return false; }
-                Probe.At = $"WorldArea {(i < part.Task.Result.Region.Hubs.Count ? part.Task.Result.Region.Plan.Hubs[i].Name : "land")}"; area.World = WorldArea.Of(part.Task.Result, i);
-                yield return false; Probe.At = "steam";
+                foreach (var b in part.Scene.Own(i)) { if (b != null) own.Add(b); yield return false; }
+                Probe.At = $"WorldArea {(i < part.Task.Result.Region.Hubs.Count ? part.Task.Result.Region.Plan.Hubs[i].Name : "land")}"; 
+                foreach (var step in WorldArea.Steps(part.Task.Result, i)) { area.World = step; yield return false; }
+                Probe.At = "steam";
                 area.Steam = part.Scene.Steam(i);
                 (area.Own, changed) = (own.ToArray(), true);
                 yield return false;
                 if (part.Map != null) continue;
-                Probe.At = "MiniMapLand"; part.Map = new MiniMapLand(part.Task.Result.Region);
-                yield return false;
+                Probe.At = "MiniMapLand"; foreach (var step in MiniMapLand.Steps(part.Task.Result.Region)) { part.Map = step; yield return false; }
             }
         }
         if (far == Far)

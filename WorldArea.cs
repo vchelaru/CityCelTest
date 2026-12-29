@@ -34,13 +34,27 @@ public sealed class WorldArea
     public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null) => Enumerable.Range(0, region.Hubs.Count + 1).Select(i => Of(new(region, playground, country), i));
 
     /// <summary>One of them.</summary>
-    public static WorldArea Of(BuiltRegion built, int area)
+    public static WorldArea Of(BuiltRegion built, int area) => Steps(built, area).Last()!;
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<WorldArea?> Steps(BuiltRegion built, int area)
     {
         var (region, playground, country) = built;
-        if (area == region.Hubs.Count) return new(region, region.Land, null, null);
+        if (area == region.Hubs.Count)
+        {
+            yield return new(region, region.Land, null, null);
+            yield break;
+        }
         var hub = region.Hubs[area];
-        return new(region, hub, BuiltRegion.Is(hub, country?.At) ? country!.Ground : null,
-            hub.Relief != null ? new Works(hub).Terrain : BuiltRegion.Is(hub, country?.At) ? country!.Terrain : BuiltRegion.Is(hub, playground?.At) ? playground!.Terrain : null);
+        Works? works = null;
+        if (hub.Relief != null)
+            foreach (var step in Works.Steps(hub))
+            {
+                works = step;
+                yield return null;
+            }
+        yield return new(region, hub, BuiltRegion.Is(hub, country?.At) ? country!.Ground : null,
+            works != null ? works.Terrain : BuiltRegion.Is(hub, country?.At) ? country!.Terrain : BuiltRegion.Is(hub, playground?.At) ? playground!.Terrain : null);
     }
 
     WorldArea(Region region, Layout layout, IRough? rough, Terrain? terrain)

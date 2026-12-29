@@ -54,12 +54,13 @@ public sealed class CityMesh
 
     public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
-    CelModel? Take(ToGraphics? graphics, int[]? sections = null)
+    // All models are made in short steps, see Beside: a null for each, and then the model. One is finished before the next begins.
+    IEnumerable<CelModel?> Take(ToGraphics? graphics, int[]? sections = null)
     {
-        if (_v.Count == 0) return null;
-        var model = new CelModel(graphics, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
+        if (_v.Count == 0) return [];
+        var steps = CelModel.Steps(graphics, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
         (_v, _i, _e) = (new(), new(), new());
-        return model;
+        return steps;
     }
 
     void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, string material, float lift)
@@ -182,7 +183,7 @@ public sealed class CityMesh
 
     // ------------------------------------------------------------ models
     /// <summary>The ground of one hub, out to its bounds.</summary>
-    public CelModel Ground(ToGraphics? graphics, Layout layout)
+    public IEnumerable<CelModel?> Ground(ToGraphics? graphics, Layout layout)
     {
         _on = layout.Relief;
         var far = layout.Bounds;
@@ -196,6 +197,8 @@ public sealed class CityMesh
         var gaps = layout.Canals.Select(c => c.Area).Concat(steps).ToArray();
         if (gaps.Length > 0) (xs, ys) = (xs.Concat(gaps.SelectMany(g => new[] { g.X0, g.X1 })).Distinct().Order().ToArray(), ys.Concat(gaps.SelectMany(g => new[] { g.Y0, g.Y1 })).Distinct().Order().ToArray());
         for (int i = 0; i + 1 < xs.Length; i++)
+        {
+            yield return null;
             for (int j = 0; j + 1 < ys.Length; j++)
             {
                 var cell = new Rect(xs[i], ys[j], xs[i + 1], ys[j + 1]);
@@ -208,13 +211,19 @@ public sealed class CityMesh
                     Curbs(cell, cx, cy);
                 }
             }
-        foreach (var m in layout.Marks) Paint(m);
+        }
+        int n = 0;
+        foreach (var m in layout.Marks)
+        {
+            if (n++ % 50 == 0) yield return null;
+            Paint(m);
+        }
         _on = null;
-        return Take(graphics)!;
+        foreach (var step in Take(graphics)) yield return step;
     }
 
     /// <summary>Everything between the hubs: grass, fields, shore and sea, in chunks.</summary>
-    public IEnumerable<CelModel> Land(ToGraphics? graphics)
+    public IEnumerable<CelModel?> Land(ToGraphics? graphics)
     {
         var land = _region.Land;
         var lines = _region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 40) + 1).Select(i => f.Line.At(i * 40))).ToList();
@@ -227,10 +236,15 @@ public sealed class CityMesh
 
         // one sheet a little lower, out to the horizon: it also closes the hairlines between shapes that meet at an angle
         var world = near.Grow(3000);
+        int n = 0;
         foreach (var part in Split(world, 300))
+        {
+            if (n++ % 8 == 0) yield return null;
             foreach (var r in Dry(part, seas.Concat(low))) Flat(r, -.12f, "grass");
+        }
         foreach (var s in seas)
         {
+            yield return null;
             var wet = new Rect(Math.Max(s.X0, world.X0), Math.Max(s.Y0, world.Y0), Math.Min(s.X1, world.X1), Math.Min(s.Y1, world.Y1));
             foreach (var part in Split(wet, 300)) Flat(part, Water, "water");
             foreach (var part in Split(wet, 60))                                     // the wall of the shore
@@ -241,21 +255,25 @@ public sealed class CityMesh
                 if (part.Y1 == s.Y1) Face(new((float)part.X0, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Water), new((float)part.X1, (float)s.Y1, Curb), new((float)part.X0, (float)s.Y1, Curb), -Vector3.UnitY, "concrete", 0);
             }
         }
-        yield return Take(graphics)!;
+        foreach (var step in Take(graphics)) yield return step;
 
         var hubs = _region.Hubs.Select(h => h.Bounds).ToList();
         foreach (var chunk in Split(near, Chunk))
         {
             foreach (var part in Split(chunk, 30))
+            {
+                if (n++ % 16 == 0) yield return null;
                 foreach (var r in Dry(part, seas.Concat(hubs))) Open(r, Curb, "grass");
+            }
+            yield return null;
             foreach (var m in land.Marks)
                 if (m.Kind is not ("road" or "line" or "dash") && chunk.Contains((m.Area.X0 + m.Area.X1) / 2, (m.Area.Y0 + m.Area.Y1) / 2)) Paint(m);
-            if (Take(graphics) is { } model) yield return model;
+            foreach (var step in Take(graphics)) yield return step;
         }
     }
 
     /// <summary>The surface and paint of the freeways, piece by piece.</summary>
-    public IEnumerable<CelModel> Freeways(ToGraphics? graphics)
+    public IEnumerable<CelModel?> Freeways(ToGraphics? graphics)
     {
         foreach (var f in _region.Freeways)
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -268,43 +286,46 @@ public sealed class CityMesh
                         CurbAlong(q[1], q[0], -1);
                         CurbAlong(q[2], q[3], 1);
                     }
-                if (Take(graphics) is { } model) yield return model;
+                foreach (var step in Take(graphics)) yield return step;
             }
         foreach (var m in _region.Land.Marks.Where(m => m.Kind is "line" or "dash")) Paint(m);
-        if (Take(graphics) is { } mouths) yield return mouths;
+        foreach (var step in Take(graphics)) yield return step;
     }
 
     /// <summary>The barriers and rails along the freeways.</summary>
-    public IEnumerable<CelModel> Rails(ToGraphics? graphics)
+    public IEnumerable<CelModel?> Rails(ToGraphics? graphics)
     {
         foreach (var f in _region.Freeways)
             for (double from = 0; from < f.Line.Length; from += Chunk)
             {
                 foreach (var t in _region.Land.Rails.Where(t => t.Line == f.Line)) Raise(t, Math.Max(from, t.S0), Math.Min(from + Chunk, t.S1));
-                if (Take(graphics) is { } model) yield return model;
+                foreach (var step in Take(graphics)) yield return step;
             }
     }
 
     /// <summary>The ramps, the hill and the bridge of the playground, from its own 0,0, or the walls and decks of a hub.</summary>
-    public CelModel Shapes(ToGraphics? graphics, List<Playground.Face> faces, List<(System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 N0, System.Numerics.Vector3 N1)> edges)
+    public IEnumerable<CelModel?> Shapes(ToGraphics? graphics, List<Playground.Face> faces, List<(System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 N0, System.Numerics.Vector3 N1)> edges)
     {
+        int n = 0;
         foreach (var f in faces)
         {
+            if (n++ % 1000 == 999) yield return null;
             Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
             for (int k = 0; k < (f.Round?.Length ?? 0); k++) _v[_v.Count - 4 + k] = _v[_v.Count - 4 + k] with { Normal = new NormalizedShort4(new Vector4(f.Round![k], f.Lift / .05f)) };
         }
         foreach (var (a, b, n0, n1) in edges) _e.Add(new(a, b, n0, n1, 1, 1.2f, 2, 0));
-        return Take(graphics)!;
+        foreach (var step in Take(graphics)) yield return step;
     }
 
-    /// <summary>The ground of the countryside, with a section for each tile, and its bridge and wires, both from its own 0,0.</summary>
-    public (CelModel Ground, CelModel Bridge) Country(ToGraphics? graphics, Countryside country)
+    /// <summary>The ground of the countryside, with a section for each tile, and then its bridge and wires, both from its own 0,0.</summary>
+    public IEnumerable<CelModel?> Country(ToGraphics? graphics, Countryside country)
     {
         var sections = new List<int>();
         int before = 0;
         for (int i = 0; i < Countryside.Tiles; i++)
             for (int j = 0; j < Countryside.Tiles; j++)
             {
+                yield return null;
                 foreach (var (shape, color) in country.Tile(i, j))
                 {
                     var (light, mid, shade) = _palette[color];
@@ -315,10 +336,10 @@ public sealed class CityMesh
                 sections.Add(_i.Count / 3 - before);
                 before = _i.Count / 3;
             }
-        var ground = Take(graphics, sections.ToArray())!;
+        foreach (var step in Take(graphics, sections.ToArray())) yield return step;
         foreach (var f in country.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
         foreach (var (a, b) in country.Lines) _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
-        return (ground, Take(graphics)!);
+        foreach (var step in Take(graphics)) yield return step;
     }
 
     // ------------------------------------------------------------ along curves

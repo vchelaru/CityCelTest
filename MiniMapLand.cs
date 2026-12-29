@@ -21,14 +21,26 @@ public sealed class MiniMapLand
     internal readonly Pieces[] Layers = Enum.GetValues<Layer>().Select(_ => new Pieces()).ToArray();
     internal readonly List<(Slab Top, int Level, Color Color)> Slabs = new();
     internal readonly MiniMapPlace[] Places;
-    internal readonly int Levels;
+    internal int Levels { get; private set; }
 
-    public MiniMapLand(Region region)
+    public MiniMapLand(Region region) : this(MiniMapPlace.In(region)) { foreach (var _ in Make(region)) { } }
+    MiniMapLand(MiniMapPlace[] places) => Places = places;
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<MiniMapLand?> Steps(Region region)
     {
-        Places = MiniMapPlace.In(region);
+        var made = new MiniMapLand(MiniMapPlace.In(region));
+        foreach (var _ in made.Make(region)) yield return null;
+        yield return made;
+    }
+
+    IEnumerable<object?> Make(Region region)
+    {
+        int n = 0;
         CityMap.Shape? run = null;                               // ground in small squares: as one piece as long as it goes on
         foreach (var s in CityMap.Shapes(region))
         {
+            if (n++ % 1000 == 999) yield return null;
             if (run is { } r)
             {
                 if (s.On == CityMap.On.Ground && s.Top == null && r.Color == s.Color && r.X == s.X && r.Length == s.Length && Math.Abs(s.Y - s.Width / 2 - r.Y - r.Width / 2) < .01)
