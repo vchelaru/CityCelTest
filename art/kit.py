@@ -84,7 +84,7 @@ PALETTE = {
     "culm":      ("#D0D080", "#A8B05C", "#687848"),
     "straw":     ("#F8DC94", "#E0BC6C", "#987850"),
     "cardboard": ("#ECCCA0", "#D4A874", "#946C50"),
-    "rock":      ("#CFCDC2", "#BDBCB3", "#A3A3A2"),
+    "rock":      ("#C9C7BD", "#C0BEB5", "#BFB5A2"),
 }
 GLOW = {"glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
         "sig_off": "#5C2430", "beacon": "#FF3040", "wire": "#2A3448", "ink": "#1A1C2C", "cloud": "#FFFFFF", "cloud_low": "#BCDCF8"}
