@@ -1,4 +1,5 @@
 using CarPhysics;
+using CityGen;
 using Damage;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -54,13 +55,19 @@ sealed class HitCars
     static Task<BentCar> Kind(CarKind kind, Palette palette)
     {
         if (!Made.TryGetValue(kind.Model, out var made))
-            Made[kind.Model] = made = Task.Run(() =>
-            {
-                var bent = new BentCar(CityFiles.Model(kind.Model), kind, palette);
-                Work(bent, new(bent.Body), [new(new(kind.Nose, 0, .5f), -Flat3.UnitX, 12)], null);
-                return bent;
-            });
+        {
+            Made[kind.Model] = made = Beside.Do(Steps());
+            if (Beside.Alone) Beside.Wait(made);                         // while the city loads
+        }
         return made;
+
+        IEnumerable<BentCar?> Steps()
+        {
+            var bent = new BentCar(CityFiles.Model(kind.Model), kind, palette);
+            yield return null;
+            foreach (var _ in Work(bent, new(bent.Body), [new(new(kind.Nose, 0, .5f), -Flat3.UnitX, 12)], null)) yield return null;
+            yield return bent;
+        }
     }
 
     public int Count => _cars.Count;
@@ -74,21 +81,31 @@ sealed class HitCars
         if (!_cars.TryGetValue(body, out var car))
         {
             if (_free.Count == 0) Forget(_cars.Values.MaxBy(c => Flat.Distance(Where(c.Body), Where(body)))!.Body);
-            _cars[body] = car = new(body, _free.Pop(), new(_kinds[Things.Model(_things.Kind(body).Name)].Bent.Result.Body));
+            _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
         }
         car.Hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
     }
 
     Flat Where(int body) => _things.Place(body, default).At is var at ? new(at.X, at.Y) : default;
 
-    static Look Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint)
+    /// <summary>In short steps, see Beside.</summary>
+    static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint)
     {
         HashSet<int> before = [.. car.Off];
-        foreach (var h in hits) car.Take(h);
+        foreach (var h in hits)
+        {
+            car.Take(h);
+            yield return null;
+        }
         List<Action<GraphicsDevice>> upload = [];
-        var model = bent.Model(upload.Add, car, paint);
+        CelModel? model = null;
+        foreach (var m in bent.ModelSteps(upload.Add, car, paint))
+        {
+            model = m;
+            yield return null;
+        }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        return new(model, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
+        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -103,9 +120,9 @@ sealed class HitCars
                 string color = _things.Begins(car.Body).Color;
                 (Color, Color, Color)? paint = color == "-" ? null : _palette[color];
                 var bent = _kinds[Things.Model(_things.Kind(car.Body).Name)].Bent.Result;
-                car.Work = Task.Run(() => Work(bent, car.Damage, hits, paint));
+                car.Work = Beside.Do(Work(bent, car.Damage, hits, paint));
             }
-            if (car.Work is { } work && (wait || work.IsCompleted)) Take(car, work.Result);
+            if (car.Work is { } work && (wait || work.IsCompleted)) Take(car, Beside.Wait(work));
         }
     }
 
@@ -128,10 +145,12 @@ sealed class HitCars
     public Copy Put(int body, Flat3 at, Quaternion turn, Copy copy, Flat origin)
     {
         if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return copy;
-        turn *= Quaternion.CreateFromAxisAngle(Flat3.UnitY, look.Sag.Y) * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Sag.X);
         _batches[car.Place].Move(0, Copy.Turned(at, turn, copy.Paint.X), origin);
         return SceneRegion.Below(copy);
     }
+
+    /// <summary>How far it hangs down for good: pitch and roll.</summary>
+    public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
     /// <summary>The lamps on this side, 1 for the left one, no longer light up.</summary>
     public bool Dark(int body, int side) => _cars.TryGetValue(body, out var car) && car.Look is { } look && (side > 0 ? look.DarkLeft : look.DarkRight);

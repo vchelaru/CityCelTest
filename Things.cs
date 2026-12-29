@@ -21,7 +21,7 @@ public static class Things
         // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
         new("car", 700, Solid.Profile(CarSide, 1.46f, new(.1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
-            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f,
+            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f, WheelRadius = Traffic.CarKind.WheelRadius,
             Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
         },
     }.Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody")]).ToDictionary(k => k.Name);

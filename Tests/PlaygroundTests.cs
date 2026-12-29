@@ -260,17 +260,18 @@ public class PlaygroundTests(ITestOutputHelper output)
             {
                 car.Advance(new(1, 0), Car.Step);
                 var s = car.Latest;
-                var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+                var drawn = s.Drawn(Kei);
+                var body = Matrix4x4.CreateRotationX(drawn.Roll) * Matrix4x4.CreateRotationY(drawn.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
                 float tilt = Math.Max(MathF.Abs(s.Pitch - s.Stands.X), MathF.Abs(s.Roll - s.Stands.Y));
                 for (int w = 0; w < 4; w++)
                 {
                     var (center, heading, pitch, roll) = s.Wheel(w, Kei);
-                    var onCar = Vector3.Transform(center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));       // as seen from the car
+                    var onCar = Vector3.Transform(center - new Vector3(s.Position, drawn.Height), Matrix4x4.Transpose(body));       // as seen from the car
                     if (tilt < .5f) continue;
                     string where = $"run {run}, {i / 120f:0.00} s, wheel {w}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
                     tipped++;
                     Assert.Equal((w & 1) == 0 ? Kei.Track / 2 : -Kei.Track / 2, onCar.Y, .01);
-                    Assert.InRange(onCar.Z - Kei.WheelRadius, -Kei.WheelDrop - .01f, Kei.WheelTravel + .01f);
+                    Assert.InRange(onCar.Z - Kei.WheelRadius, -Kei.WheelDrop - .01f, CarState.WheelRoom + .01f);
                     var axle = Vector3.TransformNormal(Vector3.UnitY, Matrix4x4.CreateRotationX(roll) * Matrix4x4.CreateRotationY(pitch) * Matrix4x4.CreateRotationZ(heading));
                     Assert.True(Vector3.Dot(axle, Vector3.TransformNormal(Vector3.UnitY, body)) > .999f, "points elsewhere: " + where);
                 }
@@ -296,10 +297,11 @@ public class PlaygroundTests(ITestOutputHelper output)
                     car.Advance(new(1, 0), Car.Step);
                     var s = car.Latest;
                     tilted = Math.Max(tilted, MathF.Abs(s.Roll));
-                    var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+                    var drawn = s.Drawn(Kei);
+                    var body = Matrix4x4.CreateRotationX(drawn.Roll) * Matrix4x4.CreateRotationY(drawn.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
                     for (int w = 0; w < 4; w++)
                     {
-                        var onCar = Vector3.Transform(s.Wheel(w, Kei).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));
+                        var onCar = Vector3.Transform(s.Wheel(w, Kei).Center - new Vector3(s.Position, drawn.Height), Matrix4x4.Transpose(body));
                         float moved = i == 0 ? 0 : new Vector2(onCar.X - last[w].X, onCar.Y - last[w].Y).Length();
                         if (moved > most) (most, worst) = (moved, $"from {x},{y} at {degrees} degrees, step {i}, wheel {w}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}, {last[w]} to {onCar}");
                         last[w] = onCar;

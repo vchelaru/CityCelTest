@@ -47,7 +47,7 @@ sealed class Folder : IDisposable
         _here = here;
         if (OperatingSystem.IsMacOS() && Root.StartsWith("/var/")) Root = "/private" + Root;           // what the programs call it: /var is a link
         Directory.CreateDirectory(Path.Combine(Root, "cars"));
-        foreach (var f in new[] { "handling.txt", "daylight.txt", "effects.txt", "traffic.txt", "people.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
+        foreach (var f in new[] { "handling.txt", "daylight.txt", "night.txt", "effects.txt", "traffic.txt", "people.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
         Write("city.txt", plan);
         Directory.CreateDirectory(Path.Combine(Root, "Content"));
         if (Spare.TryTake(out var spare)) Directory.Move((_models = spare).At, Path.Combine(Root, Models));

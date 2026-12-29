@@ -2,7 +2,8 @@ using System.Numerics;
 
 namespace Effects;
 
-public enum PuffKind { Smoke, Exhaust, Steam, LowSteam }
+/// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff.</summary>
+public enum PuffKind { Smoke, Exhaust, Steam, LowSteam, Wisp }
 
 /// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart.</summary>
 public struct PuffCopy
@@ -51,7 +52,7 @@ public sealed class Puffs(int capacity, int others = 0)
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + .4f * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a),
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a),
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }

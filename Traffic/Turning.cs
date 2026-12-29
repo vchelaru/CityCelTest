@@ -201,7 +201,7 @@ public sealed partial class Cars
     bool Begin(TrafficCar c, Link lane, int side)
     {
         var last = _swings[^1];
-        var link = new Link(LinkKind.Lane, lane.Road, 3.5f, last.X, last.Y, CollectionsMarshal.AsSpan(_points)) { Leaves = lane.Leaves, Rank = lane.Rank, Vertical = lane.Vertical, Network = lane.Network, Number = lane.Number, Aside = (side, _joined, 0) };
+        var link = new Link(LinkKind.Lane, lane.Road, 3.5f, last.X, last.Y, CollectionsMarshal.AsSpan(_points)) { Leaves = lane.Leaves, Rank = lane.Rank, Vertical = lane.Vertical, Network = lane.Network, Number = lane.Number, Aside = (side, _joined, 0, 0) };
         link.Next.AddRange(lane.Next);
         _rest.Clear();
         _rest.AddRange(c.Route);
