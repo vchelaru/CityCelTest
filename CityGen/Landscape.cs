@@ -11,12 +11,19 @@ public sealed class Profile
         (_s, _z, _kinds) = (s, z, kinds);
         _m = new double[s.Length];                                       // the slope at each point: level at both ends
         for (int i = 1; i + 1 < s.Length; i++) _m[i] = (z[i + 1] - z[i - 1]) / (s[i + 1] - s[i - 1]);
+        Portals = Enumerable.Range(1, Math.Max(s.Length - 2, 0)).Where(i => kinds[i] == "tunnel" != (kinds[i - 1] == "tunnel")).Select(i => (s[i], kinds[i] == "tunnel")).ToArray();
     }
 
     int Spot(double s)
     {
-        int i = Array.BinarySearch(_s, s);
-        return Math.Clamp(i < 0 ? ~i - 1 : i, 0, _s.Length - 2);
+        // the last point that isn't after it. Not Array.BinarySearch, which a browser interprets
+        int from = 0, to = _s.Length - 1;
+        while (to - from > 1)
+        {
+            int half = (from + to) / 2;
+            if (_s[half] <= s) from = half; else to = half;
+        }
+        return from;
     }
 
     public (double Z, double Slope) At(double s)
@@ -41,11 +48,7 @@ public sealed class Profile
     }
 
     /// <summary>The places where a tunnel begins or ends, and whether it lies ahead of there.</summary>
-    public IEnumerable<(double S, bool Ahead)> Portals()
-    {
-        for (int i = 1; i + 1 < _kinds.Length; i++)
-            if (_kinds[i] == "tunnel" != (_kinds[i - 1] == "tunnel")) yield return (_s[i], _kinds[i] == "tunnel");
-    }
+    public (double S, bool Ahead)[] Portals { get; }
 }
 
 /// <summary>The land of land.txt with the towns and roads of a plan on it: the ground as it is with the roads cut into it. From any thread. No graphics.</summary>

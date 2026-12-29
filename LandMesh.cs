@@ -247,7 +247,7 @@ public sealed partial class CityMesh
             {
                 double t = s / 47 + side * 9, i = Math.Floor(t), a = LandLook.Hash(i, 5), b = LandLook.Hash(i + 1, 5);
                 high += 6 * Smooth((a + (b - a) * Smooth(t - i) - .35) / .3);
-                foreach (var (p, _) in f.Over!.Portals()) mouth = Math.Min(mouth, Math.Abs(s - p));
+                foreach (var (p, _) in f.Over!.Portals) mouth = Math.Min(mouth, Math.Abs(s - p));
                 high += (Landscape.Mouth + 2.5 - high) * Smooth((45 - mouth) / 30);
             }
             return _rocks[new(at.X, at.Y)] = (s, side, up, high);
@@ -484,7 +484,7 @@ public sealed partial class CityMesh
                 while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
                 ends.Add(at + most);
             }
-            var cuts = ends.Concat(f.Over!.Portals().Select(p => p.S)).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel
+            var cuts = ends.Concat(f.Over!.Portals.Select(p => p.S)).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel
             var sections = new List<int>();
             int before = 0;
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -561,10 +561,10 @@ public sealed partial class CityMesh
                     if (s0 < from || s0 >= from + chunk) continue;
                     if (f.Over!.Kind((s0 + s1) / 2) == "bridge") Deck(f, i, s0, s1);
                     // a tunnel ends exactly at its mouths, wherever they are
-                    foreach (var (a, b) in Between(f.Over.Portals().Select(p => p.S).ToArray(), s0, s1)) if (f.Over.Kind((a + b) / 2) == "tunnel") Tube(f, a, b);
+                    foreach (var (a, b) in Between(f.Over.Portals.Select(p => p.S).ToArray(), s0, s1)) if (f.Over.Kind((a + b) / 2) == "tunnel") Tube(f, a, b);
                     if (f.Over.Kind(s0 + 1) == "tunnel" && f.Over.Kind(s0 + 4) == "tunnel") Lamps(f, s0 + 1, s0 + 4);
                 }
-                foreach (var (s, ahead) in f.Over!.Portals()) if (s >= from && s < from + chunk) Portal(f, s, ahead);
+                foreach (var (s, ahead) in f.Over!.Portals) if (s >= from && s < from + chunk) Portal(f, s, ahead);
                 foreach (var made in Take(graphics)) yield return made;
             }
             Great(f);

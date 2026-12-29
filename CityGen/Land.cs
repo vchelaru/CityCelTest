@@ -359,19 +359,26 @@ public sealed partial class Land
     {
         const double half = Cell * .7072;
         return _near[q] ??= Lowest(_nearLarge[Larger(q)] ??= Lowest(_cutsNow, MiddleOf(Larger(q)), half * Large), Middle(q), half);
-        static Cut[] Lowest(Cut[] cuts, Spot m, double half)
+        // for thousands of squares while the city loads. Plain loops: in a browser LINQ over such structs is interpreted, many times slower
+        Cut[] Lowest(Cut[] cuts, Spot m, double half)
         {
             var low = new double[cuts.Length];
-            var top = new Dictionary<int, double>();
+            var top = new double[Rivers.Count];
+            Array.Fill(top, 1e9);
             for (int i = 0; i < cuts.Length; i++)
             {
                 double z = Under(cuts[i], m).Z, reach = (Math.Max(Steep, Math.Max(cuts[i].Side, cuts[i].Side + cuts[i].Dside)) + .08) * half;
                 low[i] = z - reach;
-                top[cuts[i].River] = Math.Min(top.GetValueOrDefault(cuts[i].River, 1e9), z + reach);
+                top[cuts[i].River] = Math.Min(top[cuts[i].River], z + reach);
             }
             // two rivers can meet softly, so the second lowest counts too
-            double second = top.Values.Order().Skip(1).FirstOrDefault(1e9);
-            return cuts.Where((_, i) => low[i] < second + Meet).ToArray();
+            double first = 1e9, second = 1e9;
+            foreach (double z in top) if (z < first) (first, second) = (z, first); else if (z < second) second = z;
+            int n = 0;
+            foreach (double z in low) if (z < second + Meet) n++;
+            var found = new Cut[n];
+            for (int i = cuts.Length - 1; i >= 0; i--) if (low[i] < second + Meet) found[--n] = cuts[i];
+            return found;
         }
     }
     const double Meet = 14;

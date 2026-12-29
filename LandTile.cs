@@ -215,7 +215,7 @@ public sealed partial class LandWays : IRough
         _roads = region.Freeways.ToArray();
         _mouths = new LandGround(region).Mouths;
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
-        _portals = _roads.Select(f => f.Over!.Portals().ToArray()).ToArray();
+        _portals = _roads.Select(f => f.Over!.Portals.ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
         _guarded = _roads.Select(f =>
         {
