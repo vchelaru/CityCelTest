@@ -26,6 +26,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
+- No sound for now, so no music, engine sounds or babble sounds yet.
 - Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. Single player and co-op are the same game: the world belongs to the player who started it, and others join and leave it whenever they want. For now, whatever a joining player earns belongs to that world's profile, and player 1 gets to spend it. How it works in the story gets decided later.
 - A joining player drives either a free basic car in a different color, which earns less money, or one of player 1's own cars, which earns the full amount. That gives buying more cars a real benefit in multiplayer.
 
