@@ -96,6 +96,19 @@ public class RegionTests(ITestOutputHelper output)
     public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));
 
     [Fact]
+    public void A_car_drives_from_the_street_onto_the_floor_of_the_hot_spring()
+    {
+        var spring = Region.All.SelectMany(l => l.Pieces).Single(p => p.Name == "hotspring");
+        var edge = spring.ToWorld(Catalog.Footprint("hotspring"));
+        var car = new Car(Kei, World, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt"))));
+        car.Place(new((float)edge.X1 + 3, (float)edge.Y1 - 22), 110 * MathF.PI / 180);
+        for (int i = 0; i < 4 * 60 && !edge.Grow(-1.5).Contains(car.State.InWorld.X, car.State.InWorld.Y); i++) car.Advance(new(.6f, 0), 1 / 60f);
+        Assert.True(edge.Grow(-1.5).Contains(car.State.InWorld.X, car.State.InWorld.Y), $"it stopped at {car.State.InWorld}");
+        Assert.InRange(car.State.Height, GroundMap.Curb - .03f, GroundMap.Curb + .03f);
+        Assert.True(car.State.Speed > 3);
+    }
+
+    [Fact]
     public void Every_freeway_can_be_driven_both_ways_at_full_speed() => Assert.Empty(CityChecks.Drive(Region, World, Kei, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")))));
 
     [Theory]

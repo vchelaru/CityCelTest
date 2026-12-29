@@ -32,6 +32,9 @@ public static class Catalog
     /// <summary>What hides the view: the footprint without the low garden wall.</summary>
     public static Rect Walls(string name) => Kind(name) == "house" ? new(-Width(name) / 2, 0, Width(name) / 2, 7) : Footprint(name);
 
+    /// <summary>What hides a car from the camera.</summary>
+    public static Rect[] Hiding(string name) => OwnType(name) is { Solids.Count: > 0 } own ? own.Solids.Where(s => s.Tall).Select(s => s.Area).ToArray() : new[] { Walls(name) };
+
     /// <summary>Walls, and the garden wall of a house.</summary>
     public static Rect Footprint(string name)
     {
@@ -57,6 +60,7 @@ public static class Catalog
     public static Rect[] Solids(string name)
     {
         Rect Box(double x, double y, double hx, double hy) => new(x - hx, y - hy, x + hx, y + hy);
+        if (OwnType(name) is { Solids.Count: > 0 } own) return own.Solids.Select(s => s.Area).ToArray();
         if (IsBuilding(name)) return new[] { Footprint(name) };
         var part = name.Split('_');
         switch (part[0])

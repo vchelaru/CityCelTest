@@ -30,6 +30,8 @@ public sealed class BuildingType
     public readonly List<(double X, double Y, double Z, int Width, int Height)> Boards = new();      // billboards, their sizes in tenths of a meter
     public readonly List<(double X, double Z, int Most)> Signs = new();           // columns of signs that stick out from the front wall
 
+    public readonly List<(Rect Area, bool Tall)> Solids = new();                 // what stops a car. None: all of it. Tall: it also hides the car from the camera
+
     public bool Far;                                                             // it has a simpler model for the distance
     public double LandWidth, LandDepth;                                          // of a landmark
     public bool IsLandmark => LandWidth > 0;
@@ -53,7 +55,7 @@ public sealed class BuildingType
             FormatException Bad(string m) => new($"buildings/{name}.txt:{line}: {m}");
             double Number(int i, double least) => w.Length == i + 1 && double.TryParse(w[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v >= least ? v
                 : throw Bad($"write '{string.Join(' ', w.Take(i))}' and one number of {least.ToString(CultureInfo.InvariantCulture)} or more");
-            if (w[0] is not ("steam" or "put" or "ground" or "board" or "signs") && !seen.Add(w[0] == "area" && w.Length > 1 ? "area " + w[1] : w[0])) throw Bad($"'{w[0]}' is there twice");
+            if (w[0] is not ("steam" or "put" or "ground" or "board" or "signs" or "solid") && !seen.Add(w[0] == "area" && w.Length > 1 ? "area " + w[1] : w[0])) throw Bad($"'{w[0]}' is there twice");
             switch (w[0])
             {
                 case "width": type.Width = Number(1, 2); break;
@@ -95,6 +97,11 @@ public sealed class BuildingType
                     if (c.Length != 3 || c.Any(double.IsNaN) || c[2] < 1) throw Bad("write it as: signs <x> <z of the lowest> <how many at most>");
                     type.Signs.Add((c[0], c[1], (int)c[2]));
                     break;
+                case "solid":
+                    var q = Numbers(1, 5);
+                    if (q.Length != 4 || q.Any(double.IsNaN) || w.Length > 6 || w.Length == 6 && w[5] != "tall") throw Bad("write it as: solid <x> <y> <x> <y> [tall], two opposite corners");
+                    type.Solids.Add((Rect.Of(q[0], q[1], q[2], q[3]), w.Length == 6));
+                    break;
                 case "far": type.Far = w.Length == 1 ? true : throw Bad("write only: far"); break;
                 case "steam":
                     var v = w.Skip(1).Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN).ToArray();
@@ -107,7 +114,7 @@ public sealed class BuildingType
                     if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
                     type.Areas[w[1]] = Number(2, 0);
                     break;
-                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, paving, wall, roof, steam, board, signs, far, area, and for a landmark: land, ground, put");
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, paving, wall, roof, solid, steam, board, signs, far, area, and for a landmark: land, ground, put");
             }
         }
         if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");

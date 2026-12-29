@@ -9,13 +9,13 @@ def build(name, width, depth):
     s = Site(name, (0, 0, 0))
     m = s.m
     W, D = width, depth
-    m.box((0, D / 2, .08), (W, D, .16), "stone")
     # the basin: a rim of stone around the water. The back part lies higher, and the water falls from it into the front.
+    # The floor around it is the paving of the lot, for cars to drive on, so the rim is high enough to see from one.
     x1, ya, yb, yc = W / 2 - 5, 4.5, 14.5, D - 4.5
     m.box((0, (ya + yb) / 2, .27), (2 * x1, yb - ya, .24), "teal")
     m.box((0, (yb + yc) / 2, .5), (2 * x1, yc - yb, .9), "ballast")
     m.box((0, (yb + yc) / 2, .93), (2 * x1 - .4, yc - yb - .4, .1), "teal")
-    for x, y, a, b, h in ((0, ya, 2 * x1 + 1, .8, .42), (0, yc, 2 * x1 + 1, .8, 1.35), (-x1, (ya + yb) / 2, .8, yb - ya, .42), (x1, (ya + yb) / 2, .8, yb - ya, .42),
+    for x, y, a, b, h in ((0, ya, 2 * x1 + 1, .8, .5), (0, yc, 2 * x1 + 1, .8, 1.35), (-x1, (ya + yb) / 2, .8, yb - ya, .5), (x1, (ya + yb) / 2, .8, yb - ya, .5),
                           (-x1, (yb + yc) / 2, .8, yc - yb, 1.35), (x1, (yb + yc) / 2, .8, yc - yb, 1.35)):
         m.box((x, y, h / 2), (a, b, h), "block")
         m.box((x, y, h + .06), (a + .15, b + .15, .14), "stone")

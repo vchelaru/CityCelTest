@@ -497,6 +497,19 @@ public class CommandTests
     }
 
     [Fact]
+    public void Low_ground_that_stops_a_car_is_a_mistake()
+    {
+        var text = File.ReadAllLines(Path.Combine(Folder.Real, "buildings", "hotspring.txt"));
+        string[] Look(IEnumerable<string> lines)
+        {
+            Catalog.Use(new[] { BuildingType.Parse("hotspring", string.Join('\n', lines)) });
+            return LowGround.LooksOpen(new[] { "hotspring" }, n => new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", n + ".mesh"))).ToArray();
+        }
+        Assert.Empty(Look(text));
+        Assert.StartsWith("hotspring stops cars on ", Assert.Single(Look(text.Where(l => !l.StartsWith("solid")))));
+    }
+
+    [Fact]
     public void The_map_of_a_hub_has_room_for_its_deepest_building()
     {
         using var f = new Folder(Folder.Plan.Replace("konbini", "bathhouse"));

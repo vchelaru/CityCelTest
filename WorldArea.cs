@@ -89,7 +89,7 @@ public sealed class WorldArea
         (Solids, Parked, ParkedAs) = (solids.ToArray(), parked.ToArray(), parkedAs.ToArray());
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         Tops = Solids.Select(Top).ToArray();
-        _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Walls(p.Name))).SelectMany(r => Blocks(r).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+        _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToWorld)).SelectMany(r => Blocks(r).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
         var walls = new List<Wall>();
         foreach (var t in layout.Rails)
