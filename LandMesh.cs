@@ -272,7 +272,7 @@ public sealed partial class CityMesh
     void Deck(Freeway f, int i, double s0, double s1)
     {
         double e0 = f.HalfAt(s0) + Landscape.Aside, e1 = f.HalfAt(s1) + Landscape.Aside;
-        const float low = -1.8f, high = .95f, thick = .3f;
+        const float low = -1.8f, high = .95f;
         foreach (int s in new[] { -1, 1 })
         {
             Vector3 P(bool end, double inside, float z) => On(f, end ? s1 : s0, s * ((end ? e1 : e0) - inside), z);

@@ -328,7 +328,7 @@ sealed class LandShape
                         if (made.TryGetValue((at, k), out int i)) return i;
                         double d = dist[at / (columns + 1)];
                         var (light, mid, shade) = _palette[k];
-                        if (k == "water") (light, mid) = (mid, mid);
+                        if (k == "water") light = mid;
                         _v.Add(new SolidVertex { Position = place[at], Normal = new NormalizedShort4(new Vector4(k == "water" ? Vector3.UnitZ : normal[at], 0)), Light = Hazed(light, d), Mid = Hazed(mid, d), Shade = Hazed(shade, d) });
                         return made[(at, k)] = _v.Count - 1;
                     }

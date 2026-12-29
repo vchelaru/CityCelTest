@@ -120,6 +120,7 @@ static string Oncoming(string model)
     float heading = 0;
     CityGame.Take(With([new("", "", 0, 0, 0, Eye: new(0, 0, 9), Target: new(9, 0, 0), Talk: game =>
     {
+        game.Put(default, 0);                                                     // the game begins far from this town
         while (number < 0 && ++start < 6000)                                      // on the freeway, in the dark between two lamps
         {
             game.Drive(default, 1 / 60f);
@@ -141,6 +142,7 @@ static string Oncoming(string model)
     float off = 0;
     CityGame.Take(With(way.Select((at, i) => new CityRuns.Shot("", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(cos * 6, sin * 6, 1.6f), Target: at + new Microsoft.Xna.Framework.Vector3(0, 0, .8f), Talk: game =>
     {
+        if (i == 0) game.Put(default, 0);
         for (int k = i == 0 ? start + 1 : 1; k > 0; k--) game.Drive(default, 1 / 60f);
         var c = game.Cars!.All.First(c => c.Number == number);
         off = Math.Max(off, Math.Abs((float)c.X - at.X) + Math.Abs((float)c.Y - at.Y));
