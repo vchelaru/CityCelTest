@@ -37,6 +37,7 @@ public sealed class Link
     /// <summary>Of a turn: it comes from the north or the south.</summary>
     public bool Vertical { get; init; }
     public int Number { get; internal set; }            // in its network
+    internal int Load;                                  // cars on it now, looked at twice a second
 
     public Link(LinkKind kind, string road, float fastest, double x, double y, Vector3[] points)
     {
@@ -109,10 +110,25 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
     /// <summary>It has traffic lights.</summary>
     public readonly bool Lights = lights;
     /// <summary>Only one road that goes on: nobody has to wait there.</summary>
-    public readonly bool Plain = plain;
+    public bool Plain { get; private set; } = plain;
     public readonly int Number = number;
     public readonly List<Link> Turns = new();
     bool[,] _meet = new bool[0, 0];
+    // ---- the cars of Traffic.Cars that may drive through it now, each with its turn, and those that wait to
+    internal readonly List<(TrafficCar Car, Link Turn)> Holders = new();
+    internal readonly List<TrafficCar> Wanting = new();
+
+    const float Go = 14, Yellow = 3, AllRed = 3, Half = Go + Yellow + AllRed;
+    float Phase(double seconds, bool vertical)
+    {
+        // neighbors change at different times
+        double t = seconds + (Math.Abs(X * .37 + Y * .53) % (2 * Half)) + (vertical ? Half : 0);
+        return (float)(t % (2 * Half));
+    }
+    /// <summary>With traffic lights: whether cars that come from the north or the south, or the others, may start to cross.</summary>
+    public bool Green(double seconds, bool vertical) => Phase(seconds, vertical) < Go;
+    /// <summary>The same as long as nobody has to have stopped. There is no yellow lamp, so the blue one stays on until then.</summary>
+    public bool Blue(double seconds, bool vertical) => Phase(seconds, vertical) < Go + Yellow;
     public bool Meet(Link a, Link b) => _meet[a.Turn, b.Turn];
 
     internal void Finish()
@@ -139,6 +155,7 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
                     }
                 }
                 _meet[i, k] = _meet[k, i] = meet;
+                if (meet) Plain = false;
             }
     }
 }
@@ -159,6 +176,9 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly Dictionary<Gate, Link> Enter = new();
     /// <summary>Meters of all its lanes.</summary>
     public float Lanes { get; private set; }
+    /// <summary>Cars that are in it or on their way to it. More than one for each 30 m of its lanes would fill its streets up.</summary>
+    internal int Load;
+    internal bool Full => Load * 30 > Lanes;
 
     /// <summary>Takes away what leads nowhere and what nobody can reach, and numbers the rest.</summary>
     internal void Finish()

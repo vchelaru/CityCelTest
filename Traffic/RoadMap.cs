@@ -44,7 +44,7 @@ public sealed class RoadMap
     }
 
     static int Index(double v) => (int)Math.Floor(v / Cell);
-    int HubOf(FreewayEnd e) => _region.Plan.Hubs.IndexOf(e.Hub);
+    public int HubOf(FreewayEnd e) => _region.Plan.Hubs.IndexOf(e.Hub);
 
     public int Hubs => _hubs.Length;
     public int Freeways => _freeways.Length;

@@ -1,0 +1,14 @@
+# The cars that drive through the city by themselves. Edit, save, and press H in the running app to load it again. No rebuild.
+# name            value     unit      what it does
+
+cars              70      #           0 to 200.    How many there are. They are always the same ones, around the car you drive.
+seed              1       #           any.         Another number: other trips and other places to begin.
+
+come_at           650     # m         500 to 900.  A car that is too far away to matter comes back this far from you, or a little farther, with a new trip.
+go_at             900     # m         over come_at. From here on it is too far away.
+
+speed             1.0     # x         0.6 to 1.3.  Of the speed limits: 80 km/h on freeways, 50 on avenues, 40 on main roads, 30 on streets, 20 in lanes.
+far_trips         0.45    # 0 to 1    How many trips go to another town. The others stay in theirs.
+stay_least        20      # s         A car stays parked for at least so long before its next trip,
+stay_most         90      # s         and for so long at most.
+way_around        6       # s         2 to 20.     How long it waits behind something that lies in its lane before it drives around it.

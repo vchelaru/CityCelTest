@@ -144,12 +144,12 @@ public sealed class Movables
         }
     }
 
-    /// <summary>Did it move since the last time that somebody asked? Then it has to be drawn anew.</summary>
-    public bool Moved(int i)
+    /// <summary>Did it move since the last time that somebody asked? Then it has to be drawn anew. tell: false to ask without being the one who draws.</summary>
+    public bool Moved(int i, bool tell = true)
     {
         ref var b = ref _bodies[i];
         bool moved = b.Awake || b.Fresh;
-        b.Fresh = false;
+        if (tell) b.Fresh = false;
         return moved;
     }
 
@@ -163,6 +163,22 @@ public sealed class Movables
     }
 
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);
+
+    public bool IsAwake(int i) => _bodies[i].Awake;
+
+    /// <summary>
+    /// Moves one that sleeps for somebody who steers it, such as a car of the traffic: where its model stands, from an origin, and its speed. A
+    /// hit wakes it, and from then on it moves by itself until it sleeps again.
+    /// </summary>
+    public void Drive(int i, Vector2 origin, Vector3 at, Quaternion turn, Vector3 velocity)
+    {
+        ref var b = ref _bodies[i];
+        (b.Before, b.TurnBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn);
+        (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true);
+        if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
+        Unlink(i);
+        Link(i);
+    }
 
     /// <summary>Energy of everything that is awake, in joules: of its height and its motion.</summary>
     public double Energy()
@@ -324,8 +340,10 @@ public sealed class Movables
                     {
                         bool moves = false;
                         for (int k = 0; k < n; k++)
-                            moves |= touches[k].Apart < -.01f || Vector3.Dot(c.VelocityAt(touches[k].Point - to), touches[k].Normal) * dt > Math.Max(touches[k].Apart, .0002f);
+                            moves |= touches[k].Apart < -.01f || Vector3.Dot(c.VelocityAt(touches[k].Point - to) - b.Velocity, touches[k].Normal) * dt > Math.Max(touches[k].Apart, .0002f);
                         if (!moves) continue;
+                        // one that somebody drives stops against the car, and doesn't shove it along
+                        for (int k = 0; k < n; k++) b.Velocity -= touches[k].Normal * Math.Min(Vector3.Dot(b.Velocity, touches[k].Normal), 0);
                         Wake(i, dt);
                     }
                     for (int k = 0; k < n; k++)

@@ -10,7 +10,7 @@ namespace Traffic;
 static class HubRoads
 {
     const double Zebra = 4.9, Line = 1.2;                       // m from the edge of a crossing to where a car waits
-    const double Parked = 2.55, Shy = .9, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
+    const double Parked = 2.6, Shy = .85, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
     const double Between = 28;                                  // m from one space to the next
 
     /// <summary>A road or a deck. U runs along it, and off is to the left of that.</summary>
@@ -298,7 +298,7 @@ static class HubRoads
                     if (arm.Out[k] is not { } next) continue;
                     var start = next.At(0);
                     bool deck = a.Way.Height != null || arm.Way.Height != null;
-                    var points = Path(new(end.X, end.Y), way, new(start.X, start.Y), next.Way(0), side, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
+                    var points = Path(new(end.X, end.Y), way, new(start.X, start.Y), next.Way(0), side, side < 0 && n.Arms.Count == 2 ? 7 : 12, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
                     float length = 0, at = 0;
                     for (int i = 1; i < points.Count; i++) length += Vector2.Distance(points[i], points[i - 1]);
                     var solid = points.Select((p, i) =>
@@ -318,7 +318,7 @@ static class HubRoads
     /// <summary>The corner of the sidewalk between two roads, for a car that turns left from one into the other.</summary>
     static Vector2 Corner(Node n, Arm a, Vector2 aWay, Arm b, Vector2 bWay) => new Vector2((float)n.X, (float)n.Y) - aWay * (float)b.Way.Half + bWay * (float)a.Way.Half;
 
-    static List<Vector2> Path(Vector2 p, Vector2 pWay, Vector2 q, Vector2 qWay, int side, Vector2? corner)
+    static List<Vector2> Path(Vector2 p, Vector2 pWay, Vector2 q, Vector2 qWay, int side, float widest, Vector2? corner)
     {
         var path = new List<Vector2>();
         float cross = pWay.X * qWay.Y - pWay.Y * qWay.X;
@@ -338,7 +338,7 @@ static class HubRoads
         var meet = p + pWay * a;
         b = Vector2.Dot(q - meet, qWay);
         float half = MathF.Acos(Math.Clamp(Vector2.Dot(pWay, qWay), -1, 1)) / 2, tan = MathF.Tan(half);
-        float most = Math.Min(a, b) / tan, r = Math.Min(most, 12);
+        float most = Math.Min(a, b) / tan, r = Math.Min(most, widest);
         Vector2 In() => p + pWay * (a - r * tan) + new Vector2(-pWay.Y, pWay.X) * (r * side);                                        // the middle of the arc
         if (corner is { } edge)
             while (r > 2.5f && r - Vector2.Distance(In(), edge) < .95f) r -= .1f;
