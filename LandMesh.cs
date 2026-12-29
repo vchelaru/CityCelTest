@@ -9,17 +9,37 @@ namespace CityCelTest;
 /// <summary>What is drawn of a region's land: the ground, roughly and in squares, and the roads with their bridges and tunnels.</summary>
 public sealed partial class CityMesh
 {
-    readonly Dictionary<(int, string), int> _corners = new();       // of the squares of the ground: by place and color
+    readonly Dictionary<CornerKey, int> _corners = new();       // of the ground: by place, the way it faces and color
     Profile? _over;                                                  // the heights of the road that things lie along now
     static Vector3 Xna(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
-    int Corner(int place, string color, Vector3 at, Vector3 normal)
+    readonly record struct CornerKey(Vector3 At, Vector3 Normal, string Color)
     {
-        if (_corners.TryGetValue((place, color), out int i)) return i;
+        public override int GetHashCode() => (BitConverter.SingleToInt32Bits(At.X) * 486187739 + BitConverter.SingleToInt32Bits(At.Y)) * 486187739 + Color.Length * 31 + Color[0];
+    }
+
+    int Corner(string color, Vector3 at, Vector3 normal)
+    {
+        if (_corners.TryGetValue(new(at, normal, color), out int i)) return i;
         var (light, mid, shade) = _palette[color];
         if (color == "water") light = mid;
         _v.Add(new SolidVertex { Position = at, Normal = new NormalizedShort4(new Vector4(normal, 0)), Light = light, Mid = mid, Shade = shade });
-        return _corners[(place, color)] = _v.Count - 1;
+        return _corners[new(at, normal, color)] = _v.Count - 1;
+    }
+
+    /// <summary>The way that the land faces, from the last two of its values.</summary>
+    static Vector3 Climbs(ReadOnlySpan<float> values) => Vector3.Normalize(new(-values[^2], -values[^1], 1));
+
+    void Put(LandCut.Piece p, string color)
+    {
+        int first = 0, last = 0;
+        for (int i = 0; i < p.Count; i++)
+        {
+            int c = Corner(color, p.At(i), color == "water" ? Vector3.UnitZ : p.Facing(i));
+            if (i == 0) first = c;
+            else if (i > 1 && last != first && c != last && c != first) _i.AddRange([first, last, c]);
+            last = c;
+        }
     }
 
     /// <summary>The ground of one square of the land.</summary>
@@ -27,59 +47,67 @@ public sealed partial class CityMesh
     {
         const int N = LandTile.N, M = LandTile.Parts + 1, Block = N / 8;
         const double step = LandTile.Step, small = step / LandTile.Parts;
-        var z = t.Heights;
+        int F = LandLook.Values;
+        var z = t.Corners;
+        var kinds = new float[(N + 1) * (N + 1) * F];
+        foreach (var _ in t.Look.Lie(t.X0, t.Y0, N + 1, N + 1, (int)(LandLook.Rough / step), kinds)) yield return null;
+        var cut = new LandCut(t.Look, true);
+        var sheets = new Sheets(this, cut, t.Look.Ground);
         var sections = new List<int>();
         int before = 0;
         Vector3 At(int i, int j, float up) => new((float)(t.X0 + i * step), (float)(t.Y0 + j * step), up);
+        var normals = new Vector3[N + 1, N + 1];
+        for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++) normals[j, i] = Climbs(kinds.AsSpan((j * (N + 1) + i) * F, F));
         for (int block = 0; block < 64; block++)
         {
             yield return null;
             _corners.Clear();
             int i0 = block % 8 * Block, j0 = block / 8 * Block;
             for (int j = j0; j < j0 + Block; j++)
+            {
+                if (j % 8 == 7) yield return null;
                 for (int i = i0; i < i0 + Block; i++)
                 {
                     int a = j * (N + 1) + i, b = a + 1, d = a + N + 1, c = d + 1;
-                    double x = t.X0 + (i + .5) * step, y = t.Y0 + (j + .5) * step;
-                    float mid = (z[a] + z[b] + z[c] + z[d]) / 4, slope = (t.Slope[a] + t.Slope[c]) / 2;
-                    float water = Math.Max(Math.Max(t.Water[a], t.Water[b]), Math.Max(t.Water[c], t.Water[d]));
-                    if (t.Fine.TryGetValue(j * N + i, out var h))
+                    Grid At4(int k) => new(At(k % (N + 1), k / (N + 1), 0), z[k], normals[k / (N + 1), k % (N + 1)], kinds.AsMemory(k * F, F));
+                    Grid A = At4(a), B = At4(b), C = At4(c), D = At4(d);
+                    if (!t.Fine.TryGetValue(j * N + i, out var h))
                     {
-                        for (int v = 0; v < M - 1; v++)
-                            for (int u = 0; u < M - 1; u++)
+                        if (t.Look.Ground.InTown(t.X0 + (i + .5) * step, t.Y0 + (j + .5) * step)) continue;               // it has its own
+                        sheets.Put(A, B, C); sheets.Put(A, C, D);
+                        continue;
+                    }
+                    var parts = new Grid[M * M];
+                    for (int q = 0; q < M; q++)
+                        for (int p = 0; p < M; p++)
+                        {
+                            float u = (float)p / LandTile.Parts, v = (float)q / LandTile.Parts;
+                            var into = new float[F];
+                            Vector3 n = default;
+                            void Mix(in Grid g, float w)
                             {
-                                if (t.IsOpen(i, j, u, v)) continue;
-                                double px = t.X0 + i * step + (u + .5) * small, py = t.Y0 + j * step + (v + .5) * small;
-                                var (gz, gw, road, cut) = t.Look.Ground.At(px, py);
-                                string k = cut && road < 25 ? "concrete" : t.Look.Kind(px, py, gz, gw, Math.Min(slope, .9), road, true);
-                                if (k == "water") k = "verge";
-                                int o = 1_000_000 + (j * N + i) * M * M;
-                                int Q(int p, int q) => Corner(o + q * M + p, k, new((float)(t.X0 + i * step + p * small), (float)(t.Y0 + j * step + q * small), h[q * M + p]), Facing(h, p, q));
-                                int e = Q(u, v), f = Q(u + 1, v), g = Q(u + 1, v + 1), l = Q(u, v + 1);
-                                _i.AddRange([e, f, g, e, g, l]);
+                                n += g.Normal * w;
+                                var from = g.Kinds.Span;
+                                for (int f = 0; f < into.Length; f++) into[f] += from[f] * w;
                             }
-                    }
-                    else if (t.Look.Ground.InTown(x, y)) continue;               // it has its own
-                    else
-                    {
-                        float road = Math.Min(t.ToRoad[a], t.ToRoad[c]);
-                        // a paddy stands under water, the ground of a river does not show
-                        string k = t.Look.Kind(x, y, mid, -1e9, slope, road, true);
-                        int A = Corner(a, k, At(i, j, z[a]), Xna(t.Normal(i, j))), B = Corner(b, k, At(i + 1, j, z[b]), Xna(t.Normal(i + 1, j))), C = Corner(c, k, At(i + 1, j + 1, z[c]), Xna(t.Normal(i + 1, j + 1))), D = Corner(d, k, At(i, j + 1, z[d]), Xna(t.Normal(i, j + 1)));
-                        _i.AddRange([A, B, C, A, C, D]);
-                    }
-                    if (water <= Math.Min(Math.Min(z[a], z[b]), Math.Min(z[c], z[d]))) continue;
-                    // where there is none, it goes on level into the bank
-                    float W(int k) => t.Water[k] > -100 ? t.Water[k] : water;
-                    const int wet = 500_000;
-                    int E = Corner(wet + a, "water", At(i, j, W(a)), Vector3.UnitZ), F = Corner(wet + b, "water", At(i + 1, j, W(b)), Vector3.UnitZ), G = Corner(wet + c, "water", At(i + 1, j + 1, W(c)), Vector3.UnitZ), H = Corner(wet + d, "water", At(i, j + 1, W(d)), Vector3.UnitZ);
-                    _i.AddRange([E, F, G, E, G, H]);
+                            if (u > v) { Mix(A, 1 - u); Mix(B, u - v); Mix(C, v); } else { Mix(A, 1 - v); Mix(C, u); Mix(D, v - u); }
+                            parts[q * M + p] = p is 0 or M - 1 && q is 0 or M - 1 ? q == 0 ? p == 0 ? A : B : p == 0 ? D : C
+                                : new(new((float)(t.X0 + i * step + p * small), (float)(t.Y0 + j * step + q * small), 0), h[q * M + p], n, into);
+                        }
+                    for (int v = 0; v < M - 1; v++)
+                        for (int u = 0; u < M - 1; u++)
+                        {
+                            if (t.IsOpen(i, j, u, v)) continue;
+                            int e = v * M + u;
+                            sheets.Put(parts[e], parts[e + 1], parts[e + M + 1]); sheets.Put(parts[e], parts[e + M + 1], parts[e + M]);
+                        }
                 }
+            }
             // a wall down around the square, for where the rough land beside it is a little lower
             void Down(int i, int j, int p, int q)
             {
-                Vector3 a = At(i, j, z[j * (N + 1) + i]), b = At(p, q, z[q * (N + 1) + p]), low = Vector3.UnitZ * -12;
-                Face(a + low, b + low, b, a, Xna(t.Normal(i, j)), "bank", 0);
+                Vector3 a = At(i, j, z[j * (N + 1) + i].Z), b = At(p, q, z[q * (N + 1) + p].Z), low = Vector3.UnitZ * -12;
+                Face(a + low, b + low, b, a, normals[j, i], "leaf_dark", 0);
             }
             for (int k = 0; k < Block; k++)
             {
@@ -93,11 +121,125 @@ public sealed partial class CityMesh
             before = _i.Count / 3;
         }
         foreach (var made in Take(graphics, sections.ToArray())) yield return made;
+    }
 
-        static Vector3 Facing(float[] h, int p, int q)
+    readonly record struct Grid(Vector3 At, LandTile.Corner Of, Vector3 Normal, ReadOnlyMemory<float> Kinds);
+
+    /// <summary>Makes the ground of a triangle from its three sheets, cut where they meet, each part with its own kinds of ground.</summary>
+    sealed class Sheets(CityMesh mesh, LandCut cut, LandGround ground)
+    {
+        /// <summary>Up to this height over the road a cut has a wall; and a lower one has none.</summary>
+        const float Wall = 3.2f, Low = .9f;
+        readonly float[] _d = new float[24];
+        readonly Dictionary<Vector3, Vector3> _away = new();
+        readonly Action<LandCut.Piece, string> _put = mesh.Put;
+
+        public void Put(in Grid a, in Grid b, in Grid c)
         {
-            int p0 = Math.Max(p - 1, 0), p1 = Math.Min(p + 1, M - 1), q0 = Math.Max(q - 1, 0), q1 = Math.Min(q + 1, M - 1);
-            return Vector3.Normalize(new((h[q * M + p0] - h[q * M + p1]) / (float)((p1 - p0) * small), (h[q0 * M + p] - h[q1 * M + p]) / (float)((q1 - q0) * small), 1));
+            var all = cut.Take();
+            Span<LandTile.Corner> of = [a.Of, b.Of, c.Of];
+            Add(all, a); Add(all, b); Add(all, c);
+            float wet = Math.Min(Math.Min(a.Of.Bank, b.Of.Bank), c.Of.Bank);
+            if (wet < 0 && Math.Min(Math.Min(a.Of.Water, b.Of.Water), c.Of.Water) > -100)
+            {
+                var pool = cut.Take();
+                all.V.AsSpan(0, 3 * LandCut.Size).CopyTo(pool.V);
+                pool.Count = 3;
+                for (int i = 0; i < 3; i++) { pool[i][2] = of[i].Water; _d[i] = -of[i].Bank; }
+                Part(pool, "water");
+            }
+            bool filled = false, dug = false;
+            for (int i = 0; i < 3; i++) { filled |= of[i].Low > of[i].Land; dug |= Math.Max(of[i].Land, of[i].Low) > of[i].High; }
+            if (!filled && !dug) { cut.Kinds(all, _put); cut.Give(all); return; }
+            // the land, or a fill below the road
+            Plane3 one = new(all, of);
+            for (int i = 0; i < 3; i++) _d[i] = of[i].Low - of[i].Land;
+            var (fill, land) = Halves(all);
+            Lift(fill, one, c => c.Low, -1); Lift(land, one, c => c.Land, 0);
+            foreach (var (p, isFill) in new[] { (fill, true), (land, false) })
+            {
+                if (p.Count > 2)
+                {
+                    for (int i = 0; i < p.Count; i++) _d[i] = one.At(p, i) is var q ? (isFill ? q.Low : q.Land) - q.High : 0;
+                    var (under, open) = Halves(p);
+                    if (open.Count > 2) cut.Kinds(open, _put);
+                    if (under.Count > 2)
+                    {
+                        // the wall beside the road, as high everywhere, and what is above it. How high the land would be there without the road says where a wall begins.
+                        for (int i = 0; i < under.Count; i++) _d[i] = one.At(under, i) is var q ? Math.Max(q.Land, q.Low) - q.High + 1.5f * (q.Beside - (float)Landscape.Verge) - Low : 0;
+                        Lift(under, one, c => c.High, 0);
+                        var (high, low) = Halves(under);
+                        if (low.Count > 2) cut.Kinds(low, _put);
+                        for (int i = 0; i < high.Count; i++) _d[i] = one.At(high, i).Beside - (float)Landscape.Verge - Wall / 1.5f;
+                        var (over, wall) = Halves(high);
+                        // only the wall has light and shade of its own: green ground looks as if it went on as the land does
+                        Lift(wall, one, c => c.High, 1);
+                        if (wall.Count > 2) mesh.Put(wall, "rock");
+                        if (over.Count > 2) mesh.Put(over, "leaf_dark");
+                        cut.Give(high); cut.Give(low); cut.Give(over); cut.Give(wall);
+                    }
+                    cut.Give(under); cut.Give(open);
+                }
+                cut.Give(p);
+            }
+            cut.Give(all);
+        }
+
+        void Add(LandCut.Piece p, in Grid g)
+        {
+            var v = p.Add();
+            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (g.At.X, g.At.Y, g.Of.Land, g.Normal.X, g.Normal.Y, g.Normal.Z, 0);
+            g.Kinds.Span[..LandLook.Kinds.Length].CopyTo(v[LandCut.First..]);
+        }
+
+        (LandCut.Piece Above, LandCut.Piece Below) Halves(LandCut.Piece p)
+        {
+            LandCut.Piece above = cut.Take(), below = cut.Take();
+            cut.Split(p, _d, above, below);
+            return (above, below);
+        }
+
+        void Part(LandCut.Piece p, string color)
+        {
+            var (above, below) = Halves(p);
+            if (above.Count > 2) mesh.Put(above, color);
+            cut.Give(above); cut.Give(below); cut.Give(p);
+        }
+
+        /// <summary>Puts the corners of a piece on a sheet. side: 1 faces the road, -1 away from it, 0 as the land does.</summary>
+        void Lift(LandCut.Piece p, Plane3 whole, Func<LandTile.Corner, float> sheet, int side)
+        {
+            for (int i = 0; i < p.Count; i++)
+            {
+                var v = p[i];
+                v[2] = sheet(whole.At(p, i));
+                if (side == 0) continue;
+                var n = Facing(new(v[0], v[1], 0), side);
+                (v[3], v[4], v[5]) = (n.X, n.Y, n.Z);
+            }
+        }
+
+        Vector3 Facing(Vector3 at, int side)
+        {
+            if (_away.TryGetValue(at + Vector3.UnitZ * side, out var known)) return known;
+            var (x, y, ax, ay) = ground.Away(at.X, at.Y);
+            double steep = side > 0 ? -1.5 : 2;
+            return _away[at + Vector3.UnitZ * side] = Vector3.Normalize(new((float)(x * steep - ax), (float)(y * steep - ay), 1));
+        }
+
+        /// <summary>What the sheets are at a place in a triangle.</summary>
+        readonly struct Plane3
+        {
+            readonly LandTile.Corner _a, _x, _y;
+            readonly float _x0, _y0;
+            public Plane3(LandCut.Piece p, ReadOnlySpan<LandTile.Corner> of)
+            {
+                (_a, _x0, _y0) = (of[0], p.V[0], p.V[1]);
+                float bx = p.V[LandCut.Size] - _x0, by = p.V[LandCut.Size + 1] - _y0, cx = p.V[2 * LandCut.Size] - _x0, cy = p.V[2 * LandCut.Size + 1] - _y0, all = bx * cy - by * cx;
+                LandTile.Corner b = of[1] - _a, c = of[2] - _a;
+                (_x, _y) = ((b * cy - c * by) * (1 / all), (c * bx - b * cx) * (1 / all));
+            }
+            public LandTile.Corner At(LandCut.Piece p, int i) => _a + _x * (p.V[i * LandCut.Size] - _x0) + _y * (p.V[i * LandCut.Size + 1] - _y0);
         }
     }
 
@@ -107,69 +249,75 @@ public sealed partial class CityMesh
         const int n = 32;
         const double step = LandTile.Size / n;
         var look = tiles.Look;
-        var all = tiles.Look.Ground.Bounds;
+        var land = _region.Plan.Land!.Land;
+        var all = look.Ground.Bounds;
         var first = tiles.At(0);
-        int nx = (int)Math.Ceiling((all.X1 - all.X0) / LandTile.Size), ny = tiles.Count / nx, w = nx * n + 1, rows = ny * n + 1;
+        int nx = (int)Math.Ceiling((all.X1 - all.X0) / LandTile.Size), ny = tiles.Count / nx, w = nx * n + 1, rows = ny * n + 1, F = LandLook.Values;
         var z = new float[w * rows];
-        var kind = new string[w * rows];
-        void Row(int j)
-        {
-            for (int i = 0; i < w; i++)
-            {
-                double x = first.X0 + i * step, y = first.Y0 + j * step;
-                var (h, water, road, _) = look.Ground.At(x, y);
-                double sx = look.Ground.At(x + 9, y).Z - look.Ground.At(x - 9, y).Z, sy = look.Ground.At(x, y + 9).Z - look.Ground.At(x, y - 9).Z, slope = Math.Sqrt(sx * sx + sy * sy) / 18;
-                string k = look.Kind(x, y, h, water, slope, road, false);
-                if (k == "water") h = h < 0 ? 0 : Math.Max(water, h);
-                else if (k is "cedar" or "leaf_dark" && look.Dense(x, y, h, slope, road) is var dense) h += Math.Clamp((dense - .4) * 2, 0, 1) * (4 + 8 * LandLook.Crown(x, y, 40));
-                // roads and towns lie on it
-                if (look.Ground.InTown(x, y, 16)) h -= 1.5;
-                if (look.Ground.Road(x, y) is { Road: { } f, S: var s, Beside: < 28 } && f.Over!.Kind(s) != "tunnel") h = Math.Min(h, f.Z(s) - 2.5);
-                (z[j * w + i], kind[j * w + i]) = ((float)h, k);
-            }
-        }
+        var water = new float[w * rows];
+        var kinds = new float[w * rows * F];
         // it follows from the land, and from the roads and towns on it
-        var from = new[] { "LandMesh.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(CityMesh).Assembly, f)).Append(_region.Plan.Land!.Land.Made).Concat(_region.Hubs.Select(h => h.Bounds.ToString()))
+        var from = new[] { "LandFar.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(CityMesh).Assembly, f)).Append(land.Made).Concat(_region.Hubs.Select(h => h.Bounds.ToString()))
             .Concat(_region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => FormattableString.Invariant($"{f.Line.At(i * 20)} {f.Z(i * 20)} {f.HalfAt(i * 20)} {f.Over!.Kind(i * 20)}"))));
-        var whole = Kept.Get("whole", from, () =>
-        {
-            Parallel.For(0, rows, Row);
-            var kinds = kind.Distinct().ToArray();
-            return Kept.Bytes(w =>
-            {
-                w.Write(kinds.Length);
-                foreach (var k in kinds) w.Write(k);
-                foreach (var h in z) w.Write(h);
-                foreach (var k in kind) w.Write((byte)Array.IndexOf(kinds, k));
-            });
-        });
+        var whole = Kept.Get("whole", from, () => LandFar.Make(tiles, land, n));
         yield return null;
-        using (var r = new BinaryReader(new MemoryStream(whole)))
-        {
-            var kinds = new string[r.ReadInt32()];
-            for (int i = 0; i < kinds.Length; i++) kinds[i] = r.ReadString();
-            for (int i = 0; i < z.Length; i++) z[i] = r.ReadSingle();
-            for (int i = 0; i < kind.Length; i++) kind[i] = kinds[r.ReadByte()];
-        }
+        LandFar.Read(whole, z, water, kinds);
+        yield return null;
+        var normals = new Vector3[w * rows];
+        for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));
+        var cut = new LandCut(look, false);
+        Action<LandCut.Piece, string> put = Put;
+        var d = new float[24];
+        var streams = land.Streams.SelectMany(s => Enumerable.Range(0, (s.Points.Length - 1) / 3).Select(i => (s, i: i * 3))).ToLookup(s => (int)((s.s.Points[s.i].At.Y - first.Y0) / LandTile.Size) * nx + (int)((s.s.Points[s.i].At.X - first.X0) / LandTile.Size));
         var sections = new List<int>();
         int before = 0;
-        _corners.Clear();
         for (int t = 0; t < tiles.Count; t++)
         {
             if (t % 4 == 0) yield return null;
+            _corners.Clear();
             for (int j = t / nx * n; j < (t / nx + 1) * n; j++)
                 for (int i = t % nx * n; i < (t % nx + 1) * n; i++)
                 {
                     int a = j * w + i;
-                    string k = kind[a];
-                    int C(int i, int j)
+                    void Three(int a, int b, int c)
                     {
-                        float Z(int i, int j) => z[Math.Clamp(j, 0, rows - 1) * w + Math.Clamp(i, 0, w - 1)];
-                        return Corner(j * w + i, k, new((float)(first.X0 + i * step), (float)(first.Y0 + j * step), Z(i, j)), k == "water" ? Vector3.UnitZ : Vector3.Normalize(new((Z(i - 1, j) - Z(i + 1, j)) / (2 * (float)step), (Z(i, j - 1) - Z(i, j + 1)) / (2 * (float)step), 1)));
+                        var p = cut.Take();
+                        int wet = 0;
+                        foreach (int k in (ReadOnlySpan<int>)[a, b, c])
+                        {
+                            if ((d[p.Count] = -water[k]) > 0) wet++;
+                            var v = p.Add();
+                            var n = normals[k];
+                            (v[0], v[1], v[2], v[3], v[4], v[5]) = ((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k], n.X, n.Y, n.Z);
+                            kinds.AsSpan(k * F, LandLook.Kinds.Length).CopyTo(v[LandCut.First..]);
+                        }
+                        if (wet == 3) Put(p, "water");
+                        else if (wet == 0) cut.Kinds(p, put);
+                        else
+                        {
+                            LandCut.Piece sea = cut.Take(), dry = cut.Take();
+                            cut.Split(p, d, sea, dry);
+                            if (sea.Count > 2) Put(sea, "water");
+                            if (dry.Count > 2) cut.Kinds(dry, put);
+                            cut.Give(sea); cut.Give(dry);
+                        }
+                        cut.Give(p);
                     }
-                    int A = C(i, j), B = C(i + 1, j), D = C(i + 1, j + 1), E = C(i, j + 1);
-                    _i.AddRange([A, B, D, A, D, E]);
+                    Three(a, a + 1, a + w + 1); Three(a, a + w + 1, a + w);
                 }
+            // the rivers are narrower than the squares, so they lie on them as bands
+            foreach (var (s, i) in streams[t])
+            {
+                Vector3 On(int k, int side)
+                {
+                    var (at, level, half) = s.Points[k];
+                    var way = (s.Points[Math.Min(k + 1, s.Points.Length - 1)].At - s.Points[Math.Max(k - 1, 0)].At).Unit;
+                    return new((float)(at.X - way.Y * half * side), (float)(at.Y + way.X * half * side), (float)level + LandFar.Over);
+                }
+                Vector3 e = On(i, -1), f = On(i + 3, -1), g = On(i + 3, 1), h = On(i, 1);
+                int E = Corner("water", e, Vector3.UnitZ), G = Corner("water", g, Vector3.UnitZ);
+                _i.AddRange([E, Corner("water", f, Vector3.UnitZ), G, E, G, Corner("water", h, Vector3.UnitZ)]);
+            }
             sections.Add(_i.Count / 3 - before);
             before = _i.Count / 3;
         }
@@ -182,6 +330,15 @@ public sealed partial class CityMesh
         foreach (var f in _region.Freeways)
         {
             _over = f.Over;
+            // the places where its pieces end: closer in a bend, so that no line on it has a corner
+            var ends = new List<double> { 0 };
+            while (ends[^1] < f.Line.Length)
+            {
+                double at = ends[^1], most = Piece;
+                while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
+                ends.Add(at + most);
+            }
+            var cuts = ends.ToArray();
             var sections = new List<int>();
             int before = 0;
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -189,11 +346,11 @@ public sealed partial class CityMesh
                 yield return null;
                 foreach (var t in _region.Land.Strips.Where(t => t.Line == f.Line))
                 {
-                    int n = Math.Max((int)Math.Ceiling((t.S1 - t.S0) / Piece), 1);
                     float up = t.Kind == "road" ? 0 : .012f;
-                    for (int k = 0; k < n; k++)
+                    if (t.S1 < from || t.S0 >= from + Chunk) continue;
+                    foreach (var (s0, s1) in Between(cuts, t.S0, t.S1))
                     {
-                        double f0 = (double)k / n, f1 = (k + 1.0) / n, s0 = t.S0 + (t.S1 - t.S0) * f0, s1 = t.S0 + (t.S1 - t.S0) * f1;
+                        double f0 = (s0 - t.S0) / (t.S1 - t.S0), f1 = (s1 - t.S0) / (t.S1 - t.S0);
                         if (s0 < from || s0 >= from + Chunk) continue;
                         double r0 = t.Right0 + (t.Right1 - t.Right0) * f0, r1 = t.Right0 + (t.Right1 - t.Right0) * f1, l0 = t.Left0 + (t.Left1 - t.Left0) * f0, l1 = t.Left0 + (t.Left1 - t.Left0) * f1;
                         Quad(On(f, s0, r0, up), On(f, s1, r1, up), On(f, s1, l1, up), On(f, s0, l0, up), t.Kind == "line" ? "paint" : t.Kind, t.Kind == "road" ? 0 : .035f);

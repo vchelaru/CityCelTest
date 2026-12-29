@@ -16,7 +16,7 @@ public readonly record struct Spot(double X, double Y)
 /// The height of the whole land, from land.txt. Ranges lift it, then rivers cut it: a place is as high as the ranges make it, or as low as the
 /// nearest river and its valley sides let it be. Small side valleys follow from the slopes. A formula for every point, from any thread. No graphics.
 /// </summary>
-public sealed class Land
+public sealed partial class Land
 {
     public readonly record struct Node(Spot At, double Z, double Wide, double Side = 0);
     /// <summary>Running water, from its source down. Level: 1 the main rivers, 2 the valleys, 3 and 4 the ravines, which follow from the others.</summary>
@@ -152,6 +152,7 @@ public sealed class Land
             Add(Rivers.Count - 1);
         }
         Index();
+        Pour();
     }
 
     /// <summary>The text and the source files that this land and its roads follow from.</summary>
@@ -399,12 +400,21 @@ public sealed class Land
         return $"{Height(x, y):0} m: lifted to {Lifted(p, Shore(x, y)):0}, cut to {Under(c, p).Z:0} by {(r.Name == "" ? $"a ravine of level {r.Level} from {r.Nodes[0].At.X:0},{r.Nodes[0].At.Y:0},{r.Nodes[0].Z:0} to {r.Nodes[^1].At.X:0},{r.Nodes[^1].At.Y:0},{r.Nodes[^1].Z:0}" : r.Name)}, {Under(c, p).D:0} m away. {Cuts(Square(p)).Length} pieces near";
     }
 
-    /// <summary>Also the water there: its level where a river or the sea covers the place, else far below. detail: with the small unevenness.</summary>
+    /// <summary>Also the water there: its level where a river or the sea covers the place, else far below. detail: with the small unevenness. For laying roads; what is drawn is Shaped.</summary>
     public (double Z, double Water) Ground(double x, double y, bool detail)
+    {
+        var (ground, water, off, bed) = Dry(x, y, detail);
+        if (water > -1e8) return (ground, water);
+        if (off < bed * 1.6) { water = ground; ground -= Math.Min(bed * .7, 2.5) * Smooth((bed * 1.6 - off) / (bed * .6)); return (ground, off < bed && bed > 1.6 ? water - Math.Min(bed * .2, .6) : -1e9); }
+        return (ground, -1e9);
+    }
+
+    /// <summary>The ground without the beds of the rivers, the level of the sea or of a lake there, and meters to the middle of the closest river and half its width.</summary>
+    (double Z, double Water, double Off, double Bed) Dry(double x, double y, bool detail)
     {
         var p = new Spot(x, y);
         double shore = Shore(x, y);
-        if (shore <= 0) return (Math.Max(shore * .06, -40) - .5, 0);
+        if (shore <= 0) return (Math.Max(shore * .06, -40) - .5, 0, 1e9, 1);
         double lifted = Lifted(p, shore);
         // the two lowest valleys, of different rivers
         double first = 1e9, second = 1e9, off = 1e9, bed = 1;
@@ -446,10 +456,9 @@ public sealed class Land
         foreach (var lake in Lakes)
         {
             if (Math.Abs(lake.Edge[0].X - x) > 1500 || Math.Abs(lake.Edge[0].Y - y) > 1500 || ground > lake.Z + 12) continue;
-            if (Inside(lake.Edge, x, y)) return (Math.Min(ground, lake.Z - 1.5), lake.Z);
+            if (Inside(lake.Edge, x, y)) return (Math.Min(ground, lake.Z - 1.5), lake.Z, off, bed);
         }
-        if (off < bed * 1.6) { double water = ground; ground -= Math.Min(bed * .7, 2.5) * Smooth((bed * 1.6 - off) / (bed * .6)); return (ground, off < bed && bed > 1.6 ? water - Math.Min(bed * .2, .6) : -1e9); }
-        return (ground, -1e9);
+        return (ground, -1e9, off, bed);
     }
     const double Ramp = 170;
 

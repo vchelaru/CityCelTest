@@ -121,44 +121,82 @@ public sealed class LandGround(Region region)
         return best;
     }
 
-    /// <summary>The height of the ground, with the roads cut into it, and the water there, or far below. Beside: meters to the edge of the closest road on the ground. Cut: a bank above a road.</summary>
-    public (double Z, double Water, double Beside, bool Cut) At(double x, double y)
+    /// <summary>
+    /// The ground at a place as three smooth sheets, so that the line where a road cuts into a slope is exact also between two corners of a triangle:
+    /// the land, the lowest that a road lets it be (a fill), and the highest (a cut). Water and Bank: as in Land.Shape. Beside: meters to the edge of the closest road on the ground.
+    /// </summary>
+    public readonly record struct Sheets(double Land, double Low, double High, double Water, double Bank, double Beside)
     {
-        var (z, water) = _land.Ground(x, y, true);
-        if (z >= 0) z += GroundMap.Curb;
+        public double Z => Math.Min(Math.Max(Land, Low), High);
+    }
+    public const double Nothing = 1e4;
+
+    public Sheets At(double x, double y)
+    {
+        var (land, water, bank) = Natural(x, y);
+        var (low, high, beside) = Roadside(x, y, ref land);
+        return new(land, low, high, water, Dry(bank, water, high), beside);
+    }
+
+    /// <summary>A road that is cut lower than a river leads over it: there the water runs through a pipe.</summary>
+    public static double Dry(double bank, double water, double high) => Math.Max(bank, water - high + .3);
+
+    /// <summary>The land with the towns on it, without roads.</summary>
+    public Land.Shape Natural(double x, double y, bool streams = true)
+    {
+        var (z, water, bank) = _land.Shaped(x, y, streams);
+        z += GroundMap.Curb * Math.Clamp(bank / 4, 0, 1);
         foreach (var (r, rise) in _towns)
         {
             double dx = Math.Max(Math.Max(r.X0 - x, x - r.X1), 0), dy = Math.Max(Math.Max(r.Y0 - y, y - r.Y1), 0);
             if (dx > 60 || dy > 60) continue;
             double s = Smooth((Math.Sqrt(dx * dx + dy * dy) - 15) / 45), level = rise + GroundMap.Curb;
             z = level + (z - level) * s;
-            if (s == 0) water = -1e9;
         }
-        double near = 1e9;
-        bool cut = false;
+        return new(z, water, bank);
+    }
+
+    /// <summary>The way straight off from the closest road, and how it climbs along itself, as slopes in x and y.</summary>
+    public (double X, double Y, double AlongX, double AlongY) Away(double x, double y)
+    {
+        var (_, f, s, off) = Road(x, y);
+        if (f == null) return default;
+        var way = f.Line.Way(s);
+        double side = off < 0 ? -1 : 1, up = f.Over!.At(s).Slope;
+        return (-way.Y * side, way.X * side, way.X * up, way.Y * up);
+    }
+
+    /// <summary>What the roads make of the ground: the lowest and the highest that it can be there. land: raised over a tunnel.</summary>
+    public (double Low, double High, double Beside) Roadside(double x, double y, ref double land)
+    {
+        double low = -Nothing, high = Nothing, near = 1e3;
         foreach (var f in _roads)
         {
             if (!f.Line.Locate(x, y, out double s, out double off)) continue;
-            double h = f.Z(s), half = f.HalfAt(s), beside = Math.Abs(off) - half - Landscape.Verge;
+            double h = f.Z(s), beside = Math.Abs(off) - f.HalfAt(s) - Landscape.Verge;
             switch (f.Over!.Kind(s))
             {
                 case "bridge":
-                    z = Math.Min(z, h - Landscape.Beam + Math.Max(beside, 0) * 1.5);
+                    high = Math.Min(high, h - Landscape.Beam + Math.Max(beside, 0) * 1.5);
                     break;
                 case "tunnel":
-                    if (beside < Landscape.Aside + 2) z = Math.Max(z, h + Landscape.Room + 2);
+                    if (beside < Landscape.Aside + 2) land = Math.Max(land, h + Landscape.Room + 2);
                     break;
                 default:
                     near = Math.Min(near, beside + Landscape.Verge);
-                    if (beside <= 0) { z = h - .4; water = -1e9; break; }
-                    double bed = h - .2;
-                    cut |= z > bed + beside * 1.5;
-                    z = Math.Clamp(z, bed - beside * (f.Narrow ? 4 : .75), bed + Math.Max(beside - .5, 0) * 1.5);
-                    if (beside < 2) water = -1e9;
+                    // both begin below the edge of the strip beside the road, and the ground under the road lies well below it
+                    double bed = h - Under;
+                    high = Math.Min(high, Math.Max(bed + beside * 1.5, h - 1.8));
+                    low = Math.Max(low, bed - beside * (f.Narrow ? 4 : .75));
                     break;
             }
         }
-        foreach (var (r, h) in Mouths) if (r.Grow(Landscape.Verge).Contains(x, y)) (z, water, near) = (h - .4, -1e9, 0);
-        return (z, water, near, cut);
+        foreach (var (r, h) in Mouths)
+        {
+            double beside = Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - Landscape.Verge;
+            if (beside < 4) (high, near) = (Math.Min(high, h - Under + beside * 1.5), Math.Min(near, beside + Landscape.Verge));
+        }
+        return (low, high, near);
     }
+    const double Under = .25;
 }

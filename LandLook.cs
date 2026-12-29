@@ -2,7 +2,7 @@ using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>What the ground of the land is at a place: woods, fields, rock, water. It follows from the shape of the land. No graphics.</summary>
+/// <summary>What the ground of the land is at a place: woods, fields, rock. It follows from the shape of the land. No graphics.</summary>
 public sealed class LandLook(Region region)
 {
     readonly Land _land = region.Plan.Land!.Land;
@@ -26,38 +26,11 @@ public sealed class LandLook(Region region)
     }
 
 
-    /// <summary>Do trees stand there? slope: of the land.</summary>
-    bool Wood(double x, double y, double z, double slope, double road) => Dense(x, y, z, slope, road) > .5;
-
-    /// <summary>0 in the open to 1 deep in a wood.</summary>
-    public double Dense(double x, double y, double z, double slope, double road)
-    {
-        if (z < 4 || road < 6 || z > 1180 + 160 * Noise(x / 120, y / 120)) return 0;
-        double wild = Noise(x / 260, y / 260) * .6 + Noise(x / 70 + 3, y / 70) * .4;
-        double some = Smooth((slope - .03) / .07) * Smooth((wild - .3) / .24);
-        double dense = Math.Max(Smooth((slope - .1) / .16), some) + (Noise(x / 19 + 2, y / 19) - .5) * .5;
-        return Math.Clamp(dense, 0, 1) * Smooth((road - 4) / 9);
-    }
-
     static double Beside(double x, double y, Spot a, Spot b)
     {
         var way = b - a;
         double t = Math.Clamp(((x - a.X) * way.X + (y - a.Y) * way.Y) / (way.X * way.X + way.Y * way.Y), 0, 1);
         return (new Spot(x, y) - a - way * t).Length;
-    }
-
-    /// <summary>The crowns of a wood from far away: rounded heaps, larger ones for places farther off.</summary>
-    public static double Crown(double x, double y, double size)
-    {
-        double best = 0;
-        double cx = Math.Floor(x / size), cy = Math.Floor(y / size);
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
-            {
-                double px = (cx + a + .5 + (Hash(cx + a, cy + b) - .5) * .7) * size, py = (cy + b + .5 + (Hash(cy + b, cx + a + 7) - .5) * .7) * size;
-                double d = ((x - px) * (x - px) + (y - py) * (y - py)) / (size * size * .62);
-                if (d < 1) best = Math.Max(best, Math.Sqrt(1 - d) * (.75 + .5 * Hash(cx + a + 3, cy + b)));
-            }
-        return best;
     }
 
     /// <summary>Is there high ground a short way inland?</summary>
@@ -84,45 +57,100 @@ public sealed class LandLook(Region region)
         return turn;
     });
 
-    /// <summary>The land of each village was laid out by itself: which way its fields lie, meters to the lane between it and the next, and how wide its fields are.</summary>
-    (double Turn, double Edge, double Size) Farmland(double x, double y)
+    /// <summary>The land of each village was laid out by itself: where the villages around a place are.</summary>
+    public void Villages(double x, double y, List<Spot> into)
     {
         const double size = 720;
-        double cx = Math.Floor(x / size), cy = Math.Floor(y / size), best = 1e9, next = 1e9, bx = 0, by = 0;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
-            {
-                double px = (cx + a + .15 + .7 * Hash(cx + a + 50, cy + b)) * size, py = (cy + b + .15 + .7 * Hash(cy + b, cx + a + 60)) * size, d = Math.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
-                if (d < best) (next, best, bx, by) = (best, d, px, py);
-                else if (d < next) next = d;
-            }
-        return (Turn(bx, by), (next - best) / 2, 26 + 34 * Hash(bx, by + 9));
+        double cx = Math.Floor(x / size), cy = Math.Floor(y / size);
+        into.Clear();
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) into.Add(new((cx + a + .15 + .7 * Hash(cx + a + 50, cy + b)) * size, (cy + b + .15 + .7 * Hash(cy + b, cx + a + 60)) * size));
     }
 
-    /// <summary>The color of the ground. slope: of the land. road: meters to the edge of the closest one. near: with the lines between fields, and without the crowns of the trees.</summary>
-    public string Kind(double x, double y, double z, double water, double slope, double road, bool near)
+    /// <summary>Which way the fields of a village lie, how wide and how long they are.</summary>
+    public (double Turn, double Wide, double Long) Fields(Spot village) => (Turn(village.X, village.Y), 62 + 56 * Hash(village.X, village.Y + 9), 170);
+
+    /// <summary>What grows on a field, by its number across and along.</summary>
+    public string Crop(Spot village, double across, double along, double x, double y)
     {
-        if (z < 0 || water > z && water > -100) return "water";
-        double shore = z < 40 ? _land.Shore(x, y) : 1e9;
-        if (road < 1.8) return "verge";
-        if (shore < 200 && slope > .72) return "stone";
-        if (shore < 45 && slope < .3 && z < 5) return Cliffs(x, y) ? shore < 16 + 14 * Noise(x / 14, y / 14) ? "stone" : "verge" : "sand";
-        if (Wood(x, y, z, slope, road)) return Noise(x / 190 + 40, y / 190) > .56 ? "cedar" : near ? "bank" : "leaf_dark";
-        if (z > 1330 + 230 * Noise(x / 90 + 6, y / 90) && slope < 1.2) return "snow";
-        if (z > 1150) return "ballast";
-        if (slope > 1.05) return "stone";
-        if (slope > .5) return "bank";
-        if (slope < .065 && z < 330 && !_ground.InTown(x, y, 60))
-        {
-            // paddies, along the way the land falls, in blocks between farm tracks
-            var (turn, edge, size) = Farmland(x, y);
-            if (edge < 3.5) return "dirt";
-            double u = x * Math.Cos(turn) + y * Math.Sin(turn), v = y * Math.Cos(turn) - x * Math.Sin(turn);
-            double across = u - Math.Floor(u / size) * size, along = v - Math.Floor(v / 104) * 104;
-            if (near && (across < 2.4 || along < 3.6)) return along < 3.6 ? "dirt" : "verge";
-            double h = Hash(Math.Floor(u / size), Math.Floor(v / 104)), wet = Noise(x / 420 + 11, y / 420);
-            return h < (wet > .74 ? .3 : 0) ? "water" : h < .62 ? "rice" : h < .86 ? "field" : wet < .4 ? h < .95 ? "wheat" : "stubble" : "rice";
-        }
-        return Noise(x / 60, y / 60) > .5 ? "field" : "grass";
+        double h = Hash(across + village.X, along + village.Y), dry = Noise(x / 420 + 11, y / 420);
+        return h < .62 ? "rice" : h < .86 ? "field" : dry < .4 ? h < .95 ? "wheat" : "stubble" : "rice";
     }
 
+    /// <summary>The kinds of ground, first those that lie over the others. Each is a smooth value that is above 0 where it is; elsewhere there is grass.</summary>
+    public static readonly string[] Kinds = ["stone", "sand", "cedar", "leaf_dark", "snow", "ballast", "stone", "farm", "field"];
+    public const int Farm = 7, Woods = 3;
+    /// <summary>The values that Lie gives: the kinds, and how the land climbs in x and y, for its light. Small bumps are not in it, so light and shade are large shapes too.</summary>
+    public static readonly int Values = Kinds.Length + 2;
+    /// <summary>Meters between the places where the kinds are worked out. Between them they follow a smooth curve, so that no border has corners.</summary>
+    public const double Rough = 16;
+
+    /// <summary>slope: of the land.</summary>
+    void Sample(double x, double y, double z, double slope, Span<float> f)
+    {
+        double shore = z < 40 ? _land.Shore(x, y) : 1e3, cliffs = shore < 60 ? Cliffs(x, y) ? 1 : -1 : -1;
+        double beach = Min((45 - shore) / 16, (.3 - slope) * 10, (5 - z) / 2);
+        f[0] = (float)Math.Max(Min((200 - shore) / 16, (slope - .72) * 6), Min(beach, cliffs, (23 - shore) / 16));
+        f[1] = (float)Min(beach, -cliffs);
+        double wood = Min(Math.Max((slope - .19) / .1, Min((slope - .07) / .05, (Noise(x / 300, y / 300) * .8 + Noise(x / 130 + 3, y / 130) * .2 - .47) * 6)), (z - 6) / 4, (1200 + 120 * Noise(x / 260, y / 260) - z) / 40);
+        f[2] = (float)Min(wood, (Noise(x / 340 + 40, y / 340) - .6) * 8);
+        f[3] = (float)wood;
+        f[4] = (float)Min((z - 1330 - 200 * Noise(x / 210 + 6, y / 210)) / 40, (1.2 - slope) * 5);
+        f[5] = (float)((z - 1150) / 40);
+        f[6] = (float)((slope - 1.05) * 5);
+        double town = 1;
+        foreach (var r in _towns) town = Math.Min(town, (Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - 60) / 20);
+        f[7] = (float)Min((.065 - slope) * 25, (330 - z) / 20, town);
+        f[8] = (float)((Noise(x / 170, y / 170) - .55) * 6);
+        static double Min(params ReadOnlySpan<double> v) { double m = v[0]; foreach (double a in v) m = Math.Min(m, a); return m; }
+    }
+    readonly Rect[] _towns = region.Hubs.Select(h => h.Bounds).ToArray();
+
+    /// <summary>The kinds at the points of a grid: all those of the first point, then of the next one in x. each: points of the grid for each Rough. In short steps, see Beside.</summary>
+    public IEnumerable<object?> Lie(double x0, double y0, int nx, int ny, int each, float[] into)
+    {
+        int F = Values, w = (nx - 1) / each + 5, h = (ny - 1) / each + 5;
+        var z = new float[w * h];
+        double X(int i) => x0 + (i - 2) * Rough;
+        double Y(int j) => y0 + (j - 2) * Rough;
+        for (int j = 0; j < h; j++)
+        {
+            for (int i = 0; i < w; i++) z[j * w + i] = (float)_ground.Natural(X(i), Y(j), false).Z;
+            if (j % 16 == 15) yield return null;
+        }
+        var f = new float[w * h * F];
+        for (int j = 1; j < h - 1; j++)
+        {
+            for (int i = 1; i < w - 1; i++)
+            {
+                double sx = (z[j * w + i + 1] - z[j * w + i - 1]) / (2 * Rough), sy = (z[(j + 1) * w + i] - z[(j - 1) * w + i]) / (2 * Rough);
+                var at = f.AsSpan((j * w + i) * F, F);
+                Sample(X(i), Y(j), z[j * w + i], Math.Sqrt(sx * sx + sy * sy), at);
+                (at[^2], at[^1]) = ((float)sx, (float)sy);
+            }
+            if (j % 8 == 7) yield return null;
+        }
+        Smooth(f, w, F, nx, ny, each, into);
+    }
+
+    static void Smooth(float[] f, int w, int F, int nx, int ny, int each, float[] into)
+    {
+        var part = new float[each, 4];
+        for (int k = 0; k < each; k++)
+        {
+            float t = (float)k / each, u = 1 - t;
+            (part[k, 0], part[k, 1], part[k, 2], part[k, 3]) = (u * u * u / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * u * u * u - 6 * u * u + 4) / 6, t * t * t / 6);
+        }
+        var row = new float[w * F];
+        for (int j = 0; j < ny; j++)
+        {
+            int q = j / each + 1, l = j % each;
+            for (int i = 0; i < row.Length; i++) row[i] = part[l, 0] * f[q * w * F + i] + part[l, 1] * f[(q + 1) * w * F + i] + part[l, 2] * f[(q + 2) * w * F + i] + (part[l, 3] == 0 ? 0 : part[l, 3] * f[(q + 3) * w * F + i]);
+            for (int i = 0; i < nx; i++)
+            {
+                int p = i / each + 1, k = i % each;
+                for (int a = 0; a < F; a++)
+                    into[(j * nx + i) * F + a] = part[k, 0] * row[p * F + a] + part[k, 1] * row[(p + 1) * F + a] + part[k, 2] * row[(p + 2) * F + a] + (part[k, 3] == 0 ? 0 : part[k, 3] * row[(p + 3) * F + a]);
+            }
+        }
+    }
 }

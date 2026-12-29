@@ -5,45 +5,41 @@ using CityGen;
 namespace CityCelTest;
 
 /// <summary>
-/// The ground of a square of the land, as triangles: a grid, and smaller squares beside roads and towns. A car stands on the same triangles that
-/// are drawn. Water is solid, a little below where it is drawn. Made when somebody first asks for it, on any thread. No graphics.
+/// The ground of a square of the land, as triangles: a grid, and smaller squares beside roads and towns. Each triangle has the three sheets of
+/// LandGround.Sheets and is cut where one meets the other, so the edge of a road cut is a clean line. A car stands on the same surface that is drawn.
+/// Water is solid, a little below where it is drawn. Made when somebody first asks for it, on any thread. No graphics.
 /// </summary>
 public sealed class LandTile : IRough
 {
     public const double Size = 1024, Step = 4;
     public const int N = (int)(Size / Step), Parts = 4;            // squares along a side; and in one of those, where they are smaller
     public const float Shallow = .35f;                               // m that a car stands in water
+    /// <summary>What a corner of a triangle has, see LandGround.Sheets.</summary>
+    public readonly record struct Corner(float Land, float Low, float High, float Water, float Bank, float Beside)
+    {
+        public static Corner operator +(Corner a, Corner b) => new(a.Land + b.Land, a.Low + b.Low, a.High + b.High, a.Water + b.Water, a.Bank + b.Bank, a.Beside + b.Beside);
+        public static Corner operator -(Corner a, Corner b) => new(a.Land - b.Land, a.Low - b.Low, a.High - b.High, a.Water - b.Water, a.Bank - b.Bank, a.Beside - b.Beside);
+        public static Corner operator *(Corner a, float t) => new(a.Land * t, a.Low * t, a.High * t, a.Water * t, a.Bank * t, a.Beside * t);
+        public float Z => Math.Min(Math.Max(Land, Low), High);
+        internal static Corner Of(LandGround.Sheets s) => new((float)s.Land, (float)s.Low, (float)s.High, (float)s.Water, (float)s.Bank, (float)s.Beside);
+    }
     readonly LandLook _look;
     public readonly double X0, Y0;
-    float[]? _z;
-    float[] _wide = [];
-    /// <summary>Of the corners of the grid: how steep the land is, and how far from a road.</summary>
-    public float[] Slope { get; private set; } = [];
-    public float[] ToRoad { get; private set; } = [];
+    Corner[]? _at;
     public LandLook Look => _look;
-    /// <summary>The way that the ground faces at a corner of the grid.</summary>
-    public Vector3 Normal(int i, int j) { int c = (j + 2) * (N + 5) + i + 2; return Vector3.Normalize(new((_wide[c - 1] - _wide[c + 1]) / (2 * (float)Step), (_wide[c - N - 5] - _wide[c + N + 5]) / (2 * (float)Step), 1)); }
-    /// <summary>Of the corners of the grid: the water there, or far below.</summary>
-    public float[] Water { get; private set; } = [];
-    /// <summary>The squares that are made of smaller ones: (Parts + 1)² heights, with NaN for all four corners of a part that is left out.</summary>
-    public readonly Dictionary<int, float[]> Fine = new();
+    /// <summary>The squares that are made of smaller ones: (Parts + 1)² corners.</summary>
+    public readonly Dictionary<int, Corner[]> Fine = new();
     public Rect Land => new(X0, Y0, X0 + Size, Y0 + Size);
 
     public LandTile(LandLook look, double x0, double y0) => (_look, X0, Y0) = (look, x0, y0);
 
-    public float[] Heights { get { if (_z == null) lock (Fine) if (_z == null) foreach (var _ in Make()) { } return _z!; } }
+    /// <summary>The corners of the grid.</summary>
+    public Corner[] Corners { get { if (_at == null) lock (Fine) if (_at == null) foreach (var _ in Make()) { } return _at!; } }
 
-    /// <summary>In short steps, see Beside. Nothing else may ask for its heights meanwhile.</summary>
+    /// <summary>In short steps, see Beside. Nothing else may ask for its corners meanwhile.</summary>
     public IEnumerable<object?> Steps()
     {
-        if (_z == null) foreach (var _ in Make()) yield return null;
-    }
-
-    double Ground(double x, double y, out double water)
-    {
-        (double z, water, _, _) = _look.Ground.At(x, y);
-        if (z < 0) water = Math.Max(water, 0);
-        return z;
+        if (_at == null) foreach (var _ in Make()) yield return null;
     }
 
     /// <summary>Whether a square of the grid, anywhere on the land, is made of smaller ones.</summary>
@@ -72,38 +68,19 @@ public sealed class LandTile : IRough
     IEnumerable<object?> Make()
     {
         Fine.Clear();
-        var z = new float[(N + 1) * (N + 1)];
-        Water = new float[z.Length];
-        var beside = new float[z.Length];
-        var slope = new float[z.Length];
-        // the slope of the land over some 16 m
-        var wide = new float[(N + 5) * (N + 5)];
-        for (int j = -2; j <= N + 2; j++)
+        var at = new Corner[(N + 1) * (N + 1)];
+        for (int j = 0; j <= N; j++)
         {
-            for (int i = -2; i <= N + 2; i++)
-            {
-                double x = X0 + i * Step, y = Y0 + j * Step;
-                var (h, w, road, _) = _look.Ground.At(x, y);
-                if (h < 0) w = Math.Max(w, 0);
-                h = Math.Max(h, w - Shallow);
-                wide[(j + 2) * (N + 5) + i + 2] = (float)h;
-                if (i < 0 || j < 0 || i > N || j > N) continue;
-                int at = j * (N + 1) + i;
-                (z[at], Water[at], beside[at]) = ((float)h, (float)w, (float)road);
-            }
+            for (int i = 0; i <= N; i++) at[j * (N + 1) + i] = Corner.Of(_look.Ground.At(X0 + i * Step, Y0 + j * Step));
             if (j % 8 == 0) yield return null;
         }
-        for (int j = 0; j <= N; j++)
-            for (int i = 0; i <= N; i++)
-            {
-                int c = (j + 2) * (N + 5) + i + 2;
-                slope[j * (N + 1) + i] = new Vector2(wide[c + 2] - wide[c - 2], wide[c + 2 * (N + 5)] - wide[c - 2 * (N + 5)]).Length() / (float)(4 * Step);
-            }
-        (Slope, ToRoad, _wide) = (slope, beside, wide);
-        yield return null;
         // one more square around, to know where the smaller ones end
         var fine = new bool[(N + 2) * (N + 2)];
-        for (int j = -1; j <= N; j++) for (int i = -1; i <= N; i++) fine[(j + 1) * (N + 2) + i + 1] = IsFine(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
+        for (int j = -1; j <= N; j++)
+        {
+            for (int i = -1; i <= N; i++) fine[(j + 1) * (N + 2) + i + 1] = IsFine(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
+            if (j % 32 == 31) yield return null;
+        }
         bool IsAt(int i, int j) => fine[(j + 1) * (N + 2) + i + 1];
         yield return null;
         const int m = Parts + 1;
@@ -114,21 +91,27 @@ public sealed class LandTile : IRough
             {
                 if (!IsAt(i, j)) continue;
                 if (n++ % 50 == 49) yield return null;
-                var h = new float[m * m];
-                float A = z[j * (N + 1) + i], B = z[j * (N + 1) + i + 1], C = z[(j + 1) * (N + 1) + i + 1], D = z[(j + 1) * (N + 1) + i];
+                var h = new Corner[m * m];
+                Corner A = at[j * (N + 1) + i], B = at[j * (N + 1) + i + 1], C = at[(j + 1) * (N + 1) + i + 1], D = at[(j + 1) * (N + 1) + i];
                 for (int v = 0; v < m; v++)
                     for (int u = 0; u < m; u++)
                     {
-                        // along a large neighbor its edge is straight
                         float a = (float)u / Parts, b = (float)v / Parts;
-                        h[v * m + u] = u is 0 or Parts && v is 0 or Parts ? (v == 0 ? u == 0 ? A : B : u == 0 ? D : C)
-                            : v == 0 && !IsAt(i, j - 1) ? A + (B - A) * a : v == Parts && !IsAt(i, j + 1) ? D + (C - D) * a
-                            : u == 0 && !IsAt(i - 1, j) ? A + (D - A) * b : u == Parts && !IsAt(i + 1, j) ? B + (C - B) * b
-                            : (float)(Ground(X0 + i * Step + u * small, Y0 + j * Step + v * small, out double w) is var g ? Math.Max(g, w - Shallow) : 0);
+                        // the land itself is smooth enough for the large squares: only what the road makes of it is finer
+                        var flat = a > b ? A + (B - A) * a + (C - B) * b : A + (C - D) * a + (D - A) * b;
+                        // along a large neighbor its edge is straight
+                        bool plain = u is 0 or Parts && v is 0 or Parts || v == 0 && !IsAt(i, j - 1) || v == Parts && !IsAt(i, j + 1) || u == 0 && !IsAt(i - 1, j) || u == Parts && !IsAt(i + 1, j);
+                        if (!plain)
+                        {
+                            double land = flat.Land;
+                            var (low, high, beside) = _look.Ground.Roadside(X0 + i * Step + u * small, Y0 + j * Step + v * small, ref land);
+                            flat = flat with { Land = (float)land, Low = (float)low, High = (float)high, Beside = (float)beside, Bank = (float)LandGround.Dry(flat.Bank, flat.Water, high) };
+                        }
+                        h[v * m + u] = flat;
                     }
                 Fine[j * N + i] = h;
             }
-        _z = z;
+        _at = at;
     }
 
     /// <summary>Whether a part of a fine square is left out of the ground: in a town and at the mouth of a tunnel.</summary>
@@ -141,20 +124,24 @@ public sealed class LandTile : IRough
     public GroundPoint? At(double x, double y)
     {
         if (!Land.Contains(x, y) || _look.Ground.InTown(x, y)) return null;
-        var z = Heights;
+        var z = Corners;
         double u = (x - X0) / Step, v = (y - Y0) / Step;
         int i = Math.Min((int)u, N - 1), j = Math.Min((int)v, N - 1);
         if (Fine.TryGetValue(j * N + i, out var h)) return On(h, Parts + 1, (u - i) * Parts, (v - j) * Parts, (float)(Step / Parts));
         return On(z, N + 1, u, v, (float)Step);
     }
 
-    static GroundPoint On(float[] z, int row, double u, double v, float step)
+    static GroundPoint On(Corner[] z, int row, double u, double v, float step)
     {
         int i = Math.Min((int)u, row - 2), j = Math.Min((int)v, row - 2);
-        float a = z[j * row + i], b = z[j * row + i + 1], c = z[(j + 1) * row + i + 1], d = z[(j + 1) * row + i], s = (float)(u - i), t = (float)(v - j);
+        Corner a = z[j * row + i], b = z[j * row + i + 1], c = z[(j + 1) * row + i + 1], d = z[(j + 1) * row + i];
+        float s = (float)(u - i), t = (float)(v - j);
         // cut from a to c, as it is drawn
         var (dx, dy) = s > t ? (b - a, c - b) : (c - d, d - a);
-        return new(a + dx * s + dy * t, Surface.Grass, new(dx / step, dy / step));
+        var at = a + dx * s + dy * t;
+        float height = at.Z;
+        if (at.Bank < 0 && at.Water - Shallow > height) return new(at.Water - Shallow, Surface.Grass, default);
+        return new(height, Surface.Grass, height == at.High ? new(dx.High / step, dy.High / step) : height == at.Low ? new(dx.Low / step, dy.Low / step) : new(dx.Land / step, dy.Land / step));
     }
 }
 

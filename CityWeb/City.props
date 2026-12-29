@@ -17,7 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Part of the hash of what they make, see Kept -->
-    <EmbeddedResource Include="../LandMesh.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../LandFar.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
