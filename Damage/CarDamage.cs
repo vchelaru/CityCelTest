@@ -324,15 +324,20 @@ public sealed class CarDamage
         public void Scratch(bool worn)
         {
             // on what faces the thing that was hit, and close to where it ended
-            var near = new List<int>();
+            List<int> near = [], over = [];                              // over: what the thing slid along on its way in, the hood or the side beside it
             if (worn) { Lamps(); Glass(); return; }                      // there is no paint left to scratch
             float deepest = float.MaxValue, left = 9, right = -9, low = 9, high = -9;
             for (int i = 0; i < _body.Rest.Length; i++)
                 if (_car._touched[i] && Beside(_car.Now[i]) > .8f) deepest = Math.Min(deepest, S(_car.Now[i]));
             for (int t = 0; t < _body.Triangles; t++)
             {
-                if (_body.StuffOf[t] is Stuff.Glint or Stuff.Dark || Vector3.Dot(_car.Faces[t], _way) > -.35f) continue;
+                if (_body.StuffOf[t] is Stuff.Glint or Stuff.Dark) continue;
                 var p = _car.Now[_body.Corners[t * 3]];
+                if (Vector3.Dot(_car.Faces[t], _way) > -.35f)
+                {
+                    if (Vector3.Dot(_body.FaceNormals[t], _way) is > -.5f and < .3f && Beside(p) > .3f && S(p) < _long && _body.FaceNormals[t].Z > .4f && p.Z < _body.Form.Belt + .15f) over.Add(t);
+                    continue;
+                }
                 if (Beside(p) <= .15f || S(p) > deepest + .10f + _depth * .5f) continue;
                 near.Add(t);
                 var at = Flat(p);
@@ -350,11 +355,13 @@ public sealed class CarDamage
             {
                 float R() => Random(_seed, n++);
                 Vector2 at, along;
-                if (post) (at, along) = (new((R() - .5f) * _hit.Wide * .8f, low + (high - low) * (k + .2f + .6f * R()) / bundles), new((R() - .5f) * .3f, 1));
+                bool into = post && k == 0 && over.Count > 0;               // the way of the hit, seen on the hood. What faces the hit has only the scrapes across it
+                if (into) (at, along) = (new(_depth * .5f + .12f, (R() - .5f) * _hit.Wide * .8f), new(1, (R() - .5f) * .2f));
+                else if (post) (at, along) = (new((R() - .5f) * _hit.Wide * .6f, low + (high - low) * (k + .2f + .5f * R()) / bundles), new(1, (R() - .5f) * .3f));
                 else (at, along) = (new(left + (right - left) * (k + .15f + .7f * R()) / bundles, low + (high - low) * (.2f + .6f * R())), new(1, (R() - .5f) * .3f));
                 along = Vector2.Normalize(along);
                 Vector2 wide = new(-along.Y, along.X);
-                float l = (.17f + .12f * R()) * size, w = .035f + .02f * R(), rank = .15f + .8f * R();
+                float l = (.17f + .12f * R()) * size * (post && !into ? .6f : 1), w = .035f + .02f * R(), rank = .15f + .8f * R();
                 int lines = 4 + (int)(R() * 2.5f);
                 for (int i = 0; i < lines; i++)
                 {
@@ -362,8 +369,8 @@ public sealed class CarDamage
                     var from = at + wide * w * 1.8f * ((i + .5f) / lines - .5f + (R() - .5f) * .1f) + along * l * (R() - .5f) * .7f;
                     var (head, tail) = (from + along * long1, from - along * long1);
                     float broad = w / lines * 1.6f;
-                    Stamp(near, [tail - along * .03f, tail + along * long1 * .3f - wide * broad, head - along * long1 * .4f - wide * broad, head + along * .05f, head - along * long1 * .3f + wide * broad, tail + along * long1 * .4f + wide * broad], Tone.Primer, .008f, Math.Min(rank + .1f, .99f));
-                    Stamp(near, [tail, tail + along * long1 * .4f - wide * thin, head - along * long1 * .3f - wide * thin, head, head - along * long1 * .5f + wide * thin, tail + along * long1 * .3f + wide * thin], Tone.Bare, .016f, rank * (.7f + .3f * R()));
+                    Stamp(into ? over : near, into, [tail - along * .03f, tail + along * long1 * .3f - wide * broad, head - along * long1 * .4f - wide * broad, head + along * .05f, head - along * long1 * .3f + wide * broad, tail + along * long1 * .4f + wide * broad], Tone.Primer, .008f, Math.Min(rank + .1f, .99f));
+                    Stamp(into ? over : near, into, [tail, tail + along * long1 * .4f - wide * thin, head - along * long1 * .3f - wide * thin, head, head - along * long1 * .5f + wide * thin, tail + along * long1 * .3f + wide * thin], Tone.Bare, .016f, rank * (.7f + .3f * R()));
                 }
             }
             Lamps();
@@ -462,12 +469,15 @@ public sealed class CarDamage
         float S(Vector3 p) => Vector3.Dot(p - _hit.At, _way) - _front;
         Vector2 Flat(Vector3 p) => new(Vector3.Dot(p - _hit.At, _across), Vector3.Dot(p - _hit.At, _up));
 
-        /// <summary>Presses a flat shape onto the triangles along the way of the hit.</summary>
-        void Stamp(List<int> on, Vector2[] shape, Tone tone, float lift, float rank)
+        /// <summary>Presses a flat shape onto the triangles along the way of the hit, or, for what slid into them, down onto them.</summary>
+        void Stamp(List<int> on, bool into, Vector2[] shape, Tone tone, float lift, float rank)
         {
             foreach (int t in on)
-                if (_body.StuffOf[t] is not (Stuff.Glass or Stuff.Lamp))
-                    Cover(t, Flat(_car.Now[_body.Corners[t * 3]]), Flat(_car.Now[_body.Corners[t * 3 + 1]]), Flat(_car.Now[_body.Corners[t * 3 + 2]]), shape, tone, _body.Lift[t] + lift, rank);
+            {
+                if (_body.StuffOf[t] is Stuff.Glass or Stuff.Lamp) continue;
+                Vector2 At(int k) { var p = _car.Now[_body.Corners[t * 3 + k]]; return into ? new(S(p), Vector3.Dot(p - _hit.At, _across)) : Flat(p); }
+                Cover(t, At(0), At(1), At(2), shape, tone, _body.Lift[t] + lift, rank);
+            }
         }
 
         /// <summary>The common area of a triangle and a shape without dents, both flat.</summary>

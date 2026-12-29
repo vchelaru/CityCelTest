@@ -1,5 +1,6 @@
 using System.Numerics;
 using CarPhysics;
+using CityGen;
 using Damage;
 using Effects;
 using Microsoft.Xna.Framework.Graphics;
@@ -30,12 +31,16 @@ public sealed partial class CityGame
         var (file, values) = _cars[_driven];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
-        _bends[file] = Task.Run(() =>
+        _bends[file] = Beside.Do(Steps());
+        if (Beside.Alone) Beside.Wait(_bends[file]);                     // while the city loads
+
+        IEnumerable<BentCar?> Steps()
         {
             var bend = new BentCar(CityFiles.Model(values.Body), values, palette);
-            Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)]);
-            return bend;
-        });
+            yield return null;
+            foreach (var _ in Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)])) yield return null;
+            yield return bend;
+        }
     }
 
     LostParts? _lost;
@@ -47,13 +52,23 @@ public sealed partial class CityGame
         if (b.Speed > CarDamage.Harmless) _hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
     }
 
-    static BentLook Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    /// <summary>In short steps, see Beside.</summary>
+    static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
         HashSet<int> before = [.. car.Off];
-        foreach (var h in hits) car.Take(h);
+        foreach (var h in hits)
+        {
+            car.Take(h);
+            yield return null;
+        }
         List<Action<GraphicsDevice>> upload = [];
-        var model = bend.Model(upload.Add, car);
-        return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
+        CelModel? model = null;
+        foreach (var m in bend.ModelSteps(upload.Add, car))
+        {
+            model = m;
+            yield return null;
+        }
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
     }
 
     internal void Repair()
@@ -75,11 +90,14 @@ public sealed partial class CityGame
             Hit[] hits = [.. _hits];
             _hits.Clear();
             var bend = _bends[file];
-            _bending = Task.Run(() =>
+            _bending = Beside.Do(Steps());
+
+            IEnumerable<BentLook?> Steps()
             {
-                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bend.Result.Body);
-                return Bend(file, bend.Result, car, hits);
-            });
+                var bent = Beside.Wait(bend);
+                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
+                foreach (var look in Bend(file, bent, car, hits)) yield return look;
+            }
             if (_runs.Active) Finish();                                  // the same pictures every time
         }
         if (_dressed?.Look == Damaged) return;
@@ -94,7 +112,7 @@ public sealed partial class CityGame
     void Finish()
     {
         if (_bending == null) return;
-        var look = _bending.Result;
+        var look = Beside.Wait(_bending);
         _bending = null;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
@@ -116,19 +134,26 @@ public sealed partial class CityGame
         _dressed = null;
     }
 
-    /// <summary>Steam from the hood of a car in a bad state.</summary>
+    /// <summary>Steam from the hood of a car in a bad state: clouds of a few puffs each, that swell while they rise and then get thin.</summary>
     void Fume(Car car)
     {
-        const float from = 50, most = 14;                                // condition, and puffs per second at 0
+        const float from = 50;                                           // condition
         if (Damaged is not { } d || d.Condition >= from) return;
         float bad = 1 - d.Condition / from;
-        _fumes += (4 + (most - 4) * bad) * (float)CarPhysics.Car.Step;
+        _fumes += (5 + 3 * bad + MathF.Abs(car.Latest.Speed)) * (float)CarPhysics.Car.Step;             // closer together the faster it goes, so that they stay one cloud
         if (_fumes < 1) return;
         _fumes = 0;
         var s = car.Latest.Drawn(car.Values);
         var (sin, cos) = MathF.SinCos(s.Heading);
         float ahead = car.Values.Length * .40f, left = car.Values.Width * .3f;       // to one side, so that the road ahead stays in view
-        _effects.Puffs.Add(new(s.Position.X + ahead * cos - left * sin, s.Position.Y + ahead * sin + left * cos, s.Height + car.Values.SideHeight + .1f), new(cos * s.Speed * .5f, sin * s.Speed * .5f, 1.6f + bad), PuffKind.Exhaust,
-            1 + .4f * bad, .10f + .12f * bad, _effects.Time);
+        // it leaves with the car, and the air stops it
+        Vector3 at = new(s.Position.X + ahead * cos - left * sin, s.Position.Y + ahead * sin + left * cos, s.Height + car.Values.SideHeight), way = new(cos * s.Speed * .9f, sin * s.Speed * .9f, 1.5f + .6f * bad);
+        for (int k = 0; k < 3; k++)
+        {
+            var (y, x) = MathF.SinCos(_cloud++ * 2.4f);
+            _effects.Puffs.Add(at + new Vector3(x, y, .6f * k / 3) * .11f, way + new Vector3(x, y, 0) * .25f, PuffKind.Wisp, .9f + .5f * bad, (.10f + .10f * bad) * (1 - .15f * k), _effects.Time);
+        }
     }
+
+    int _cloud;                                                          // puffs of the hood so far
 }
