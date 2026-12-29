@@ -101,7 +101,7 @@
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -1282.299,1119.922,261.083, 1371.1 m away
   view: eye=39.6422,845.7894,22.0339 way=-0.989782,-0.000322,-0.142587 wide=69.98 window=1280,720 mouse=837,55 hour=14.1095 car=33.642,845.787,-134.981
 
-26 open
+26 fixed: only things near the car cast shadows, so a mountain far away left everything behind it in the sun
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -296.854,585.274,25.836, 6.3 m away, Kita at 2029 toward Teramachi
   view: eye=-291.9391,588.5204,28.1566 way=-0.928200,-0.352692,-0.118548 wide=69.98 window=1280,720 mouse=443,608 hour=18.3106 car=-297.548,586.389,-159.200
 
@@ -116,3 +116,7 @@
 29 open
   under: ground or rail at -1024.00,-3072.00,0.00 turn 0, hit -2020.814,-3139.081,179.531, 11.5 m away, Yamate at 2707 toward Midori
   view: eye=-2021.5907,-3127.7041,181.1019 way=-0.114245,-0.991669,-0.059505 wide=69.98 window=1280,720 mouse=472,433 hour=20.1394 car=-2022.346,-3134.261,-456.575
+
+30 open
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -824.317,2619.647,106.977, 53.5 m away, Aozora at 2112 toward Tenjin
+  view: eye=-876.1182,2606.1440,105.7944 way=0.974427,-0.100842,-0.200807 wide=69.98 window=1280,720 mouse=289,150 hour=19.2641 car=-870.150,2605.526,-5.908
