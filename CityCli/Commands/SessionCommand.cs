@@ -40,7 +40,7 @@ static class SessionCommand
         var playground = new Playground(Playground.InCity);
         var country = new Countryside(Countryside.InCity);
         var region = CityFiles.Read(session.Events.Last(e => e.Kind == "city").Files.ToArray(), playground, country);
-        var moments = SessionMoments.Find(steps, session.Events, new World(region, playground.Terrain, country));
+        var moments = SessionMoments.Find(steps, session.Events, new World(region, playground, country));
         if (moments.Count == 0) return "no suspicious moments";
         return $"{moments.Count} suspicious moment{(moments.Count == 1 ? "" : "s")}, worst first{(moments.Count > Listed ? $", the first {Listed}" : "")}:\n" + string.Join("\n", moments.Take(Listed).Select(m =>
         {
@@ -63,7 +63,7 @@ static class SessionCommand
     {
         var playground = new Playground(Playground.InCity);
         var country = new Countryside(Countryside.InCity);
-        var again = session.Replay(files => new World(CityFiles.Read(files.ToArray(), playground, country), playground.Terrain, country)).ToList();
+        var again = session.Replay(files => new World(CityFiles.Read(files.ToArray(), playground, country), playground, country)).ToList();
         int first = Enumerable.Range(0, again.Count).FirstOrDefault(i => !again[i].Same(session.Steps[i]), -1);
         if (first < 0) return ($"{path}\nthe replay is exact: all {again.Count} steps are the same", 0);
         static string Line(SessionStep s) { var bytes = new byte[2048]; return Encoding.UTF8.GetString(bytes, 0, s.Write(bytes)).TrimEnd(); }

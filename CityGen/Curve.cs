@@ -13,6 +13,8 @@ public sealed class Curve
     readonly double _step;
     readonly Dictionary<(int, int), List<int>> _near = new();
     public double Length { get; }
+    /// <summary>Locate finds nothing outside of it.</summary>
+    public Rect Around => new(_p.Min(p => p.X) - Reach, _p.Min(p => p.Y) - Reach, _p.Max(p => p.X) + Reach, _p.Max(p => p.Y) + Reach);
 
     /// <summary>First and last are where it starts and ends, and the directions are the way it runs there.</summary>
     public Curve(IReadOnlyList<(double X, double Y)> through, (double X, double Y) startWay, (double X, double Y) endWay)

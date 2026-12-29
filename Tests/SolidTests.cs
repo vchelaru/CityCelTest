@@ -11,7 +11,7 @@ public class SolidTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
     static readonly Vector3[] Body = Points();
 
     static Vector3[] Points()
