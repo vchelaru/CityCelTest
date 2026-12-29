@@ -39,9 +39,19 @@ Core systems, then gameplay modes, then a story built around the modes.
 
 - The money the player earns is always connected to the community.
 - A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
+- The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
+- Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
+- Events are held outdoors, in a yard or on the street, to keep them cheap to build.
 - The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
 - Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
 - A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
+
+## Day, night and sleep
+
+- There is day and night. Night graphics still have to be worked out.
+- Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
+- Lost sleep may add up until the player catches up.
+- Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
 
 ## Story (an idea so far)
 
