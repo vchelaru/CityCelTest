@@ -35,19 +35,35 @@ public sealed class Works
     readonly Rect[] _open;                                       // where a road leads over an edge
 
     /// <summary>One for every hub that has a table of heights.</summary>
-    public static IEnumerable<Works> In(Region region) => region.Hubs.Where(h => h.Relief != null).Select(h => new Works(h));
+    public static IEnumerable<Works> In(Region region) => region.Hubs.Where(h => h.Relief != null).Select(h => Steps(h).Last()!);
 
-    public Works(Layout layout)
+    /// <summary>In short steps, see Beside.</summary>
+    public static IEnumerable<Works?> Steps(Layout layout)
+    {
+        var made = new Works(layout);
+        foreach (var _ in made.Make()) yield return null;
+        yield return made;
+    }
+
+    Works(Layout layout)
     {
         (_layout, _relief) = (layout, layout.Relief!);
         At = new((float)Math.Round((layout.Bounds.X0 + layout.Bounds.X1) / 2), (float)Math.Round((layout.Bounds.Y0 + layout.Bounds.Y1) / 2));
         Terrain = new Terrain(At);
         _open = layout.Marks.Where(m => m.Kind is "road" or "walk").Select(m => m.Area).ToArray();
-        foreach (var (vertical, from, to) in _relief.Walls()) Retain(vertical, from, to);
-        foreach (var d in layout.Decks) Build(d);
+    }
+
+    IEnumerable<object?> Make()
+    {
+        yield return null;
+        var layout = _layout;
+        foreach (var (vertical, from, to) in _relief.Walls()) { Retain(vertical, from, to); yield return null; }
+        foreach (var d in layout.Decks) { Build(d); yield return null; }
         foreach (var p in layout.Piers) Build(p);
         foreach (var c in layout.Canals) Build(c);
+        yield return null;
         foreach (var f in layout.Fences) Fence(P(f.X0, f.Y0, Ground(f.X0, f.Y0)), P(f.X1, f.Y1, Ground(f.X1, f.Y1)), !f.Shut);
+        yield return null;
         foreach (var p in layout.Pieces) if (p.Base is { } on && Catalog.IsBuilding(p.Name)) Foundation(p.ToWorld(Catalog.Footprint(p.Name)), on);
     }
 

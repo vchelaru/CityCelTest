@@ -157,7 +157,7 @@ public sealed partial class CityGame : Game
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
         var source = Source(texts);
         var built = source.Ask(0);                                           // the region of the start, which stays there for the maps
-        var region = built.GetAwaiter().GetResult().Region;
+        var region = Beside.Wait(built).Region;
         if (_map != null)
         {
             Draw(region, _map.Hub, _map.Path, _map.Lanes);
@@ -204,7 +204,7 @@ public sealed partial class CityGame : Game
     /// <summary>Drives on in this world, in place of the one before. When something is wrong with it, that one stays.</summary>
     void Show(IWorldSource source, Movables? things, Flat at)
     {
-        CityFiles.CheckModels(source.Ask(0).GetAwaiter().GetResult().Region, AllCars);
+        CityFiles.CheckModels(Beside.Wait(source.Ask(0)).Region, AllCars);
         var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
         Surroundings? next = null;
         next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
@@ -214,7 +214,7 @@ public sealed partial class CityGame : Game
             next.Dispose();
             throw;
         }
-        var scene = new Scene(work => work(GraphicsDevice), palette, source.Ask(0).Result.Region.Hubs[0].Bounds, AllCars, _root, things);
+        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things);
         _surroundings?.Dispose();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
@@ -305,7 +305,7 @@ public sealed partial class CityGame : Game
             var texts = CityFiles.CityTexts();
             var source = Source(texts);
             var built = source.Ask(0);
-            var region = built.GetAwaiter().GetResult().Region;
+            var region = Beside.Wait(built).Region;
             WriteLayout(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
             Show(source, NewThings(), _car.State.InWorld);
@@ -512,7 +512,7 @@ public sealed partial class CityGame : Game
     {
         var land = WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y));
         int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
-        var region = _source.Ask(closest).GetAwaiter().GetResult().Region;
+        var region = Beside.Wait(_source.Ask(closest)).Region;
         Need(LaneSpots.Nearest(region, null, _car.Values, land).Position);
         var (position, heading) = LaneSpots.Nearest(region, _world, _car.Values, land);
         Put(position, heading, "map");

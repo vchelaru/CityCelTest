@@ -99,9 +99,14 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             if (!_parts.TryGetValue(index, out var part))
             {
                 var task = asked[index];
-                while (!task.IsCompleted) yield return true;
+                while (!task.IsCompleted)
+                {
+                    Beside.Step();
+                    yield return true;
+                }
                 var built = task.GetAwaiter().GetResult();
                 CityFiles.CheckModels(built.Region);
+                yield return false;
                 _parts[index] = part = new Part(task, new SceneRegion(built, palette, _models, graphics, lights));
                 changed = true;
                 yield return false;
@@ -113,20 +118,34 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 if (distance <= far && area.Copies == null)
                 {
                     var copies = new List<(string, Batch)>();
-                    foreach (var c in part.Scene.Copies(i)) { copies.Add(c); yield return false; }
+                    foreach (var step in part.Scene.Copies(i))
+                    {
+                        if (step is { } c) copies.Add(c);
+                        yield return false;
+                    }
                     (area.Copies, changed) = (copies.ToArray(), true);
                 }
                 if (distance > near || area.Own != null) continue;
                 var own = new List<Batch>();
-                foreach (var b in part.Scene.Own(i)) { own.Add(b); yield return false; }
-                area.World = WorldArea.Of(part.Task.Result, i);
-                yield return false;
+                foreach (var b in part.Scene.Own(i))
+                {
+                    if (b != null) own.Add(b);
+                    yield return false;
+                }
+                foreach (var step in WorldArea.Steps(part.Task.Result, i))
+                {
+                    area.World = step;
+                    yield return false;
+                }
                 area.Steam = part.Scene.Steam(i);
                 (area.Own, changed) = (own.ToArray(), true);
                 yield return false;
                 if (part.Map != null) continue;
-                part.Map = new MiniMapLand(part.Task.Result.Region);
-                yield return false;
+                foreach (var step in MiniMapLand.Steps(part.Task.Result.Region))
+                {
+                    part.Map = step;
+                    yield return false;
+                }
             }
         }
         if (far == Far)
@@ -160,6 +179,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
+        yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray());
         yield return false;
@@ -184,6 +204,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             _steps = null;
             return false;
         }
+        while (Beside.Step()) if (!Time()) return false;             // the roads of the traffic
         if (_thread != null)
         {
             if (!_thread.IsCompleted) return false;
@@ -196,7 +217,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         if (_done is var (car, eye) && Flat3.Distance(car, at.Car) <= slack && Flat3.Distance(eye, at.Eye) <= slack) return true;
         _done = at;
         var moving = things?.AwakeAt() ?? [];
-        if (OperatingSystem.IsBrowser()) _steps = Prepare(at, moving).GetEnumerator();
+        if (Beside.Alone) _steps = Prepare(at, moving).GetEnumerator();
         else _thread = Task.Run(() => { foreach (bool wait in Prepare(at, moving)) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
         return false;
     }

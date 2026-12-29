@@ -9,13 +9,20 @@ sealed class PieceModels(ToGraphics? graphics) : IDisposable
 {
     readonly Dictionary<string, (CelModel Model, CelModel? Far)> _models = new();
 
-    public (CelModel Model, CelModel? Far) this[string piece]
+    public (CelModel Model, CelModel? Far) this[string piece] => _models[piece];
+
+    /// <summary>Loads it, if it isn't there. In short steps, see Beside.</summary>
+    public IEnumerable<object?> Load(string piece)
     {
-        get
-        {
-            if (_models.TryGetValue(piece, out var m)) return m;
-            return _models[piece] = (new CelModel(graphics, CityFiles.Model(piece)), CityFiles.HasFar(piece) ? new CelModel(graphics, CityFiles.Model("far_" + piece)) : null);
-        }
+        if (_models.ContainsKey(piece)) yield break;
+        CelModel model = null!;
+        CelModel? far = null;
+        foreach (var step in CelModel.Steps(graphics, CityFiles.Model(piece)))
+            if (step == null) yield return null; else model = step;
+        if (CityFiles.HasFar(piece))
+            foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_" + piece)))
+                if (step == null) yield return null; else far = step;
+        _models[piece] = (model, far);
     }
 
     public void Dispose()
@@ -56,15 +63,20 @@ sealed class SceneRegion
     public static bool IsLight(string piece) => Catalog.Kind(piece) == "light";
     public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
 
-    /// <summary>The copies of the shared models in an area, by model.</summary>
-    public IEnumerable<(string, Batch)> Copies(int area)
+    /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
+    public IEnumerable<(string, Batch)?> Copies(int area)
     {
         var layout = _areas[area];
-        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name)) yield return (g.Key, Of(g.Key, g));
+        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name))
+        {
+            foreach (var _ in _models.Load(g.Key)) yield return null;
+            yield return (g.Key, Of(g.Key, g));
+        }
         if (!_lights) yield break;
         foreach (var size in layout.Pieces.Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
             foreach (var name in new[] { "light_red" + size.Key, "light_blue" + size.Key })
             {
+                foreach (var _ in _models.Load(name)) yield return null;
                 // all of them stand while the batch groups them, so that each is found where it will show
                 var batch = Of(name, size);
                 var shown = size.Where(p => p.Name == name).Select(p => ToCopy(p, 0).Place).ToHashSet();
@@ -83,8 +95,8 @@ sealed class SceneRegion
         };
     }
 
-    /// <summary>What only this area has: its ground, wires, rails, ramps and walls.</summary>
-    public IEnumerable<Batch> Own(int area)
+    /// <summary>What only this area has: its ground, wires, rails, ramps and walls. In short steps, with null for those that have no result.</summary>
+    public IEnumerable<Batch?> Own(int area)
     {
         var layout = _areas[area];
         var (region, playground, country) = _built;
@@ -94,25 +106,31 @@ sealed class SceneRegion
             foreach (var m in _city.Rails(_graphics)) yield return Fixed(m, true);
             yield break;
         }
-        yield return Fixed(_city.Ground(_graphics, layout), false);
+        foreach (var m in _city.Ground(_graphics, layout)) yield return Fixed(m, false);
         if (layout.Wires.Any()) yield return Fixed(CityMesh.Wires(_graphics, layout), false);
         if (layout.Relief != null)
         {
-            var works = new Works(layout);
-            yield return At(works.At, _city.Shapes(_graphics, works.Faces, works.Edges), true);
+            Works works = null!;
+            foreach (var step in Works.Steps(layout))
+                if (step == null) yield return null; else works = step;
+            foreach (var m in _city.Shapes(_graphics, works.Faces, works.Edges)) yield return At(works.At, m, true);
         }
-        if (BuiltRegion.Is(layout, playground?.At)) yield return At(playground!.At, _city.Shapes(_graphics, playground.Faces, playground.Edges), true);
+        if (BuiltRegion.Is(layout, playground?.At)) foreach (var m in _city.Shapes(_graphics, playground!.Faces, playground.Edges)) yield return At(playground.At, m, true);
         if (!BuiltRegion.Is(layout, country?.At)) yield break;
         // the uneven ground casts no shadow: under a low sun its ruts would speckle themselves
-        var (ground, bridge) = _city.Country(_graphics, country!);
-        yield return At(country!.At, ground, false);
-        yield return At(country.At, bridge, true);
+        bool bridge = false;
+        foreach (var m in _city.Country(_graphics, country!))
+        {
+            yield return At(country!.At, m, bridge);
+            bridge |= m != null;
+        }
     }
 
-    static Batch Fixed(CelModel m, bool castsShadow) => new(m, new[] { Vector4.Zero }, castsShadow) { From = m.From };
+    static Batch? Fixed(CelModel? m, bool castsShadow) => m == null ? null : new(m, new[] { Vector4.Zero }, castsShadow) { From = m.From };
 
-    static Batch At(System.Numerics.Vector2 at, CelModel m, bool castsShadow)
+    static Batch? At(System.Numerics.Vector2 at, CelModel? m, bool castsShadow)
     {
+        if (m == null) return null;
         var from = CarPhysics.Car.Near(at);
         return new(m, new[] { new Vector4(at.X - from.X, at.Y - from.Y, 0, 0) }, castsShadow) { From = from };
     }

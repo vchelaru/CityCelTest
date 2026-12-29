@@ -461,7 +461,7 @@ public sealed class CityRuns
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            FrameTimer.glFinish();
+            FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             (_ms[_time], _cpu[_time], _began) = (Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu, now);
             if (_time < Times - 1) return;
@@ -477,7 +477,7 @@ public sealed class CityRuns
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            FrameTimer.glFinish();
+            FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X));
             _lastFrame = now;

@@ -50,9 +50,22 @@ public static class CityFiles
     public static void Use((string Name, string Text)[] texts) => Catalog.Use(texts.Skip(1).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
 
     /// <summary>With the building types that there are. at: where the 0,0 of the plan goes.</summary>
-    public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default)
+    public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default) => Steps(plan, playground, country, at).Last()!;
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at)
     {
-        return PlanCheck.Run(plan, Colors(), out var region, at.X, at.Y) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
+        var mistakes = new List<Mistake>();
+        Region? region = null;
+        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y))
+        {
+            region = step;
+            yield return null;
+        }
+        if (region == null) throw new PlanException(PlanCheck.InOrder(mistakes));
+        playground.AddTo(region);
+        yield return null;
+        yield return country.AddTo(region);
     }
 
     /// <summary>Throws when a model isn't there that this is drawn with.</summary>

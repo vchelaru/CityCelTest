@@ -48,7 +48,8 @@ static class HubRoads
 
     static float Kmh(double v) => (float)(v / 3.6);
 
-    public static Network Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways, int firstFreeway)
+    /// <summary>In short steps, see Beside.</summary>
+    public static IEnumerable<Network?> Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways, int firstFreeway)
     {
         var net = new Network(plan.Name, index, -1);
         double Ground(double x, double y) => layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0;
@@ -116,6 +117,7 @@ static class HubRoads
                 Join(n, stub, end);
             }
 
+        yield return null;
         // ---- the roads that leave each crossing, and where on them a car waits
         foreach (var n in nodes)
         {
@@ -139,8 +141,11 @@ static class HubRoads
         foreach (var w in ways)
             foreach (int dir in new[] { 1, -1 })
                 for (int lane = 0; lane < w.Lanes.Length; lane++)
+                {
                     foreach (var (first, start, last, stop) in Runs(w, dir))
                         Lay(net, plan, w, dir, lane, first, start, last, stop, Ground);
+                    yield return null;
+                }
 
         // ---- turns
         foreach (var n in nodes)
@@ -149,9 +154,10 @@ static class HubRoads
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
             foreach (var a in n.Arms) Turns(net, plan, c, n, a, Ground);
+            yield return null;
         }
-        net.Finish();
-        return net;
+        foreach (var _ in net.Finish()) yield return null;
+        yield return net;
     }
 
     static Way Of(Road r, Plan plan, Layout layout)

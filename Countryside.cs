@@ -25,13 +25,13 @@ public sealed class Countryside
     const float Row = 19, Terrace = 8, Rise = .9f, Terraces = 52;          // length of a paddy along the valley; width and height of a terrace, and where the first begins
 
     public readonly Vector2 At;
-    public readonly HeightField Ground;
+    public HeightField Ground { get; private set; } = null!;
     /// <summary>The bridge.</summary>
     public readonly Terrain Terrain;
     public readonly List<Playground.Face> Faces = new();
     /// <summary>Wires and ropes, drawn as lines.</summary>
     public readonly List<(Vector3 A, Vector3 B)> Lines = new();
-    readonly Layout _layout;
+    Layout _layout = null!;
     /// <summary>The models of everything that stands here.</summary>
     public static readonly string[] Models = { "woods_1", "woods_2", "cedars", "bamboo", "hasa", "ripe", "young", "stubs", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench",
         "house_86", "kura", "truck", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14" };
@@ -111,36 +111,77 @@ public sealed class Countryside
     Track Loop => Tracks[0];
     int _ditchFrom, _ditchTo, _ford;                              // along the loop
 
-    public Countryside(Vector2 at)
+    public Countryside(Vector2 at) : this(at, new Terrain(at)) { foreach (var _ in Make()) { } }
+    Countryside(Vector2 at, Terrain terrain) => (At, Terrain) = (at, terrain);
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<Countryside?> Steps(Vector2 at)
     {
-        At = at;
-        Terrain = new Terrain(at);
+        var made = new Countryside(at, new Terrain(at));
+        foreach (var _ in made.Make()) yield return null;
+        yield return made;
+    }
+
+    IEnumerable<object?> Make()
+    {
+        var at = At;
         Array.Fill(_near, Reach);
         Array.Fill(_side, Reach);
         Array.Fill(_wet, -1000);
         Array.Fill(_track, (byte)255);
-        var lies = Tracks.Select(Lay).ToArray();
+        yield return null;
+        var lies = new (float[] Side, float[] Along)[Tracks.Length];
+        for (int t = 0; t < Tracks.Length; t++)
+        {
+            lies[t] = (new float[N * N], new float[N * N]);
+            yield return null;
+            foreach (var _ in Lay(Tracks[t], lies[t].Side, lies[t].Along)) yield return null;
+        }
         for (int t = Tracks.Length - 1; t >= 0; t--)
+        {
             for (int i = 0; i < _near.Length; i++)
                 if (MathF.Abs(lies[t].Side[i]) < _near[i]) (_near[i], _side[i], _track[i]) = (MathF.Abs(lies[t].Side[i]), lies[t].Side[i], (byte)t);
+            yield return null;
+        }
         Profiles();
+        yield return null;
         var (loop, loopAt) = (Loop, lies[0]);
         (_ditchFrom, _ditchTo, _ford) = (Loop.Closest(new(-24, -122)), Loop.Closest(new(-29.5f, -9)), Loop.Closest(new(Middle(110), 110)));
-        Parallel.For(0, N, j => { for (int i = 0; i < N; i++) Land(j * N + i, X(i), X(j), loopAt.Side[j * N + i], loopAt.Along[j * N + i]); });
-        for (int t = Tracks.Length - 1; t >= 0; t--) { var (track, lie) = (Tracks[t], lies[t]); int number = t; Parallel.For(0, N * N, i => Dig(track, number, i, lie.Side[i], lie.Along[i])); }
+        yield return null;
+        foreach (var _ in Rows(j => { for (int i = 0; i < N; i++) Land(j * N + i, X(i), X(j), loopAt.Side[j * N + i], loopAt.Along[j * N + i]); })) yield return null;
+        for (int t = Tracks.Length - 1; t >= 0; t--)
+        {
+            var (track, lie) = (Tracks[t], lies[t]);
+            int number = t;
+            foreach (var _ in Rows(j => { for (int i = j * N; i < (j + 1) * N; i++) Dig(track, number, i, lie.Side[i], lie.Along[i]); })) yield return null;
+        }
 
         var surfaces = new Surface[N * N];
         for (int i = 0; i < surfaces.Length; i++) surfaces[i] = _near[i] < 1.7f ? Surface.Sidewalk : Surface.Grass;         // packed earth holds a little less than asphalt
         Ground = new HeightField(at, new(-Half), N, N, Step, _h, surfaces);
+        yield return null;
         var land = new Rect(-Half, -Half, Half, Half);
         _layout = new Layout
         {
             Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading),
             Tracks = Tracks.Select(t => new DirtTrack((t.Closed ? t.Points.Append(t.Points[0]) : t.Points).Where((_, i) => i % 3 == 0 || !t.Closed && i == t.Points.Length - 1 || t.Closed && i == t.Points.Length).Select(p => ((double)p.X, (double)p.Y)).ToArray(), 5)).ToList(),
         };
-        OnMap(_layout.Add("ground").Marks);
+        foreach (var _ in OnMap(_layout.Add("ground").Marks)) yield return null;
+        yield return null;
         Bridge(Tracks[1]);
-        Things(_layout.Add("things").Pieces);
+        foreach (var _ in Things(_layout.Add("things").Pieces)) yield return null;
+    }
+
+    /// <summary>For every row of the grid, on all processors: at once, or where there is only one, a few rows in each step.</summary>
+    static IEnumerable<object?> Rows(Action<int> row)
+    {
+        if (!Beside.Alone) Parallel.For(0, N, row);
+        else
+            for (int j = 0; j < N; j++)
+            {
+                row(j);
+                yield return null;
+            }
     }
 
     /// <summary>What stands for it among the hubs of a plan.</summary>
@@ -216,13 +257,13 @@ public sealed class Countryside
 
     // ------------------------------------------------------------ tracks
     /// <summary>For every point of the grid near a track: how far to its left, and how far along it.</summary>
-    static (float[] Side, float[] Along) Lay(Track t)
+    static IEnumerable<object?> Lay(Track t, float[] side, float[] along)
     {
-        float[] side = new float[N * N], along = new float[N * N];
         Array.Fill(side, Reach);
         int n = t.Points.Length;
         for (int s = 0; s < (t.Closed ? n : n - 1); s++)
         {
+            if (s % 20 == 0) yield return null;
             Vector2 a = t.Points[s], b = t.Points[(s + 1) % n], d = b - a;
             float length = d.Length();
             int i0 = (int)((Math.Min(a.X, b.X) - Reach + Half) / Step), i1 = (int)((Math.Max(a.X, b.X) + Reach + Half) / Step) + 1, j0 = (int)((Math.Min(a.Y, b.Y) - Reach + Half) / Step), j1 = (int)((Math.Max(a.Y, b.Y) + Reach + Half) / Step) + 1;
@@ -236,7 +277,6 @@ public sealed class Countryside
                     along[j * N + i] = s + f;
                 }
         }
-        return (side, along);
     }
 
     /// <summary>Along the ground, without its small ups and downs, and with bumps, dips and jumps at chosen places.</summary>
@@ -408,7 +448,7 @@ public sealed class Countryside
     }
 
     // ------------------------------------------------------------ what stands there
-    void Things(List<Piece> pieces)
+    IEnumerable<object?> Things(List<Piece> pieces)
     {
         void Put(string name, Vector2 p, float degrees, params string[] paint) => pieces.Add(new(name, p.X, p.Y, Height(p) - GroundMap.Curb - .02f, (int)MathF.Round(degrees), paint));
         float R(int a, int b) => Hash(a, b);
@@ -425,6 +465,8 @@ public sealed class Countryside
                 bool cedar = Noise(p.X / 45 + 9, p.Y / 45) > .12f;
                 Put(bamboo ? "bamboo" : cedar ? "cedars" : $"woods_{1 + (int)(R(i, j) * 1.99f)}", p, (int)(R(j, i) * 360), bamboo ? [] : cedar ? [] : [R(i + 7, j + 7) switch { < .4f => "leaf_dark", < .8f => "hill", _ => "leaf" }]);
             }
+
+        yield return null;
 
         // ---- the farm at the foot of the eastern hill, facing the valley, and a shed across it
         Put("house_86", new(62, -14), 270, "wall_cream", "roof_blue");
@@ -445,6 +487,8 @@ public sealed class Countryside
         // ---- the paddies
         var racks = new Dictionary<int, int>();
         for (int i = 0; i < N; i += 2)
+        {
+            if (i % 80 == 0) yield return null;
             for (int j = 0; j < N; j += 2)
             {
                 int at = j * N + i;
@@ -452,6 +496,8 @@ public sealed class Countryside
                 string? patch = _kind[at] switch { Ripe => "ripe", Green => "young", Racks or Flooded => "stubs", _ => null };
                 if (patch != null) Put(patch, new(X(i), X(j)), Row9(X(i), X(j)));
             }
+        }
+        yield return null;
         static float Row9(float x, float y) => InBowl(x, y) > .3f ? MathF.Atan2(y - Bowl.Y, x - Bowl.X) * 180 / MathF.PI + 90 : 0;
         // racks along the middle of harvested ones, as long as they are
         for (int k = -9; k < 6; k++)
@@ -501,16 +547,19 @@ public sealed class Countryside
     }
 
     /// <summary>For the map: a mark for each square of 5 m, in the color of what is there.</summary>
-    void OnMap(List<Mark> marks)
+    IEnumerable<object?> OnMap(List<Mark> marks)
     {
         const float size = 5;
         for (float x = -Half; x < Half; x += size)
+        {
+            if (x % 50 == 0) yield return null;
             for (float y = -Half; y < Half; y += size)
             {
                 int i = Index(new(x + size / 2, y + size / 2));
                 string kind = _wet[i] > _h[i] ? "land_water" : _crop[i] > 0 ? _kind[i] == Green ? "land_green" : "land_crop" : _wood[i] > 0 ? "land_wood" : "land_grass";
                 marks.Add(new(kind, new(x, y, x + size, y + size)));
             }
+        }
     }
 
     // ------------------------------------------------------------ what is drawn of the ground

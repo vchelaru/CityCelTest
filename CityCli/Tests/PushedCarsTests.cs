@@ -26,7 +26,7 @@ public class PushedCarsTests
             using var models = new PieceModels(null);
             var scene = new SceneRegion(built, palette, models, null);
             // as Surroundings joins them
-            return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck").Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
+            return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck").Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
         }
         var areas = Areas();
         var before = Shown(areas).OrderBy(c => MathF.Round(c.Place.X)).ThenBy(c => c.Place.Y).ToArray();

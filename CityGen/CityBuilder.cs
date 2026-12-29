@@ -97,7 +97,9 @@ public sealed class CityBuilder
     }
 
     /// <summary>Builds on after a mistake. The plan has at least one road.</summary>
-    internal static Layout Build(Plan plan, List<Mistake> mistakes) => new CityBuilder(plan, mistakes).Run();
+    internal static Layout Build(Plan plan, List<Mistake> mistakes) => Steps(plan, mistakes).Last()!;
+    /// <summary>The same in short steps, see Beside.</summary>
+    internal static IEnumerable<Layout?> Steps(Plan plan, List<Mistake> mistakes) => new CityBuilder(plan, mistakes).Run();
 
     CityBuilder(Plan plan, List<Mistake> mistakes)
     {
@@ -146,14 +148,15 @@ public sealed class CityBuilder
         s.Pieces.Add(new Piece(name, x + dx, y + dy, z, (t + turn) % 360, paint));
     }
 
-    Layout Run()
+    IEnumerable<Layout?> Run()
     {
         CheckRoads();
         PlaceHeights();
         foreach (var r in _plan.Roads.Where(r => r.Green > 0))
             foreach (int k in new[] { -1, 1 }) _taken.Add(r.Band(r.A, r.B, k * (r.Half + r.Walk), k * r.Front));
         foreach (var f in _plan.Footbridges) foreach (int k in new[] { -1, 1 }) _open.Add((f.Road, f.At + (f.Road.Vertical ? 1 : -1) * 6.5, k));
-        foreach (var m in _plan.Landmarks) PlaceLandmark(m);
+        yield return null;
+        foreach (var m in _plan.Landmarks) { PlaceLandmark(m); yield return null; }
         var orders = new HashSet<LotPlan>(_plan.Lots);
         foreach (var r in _plan.Roads.Select((r, i) => (r, i)).OrderBy(p => p.r.Rank).ThenBy(p => p.i).Select(p => p.r))
         {
@@ -163,18 +166,26 @@ public sealed class CityBuilder
                     if (zone.Type is "park" or "plaza") continue;
                     _layout.Stretches.Add(new(r, side, a, b, zone.Type));
                     PlaceLots(r, side, a, b, zone, orders);
+                    yield return null;
                 }
             PlaceRoad(r);
+            yield return null;
         }
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
                 : $"there is no building lot at {o.At:0.#} on the {SideName(o.Road, o.Side)} side of {o.Road.Name}: a crossing, a landmark or the back of another road's lots is there. Pick a spot in front of a building on the map"));
         PlacePlazas();
+        yield return null;
         PlacePiers();
-        PlaceGreen();
+        yield return null;
+        foreach (var _ in PlaceGreen()) yield return null;
         PlaceHorizon();
-        if (_relief != null) Stand();
-        return _layout;
+        if (_relief != null)
+        {
+            yield return null;
+            Stand();
+        }
+        yield return _layout;
     }
 
     void CheckRoads()
@@ -904,12 +915,14 @@ public sealed class CityBuilder
     }
 
     /// <summary>The lawns beside a road, planted once the houses have their paths through them.</summary>
-    void PlaceLawns(Layout.Section s)
+    IEnumerable<object?> PlaceLawns(Layout.Section s)
     {
         var paths = _layout.Marks.Where(m => m.Kind == "pave_sidewalk").Select(m => m.Area).Concat(_plan.Roads.Select(Corridor)).ToArray();
         foreach (var row in _plan.Trees.Where(t => t.Road.Green > 0))
             foreach (int side in new[] { -1, 1 })
                 for (int line = 0; line * 4 + 2 < row.Road.Green; line++)
+                {
+                    yield return null;
                     for (int i = (int)(row.From / 6); i * 6 <= row.To; i++)
                     {
                         var one = Roll($"lawn {row.Road.Name}/{side}/{line}/{i}");
@@ -917,6 +930,7 @@ public sealed class CityBuilder
                         if (Array.Exists(paths, p => p.Grow(.6).Contains(x, y)) || UnderDeck(new(x, y, x, y), 4)) continue;
                         s.Pieces.Add(new($"crown_{(one.Chance("other", .35) ? "camphor" : row.Sort)}_1_{one.Of("size", 8, 12)}", x, y, 0, one.Below("turn", 8) * 45));
                     }
+                }
     }
 
     /// <summary>Paved open places: trees in rows, benches between them and a telephone booth. Footbridges, too.</summary>
@@ -948,14 +962,20 @@ public sealed class CityBuilder
     }
 
     // ------------------------------------------------------------ green and horizon
-    void PlaceGreen()
+    IEnumerable<object?> PlaceGreen()
     {
         var s = _layout.Add("trees behind the lots");
-        PlaceLawns(s);
-        if (_relief != null) { PlaceWoods(s); return; }
+        foreach (var _ in PlaceLawns(s)) yield return null;
+        if (_relief != null)
+        {
+            foreach (var _ in PlaceWoods(s)) yield return null;
+            yield break;
+        }
         var keep = _plan.Roads.Select(Corridor).Concat(_taken).ToArray();
         var land = _layout.Bounds.Grow(14);
         for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
+        {
+            yield return null;
             for (int i = (int)(land.X0 / 5) - 1; i * 5 <= land.X1; i++)
             {
                 var dice = Roll($"tree {i},{j}");
@@ -965,15 +985,18 @@ public sealed class CityBuilder
                 s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
+        }
     }
 
     /// <summary>Large trees wherever nothing else is: in parks, behind the houses and on the slopes around the hub.</summary>
-    void PlaceWoods(Layout.Section s)
+    IEnumerable<object?> PlaceWoods(Layout.Section s)
     {
         var keep = _plan.Roads.Select(Corridor).Concat(_taken).ToArray();
         var land = _layout.Bounds.Grow(-2);
         const double step = 7;
         for (int j = (int)(land.Y0 / step); j * step <= land.Y1; j++)
+        {
+            yield return null;
             for (int i = (int)(land.X0 / step); i * step <= land.X1; i++)
             {
                 var dice = Roll($"crown {i},{j}");
@@ -984,6 +1007,7 @@ public sealed class CityBuilder
                 if (!land.Contains(x, y) || !dice.Chance("here", .5) || Array.Exists(keep, k => k.Grow(size * .22).Contains(x, y)) || UnderDeck(new(x, y, x, y), size * .3) || _layout.Piers.Exists(p => p.Area.Grow(1).Contains(x, y))) continue;
                 s.Pieces.Add(new($"crown_{dice.Of("sort", "zelkova", "camphor", "zelkova", "camphor", "ginkgo", park ? "cherry" : "camphor")}_1_{size}", x, y, 0, dice.Below("turn", 8) * 45));
             }
+        }
     }
 
     void PlaceHorizon()
