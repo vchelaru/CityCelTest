@@ -49,6 +49,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - The delivery van is always bought, never given, because it's a goal to work toward.
 - Money buys lots of small improvements along the way, so the player doesn't play for a long time getting nothing. The big things, like the house, may be bought in steps. Open: what the small things are.
 - The player can paint their car. A look costs money once, and is free to return to later. Looks matter to the car club, for magazine photo shoots, and for jobs that need the car in the brand's color, like a blue car for pizza deliveries.
+- Some quests are free to start, and others are unlocked by paying for something, like a paint job. The player earns their way to the next set of quests and keeps what they bought.
 - The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
