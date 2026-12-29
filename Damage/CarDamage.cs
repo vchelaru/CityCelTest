@@ -52,6 +52,10 @@ public sealed class CarDamage
     /// <summary>It has fallen off.</summary>
     public bool Gone(int triangle) => Body.Skirt[triangle] is >= 0 and var k && Skirts[k] >= 1 || Fallen(Body.PartOf[Body.Corners[triangle * 3]]);
     bool Fallen(Part part) => part switch { Part.LeftMirror or Part.RightMirror => Loose[(int)part] >= 1.7f, Part.FrontBumper or Part.RearBumper => Loose[(int)part] >= 2.6f, _ => false };
+    /// <summary>What has fallen off: of each piece a number, which PieceOf gives for its triangles.</summary>
+    public IEnumerable<int> Off => Enum.GetValues<Part>().Where(Fallen).Select(p => (int)p).Concat(Enumerable.Range(0, 2).Where(k => Skirts[k] >= 1).Select(k => Corner + k));
+    const int Corner = 100;
+    public int PieceOf(int triangle) => Body.Skirt[triangle] is >= 0 and var k ? Corner + k : (int)Body.PartOf[Body.Corners[triangle * 3]];
     /// <summary>What each wheel took, front left, front right, rear left, rear right: from 1 on its cap is gone.</summary>
     public float[] Wheels { get; } = new float[4];
     /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
@@ -556,7 +560,7 @@ public sealed class CarDamage
         for (int k = 1; k < Loose.Length; k++)
         {
             float open = Math.Clamp((Loose[k] - .45f) / .75f, 0, 1);
-            if (open <= 0) continue;
+            if (open <= 0 || Fallen((Part)k)) continue;
             float side = _side[k] >= 0 ? 1 : -1;
             var middle = Vector3.Zero;
             int count = 0;

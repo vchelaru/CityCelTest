@@ -111,7 +111,7 @@ public sealed class DamageTests
         var car = new Car(CarValues.Parse(Recording.Read("cars", "kei.txt")), new Level(push), Handling.Parse(Recording.Read("handling.txt"))) { Things = things, Struck = blows.Add };
         car.Place(default, 0);
         for (int i = 0; i < 480; i++) car.Advance(new(1, 0), Car.Step);
-        return blows.MaxBy(b => b.Speed);
+        return blows.DefaultIfEmpty().MaxBy(b => b.Speed);
     }
 
     [Fact]
@@ -177,5 +177,32 @@ public sealed class DamageTests
         Assert.InRange(Loosest(Rear(8.3f)), 0, .1f);
         Assert.InRange(Loosest(Rear(20)), .5f, 9);
         Assert.InRange(Loosest(new(new(.5f, .74f, .5f), -Vector3.UnitY, 8.3f, .2f)), .5f, 9);
+    }
+
+    [Fact]
+    public void A_part_that_fell_off_comes_to_rest_on_the_road_and_the_car_pushes_it()
+    {
+        var things = new Movables(Things.Parts.Take(1), Things.Kinds);
+        var thrown = new Movables.Thrown(0, new(.3f, 1.5f, .25f), 5.5f, default, new(9, 0, .4f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, .3f), new(1, .5f, 2), new(2, 3, 1));
+        Assert.Equal(thrown, Things.Thrown(name => Things.ToText(thrown).Split(' ').First(w => w.StartsWith(name + "="))[(name.Length + 1)..]));
+        things.Throw(thrown);
+        var road = new Level((_, _) => default);
+        for (int i = 0; i < 480; i++) things.Step((float)Car.Step, road);
+        var (at, _) = things.Place(0, default);
+        Assert.True(!things.IsAwake(0) && at.X is > 8.5f and < 11.5f && MathF.Abs(at.Z) < .4f, $"{at}");
+        Drive((_, _) => default, things);
+        Assert.True(things.Place(0, default).At.X > at.X + 2, $"{at} {things.Place(0, default).At}");
+    }
+
+    [Fact]
+    public void What_falls_off_is_off_until_it_is_repaired()
+    {
+        var car = new CarDamage(Mirrors);
+        Assert.Empty(car.Off);
+        for (int i = 0; i < 3; i++) car.Take(new(new(.5f, .74f, .5f), -Vector3.UnitY, 10, .2f));
+        Assert.Equal([(int)Part.LeftMirror], car.Off);
+        Assert.All(Enumerable.Range(0, Mirrors.Triangles), t => Assert.Equal(car.Gone(t), car.PieceOf(t) == (int)Part.LeftMirror));
+        car.Repair(1);
+        Assert.Empty(car.Off);
     }
 }

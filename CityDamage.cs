@@ -19,7 +19,7 @@ public sealed partial class CityGame
     float _fumes;
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition);
+    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, LostParts.Part[] Lost);
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -38,6 +38,10 @@ public sealed partial class CityGame
         });
     }
 
+    LostParts? _lost;
+
+    void Dropped(Movables.Thrown part) => Session?.Note(Things.ToText(part));
+
     internal void Struck(Blow b)
     {
         if (b.Speed > CarDamage.Harmless) _hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
@@ -45,10 +49,11 @@ public sealed partial class CityGame
 
     static BentLook Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
+        HashSet<int> before = [.. car.Off];
         foreach (var h in hits) car.Take(h);
         List<Action<GraphicsDevice>> upload = [];
         var model = bend.Model(upload.Add, car);
-        return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition);
+        return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
     }
 
     internal void Repair()
@@ -93,6 +98,10 @@ public sealed partial class CityGame
         _bending = null;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
+        var s = _car.State;
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
+        foreach (var part in look.Lost)
+            if (_lost != null) Dropped(_lost.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed));
         _looks.Remove(look.File, out var old);
         _looks[look.File] = look;
         if (old == null) return;

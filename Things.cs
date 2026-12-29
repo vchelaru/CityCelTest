@@ -16,6 +16,8 @@ public static class Things
         new("carton", 4, Solid.Box(.6f, .45f, .4f)) { Grip = .45f, Bounce = .2f, Lift = .5f, Drag = .4f },
         new("cone", 3, Solid.Tapered(.38f, .07f, .7f, new(0, 0, .15f))) { Grip = .5f, Bounce = .35f, Lift = .3f, Drag = .3f },
         new("barrel", 22, Solid.Barrel(.29f, .88f)) { Grip = .45f, Bounce = .3f, Lift = .3f },
+        // what fell off a car. Its size is that of what fell off, and at most this
+        new(Part, 3, Solid.Box(.7f, 1.8f, .4f)) { Grip = .5f, Bounce = .3f, Lift = .3f, Drag = .2f },
         // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
         new("car", 700, Solid.Profile(CarSide, 1.46f, new(.1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
@@ -29,6 +31,23 @@ public static class Things
 
     /// <summary>The model of a kind while it moves: of a parked car the body alone, which leans over its wheels.</summary>
     public static string Model(string kind) => kind is "car" or "taxi" or "truck" ? kind + "body" : kind;
+
+    public const string Part = "part";
+
+    /// <summary>What lies out of the world until parts fall off cars. When more fall off than there are of these, the oldest one goes.</summary>
+    public static IEnumerable<Placed> Parts => Enumerable.Repeat(new Placed(Part, default, -1000, 0), 24);
+
+    /// <summary>For the recording.</summary>
+    public static string ToText(in Movables.Thrown t) => string.Create(CultureInfo.InvariantCulture,
+        $"part body={t.Body} size={t.Size.X},{t.Size.Y},{t.Size.Z} mass={t.Mass} origin={t.Origin.X},{t.Origin.Y} at={t.At.X},{t.At.Y},{t.At.Z} turn={t.Turn.X},{t.Turn.Y},{t.Turn.Z},{t.Turn.W} velocity={t.Velocity.X},{t.Velocity.Y},{t.Velocity.Z} spin={t.Spin.X},{t.Spin.Y},{t.Spin.Z}");
+
+    public static Movables.Thrown Thrown(Func<string, string?> value)
+    {
+        float[] N(string name) => Array.ConvertAll(value(name)!.Split(','), w => float.Parse(w, CultureInfo.InvariantCulture));
+        Vector3 V(string name) => N(name) is var n ? new(n[0], n[1], n[2]) : default;
+        float[] o = N("origin"), q = N("turn");
+        return new((int)N("body")[0], V("size"), N("mass")[0], new(o[0], o[1]), V("at"), new(q[0], q[1], q[2], q[3]), V("velocity"), V("spin"));
+    }
 
     /// <summary>In the playground, counted from its own 0,0, clear of the ways to its ramps.</summary>
     public static IEnumerable<Placed> InPlayground()

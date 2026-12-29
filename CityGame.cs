@@ -225,7 +225,8 @@ public sealed partial class CityGame : Game
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights) = (null, null);                                   // of the world before
-        _hitCars = things == null ? null : new(GraphicsDevice, things, scene);
+        _lost = things == null ? null : new(GraphicsDevice, things, scene);
+        _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
         _miniMap ??= new MiniMap(GraphicsDevice);
         _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
@@ -365,6 +366,7 @@ public sealed partial class CityGame : Game
         _car.Things.Reset();
         _scene.Pushed!.Back();
         _hitCars!.Clear();
+        _lost!.Clear();
         _traffic?.Reset();
     }
 
@@ -590,6 +592,7 @@ public sealed partial class CityGame : Game
                 if (pushed.Take(things, _scene.Areas)) Show(_around);
                 pushed.Follow(things, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
             }
+            _lost!.Follow(_drawn != _origin, _origin, _car.Share);
             _drawn = _origin;
         }
         DrawTraffic();

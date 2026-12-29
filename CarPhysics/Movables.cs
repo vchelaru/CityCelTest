@@ -218,6 +218,9 @@ public sealed partial class Movables
         return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans), turn), turn * leans);
     }
 
+    /// <summary>What everything awake counts from now.</summary>
+    public Vector2 Origin => _origin;
+
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);
 
     /// <summary>The speed that hits took from a car or gave to it in the last step, in m/s, if it is awake. For whoever draws; nothing here depends on it.</summary>
@@ -271,6 +274,31 @@ public sealed partial class Movables
         if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
         Unlink(i);
         Link(i);
+    }
+
+    /// <summary>
+    /// One that lay out of the world comes into it, or one that was used before once more: a box of this size and mass, which moves like this. At: the middle of its lower side, from an origin.
+    /// </summary>
+    public readonly record struct Thrown(int Body, Vector3 Size, float Mass, Vector2 Origin, Vector3 At, Quaternion Turn, Vector3 Velocity, Vector3 Spin);
+
+    public void Throw(in Thrown t)
+    {
+        ref var b = ref _bodies[t.Body];
+        var kind = b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z) };
+        var one = Asleep(kind, t.Origin, default, 0);
+        (one.Turn, one.TurnBefore, one.Axes) = (t.Turn, t.Turn, Turned.Of(t.Turn));
+        one.At = one.Before = t.At + Vector3.Transform(kind.Solid.Center, t.Turn);
+        (one.Velocity, one.Spin) = (t.Velocity, t.Spin);
+        Unlink(t.Body);
+        if (b.Awake)
+        {
+            one.At = one.Before += new Vector3(one.Origin - _origin, 0);
+            (one.Origin, one.Awake, one.Order) = (_origin, true, b.Order);
+        }
+        bool awake = b.Awake;
+        b = one;
+        Link(t.Body);
+        if (!awake) Wake(t.Body, 0);
     }
 
     /// <summary>Where the things are that move.</summary>

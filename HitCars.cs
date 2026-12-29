@@ -26,8 +26,11 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, LostParts.Part[] Lost);
 
+    /// <summary>Told about every part that falls off.</summary>
+    public Action<Movables.Thrown>? Dropped;
+    readonly LostParts _parts;
     readonly GraphicsDevice _graphics;
     readonly Movables _things;
     readonly Palette _palette;
@@ -36,9 +39,10 @@ sealed class HitCars
     readonly Dictionary<int, One> _cars = [];
     readonly Stack<int> _free;
 
-    public HitCars(GraphicsDevice graphics, Movables things, Scene scene)
+    public HitCars(GraphicsDevice graphics, Movables things, Scene scene, LostParts parts)
     {
         (_graphics, _things, _palette, _batches) = (graphics, things, scene.Palette, scene.Bent);
+        _parts = parts;
         _free = new(Enumerable.Range(0, _batches.Length));
         _kinds = CarKind.All.ToDictionary(k => k.Model, k => (Kind(k, scene.Palette), scene.Pushed!.Whole(k.Model)));
         things.Hurt = Hurt;
@@ -79,11 +83,12 @@ sealed class HitCars
 
     static Look Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint)
     {
+        HashSet<int> before = [.. car.Off];
         foreach (var h in hits) car.Take(h);
         List<Action<GraphicsDevice>> upload = [];
         var model = bent.Model(upload.Add, car, paint);
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        return new(model, upload, car.Sag, Dark(1), Dark(-1));
+        return new(model, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -109,6 +114,8 @@ sealed class HitCars
         car.Work = null;
         foreach (var work in look.Upload) work(_graphics);
         look.Upload.Clear();
+        var (at, turn) = _things.Place(car.Body, _things.Origin);
+        foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity));
         car.Look?.Model.Dispose();
         car.Look = look;
         var batch = _batches[car.Place];

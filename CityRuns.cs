@@ -128,6 +128,7 @@ public sealed class CityRuns
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
         new("wreck", "after six hard hits", 60.2f, 13.5f, 90, 1.2f, 1, Talk: Wrecked),
         new("wreck_front", "after six hard hits, from the front", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked),
+        new("wreck_parts", "parts that fell off", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed),
         new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
         new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
         new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
@@ -214,6 +215,15 @@ public sealed class CityRuns
         game.ChangeTo("sports");
         game.ChangeTo("kei");
         for (int i = 0; i < 90; i++) game.Drive(new(.5f, 0), 1 / 60f);
+        return true;
+    }
+
+    /// <summary>Loses its mirrors and what is loose in front, and comes to a stop next to it.</summary>
+    static bool Shed(CityGame game)
+    {
+        foreach (float side in new[] { 1f, -1, 1, -1 }) game.Struck(new(new(.5f, side * .74f, .5f), new(0, -side, 0), 9, 1.4f, .75f));
+        for (int i = 0; i < 5; i++) game.Struck(new(new(1.5f, i % 2 == 0 ? .5f : -.5f, .5f), new(-1, 0, 0), 13, 1.4f, .75f));
+        for (int i = 0; i < 150; i++) game.Drive(new(game.Car.Speed > .5f ? -1 : 0, 0), 1 / 60f);
         return true;
     }
 

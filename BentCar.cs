@@ -83,9 +83,10 @@ public sealed class BentCar
         return new(c.Length, 2 * c.Half, belt, truck ? 1.77f : 1.55f, c.Front, c.Rear, c.Track, Traffic.CarKind.WheelRadius, .21f, truck ? 9 : c.Length * .29f, truck ? 9 : c.Length * .5f - .10f, c.Half - .13f);
     }
 
-    /// <summary>What to draw for a car in this state. paint: its own color, or null for that of the model.</summary>
-    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
+    /// <summary>What to draw for a car in this state. paint: its own color, or null for that of the model. piece: only this one, which has fallen off.</summary>
+    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null, int? piece = null)
     {
+        bool Gone(int triangle) => piece is { } only ? car.PieceOf(triangle) != only : car.Gone(triangle);
         // the model has the number of a slot in its alpha, for which every copy has a color. Shades of that color need the color itself
         SolidVertex Own(int triangle)
         {
@@ -99,7 +100,7 @@ public sealed class BentCar
         var glint = new List<SolidVertex>();
         for (int t = 0; t < b.Triangles; t++)
         {
-            if (car.Gone(t)) continue;
+            if (Gone(t)) continue;
             var c = Own(t);
             if (b.StuffOf[t] == Stuff.Engine && !car.Open || b.StuffOf[t] == Stuff.Glint && _paneOf.TryGetValue(b.Piece[t], out int pane) && car.Cracked.Contains(pane)) continue;
             bool dark = b.StuffOf[t] == Stuff.Engine || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
@@ -110,13 +111,13 @@ public sealed class BentCar
             else if (b.StuffOf[t] == Stuff.Engine)                                // a little behind the hood, which it touches at the hinge
                 for (int k = 0; k < 3; k++) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(car.Normals[t * 3 + k], -.03f) });
             else Toned(t, c, Whole, b.Lift[t]);
-            if (car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood && b.Lift[t] == 0)                    // its lower side
+            if ((piece != null || car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood) && b.Lift[t] == 0)                    // its lower side, or the back of what fell off
                 for (int k = 2; k >= 0; k--) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(-car.Normals[t * 3 + k], 0), Light = _broken.Light, Mid = _broken.Mid, Shade = _broken.Shade });
         }
         foreach (var m in car.Marks)
         {
             int t = m.Triangle;
-            if (car.Gone(t)) continue;
+            if (Gone(t)) continue;
             var c = Own(t);
             if (m.Tone == Tone.Primer) (c.Light, c.Mid, c.Shade) = b.StuffOf[t] == Stuff.Paint ? _primer : (c.Mid, c.Shade, Color.Lerp(c.Shade, _broken.Shade, .4f));
             if (m.Tone is Tone.Bare or Tone.Crack) (c.Light, c.Mid, c.Shade) = m.Tone == Tone.Bare ? _bare : _crack;
@@ -132,7 +133,7 @@ public sealed class BentCar
         {
             at++;
             var e = each;
-            bool off = car.Gone(e.Left), offRight = e.Right >= 0 && car.Gone(e.Right);
+            bool off = Gone(e.Left), offRight = e.Right >= 0 && Gone(e.Right);
             if (off && (e.Right < 0 || offRight)) continue;
             if (off) e = e with { Left = e.Right, Right = -1 };
             if (offRight) e = e with { Right = -1 };
@@ -281,6 +282,19 @@ public sealed class BentCar
     }
 
     static NormalizedShort4 Pack(Flat3 n, float lift) => new(new Vector4(n.X, n.Y, n.Z, lift / .05f));
+
+    /// <summary>
+    /// A piece that has fallen off, as a thing of its own that stands on the ground, the middle of its lower side at 0,0,0. At: where that was on the car. Size: of the box around it.
+    /// </summary>
+    public (CelModel Model, Flat3 At, Flat3 Size) Piece(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint, int piece)
+    {
+        var (corners, glints, edges) = Draw(car, paint, piece);
+        var box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position));
+        var at = new Vector3((box.Min.X + box.Max.X) / 2, (box.Min.Y + box.Max.Y) / 2, box.Min.Z);
+        for (int i = 0; i < corners.Length; i++) corners[i].Position -= at;
+        for (int i = 0; i < edges.Length; i++) edges[i] = edges[i] with { A = edges[i].A - at, B = edges[i].B - at };
+        return (CelModel.Bent(graphics, corners, glints, edges), at.ToNumerics(), (box.Max - box.Min).ToNumerics());
+    }
 
     public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
     {
