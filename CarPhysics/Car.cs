@@ -274,6 +274,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
         (_gas, _walled) = (0, false);
+        (_blow, _blowStep, _blowBy, _blowSteps) = (default, default, default, 0);
         (_rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed) = (0, 0, 0, 0, 0, 0);
         Array.Fill(_wheels, height);
         Lie(0, 0);
@@ -433,6 +434,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Collide(dt);
         Lean(dt);
         Hit(dt);
+        EndBlow();
 
         speed = Moving().X;
         _spin += speed / Values.WheelRadius * dt;
@@ -775,6 +777,11 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var hit = n * (-into * (1 + Handling.WallBounce) / (1 + lever * lever / Inertia));
         Push(arm, hit);
         Kick(hit);
+        if (Struck != null && hit.LengthSquared() > Presses * Presses)
+        {
+            var (from, to) = Extent(circle - n * radius, n);
+            Strikes(arm, hit, from, to, Endless);
+        }
     }
 
     /// <summary>

@@ -19,8 +19,8 @@ public readonly record struct Mark(int Triangle, Vector2 A, Vector2 B, Vector2 C
 /// </summary>
 public sealed class CarDamage
 {
-    public const float Harmless = 10 / 3.6f;            // m/s. A softer hit leaves nothing
-    const float PerSpeed = .0215f;                      // m of dent for each m/s above that
+    public const float Harmless = 2;                    // m/s. A softer hit leaves nothing
+    static float Deep(float over) => .042f * MathF.Pow(over, .75f);        // m of dent, for the m/s above that
     const float Bend = .62f;                            // cosine of the angle from which on a bend is a crease
 
     /// <summary>Of a hit, or a repair with the share of the damage that it takes away.</summary>
@@ -153,7 +153,7 @@ public sealed class CarDamage
             _across = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, _way));
             _up = Vector3.Cross(_way, _across);
             bool narrow = hit.Wide < .6f;
-            _depth = over * PerSpeed * (narrow ? 1.35f : 1);
+            _depth = Deep(over) * (narrow ? 1.35f : 1);
             _half = hit.Wide / 2;
             _skirt = narrow ? .16f + 1.1f * _depth : .12f + .8f * _depth;
             _long = .12f + 2.6f * _depth;

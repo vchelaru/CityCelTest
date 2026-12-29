@@ -180,7 +180,7 @@ public sealed partial class CityGame : Game
         _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
         var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
-        _car = new Car(values, null!, handling) { Stepped = Stepped };
+        _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
         Show(source, NewThings(), Start.Position);
@@ -221,9 +221,11 @@ public sealed partial class CityGame : Game
         }
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things);
         _surroundings?.Dispose();
+        if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights) = (null, null);                                   // of the world before
+        PrepareDamage();
         _miniMap ??= new MiniMap(GraphicsDevice);
         _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
         _renderer.SetPaints(palette.Paints);
@@ -245,7 +247,7 @@ public sealed partial class CityGame : Game
         _scene.Areas = around.Batches;
         _miniMap.Lands = around.Maps;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
-        _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
+        _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
         _car.World = around.World;
         _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
@@ -368,6 +370,7 @@ public sealed partial class CityGame : Game
     void Restart(Flat position, float heading, string by, float height = 0)
     {
         if (by is "R" or "run") ThingsBack();
+        if (by == "run") Repair();
         Need(position);
         Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
@@ -414,6 +417,7 @@ public sealed partial class CityGame : Game
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (Pressed(Keys.F)) Repair();
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
@@ -496,6 +500,7 @@ public sealed partial class CityGame : Game
     {
         _traffic?.Move(Traffic.Player.Of(car));
         _effects.Step(car);
+        Fume(car);
         Session?.Step(car);
     }
 
@@ -557,11 +562,17 @@ public sealed partial class CityGame : Game
     void Follow(float seconds)
     {
         var s = _car.State;
-        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
+        Dress();
+        var sag = Damaged?.Sag ?? default;
+        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch + sag.Y), s.Roll + sag.X), _origin);
         for (int i = 0; i < 4; i++)
         {
             var w = s.Wheel(i, _car.Values);
-            _scene.Cars[_driven].Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
+            bool bare = Damaged?.Wheels[i] >= 1;
+            float leans = (Damaged?.Leans(i) ?? 0) * (i % 2 == 0 ? 1 : -1);
+            var (on, off) = bare ? (_scene.Cars[_driven].Bare, _scene.Cars[_driven].Wheels) : (_scene.Cars[_driven].Wheels, _scene.Cars[_driven].Bare);
+            on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
+            off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
         }
         if (_car.Things is { } things)
         {

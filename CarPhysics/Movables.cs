@@ -399,12 +399,35 @@ public sealed class Movables
 
         bool touched = false;
         for (int i = 0; i < withCar; i++) touched |= _contacts[i].Push > 0 || _contacts[i].PushOut > 0;
+        _blows.Clear();
         if (touched)
         {
+            for (int i = 0; i < withCar; i++)
+                if (_contacts[i].Push > 0) _blows.Add((_contacts[i].ArmB, -_contacts[i].Normal * _contacts[i].Push, _contacts[i].A));
             ref readonly var c = ref _bodies[Count];
             (car.Velocity, car.Turning, car.Out, car.TurningOut) = (c.Velocity, c.Spin.Z, new(c.Out.X, c.Out.Y), c.SpinOut.Z);
         }
         return touched;
+    }
+
+    readonly List<(Vector3 Arm, Vector3 Push, int Body)> _blows = new();
+    /// <summary>What touched the car in the last step in which it touched anything: where, from its center of mass, how hard, in kg m/s, and which body.</summary>
+    internal List<(Vector3 Arm, Vector3 Push, int Body)> Blows => _blows;
+
+    internal Vector2 Middle(int i, Vector2 origin) => new Vector2(_bodies[i].At.X, _bodies[i].At.Y) + _bodies[i].Origin - origin;
+
+    /// <summary>How far it reaches from its middle along this way, and how high it is.</summary>
+    internal (float From, float To, float High) Across(int i, Vector2 way)
+    {
+        ref readonly var b = ref _bodies[i];
+        float from = 0, to = 0, low = 0, high = 0;
+        foreach (var c in b.Kind.Solid.Corners)
+        {
+            var p = b.Axes.Out(c);
+            float at = Vector2.Dot(new(p.X, p.Y), way);
+            (from, to, low, high) = (Math.Min(from, at), Math.Max(to, at), Math.Min(low, p.Z), Math.Max(high, p.Z));
+        }
+        return (from, to, high - low);
     }
 
     /// <summary>Is any of them inside the car, or will it be within these seconds, when it moves on as it does?</summary>

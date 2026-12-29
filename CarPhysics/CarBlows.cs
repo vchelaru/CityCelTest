@@ -1,0 +1,80 @@
+using System.Numerics;
+
+namespace CarPhysics;
+
+/// <summary>
+/// One hit that the car took, for whoever bends it. All directions are the car's own, from its middle on the ground: ahead, left, up. At: the middle of what hit it. Way: of the push,
+/// into the car. Speed: how much of it the car lost or gained, in m/s. Wide and High: of what hit it, in m.
+/// </summary>
+public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High);
+
+public sealed partial class Car
+{
+    const float Presses = .3f;                          // m/s in one step from which on something hits, and doesn't only lean against it
+    const int Longest = 8;                              // steps that a hit goes on at most: a wall that is pushed all the time gives a new one after that
+    const float Endless = 9, Bumper = .75f;             // m that a wall is wide and high, and how high the front of another car is
+
+    /// <summary>Called when a hit is over, a few steps after it began.</summary>
+    public Action<Blow>? Struck;
+    Vector2 _blow, _blowStep;                           // the speed that it changed so far, and in this step, in the car's own directions
+    Blow _blowBy;                                       // the strongest part of it
+    int _blowSteps;
+
+    /// <summary>arm: to the place that was hit, from the center of mass. from, to: where what hit it ends, to the right and to the left of that place, seen along the push.</summary>
+    void Strikes(Vector2 arm, Vector2 change, float from, float to, float high)
+    {
+        if (Struck == null) return;
+        var ahead = Direction(_heading);
+        Vector2 Own(Vector2 v) => new(Vector2.Dot(v, ahead), Vector2.Dot(v, Left(ahead)));
+        var own = Own(change);
+        _blowStep += own;
+        if (own.Length() <= _blowBy.Speed) return;
+        var way = Vector2.Normalize(own);
+        var at = Own(arm) + new Vector2(Ahead, 0) + Left(way) * ((from + to) / 2);
+        _blowBy = new(new(at, Heavy), new(way, 0), own.Length(), to - from, high);
+    }
+
+    /// <summary>At the end of a step.</summary>
+    void EndBlow()
+    {
+        if (Struck == null) return;
+        _blow += _blowStep;
+        bool on = _blowStep.Length() > Presses && ++_blowSteps < Longest;
+        _blowStep = default;
+        if (on) return;
+        if (_blowSteps > 0 && _blow.LengthSquared() > Presses * Presses) Struck(_blowBy with { Way = new(Vector2.Normalize(_blow), 0), Speed = _blow.Length() });
+        (_blow, _blowBy, _blowSteps) = (default, default, 0);
+    }
+
+    /// <summary>How far the obstacle at this place goes on to both sides. n: out of it.</summary>
+    (float From, float To) Extent(Vector2 at, Vector2 n)
+    {
+        const float step = .25f, thin = .1f;
+        const int most = 5;
+        float Reach(int side)
+        {
+            for (int k = 1; k <= most; k++)
+                if (_solid.PushOut(at - n * .06f + Left(n) * (-side * step * k), .04f, _rise) == Vector2.Zero) return side * (thin + step * (k - 1));
+            return side * Endless / 2;
+        }
+        return (Reach(-1), Reach(1));
+    }
+
+    /// <summary>What the things that were touched in this step did.</summary>
+    void StruckByThings()
+    {
+        if (Struck == null) return;
+        foreach (var (arm, push, body) in Things!.Blows)
+        {
+            var change = new Vector2(push.X, push.Y) / Values.Mass;
+            if (change.LengthSquared() < 1e-4f) continue;
+            var (from, to, top) = Things.Across(body, Left(Vector2.Normalize(change)));
+            bool car = Things.Kind(body).Spring > 0 && top < 1.9f;
+            // from the place that was hit instead of its own middle
+            float shift = Vector2.Dot(new Vector2(arm.X, arm.Y) - Things.Middle(body, _origin) + Mass, Left(Vector2.Normalize(change)));
+            Strikes(new(arm.X, arm.Y), change, from - shift, to - shift, car ? Bumper : top);
+        }
+    }
+
+    Vector2 Mass => _position + Direction(_heading) * Ahead;
+}
