@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -239,6 +239,35 @@ static string TreeSwitch()
                 lines.Add($"{sort} {hour} {at} {most} {any} {Differ(without[4], with[4], 45)} {triangles[^2] - bare[^2]} {triangles[4] - bare[4]} {triangles[^1] - bare[^1]}");
             }
         }
+    }
+    return string.Join('\n', lines);
+}
+
+// Woods of one sort from their shaded side, from 330 and 900 m away: how bright they are on average with the light models that are drawn there, and with the full ones, in hundredths.
+static string TreeLight()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    var lines = new List<string>();
+    foreach (var sort in new[] { "woods_1", "cedars", "crown_camphor_1_12" })
+    {
+        pieces.Clear();
+        for (int x = 0; x < 12; x++)
+            for (int y = 0; y < 12; y++) pieces.Add(new(sort, 80 + x * 14, 10 + y * 14, 0, (x * 70 + y * 130) % 360));
+        var way = Microsoft.Xna.Framework.Vector3.Normalize(new(.5f, .62f, .12f));
+        var shots = new[] { 330, 900 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: new Microsoft.Xna.Framework.Vector3(157, 87, 6) + way * d, Target: new(157, 87, 6))).ToArray();
+        var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+        foreach (float far in new[] { float.MaxValue, 200 })
+        {
+            Batch.Farthermost = far;
+            CityGame.Take(new CityRuns(shots, "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "tree.png") });
+        }
+        Batch.Farthermost = float.MaxValue;
+        // where the trees stand in the picture
+        int Bright(Microsoft.Xna.Framework.Color[] p, int wide, int high) => (int)(Enumerable.Range(360 - high, 2 * high).Average(y => Enumerable.Range(640 - wide, 2 * wide).Average(x => p[y * 1280 + x] is var c ? c.R + c.G + c.B : 0)) * 100);
+        lines.Add($"{sort} {Bright(pictures[0], 150, 14)} {Bright(pictures[2], 150, 14)} {Bright(pictures[1], 60, 5)} {Bright(pictures[3], 60, 5)}");
     }
     return string.Join('\n', lines);
 }
