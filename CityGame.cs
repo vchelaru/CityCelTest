@@ -50,6 +50,7 @@ public sealed partial class CityGame : Game
     Dashboard _dashboard = null!;
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
+    PauseMenu _pause = null!;
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
@@ -194,6 +195,7 @@ public sealed partial class CityGame : Game
         LoadTalks();
         _mirror ??= new Mirror(GraphicsDevice, _scene.Palette);
         _carMenu ??= new CarMenu();
+        _pause ??= new PauseMenu(_scene.Palette, Web ? null : Exit);
         Restart(Start.Position, Start.Heading, "start");
     }
 
@@ -299,6 +301,7 @@ public sealed partial class CityGame : Game
 
     internal Story Story => _story;
     internal StoryView StoryView => _storyView;
+    internal PauseMenu Pause => _pause;
 
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
@@ -399,10 +402,15 @@ public sealed partial class CityGame : Game
             if (!_runs.Next(this)) Done = true;
             return;
         }
+        if (IsActive && _pause.Keys(keys, last, pad, lastPad) || _pause.Open)
+        {
+            _aiming = false;
+            base.Update(time);
+            return;
+        }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
         bool taken = IsActive && Screens(keys, last, pad, lastPad);
-        if (IsActive && keys.IsKeyDown(Keys.Escape) && !Web) Exit();
         if (IsActive && Pressed(Keys.H) && !Web) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
@@ -619,12 +627,14 @@ public sealed partial class CityGame : Game
     {
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        bool paused = _pause.Open;
         if (_worldMap.Open)
         {
             var car = _car.State;
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
+            if (paused) _pause.Draw(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -652,13 +662,13 @@ public sealed partial class CityGame : Game
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         if (!_free)
         {
-            _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits);
+            _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0) DrawMark(view * projection, time);
+        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds);
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         _marking = false;
         if (_aiming)
@@ -667,6 +677,7 @@ public sealed partial class CityGame : Game
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
+        if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
     }
@@ -707,10 +718,10 @@ public sealed partial class CityGame : Game
     }
 
     /// <summary>A ring around the marked spot, and its number, that fade.</summary>
-    void DrawMark(Matrix viewProjection, GameTime time)
+    void DrawMark(Matrix viewProjection, double seconds)
     {
         float left = (float)Math.Min(_markedFor, 1);
-        _markedFor -= time.ElapsedGameTime.TotalSeconds;
+        _markedFor -= seconds;
         var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
         if (p.W <= 0) return;
         var vp = GraphicsDevice.Viewport;
