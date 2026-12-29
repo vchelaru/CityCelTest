@@ -1,5 +1,6 @@
 using System.Numerics;
 using CarPhysics;
+using CityGen;
 using Damage;
 using Effects;
 using Microsoft.Xna.Framework.Graphics;
@@ -30,12 +31,16 @@ public sealed partial class CityGame
         var (file, values) = _cars[_driven];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
-        _bends[file] = Task.Run(() =>
+        _bends[file] = Beside.Do(Steps());
+        if (Beside.Alone) Beside.Wait(_bends[file]);                     // while the city loads
+
+        IEnumerable<BentCar?> Steps()
         {
             var bend = new BentCar(CityFiles.Model(values.Body), values, palette);
-            Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)]);
-            return bend;
-        });
+            yield return null;
+            foreach (var _ in Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)])) yield return null;
+            yield return bend;
+        }
     }
 
     LostParts? _lost;
@@ -47,13 +52,19 @@ public sealed partial class CityGame
         if (b.Speed > CarDamage.Harmless) _hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
     }
 
-    static BentLook Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    /// <summary>In short steps, see Beside.</summary>
+    static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
         HashSet<int> before = [.. car.Off];
-        foreach (var h in hits) car.Take(h);
+        foreach (var h in hits)
+        {
+            car.Take(h);
+            yield return null;
+        }
         List<Action<GraphicsDevice>> upload = [];
         var model = bend.Model(upload.Add, car);
-        return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
+        yield return null;
+        yield return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
     }
 
     internal void Repair()
@@ -69,17 +80,21 @@ public sealed partial class CityGame
     void Dress()
     {
         string file = _cars[_driven].File;
+        if (_bending != null && Beside.Alone) Beside.Step();             // one short step in every frame
         if (_bending is { IsCompleted: true }) Finish();
         if (_bending == null && _hits.Count > 0)
         {
             Hit[] hits = [.. _hits];
             _hits.Clear();
             var bend = _bends[file];
-            _bending = Task.Run(() =>
+            _bending = Beside.Do(Steps());
+
+            IEnumerable<BentLook?> Steps()
             {
-                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bend.Result.Body);
-                return Bend(file, bend.Result, car, hits);
-            });
+                var bent = Beside.Wait(bend);
+                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
+                foreach (var look in Bend(file, bent, car, hits)) yield return look;
+            }
             if (_runs.Active) Finish();                                  // the same pictures every time
         }
         if (_dressed?.Look == Damaged) return;
@@ -94,7 +109,7 @@ public sealed partial class CityGame
     void Finish()
     {
         if (_bending == null) return;
-        var look = _bending.Result;
+        var look = Beside.Wait(_bending);
         _bending = null;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
