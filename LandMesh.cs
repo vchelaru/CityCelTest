@@ -59,6 +59,7 @@ public sealed partial class CityMesh
                                 _i.AddRange([e, f, g, e, g, l]);
                             }
                     }
+                    else if (t.Look.Ground.InTown(x, y)) continue;               // it has its own
                     else
                     {
                         float road = Math.Min(t.ToRoad[a], t.ToRoad[c]);
@@ -87,6 +88,7 @@ public sealed partial class CityMesh
                 if (i0 == 0) Down(0, j0 + k + 1, 0, j0 + k);
                 if (i0 + Block == N) Down(N, j0 + k, N, j0 + k + 1);
             }
+            if (_i.Count / 3 == before) continue;                       // all of it lies in a town
             sections.Add(_i.Count / 3 - before);
             before = _i.Count / 3;
         }
