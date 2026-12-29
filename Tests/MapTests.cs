@@ -29,9 +29,11 @@ public class MapTests
         Assert.True(view.ToPicture(0, 100).Y < view.ToPicture(0, 0).Y && view.ToPicture(100, 0).X > view.ToPicture(0, 0).X);       // north up
     }
 
+    /// <summary>As the game has it, with the playground and the countryside.</summary>
+    static readonly Region Whole = new Countryside(Countryside.InCity).AddTo(new Playground(Playground.InCity).AddTo(RegionTests.Real()));
     static readonly (int, int)[] Windows = { (1280, 720), (1920, 1080), (2560, 1440), (960, 720), (500, 1100), (1600, 500) };
     static Vector2 Measure(string s) => new(s.Length * 9, 18);                 // about as wide as the letters of the game
-    static MapView View(int width, int height) => MapLabels.View(MapSights.Around(Region), width, height);
+    static MapView View(int width, int height) => MapLabels.View(MapSights.Around(Whole), width, height);
 
     [Fact]
     public void All_towns_and_roads_lie_above_the_line_with_the_keys_in_any_window()
@@ -40,9 +42,9 @@ public class MapTests
         {
             var (view, free) = (View(width, height), MapLabels.Free(width, height));
             Assert.True(free.Y1 < height - 20);
-            foreach (var b in Region.Hubs.Select(h => h.Bounds))
+            foreach (var b in Whole.Hubs.Select(h => h.Bounds))
                 Assert.True(free.Holds(view.ToPicture(b.X0, b.Y0)) && free.Holds(view.ToPicture(b.X1, b.Y1)), $"{b} in {width} x {height}");
-            foreach (var f in Region.Freeways)
+            foreach (var f in Whole.Freeways)
                 for (double s = 0; s < f.Line.Length; s += 50) Assert.True(free.Holds(view.ToPicture(f.Line.At(s).X, f.Line.At(s).Y)), $"{f.Plan.Name} at {s} in {width} x {height}");
         }
     }
@@ -50,16 +52,16 @@ public class MapTests
     [Fact]
     public void Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign()
     {
-        var land = Region.Plan.Land!.Land;
-        int marked = Region.Plan.Hubs.Sum(h => h.Landmarks.Count) + land.Marks.Count(m => m.Kind is "place" or "pass");
+        var land = Whole.Plan.Land!.Land;
+        int marked = Whole.Plan.Hubs.Sum(h => h.Landmarks.Count) + land.Marks.Count(m => m.Kind is "place" or "pass");
         foreach (var (width, height) in Windows)
-            foreach (var goal in new (Vector2, string)?[] { null, (new((float)Region.Plan.Hubs[0].X, (float)Region.Plan.Hubs[0].Y), "A parcel for somebody") })
+            foreach (var goal in new (Vector2, string)?[] { null, (new((float)Whole.Plan.Hubs[0].X, (float)Whole.Plan.Hubs[0].Y), "A parcel for somebody") })
             {
-                var labels = new MapLabels(new[] { Region }, View(width, height), width, height, Measure, goal);
+                var labels = new MapLabels(new[] { Whole }, View(width, height), width, height, Measure, goal);
                 string where = $"in {width} x {height}";
-                foreach (var h in Region.Plan.Hubs) Assert.Single(labels.Names, n => n.Style == MapLabels.Style.Town && n.Text == h.Name);
+                foreach (var h in Whole.Plan.Hubs) Assert.Single(labels.Names, n => n.Style == MapLabels.Style.Town && n.Text == h.Name);
                 Assert.Equal(goal == null ? 0 : 1, labels.Names.Count(n => n.Style == MapLabels.Style.Goal));
-                Assert.Equal(MapSights.In(Region).ToHashSet(), labels.Signs.Select(s => s.Sight).ToHashSet());
+                Assert.Equal(MapSights.In(Whole).ToHashSet(), labels.Signs.Select(s => s.Sight).ToHashSet());
                 Assert.True(labels.Signs.Count > marked, where);                  // and the volcano, and long bridges
                 var all = labels.Names.Select(n => (What: n.Text, n.At)).Concat(labels.Signs.Select(s => (What: s.Sight.Kind, s.At))).ToArray();
                 for (int i = 0; i < all.Length; i++)
@@ -76,18 +78,18 @@ public class MapTests
         foreach (var (width, height) in Windows)
         {
             var view = View(width, height);
-            var labels = new MapLabels(new[] { Region }, view, width, height, Measure);
+            var labels = new MapLabels(new[] { Whole }, view, width, height, Measure);
             foreach (var (sight, at) in labels.Signs.Where(s => s.Sight.Town >= 0))
             {
                 float Far(int i)
                 {
-                    var (b, name) = (Region.Hubs[i].Bounds, labels.Names.First(n => n.Text == Region.Plan.Hubs[i].Name).At);
+                    var (b, name) = (Whole.Hubs[i].Bounds, labels.Names.First(n => n.Text == Whole.Plan.Hubs[i].Name).At);
                     var (p, q) = (view.ToPicture(b.X0, b.Y1), view.ToPicture(b.X1, b.Y0));
                     return Math.Min(Gap(at, name), Gap(at, new(p.X, p.Y, q.X, q.Y)));
                 }
                 // a second sign of a town stands beyond the first
                 float own = Far(sight.Town) - (labels.Signs.Count(s => s.Sight.Town == sight.Town) - 1) * at.Size.X;
-                for (int i = 0; i < Region.Hubs.Count; i++) if (i != sight.Town) Assert.True(own < Far(i), $"{sight} is as close to {Region.Plan.Hubs[i].Name} in {width} x {height}");
+                for (int i = 0; i < Whole.Hubs.Count; i++) if (i != sight.Town) Assert.True(own < Far(i), $"{sight} is as close to {Whole.Plan.Hubs[i].Name} in {width} x {height}");
             }
         }
         static float Gap(Box a, Box b) => new Vector2(Math.Max(Math.Max(a.X0 - b.X1, b.X0 - a.X1), 0), Math.Max(Math.Max(a.Y0 - b.Y1, b.Y0 - a.Y1), 0)).Length();
@@ -97,7 +99,7 @@ public class MapTests
     public void Tunnels_are_marked_from_mouth_to_mouth()
     {
         int tunnels = 0;
-        foreach (var f in Region.Freeways)
+        foreach (var f in Whole.Freeways)
         {
             var marked = MapSights.Parts(f, "tunnel").ToArray();
             var mouths = f.Over!.Portals().Select(p => p.S).ToArray();
