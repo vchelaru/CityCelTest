@@ -45,11 +45,11 @@ sealed class NightLights : IDisposable
     const int Size = 1024;                   // of the picture of the light on the ground
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
-    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Ahead = new(238, 255, 186), Red = new(255, 60, 52);
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
-    readonly HeadlightShade _shade = new();
+    readonly HeadlightShade _shade = new(), _beamShade = new(96);
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
     readonly LightVertex[] _columnsNow = new LightVertex[HeadlightShade.Columns * 4];
@@ -66,7 +66,7 @@ sealed class NightLights : IDisposable
     VertexBuffer? _pools, _points;
     Flat _from;                              // what _pools and _points count from
     readonly List<LightVertex> _poolList = new(), _pointList = new();
-    LightVertex[] _movingNow = new LightVertex[4096];
+    LightVertex[] _movingNow = new LightVertex[16384];
     int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
     readonly Vector4[] _glows = new Vector4[4];
     readonly List<(Flat Middle, float Size, VertexBuffer Windows, int Count, Batch Boxes, float Reach)> _towns = new();
@@ -220,11 +220,40 @@ sealed class NightLights : IDisposable
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
-    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, bool braking)
+    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach)
     {
         int n = 0;
         var beams = new List<LightVertex>();
         var lamps = new List<LightVertex>();
+        // the light before a car of the traffic. It ends at the first car or wall in its way
+        void Shine(List<LightVertex> to, Traffic.TrafficCar c, Vector3 p, Vector2 ahead, Vector2 aside)
+        {
+            const float length = 15, half = 4, close = 90;                              // as in PoolPS
+            Vector3 from = p + new Vector3(ahead * (float)c.Kind.Nose, 0);
+            bool cut = false;
+            if (Vector2.DistanceSquared(new(p.X, p.Y), new(at.X, at.Y)) < close * close)
+            {
+                Flat lamp = new(from.X, from.Y), way = new(ahead.X, ahead.Y);
+                _beamShade.Begin(lamp, c.Heading);
+                world.Shade(_beamShade, lamp, from.Z + .66f, way, length);
+                foreach (var o in traffic!.All)
+                {
+                    if (o == c || o.Doing == Doing.Away) continue;
+                    Flat there = new((float)(o.X - origin.X), (float)(o.Y - origin.Y)), its = new(MathF.Cos(o.Heading), MathF.Sin(o.Heading));
+                    if (Flat.DistanceSquared(there, lamp) < (length + 4) * (length + 4) && Math.Abs(o.Height - c.Height) < 2.5f)
+                        _beamShade.Box(there + its * (o.Kind.Nose - o.Kind.Tail) / 2, its, (o.Kind.Nose + o.Kind.Tail) / 2, (float)o.Kind.Half);
+                }
+                _beamShade.Box(new(at.X, at.Y), new(MathF.Cos(heading), MathF.Sin(heading)), nose, .72f);
+                foreach (float free in _beamShade.Free) cut |= free < length + HeadlightShade.Behind;
+            }
+            if (!cut) { Pool(to, from + new Vector3(ahead * length / 2, 0), ahead * length / 2, aside * half, Ahead, 1, 1.2f); return; }
+            for (int i = 0; i < _beamShade.Free.Length; i++)
+            {
+                float t0 = _beamShade.Way(i), t1 = _beamShade.Way(i + 1), far = Math.Min(Math.Min(_beamShade.Free[i] + .3f, length + HeadlightShade.Behind), half / Math.Min(MathF.Abs(t0), MathF.Abs(t1)));
+                foreach (var (x, t) in stackalloc[] { (HeadlightShade.Behind, t0), (HeadlightShade.Behind, t1), (far, t0), (far, t1) })
+                    to.Add(new() { At = from + new Vector3(ahead * (x - HeadlightShade.Behind) + aside * (x * t), 0), Color = Ahead, Info = new((x - HeadlightShade.Behind) / length * 2 - 1, x * t / half, 1, 1.2f) });
+            }
+        }
         if (traffic != null)
             foreach (var c in traffic.All)
             {
@@ -234,7 +263,7 @@ sealed class NightLights : IDisposable
                 var aside = new Vector2(-sin, cos);
                 var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
                 float front = c.Kind.Nose;
-                Pool(beams, p + new Vector3(ahead * (front + 7.5f), 0), ahead * 7.5f, aside * 3.4f, Beam, 1, 1.2f);
+                Shine(beams, c, p, ahead, aside);
                 Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.3f, 0), new(0, 1.3f), Red, 0, .4f);
                 Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
                 foreach (int side in stackalloc[] { -1, 1 })
@@ -264,11 +293,6 @@ sealed class NightLights : IDisposable
                     _columnsNow[i * 4 + j] = new() { At = new((i + j / 2) * 2f / HeadlightShade.Columns - 1, j % 2 * 2 - 1, 0), Color = Color.White, Info = new(0, 0, _shade.Free[i], 0) };
             _columns.SetData(_columnsNow, 0, _columnsNow.Length, SetDataOptions.Discard);
             _shaded = true;
-        }
-        if (braking && strength > 0)
-        {
-            var (sin, cos) = MathF.SinCos(heading);
-            Pool(beams, at - new Vector3(cos, sin, 0) * (nose + .1f), new(1.5f, 0), new(0, 1.5f), Red, 0, .4f);
         }
         (_beams, _tails) = (beams.Count, lamps.Count);
         foreach (var v in beams.Concat(lamps)) if (n < _movingNow.Length) _movingNow[n++] = v;
