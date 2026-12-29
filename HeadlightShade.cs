@@ -10,9 +10,10 @@ public sealed class HeadlightShade
     public const int Columns = 512;
     public const float Widest = 1.1f, Behind = 1;      // sideways per meter ahead at the last column; the point that the directions start from lies this far behind the lamps
     public readonly float[] Free;                      // meters ahead of that point, for each column
+    readonly float _widest;
     Vector2 _at, _ahead;
 
-    public HeadlightShade(int columns = Columns) => Free = new float[columns];
+    public HeadlightShade(int columns = Columns, float widest = Widest) => (Free, _widest) = (new float[columns], widest);
 
     /// <summary>at: between the lamps.</summary>
     public void Begin(Vector2 at, float heading)
@@ -55,9 +56,9 @@ public sealed class HeadlightShade
         }
     }
 
-    float Column(float t) => (t / Widest + 1) / 2 * Free.Length - .5f;
+    float Column(float t) => (t / _widest + 1) / 2 * Free.Length - .5f;
     /// <summary>Sideways per meter ahead.</summary>
-    public float Way(float column) => (column / Free.Length * 2 - 1) * Widest;
+    public float Way(float column) => (column / Free.Length * 2 - 1) * _widest;
 }
 
 public sealed partial class World

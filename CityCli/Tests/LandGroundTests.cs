@@ -64,6 +64,19 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>The round map of the dashboard draws the same shapes.</summary>
+    [Fact]
+    public void TunnelsArePaleOnTheMapAndOtherRoadsAreNot()
+    {
+        var region = Real.Value;
+        var pale = CityMap.Shapes(region).Where(s => s.On == CityMap.On.Road && s.Color == CityMap.Tunnel).ToArray();
+        foreach (var s in pale) Assert.Contains(region.Freeways, f => f.Line.Locate(s.X, s.Y, out double at, out double off) && Math.Abs(off) < 1 && f.Over!.Kind(at) == "tunnel");
+        foreach (var f in region.Freeways)
+            foreach (var (from, to) in MapSights.Parts(f, "tunnel"))
+                for (double s = from + 20; s < to - 20; s += 40)
+                    Assert.Contains(pale, p => Math.Abs(p.X - f.Line.At(s).X) + Math.Abs(p.Y - f.Line.At(s).Y) < 20);
+    }
+
     /// <summary>From far away the land has squares of 32 m, and the roads and rivers lie on it.</summary>
     [Fact]
     public void TheRoughLandLiesBelowRoadsAndRivers()

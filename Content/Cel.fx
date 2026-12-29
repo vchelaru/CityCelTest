@@ -43,6 +43,16 @@ sampler2D ShadowSampler = sampler_state
     Texture = <ShadowMap>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
 };
 
+texture HillMap;                    // see HillMap.cs
+sampler2D HillSampler = sampler_state
+{
+    Texture = <HillMap>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+float2 HillAt, HillSize;            // its corner, and 1 / its size in points
+float HillStep;                     // meters between them
+float HillBlend;                    // 0 to 1, from the one time to the other
+float Aloft;                        // meters more over the shade
+
 // place: xyz position, w heading. paint: xyz palette number + 1 for each paint slot, or 0; w how far it has rolled (wheels)
 // or tipped forward (car body). lean: left side up.
 float3 Turn(float3 v, float a, float roll, float lean)
@@ -198,6 +208,24 @@ float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
     return pick > CASCADES - .5 ? 1 : lit;
 }
 
+// 1 where the sun is seen over the mountains, 0 in their shade. The map has the height that the shade reaches up to, at one time and a little later.
+// Between its points that follows a smooth curve (a quadratic B-spline), so that no border has corners. The points are read as they are and weighed here:
+// the graphics card's own filter goes in 256 steps from one to the next, which are teeth of 12 cm on a road.
+float2 HillRow(float2 at, float3 w)
+{
+    return tex2D(HillSampler, at - float2(HillSize.x, 0)).rg * w.x + tex2D(HillSampler, at).rg * w.y + tex2D(HillSampler, at + float2(HillSize.x, 0)).rg * w.z;
+}
+
+float OverHills(float3 world)
+{
+    float2 at = (world.xy - HillAt) / HillStep, i = floor(at), t = at - i, u = 1 - t;
+    float2 a = u * u / 2, d = t * t / 2, b = 1 - a - d, mid = (i + .5) * HillSize;
+    float3 x = float3(a.x, b.x, d.x);
+    float2 top = HillRow(mid - float2(0, HillSize.y), x) * a.y + HillRow(mid, x) * b.y + HillRow(mid + float2(0, HillSize.y), x) * d.y;
+    float over = world.z + Aloft - lerp(top.x, top.y, HillBlend);
+    return saturate(over / max(fwidth(over), .02) + .5);
+}
+
 // A hard edge where x passes at. A flat face has the same x all over, so it would switch in one frame as the sun moves: it fades.
 float Cut(float x, float at, float bend)
 {
@@ -210,7 +238,7 @@ float3 Shaded(SolidOut i)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001, false)) * SunStrength;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;
@@ -432,7 +460,7 @@ float4 BallPS(BallOut i) : COLOR0
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
-    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * SunStrength;
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
     if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
     return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
 }
@@ -530,6 +558,7 @@ technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = co
 
 // ------------------------------------------------------------ night, see Night.cs. Nothing of it runs by day
 float4 LightView2;                  // of the picture of the lamp light: center xy, 1 / width, height that alpha 0 stands for
+float4 LightNear;                   // centers of its two finer parts beside it, a quarter and a sixteenth as wide
 float3 LightShift;                  // from the point that lights count from to that of the renderer
 float LampsOn;                      // 0 to 1
 float LampLight;                    // on the ground, 1 as made
@@ -639,15 +668,19 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001, false)) * SunStrength;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit) * Ambient;
     float3 lamp = 0, grey = float3(.299, .587, .114);
     float3 paint = lerp(i.Painted.rgb, dot(i.Painted.rgb, grey), .18);         // under a lamp colors are paler, so that the teal road isn't green
     if (pools)
     {
         // a wall takes the light that lies on the ground before it, less the higher it is
-        float2 at = (i.World.xy + n.xy * .9 - LightView2.xy) * LightView2.z * float2(1, -1) + .5;
-        float4 l = tex2D(LightSampler, at);
+        float2 on = i.World.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
+        float2 closer = (on - LightNear.xy) * LightView2.z * 4, closest = (on - LightNear.zw) * LightView2.z * 16;
+        float part = 0;
+        if (max(abs(closer.x), abs(closer.y)) < .49) { at = closer; part = 1; }
+        if (max(abs(closest.x), abs(closest.y)) < .49) { at = closest; part = 2; }
+        float4 l = tex2D(LightSampler, float2((at.x + .5 + part) / 3, .5 - at.y));
         float up = i.World.z - (LightView2.w + l.a * 128);
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);

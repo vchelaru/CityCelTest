@@ -204,10 +204,12 @@ public sealed class CelRenderer : IDisposable
     readonly Vector4[] _tints = new Vector4[12];                      // light, mid and shade for each kind of Tinted
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly RayStreaks _streaks;
+    /// <summary>The shade of the mountains.</summary>
+    internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
     readonly EffectPass _solid, _glass, _caster, _outline, _sky;
     readonly EffectParameter _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
@@ -252,6 +254,7 @@ public sealed class CelRenderer : IDisposable
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
+        Hills = new HillMap(device, fx);
         (_solid, _glass, _caster, _outline, _sky) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"));
         var p = fx.Parameters;
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
@@ -259,7 +262,7 @@ public sealed class CelRenderer : IDisposable
 
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
-        (_glintStrength, _glintFrom, _room) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"]);
+        (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
         (_depths, _near) = (p["Depths"], p["Near"]);
@@ -273,6 +276,7 @@ public sealed class CelRenderer : IDisposable
     public void Dispose()
     {
         _streaks.Dispose();
+        Hills.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
     }
 
@@ -297,6 +301,7 @@ public sealed class CelRenderer : IDisposable
         (_hour, _night) = (hour, Night != null && CityCelTest.Night.At(hour));
         bool moon = Night != null && CityCelTest.Night.Moonlit(hour);
         if (moon) (sun, disc) = (CityCelTest.Night.MoonWay, CityCelTest.Night.MoonSeen);
+        Hills.SetTime(hour, !moon);
         _sunNow = sun;
         AimLight();
         _sun.SetValue(sun);
@@ -399,6 +404,7 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
+        Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         Solids(false);
         _device.BlendState = Glass;
@@ -418,6 +424,7 @@ public sealed class CelRenderer : IDisposable
                 {
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
+                    _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
@@ -452,6 +459,7 @@ public sealed class CelRenderer : IDisposable
             _device.BlendState = BlendState.Opaque;
         }
 
+        _aloft.SetValue(0f);
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);

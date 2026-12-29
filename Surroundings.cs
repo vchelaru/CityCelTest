@@ -9,8 +9,10 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>What there is of the world at one moment. It never changes: another one takes its place, between two frames.</summary>
-sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns)
+sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns, HillShade? hills)
 {
+    /// <summary>Of the closest region that lies on a land.</summary>
+    public HillShade? Hills => hills;
     public Batch[] Batches => batches;
     public World World => world;
     public MiniMapLand[] Maps => maps;
@@ -225,7 +227,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
-            _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet());
+            _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet(),
+            wanted.Select(r => _parts[r.Index].Scene.Hills).FirstOrDefault(h => h != null));
         yield return false;
         _work.Enqueue(_ => show(Now = next));
         foreach (var b in gone) _work.Enqueue(_ => b.Model.Dispose());

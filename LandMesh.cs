@@ -275,6 +275,9 @@ public sealed partial class CityMesh
         }
     }
 
+    /// <summary>What throws shade far over the land. There once Whole has begun.</summary>
+    public HillShade? Hills { get; private set; }
+
     /// <summary>The whole land with large squares, a section for each square of LandTiles, and the sea around it. Where woods stand it is as high as they are.</summary>
     public IEnumerable<CelModel?> Whole(ToGraphics? graphics, LandTiles tiles)
     {
@@ -294,6 +297,7 @@ public sealed partial class CityMesh
         var whole = Kept.Get("whole", from, () => LandFar.Make(tiles, land, n));
         yield return null;
         LandFar.Read(whole, z, water, kinds);
+        Hills = new(first.X0, first.Y0, step, w, z);
         yield return null;
         var normals = new Vector3[w * rows];
         for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));
