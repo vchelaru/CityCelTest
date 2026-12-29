@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -202,6 +202,22 @@ static string Smoke()
     var shot = new CityRuns.Shot("", "", 104, 48, 0, 4.6f, 1, Seconds2: 1, Throttle2: -1, Beside: new(-6, 4.5f, 2.4f));
     CityGame.Take(new CityRuns(new[] { shot }, "out", 14, pixels => picture = pixels) { City = region, Picture = Path.Combine("out", "smoke.png") });
     return Enumerable.Range(430, 130).Sum(y => Enumerable.Range(780, 220).Count(x => picture[y * 1280 + x] is var c && c.R < 45 && c.G is > 90 and < 125 && c.B is > 100 and < 140)).ToString();
+}
+
+// An empty city in the low sun, then with a mountain in the west: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
+static string Hill()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var rays = new List<int>();
+    CityGame? game = null;
+    var land = new float[101 * 101];
+    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 600 : 0;
+    var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
+    CityGame.Take(new CityRuns(new[] { shot, shot with { Talk = g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; } } }, "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
+    return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
 }
 
 // The rear window of the driven car in the sun, in an empty city, at three headings: how many of its pixels have the color of glass in shade.

@@ -39,6 +39,8 @@ public sealed partial class CityGame : Game
     readonly FlyCamera _fly = new();
     readonly WorldMap _worldMap = new();
     CelRenderer _renderer = null!;
+    internal CelRenderer Renderer => _renderer;
+    internal float RaysShown => _rays.Shown;
     SpriteBatch _sprites = null!;
     SpriteFont _font = null!;
     Texture2D _dot = null!;
@@ -389,6 +391,7 @@ public sealed partial class CityGame : Game
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
         _scene.Areas = Shine(around);
         _miniMap.Lands = around.Maps;
+        _renderer.Hills.Hills = around.Hills;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
         _car.World = around.World;
@@ -866,6 +869,8 @@ public sealed partial class CityGame : Game
     {
         Vector3 light = SunPath.Light(_day.Hour), sun = Vector3.TransformNormal(SunPath.Disc(_day.Hour), view);
         float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
+        var (at, height) = _free ? (new Flat(_fly.Eye.X, _fly.Eye.Y) + _origin, _fly.Eye.Z) : (_car.State.InWorld, _car.State.Height + _car.Values.RoofHeight);
+        if (_renderer.Hills.Shades(at, height)) lit = 0;                              // a mountain stands before the sun
         _rays.Step(lit, new(sun.X, sun.Y, -sun.Z), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
         _unseen = 0;
     }
