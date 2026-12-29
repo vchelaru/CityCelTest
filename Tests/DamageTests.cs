@@ -135,4 +135,47 @@ public sealed class DamageTests
         Assert.InRange(blow.At.Y, .8f, 1);
         Assert.InRange(blow.Wide, 1.2f, 1.7f);
     }
+
+    [Fact]
+    public void The_parked_car_is_hit_too_and_so_is_the_one_that_it_is_pushed_into()
+    {
+        var things = new Movables([new("car", new(12, .9f), 0, 0), new("car", new(15.6f, .9f), 0, 0)], Things.Kinds);
+        var blows = new List<(int Car, Blow Blow)>();
+        things.Hurt = (car, blow) => blows.Add((car, blow));
+        Drive((_, _) => default, things);
+        var tail = blows.Where(b => b.Car == 0 && b.Blow.At.X < 0).MaxBy(b => b.Blow.Speed).Blow;
+        Assert.True(tail.Speed > 3 && tail.Way.X > .9f && tail.At.X < -1.2f, $"{tail}");
+        Assert.InRange(tail.At.Y, -1, -.8f);                        // the middle of the car that drove into it
+        Assert.InRange(tail.Wide, 1.2f, 1.7f);
+        var nose = blows.Where(b => b.Car == 0 && b.Blow.At.X > 0).MaxBy(b => b.Blow.Speed).Blow;
+        var next = blows.Where(b => b.Car == 1).MaxBy(b => b.Blow.Speed).Blow;
+        Assert.True(nose.Way.X < -.9f && next.Way.X > .9f && next.At.X < -1.2f && next.Speed > 1, $"{nose} {next}");
+    }
+
+    [Theory, InlineData(CarBody.Fine), InlineData(CarBody.Coarse)]
+    public void The_cuts_leave_no_holes(float cell)
+    {
+        // boxes of the size of those on the truck, with corners that are nowhere on the grid
+        foreach (var (at, size) in new[] { (new Vector3(-.85f, -.25f, .74f), .6f), (new(-1.46f, -.56f, .74f), .52f), (new(-1.38f, .11f, .74f), .46f), (new(-.21f, -.53f, .74f), .46f) })
+        {
+            var faces = Faces(at, at + new Vector3(size));
+            var body = new CarBody(Form, faces, [], cell);
+            float area = Enumerable.Range(0, body.Triangles).Sum(t => Vector3.Cross(Corner(t, 1) - Corner(t, 0), Corner(t, 2) - Corner(t, 0)).Length() / 2);
+            Assert.Equal(5 * size * size, area, 3);                 // they have no bottom
+            Vector3 Corner(int t, int k) => body.Rest[body.Corners[t * 3 + k]];
+        }
+    }
+
+    /// <summary>The box with two mirrors, near the windshield.</summary>
+    static readonly CarBody Mirrors = new(Form, [.. Faces(new(-1.5f, -.74f, .2f), new(1.5f, .74f, .9f)), .. Faces(new(.45f, .80f, .92f), new(.55f, 1.0f, 1.1f)), .. Faces(new(.45f, -1.0f, .92f), new(.55f, -.80f, 1.1f))], []);
+
+    [Fact]
+    public void A_mirror_droops_only_from_a_hit_close_to_it_or_a_very_hard_one()
+    {
+        float Loosest(Hit hit) { var car = new CarDamage(Mirrors); car.Take(hit); return Math.Max(car.Loose[(int)Part.LeftMirror], car.Loose[(int)Part.RightMirror]); }
+        Hit Rear(float speed) => new(new(-1.5f, .2f, .5f), Vector3.UnitX, speed, 1.4f, .75f);
+        Assert.InRange(Loosest(Rear(8.3f)), 0, .1f);
+        Assert.InRange(Loosest(Rear(20)), .5f, 9);
+        Assert.InRange(Loosest(new(new(.5f, .74f, .5f), -Vector3.UnitY, 8.3f, .2f)), .5f, 9);
+    }
 }

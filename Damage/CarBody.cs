@@ -23,8 +23,9 @@ public sealed record CarForm(float Length, float Width, float Belt, float Roof, 
 /// </summary>
 public sealed class CarBody
 {
-    /// <summary>m between the planes of the grid.</summary>
-    public const float Cell = .10f;
+    /// <summary>m between the planes of the grid, for the car that is driven, and for the others: fewer triangles, because there are many of them.</summary>
+    public const float Fine = .10f, Coarse = .20f;
+    public readonly float Cell;
 
     public readonly CarForm Form;
     public readonly Vector3[] Rest;                    // corners
@@ -48,9 +49,9 @@ public sealed class CarBody
     public readonly record struct Edge(int A, int B, int Left, int Right, int Line);
     public readonly Edge[] Edges;
 
-    public CarBody(CarForm form, Face[] faces, Line[] lines)
+    public CarBody(CarForm form, Face[] faces, Line[] lines, float cell = Fine)
     {
-        Form = form;
+        (Form, Cell) = (form, cell);
         var spots = new Dictionary<Vector3, int>();
         var rest = new List<Vector3>();
         int Spot(Vector3 p)
@@ -109,7 +110,7 @@ public sealed class CarBody
                 }
             }
 
-        polygons = Join(polygons, faces, rest);
+        polygons = Join(polygons, faces, rest, cell);
         Simplify(polygons, segments, rest);
 
         // ---- the hood is a part of its own, with the dark room of the engine below it
@@ -155,8 +156,8 @@ public sealed class CarBody
                 for (int k = 0; k < left.Count; k++)
                 {
                     float good = Good(k);
-                    // what stays must not be flat
-                    if (left.Count == 4) good = Math.Min(good, Good((k + 2) % 4));
+                    // what stays must not be flat, or its triangles are left out and there is a hole
+                    if (left.Count > 3 && Flat(k)) good = -1;
                     if (good > most) (most, best) = (good, k);
                 }
                 int a = left[(best + left.Count - 1) % left.Count], b = left[best], c = left[(best + 1) % left.Count];
@@ -168,6 +169,14 @@ public sealed class CarBody
                 pieces.Add(piece[p.Of]);
                 stuff.Add(made);
                 skirt.Add(low);
+            }
+
+            // without this corner, are all others in one line?
+            bool Flat(int without)
+            {
+                var others = left.Where((_, k) => k != without).Select(k => rest[at[k]]).ToArray();
+                var far = others.MaxBy(o => Vector3.DistanceSquared(o, others[0])) - others[0];
+                return others.All(o => Vector3.Cross(o - others[0], far).Length() < 1e-5f * far.LengthSquared());
             }
 
             // height by length of the triangle at this corner
@@ -221,7 +230,7 @@ public sealed class CarBody
     }
 
     /// <summary>The triangles of a flat panel are long and thin. Their pieces within one square of the grid become one polygon again.</summary>
-    static List<Polygon> Join(List<Polygon> polygons, Face[] faces, List<Vector3> rest)
+    static List<Polygon> Join(List<Polygon> polygons, Face[] faces, List<Vector3> rest, float cell)
     {
         var all = new List<Polygon>();
         foreach (var g in polygons.GroupBy(p =>
@@ -230,7 +239,7 @@ public sealed class CarBody
             var n = Vector3.Normalize(Vector3.Cross(f.B - f.A, f.C - f.A));
             var m = p.At.Aggregate(Vector3.Zero, (s, i) => s + rest[i]) / p.At.Count;
             bool flat = Vector3.Dot(p.Normals[0], n) > .9999f && p.Normals.All(x => Vector3.Dot(x, p.Normals[0]) > .9999f);
-            return ((int)MathF.Round(n.X * 500), (int)MathF.Round(n.Y * 500), (int)MathF.Round(n.Z * 500), f.Color, (int)MathF.Floor(m.X / Cell), (int)MathF.Floor(m.Y / Cell), (int)MathF.Floor((m.Z - .013f) / Cell), flat ? -1 : p.Of);
+            return ((int)MathF.Round(n.X * 500), (int)MathF.Round(n.Y * 500), (int)MathF.Round(n.Z * 500), f.Color, (int)MathF.Floor(m.X / cell), (int)MathF.Floor(m.Y / cell), (int)MathF.Floor((m.Z - .013f) / cell), flat ? -1 : p.Of);
         }))
         {
             var some = g.ToList();

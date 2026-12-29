@@ -225,6 +225,7 @@ public sealed partial class CityGame : Game
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights) = (null, null);                                   // of the world before
+        _hitCars = things == null ? null : new(GraphicsDevice, things, scene);
         PrepareDamage();
         _miniMap ??= new MiniMap(GraphicsDevice);
         _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
@@ -363,6 +364,7 @@ public sealed partial class CityGame : Game
         Session?.Note("back");
         _car.Things.Reset();
         _scene.Pushed!.Back();
+        _hitCars!.Clear();
         _traffic?.Reset();
     }
 
@@ -576,6 +578,7 @@ public sealed partial class CityGame : Game
         }
         if (_car.Things is { } things)
         {
+            _hitCars!.Follow(_runs.Active);
             for (int k = 0; k < _scene.Parked.Of.Length; k++)
                 if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
@@ -598,13 +601,15 @@ public sealed partial class CityGame : Game
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
 
+    HitCars? _hitCars;
     Func<int, Copy>? _toCopy;                // made once
 
     Copy ToCopy(Movables things, int i, float share)
     {
         var (at, turn) = things.Leaning(i, _origin, share);
         var color = things.Begins(i).Color;
-        return Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        var copy = Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        return _hitCars!.Put(i, at, turn, copy, _origin);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>

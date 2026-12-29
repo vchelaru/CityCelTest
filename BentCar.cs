@@ -17,7 +17,12 @@ public sealed class BentCar
     readonly (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
-    public BentCar(string mesh, CarValues car, Palette palette)
+    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, Form(car), palette, CarBody.Fine) { }
+
+    /// <summary>One of the other cars.</summary>
+    public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse) { }
+
+    BentCar(string mesh, CarForm form, Palette palette, float cell)
     {
         using var r = new BinaryReader(File.OpenRead(mesh));
         int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
@@ -39,14 +44,14 @@ public sealed class BentCar
             uint c = Rgb(v[ix[i]].Mid);
             areas[c] = areas.GetValueOrDefault(c) + Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
         }
-        uint paint = areas.Where(a => !names.ContainsKey(a.Key)).MaxBy(a => a.Value).Key;
+        uint paint = areas.Where(a => names.GetValueOrDefault(a.Key, "yellow") == "yellow").MaxBy(a => a.Value).Key;
         Stuff Of(in SolidVertex c)
         {
             if (c.Shade is { R: 255, G: 255, B: 255 }) return Stuff.Glint;
             if (Rgb(c.Mid) == paint) return Stuff.Paint;
             return names.GetValueOrDefault(Rgb(c.Mid)) switch
             {
-                "bumper" => Stuff.Bumper, "chrome" => c.Normal.ToVector4().W > .1f ? Stuff.Lamp : Stuff.Metal, "taillight" or "amber" or "yellow" => Stuff.Lamp,
+                "bumper" => Stuff.Bumper, "chrome" => c.Normal.ToVector4().W > .1f ? Stuff.Lamp : Stuff.Metal, "taillight" or "amber" => Stuff.Lamp, "yellow" => cell == CarBody.Fine ? Stuff.Lamp : Stuff.Other,        // fog lamps, and on the truck its plate and a box
                 "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
             };
         }
@@ -61,7 +66,7 @@ public sealed class BentCar
         }
         var glints = v.Where(c => Of(c) == Stuff.Glint).Select(c => c.Position).ToHashSet();
         _lines = e.Where(l => !(glints.Contains(l.A) && glints.Contains(l.B))).Select(l => new Line(l.A.ToNumerics(), l.B.ToNumerics(), l.Always > .5f, l.Width, l.Size, l.Lift)).ToArray();
-        Body = new(Form(car), faces, _lines);
+        Body = new(form, faces, _lines, cell);
         var middles = Enumerable.Range(0, Body.Triangles).Where(t => Body.StuffOf[t] is Stuff.Glass or Stuff.Glint).GroupBy(t => (Body.Piece[t], Body.StuffOf[t]))
             .Select(g => (g.Key, At: g.Aggregate(Flat3.Zero, (s, t) => s + Body.Rest[Body.Corners[t * 3]]) / g.Count())).ToArray();
         foreach (var (key, at) in middles.Where(m => m.Key.Item2 == Stuff.Glint))
@@ -71,16 +76,31 @@ public sealed class BentCar
     static CarForm Form(CarValues c) => new(c.Length, c.Width, c.SideHeight + .04f, c.RoofHeight + .05f, c.AxlesAhead + c.Wheelbase / 2, c.AxlesAhead - c.Wheelbase / 2, c.Track / 2, c.WheelRadius, c.TireWidth + .08f,
         c.Length * .29f, c.Length * .5f - .10f, c.Width / 2 - .13f);
 
-    /// <summary>What to draw for a car in this state.</summary>
-    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car)
+    static CarForm Form(Traffic.CarKind c)
     {
+        bool truck = c.Model == "truckbody";                             // its cab begins at the nose, and it has no hood
+        float belt = truck ? 1.05f : .92f;
+        return new(c.Length, 2 * c.Half, belt, truck ? 1.77f : 1.55f, c.Front, c.Rear, c.Track, Traffic.CarKind.WheelRadius, .21f, truck ? 9 : c.Length * .29f, truck ? 9 : c.Length * .5f - .10f, c.Half - .13f);
+    }
+
+    /// <summary>What to draw for a car in this state. paint: its own color, or null for that of the model.</summary>
+    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
+    {
+        // the model has the number of a slot in its alpha, for which every copy has a color. Shades of that color need the color itself
+        SolidVertex Own(int triangle)
+        {
+            var c = _colors[Body.Source[triangle]];
+            if (paint is { } color && c.Mid.A is >= 1 and <= 3) (c.Light, c.Mid, c.Shade) = color;
+            return c;
+        }
+
         var b = Body;
         var solid = new List<SolidVertex>(b.Corners.Length + car.Marks.Count * 3);
         var glint = new List<SolidVertex>();
         for (int t = 0; t < b.Triangles; t++)
         {
             if (car.Gone(t)) continue;
-            var c = _colors[b.Source[t]];
+            var c = Own(t);
             if (b.StuffOf[t] == Stuff.Engine && !car.Open || b.StuffOf[t] == Stuff.Glint && _paneOf.TryGetValue(b.Piece[t], out int pane) && car.Cracked.Contains(pane)) continue;
             bool dark = b.StuffOf[t] == Stuff.Engine || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
             if (dark) (c.Light, c.Mid, c.Shade) = _broken;
@@ -97,7 +117,7 @@ public sealed class BentCar
         {
             int t = m.Triangle;
             if (car.Gone(t)) continue;
-            var c = _colors[b.Source[t]];
+            var c = Own(t);
             if (m.Tone == Tone.Primer) (c.Light, c.Mid, c.Shade) = b.StuffOf[t] == Stuff.Paint ? _primer : (c.Mid, c.Shade, Color.Lerp(c.Shade, _broken.Shade, .4f));
             if (m.Tone is Tone.Bare or Tone.Crack) (c.Light, c.Mid, c.Shade) = m.Tone == Tone.Bare ? _bare : _crack;
             Toned(t, c, [m.A, m.B, m.C], m.Lift);
@@ -262,9 +282,9 @@ public sealed class BentCar
 
     static NormalizedShort4 Pack(Flat3 n, float lift) => new(new Vector4(n.X, n.Y, n.Z, lift / .05f));
 
-    public CelModel Model(ToGraphics? graphics, CarDamage car)
+    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
     {
-        var (corners, glints, edges) = Draw(car);
+        var (corners, glints, edges) = Draw(car, paint);
         return CelModel.Bent(graphics, corners, glints, edges);
     }
 }

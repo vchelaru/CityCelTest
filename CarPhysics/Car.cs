@@ -780,7 +780,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Kick(hit);
         if (Struck != null && hit.LengthSquared() > Presses * Presses)
         {
-            var (from, to) = Extent(circle - n * radius, n);
+            var (from, to) = Extent(_solid, circle - n * radius, n, _rise);
             Strikes(arm, hit, from, to, Endless);
         }
     }

@@ -8,7 +8,7 @@ using Flat3 = System.Numerics.Vector3;
 
 namespace CityCelTest;
 
-/// <summary>Pictures of damaged cars at 14:00, without a window: --damage DIR [car] [sheet...]</summary>
+/// <summary>Pictures of damaged cars at 14:00, without a window: --damage DIR [car] [sheet...]. car: a file of cars/, or the model of a car of the traffic, such as taxibody</summary>
 public sealed class DamageRuns : Game
 {
     sealed record Cell(string Label, CarDamage Car, Vector3 Eye, Vector3 Target, float Wide);
@@ -28,6 +28,7 @@ public sealed class DamageRuns : Game
 
     CarValues _values = null!;
     BentCar _kind = null!;
+    (Color, Color, Color)? _paint;
     CelModel _wheel = null!, _bare = null!, _plain = null!;
     Batch[] _ground = null!;
     CelRenderer _renderer = null!;
@@ -47,9 +48,12 @@ public sealed class DamageRuns : Game
     protected override void LoadContent()
     {
         CityFiles.FindRoot();
-        _values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "cars", _car + ".txt")));
+        var other = Array.Find(Traffic.CarKind.All, k => k.Model == _car);
+        _values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "cars", (other == null ? _car : "kei") + ".txt")));
         var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
-        _kind = new(CityFiles.Model(_values.Body), _values, palette);
+        if (other != null) (_values.Body, _values.Length, _values.Width, _values.Wheelbase, _values.Track, _values.AxlesAhead) = (other.Model, other.Length, 2 * other.Half, other.Wheelbase, 2 * other.Track, (other.Front + other.Rear) / 2);
+        if (_car == "carbody") _paint = palette["yellow"];
+        _kind = other != null ? new(CityFiles.Model(_values.Body), other, palette) : new(CityFiles.Model(_values.Body), _values, palette);
         ToGraphics graphics = work => work(GraphicsDevice);
         (_wheel, _plain) = (new(graphics, CityFiles.Model(_values.Wheel)), new(graphics, CityFiles.Model(_values.Body)));
         _bare = BentCar.BareWheel(graphics, CityFiles.Model(_values.Wheel), palette);
@@ -118,13 +122,13 @@ public sealed class DamageRuns : Game
                 car.Take(h);
                 long b = Stopwatch.GetTimestamp();
                 List<Action<GraphicsDevice>> upload = [];
-                using var model = _kind.Model(upload.Add, car);
+                using var model = _kind.Model(upload.Add, car, _paint);
                 long c = Stopwatch.GetTimestamp();
                 foreach (var u in upload) u(GraphicsDevice);
                 (hit, draw, load) = (hit + Stopwatch.GetElapsedTime(a, b).TotalMilliseconds / 15, draw + Stopwatch.GetElapsedTime(b, c).TotalMilliseconds / 15, load + Stopwatch.GetElapsedTime(c).TotalMilliseconds / 15);
             }
-            using var last = _kind.Model(graphics, car);
-            if (round == 5) Console.WriteLine($"a hit {hit:F2} ms, its model {draw:F2} ms, to the graphics card {load:F2} ms; after 15 hits {last.Triangles} triangles, {last.Outlines} lines, {(last.Triangles * 3 * 36 + last.Outlines * (4 * 56 + 24)) / 1e6:F1} MB there, {car.Marks.Count} marks");
+            using var last = _kind.Model(graphics, car, _paint);
+            if (round == 5) Console.WriteLine($"a hit {hit:F2} ms, its model {draw:F2} ms, to the graphics card {load:F2} ms; after 15 hits {last.Triangles} triangles, {last.Outlines} lines, {(last.Solid.VertexCount * 32 + last.SolidIndex.IndexCount * 4 + last.Outlines * (4 * 56 + 24)) / 1e6:F1} MB there, {car.Marks.Count} marks");
             if (round < 5) continue;
             foreach (var (name, model) in new[] { ("whole", _plain), ("damaged", last), ("whole", _plain), ("damaged", last) })
             {
@@ -151,7 +155,7 @@ public sealed class DamageRuns : Game
     Color[] Picture(Cell c, string sheet, int number)
     {
         ToGraphics graphics = work => work(GraphicsDevice);
-        using var model = c.Car.Events.Count == 0 ? null : _kind.Model(graphics, c.Car);
+        using var model = c.Car.Events.Count == 0 ? null : _kind.Model(graphics, c.Car, _paint);
         float turn = sheet == "4" || Shaded ? 0 : MathF.PI;                 // front and left side in the sun
         var place = new Vector4(0, -4.6f, 0, turn);
         var body = new Batch(model ?? _plain, new[] { new Copy(place, new(0, 0, 0, c.Car.Sag.Y), c.Car.Sag.X) }, true) { GlintStrength = 1 };

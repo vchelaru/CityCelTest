@@ -56,7 +56,7 @@ public struct Hitter
 /// into each other, and move everything. A push acts on both sides alike, so momentum stays, but for what the ground and walls take.
 /// Things that are awake count from the origin of the car, and one that sleeps from its own, so that all are exact far from 0,0.
 /// </summary>
-public sealed class Movables
+public sealed partial class Movables
 {
     const float Gravity = 9.81f, Cell = 4;
     const int Rounds = 14, RoundsOut = 5;               // of looking for the pushes
@@ -79,6 +79,7 @@ public sealed class Movables
         public Vector2 Shoved, Held;                    // what others and what the ground did to its speed in this step, ahead and left
         public Vector3 Stopped;                         // what a car that somebody drove lost when it was hit, before the pushes
         public float Knocked;                           // the speed that others took or gave in this step
+        public Struck Hit;
         public float Still;
         public bool Awake, Fresh, Touched;
         public long Cell;
@@ -221,6 +222,9 @@ public sealed class Movables
 
     /// <summary>The speed that hits took from a car or gave to it in the last step, in m/s, if it is awake. For whoever draws; nothing here depends on it.</summary>
     public float Knocked(int i) => _bodies[i].Knocked;
+
+    /// <summary>It is drawn anew, although it doesn't move.</summary>
+    public void Again(int i) => _bodies[i].Fresh = true;
 
     public bool IsAwake(int i) => _bodies[i].Awake;
 
@@ -424,11 +428,15 @@ public sealed class Movables
     /// <summary>How far it reaches from its middle along this way, and how high it is.</summary>
     internal (float From, float To, float High) Across(int i, Vector2 way)
     {
-        ref readonly var b = ref _bodies[i];
+        return Across(_bodies[i].Kind.Solid, _bodies[i].Axes, way);
+    }
+
+    static (float From, float To, float High) Across(Solid solid, in Turned axes, Vector2 way)
+    {
         float from = 0, to = 0, low = 0, high = 0;
-        foreach (var c in b.Kind.Solid.Corners)
+        foreach (var c in solid.Corners)
         {
-            var p = b.Axes.Out(c);
+            var p = axes.Out(c);
             float at = Vector2.Dot(new(p.X, p.Y), way);
             (from, to, low, high) = (Math.Min(from, at), Math.Max(to, at), Math.Min(low, p.Z), Math.Max(high, p.Z));
         }
@@ -461,6 +469,7 @@ public sealed class Movables
     /// <summary>Where the car touches things. One that sleeps wakes when the car moves into it, and not when it only stands against it.</summary>
     void Meet(in Hitter car, float dt)
     {
+        _hitter = car.Solid;
         ref var c = ref _bodies[Count];
         c = new Body
         {
@@ -792,6 +801,7 @@ public sealed class Movables
             var push = c.Normal * c.Push + c.Along * c.PushAlong + c.Across * c.PushAcross;
             Take(ref _bodies[c.A], push, c.B == Ground && c.Normal.Z > .5f);
             if (c.B != Ground && c.B != Count) Take(ref _bodies[c.B], -push, false);
+            if (Hurt != null) Strikes(c, push);
         }
         for (int k = 0; k < _count; k++)
         {
@@ -809,6 +819,7 @@ public sealed class Movables
             b.Lean += b.LeanSpeed * dt;
             if (b.Lean.Length() is var far && far > Farthest) (b.Lean, b.LeanSpeed) = (b.Lean * (Farthest / far), default);
             b.Knocked = (b.Shoved + new Vector2(Vector3.Dot(b.Stopped, b.Axes.X), Vector3.Dot(b.Stopped, b.Axes.Y))).Length();
+            if (Hurt != null) EndBlow(_awake[k]);
             (b.Shoved, b.Held, b.Stopped) = (default, default, default);
         }
 

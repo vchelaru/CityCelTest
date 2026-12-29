@@ -169,7 +169,21 @@ public sealed class CelModel : IDisposable
         (made._solidSizes, made._glassSizes) = (new float[made.Triangles - reflections], new float[reflections]);
         Array.Fill(made._solidSizes, 1);
         Array.Fill(made._glassSizes, .2f);
-        foreach (var _ in made.Upload(graphics, corners, Enumerable.Range(0, corners.Length).ToArray(), edges)) { }
+        // most corners are the same for all triangles around them
+        var spots = new Dictionary<(Vector3, ulong, uint, uint, uint), int>(corners.Length / 2);
+        var index = new int[corners.Length];
+        int count = 0;
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var c = corners[i];
+            if (!spots.TryGetValue((c.Position, c.Normal.PackedValue, c.Light.PackedValue, c.Mid.PackedValue, c.Shade.PackedValue), out int at))
+            {
+                spots[(c.Position, c.Normal.PackedValue, c.Light.PackedValue, c.Mid.PackedValue, c.Shade.PackedValue)] = at = count;
+                corners[count++] = c;
+            }
+            index[i] = at;
+        }
+        foreach (var _ in made.Upload(graphics, corners[..count], index, edges)) { }
         return made;
     }
 

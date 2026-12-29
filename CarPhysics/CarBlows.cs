@@ -10,9 +10,9 @@ public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float W
 
 public sealed partial class Car
 {
-    const float Presses = .3f;                          // m/s in one step from which on something hits, and doesn't only lean against it
-    const int Longest = 8;                              // steps that a hit goes on at most: a wall that is pushed all the time gives a new one after that
-    const float Endless = 9, Bumper = .75f;             // m that a wall is wide and high, and how high the front of another car is
+    internal const float Presses = .3f;                          // m/s in one step from which on something hits, and doesn't only lean against it
+    internal const int Longest = 8;                              // steps that a hit goes on at most: a wall that is pushed all the time gives a new one after that
+    internal const float Endless = 9, Bumper = .75f;             // m that a wall is wide and high, and how high the front of another car is
 
     /// <summary>Called when a hit is over, a few steps after it began.</summary>
     public Action<Blow>? Struck;
@@ -47,14 +47,14 @@ public sealed partial class Car
     }
 
     /// <summary>How far the obstacle at this place goes on to both sides. n: out of it.</summary>
-    (float From, float To) Extent(Vector2 at, Vector2 n)
+    internal static (float From, float To) Extent(IWorld solid, Vector2 at, Vector2 n, float height)
     {
         const float step = .25f, thin = .1f;
         const int most = 5;
         float Reach(int side)
         {
             for (int k = 1; k <= most; k++)
-                if (_solid.PushOut(at - n * .06f + Left(n) * (-side * step * k), .04f, _rise) == Vector2.Zero) return side * (thin + step * (k - 1));
+                if (solid.PushOut(at - n * .06f + Left(n) * (-side * step * k), .04f, height) == Vector2.Zero) return side * (thin + step * (k - 1));
             return side * Endless / 2;
         }
         return (Reach(-1), Reach(1));

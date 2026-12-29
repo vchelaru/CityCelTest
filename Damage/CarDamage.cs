@@ -291,7 +291,11 @@ public sealed class CarDamage
             // the jolt goes through the whole car, so that a hit in front shows behind too
             float jolt = Math.Max(0, _hit.Speed - 6);
             float leftward = MathF.Abs(_hit.At.Y) < _body.Form.Width * .2f || _half > 1 && MathF.Abs(_way.Y) < .2f ? Random(_seed, 77) - .5f : _hit.At.Y;
-            _car.Loose[(int)(leftward > 0 ? Part.LeftMirror : Part.RightMirror)] += Math.Clamp((_hit.Speed - 3) * .2f, 0, .9f);
+            // of a mirror only when the hit is close to it, or very hard
+            var mirror = leftward > 0 ? Part.LeftMirror : Part.RightMirror;
+            float far = 9;
+            for (int i = 0; i < _body.Rest.Length; i++) if (_body.PartOf[i] == mirror) far = Math.Min(far, Vector2.Distance(new(_body.Rest[i].X, _body.Rest[i].Y), new(_hit.At.X, _hit.At.Y)));
+            _car.Loose[(int)mirror] += Math.Clamp((_hit.Speed - 3) * .2f, 0, .9f) * (1 - Smooth(far, .5f, 1.6f)) + Math.Clamp((_hit.Speed - 14) * .2f, 0, .9f);
             _car.Loose[(int)Part.Pipe] += jolt * .17f;
             _car.Loose[(int)Part.RearBumper] += jolt * .05f;
             if (_car._side[(int)Part.RearBumper] == 0) _car._side[(int)Part.RearBumper] = _hit.At.Y * .01f;
