@@ -50,6 +50,7 @@ public sealed partial class CityGame : Game
     Dashboard _dashboard = null!;
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
+    Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
@@ -190,6 +191,7 @@ public sealed partial class CityGame : Game
         (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = s => Session?.Note($"enter spot={s.Name}");
         LoadTalks();
+        _mirror ??= new Mirror(GraphicsDevice, _scene.Palette);
         _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
     }
@@ -369,6 +371,7 @@ public sealed partial class CityGame : Game
         Need(position);
         Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
+        _mirror.Away();
         Recenter();
         _lookYaw = heading;
         _lookZ = _car.State.Height;
@@ -460,6 +463,7 @@ public sealed partial class CityGame : Game
         _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
+        _mirror.Step(_car.State, seconds);
         Recenter();
         Follow(seconds);
     }
@@ -640,6 +644,7 @@ public sealed partial class CityGame : Game
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(_story.Shown, _world, _runs.Active);
+        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         if (!_free)
         {

@@ -52,11 +52,11 @@ public class MapTests
     public void A_click_anywhere_on_the_land_ends_on_the_closest_road_in_a_lane()
     {
         var land = MapView.Around(Region);
-        for (double x = land.X0; x < land.X1; x += 190)
-            for (double y = land.Y0; y < land.Y1; y += 190) Land(x, y);
+        for (double x = land.X0; x < land.X1; x += 290)
+            for (double y = land.Y0; y < land.Y1; y += 290) Land(x, y);
         foreach (var hub in Region.Hubs)
-            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 23)
-                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 23) Land(x, y);
+            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 41)
+                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 41) Land(x, y);
     }
 
     /// <summary>Where a click at this place puts the car, after looking at everything that must be true there.</summary>

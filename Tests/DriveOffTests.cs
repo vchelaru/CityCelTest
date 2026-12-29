@@ -39,8 +39,8 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         return t;
     }
 
-    /// <summary>How far the car gets with some seconds of gas from where it stopped.</summary>
-    static float Drive(Case c, bool things, bool on, int seconds = 2)
+    /// <summary>How far the car gets with some seconds of gas from where it stopped. It drives no longer than until it is enough m away.</summary>
+    static float Drive(Case c, bool things, bool on, int seconds = 2, float enough = float.MaxValue)
     {
         var world = new Ground(c.Ground);
         var car = new Car(Cars.First(k => k.Name == c.Car).Values, world, Rules);
@@ -54,7 +54,7 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && MathF.Abs(car.Latest.Speed) > .05f; i++) car.Advance(new(-MathF.Sign(car.Latest.Speed), 0), Frame);
         for (int i = 0; i < 60; i++) car.Advance(default, Frame);
         var from = car.Latest.Position;
-        for (int i = 0; i < seconds * 120; i++) car.Advance(new(on ? way : -way, 0), Frame);
+        for (int i = 0; i < seconds * 120 && Vector2.Distance(from, car.Latest.Position) < enough; i++) car.Advance(new(on ? way : -way, 0), Frame);
         return Vector2.Distance(from, car.Latest.Position);
     }
 
@@ -85,6 +85,13 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         from speed in ground == "deck" ? new[] { .7f, 2 } : speeds from angle in angles from back in new[] { false, true } from stop in stops from side in sides
         select new Case(car.Name, ground, thing, count, lying, speed, angle, back, stop, side);
 
+    /// <summary>A quarter of them. For each car, ground and thing, any three of the other values still come in every combination.</summary>
+    static bool Quarter(Case c)
+    {
+        bool fast = c.Speed > 5 || c.Ground == "deck" && c.Speed > 1, turned = c.Angle == 20, many = c.Count > 1, late = c.Stops > 0;
+        return !(c.Lying ^ fast ^ turned ^ c.Back) && !(many ^ late ^ c.Back ^ fast);
+    }
+
     // it pushed the cones up a ramp, they fell off its end, and it came down on them
     [Theory]
     [InlineData(1)]
@@ -92,12 +99,12 @@ public sealed class DriveOffTests(ITestOutputHelper output)
     public void It_drives_off_after_it_rolled_slowly_off_a_ramp_onto_two_cones(float speed) =>
         Assert.Empty(Stuck([new("kei", "deck", "cone", 2, true, speed, 0, false, 1.2f, 0)]));
 
-    /// <summary>A short version, and with SWEEP set the long one, about 15 seconds for each car.</summary>
+    /// <summary>A short version, and with SWEEP set the long one: every combination, and more values.</summary>
     [Fact]
     public void It_gets_away_from_everything_that_it_drives_or_falls_onto() =>
         Assert.Empty(Stuck(Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
             ? Every([1, 4, 12], [0, 20], [0, 1.5f], [1, 2, 4], [.2f])
-            : Every([1.5f, 7], [0, 20], [0, 1.2f], [1, 4], [.2f])));
+            : Every([1.5f, 7], [0, 20], [0, 1.2f], [1, 4], [.2f]).Where(Quarter)));
 
     /// <summary>
     /// Into a parked car at speed, or off a deck down against it. It's as heavy as the car, which may hang between it and the deck's end for
@@ -109,11 +116,11 @@ public sealed class DriveOffTests(ITestOutputHelper output)
     {
         var cases = (Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
             ? Every([1, 4, 12, 25], [0, 20, 60, 90], [0, 1.5f, 3], [1, 2, 4], [.2f, .8f], Parked)
-            : Every([4, 15], [0, 20, 90], [0, 1.2f], [1, 2], [.2f], Parked)).Where(c => c.Ground != "deck" || c.Count == 1).ToArray();
+            : Every([4, 15], [0, 20, 90], [0, 1.2f], [1, 2], [.2f], Parked).Where(c => Quarter(c) && (Array.FindIndex(Cars, k => k.Name == c.Car) + Array.IndexOf(Parked, c.Thing)) % 2 == 0)).Where(c => c.Ground != "deck" || c.Count == 1).ToArray();
         var stuck = new ConcurrentBag<string>();
         Parallel.ForEach(cases, c =>
         {
-            float on = Drive(c, true, true, 10), back = on > 3 ? 0 : Drive(c, true, false, 10);
+            float on = Drive(c, true, true, 10, 3), back = on >= 3 ? 0 : Drive(c, true, false, 10, 3);
             if (on < 3 && back < 3) stuck.Add($"{c}: {on:0.00} m on and {back:0.00} m back");
         });
         output.WriteLine($"{cases.Length} drives, {stuck.Count} stuck");

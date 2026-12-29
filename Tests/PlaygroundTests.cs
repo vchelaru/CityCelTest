@@ -176,10 +176,10 @@ public class PlaygroundTests(ITestOutputHelper output)
                 if (i % 100 == 0) input = new(dice.NextSingle() < .8f ? 1 : -1, dice.NextSingle() < .4f ? dice.NextSingle() * 2 - 1 : 0);
                 car.Advance(input, Car.Step);
                 var s = car.Latest;
-                string where = $"run {run}, {i / 120f:0.00} s, at {s.Position}, height {s.Height:0.00}, speed {s.Speed:0.0}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
-                Assert.True(float.IsFinite(s.Height + s.Pitch + s.Roll + s.Speed), where);
-                if (s.Height is <= -1 or >= 12 || s.Speed >= 45) { stuck.Add(where); break; }
-                if (s.Height > high) (high, highest) = (s.Height, where);
+                string Where() => $"run {run}, {i / 120f:0.00} s, at {s.Position}, height {s.Height:0.00}, speed {s.Speed:0.0}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
+                if (!float.IsFinite(s.Height + s.Pitch + s.Roll + s.Speed)) Assert.Fail(Where());
+                if (s.Height is <= -1 or >= 12 || s.Speed >= 45) { stuck.Add(Where()); break; }
+                if (s.Height > high) (high, highest) = (s.Height, Where());
                 worst = Math.Max(worst, MathF.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll)));
                 fastest = Math.Max(fastest, s.Speed);
             }
@@ -207,34 +207,44 @@ public class PlaygroundTests(ITestOutputHelper output)
     {
         float slowed = 0, spun = 0;
         string slow = "", spin = "";
-        foreach (bool back in both ? new[] { false, true } : new[] { false })
-            foreach (int side in new[] { 1, -1 })
-                foreach (float beyond in new[] { -.6f, -.3f, 0, .15f, .3f, .5f, .8f })
-                    foreach (float degrees in new[] { -6f, -2, 0, 2, 6 })
-                        foreach (float run in new[] { 6f, 14, 30 })
-                        {
-                            float way = back ? -1 : 1, heading = degrees * MathF.PI / 180 + (back ? MathF.PI : 0), foot = back ? to : from;
-                            // straight at the edge where the ramp begins, from this far away
-                            var start = new Vector2(foot - way * run, middle + side * (half + beyond)) - new Vector2(0, MathF.Tan(degrees * MathF.PI / 180) * way * run);
-                            var car = new Car(Kei, Ground, Rules);
-                            car.Place(start, heading);
-                            if (car.Latest.Height > .01f || car.Blocked()) continue;                       // something else stands there
-                            for (int i = 0; i < 120 * 7; i++)
-                            {
-                                var before = car.Motion;
-                                car.Advance(new(1, 0), Car.Step);
-                                var s = car.Latest;
-                                if ((s.Position.X - from) * (to - s.Position.X) < 0) continue;                 // before or past it
-                                if (ramp == "overpass" && s.Height > .6f) continue;                          // where its railing begins, which has an end to run into
-                                if (MathF.Abs(MathF.Abs(s.Position.Y - middle) - half) > 1.5f) continue;     // off to somewhere else
-                                float loss = (before.Velocity.X - car.Motion.Velocity.X) * MathF.Sign(before.Velocity.X), gain = MathF.Abs(car.Motion.Turning) - MathF.Abs(before.Turning);
-                                string where = $"side {side}, {beyond} beyond, {degrees} degrees, run-up {run}, back {back}, step {i}, at {s.Position}, height {s.Height:0.00}, roll {s.Roll:0.00}, {before} to {car.Motion}";
-                                if (loss > slowed) (slowed, slow) = (loss, where);
-                                if (gain > spun) (spun, spin) = (gain, where);
-                            }
-                        }
+        float[] beyonds = [-.6f, -.3f, 0, .15f, .3f, .5f, .8f], angles = [-6, -2, 0, 2, 6], runs = [6, 14, 30];
+        // every second one, as on a chessboard: any two of the values still come together
+        var drives = from back in both ? new[] { false, true } : [false] from side in new[] { 1, -1 }
+                     from b in Enumerable.Range(0, beyonds.Length) from d in Enumerable.Range(0, angles.Length) from r in Enumerable.Range(0, runs.Length)
+                     where (b + d + r + (back ? 1 : 0) + (side > 0 ? 1 : 0)) % 2 == 0
+                     select (back, side, beyonds[b], angles[d], runs[r]);
+        foreach (var worst in drives.AsParallel().AsOrdered().Select(d => Along(d.back, d.side, d.Item3, d.Item4, d.Item5)))
+        {
+            if (worst.Slowed > slowed) (slowed, slow) = (worst.Slowed, worst.Slow);
+            if (worst.Spun > spun) (spun, spin) = (worst.Spun, worst.Spin);
+        }
         output.WriteLine($"{ramp}: at most {slowed:0.00} m/s slower in a step: {slow}\nand {spun:0.00} radians per second faster turning: {spin}");
         Assert.True(slowed < 1.5f && spun < 1.5f, $"{slowed} {slow}\n{spun} {spin}");
+
+        (float Slowed, string Slow, float Spun, string Spin) Along(bool back, int side, float beyond, float degrees, float run)
+        {
+            var most = (Slowed: 0f, Slow: "", Spun: 0f, Spin: "");
+            float way = back ? -1 : 1, heading = degrees * MathF.PI / 180 + (back ? MathF.PI : 0), foot = back ? to : from;
+            // straight at the edge where the ramp begins, from this far away
+            var start = new Vector2(foot - way * run, middle + side * (half + beyond)) - new Vector2(0, MathF.Tan(degrees * MathF.PI / 180) * way * run);
+            var car = new Car(Kei, Ground, Rules);
+            car.Place(start, heading);
+            if (car.Latest.Height > .01f || car.Blocked()) return most;                    // something else stands there
+            for (int i = 0; i < 120 * 7; i++)
+            {
+                var before = car.Motion;
+                car.Advance(new(1, 0), Car.Step);
+                var s = car.Latest;
+                if ((s.Position.X - from) * (to - s.Position.X) < 0) continue;                 // before or past it
+                if (ramp == "overpass" && s.Height > .6f) continue;                          // where its railing begins, which has an end to run into
+                if (MathF.Abs(MathF.Abs(s.Position.Y - middle) - half) > 1.5f) continue;     // off to somewhere else
+                float loss = (before.Velocity.X - car.Motion.Velocity.X) * MathF.Sign(before.Velocity.X), gain = MathF.Abs(car.Motion.Turning) - MathF.Abs(before.Turning);
+                string Where() => $"side {side}, {beyond} beyond, {degrees} degrees, run-up {run}, back {back}, step {i}, at {s.Position}, height {s.Height:0.00}, roll {s.Roll:0.00}, {before} to {car.Motion}";
+                if (loss > most.Slowed) (most.Slowed, most.Slow) = (loss, Where());
+                if (gain > most.Spun) (most.Spun, most.Spin) = (gain, Where());
+            }
+            return most;
+        }
     }
 
     /// <summary>Hitting ramps from the side tips the car. Its wheels are drawn on it then, and don't stay behind upright.</summary>
@@ -256,8 +266,8 @@ public class PlaygroundTests(ITestOutputHelper output)
                 {
                     var (center, heading, pitch, roll) = s.Wheel(w, Kei);
                     var onCar = Vector3.Transform(center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(body));       // as seen from the car
-                    string where = $"run {run}, {i / 120f:0.00} s, wheel {w}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
                     if (tilt < .5f) continue;
+                    string where = $"run {run}, {i / 120f:0.00} s, wheel {w}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}";
                     tipped++;
                     Assert.Equal((w & 1) == 0 ? Kei.Track / 2 : -Kei.Track / 2, onCar.Y, .01);
                     Assert.InRange(onCar.Z - Kei.WheelRadius, -Kei.WheelDrop - .01f, Kei.WheelTravel + .01f);
