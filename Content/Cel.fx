@@ -204,7 +204,19 @@ float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
     float4 wy = float4(1 - f.y, 1, 1, f.y) / 3;
     float sum = Row(b, -1, t, corner, plane, wx, puff) * wy.x + Row(b, 0, t, corner, plane, wx, puff) * wy.y
               + Row(b, 1, t, corner, plane, wx, puff) * wy.z + Row(b, 2, t, corner, plane, wx, puff) * wy.w;
-    float lit = saturate((sum - .5) / max(fwidth(sum), .02) + .5);
+    // Close to the eye the texels show: under a low sun each is many times as long on the ground, and a border that runs nearly along them has teeth.
+    // There it is a filter of 7x7, but only at a border. Farther away thin things would lose their shadow in it.
+    float3 across = float3(fwidth(t), 9);
+    if (pick < .5 && sum > .001 && sum < .999)
+    {
+        sum = 0;
+        across.z = (across.x + across.y) / 7;                         // no faster than this does it change from pixel to pixel. Where it begins there is a jump
+        for (int y = -3; y <= 4; y++)
+            for (int x = -3; x <= 4; x++)
+                sum += Tap(b + float2(x, y), t, corner, plane, puff) * (x == -3 ? 1 - f.x : x == 4 ? f.x : 1) * (y == -3 ? 1 - f.y : y == 4 ? f.y : 1);
+        sum /= 49;
+    }
+    float lit = saturate((sum - .5) / max(min(fwidth(sum), across.z), .02) + .5);
     return pick > CASCADES - .5 ? 1 : lit;
 }
 
