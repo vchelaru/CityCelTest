@@ -120,3 +120,31 @@
 30 fixed: the tunnel was drawn in pieces of 8 m from the start of the road, so up to 4 m of it was missing at the mouth
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -824.317,2619.647,106.977, 53.5 m away, Aozora at 2112 toward Tenjin
   view: eye=-876.1182,2606.1440,105.7944 way=0.974427,-0.100842,-0.200807 wide=69.98 window=1280,720 mouse=289,150 hour=19.2641 car=-870.150,2605.526,-5.908
+
+31 open
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4577.312,-1001.660,381.633, 256.4 m away
+  view: eye=-4566.6475,-1254.9650,343.5001 way=-0.039512,0.988147,-0.148341 wide=69.98 window=1280,720 mouse=638,79 hour=14.2978 car=-4566.887,-1248.970,92.290
+
+32 open
+  under: woods_2 at -4616.46,-980.50,389.64 turn 153, hit -4613.586,-984.121,395.282, 279.7 m away
+  view: eye=-4566.6475,-1254.9650,343.5000 way=-0.039512,0.988147,-0.148341 wide=69.98 window=1280,720 mouse=514,40 hour=14.3034 car=-4566.887,-1248.970,92.290
+
+33 open
+  under: woods_1 at -4278.11,-1147.09,385.95 turn 38, hit -4276.814,-1147.506,389.006, 283.0 m away, Tatsumi at 903 toward Tenjin
+  view: eye=-4537.2788,-1041.8730,355.9827 way=0.994282,-0.047759,-0.095515 wide=69.98 window=1280,720 mouse=966,156 hour=14.6591 car=-4531.286,-1042.161,-2.750
+
+34 open
+  under: woods_2 at -3952.06,-679.87,386.04 turn 75, hit -3956.845,-682.164,394.841, 96.2 m away, Tatsumi at 1617 toward Tenjin
+  view: eye=-4008.5667,-763.3155,394.3762 way=0.347230,0.920133,-0.181069 wide=69.98 window=1280,720 mouse=835,187 hour=15.1936 car=-4006.448,-757.702,69.324
+
+35 open
+  under: cedars at 6221.65,4392.65,48.61 turn 52, hit 6222.204,4388.428,53.912, 246.9 m away
+  view: eye=6023.7837,4249.0981,7.4846 way=0.891006,0.429079,-0.148323 wide=69.98 window=1280,720 mouse=483,36 hour=14.2880 car=6029.189,4251.701,-334.286
+
+36 open
+  under: cedars at 6241.98,4395.67,45.60 turn 235, hit 6245.686,4392.792,51.482, 268.0 m away
+  view: eye=6023.7837,4249.0981,7.4846 way=0.891007,0.429076,-0.148323 wide=69.98 window=1280,720 mouse=520,62 hour=14.2950 car=6029.189,4251.701,-334.286
+
+37 fixed: in a tunnel the camera stays inside, along the walls and below the ceiling
+  under: ground or rail at 3072.00,5120.00,0.00 turn 0, hit 3439.834,4841.487,305.653, 0.6 m away, Asahi at 5445 toward Shinto
+  view: eye=3439.8379,4841.5874,306.2672 way=-0.031546,-0.042811,-0.998585 wide=69.98 window=1280,720 mouse=557,286 hour=15.2329 car=3435.923,4836.274,-126.454
