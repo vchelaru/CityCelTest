@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -193,6 +193,89 @@ static string Crown()
             }
         return $"{striped} {all}";
     }));
+}
+
+static string[] TreeSorts() => ["woods_1", "woods_2", "cedars", "tree_1_14", "crown_camphor_1_12", "crown_zelkova_1_12", "crown_cherry_1_12", "crown_ginkgo_1_12"];
+
+// Every sort of tree in an empty city, at some hours, where its model changes: in four steps, or at once at the third of these distances. From 2 cm before each and 2 cm after it:
+// how many pixels change much, at most; how many change at all, at all of them together; how many the tree has; and its triangles before, amid and after the change.
+static string TreeSwitch()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    var lines = new List<string>();
+    float[] steps = [.125f, .375f, .5f, .625f, .875f];
+    CityGame? game = null;
+    foreach (var sort in TreeSorts())
+    {
+        var model = new CelModel(null, CityFiles.Model(sort));
+        var middle = new Microsoft.Xna.Framework.Vector3(160 - (model.Box.Min.X + model.Box.Max.X) / 2, 90 - (model.Box.Min.Y + model.Box.Max.Y) / 2, (model.Box.Min.Z + model.Box.Max.Z) / 2);
+        float radius = new Batch(model, [default], true, part: true, trees: true).Radius;
+        var way = Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .16f));
+        foreach (float at in CityFiles.HasFarthest(sort) ? new float[] { 250, 500 } : [250])
+        {
+            // turned by half a circle, so its distance counts as it is
+            var shots = steps.SelectMany(s => new[] { -.02f, .02f }.Select(more => at / Batch.Sooner * (1 + Batch.Soft * (2 * s - 1)) + more)).Append(at / Batch.Sooner * .9f).Append(at / Batch.Sooner * 1.1f)
+                .Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: middle + way * (d + radius), Target: middle, Talk: g => { game = g; return true; })).ToArray();
+            foreach (double hour in new[] { 14, 17.5 })
+            {
+                var triangles = new List<int>();
+                List<Microsoft.Xna.Framework.Color[]> Pictures()
+                {
+                    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+                    triangles.Clear();
+                    CityGame.Take(new CityRuns(shots, "out", hour, p => { pictures.Add(p); triangles.Add(game!.Renderer.Triangles); }) { City = region, Picture = Path.Combine("out", "tree.png") });
+                    return pictures;
+                }
+                var without = Pictures();
+                var bare = triangles.ToArray();
+                pieces.Add(new(sort, 160, 90, 0, 180));
+                var with = Pictures();
+                pieces.Clear();
+                int Differ(Microsoft.Xna.Framework.Color[] a, Microsoft.Xna.Framework.Color[] b, int more) => a.Zip(b).Count(p => Math.Abs(p.First.R - p.Second.R) + Math.Abs(p.First.G - p.Second.G) + Math.Abs(p.First.B - p.Second.B) > more);
+                int most = Enumerable.Range(0, steps.Length).Max(i => Differ(with[2 * i], with[2 * i + 1], 45)), any = Enumerable.Range(0, steps.Length).Sum(i => Differ(with[2 * i], with[2 * i + 1], 6));
+                lines.Add($"{sort} {hour} {at} {most} {any} {Differ(without[4], with[4], 45)} {triangles[^2] - bare[^2]} {triangles[4] - bare[4]} {triangles[^1] - bare[^1]}");
+            }
+        }
+    }
+    return string.Join('\n', lines);
+}
+
+// Every sort of tree in an empty city, where its light models throw the shadows: how many pixels of it and of the ground around it are much darker than with
+// the shadows of the full one, from 100 and from 200 m away.
+static string TreeShade()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    var lines = new List<string>();
+    foreach (var sort in TreeSorts())
+    {
+        pieces.Clear();
+        pieces.Add(new(sort, 160, 90, 0, 180));
+        // seen from the side of the sun, where its light lies on it. 100 m: in the third map, 200 m: in the last
+        foreach (int hour in new[] { 8, 16 })
+        {
+            var sun = Daylight.SunPath.Light(hour);
+            var way = Microsoft.Xna.Framework.Vector3.Normalize(new(sun.X, sun.Y, sun.Z * .3f));
+            var shots = new[] { 100, 200 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: new Microsoft.Xna.Framework.Vector3(160, 90, 6) + way * d, Target: new(160, 90, 6))).ToArray();
+            List<Microsoft.Xna.Framework.Color[]> Pictures(bool full)
+            {
+                var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+                Batch.FullShadows = full;
+                CityGame.Take(new CityRuns(shots, "out", hour, pictures.Add) { City = region, Picture = Path.Combine("out", "tree.png") });
+                Batch.FullShadows = false;
+                return pictures;
+            }
+            var (light, full) = (Pictures(false), Pictures(true));
+            static int Sum(Microsoft.Xna.Framework.Color c) => c.R + c.G + c.B;
+            lines.Add($"{sort} {hour} " + string.Join(' ', light.Zip(full, (l, f) => l.Zip(f).Count(p => Sum(p.First) < Sum(p.Second) - 60))));
+        }
+    }
+    return string.Join('\n', lines);
 }
 
 // Behind the car after hard braking, in an empty city: how many pixels of the road are in shade there, away from the shadow of the car.

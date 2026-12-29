@@ -367,6 +367,7 @@ public sealed partial class CityGame : Game
         finally { if (!there) next.Dispose(); }
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
+        _nightLights?.Forget();
         if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);

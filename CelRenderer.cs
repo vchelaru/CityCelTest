@@ -15,6 +15,10 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public Vector4 Place = place, Paint = paint;
     public float Lean = lean;
 
+    /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. See Stand in Cel.fx.</summary>
+    public static Vector4 Leaning(float east, float north) => new(-1, east, north, 0);
+    readonly bool Leans => Paint.X < -.5f && (Paint.Y != 0 || Paint.Z != 0);
+
     /// <summary>The same copy, counted from another point.</summary>
     public readonly Copy By(Vector3 shift) => new(Place + new Vector4(shift, 0), Paint, Lean);
 
@@ -27,8 +31,16 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
         return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(paint, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
     }
 
-    /// <summary>As Turn in Cel.fx.</summary>
-    public readonly Matrix Turn => Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
+    /// <summary>As Stand in Cel.fx.</summary>
+    public readonly Matrix Turn
+    {
+        get
+        {
+            var turn = Matrix.CreateRotationX(Paint.X < -.5f ? 0 : Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
+            return Leans ? turn * new Matrix(1, 0, Paint.Y, 0, 0, 1, Paint.Z, 0, 0, 0, 1, 0, 0, 0, 0, 1) : turn;
+        }
+    }
+    internal readonly Matrix Back => Leans ? Matrix.Invert(Turn) : Matrix.Transpose(Turn);
 }
 
 /// <summary>Lamp: none of them, it shines by itself.</summary>
@@ -42,9 +54,26 @@ public sealed class Batch
     internal readonly Block[] Blocks;
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
+    /// <summary>A still simpler one, after the first of the levels with Far, and for the last shadow map.</summary>
+    public CelModel? Farthest;
+    /// <summary>Its copies are trees: each changes its model at a distance of its own, so that no border runs over a hill, and has Copy.Leaning.</summary>
+    public readonly bool Trees;
+    /// <summary>The distance of a tree counts as so much more or less.</summary>
+    const float Spread = .13f;
+    /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
+    internal const float Sooner = 1.14f;
+    /// <summary>And while it counts as up to so much less and more than where a level begins, it changes.</summary>
+    internal const float Soft = .06f;
+    internal static float Counts(in Copy tree) => tree.Place.W / MathF.Tau is var share ? Sooner * (1 + Spread * (2 * (share - MathF.Floor(share)) - 1)) : 1;
+    /// <summary>How many meters down the beam the far models of trees lie in the shadow maps: more than they stand out of the full one.</summary>
+    const float Set = 1, SetFarthest = 2.5f;
+    /// <summary>For tests: the full models throw all shadows, as it would be best.</summary>
+    internal static bool FullShadows;
+    /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
+    internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
-    internal CelModel At(int band) => band >= FarFrom && Far != null ? Far : Model;
+    internal CelModel At(int band) => band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
     /// <summary>So many of them are in use, for one without groups.</summary>
@@ -73,7 +102,7 @@ public sealed class Batch
     internal bool[]? Hidden;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
-    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length], ViewCount = new int[CelRenderer.LineBands.Length];
+    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
     public Batch(CelModel model, Vector4[] places, bool castsShadow) : this(model, Array.ConvertAll(places, p => new Copy(p)), castsShadow) { }
@@ -82,7 +111,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
-        FarShadows = parts.Min(p => p.FarShadows);
+        (FarShadows, Farthest, Trees) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees);
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -100,8 +129,8 @@ public sealed class Batch
 
     const int Few = 8;                       // copies that need no groups
 
-    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters.</summary>
-    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100)
+    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters. trees: see Trees.</summary>
+    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100, bool trees = false)
     {
         const float block = 800;
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
@@ -109,7 +138,8 @@ public sealed class Batch
         moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
         (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
-        Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
+        Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2 * (trees ? 1.35f : 1);           // room for a slope, the same for all, because the levels of detail count from it
+        Trees = trees;
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();
         for (int i = 0; !moves && i < places.Length;)
@@ -210,8 +240,8 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky;
-    readonly EffectParameter _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade;
+    readonly EffectParameter _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -258,8 +288,9 @@ public sealed class CelRenderer : IDisposable
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
         Hills = new HillMap(device, fx);
-        (_solid, _glass, _caster, _outline, _sky) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"));
         var p = fx.Parameters;
+        _keep = p["Keep"];
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
 
@@ -372,7 +403,7 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
-                    var model = c >= b.FarShadows && b.Far != null ? b.Far : b.Model;
+                    var model = b.Caster(c).Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
             // the last one shows places so far away that smoke is hardly seen there
@@ -410,6 +441,7 @@ public sealed class CelRenderer : IDisposable
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         Solids(false);
+        Fading();
         _device.BlendState = Glass;
         _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
         Solids(true);
@@ -444,6 +476,28 @@ public sealed class CelRenderer : IDisposable
                     if (model.Sections.Length == 0 || n == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], n, glass ? model.Reflections : 0);
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
+            }
+        }
+
+        // trees that change their model: first the one that goes, then the one that comes
+        void Fading()
+        {
+            if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] > 0)) return;
+            _tintLight.SetValue(_tints[0]);
+            _tintMid.SetValue(_tints[1]);
+            _tintShade.SetValue(_tints[2]);
+            _aloft.SetValue(0f);
+            if (_night) Night!.Own(false);
+            foreach (int keep in new[] { 1, -1 })
+            {
+                _keep.SetValue((float)keep);
+                (_night ? _nightFade : _fading).Apply();
+                foreach (var b in batches)
+                    for (int c = 0; c < 2; c++)
+                    {
+                        int level = FarBand + c - (keep > 0 ? 1 : 0);
+                        if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n);
+                    }
             }
         }
 
@@ -589,7 +643,10 @@ public sealed class CelRenderer : IDisposable
                     if (d > last || _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
                     if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
                     int k = 0;
-                    while (d >= LineBands[k]) k++;
+                    float counts = b.Trees ? d * Batch.Counts(b.Places[i]) : d;
+                    while (counts >= LineBands[k]) k++;
+                    for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
+                        if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null)) k = LineBands.Length + c;
                     (_found[all], _band[all++]) = (i, (byte)k);
                 }
             }
@@ -601,7 +658,7 @@ public sealed class CelRenderer : IDisposable
         Outline(_ends.AsSpan(3), _lightView, _sides);
 
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
-        Span<int> count = stackalloc int[LineBands.Length];
+        Span<int> count = stackalloc int[LineBands.Length + 2];
         foreach (var b in batches)
         {
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
@@ -614,13 +671,24 @@ public sealed class CelRenderer : IDisposable
                 b.ViewStart[k] = at;
                 b.ViewCount[k] = count[k];
                 at += count[k];
-                b.LodEdges[k] = b.At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
-                b.LodTriangles[k] = k > FarBand ? b.LodTriangles[FarBand] : b.At(k).TrianglesFrom(near / pixelsPerMeter);
+                b.LodEdges[k] = b.Trees && k >= FarBand ? 0 : b.At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
+                b.LodTriangles[k] = k > FarBand && b.At(k) == b.At(FarBand) ? b.LodTriangles[FarBand] : b.At(k).TrianglesFrom(Math.Min(near, LineBands[FarBand]) / pixelsPerMeter);
                 b.LodReflections[k] = k > FarBand ? b.LodReflections[FarBand] : b.At(k).ReflectionsFrom(near / pixelsPerMeter);
                 near = LineBands[k];
                 count[k] = b.ViewStart[k];
             }
-            for (int n = b.Found.Start; n < b.Found.End; n++) _places[count[_band[n]]++] = b.Places[_found[n]].By(shift);
+            for (int k = LineBands.Length; k < count.Length; k++)
+            {
+                (b.ViewStart[k], b.ViewCount[k]) = (at, count[k]);
+                at += count[k];
+                count[k] = b.ViewStart[k];
+            }
+            for (int n = b.Found.Start; n < b.Found.End; n++)
+            {
+                ref var place = ref _places[count[_band[n]]++];
+                place = b.Places[_found[n]].By(shift);
+                if (_band[n] >= LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, eye) - b.Radius, 0) * Batch.Counts(place) / LineBands[FarBand - 1 + _band[n] - LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
+            }
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
@@ -628,6 +696,7 @@ public sealed class CelRenderer : IDisposable
             for (int c = 0; c < Math.Min(_maps, b.ShadowMaps); c++)
             {
                 b.ShadowStart[c] = at;
+                float down = b.Caster(c).Down;
                 for (int g = 0, next = 0; g < groups; g++)
                 {
                     int from = 0, to = b.Count;
@@ -643,7 +712,12 @@ public sealed class CelRenderer : IDisposable
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
-                        if (Casts(Vector3.Transform(b.Centers[i] + shift, _lightView), b.Radius, _cascades, c, _sides)) _places[at++] = b.Places[i].By(shift);
+                        if (Casts(Vector3.Transform(b.Centers[i] + shift, _lightView), b.Radius, _cascades, c, _sides))
+                        {
+                            _places[at] = b.Places[i].By(shift);
+                            if (b.Trees) _places[at].Lean = down;
+                            at++;
+                        }
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
             }
@@ -662,7 +736,7 @@ public sealed class CelRenderer : IDisposable
             if (b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
             for (int n = b.Found.Start; n < b.Found.End; n++)
-                if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(_band[n]).Walls, b.Places[_found[n]].By(shift));
+                if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(Math.Min(_band[n], LineBands.Length - 1)).Walls, b.Places[_found[n]].By(shift));
         }
         if (_hidden.Open) return;
         foreach (var b in batches)

@@ -175,8 +175,8 @@ sealed class LandViews : Game
         foreach (var g in _shape.Trees(new(x, y), heading).Concat(_shape.Houses(new(x, y))).Concat(cars).Concat(_shape.Special()).GroupBy(t => t.Item1))
         {
             foreach (var _ in _models.Load(g.Key)) { }
-            var (model, farther) = _models[g.Key];
-            batches.Add(new Batch(model, g.Select(t => new Copy(t.Item2 - new Vector4(from.X, from.Y, down, 0))).ToArray(), true) { From = from, Far = farther });
+            var (model, farther, _) = _models[g.Key];
+            batches.Add(new Batch(model, g.Select(t => new Copy(t.Item2 - new Vector4(from.X, from.Y, down, 0), CityFiles.IsTree(g.Key) ? Copy.Leaning(0, 0) : default)).ToArray(), true) { From = from, Far = farther });
         }
         if (z < 1500) batches.Add(new Batch(_clouds, [new Vector4(eye.X, eye.Y, -down - 1900, 0)], false) { From = from, Tinted = Tinted.Clouds });
         _renderer.SetTime(hour, _day.Look);

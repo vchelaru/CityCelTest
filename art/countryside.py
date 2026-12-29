@@ -6,6 +6,7 @@ import random
 
 from mathutils import Vector
 
+import bigcity
 from japan import UP, Site, gable, gable_end, walls
 from kit import Mesh
 
@@ -17,13 +18,13 @@ def trunks(seed):
         yield r * math.cos(a), r * math.sin(a)
 
 
-def blob(m, x, y, z, r, mat, turn):
+def blob(m, x, y, z, r, mat, turn, squash=1.0):
     """A ball of 20 triangles."""
     n = len(m.v)
-    m.v += [(x, y, z + r), (x, y, z - r)]
+    m.v += [(x, y, z + r * squash), (x, y, z - r * squash)]
     for i in range(5):
         a = i * 2 * math.pi / 5 + turn
-        m.v += [(x + .87 * r * math.cos(a), y + .87 * r * math.sin(a), z + .5 * r), (x + .87 * r * math.cos(a), y + .87 * r * math.sin(a), z - .5 * r)]
+        m.v += [(x + .87 * r * math.cos(a), y + .87 * r * math.sin(a), z + s * .5 * r * squash) for s in (1, -1)]
     for i in range(5):
         p, q = n + 2 + 2 * i, n + 2 + 2 * ((i + 1) % 5)
         m._f((n, p, q), mat, True)
@@ -31,36 +32,72 @@ def blob(m, x, y, z, r, mat, turn):
         m._f((p + 1, n + 1, q + 1), mat, True)
 
 
-def woods(name, seed, far=False):
-    """Broad round trees that grow into each other. far: thousands of them stand on a hill, so each is one ball without an outline."""
+def spike(m, x, y, high, r):
+    """A trunk of three triangles, up into the crown."""
+    n = len(m.v)
+    m.v += [(x + r * math.cos(a), y + r * math.sin(a), DEEP) for a in (0, 2.1, 4.2)] + [(x, y, high)]
+    for i in range(3):
+        m._f((n + i, n + (i + 1) % 3, n + 3), "trunk", True)
+
+
+def hood(m, x, y, z, r, high, seg):
+    """A cone with a flat underside."""
+    n = len(m.v)
+    ring = [(x + r * math.cos(i * 2 * math.pi / seg), y + r * math.sin(i * 2 * math.pi / seg), z) for i in range(seg)]
+    m.v += ring + ring + [(x, y, high)]
+    for i in range(seg):
+        m._f((n + i, n + (i + 1) % seg, n + 2 * seg), "cedar", True)
+    m._f(tuple(range(n + 2 * seg - 1, n + seg - 1, -1)), "cedar")
+
+
+DEEP = -1.8                          # how far trunks go into the ground, because it is not as even as a piece
+
+
+def woods(name, seed, far=0):
+    """
+    Broad round trees that grow into each other. Thousands of them stand on a hill, so there are two lighter ones, both without an outline. far 1: the same three balls, each of 20
+    triangles, a little larger because its corners would else lie on the ball and its faces inside. far 2: each of 8.
+    """
     random.seed(seed * 17)
     m = Mesh()
     for i, (x, y) in enumerate(trunks(seed)):
         k = random.uniform(2.3, 3.1)
         if far:
-            blob(m, x, y, 2.75 * k, 1.25 * k, "leaf", i)
-            continue
-        m.cyl((x, y, -.6), (x, y, 2.0 * k), .22, "trunk", seg=6, r1=.14)
+            spike(m, x, y, 2.6 * k, .3)
+        else:
+            m.cyl((x, y, DEEP), (x, y, 2.0 * k), .22, "trunk", seg=6, r1=.14)
         for j in range(3):
             b, o = j * 2.1 + i, .62 * k if j else 0
-            m.ball((x + o * math.cos(b), y + o * math.sin(b), (2.35 - .25 * j if j else 2.95) * k), (.82 if j else .9) * k, "leaf", .85, 6, 9)
+            at, r = (x + o * math.cos(b), y + o * math.sin(b), (2.35 - .25 * j if j else 2.95) * k), (.82 if j else .9) * k
+            if far == 2:
+                bigcity.bead(m, at, r, "leaf", .85, b)
+            elif far:
+                blob(m, *at, r * 1.09, "leaf", b, .85)
+            else:
+                m.ball(at, r, "leaf", .85, 6, 9)
     m.build(name, "distance" if far else "trees")
 
 
-def cedars(name, far=False):
+def cedars(name, far=0):
     """Planted cedars: dark, narrow, straight. far: as woods."""
     random.seed(5)
     m = Mesh()
     for x, y in trunks(3):
         h = random.uniform(11, 14.5)
         if far:
-            m.cyl((x, y, h * .1), (x, y, h), 2.0, "cedar", seg=5, r1=.12)
+            spike(m, x, y, h * .5, .3)
+        else:
+            m.cyl((x, y, DEEP), (x, y, h * .5), .2, "trunk", seg=6, r1=.12)
+        if far == 2:
+            hood(m, x, y, h * .2, 2.0, h * 1.04, 5)
             continue
-        m.cyl((x, y, -.6), (x, y, h * .5), .2, "trunk", seg=6, r1=.12)
         z = h * .2
         for i in range(4):
             r, top = 2.05 - .4 * i, z + h * .36
-            m.cyl((x, y, z), (x, y, min(top, h)), r, "cedar", seg=9, r1=.12 if i == 3 else r * .38)
+            if far:
+                hood(m, x, y, z, r * 1.06, min(z + h * .56, h * 1.01), 5)
+            else:
+                m.cyl((x, y, z), (x, y, min(top, h)), r, "cedar", seg=9, r1=.12 if i == 3 else r * .38)
             z += h * .19
     m.build(name, "distance" if far else "trees")
 

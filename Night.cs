@@ -229,6 +229,14 @@ sealed class NightLights : IDisposable
         }
     }
 
+    /// <summary>The towns of a plan that was loaded before: their boxes would stand among the new ones.</summary>
+    public void Forget()
+    {
+        foreach (var t in _towns) { t.Windows.Dispose(); t.Boxes.Model.Dispose(); }
+        _towns.Clear();
+        _known.Clear();
+    }
+
     public IEnumerable<Batch> FarBoxes(Around around) => Night.Far ? _towns.Where(t => !around.Towns.Contains(t.Hub)).Select(t => t.Boxes) : [];
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 

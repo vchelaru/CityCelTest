@@ -296,6 +296,49 @@ public class LandGroundTests
         Assert.InRange(all, 100000, 1000000);
     }
 
+    /// <summary>
+    /// A player saw trees that floated: a piece of five on a slope stood even, so its lower trunks ended in the air. Of every model of a tree, also the light ones for the distance, the
+    /// lowest corners are in the ground that is drawn, and its trunks still come out of it.
+    /// </summary>
+    [Fact]
+    public void NoTrunkEndsInTheAir()
+    {
+        var tiles = Tiles.Value;
+        // the lowest corners of each trunk, and the middle of it, which the slope moves it by: see Stand in Cel.fx
+        var feet = LandTrees.Models(Real.Value.Plan.Land!.Land).ToDictionary(m => m, m => (CityFiles.HasFarthest(m) ? new[] { "", "far_", "far_far_" } : ["", "far_"]).SelectMany(far =>
+        {
+            using var r = new BinaryReader(File.OpenRead(Path.Combine(Folder.Real, CityFiles.Model(far + m))));
+            int count = r.ReadInt32();
+            r.BaseStream.Position = 36;
+            var v = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(count * 32)).ToArray().Select(c => c.Position).ToArray();
+            float low = v.Min(c => c.Z);
+            var trunks = CityFiles.HasFarthest(m) ? Catalog.Trunks(m).ToArray() : [(X: 0, Y: 0)];
+            return v.Where(c => c.Z < low + .01f).Distinct().Select(c => (Corner: c, Trunk: trunks.MinBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)), Model: far + m));
+        }).ToArray());
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<(double Up, string At)>();
+        int all = 0;
+        Parallel.For(0, tiles.Count, k =>
+        {
+            var tile = tiles[k];
+            foreach (var t in tile.Trees)
+            {
+                Interlocked.Increment(ref all);
+                var (sin, cos) = Math.SinCos(t.Turn * Math.PI / 180);
+                (double X, double Y) Turned(double x, double y) => (x * cos - y * sin, x * sin + y * cos);
+                foreach (var (corner, trunk, model) in feet[t.Model])
+                {
+                    var (x, y) = Turned(corner.X, corner.Y);
+                    var (u, v) = Turned(trunk.X, trunk.Y);
+                    if (tile.At(t.X + x, t.Y + y)?.Height is not { } ground) continue;
+                    double up = t.Z + corner.Z + t.East * u + t.North * v - ground;
+                    if (up > .02 || up < -5) wrong.Add((up, $"{model} at {t.X:0},{t.Y:0} is {up:0.00} m over the ground"));
+                }
+            }
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count} of {all}: " + string.Join("\n", wrong.OrderByDescending(w => Math.Abs(w.Up)).Take(8).Select(w => w.At)));
+        Assert.True(all > 20000, all.ToString());
+    }
+
     /// <summary>The height of the rough land.</summary>
     static readonly Lazy<Func<double, double, double>> Rough = new(() =>
     {
