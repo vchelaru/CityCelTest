@@ -59,6 +59,8 @@ public sealed class CelModel : IDisposable
     int[] _index = Array.Empty<int>();
     /// <summary>With their colors, of a model that is only for its shape. Of one that is drawn, the graphics card has them, and only the places are kept.</summary>
     public SolidVertex[] Corners { get; private set; } = Array.Empty<SolidVertex>();
+    /// <summary>Its outlines, kept as the corners are.</summary>
+    public Edge[] Ink { get; private set; } = Array.Empty<Edge>();
     /// <summary>A corner of a triangle.</summary>
     internal int Corner(int triangle, int corner = 0) => _index[triangle * 3 + corner];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
@@ -463,7 +465,7 @@ public sealed class CelModel : IDisposable
     IEnumerable<object?> Upload(ToGraphics? graphics, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
-        if (graphics == null) Corners = v;
+        if (graphics == null) (Corners, Ink) = (v, edges);
         yield return null;
         foreach (var _ in FindWalls()) yield return null;
         yield return null;

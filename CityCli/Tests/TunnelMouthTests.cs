@@ -25,10 +25,16 @@ public class TunnelMouthTests
     sealed class Around(Vector3 middle, float reach)
     {
         readonly List<(Vector3 A, Vector3 AB, Vector3 AC)> _all = new();
+        /// <summary>The lines there, in the world.</summary>
+        public readonly List<(Vector3 A, Vector3 B)> Lines = new();
+        /// <summary>Corners of rock whose faces only look turned.</summary>
+        public int Rock;
 
         public void Add(CelModel m)
         {
             var from = new Vector3(m.From.X, m.From.Y, 0) - middle;
+            Rock += m.Corners.Count(c => c.Shade.A == NightPaint.Flat);
+            foreach (var e in m.Ink) if ((e.A + from).Length() < reach) Lines.Add((e.A + from + middle, e.B + from + middle));
             for (int i = 0; i < m.Triangles; i++)
             {
                 var (a, b, c) = m.Triangle(i);
@@ -120,6 +126,29 @@ public class TunnelMouthTests
             }
         });
         Assert.True(wrong.IsEmpty, $"{wrong.Count}\n" + string.Join("\n", wrong.Order().Take(12)));
+    }
+
+    /// <summary>The lines in the rock around a mouth went on across its opening and into the tunnel, where there is no rock.</summary>
+    [Fact]
+    public void NoLineCrossesTheOpeningOfATunnel()
+    {
+        var wrong = new HashSet<string>();
+        int beside = 0;
+        foreach (var (mouth, near, _) in Mouths.Value)
+        {
+            double r = mouth.Road.RailAt(mouth.S);
+            foreach (var (a, b) in near.Lines)
+                for (int i = 0; i <= 20; i++)
+                {
+                    var (deep, x, z) = mouth.From(Vector3.Lerp(a, b, i / 20f));
+                    if (deep is < -1 or > 40 || z is < 1.2 or > 3.4) continue;           // over the barrier, under the bends of the ceiling
+                    if (Math.Abs(x) < r - .3) wrong.Add($"{mouth}: a line {deep:0.0} m in, {x:0.0} to the side, {z:0.0} up");
+                    else if (Math.Abs(x) < r + 6) beside++;
+                }
+        }
+        Assert.True(beside > 100, $"{beside} points of lines beside the mouths");
+        Assert.All(Mouths.Value, m => Assert.True(m.Near.Rock > 0, $"the rock at {m.Mouth} doesn't say that its faces only look turned, for the headlights"));
+        Assert.True(wrong.Count == 0, $"{wrong.Count}\n" + string.Join("\n", wrong.Order().Take(12)));
     }
 
     /// <summary>From where a camera can be, inside and outside, one sees the shell everywhere: its foot, walls and ceiling.</summary>
