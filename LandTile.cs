@@ -23,7 +23,7 @@ public sealed class LandTile : IRough
         public static Corner operator -(Corner a, Corner b) => new(a.Land - b.Land, a.Low - b.Low, a.High - b.High, a.Water - b.Water, a.Bank - b.Bank, a.Beside - b.Beside);
         public static Corner operator *(Corner a, float t) => new(a.Land * t, a.Low * t, a.High * t, a.Water * t, a.Bank * t, a.Beside * t);
         public float Z => Math.Min(Math.Max(Land, Low), High);
-        internal static Corner Of(LandGround.Sheets s) => new((float)s.Land, (float)s.Low, (float)s.High, (float)s.Water, (float)s.Bank, (float)s.Beside);
+        internal static Corner Of(LandGround.Sheets s) => new((float)s.Land, (float)s.Low, (float)Math.Min(s.High, Math.Max(s.Land, s.Low) + 30), (float)s.Water, (float)s.Bank, (float)s.Beside);
     }
     readonly LandLook _look;
     public readonly double X0, Y0;
@@ -52,18 +52,6 @@ public sealed class LandTile : IRough
         foreach (var (r, _) in g.Mouths) if (r.Grow(Landscape.Verge + Step).Contains(cx, cy)) return true;
         foreach (var f in g.Roads)
             if (f.Line.Locate(cx, cy, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + 9 && (f.Over!.Kind(s) != "tunnel" || f.Over.Kind(s - 12) != "tunnel" || f.Over.Kind(s + 12) != "tunnel")) return true;
-        return false;
-    }
-
-    /// <summary>The mouth of a tunnel, which has its own walls.</summary>
-    bool IsMouth(double x, double y)
-    {
-        foreach (var f in _look.Ground.Roads)
-        {
-            if (!f.Line.Locate(x, y, out double s, out double off) || Math.Abs(off) > f.HalfAt(s) + Landscape.Aside + 1) continue;
-            string here = f.Over!.Kind(s);
-            if (here == "tunnel" != (f.Over.Kind(s - 1.8) == "tunnel") || here == "tunnel" != (f.Over.Kind(s + 1.8) == "tunnel")) return true;
-        }
         return false;
     }
 
@@ -107,7 +95,7 @@ public sealed class LandTile : IRough
                         {
                             double land = flat.Land;
                             var (low, high, beside) = _look.Ground.Roadside(X0 + i * Step + u * small, Y0 + j * Step + v * small, ref land);
-                            flat = flat with { Land = (float)land, Low = (float)low, High = (float)high, Beside = (float)beside, Bank = (float)LandGround.Dry(flat.Bank, flat.Water, high) };
+                            flat = flat with { Land = (float)land, Low = (float)low, High = (float)Math.Min(high, Math.Max(land, low) + 30), Beside = (float)beside, Bank = (float)LandGround.Dry(flat.Bank, flat.Water, high) };
                         }
                         h[v * m + u] = flat;
                     }
@@ -116,11 +104,29 @@ public sealed class LandTile : IRough
         _at = at;
     }
 
-    /// <summary>Whether a part of a fine square is left out of the ground: in a town and at the mouth of a tunnel.</summary>
-    public bool IsOpen(int i, int j, int u, int v)
+    /// <summary>Whether a part of a fine square is left out of the ground, because it lies in a town.</summary>
+    public bool IsOpen(int i, int j, int u, int v) => _look.Ground.InTown(X0 + i * Step + (u + .5) * (Step / Parts), Y0 + j * Step + (v + .5) * (Step / Parts));
+
+    /// <summary>
+    /// Where a part of a fine square crosses the mouth of a tunnel: the height up to which it is left out. There the ground jumps from below the road up to the hill, and the lower
+    /// part of that cliff would close the tunnel. The upper part stands on the wall around the mouth.
+    /// </summary>
+    public float? Opens(int i, int j, int u, int v)
     {
-        double x = X0 + i * Step + (u + .5) * (Step / Parts), y = Y0 + j * Step + (v + .5) * (Step / Parts);
-        return _look.Ground.InTown(x, y) || IsMouth(x, y);
+        foreach (var f in _look.Ground.Roads)
+        {
+            bool inside = false, outside = false, near = false;
+            double z = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                if (!f.Line.Locate(X0 + i * Step + (u + k % 2) * (Step / Parts), Y0 + j * Step + (v + k / 2) * (Step / Parts), out double s, out double off)) continue;
+                near |= Math.Abs(off) < f.HalfAt(s) + Landscape.Aside;
+                if (f.Over!.Kind(s) == "tunnel") inside = true; else outside = true;
+                z = f.Z(s);
+            }
+            if (near && inside && outside) return (float)(z + Landscape.Room + 1.5);
+        }
+        return null;
     }
 
     public GroundPoint? At(double x, double y)
@@ -192,6 +198,7 @@ public sealed class LandWays : IRough
     readonly Freeway[] _roads;
     readonly (Rect At, double Z)[] _mouths;
     readonly Rect[] _towns;
+    readonly (double S, bool Ahead)[][] _portals;                    // of each road
     readonly bool[][,] _guarded;                                     // of each road, by Part meters: right and left
     public Rect Land { get; }
 
@@ -200,6 +207,7 @@ public sealed class LandWays : IRough
         _roads = region.Freeways.ToArray();
         _mouths = new LandGround(region).Mouths;
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
+        _portals = _roads.Select(f => f.Over!.Portals().ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
         _guarded = _roads.Select(f =>
         {
@@ -256,6 +264,20 @@ public sealed class LandWays : IRough
         return null;
     }
 
+    /// <summary>The wall around the mouth of a tunnel: how far before the mouth it begins, and how far it reaches beside the road.</summary>
+    public const double PortalBefore = 1.9, PortalWide = 9;
+
+    /// <summary>What pushes a circle out of the wall around a mouth, into the tunnel and to the side. It stands beside the road from near to far, and behind it is the hill.</summary>
+    static (double Deep, double Aside) AtMouth(double deep, double a, double near, double far, double radius)
+    {
+        deep += PortalBefore;
+        double dx = Math.Min(deep, 0), dy = a - Math.Clamp(a, near, far), d = Math.Sqrt(dx * dx + dy * dy);
+        if (d >= radius) return default;
+        if (d > 0) return (dx / d * (radius - d), dy / d * (radius - d));
+        // its middle is in the wall already: out by the front or into the road, whichever is closer
+        return deep < a - near ? (-deep - radius, 0) : (0, near - radius - a);
+    }
+
     public Vector2 PushOut(double x, double y, float radius, float height)
     {
         for (int k = 0; k < _roads.Length; k++)
@@ -265,12 +287,19 @@ public sealed class LandWays : IRough
             double z = f.Z(s), rail = f.RailAt(s), a = Math.Abs(off);
             string kind = f.Over!.Kind(s);
             if (height > z + (kind == "tunnel" ? Landscape.Room : High) || height < z - 1.5) continue;
+            var way = f.Line.Way(s);
+            foreach (var (at, ahead) in _portals[k])
+                if (Math.Abs(s - at) < 8 && AtMouth((s - at) * (ahead ? 1 : -1), a, rail - .08, f.HalfAt(at) + PortalWide, radius) is var (deep, aside) && (deep != 0 || aside != 0))
+                {
+                    if (!ahead) deep = -deep;
+                    if (off < 0) aside = -aside;
+                    return new((float)(way.X * deep - way.Y * aside), (float)(way.Y * deep + way.X * aside));
+                }
             double push = 0;
-            if (_guarded[k][Math.Min((int)(s / Part), _guarded[k].GetLength(0) - 1), off > 0 ? 1 : 0] && Math.Abs(a - rail) < radius + .08)
+            if ((kind == "tunnel" || _guarded[k][Math.Min((int)(s / Part), _guarded[k].GetLength(0) - 1), off > 0 ? 1 : 0]) && Math.Abs(a - rail) < radius + .08)
                 push = a < rail || kind == "tunnel" ? rail - radius - .08 - a : rail + radius + .08 - a;
             else if (!f.Narrow && a < radius + .28 && s > FreewayShape.BarrierFrom && s < f.Line.Length - FreewayShape.BarrierFrom) push = radius + .28 - a;
             if (push == 0) continue;
-            var way = f.Line.Way(s);
             push *= off < 0 ? -1 : 1;
             return new((float)(-way.Y * push), (float)(way.X * push));
         }

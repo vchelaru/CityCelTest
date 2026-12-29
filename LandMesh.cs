@@ -99,7 +99,9 @@ public sealed partial class CityMesh
                         {
                             if (t.IsOpen(i, j, u, v)) continue;
                             int e = v * M + u;
+                            sheets.From = t.Opens(i, j, u, v);
                             sheets.Put(parts[e], parts[e + 1], parts[e + M + 1]); sheets.Put(parts[e], parts[e + M + 1], parts[e + M]);
+                            sheets.From = null;
                         }
                 }
             }
@@ -148,7 +150,21 @@ public sealed partial class CityMesh
         const float Wall = 3.2f, Low = .9f;
         readonly float[] _d = new float[24];
         readonly Dictionary<Vector3, Vector3> _away = new();
-        readonly Action<LandCut.Piece, string> _put = mesh.Put;
+        readonly float[] _up = new float[24];
+        Action<LandCut.Piece, string>? _placed;
+        Action<LandCut.Piece, string> _put => _placed ??= Place;
+        /// <summary>What lies lower than this is left out, see LandTile.Opens.</summary>
+        public float? From;
+
+        void Place(LandCut.Piece p, string color)
+        {
+            if (From is not { } from) { mesh.Put(p, color); return; }
+            for (int i = 0; i < p.Count; i++) _up[i] = p.At(i).Z - from;
+            LandCut.Piece above = cut.Take(), below = cut.Take();
+            cut.Split(p, _up, above, below);
+            if (above.Count > 2) mesh.Put(above, color);
+            cut.Give(above); cut.Give(below);
+        }
 
         public void Put(in Grid a, in Grid b, in Grid c)
         {
@@ -190,8 +206,8 @@ public sealed partial class CityMesh
                         var (over, wall) = Halves(high);
                         // only the wall has light and shade of its own: green ground looks as if it went on as the land does
                         Lift(wall, one, c => c.High, 1);
-                        if (wall.Count > 2) mesh.Put(wall, "rock");
-                        if (over.Count > 2) mesh.Put(over, "leaf_dark");
+                        if (wall.Count > 2) Place(wall, "rock");
+                        if (over.Count > 2) Place(over, "leaf_dark");
                         cut.Give(high); cut.Give(low); cut.Give(over); cut.Give(wall);
                     }
                     cut.Give(under); cut.Give(open);
@@ -218,7 +234,7 @@ public sealed partial class CityMesh
         void Part(LandCut.Piece p, string color)
         {
             var (above, below) = Halves(p);
-            if (above.Count > 2) mesh.Put(above, color);
+            if (above.Count > 2) Place(above, color);
             cut.Give(above); cut.Give(below); cut.Give(p);
         }
 
@@ -369,7 +385,7 @@ public sealed partial class CityMesh
                 while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
                 ends.Add(at + most);
             }
-            var cuts = ends.ToArray();
+            var cuts = ends.Concat(f.Over!.Portals().Select(p => p.S)).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel
             var sections = new List<int>();
             int before = 0;
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -444,9 +460,10 @@ public sealed partial class CityMesh
                 {
                     double s0 = f.Line.Length * i / n, s1 = f.Line.Length * (i + 1) / n;
                     if (s0 < from || s0 >= from + chunk) continue;
-                    string kind = f.Over!.Kind((s0 + s1) / 2);
-                    if (kind == "bridge") Deck(f, i, s0, s1);
-                    if (kind == "tunnel") Tube(f, i, s0, s1);
+                    if (f.Over!.Kind((s0 + s1) / 2) == "bridge") Deck(f, i, s0, s1);
+                    // a tunnel ends exactly at its mouths, wherever they are
+                    foreach (var (a, b) in Between(f.Over.Portals().Select(p => p.S).ToArray(), s0, s1)) if (f.Over.Kind((a + b) / 2) == "tunnel") Tube(f, a, b);
+                    if (f.Over.Kind(s0 + 1) == "tunnel" && f.Over.Kind(s0 + 4) == "tunnel") Lamps(f, s0 + 1, s0 + 4);
                 }
                 foreach (var (s, ahead) in f.Over!.Portals()) if (s >= from && s < from + chunk) Portal(f, s, ahead);
                 foreach (var made in Take(graphics)) yield return made;
@@ -477,12 +494,12 @@ public sealed partial class CityMesh
         Box(On(f, s0, 0, 0) with { Z = (float)Math.Max(ground, -6) - 2 }, way, 1, (float)f.HalfAt(s0) * .6f, (float)(f.Z(s0) + low - Math.Max(ground, -6) + 2), "concrete");
     }
 
-    void Tube(Freeway f, int i, double s0, double s1)
+    void Tube(Freeway f, double s0, double s1)
     {
         double r0 = f.RailAt(s0) + .05, r1 = f.RailAt(s1) + .05;
         const float room = (float)Landscape.Room, wall = 3.6f;
-        // the walls, and a ceiling with a bend on each side
-        (double In, float Z)[] shape = [(0, 0), (0, wall), (1.6, 5.4f), (3.6, room - .1f)];
+        // the walls, from below the road, whose pieces end elsewhere, and a ceiling with a bend on each side
+        (double In, float Z)[] shape = [(0, -1), (0, wall), (1.6, 5.4f), (3.6, room - .1f)];
         for (int k = 0; k < 3; k++)
             foreach (int s in new[] { -1, 1 })
             {
@@ -491,10 +508,12 @@ public sealed partial class CityMesh
                 if (k == 0) Ink(P(false, 1), P(true, 1), 1, 5);
             }
         Quad(On(f, s0, r0 - 3.6, room - .1f), On(f, s1, r1 - 3.6, room - .1f), On(f, s1, -r1 + 3.6, room - .1f), On(f, s0, -r0 + 3.6, room - .1f), "concrete");
-        // lamps
+    }
+
+    void Lamps(Freeway f, double a, double b)
+    {
         foreach (int s in new[] { -1, 1 })
         {
-            double a = s0 + 1, b = s0 + 4;
             Vector3 L(double at, double inside) => On(f, at, s * (f.RailAt(at) - inside), 5.35f + (float)(inside - 1.6) * .55f - .06f);
             if (s < 0) Quad(L(b, 1.6), L(a, 1.6), L(a, 2.2), L(b, 2.2), "lamplight"); else Quad(L(a, 1.6), L(b, 1.6), L(b, 2.2), L(a, 2.2), "lamplight");
         }
@@ -505,24 +524,33 @@ public sealed partial class CityMesh
     {
         double r = f.RailAt(s) + .05;
         const float room = (float)Landscape.Room, high = room + 3.4f;
-        double wide = f.HalfAt(s) + 9;
+        double wide = f.HalfAt(s) + LandWays.PortalWide;
+        const double thick = 4;
         int way = ahead ? 1 : -1;
-        foreach (double at in new[] { s - way * 1.9 })
+        foreach (double at in new[] { s - way * LandWays.PortalBefore })
         {
-            // seen from outside, x runs to the right; the wall is 4 m thick
+            // seen from outside, x runs to the right; the wall is this thick
             Vector3 P(double x, float z, double deep = 0) => On(f, at + way * deep, -way * x, z);
+            Vector3 In(double x, float z) => On(f, s, -way * x, z);                 // where the tunnel begins
+            // down into the ground, which can fall away beside the road
+            float Foot(int side) => new[] { 0, thick }.Min(deep => P(side * wide, 0, deep) is var c ? Math.Min((float)_region.Plan.Land!.Land.Height(c.X, c.Y) - c.Z, 0) : 0) - 1;
+            float left = Foot(-1), right = Foot(1);
             void Wall(double x0, float z0, double x1, float z1) => Quad(P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1), "concrete");
-            Wall(-wide, -1, -r, high); Wall(r, -1, wide, high);
+            Wall(-wide, left, -r, high); Wall(r, right, wide, high);
             (double X, float Z)[] arch = [(-r, 3.6f), (-r + 1.6, 5.4f), (-r + 3.6, room - .1f), (r - 3.6, room - .1f), (r - 1.6, 5.4f), (r, 3.6f)];
             for (int k = 0; k + 1 < arch.Length; k++)
             {
                 var (a, b) = (arch[k], arch[k + 1]);
                 Quad(P(a.X, a.Z), P(b.X, b.Z), P(b.X, high), P(a.X, high), "concrete");
-                Both(P(a.X, a.Z), P(b.X, b.Z), P(b.X, b.Z, 2), P(a.X, a.Z, 2), "concrete");
+                Both(P(a.X, a.Z), P(b.X, b.Z), In(b.X, b.Z), In(a.X, a.Z), "concrete");
                 Ink(P(a.X, a.Z), P(b.X, b.Z), 1.3f, 20);
             }
-            foreach (double x in new[] { -r, r }) { Both(P(x, 0), P(x, 0, 2), P(x, 3.6f, 2), P(x, 3.6f), "concrete"); Ink(P(x, 0), P(x, 3.6f), 1.3f, 20); }
-            Both(P(-wide, high), P(wide, high), P(wide, high, 4), P(-wide, high, 4), "stone");
+            foreach (double x in new[] { -r, r }) { Both(P(x, -1), In(x, -1), In(x, 3.6f), P(x, 3.6f), "concrete"); Ink(P(x, 0), P(x, 3.6f), 1.3f, 20); }
+            Both(P(-wide, high), P(wide, high), P(wide, high, thick), P(-wide, high, thick), "stone");
+            // its sides and its back, where the hill is lower
+            Quad(P(-wide, left, thick), P(-wide, left), P(-wide, high), P(-wide, high, thick), "concrete"); Quad(P(wide, right), P(wide, right, thick), P(wide, high, thick), P(wide, high), "concrete");
+            Quad(P(wide, room, thick), P(-wide, room, thick), P(-wide, high, thick), P(wide, high, thick), "concrete");
+            Quad(P(-r - .1, left, thick), P(-wide, left, thick), P(-wide, room, thick), P(-r - .1, room, thick), "concrete"); Quad(P(wide, right, thick), P(r + .1, right, thick), P(r + .1, room, thick), P(wide, room, thick), "concrete");
             Quad(P(-wide, high - .7f, -.3), P(wide, high - .7f, -.3), P(wide, high, -.3), P(-wide, high, -.3), "stone");
             Both(P(-wide, high, -.3), P(wide, high, -.3), P(wide, high), P(-wide, high), "stone");
             Ink(P(-wide, high, -.3), P(wide, high, -.3), 1.4f, 30); Ink(P(-wide, high - .7f, -.3), P(wide, high - .7f, -.3), 1.1f, 30);

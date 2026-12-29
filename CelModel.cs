@@ -241,6 +241,9 @@ public sealed class CelModel : IDisposable
         return Hit(eye, way, 0, _index.Length);
     }
 
+    /// <summary>The corners of a triangle, counterclockwise from the side it is drawn on.</summary>
+    internal (Vector3 A, Vector3 B, Vector3 C) Triangle(int i) => (_corners[_index[i * 3]], _corners[_index[i * 3 + 1]], _corners[_index[i * 3 + 2]]);
+
     internal float Hit(Vector3 eye, Vector3 way, int from, int to)
     {
         float near = float.PositiveInfinity;
