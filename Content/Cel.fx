@@ -982,3 +982,76 @@ technique Pool { pass P { VertexShader = compile vs_3_0 PoolVS(); PixelShader = 
 technique Dots { pass P { VertexShader = compile vs_3_0 DotVS(); PixelShader = compile ps_3_0 DotPS(); } }
 technique NightSky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 NightSkyPS(); } }
 technique Stars { pass P { VertexShader = compile vs_3_0 StarVS(); PixelShader = compile ps_3_0 StarPS(); } }
+
+// ------------------------------------------------------------ the ground of the land, see GroundPaint.cs
+float4 GroundAt[4];                 // for each use of the texture: cosine and sine of its turn / its size, and where the renderer's point is in it
+texture GroundMap;
+sampler2D GroundSampler = sampler_state
+{
+    Texture = <GroundMap>; MinFilter = Anisotropic; MagFilter = Linear; MipFilter = Linear; MaxAnisotropy = 8; AddressU = Wrap; AddressV = Wrap;
+};
+
+// what kind of ground it is, and for sand the meters to the water / 64
+float2 GroundKind(inout SolidIn i)
+{
+    float2 what = float2(floor(i.Mid.a * 255 - 100 + .5), i.Normal.w);
+    if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what.x = 0;
+    if (what.x > 4.5) i.Normal.w = 0;
+    return what;
+}
+
+SolidOut GroundVS(SolidIn i)
+{
+    float2 what = GroundKind(i);
+    SolidOut o = SolidVS(i);
+    o.Mirror = what;
+    return o;
+}
+
+NightOut NightGroundVS(SolidIn i)
+{
+    float2 what = GroundKind(i);
+    NightOut o = NightVS(i);
+    o.Cell.xy = what;
+    return o;
+}
+
+// early: how much sooner it is even with distance
+float4 GroundPattern(float2 p, int use, float early)
+{
+    float4 a = GroundAt[use];
+    return tex2Dbias(GroundSampler, float4(float2(p.x * a.x + p.y * a.y, p.y * a.x - p.x * a.y) + a.zw, 0, early));
+}
+
+// The color as it was is the main tone. Round, irregular patches of two sizes lie in it, as many lighter ones as darker ones. Far away the texture is even, and they are gone before they are too small to hold still.
+// night: 1 where the colors are dark and bluish, and a change of hue alone wouldn't show
+float3 Patched(float2 p, float2 what, float3 c, float night)
+{
+    float4 wide = GroundPattern(p, 0, 0), less = GroundPattern(p, 1, 0), mid = GroundPattern(p, 2, 1.5);
+    float large = wide.r * .8 + less.g * .2, small = mid.b;
+    float3 pale = float3(1.18, 1.08, .94), deep = float3(.91, .96, .95);
+    if (what.x > 1.5) { pale = float3(1.09, 1.025, .985); deep = float3(.90, .97, .945); }         // rice
+    if (what.x > 2.5) { pale = float3(1.015, 1.035, 1.15); deep = float3(.975, .935, .86); }       // wheat and stubble
+    if (what.x > 3.5) { pale = float3(1.05, 1.03, .985); deep = float3(.945, .98, .98); }          // the strip beside a road is yellow already
+    if (what.x > 4.5) { pale = float3(1.008, 1.022, 1.06); deep = float3(.985, .965, .92); }       // sand
+    // under a lamp or in the headlights they are quieter: there the road counts
+    float bright = saturate(dot(c, float3(.299, .587, .114)) * 4 - 1.4);
+    pale = lerp(pale, lerp(float3(1.17, 1.13, 1.0), 1.05, bright), night);
+    deep = lerp(deep, lerp(float3(.84, .885, .90), .95, bright), night);
+    float3 by = lerp(1, pale, Hard(large, .565)) * lerp(1, deep, Hard(-large, -.405));
+    by *= lerp(1, lerp(1, pale, .75), Hard(small + (large - .5) * .5, .63)) * lerp(1, lerp(1, deep, .9), Hard(-small + (.5 - large) * .5, -.35));
+    if (what.x > 4.5)
+    {
+        // marks of the wind in some places, and two damp steps along the water, with a wavy border
+        float marks = GroundPattern(p, 3, 1).a, wave = (less.r - .5) * 7, shore = what.y * 64;
+        by *= lerp(1, float3(.98, .962, .935), Hard(marks, .5) * Hard(wide.b, .62));
+        by *= lerp(1, float3(.94, .90, .85), Hard(-shore + wave, -6.5)) * lerp(1, float3(.87, .85, .85), Hard(-shore + wave * .55, -2.8));
+    }
+    return lerp(c, saturate(c * by), step(.5, what.x));
+}
+
+float4 GroundPS(SolidOut i) : COLOR0 { return float4(Patched(i.World.xy, i.Mirror, Shaded(i), 0), MarkRoom); }
+float4 NightGroundPS(NightOut i) : COLOR0 { return float4(Patched(i.World.xy, i.Cell.xy, NightColor(i, false, true, true), 1), MarkRoom); }
+
+technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
+technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }

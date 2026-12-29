@@ -62,6 +62,8 @@ public sealed class CelModel : IDisposable
     /// <summary>A corner of a triangle.</summary>
     internal int Corner(int triangle, int corner = 0) => _index[triangle * 3 + corner];
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
+    /// <summary>Some of it is ground that GroundPaint paints.</summary>
+    public bool Ground { get; private set; }
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
     float[] _glassSizes = Array.Empty<float>();            // and for those of the reflections, which come after all others
     /// <summary>Where the triangles of the reflections begin.</summary>
@@ -240,6 +242,7 @@ public sealed class CelModel : IDisposable
             Box = Around();
         }
         yield return null;
+        Ground = Array.Exists(vertices, v => GroundPaint.Is(v.Mid));
         Triangles = indices.Length / 3;
         int first = 0;
         if (sections != null)

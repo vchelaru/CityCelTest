@@ -22,10 +22,15 @@ static class Spot
         }
         bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";
         if (above) w = w[..^2];
-        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above, or <hub> eye <x,y,height> to <x,y,height>";
+        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above, or <hub> eye <x,y,height> to <x,y,height>, or land <x,y> <degrees>";
         CliError Bad(string m) => new($"'{text}': {m}");
         double Number(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : throw Bad($"'{s}' is not a number");
         if (w.Length == 0) throw Bad(shape);
+        if (w[0] == "land")
+        {
+            var at = w.Length == 3 ? w[1].Split(',').Select(Number).ToArray() : [];
+            return at.Length == 2 && !above ? new("", "", (float)at[0], (float)at[1], (float)Number(w[2])) : throw Bad("write it as land <x,y> <degrees>, 0 to the east and 90 to the north");
+        }
         var plan = region.Plan;
         var names = w[0].Split('.');
         int h = plan.Hubs.FindIndex(p => p.Name == names[0]);
