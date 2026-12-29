@@ -155,6 +155,24 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(runs.Sum(r => r.Trips) > 700);
     }
 
+    /// <summary>A car waits at the second of two things that lie in the street as it does at the first.</summary>
+    [Fact]
+    public void TwoThingsMayLieInOneStreet()
+    {
+        int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Midori");
+        var map = new RoadMap(City);
+        var b = City.Hubs[hub].Bounds;
+        var run = new TrafficRun(City, Ground, Settings(70, 1), (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, [new("crate", new((float)b.X0 + 3000, (float)b.Y0), 0, 0), new("crate", new((float)b.X0 + 3000, (float)b.Y0 + 9), 0, 0)], map);
+        foreach (var (l, i) in map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 30).Take(2).Select((l, i) => (l, i)))
+        {
+            var p = l.At(l.Length / 2);
+            var origin = Car.Near(new((float)l.X, (float)l.Y));
+            run.Things.Drive(i, origin, new((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y, p.Z), Quaternion.Identity, default);
+        }
+        run.Run(120);
+        Assert.Contains(run.Cars.All, c => c.Trips > 0);
+    }
+
     /// <summary>Along a freeway with full gas, into everybody. Whom it hits flies, but nothing gets lost or stays in something, and afterwards the others drive on.</summary>
     [Fact]
     public void EachCarMayRamTheOthersAtFullSpeed()

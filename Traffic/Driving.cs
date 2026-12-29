@@ -120,7 +120,7 @@ public sealed partial class Cars
             float wish = room + v * .8f + v * Math.Max(v - along, -v) / (2 * MathF.Sqrt(Gas * Brake)), gap = Math.Max(c.Gap, .05f);
             gas = Math.Min(gas, c.Gap < room && along < .3f ? -Hard : Math.Max(Gas * (1 - wish * Math.Abs(wish) / (gap * gap)), -Hard));
             // no harder than it takes, unless it must
-            if (why == "" && v < 1) why = c.Blocker switch { TrafficCar.Player => "waits behind you", TrafficCar.Thing => "something lies in its way", var b => _cars[b].Doing == Doing.Hit ? "a car stands in its way after a bump" : Say(Said.Behind, b) };
+            if (why == "" && v < 1) why = c.Blocker switch { TrafficCar.Player => "waits behind you", <= TrafficCar.Thing => "something lies in its way", var b => _cars[b].Doing == Doing.Hit ? "a car stands in its way after a bump" : Say(Said.Behind, b) };
         }
         (c.Gas, c.Free) = (gas, free);
         c.Why = why != "" ? why : v < .3f ? "sets off" : "on its way";
