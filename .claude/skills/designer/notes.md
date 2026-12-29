@@ -37,6 +37,8 @@ Core systems, then gameplay modes, then a story built around the modes.
 
 ## Rags to riches
 
+- The money the player earns is always connected to the community.
+- A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
 - The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
 - Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
 - A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
