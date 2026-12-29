@@ -37,7 +37,7 @@ public enum Tinted { City, Clouds, Mountain, Lamp }
 /// <summary>All copies of one model.</summary>
 public sealed class Batch
 {
-    public readonly CelModel Model;
+    public CelModel Model { get; private set; }
     internal readonly Group[] Groups;
     internal readonly Block[] Blocks;
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
@@ -55,7 +55,7 @@ public sealed class Batch
     /// <summary>The point of the world that the places count from.</summary>
     public System.Numerics.Vector2 From;
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
-    internal readonly float Radius;
+    internal float Radius { get; private set; }
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
@@ -143,6 +143,9 @@ public sealed class Batch
             else Runs.Add((p.First, p.Count));
         }
     }
+
+    /// <summary>Its copies look like this from now on. For a batch that moves.</summary>
+    internal void Become(CelModel model) => (Model, Radius) = (model, Vector3.Distance(model.Box.Min, model.Box.Max) / 2);
 
     /// <summary>from: what its place counts from, which is one point for all copies.</summary>
     public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);

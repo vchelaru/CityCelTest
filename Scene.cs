@@ -10,7 +10,8 @@ sealed class Scene : IDisposable
     readonly Batch[] _always;
     Batch[] _areas = [];
     public readonly Palette Palette;
-    public readonly (Batch Body, Batch Wheels)[] Cars;
+    /// <summary>Bare: the wheels that lost their caps.</summary>
+    public readonly (Batch Body, Batch Wheels, Batch Bare)[] Cars;
     /// <summary>Towering: the high clouds around a hub on a hill.</summary>
     public readonly Batch Mountain, Clouds, Towering;
     /// <summary>Where the mountain and the clouds are, from the camera.</summary>
@@ -24,6 +25,10 @@ sealed class Scene : IDisposable
     public readonly Batch? TrafficWheels;
     /// <summary>The models of Blink, each with a copy for every car of the traffic.</summary>
     public readonly Batch[] Blinkers = [];
+    /// <summary>For HitCars, one for each car.</summary>
+    public readonly Batch[] Bent = [];
+    /// <summary>For LostParts, one for each.</summary>
+    public readonly Batch[] Parts = [];
     public Batch[] Batches { get; private set; } = [];
 
     /// <summary>home: a hub, whose size says how far away the mountain is.</summary>
@@ -40,19 +45,25 @@ sealed class Scene : IDisposable
         Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), far), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
         Towering = new Batch(new CelModel(graphics, CityFiles.Model("cumulus"), far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
         // things that move: a batch for each kind, in their order, which Movables begins with
-        Things = Enumerable.Range(0, things?.Count ?? 0).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))
+        Things = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind != CityCelTest.Things.Part).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))
             .Select(g => (Batch: new Batch(new CelModel(graphics, CityFiles.Model(CityCelTest.Things.Model(g.Key))), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
         var parked = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind is var k && CityCelTest.Things.Model(k) != k).ToArray();
         Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * parked.Length], true, moves: true), parked);
-        if (things != null) Pushed = new PushedCars(graphics);
-        Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body)), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel)), new Copy[4], true)));
+        if (things != null)
+        {
+            Pushed = new PushedCars(graphics);
+            Parts = CityCelTest.Things.Parts.Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true)).ToArray();
+            Bent = Enumerable.Range(0, HitCars.Most).Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true) { GlintStrength = 1 }).ToArray();
+        }
+        Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body)), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel)), new Copy[4], true),
+            Bare: new Batch(BentCar.BareWheel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true)));
         for (int i = 0; i < cars.Length; i++) PutAway(i);
         if (Traffic(things) is > 0 and var count)
         {
             TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
             Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
-        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels })).ToArray();
+        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
         Areas = [];
     }
 
@@ -65,10 +76,10 @@ sealed class Scene : IDisposable
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
     public void PutAway(int car)
     {
-        var (body, wheels) = Cars[car];
+        var (body, wheels, bare) = Cars[car];
         var below = new Copy(new Vector4(0, 0, -5000, 0));
         body.Move(0, below, default);
-        for (int i = 0; i < 4; i++) wheels.Move(i, below, default);
+        for (int i = 0; i < 4; i++) { wheels.Move(i, below, default); bare.Move(i, below, default); }
     }
 
     public void Dispose()
