@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -221,6 +221,46 @@ static string Hill()
     var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
     CityGame.Take(new CityRuns(new[] { shot, shot with { Talk = g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; } } }, "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
     return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
+}
+
+// The shadow of the driven car in the low sun, in an empty city: how often its border on the road goes back and forth from one row of pixels to the next.
+static string Teeth()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var turns = new List<int>();
+    var shots = new[] { 70, 80, 285, 330 }.Select(heading => new CityRuns.Shot("", "", 160, 50, heading));
+    CityGame.Take(new CityRuns(shots, "out", 17.5, p =>
+    {
+        // on the road at both sides of the car, line by line: where shade begins and ends, against the same border one line before
+        int n = 0;
+        bool Dark(int x, int y) => p[y * 1280 + x] is var c && c.R < 125;
+        void Look(int from, int to, int first, int last, Func<int, int, bool> dark)
+        {
+            var before = new List<(int At, int Way)>();
+            for (int line = first; line < last; line++)
+            {
+                var now = new List<(int At, int Way)>();
+                for (int k = from + 1; k < to; k++)
+                {
+                    if (dark(k, line) == dark(k - 1, line)) continue;
+                    var (at, way) = before.Where(b => Math.Abs(b.At - k) < 6).DefaultIfEmpty((k, 0)).MinBy(b => Math.Abs(b.Item1 - k));
+                    int turn = Math.Sign(k - at);
+                    if (turn != 0 && way != 0 && turn != way) n++;
+                    now.Add((k, turn != 0 ? turn : way));
+                }
+                before = now;
+            }
+        }
+        foreach (var (left, right) in new[] { (210, 480), (800, 965) })
+        {
+            Look(left, right, 460, 715, Dark);
+            Look(460, 715, left, right, (y, x) => Dark(x, y));
+        }
+        turns.Add(n);
+    }) { City = region, Picture = Path.Combine("out", "teeth.png") });
+    return string.Join(' ', turns);
 }
 
 // The rear window of the driven car in the sun, in an empty city, at three headings: how many of its pixels have the color of glass in shade.

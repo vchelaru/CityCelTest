@@ -1,3 +1,4 @@
+using Daylight;
 using CityCli.Tests;
 using CityCelTest;
 using CityGen;
@@ -35,6 +36,24 @@ public class TunnelMouthTests
                 var (min, max) = (Vector3.Min(a, Vector3.Min(b, c)), Vector3.Max(a, Vector3.Max(b, c)));
                 if (min.X < reach && min.Y < reach && max.X > -reach && max.Y > -reach) _all.Add((a, b - a, c - a));
             }
+        }
+
+        /// <summary>Whether a face lies that way, farther off than some meters. A shadow comes from both of its sides.</summary>
+        public bool Shades(Vector3 at, Vector3 way, float closest)
+        {
+            at -= middle;
+            foreach (var (a, ab, ac) in _all)
+            {
+                var p = Vector3.Cross(way, ac);
+                float d = Vector3.Dot(ab, p);
+                if (Math.Abs(d) < 1e-7f) continue;
+                float u = Vector3.Dot(at - a, p) / d;
+                if (u is < -1e-5f or > 1.00001f) continue;
+                var q = Vector3.Cross(at - a, ab);
+                float v = Vector3.Dot(way, q) / d;
+                if (v >= -1e-5f && u + v <= 1.00001f && Vector3.Dot(ac, q) / d > closest) return true;
+            }
+            return false;
         }
 
         /// <summary>What one sees from there toward a place: the first face on the way that is drawn on this side.</summary>
@@ -77,6 +96,31 @@ public class TunnelMouthTests
         // the ground that is drawn there, unless it is a town's
         return found.Select(f => (f.m, f.Item2, (Func<Vector3, float?>)(p => Enumerable.Range(0, tiles.Count).Where(i => tiles.At(i).Contains(p.X, p.Y)).Select(i => tiles[i].At(p.X, p.Y)?.Height).FirstOrDefault()))).ToArray();
     });
+
+    /// <summary>A line of sunlight ran along the foot of the walls. The land casts no shadow, and what is closer than the texels of a shadow map are wide doesn't either.</summary>
+    [Fact]
+    public void NoSunComesInAtTheFootOfAWall()
+    {
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.ForEach(Mouths.Value, m =>
+        {
+            var (mouth, near, ground) = m;
+            for (double deep = 5; deep < 105; deep += 8)           // a low sun looks 35 m far along a tunnel, and what is here ends at 150
+            {
+                if (mouth.Road.Over!.Kind(mouth.S + mouth.Way * deep) != "tunnel") break;
+                double r = mouth.Road.RailAt(mouth.S + mouth.Way * deep);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    foreach (double hour in new[] { 7, 9, 11, 14, 16, 18.0 })
+                        if (deep > 40 && SunPath.Light(hour) is var sun && !near.Shades(mouth.At(deep, side * r, .02), new(sun.X, sun.Y, sun.Z), .5f)) wrong.Add($"{mouth}: sun at {hour}:00, {deep} m in, side {side}");
+                    // and what keeps it out lies in the hill
+                    var top = mouth.At(deep, side * (r + 1.1), Landscape.Room);
+                    if (ground(top) is { } g && g < top.Z) wrong.Add($"{mouth}: the shell sticks {top.Z - g:0.0} m out of the hill, {deep} m in, side {side}");
+                }
+            }
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count}\n" + string.Join("\n", wrong.Order().Take(12)));
+    }
 
     /// <summary>From where a camera can be, inside and outside, one sees the shell everywhere: its foot, walls and ceiling.</summary>
     [Fact]
