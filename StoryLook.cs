@@ -245,7 +245,7 @@ public sealed partial class StoryView
 
     // ------------------------------------------------------------ letters
     const char Japan = '\u2E80';                                               // from here on Arial has none
-    /// <summary>The first of these that the computer has, looked up when a text first needs it. A browser has none, and shows ? for each letter.</summary>
+    /// <summary>The first of these that the computer has, looked up when a text first needs it. A browser has none.</summary>
     static readonly Lazy<string> Japanese = new(() => new[] { "Hiragino Sans W6", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP" }.FirstOrDefault(Has) ?? Latin);
 
     /// <summary>The first Japanese text takes a sixth of a second to make its font, so that happens while loading.</summary>
@@ -261,19 +261,23 @@ public sealed partial class StoryView
         catch (KernSmith.FontParsingException) { return false; }
     }
 
-    static void SetFont(TextRuntime to, string text)
+    /// <summary>The text with the font that has its letters. A ? stands for what no font here has.</summary>
+    static string Fit(TextRuntime to, string text)
     {
-        var font = text.Any(c => c >= Japan) ? Japanese.Value : Latin;
-        if (to.Font == font) return;
+        bool japanese = text.Any(c => c >= Japan);
+        var font = japanese ? Japanese.Value : Latin;
+        if (japanese && font == Latin) text = string.Concat(text.Select(c => c >= Japan ? '?' : c));
+        if (to.Font == font) return text;
         to.Text = "";                                                           // the old text isn't for the new font
         to.IsBold = false;                                                      // Gum looks for a font at each step, and the Japanese one has no bold
         to.Font = font;
         to.IsBold = font == Latin;
+        return text;
     }
 
     static void Write(TextRuntime to, string text)
     {
-        SetFont(to, text);
+        text = Fit(to, text);
         if (to.Text != text) to.Text = text;
     }
 }
