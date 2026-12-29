@@ -14,6 +14,7 @@ public static class LandTrees
     /// <summary>Of each of the up to five trees of a piece 4 bits: 0 none, or 1 to 15, see Grown in Cel.fx. The next 4 are for the colors. All 0: as they were made.</summary>
     internal static int Size(double high, double wide) => 1 + 3 * (int)Math.Clamp(Math.Round((high - .4) / .27), 0, 4) + (int)Math.Clamp(wide * 3, 0, 2);
     public const double Highest = 1.48;
+    public const float Widest = 1.64f;
 
     /// <summary>The trunks that are there.</summary>
     public static IEnumerable<Rect> Trunks(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Where((_, k) => t.Sizes == 0 || (t.Sizes >> 4 * k & 15) > 0);
