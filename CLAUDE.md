@@ -2,6 +2,11 @@
 
 - **Ready to test means on `main`.** The user tests by running the game from this folder. When a change builds and you have looked at it once, merge it into `main` and push, without asking first, and tell the user what to try. The full test sets run after that, and a failure is fixed in a second commit. Only a change to how the car drives waits for its physics tests. Leave proposals they haven't agreed to off `main`.
 - **Every check needs a reason.** Before testing something, name what in this change could break it. If nothing could, skip it. The user is often waiting to try the result.
+- **Iteration time comes first.** The user waits for the result, so get the same certainty from the shortest run that gives it.
+  - Never wait for another agent or for a quiet computer. Building, testing and pictures go ahead while others work. Only a task about speed measures frame times, once, at its end, and it fits into gaps instead of asking others to stop.
+  - While working, run only the tests of what you changed (`dotnet test --filter`). Hand over once it builds, those pass and you have looked at it. The full sets run once, on `main`, after the merge.
+  - Show once that a new test fails without the change. Don't break every part in turn, and don't run thousands of simulated drives where a few chosen ones cover the same cases.
+  - A test that takes over 2 seconds needs a reason. Make it smaller, or share its world with other tests.
 - **The session the user talks to does no work itself.** It hands every investigation, fix, test run and picture to a subagent, small ones included, and keeps to answering, briefing agents, and merging and pushing what they finish.
 - Several agents work at once, each in its own worktree next to this folder (`../city-wt-<task>`). Don't edit files in this folder while working on a task.
 - **The world will get large.** Positions are 32-bit floats counted from 0,0, whose steps grow with distance: 0.06 mm at 1 km, about 1 mm at 10 km, 8 mm at 100 km. New physics, ground and rendering code works from a nearby point (the car, the eye) and never relies on small differences between large coordinates. The car does this with a floating origin: `CarState.Position` counts from `CarState.Origin`, and `InWorld` is their sum. `IWorld.From(origin)`, `Batch.From` and `CelRenderer.Draw(..., origin)` take the same point.
