@@ -358,7 +358,7 @@ public sealed class CelRenderer : IDisposable
         _eye.SetValue(eye);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
-        _scale.SetValue(small == null ? vp.Height / 720f : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
+        _scale.SetValue(small == null ? vp.Height / 720f * (Stage.Now?.Lines ?? 1) : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
         _right.SetValue(new Vector3(view.M11, view.M21, view.M31) / projection.M11);
         _up.SetValue(new Vector3(view.M12, view.M22, view.M32) / projection.M22);
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));

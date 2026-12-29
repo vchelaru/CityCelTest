@@ -48,7 +48,7 @@ sealed class Scene : IDisposable
             TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
             Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
-        _always = Things.Select(t => t.Batch).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels })).ToArray();
+        _always = Things.Select(t => t.Batch).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels })).ToArray();
         Areas = [];
     }
 

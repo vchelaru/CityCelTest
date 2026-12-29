@@ -30,7 +30,7 @@ from kit import GLOW, PALETTE, Mesh, camera, car, collection, look, reset, sky
 
 TOWERGLASS = ("#58B8CC", "#3C9CB8", "#28708C")
 OUTLINE = {"cars": (2.0, True), "carparts": (1.6, False), "buildings": (1.3, True), "props": (1.6, True), "rails": (.7, False),
-           "towers": (1.0, False), "trees": (-1.6, False)}     # width (negative: leaf-colored ink), creases and borders: as in kit.look
+           "towers": (1.0, False), "trees": (-1.6, False), "people": (1.5, True)}     # width (negative: leaf-colored ink), creases and borders: as in kit.look
 CREASE = math.radians(40)
 VIEWS = {"close": ((-5.4, -9.0, 2.2), (-.4, -4.3, .8)), "middle": ((-15, -29, 6.5), (1, -3, 6.2)), "far": ((-62, -112, 22), (0, 0, 9))}
 
@@ -237,7 +237,7 @@ def export(path, objects, slots={}):
                     continue
                 always = inner and (len(fs) == 1 or bend > CREASE)
                 if not always:
-                    if len(fs) == 1 or bend < math.radians(.5):
+                    if len(fs) == 1 or bend < math.radians(.03 if coll == "people" else .5):
                         continue
                     if (me.polygons[fs[1]].center - pa).dot(n0) > 1e-6:
                         continue                     # a concave edge is never a silhouette
@@ -507,4 +507,5 @@ def main():
             bpy.ops.render.render(write_still=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

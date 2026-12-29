@@ -64,6 +64,15 @@ static class Help
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
+        new("stage",
+            "Take pictures of models put into the city by a file, such as people",
+            "citycli stage <file> [--hour 17:45] [--dir <folder>]",
+            """
+            The file has lines "put <model> <x,y,z> <degrees>", with the .mesh beside it, "shot <name> eye <x,y,z> to <x,y,z> <lens> [lines <n>]",
+            where the lens is half the picture's width at 1 m (the game's: .70), "shot <name> car <x,y> <degrees> [plain]" from the driving
+            camera, and "size <w>,<h>". Models of people come from art/people.py.
+            """,
+            "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/, or show every line of one talk or radio call as the game does",
             "citycli talk [<name>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",

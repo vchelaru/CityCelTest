@@ -10,6 +10,7 @@ static class Cli
         ["check"] = CheckCommand.Run,
         ["map"] = MapCommand.Run,
         ["shot"] = ShotCommand.Run,
+        ["stage"] = StageCommand.Run,
         ["talk"] = TalkCommand.Run,
         ["compare"] = CompareCommand.Run,
         ["show"] = ShowCommand.Run,
