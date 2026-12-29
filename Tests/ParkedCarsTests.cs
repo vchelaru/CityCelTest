@@ -310,11 +310,11 @@ public class ParkedCarsTests(ITestOutputHelper output)
             {
                 foreach (var (hub, s) in targets.Append(targets[0]))
                 {
-                    car.World = new World([WorldArea.Of(built, hub), WorldArea.Of(built, City.Hubs.Count)]);          // only this town is there
+                    car.World = new World([WorldArea.Of(built, hub), WorldArea.Of(built, City.Hubs.Count)]);          // only this town is there, and the drive ends before it gets to what belongs to others
                     var from = At(s) - Way(s.Heading) * 9;
                     log.Placed("test", from, s.Heading, s.Height);
                     car.Place(from, s.Heading, s.Height);
-                    for (int i = 0; i < 400; i++) { log.Input = new(1, i > 200 ? .3f : 0); car.Advance(log.Input, Car.Step); }
+                    for (int i = 0; i < 300; i++) { log.Input = new(1, i > 200 ? .3f : 0); car.Advance(log.Input, Car.Step); }
                 }
             }
             Go();

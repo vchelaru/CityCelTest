@@ -5,6 +5,8 @@ namespace CarPhysics;
 public sealed partial class Car
 {
     const float Heavy = .5f;                            // m: height of the center of mass, for things
+    const float Frame = .2f;                            // m that its frame is below that. It takes the push of a hit, wherever the bodywork touches
+    const float Folds = 4;                              // radians per second that a hit never swings the body with: more and more of a harder one goes into the bodywork
     CarValues? _bodyOf;
     Solid _body = null!;
 
@@ -38,9 +40,31 @@ public sealed partial class Car
         if (Things == null) return;
         var hitter = Hitter();
         if (!Things.Step(dt, _near, _origin, ref hitter)) return;
-        (_velocity, _turning) = (new(hitter.Velocity.X, hitter.Velocity.Y), hitter.Turning);
+        var after = new Vector2(hitter.Velocity.X, hitter.Velocity.Y);
+        Kick(after - _velocity);
+        (_velocity, _turning) = (after, hitter.Turning);
         _heading += hitter.TurningOut * dt;
         _position += (hitter.Out - Left(Direction(_heading)) * Ahead * hitter.TurningOut) * dt;
+    }
+
+    /// <summary>
+    /// What a hit that changes the speed like this does to the body on its springs. It pushes at the frame, below the center of mass, so the nose
+    /// dives at a wall, and a car that is hit from the right leans to the right.
+    /// </summary>
+    void Kick(Vector2 change)
+    {
+        Vector3 ahead = new(Direction(_heading), 0), left = new(-ahead.Y, ahead.X, 0);
+        var (along, _, up) = CarState.Axes(_pitch, _roll);
+        var lever = Vector3.Cross((ahead * up.X + left * up.Y + Vector3.UnitZ * up.Z) * -Frame, new(change, 0));
+        var axis = ahead * along.X + left * along.Y + Vector3.UnitZ * along.Z;
+        var swing = new Vector2(Vector3.Dot(lever, left) / Values.PitchInertia, Vector3.Dot(lever, axis) / Values.RollInertia);
+        swing /= MathF.Sqrt(1 + swing.LengthSquared() / (Folds * Folds));
+        // and so does what a second one adds, as when the tail follows the nose into a wall
+        var was = new Vector2(_pitchSpeed, _rollSpeed);
+        swing += was;
+        float most = Math.Max(Folds, was.Length());
+        if (swing.Length() > most) swing *= most / swing.Length();
+        (_pitchSpeed, _rollSpeed) = (swing.X, swing.Y);
     }
 
     /// <summary>Is it inside something that it can push, or will something that moves be here in these seconds?</summary>
