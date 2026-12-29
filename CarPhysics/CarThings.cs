@@ -9,7 +9,17 @@ public sealed partial class Car
     Solid _body = null!;
 
     /// <summary>What it can push around, or null.</summary>
-    public Movables? Things;
+    public Movables? Things
+    {
+        get => _things;
+        set
+        {
+            if (_things == value) return;
+            _things = value;
+            if (_world != null) World = _world;         // what stands in it gives way from now on, or no more
+        }
+    }
+    Movables? _things;
 
     /// <summary>How far State is between the last two steps, 0 to 1.</summary>
     public float Share => (float)(_due / Step);

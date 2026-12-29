@@ -22,6 +22,15 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
 /// <summary>One thing where it begins. Position: from 0,0. Height: of what it stands on. Color: for whoever draws it.</summary>
 public readonly record struct Placed(string Kind, Vector2 Position, float Height, float Heading, string Color = "-");
 
+/// <summary>
+/// One that stands in the world as a part of it, until something hits it: a parked car. X, Y: from 0,0, which nothing else has too. The world is
+/// asked for those near something that moves, so no list has them all.
+/// </summary>
+public readonly record struct Standing(string Kind, double X, double Y, float Height, float Heading, string Color)
+{
+    public (double, double) Key => (X, Y);
+}
+
 /// <summary>What a car is to the things that it hits, for one step.</summary>
 public struct Hitter
 {
@@ -97,53 +106,75 @@ public sealed class Movables
 
     const int Ground = -1;
     readonly Placed[] _placed;
-    readonly Body[] _bodies;                            // the last one is the car
-    readonly int[] _awake;
+    readonly IReadOnlyDictionary<string, MovableKind> _kinds;
+    Body[] _bodies;                                     // those placed, then the car, then those that stood in the world until they were hit
+    int[] _awake;
+    int _all;                                           // of the bodies
+    const int Spare = 64;                               // bodies that there is room for before a step: more never get hit in one
+    readonly List<Standing> _hit = new(), _standing = new();             // of the bodies behind the car; and those near something that moves
+    readonly HashSet<(double, double)> _gone = new();
     int _count;                                         // of those awake
     readonly Dictionary<long, int> _cells;              // the first body in each
     Contact[] _contacts = new Contact[1024], _old = new Contact[1024];
     int _found, _was;
     readonly Dictionary<long, int> _first = new(1024);  // of the old contacts with each key
-    readonly float _widest;
+    readonly float _widestPlaced, _widestKind;
+    float _widest;
     Vector2 _origin;
-    IWorld _world = null!;
+    IWorld _world = null!, _whole = null!;              // without what gives way, and with it
 
     public Movables(IEnumerable<Placed> placed, IReadOnlyDictionary<string, MovableKind> kinds)
     {
         _placed = placed.ToArray();
-        _bodies = new Body[_placed.Length + 1];
-        _awake = new int[_placed.Length];
+        _kinds = kinds;
+        _bodies = new Body[_placed.Length + 1 + Spare];
+        _awake = new int[_bodies.Length];
         _cells = new(_placed.Length + 1);
         for (int i = 0; i < _placed.Length; i++) _bodies[i].Kind = kinds[_placed[i].Kind];
-        _widest = _placed.Length == 0 ? 0 : _bodies.Take(_placed.Length).Max(b => b.Kind.Solid.Radius);
+        _widestPlaced = _placed.Length == 0 ? 0 : _bodies.Take(_placed.Length).Max(b => b.Kind.Solid.Radius);
+        _widestKind = kinds.Values.Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
         Reset();
     }
 
+    /// <summary>Of those that were placed. Their numbers begin at 0, and those of the pushed ones at Pushed(0).</summary>
     public int Count => _placed.Length;
     public int Awake => _count;
-    public Placed Begins(int i) => _placed[i];
+    public Placed Begins(int i) => i < Count ? _placed[i] : _hit[i - Count - 1] is var s ? new(s.Kind, new((float)s.X, (float)s.Y), s.Height, s.Heading, s.Color) : default;
+
+    /// <summary>How many that stood in the world were hit since the beginning, in that order, and the number of one of them.</summary>
+    public int PushedCount => _hit.Count;
+    public int Pushed(int k) => Count + 1 + k;
+    public Standing Stood(int k) => _hit[k];
+    /// <summary>Where those stood. For IWorld.Without.</summary>
+    public HashSet<(double X, double Y)> Gone => _gone;
     public MovableKind Kind(int i) => _bodies[i].Kind;
 
     /// <summary>Everything back to where it began, asleep.</summary>
     public void Reset()
     {
-        (_count, _found, _was) = (0, 0, 0);
+        (_count, _found, _was, _all, _widest) = (0, 0, 0, Count + 1, _widestPlaced);
+        _hit.Clear();
+        _gone.Clear();
         _first.Clear();
         _cells.Clear();
         for (int i = 0; i < _placed.Length; i++)
         {
             var p = _placed[i];
-            var kind = _bodies[i].Kind;
             var origin = Car.Near(p.Position);
-            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Heading);
-            var at = new Vector3(p.Position - origin, p.Height) + Vector3.Transform(kind.Solid.Center, turn);
-            _bodies[i] = new Body
-            {
-                Kind = kind, Origin = origin, At = at, Before = at, Turn = turn, TurnBefore = turn, Axes = Turned.Of(turn), Fresh = true,
-                Light = new(1 / kind.Mass), Loose = Vector3.One / (kind.Solid.Inertia * kind.Mass),
-            };
+            _bodies[i] = Asleep(_bodies[i].Kind, origin, new(p.Position - origin, p.Height), p.Heading);
             Link(i);
         }
+    }
+
+    static Body Asleep(MovableKind kind, Vector2 origin, Vector3 stands, float heading)
+    {
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading);
+        var at = stands + Vector3.Transform(kind.Solid.Center, turn);
+        return new Body
+        {
+            Kind = kind, Origin = origin, At = at, Before = at, Turn = turn, TurnBefore = turn, Axes = Turned.Of(turn), Fresh = true,
+            Light = new(1 / kind.Mass), Loose = Vector3.One / (kind.Solid.Inertia * kind.Mass),
+        };
     }
 
     /// <summary>Did it move since the last time that somebody asked? Then it has to be drawn anew. tell: false to ask without being the one who draws.</summary>
@@ -230,7 +261,7 @@ public sealed class Movables
     public void WakeAll(Vector2 origin = default)
     {
         MoveOrigin(origin);
-        for (int i = 0; i < Count; i++) if (!_bodies[i].Awake) Wake(i, 0);
+        for (int i = 0; i < _all; i++) if (i != Count && !_bodies[i].Awake) Wake(i, 0);
     }
 
     /// <summary>Sets one that is awake spinning, in radians per second.</summary>
@@ -280,7 +311,12 @@ public sealed class Movables
     public bool Step(float dt, IWorld near, Vector2 origin, ref Hitter car)
     {
         MoveOrigin(origin);
-        _world = near;
+        (_whole, _world) = (near, near.Fixed);
+        if (_all + Spare > _bodies.Length)
+        {
+            Array.Resize(ref _bodies, _bodies.Length * 2 + Spare);
+            Array.Resize(ref _awake, _bodies.Length);
+        }
         (_old, _contacts, _was, _found) = (_contacts, _old, _found, 0);
         for (int k = 0; k < _count; k++)
         {
@@ -324,8 +360,9 @@ public sealed class Movables
     {
         var axes = Turned.Of(car.Turn);
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
-        for (int i = 0; i < Count; i++)
+        for (int i = 0; i < _all; i++)
         {
+            if (i == Count) continue;
             ref readonly var b = ref _bodies[i];
             var to = car.At - b.At - new Vector3(b.Origin - origin, 0);
             float far = b.Kind.Solid.Radius + car.Solid.Radius;
@@ -352,22 +389,19 @@ public sealed class Movables
         };
         var axes = Turned.Of(car.Turn);
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
-        float pace = (car.Velocity.Length() + MathF.Abs(car.Turning) * car.Solid.Radius) * dt, reach = car.Solid.Radius + _widest + pace + .5f;
+        float pace = (car.Velocity.Length() + MathF.Abs(car.Turning) * car.Solid.Radius) * dt;
+        for (int k = Around(car.At, car.Solid.Radius + pace) - 1; k >= 0; k--)
+            if (Stands(k)) Keep(k, Touches(car, axes, _bodies[_all], pace, dt, touches, out _, out bool moves) > 0 && moves);
+        float reach = car.Solid.Radius + _widest + pace + .5f;
         for (int x = Index(_origin.X, car.At.X - reach); x <= Index(_origin.X, car.At.X + reach); x++)
             for (int y = Index(_origin.Y, car.At.Y - reach); y <= Index(_origin.Y, car.At.Y + reach); y++)
                 for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next)
                 {
                     ref var b = ref _bodies[i];
-                    var to = car.At - b.At - new Vector3(b.Origin - _origin, 0);
-                    float close = pace + b.Velocity.Length() * dt + .01f, far = b.Kind.Solid.Radius + car.Solid.Radius + close;
-                    if (to.LengthSquared() > far * far) continue;
-                    int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, to, close, touches);
+                    int n = Touches(car, axes, b, pace, dt, touches, out var to, out bool moves);
                     if (n == 0) continue;
                     if (!b.Awake)
                     {
-                        bool moves = false;
-                        for (int k = 0; k < n; k++)
-                            moves |= touches[k].Apart < -.01f || Vector3.Dot(c.VelocityAt(touches[k].Point - to) - b.Velocity, touches[k].Normal) * dt > Math.Max(touches[k].Apart, .0002f);
                         if (!moves) continue;
                         // one that somebody drives stops against the car, and doesn't shove it along
                         for (int k = 0; k < n; k++) b.Velocity -= touches[k].Normal * Math.Min(Vector3.Dot(b.Velocity, touches[k].Normal), 0);
@@ -389,6 +423,49 @@ public sealed class Movables
                     }
                     if (below) Add(i, Count, Key(i, Count), Beside(b, car.Solid, axes, to), -to, 0).Below = true;
                 }
+    }
+
+    /// <summary>Where the car touches one, or may within this step. to: from it to the car. moves: the car moves into it, and doesn't only stand against it.</summary>
+    int Touches(in Hitter car, in Turned axes, in Body b, float pace, float dt, Span<Solid.Touch> touches, out Vector3 to, out bool moves)
+    {
+        moves = false;
+        to = car.At - b.At - new Vector3(b.Origin - _origin, 0);
+        float close = pace + b.Velocity.Length() * dt + .01f, far = b.Kind.Solid.Radius + car.Solid.Radius + close;
+        if (to.LengthSquared() > far * far) return 0;
+        int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, to, close, touches);
+        for (int k = 0; k < n; k++)
+            moves |= touches[k].Apart < -.01f || Vector3.Dot(_bodies[Count].VelocityAt(touches[k].Point - to) - b.Velocity, touches[k].Normal) * dt > Math.Max(touches[k].Apart, .0002f);
+        return n;
+    }
+
+    // ------------------------------------------------------------ what stands in the world until it is hit
+    /// <summary>Finds those that something of this size may touch, and says how many there are.</summary>
+    int Around(Vector3 at, float reach)
+    {
+        _standing.Clear();
+        _whole.Standing(new(at.X, at.Y), reach + _widestKind + .5f, _standing);
+        return _standing.Count;
+    }
+
+    /// <summary>Makes a body of one of them behind all others, to look at. False when it is one already.</summary>
+    bool Stands(int k)
+    {
+        var s = _standing[k];
+        if (_all == _bodies.Length || _gone.Contains(s.Key)) return false;
+        var origin = Car.Near(new((float)s.X, (float)s.Y));
+        _bodies[_all] = Asleep(_kinds[s.Kind], origin, new((float)(s.X - origin.X), (float)(s.Y - origin.Y), s.Height), s.Heading);
+        return true;
+    }
+
+    /// <summary>From now on it is a thing like all others, asleep, and no part of the world any more. Or it stays one.</summary>
+    void Keep(int k, bool hit)
+    {
+        if (!hit) return;
+        var s = _standing[k];
+        _hit.Add(s);
+        _gone.Add(s.Key);
+        _widest = Math.Max(_widest, _bodies[_all].Kind.Solid.Radius);
+        Link(_all++);
     }
 
     /// <summary>
@@ -417,21 +494,28 @@ public sealed class Movables
     {
         ref var b = ref _bodies[a];
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
-        float pace = (b.Velocity.Length() + b.Spin.Length() * b.Kind.Solid.Radius) * dt, reach = b.Kind.Solid.Radius + _widest + pace + .5f;
+        float pace = (b.Velocity.Length() + b.Spin.Length() * b.Kind.Solid.Radius) * dt;
+        for (int k = Around(b.At, b.Kind.Solid.Radius + pace) - 1; k >= 0; k--)
+            if (Stands(k)) Keep(k, Touches(b, _bodies[_all], dt, touches, out _) > 0);
+        float reach = b.Kind.Solid.Radius + _widest + pace + .5f;
         for (int x = Index(_origin.X, b.At.X - reach); x <= Index(_origin.X, b.At.X + reach); x++)
             for (int y = Index(_origin.Y, b.At.Y - reach); y <= Index(_origin.Y, b.At.Y + reach); y++)
                 for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next)
                 {
                     ref var o = ref _bodies[i];
                     if (i == a || o.Awake && o.Order < b.Order) continue;
-                    var to = o.At - b.At + new Vector3(o.Origin - _origin, 0);
-                    float close = Math.Min((o.Velocity - b.Velocity).Length() * dt, .25f) + .006f, far = b.Kind.Solid.Radius + o.Kind.Solid.Radius + close;
-                    if (to.LengthSquared() > far * far) continue;
-                    int n = Solid.Between(b.Kind.Solid, b.Axes, o.Kind.Solid, o.Axes, to, close, touches);
+                    int n = Touches(b, o, dt, touches, out var to);
                     if (n == 0) continue;
                     if (!o.Awake) Wake(i, dt);
                     for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
                 }
+    }
+
+    int Touches(in Body b, in Body o, float dt, Span<Solid.Touch> touches, out Vector3 to)
+    {
+        to = o.At - b.At + new Vector3(o.Origin - _origin, 0);
+        float close = Math.Min((o.Velocity - b.Velocity).Length() * dt, .25f) + .006f, far = b.Kind.Solid.Radius + o.Kind.Solid.Radius + close;
+        return to.LengthSquared() > far * far ? 0 : Solid.Between(b.Kind.Solid, b.Axes, o.Kind.Solid, o.Axes, to, close, touches);
     }
 
     ref Contact Add(int a, int b, long key, in Solid.Touch t, Vector3 armB, float grip)

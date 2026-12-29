@@ -17,9 +17,25 @@ public sealed class World : IWorld
     const double Square = 128;
     readonly Vector2 _origin;
 
-    public IWorld From(Vector2 origin) => origin == _origin ? this : new World(this, origin);
+    public IWorld From(Vector2 origin) => origin == _origin ? this : new World(this, origin, _gone, _open);
 
-    World(World same, Vector2 origin) => (_areas, _near, _origin) = (same._areas, same._near, origin);
+    /// <summary>Those parked cars are no more where they were. _open: none of them stops anything.</summary>
+    readonly HashSet<(double, double)>? _gone;
+    readonly bool _open;
+    World? _fixed;
+
+    World(World same, Vector2 origin, HashSet<(double, double)>? gone, bool open = false) => (_areas, _near, _origin, _gone, _open) = (same._areas, same._near, origin, gone, open);
+    World(World same, HashSet<(double, double)>? gone) : this(same, same._origin, gone) => Region = same.Region;
+
+    public IWorld Without(HashSet<(double X, double Y)>? gone) => gone == _gone ? this : new World(this, gone);
+    public IWorld Fixed => _open ? this : _fixed ??= new World(this, _origin, _gone, true);
+
+    /// <summary>The parked cars around a point, those that are gone too.</summary>
+    public void Standing(Vector2 at, float reach, List<Standing> to)
+    {
+        double x = (double)at.X + _origin.X, y = (double)at.Y + _origin.Y;
+        foreach (var area in Near(x, y)) area.Standing(x, y, reach, to);
+    }
 
     public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) => Region = region;
 
@@ -109,7 +125,7 @@ public sealed class World : IWorld
         foreach (var area in near)
         foreach (int i in area.Near(x, y).Solids)
         {
-            if (area.Tops[i] <= height) continue;
+            if (area.Tops[i] <= height || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
             var b = Near(area.Solids[i]);
             if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
             var close = Vector2.Clamp(at, b.Min, b.Max);
