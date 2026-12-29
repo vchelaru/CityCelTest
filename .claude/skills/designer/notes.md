@@ -1,5 +1,7 @@
 # Design notes
 
+This is the current thinking, and any of it can change.
+
 ## Direction
 
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
