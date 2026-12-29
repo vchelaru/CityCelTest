@@ -415,7 +415,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => { long p0 = System.Diagnostics.Stopwatch.GetTimestamp(); Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly); Probe.Did($"new buffer {v.Length >> 13 << 13}", p0); });
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly));
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
@@ -447,7 +447,7 @@ public sealed class CelModel : IDisposable
             for (int i = 0; i < count; i += most)
             {
                 int from = i;
-                graphics(_ => { long p0 = System.Diagnostics.Stopwatch.GetTimestamp(); set(from, Math.Min(most, count - from)); Probe.Did($"set data of {size}", p0); });
+                graphics(_ => set(from, Math.Min(most, count - from)));
             }
         }
     }

@@ -67,7 +67,6 @@ public sealed class MiniMap : IDisposable
 
     void Paint(Flat middle)
     {
-        long p0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _middle = middle;
         _count = 0;
         var (x0, y0) = MiniMapLand.At(middle - new Flat((Side + MiniMapLand.Cell) / 2));
@@ -91,15 +90,12 @@ public sealed class MiniMap : IDisposable
         for (int level = _level + 1; level < _levels; level++) Lines(level);
         _hasSlabs = _count > before;
 
-        Probe.Did("paint: corners " + _count / 10000, p0); p0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _device.SetRenderTarget(_picture);
         _device.Clear(CityMap.Grass);
         (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone);
         _paint.CurrentTechnique.Passes[0].Apply();
         if (_count > 0) _device.DrawUserPrimitives(PrimitiveType.TriangleList, _corners, 0, _count / 3);
-        Probe.Did("paint: draw", p0); p0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _device.SetRenderTarget(null);
-        Probe.Did("paint: resolve", p0);
 
         // edge: only its dark edge. strong: less than 1 lets what is below show through
         void Fill(int level, bool edge, float strong)

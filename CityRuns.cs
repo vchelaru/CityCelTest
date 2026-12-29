@@ -292,17 +292,13 @@ public sealed class CityRuns
         if (seconds > _cross![2])
         {
             Told(game);
-            Probe.Tell("drive"); Console.WriteLine($"traffic per frame {game.Traffics / _crossed.Count:F2} ms");
             long before = Stopwatch.GetTimestamp();
-            game.ClickMap(game.OnMap(World.Length == 0 ? new(-636, 153) : new Flat(9200 - 600, 10000 + 150)));
+            game.ClickMap(game.OnMap(new(9200 - 600, 10000 + 150)));
             Console.WriteLine($"a jump to {game.Car.InWorld}: {Stopwatch.GetElapsedTime(before).TotalMilliseconds:F0} ms");
-            Probe.Tell("jump");
             return false;
         }
         float took = _crossed.Count == 0 ? 0 : (float)_crossed[^1].Ms / 1000;
-        if (_crossed.Count == 0) { Probe.Tell("start"); game.Traffics = 0; }
-        Flat way = _cross.Length > 3 ? Flat.Normalize(new(_cross[4], _cross[5])) : new(1, 0);
-        game.Glide(new Flat(_cross[1], _cross.Length > 3 ? _cross[3] : 153.5f) + way * (seconds * _cross[0] / 3.6f), took);
+        game.Glide(new(_cross[1] + seconds * _cross[0] / 3.6f, 153.5f), took);
         _moving = Stopwatch.GetElapsedTime(now).TotalMilliseconds;
         return true;
     }
@@ -459,7 +455,7 @@ public sealed class CityRuns
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            if (!OperatingSystem.IsBrowser()) FrameTimer.glFinish();
+            FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             (_ms[_time], _cpu[_time], _began) = (Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu, now);
             if (_time < Times - 1) return;
@@ -475,7 +471,7 @@ public sealed class CityRuns
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            if (!OperatingSystem.IsBrowser()) FrameTimer.glFinish();
+            FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X));
             _lastFrame = now;

@@ -56,7 +56,7 @@ public sealed partial class CityGame
                 wheels.Move(c.Number * 4 + i, Turned(hub, own, 0), _origin);
             }
         }
-        long p0 = System.Diagnostics.Stopwatch.GetTimestamp(); _lights!.Follow(); Probe.Did("lights", p0);
+        _lights!.Follow();
     }
 
     /// <summary>A copy that is turned in any way.</summary>
