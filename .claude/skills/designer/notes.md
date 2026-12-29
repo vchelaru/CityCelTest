@@ -27,5 +27,6 @@ Core systems, then gameplay modes, then a story built around the modes.
 
 ## Reputation and progress
 
-- Reputation exists everywhere, not only at repair places. Paying a place builds reputation there: a body shop that fixes the car gets to know the player and gradually charges less.
+- Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
+- A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
