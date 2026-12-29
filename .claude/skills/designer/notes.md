@@ -68,6 +68,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 ## Characters
 
 - Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
+- Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
 
 ## Story (an idea so far)
 
