@@ -35,6 +35,8 @@ public sealed class TrafficRun
     public Car? Driver;
     public Func<Car, DriverInput>? Steers;
     public int Hits { get; private set; }
+    public int TurnedAround { get; private set; }
+    readonly HashSet<int> _turning = new();
 
     public readonly List<Stuck> Stands = new();
     public readonly List<string> Touched = new(), Red = new(), Off = new(), Gone = new(), Late = new(), IntoPlayer = new();
@@ -97,6 +99,8 @@ public sealed class TrafficRun
             }
             (_took[i], _needs[i]) = (c.Took, c.Needs);
             if (c.Doing == Doing.Hit && !_hit[i]) Hits++;
+            if (c.Why != "turns around" && c.Why != "waits for room to turn around") _turning.Remove(i);
+            else if (_turning.Add(i)) TurnedAround++;
             _hit[i] = c.Doing == Doing.Hit;
             if (c.Stands < 1) _whys[i].Clear();
             _whys[i][c.Why] = _whys[i].GetValueOrDefault(c.Why) + 1;

@@ -29,6 +29,9 @@ public sealed record CarKind(string Model, float Nose, float Tail, float Half, f
     ];
 }
 
+/// <summary>A place on the way of a car that turns around. Back: it gets there backward.</summary>
+record struct Swing(double X, double Y, float Z, float Heading, float Steer, bool Back);
+
 public enum Doing { Driving, Parked, Hit, Away }
 
 /// <summary>One car of the traffic, for whoever wants to follow it. Cars moves it.</summary>
@@ -70,6 +73,7 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     internal readonly List<Link> Held = new(16);          // turns that it may drive, or is on
     internal Link? Wants;                                // the turn that it waits for
     internal long WantsSince;
+    internal Crossing? WaitsAt;                          // the crossing at which it has waited since then
     internal float WantsIn;                              // seconds to its line
     internal bool Stuck;                                 // it couldn't leave the crossing
     internal int Blocker = Nobody;                       // what it brakes for: a car, or one of these
@@ -84,6 +88,14 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     public float Needs { get; internal set; }
     internal bool Merges;                                // it stands and waits for a gap to change lanes
     internal bool Around;                                // it drives around something, on the link that it is on
+    internal bool Blocked;                               // something stands before it, or before those ahead of it, and none of them gets past
+    // ---- while it turns around: the poses that it goes through, the one that it is at, m from there, and the step in which it may go on
+    internal readonly List<Swing> Swings = new();
+    internal int SwingAt;
+    internal float SwingOn;
+    internal long Pause;
+    internal bool SwingFree;
+    internal bool Turned;                                // until it is in the lane back
     internal float WayX, WayY;                           // ahead
     internal const int Nobody = -1, Player = -2, Thing = -3;
 

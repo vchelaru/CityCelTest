@@ -62,12 +62,16 @@ public interface IWorld
     /// <summary>The shortest move aside that takes a point out of every obstacle, or zero.</summary>
     Vector2 PushOut(Vector3 point) => PushOut(new Vector2(point.X, point.Y), .001f);
 
+    /// <summary>Is there no building between two places?</summary>
+    bool Sees(Vector2 from, Vector2 to) => true;
+
     /// <summary>The same world with all points counted from here. A world that has details far from 0,0 answers this itself, without rounding.</summary>
     IWorld From(Vector2 origin) => origin == Vector2.Zero ? this : new Moved(this, origin);
 
     private sealed class Moved(IWorld world, Vector2 origin) : IWorld
     {
         public Vector2 PushOut(Vector2 center, float radius) => world.PushOut(origin + center, radius);
+        public bool Sees(Vector2 from, Vector2 to) => world.Sees(origin + from, origin + to);
         public (float Height, Surface Surface) GroundAt(Vector2 point) => world.GroundAt(origin + point);
         public GroundPoint GroundAt(Vector2 point, float below) => world.GroundAt(origin + point, below);
         public Vector2 PushOut(Vector3 point) => world.PushOut(new Vector3(origin, 0) + point);

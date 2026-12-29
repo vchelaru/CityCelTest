@@ -100,6 +100,7 @@ public sealed partial class Cars
     public void Reset()
     {
         foreach (var c in _cars) Leave(c);
+        Open(true);
         Count();
         (_luck, _step, _nearX, _shapeCount) = (new((ulong)_set.Seed), 0, double.MaxValue, _cars.Length + 1);
     }
@@ -150,7 +151,7 @@ public sealed partial class Cars
         }
         if (jumped) Fill();
         if (_step % 30 == 0) LookForThings();
-        if (_step % 60 == 1) Count();
+        if (_step % 60 == 1) { Count(); Open(false); }
         foreach (var c in _cars)
         {
             if (c.Doing != Doing.Hit && c.Doing != Doing.Away && _bodies.IsAwake(c.Body)) WasHit(c);
@@ -202,7 +203,7 @@ public sealed partial class Cars
                 if (_step % (ThinksEvery * 8) < ThinksEvery) GetBack(c);
                 break;
             default:
-                Decide(c);
+                if (c.Swings.Count == 0) Decide(c);
                 break;
         }
     }
@@ -214,6 +215,8 @@ public sealed partial class Cars
         if (c.Goal != null) _taken.Remove(c.Goal);
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
+        c.Swings.Clear();
+        (c.Blocked, c.Turned, c.SwingOn) = (false, false, 0);
         _shapes[c.Number].Here = false;
         (c.X, c.Y, c.Heading, c.Pitch, c.Steer) = (0, 0, 0, 0, 0);
         if (!_bodies.IsAwake(c.Body)) _bodies.Drive(c.Body, default, new(0, 0, Nowhere), Quaternion.Identity, default);
@@ -225,7 +228,7 @@ public sealed partial class Cars
         foreach (var t in c.Held) t.Crossing!.Holders.Remove((c, t));
         c.Held.Clear();
         c.Wants?.Crossing!.Wanting.Remove(c);
-        c.Wants = null;
+        (c.Wants, c.WaitsAt) = (null, null);
     }
 
     /// <summary>All cars around a player who has just come here.</summary>

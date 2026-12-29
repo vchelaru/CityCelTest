@@ -40,9 +40,10 @@ public sealed class Link
     /// <summary>Of a turn: it comes from the north or the south.</summary>
     public bool Vertical { get; init; }
     public int Number { get; internal set; }            // in its network
+    internal bool Shut;                                 // something lies there that cars couldn't get around
     internal int Load;                                  // cars on it now, looked at twice a second
 
-    public Link(LinkKind kind, string road, float fastest, double x, double y, Vector3[] points)
+    public Link(LinkKind kind, string road, float fastest, double x, double y, ReadOnlySpan<Vector3> points)
     {
         (Kind, Road) = (kind, road);
         Lay(x, y, points, fastest);

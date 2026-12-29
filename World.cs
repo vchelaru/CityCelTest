@@ -125,6 +125,8 @@ public sealed class World : IWorld
         return Math.Min(z, deck?.Bottom - .3f ?? float.MaxValue);
     }
 
+    public bool Sees(Vector2 from, Vector2 to) => Sight(from, to, 0) == 1;
+
     /// <summary>How far one can go from a toward b before coming within margin of a building, as a share of the way.</summary>
     public float Sight(Vector2 a, Vector2 b, float margin)
     {

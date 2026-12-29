@@ -35,7 +35,7 @@ public sealed class Router(RoadMap map)
         {
             if (l == not) return;
             // a queue takes its time: this spreads cars over the lanes, and leads them around a jam
-            cost += l.Load * 2.5f + l.Length / l.Fastest + (l.Kind == LinkKind.Turn ? l.Side == 0 ? 2 : l.Side > 0 ? 4 : 7 : 0);
+            cost += (l.Shut ? 200 : 0) + l.Load * 2.5f + l.Length / l.Fastest + (l.Kind == LinkKind.Turn ? l.Side == 0 ? 2 : l.Side > 0 ? 4 : 7 : 0);
             if (_seen[l.Number] == _search && _cost[l.Number] <= cost) return;
             (_seen[l.Number], _cost[l.Number], _before[l.Number]) = (_search, cost, before);
             _open.Enqueue(l, cost);
