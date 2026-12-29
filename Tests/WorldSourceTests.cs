@@ -29,6 +29,19 @@ public class WorldSourceTests
         foreach (var hub in there.Hubs) Assert.True(land.Contains(hub.Bounds.X0, hub.Bounds.Y0) && land.Contains(hub.Bounds.X1, hub.Bounds.Y1));
     }
 
+    /// <summary>H changes the building types, which must not happen in the middle of a region.</summary>
+    [Fact]
+    public void Nothing_is_being_built_after_a_rest()
+    {
+        var source = Two(new(8192, 0));
+        Task<BuiltRegion>? asked = null;
+        var roads = new Traffic.RoadMap(source.Regions, async i => (await (asked = source.Ask(i))).Region);
+        roads.Near(8192 - 4000, 0, 1, new());                                   // near enough to begin with the second region
+        Assert.False(asked!.IsCompleted);
+        source.Rest();
+        Assert.True(asked.IsCompleted);
+    }
+
     [Fact]
     public void A_region_is_built_once_while_somebody_has_it()
     {

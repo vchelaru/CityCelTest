@@ -21,6 +21,9 @@ public interface IWorldSource
 
     /// <summary>Begins to build one, unless somebody still has its task. Whoever needs it now waits for the result, and keeps the task for as long as the region is near.</summary>
     Task<BuiltRegion> Ask(int region);
+
+    /// <summary>Waits for all that is being built, so that the building types can change.</summary>
+    void Rest();
 }
 
 /// <summary>The world of city.txt, which is one region. at: where copies of it stand, to try a larger world.</summary>
@@ -63,6 +66,12 @@ public sealed class CitySource : IWorldSource
             _built[region] = new(task);
             return task;
         }
+    }
+
+    public void Rest()
+    {
+        foreach (var built in _built)
+            if (built != null && built.TryGetTarget(out var task)) Task.WaitAny(task);          // a mistake is told to who asked
     }
 
     static Rect Around(RegionPlan plan)

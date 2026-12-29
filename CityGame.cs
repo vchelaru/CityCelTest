@@ -295,7 +295,8 @@ public sealed partial class CityGame : Game
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
     {
-        _surroundings!.Rest();                                               // it reads the types of buildings
+        _surroundings!.Rest();                                               // both read the types of buildings
+        _source.Rest();
         var own = Catalog.Own.ToArray();
         try
         {
