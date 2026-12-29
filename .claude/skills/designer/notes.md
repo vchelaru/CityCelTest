@@ -24,7 +24,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
-- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. How it works in the story gets decided later.
+- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. How it works in the story gets decided later.
 
 ## Build order
 
