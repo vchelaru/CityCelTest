@@ -85,4 +85,91 @@ public sealed class WreckTests(ITestOutputHelper output)
         output.WriteLine($"{most / Degrees:0.00} degrees per second");
         Assert.InRange(most / Degrees, 0, 1.5f);
     }
+
+    /// <summary>A kei car drives into this one, which stands across its way or with its nose toward it.</summary>
+    static (Movables Things, Car Car) At(string kind, float kmh, bool side)
+    {
+        var car = Coming("kei", kmh);
+        var things = new Movables([new(kind, new(car.Latest.InWorld.X + 5, 0), 0, side ? MathF.PI / 2 : MathF.PI)], Things.Kinds);
+        car.Things = things;
+        return (things, car);
+    }
+
+    [Theory]
+    [InlineData("car")]
+    [InlineData("taxi")]
+    [InlineData("truck")]
+    [InlineData("carbody")]
+    public void A_car_that_is_hit_leans_over_its_wheels_and_then_stands_still(string kind)
+    {
+        foreach (float kmh in new[] { 20f, 40, 60 })
+            foreach (bool side in new[] { false, true })
+            {
+                var (things, car) = At(kind, kmh, side);
+                float first = 0, most = 0, calm = 0, late = 0;
+                int hit = -1;
+                for (int i = 0; i < 1200; i++)
+                {
+                    // the driver brakes, and doesn't push it any more
+                    car.Advance(new(hit < 0 ? 0 : -1, 0), Car.Step);
+                    if (hit < 0 && things.IsAwake(0)) hit = i;
+                    if (hit < 0) continue;
+                    var lean = things.Lean(0);
+                    float on = side ? -lean.Y : lean.X;
+                    if (first == 0 && MathF.Abs(on) > 1 * Degrees) first = on;
+                    most = Math.Max(most, lean.Length() / Degrees);
+                    if (things.Motion(0).Velocity.Length() > .5f) calm = i;
+                    else if (lean.Length() > 1.5f * Degrees) late = (i - calm) * (float)Car.Step;
+                }
+                output.WriteLine($"{kind} {kmh} km/h {(side ? "from the side" : "head-on")}: first {first / Degrees:0.0}, most {most:0.0} degrees, calm {late:0.00} s after it stands");
+                // its nose points at the driven car: pushed back at its frame, it dives. Across, it leans toward the hit, which is on its left
+                Assert.True(first > 0, $"{kind} {kmh} {side}: {first}");
+                Assert.InRange(most, kmh / 20, 15);
+                Assert.InRange(late, 0, 1.5f);
+                Assert.False(things.IsAwake(0));
+                var (at, turn) = things.Leaning(0, default);
+                Assert.InRange(things.Lean(0).Length() / Degrees, 0, .5f);
+                for (int i = 0; i < 120; i++) car.Advance(new(-1, 0), Car.Step);
+                Assert.Equal((at, turn), things.Leaning(0, default));
+            }
+    }
+
+    [Fact]
+    public void The_wheels_of_a_car_that_leans_stay_on_the_road()
+    {
+        var (things, car) = At("car", 40, true);
+        float body = 0, wheels = 0;
+        for (int i = 0; i < 240; i++)
+        {
+            car.Advance(default, Car.Step);
+            Vector3 Up((Vector3, Quaternion Turn) of) => Vector3.Transform(Vector3.UnitZ, of.Turn);
+            body = Math.Max(body, MathF.Acos(Math.Min(1, Up(things.Leaning(0, default)).Z)) / Degrees);
+            wheels = Math.Max(wheels, MathF.Acos(Math.Min(1, Up(things.Place(0, default)).Z)) / Degrees);
+        }
+        output.WriteLine($"body {body:0.0}, wheels {wheels:0.0} degrees");
+        Assert.True(body > 4 && wheels < body / 2, $"{body} {wheels}");
+    }
+
+    [Fact]
+    public void A_truck_swings_slower_and_a_reset_ends_it()
+    {
+        float Quarter(string kind)
+        {
+            var (things, car) = At(kind, 40, false);
+            int hit = 0, top = 0;
+            float most = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                car.Advance(default, Car.Step);
+                if (hit == 0 && things.IsAwake(0)) hit = i;
+                if (things.Lean(0).X > most) (most, top) = (things.Lean(0).X, i);
+            }
+            things.Reset();
+            Assert.Equal(default, things.Lean(0));
+            return (top - hit) * (float)Car.Step;
+        }
+        var (light, truck) = (Quarter("car"), Quarter("truck"));
+        output.WriteLine($"car {light:0.000} s, truck {truck:0.000} s to the farthest");
+        Assert.True(truck > light, $"{light} {truck}");
+    }
 }

@@ -5,7 +5,7 @@ namespace CarPhysics;
 public sealed partial class Car
 {
     const float Heavy = .5f;                            // m: height of the center of mass, for things
-    const float Frame = .2f;                            // m that its frame is below that. It takes the push of a hit, wherever the bodywork touches
+    internal const float Frame = .2f;                   // m that its frame is below that. It takes the push of a hit, wherever the bodywork touches
     const float Folds = 4;                              // radians per second that a hit never swings the body with: more and more of a harder one goes into the bodywork
     CarValues? _bodyOf;
     Solid _body = null!;
@@ -58,13 +58,17 @@ public sealed partial class Car
         var lever = Vector3.Cross((ahead * up.X + left * up.Y + Vector3.UnitZ * up.Z) * -Frame, new(change, 0));
         var axis = ahead * along.X + left * along.Y + Vector3.UnitZ * along.Z;
         var swing = new Vector2(Vector3.Dot(lever, left) / Values.PitchInertia, Vector3.Dot(lever, axis) / Values.RollInertia);
-        swing /= MathF.Sqrt(1 + swing.LengthSquared() / (Folds * Folds));
-        // and so does what a second one adds, as when the tail follows the nose into a wall
-        var was = new Vector2(_pitchSpeed, _rollSpeed);
-        swing += was;
-        float most = Math.Max(Folds, was.Length());
-        if (swing.Length() > most) swing *= most / swing.Length();
+        swing = Swung(new(_pitchSpeed, _rollSpeed), swing);
         (_pitchSpeed, _rollSpeed) = (swing.X, swing.Y);
+    }
+
+    /// <summary>How fast a body swings after a hit, in pitch and roll. was: before it.</summary>
+    internal static Vector2 Swung(Vector2 was, Vector2 hit)
+    {
+        var swing = was + hit / MathF.Sqrt(1 + hit.LengthSquared() / (Folds * Folds));
+        // the second one adds no more than that, as when the tail follows the nose into a wall
+        float most = Math.Max(Folds, was.Length());
+        return swing.Length() > most ? swing * (most / swing.Length()) : swing;
     }
 
     /// <summary>Is it inside something that it can push, or will something that moves be here in these seconds?</summary>

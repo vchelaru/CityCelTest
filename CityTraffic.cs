@@ -47,27 +47,19 @@ public sealed partial class CityGame
         {
             var c = traffic.All[n];
             var (at, turn) = _car.Things!.Place(c.Body, _origin, _car.Share);
+            var body = _car.Things.Leaning(c.Body, _origin, _car.Share);
             float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / CarKind.WheelRadius;
             for (int i = 0; i < 4; i++)
             {
                 bool front = i < 2;
                 var hub = at + Flat3.Transform(new(front ? c.Kind.Front : c.Kind.Rear, (i & 1) == 0 ? c.Kind.Track : -c.Kind.Track, CarKind.WheelRadius), turn);
                 var own = turn * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, front ? c.Steer : 0) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, rolled % MathF.Tau);
-                wheels.Move(c.Number * 4 + i, Turned(hub, own, 0), _origin);
+                wheels.Move(c.Number * 4 + i, Copy.Turned(hub, own, 0), _origin);
             }
             int kind = Array.IndexOf(CarKind.All, c.Kind), lit = traffic.Lit(c) ? c.Signal : 0;
-            for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit ? Turned(at, turn, 0) : Blink.Dark, _origin);
+            for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
         }
         _lights!.Follow();
-    }
-
-    /// <summary>A copy that is turned in any way.</summary>
-    static Copy Turned(Flat3 at, System.Numerics.Quaternion turn, float paint)
-    {
-        Flat3 x = Flat3.Transform(Flat3.UnitX, turn), y = Flat3.Transform(Flat3.UnitY, turn), z = Flat3.Transform(Flat3.UnitZ, turn);
-        // straight up or down, its heading and its lean are the same thing
-        var (heading, lean) = MathF.Abs(x.Z) < .9999f ? (MathF.Atan2(x.Y, x.X), MathF.Atan2(y.Z, z.Z)) : (MathF.Atan2(-y.X, y.Y), 0);
-        return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(paint, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
     }
 
     /// <summary>For pictures: the traffic drives on for some seconds around a car of its own, and the camera is behind that one.</summary>

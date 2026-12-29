@@ -17,6 +17,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public Vector3[] Wheels { get; init; } = [];
     public float GripAlong { get; init; } = .5f;
     public float GripAcross { get; init; } = .5f;
+    /// <summary>Of a car: how often its body swings on its springs in a second, when a hit or its sliding tires make it lean. 0: it is stiff.</summary>
+    public float Spring { get; init; }
 }
 
 /// <summary>One thing where it begins. Position: from 0,0. Height: of what it stands on. Color: for whoever draws it.</summary>
@@ -63,6 +65,7 @@ public sealed class Movables
     const float Under = .5f;                            // the car touches something from above when it pushes this steeply down, 1 being straight
     const float Quiet = .07f, Rest = .5f;               // m/s below which something rests, and seconds until it sleeps
     const float Fastest = 30;                           // rad/s
+    const float Firm = .5f, Farthest = .26f;            // of the springs of a car: how firmly its shock absorbers hold, and radians until they are pressed together
 
     struct Body
     {
@@ -72,6 +75,8 @@ public sealed class Movables
         public Quaternion Turn, TurnBefore;
         public Turned Axes;
         public Vector3 Light, Loose;                    // 1 / mass for each direction; 1 / inertia around its own axes
+        public Vector2 Lean, LeanBefore, LeanSpeed;     // of a car's body on its wheels, pitch and roll. No push depends on it
+        public Vector2 Shoved, Held;                    // what others and what the ground did to its speed in this step, ahead and left
         public float Still;
         public bool Awake, Fresh, Touched;
         public long Cell;
@@ -195,6 +200,21 @@ public sealed class Movables
         return (new Vector3(b.Origin - origin, 0) + at - Vector3.Transform(b.Kind.Solid.Center, turn), turn);
     }
 
+    /// <summary>How far the body of a car leans on its springs, from its wheels: pitch, nose down, and roll, left side up.</summary>
+    public Vector2 Lean(int i, float share = 1) => Vector2.Lerp(_bodies[i].LeanBefore, _bodies[i].Lean, share);
+
+    /// <summary>Where to draw the body of a car that leans over its wheels. They, and all that has no springs, are at Place.</summary>
+    public (Vector3 At, Quaternion Turn) Leaning(int i, Vector2 origin, float share = 1)
+    {
+        var (at, turn) = Place(i, origin, share);
+        var lean = Lean(i, share);
+        if (lean == Vector2.Zero) return (at, turn);
+        // around the ground below its middle
+        var middle = _bodies[i].Kind.Solid.Center with { Z = 0 };
+        var leans = Quaternion.CreateFromAxisAngle(Vector3.UnitY, lean.X) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, lean.Y);
+        return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans), turn), turn * leans);
+    }
+
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);
 
     public bool IsAwake(int i) => _bodies[i].Awake;
@@ -236,7 +256,8 @@ public sealed class Movables
     public void Drive(int i, Vector2 origin, Vector3 at, Quaternion turn, Vector3 velocity)
     {
         ref var b = ref _bodies[i];
-        (b.Before, b.TurnBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn);
+        (b.Before, b.TurnBefore, b.LeanBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn, b.Lean);
+        b.Lean = b.Lean.LengthSquared() < 1e-8f ? default : b.Lean * .97f;                  // what was left of it on a slope
         (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true);
         if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
         Unlink(i);
@@ -351,7 +372,7 @@ public sealed class Movables
         for (int k = 0; k < _count; k++)
         {
             ref var b = ref _bodies[_awake[k]];
-            (b.Before, b.TurnBefore) = (b.At, b.Turn);
+            (b.Before, b.TurnBefore, b.LeanBefore) = (b.At, b.Turn, b.Lean);
             Begin(ref b, dt);
         }
         if (car.Solid != null) Meet(car, dt);
@@ -373,6 +394,7 @@ public sealed class Movables
         for (int round = 0; round < RoundsOut; round++)
             for (int i = 0; i < _found; i++) SolveOut(ref _contacts[i], dt);
         Move(dt);
+        Swing(dt);
         Sleep(dt);
 
         bool touched = false;
@@ -727,6 +749,47 @@ public sealed class Movables
         }
     }
 
+    /// <summary>
+    /// The bodies of cars on their springs, as that of the car that is driven: a hit pushes at the frame, and the tires hold at the ground. The
+    /// car itself moves as a rigid one below them, so what touches it stays as steady as without.
+    /// </summary>
+    void Swing(float dt)
+    {
+        for (int i = 0; i < _found; i++)
+        {
+            ref readonly var c = ref _contacts[i];
+            if (c.Push <= 0) continue;
+            var push = c.Normal * c.Push + c.Along * c.PushAlong + c.Across * c.PushAcross;
+            Take(ref _bodies[c.A], push, c.B == Ground && c.Normal.Z > .5f);
+            if (c.B != Ground && c.B != Count) Take(ref _bodies[c.B], -push, false);
+        }
+        for (int k = 0; k < _count; k++)
+        {
+            ref var b = ref _bodies[_awake[k]];
+            if (b.Kind.Spring == 0) continue;
+            var inertia = b.Kind.Solid.Inertia;
+            if (b.Axes.Z.Z > .7f)                       // on its wheels
+            {
+                var was = b.LeanSpeed;
+                b.LeanSpeed = Car.Swung(was, new(-b.Shoved.X * Car.Frame / inertia.Y, b.Shoved.Y * Car.Frame / inertia.X));
+                b.LeanSpeed += new Vector2(-b.Held.X / inertia.Y, b.Held.Y / inertia.X) * b.Kind.Solid.Center.Z;
+            }
+            float swing = MathF.Tau * b.Kind.Spring;
+            b.LeanSpeed = (b.LeanSpeed - b.Lean * (swing * swing * dt)) / (1 + 2 * Firm * swing * dt);
+            b.Lean += b.LeanSpeed * dt;
+            if (b.Lean.Length() is var far && far > Farthest) (b.Lean, b.LeanSpeed) = (b.Lean * (Farthest / far), default);
+            (b.Shoved, b.Held) = (default, default);
+        }
+
+        static void Take(ref Body b, Vector3 push, bool ground)
+        {
+            if (b.Kind.Spring == 0) return;
+            var own = new Vector2(Vector3.Dot(push, b.Axes.X), Vector3.Dot(push, b.Axes.Y)) / b.Kind.Mass;
+            if (ground) b.Held += own;
+            else b.Shoved += own;
+        }
+    }
+
     /// <summary>Things that lie against each other go to sleep together, when none of them has moved for a while.</summary>
     void Sleep(float dt)
     {
@@ -734,7 +797,7 @@ public sealed class Movables
         {
             ref var b = ref _bodies[_awake[k]];
             float turning = b.Spin.Length() * b.Kind.Solid.Radius;
-            b.Still = b.Velocity.LengthSquared() + turning * turning < Quiet * Quiet ? b.Still + dt : 0;
+            b.Still = b.Velocity.LengthSquared() + turning * turning + b.LeanSpeed.LengthSquared() < Quiet * Quiet ? b.Still + dt : 0;
             b.Island = _awake[k];
         }
         for (int i = 0; i < _found; i++)
@@ -758,6 +821,7 @@ public sealed class Movables
                 continue;
             }
             (b.Awake, b.Fresh, b.Velocity, b.Spin, b.Before, b.TurnBefore) = (false, true, default, default, b.At, b.Turn);
+            (b.LeanBefore, b.LeanSpeed) = (b.Lean, default);
         }
         _count = left;
 
