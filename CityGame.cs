@@ -364,7 +364,7 @@ public sealed partial class CityGame : Game
         _lost = things == null ? null : new(GraphicsDevice, things, scene);
         _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
-        yield return Web ? 40 : 110;                                          // 70 of it for the people
+        yield return 110;                                                    // 70 of it for the people
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();

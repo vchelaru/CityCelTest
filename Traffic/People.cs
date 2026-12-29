@@ -47,6 +47,8 @@ public sealed class People
     Player _player;
     Luck _luck;
     long _step;
+    IWorld? _seen, _view;
+    Vector2 _seenFrom;
 
     /// <summary>The world, counted from 0,0. Without one the ground is level and nothing is in the way.</summary>
     public IWorld? World;
@@ -167,11 +169,21 @@ public sealed class People
         return true;
     }
 
+    /// <summary>What everybody's place counts from while they ask the world: the player's, for they are close to it.</summary>
+    Vector2 Here => Car.Near(new((float)_player.X, (float)_player.Y));
+
+    /// <summary>The world from there. It stays the same for a long time, and each new one is garbage.</summary>
+    IWorld From(Vector2 origin)
+    {
+        if (_seen != World || _seenFrom != origin) (_seen, _seenFrom, _view) = (World, origin, World!.From(origin));
+        return _view!;
+    }
+
     float GroundAt(double x, double y, float below)
     {
         if (World == null) return 0;
-        var origin = Car.Near(new((float)x, (float)y));
-        return World.From(origin).GroundAt(new((float)(x - origin.X), (float)(y - origin.Y)), below).Height;
+        var origin = Here;
+        return From(origin).GroundAt(new((float)(x - origin.X), (float)(y - origin.Y)), below).Height;
     }
 
     // ------------------------------------------------------------ on their way
@@ -237,8 +249,8 @@ public sealed class People
     void Around(Person p)
     {
         if (World == null) return;
-        var origin = Car.Near(new((float)p.X, (float)p.Y));
-        var push = World.From(origin).PushOut(new((float)(p.X - origin.X), (float)(p.Y - origin.Y)), .25f, p.Z + .3f);
+        var origin = Here;
+        var push = From(origin).PushOut(new((float)(p.X - origin.X), (float)(p.Y - origin.Y)), .25f, p.Z + .3f);
         (p.X, p.Y) = (p.X + push.X - push.Y * .5f, p.Y + push.Y + push.X * .5f);
     }
 
@@ -344,8 +356,8 @@ public sealed class People
     bool Free(double x, double y, float z, float room = .3f)
     {
         if (World == null) return true;
-        var origin = Car.Near(new((float)x, (float)y));
-        var near = World.From(origin);
+        var origin = Here;
+        var near = From(origin);
         var at = new Vector2((float)(x - origin.X), (float)(y - origin.Y));
         return near.PushOut(at, room, z + .3f) == Vector2.Zero && MathF.Abs(near.GroundAt(at, z + 1).Height - z) < .7f;
     }
@@ -366,7 +378,7 @@ public sealed class People
                     double x = p.X + by.X, y = p.Y + by.Y;
                     float cost = by.Length() + (way * now < 0 ? 1.5f : 0) + (by.Length() > left * 12 ? 2 : 0);
                     if (cost >= least || !Free(x, y, p.Ground) || !Free(p.X + by.X / 2, p.Y + by.Y / 2, p.Ground, .1f)) continue;
-                    if (World != null && Car.Near(new((float)x, (float)y)) is var o && World.From(o).GroundAt(new((float)(x - o.X), (float)(y - o.Y)), p.Ground + 1).Surface == Surface.Road) cost += 2;
+                    if (World != null && Here is var o && From(o).GroundAt(new((float)(x - o.X), (float)(y - o.Y)), p.Ground + 1).Surface == Surface.Road) cost += 2;
                     foreach (var q in _all) if (q != p && q.Does != Does.Away && Math.Abs((q.Does == Does.Leaps ? q.ToX : q.X) - x) < .6 && Math.Abs((q.Does == Does.Leaps ? q.ToY : q.Y) - y) < .6) cost += 3;
                     if (cost >= least) continue;
                     bool taken = false;
