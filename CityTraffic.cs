@@ -32,11 +32,10 @@ public sealed partial class CityGame
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
-        // the roads of a big town take 40 ms to make, which would show on the way there
-        var roads = new RoadMap(Region);
-        roads.All();
+        var source = _source;
+        var roads = new RoadMap(source.Regions, async i => (await source.Ask(i)).Region);
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
-        _lights = new TrafficLights(Region, _scene, _traffic);
+        _lights = new TrafficLights(_scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
     }
 
@@ -75,6 +74,7 @@ public sealed partial class CityGame
         for (int n = (int)(seconds / CarPhysics.Car.Step); n > 0; n--)
         {
             var origin = CarPhysics.Car.Near(new((float)c.X, (float)c.Y));
+            Need(new((float)c.X, (float)c.Y));
             _car.Things!.Step((float)CarPhysics.Car.Step, _world.From(origin), origin);
             _traffic!.Move(new(c.X, c.Y, 500, 0, 3, 1.5f, default));
         }
@@ -93,16 +93,11 @@ public sealed partial class CityGame
 sealed class TrafficLights
 {
     readonly record struct Light(Crossing Crossing, bool Vertical, Batch Red, int AtRed, Batch Blue, int AtBlue, Copy Copy);
-    readonly Region _region;
     readonly Cars _cars;
     readonly Dictionary<string, Batch> _batches;
     readonly Dictionary<Network, (Light[] Lights, bool[] Blue)> _known = new();
 
-    public TrafficLights(Region region, Scene scene, Cars cars)
-    {
-        (_region, _cars, _batches) = (region, cars, scene.Batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
-        for (int i = 0; i < cars.Map.Hubs; i++) _known[cars.Map.Hub(i)] = Of(cars.Map.Hub(i));
-    }
+    public TrafficLights(Scene scene, Cars cars) => (_cars, _batches) = (cars, scene.Batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
 
     public void Follow()
     {
@@ -110,7 +105,7 @@ sealed class TrafficLights
         {
             var net = _cars.Near[n];
             if (net.Hub < 0) continue;
-            var here = _known[net];
+            if (!_known.TryGetValue(net, out var here)) _known[net] = here = Of(net);
             for (int i = 0; i < here.Lights.Length; i++)
             {
                 var l = here.Lights[i];
@@ -127,15 +122,16 @@ sealed class TrafficLights
     {
         var lights = new List<Light>();
         var blue = new List<bool>();
-        foreach (var p in _region.Hubs[net.Hub].Pieces.Where(p => SceneRegion.IsLight(p.Name)))
+        foreach (var p in _cars.Map.Layout(net.Hub).Pieces.Where(p => SceneRegion.IsLight(p.Name)))
         {
             var crossing = net.Crossings.Where(c => c.Lights).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
             if (crossing == null) continue;
             // the builder draws those of roads from the south to the north red
             bool vertical = p.Name.StartsWith("light_red");
             string size = p.Name[p.Name.LastIndexOf('_')..];
-            Batch red = _batches["light_red" + size], blues = _batches["light_blue" + size];
+            if (!_batches.TryGetValue("light_red" + size, out var red) || !_batches.TryGetValue("light_blue" + size, out var blues)) continue;
             int At(Batch b) => Array.FindIndex(b.Places, c => Math.Abs(c.Place.X + b.From.X - p.X) < .01 && Math.Abs(c.Place.Y + b.From.Y - p.Y) < .01 && MathF.Abs(MathF.IEEERemainder(c.Place.W - MathHelper.ToRadians(p.Turn), MathF.Tau)) < .01f);
+            if (At(red) < 0) continue;                                // too far away to be drawn
             var copy = (vertical ? red : blues).Places[At(vertical ? red : blues)];
             lights.Add(new(crossing, vertical, red, At(red), blues, At(blues), copy));
             blue.Add(!vertical);

@@ -31,13 +31,16 @@ public sealed class WorldArea
     public readonly Rect Reach;
 
     /// <summary>One for each hub of the region, in their order, and one for the land. playground and country: what a car feels of these two, if they are hubs of the region.</summary>
-    public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null)
+    public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null) => Enumerable.Range(0, region.Hubs.Count + 1).Select(i => Of(new(region, playground, country), i));
+
+    /// <summary>One of them.</summary>
+    public static WorldArea Of(BuiltRegion built, int area)
     {
-        foreach (var hub in region.Hubs)
-        {
-            yield return new(region, hub, BuiltRegion.Is(hub, country?.At) ? country!.Ground : null, hub.Relief != null ? new Works(hub).Terrain : BuiltRegion.Is(hub, country?.At) ? country!.Terrain : BuiltRegion.Is(hub, playground?.At) ? playground!.Terrain : null);
-        }
-        yield return new(region, region.Land, null, null);
+        var (region, playground, country) = built;
+        if (area == region.Hubs.Count) return new(region, region.Land, null, null);
+        var hub = region.Hubs[area];
+        return new(region, hub, BuiltRegion.Is(hub, country?.At) ? country!.Ground : null,
+            hub.Relief != null ? new Works(hub).Terrain : BuiltRegion.Is(hub, country?.At) ? country!.Terrain : BuiltRegion.Is(hub, playground?.At) ? playground!.Terrain : null);
     }
 
     WorldArea(Region region, Layout layout, IRough? rough, Terrain? terrain)

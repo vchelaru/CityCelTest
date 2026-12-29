@@ -51,7 +51,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
-- `Traffic`: the roads as lanes and crossings, made from the layout one town at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
+- `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder. The second needs Blender.
@@ -88,11 +88,20 @@ A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The bu
 - Solids are drawn without blending, and the reflections on glass after them. Blending on solids makes the GPU color what is hidden, too.
 - Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on.
 
-Not ready for a much larger world: everything is built when the game starts and stays in memory, and cities far away are drawn building by building.
+## A large world
+
+The world is a list of regions (`WorldSource.cs`), and each is built when somebody first asks for it. `Surroundings.cs` keeps what is around the car: every town within 1800 m is complete, and up to 4000 m there are the copies of shared models. Another thread prepares it, and the main thread shows the result between two frames.
+
+- The physics and the traffic never run without the ground: when it isn't there within 1100 m, the game waits. So a recorded drive is the same on a slow computer.
+- A town stays while something in it still moves.
+- The roads of the traffic are made one region at a time too (`RoadMap.cs`).
+
+Not ready yet: cities more than 4000 m away aren't drawn, and up to there they are drawn building by building.
 
 ## Checks
 
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
 - `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
+- `-- --cross 120,3000,60` moves the car to the east at 120 km/h from x 3000, for 60 seconds and through everything, then jumps on the map, and says how long the frames took. With `--large` the world is twenty copies of the region, each built on its own.
 - `-- --drive <recording>` measures them at every 240th step (`--every <n>`) of a recorded drive, and with `--shots <folder>` also saves the pictures. Run two versions in turns to compare them: other programs change the times.
 - `-- --pair` is the first test, one car and one building. Its models: `realtime.py -- --export Content/Models`.

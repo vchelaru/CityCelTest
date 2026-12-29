@@ -48,7 +48,7 @@ static class HubRoads
 
     static float Kmh(double v) => (float)(v / 3.6);
 
-    public static Network Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways)
+    public static Network Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways, int firstFreeway)
     {
         var net = new Network(plan.Name, index, -1);
         double Ground(double x, double y) => layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0;
@@ -95,7 +95,7 @@ static class HubRoads
                 }
             }
         }
-        foreach (var (f, i) in freeways.Select((f, i) => (f, i)))
+        foreach (var (f, i) in freeways.Select((f, i) => (f, firstFreeway + i)))
             foreach (bool from in new[] { true, false })
             {
                 var e = from ? f.Plan.From : f.Plan.To;

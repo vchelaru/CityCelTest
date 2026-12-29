@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>The models of the pieces, each loaded when the first copy of it needs it, and shared by all areas.</summary>
-sealed class PieceModels(ToGraphics graphics) : IDisposable
+sealed class PieceModels(ToGraphics? graphics) : IDisposable
 {
     readonly Dictionary<string, (CelModel Model, CelModel? Far)> _models = new();
 
@@ -28,19 +28,6 @@ sealed class PieceModels(ToGraphics graphics) : IDisposable
     }
 }
 
-/// <summary>What is drawn of one area: a hub, or the land of a region with its freeways. Copies: of the shared models. Own: ground, wires, rails, ramps and walls, which only this area has.</summary>
-sealed record SceneArea((string Name, Batch Batch)[] Copies, Batch[] Own, SteamOutlet[] Steam) : IDisposable
-{
-    public void Dispose()
-    {
-        foreach (var b in Own) b.Model.Dispose();
-    }
-
-    /// <summary>One batch for each model, with the copies of all these areas, and then what each of them has of its own. from: a point close by.</summary>
-    public static Batch[] Join(IReadOnlyList<SceneArea> areas, System.Numerics.Vector2 from) =>
-        areas.SelectMany(a => a.Copies).GroupBy(c => c.Name, c => c.Batch).Select(g => new Batch(g.ToArray(), from)).Concat(areas.SelectMany(a => a.Own)).ToArray();
-}
-
 /// <summary>Makes what is drawn of a region, area by area: its hubs in their order, and then the land. By one thread at a time, but any.</summary>
 sealed class SceneRegion
 {
@@ -48,13 +35,13 @@ sealed class SceneRegion
     readonly CityMesh _city;
     readonly Palette _palette;
     readonly PieceModels _models;
-    readonly ToGraphics _graphics;
+    readonly ToGraphics? _graphics;
     readonly HashSet<object> _stepped;
     readonly Layout[] _areas;
     readonly bool _lights;
 
     /// <summary>lights: every traffic light is there in red and in blue, and one of the two below the ground.</summary>
-    public SceneRegion(BuiltRegion built, Palette palette, PieceModels models, ToGraphics graphics, bool lights = false)
+    public SceneRegion(BuiltRegion built, Palette palette, PieceModels models, ToGraphics? graphics, bool lights = false)
     {
         _lights = lights;
         (_built, _city, _palette, _models, _graphics, _areas) = (built, new CityMesh(built.Region, palette), palette, models, graphics, built.Region.All.ToArray());
@@ -62,18 +49,19 @@ sealed class SceneRegion
         _stepped = _areas.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet<object>(ReferenceEqualityComparer.Instance);
     }
 
-    public IEnumerable<SceneArea> All => _areas.Select(Area);
+    public int Count => _areas.Length;
 
-    SceneArea Area(Layout layout, int index) => new(Copies(layout), Own(layout).ToArray(),
-        index < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[index].Name, layout, (x, y) => _city.HeightAt(x, y)).ToArray() : []);
+    public SteamOutlet[] Steam(int area) => area < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[area].Name, _areas[area], (x, y) => _city.HeightAt(x, y)).ToArray() : [];
 
     public static bool IsLight(string piece) => Catalog.Kind(piece) == "light";
     public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
 
-    (string, Batch)[] Copies(Layout layout)
+    /// <summary>The copies of the shared models in an area, by model.</summary>
+    public IEnumerable<(string, Batch)> Copies(int area)
     {
-        var copies = layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name).Select(g => (g.Key, Of(g.Key, g))).ToList();
-        if (!_lights) return copies.ToArray();
+        var layout = _areas[area];
+        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name)) yield return (g.Key, Of(g.Key, g));
+        if (!_lights) yield break;
         foreach (var size in layout.Pieces.Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
             foreach (var name in new[] { "light_red" + size.Key, "light_blue" + size.Key })
             {
@@ -81,9 +69,8 @@ sealed class SceneRegion
                 var batch = Of(name, size);
                 var shown = size.Where(p => p.Name == name).Select(p => ToCopy(p, 0).Place).ToHashSet();
                 for (int k = 0; k < batch.Places.Length; k++) if (!shown.Contains(batch.Places[k].Place)) batch.Move(k, Below(batch.Places[k]), batch.From);
-                copies.Add((name, batch));
+                yield return (name, batch);
             }
-        return copies.ToArray();
     }
 
     Batch Of(string piece, IEnumerable<Piece> copies)
@@ -96,8 +83,10 @@ sealed class SceneRegion
         };
     }
 
-    IEnumerable<Batch> Own(Layout layout)
+    /// <summary>What only this area has: its ground, wires, rails, ramps and walls.</summary>
+    public IEnumerable<Batch> Own(int area)
     {
+        var layout = _areas[area];
         var (region, playground, country) = _built;
         if (layout == region.Land)
         {

@@ -44,7 +44,7 @@ sealed class Scene : IDisposable
     /// <summary>How many of the things are cars of the traffic.</summary>
     public static int Traffic(Movables? things) => things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
 
-    /// <summary>Draws these batches of areas from now on, see SceneArea.Join.</summary>
+    /// <summary>Draws these batches of areas from now on.</summary>
     public Batch[] Areas { set => Batches = [.. value, .. _always]; }
 
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>

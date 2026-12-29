@@ -41,9 +41,10 @@ public sealed class MiniMap : IDisposable
     {
         set
         {
+            if (value.SequenceEqual(_lands)) return;
             _lands = value;
             _places = value.SelectMany(l => l.Places).ToArray();
-            _levels = value.Max(l => l.Levels);
+            _levels = value.Select(l => l.Levels).DefaultIfEmpty().Max();
             _middle = null;
         }
     }

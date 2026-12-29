@@ -169,12 +169,12 @@ public static class CityMap
     }
 
     /// <summary>All hubs and freeways, without any text. The target stays set.</summary>
-    public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, Region region, RenderTarget2D target, MapView view)
+    public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, IEnumerable<Shape> shapes, RenderTarget2D target, MapView view)
     {
         device.SetRenderTarget(target);
         device.Clear(Grass);
         sprites.Begin();
-        foreach (var s in Shapes(region))
+        foreach (var s in shapes)
             sprites.Draw(dot, view.ToPicture(s.X, s.Y), null, s.Color, -MathF.Atan2(s.Way.Y, s.Way.X), new Vector2(.5f), Vector2.Max(new Vector2(s.Length, s.Width) * (float)view.Scale, Vector2.One), SpriteEffects.None, 0);
         sprites.End();
     }
@@ -186,12 +186,31 @@ public static class CityMap
     /// <summary>A rectangle around X, Y, as long as Length along Way. Top: what it is above the ground.</summary>
     public readonly record struct Shape(On On, double X, double Y, Vector2 Way, float Length, float Width, Color Color, Slab? Top = null);
 
+    /// <summary>The roads and freeways of a region that is only planned so far.</summary>
+    public static IEnumerable<Shape> Shapes(RegionPlan plan)
+    {
+        foreach (var s in plan.Seas) yield return Between((s.X0, (s.Y0 + s.Y1) / 2), (s.X1, (s.Y0 + s.Y1) / 2), (float)(s.Y1 - s.Y0), On.Ground, Sea);
+        foreach (var f in plan.Freeways)
+            foreach (var (a, b) in f.Via.Prepend(End(f.From)).Zip(f.Via.Append(End(f.To)))) yield return Between(a, b, 19, On.Road, Road);
+        foreach (var h in plan.Hubs)
+            foreach (var r in h.Roads) yield return Between(At(h, r, r.A), At(h, r, r.B), (float)r.Half * 2, On.Road, Road);
+
+        static (double X, double Y) At(Plan h, Road r, double u) => r.At(u, 0) is var (x, y) ? (x + h.X, y + h.Y) : default;
+        static (double X, double Y) End(FreewayEnd e) => At(e.Hub, e.Road, e.Side > 0 ? e.Road.B : e.Road.A);
+        static Shape Between((double X, double Y) a, (double X, double Y) b, float wide, On on, Color c)
+        {
+            var way = new Vector2((float)(b.X - a.X), (float)(b.Y - a.Y));
+            return new(on, (a.X + b.X) / 2, (a.Y + b.Y) / 2, Vector2.Normalize(way), way.Length(), wide, c);
+        }
+    }
+    static readonly Color Sea = new(60, 130, 210);
+
     /// <summary>All that a map of the land shows, in the order to paint it. The map that M opens and the small one on the dashboard both draw this.</summary>
     public static IEnumerable<Shape> Shapes(Region region)
     {
         static Shape Box(On on, Rect r, Color c, Slab? top = null) => new(on, (r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, Vector2.UnitX, (float)(r.X1 - r.X0), (float)(r.Y1 - r.Y0), c, top);
         static Shape Square(On on, Piece p, double half, Color c) => Box(on, new(p.X - half, p.Y - half, p.X + half, p.Y + half), c);
-        foreach (var s in region.Plan.Seas) yield return Box(On.Ground, s, new(60, 130, 210));
+        foreach (var s in region.Plan.Seas) yield return Box(On.Ground, s, Sea);
         foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill"))
             for (int i = 0; i < 12; i++) yield return Box(On.Ground, new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
         foreach (var m in region.All.SelectMany(l => l.Marks))
@@ -270,7 +289,7 @@ public static class CityMap
             sprites.Draw(dot, new Rectangle((int)(at.X - half.X) - 4, (int)(at.Y - half.Y) - 2, (int)(half.X * 2) + 8, (int)(half.Y * 2) + 4), Color.Black);
             sprites.DrawString(font, s, at - half, Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
         }
-        Paint(device, sprites, dot, region, target, view);
+        Paint(device, sprites, dot, Shapes(region), target, view);
         sprites.Begin();
         foreach (var f in region.Freeways)
         {

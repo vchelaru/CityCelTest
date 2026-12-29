@@ -172,7 +172,7 @@ static string Story(string[] folder)
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
     }
     var region = game.Region;
-    void Put(string place, float heading) { var at = StoryPlaces.Find(region, place)!.Value; game.Put(at, heading); Frames(3); }
+    void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(3); }
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     See("marker");
@@ -196,7 +196,7 @@ static string Story(string[] folder)
     Key(Microsoft.Xna.Framework.Input.Keys.G);
     lines.Add($"screens: cars {game.CarsOpen}");
     Key(Microsoft.Xna.Framework.Input.Keys.J);
-    game.Put(StoryPlaces.Find(region, "Alpha.Main at 20")!.Value, 0);
+    game.Put(StoryPlaces.Find(region.Plan, "Alpha.Main at 20")!.Value, 0);
     for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
     Frames(2);
     lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");

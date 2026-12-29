@@ -4,77 +4,114 @@ using CityGen;
 namespace Traffic;
 
 /// <summary>
-/// The lanes of a region and how they are joined, from the roads, decks and freeways of its plan. It comes in networks, one for each hub and
-/// one for each freeway, which are made when somebody first asks for them. No graphics.
+/// The lanes of the world and how they are joined, from the roads, decks and freeways of its regions. It comes in networks, one for each hub and
+/// one for each freeway, numbered through all regions. Those of a region are made on another thread when somebody comes near it, and let go
+/// far away from it. No freeway leads from region to region. No graphics.
 /// </summary>
 public sealed class RoadMap
 {
     /// <summary>No lane is longer; long ones are several links.</summary>
     public const double Longest = 100;
-    const double Cell = 500;
-    readonly Region _region;
-    readonly Network?[] _hubs, _freeways;
-    readonly Dictionary<(int, int), List<(bool Hub, int Index)>> _near = new();
+    const double Cell = 500, Early = 3000, Gone = 3500;              // m from a region: they are made from here on, and until here they stay
+
+    /// <summary>What there is of one region.</summary>
+    sealed class Part
+    {
+        public readonly Region Region;
+        public readonly Network[] Hubs, Freeways;
+        public readonly Dictionary<(int, int), List<Network>> Near = new();
+
+        public Part(Region region, int firstHub, int firstFreeway)
+        {
+            Region = region;
+            Hubs = region.Hubs.Select((h, i) => HubRoads.Build(firstHub + i, region.Plan.Hubs[i], h, region.Freeways, firstFreeway)).ToArray();
+            Freeways = region.Freeways.Select((f, i) => RoadMap.Build(f, firstFreeway + i)).ToArray();
+            void Enter(double x0, double y0, double x1, double y1, Network what)
+            {
+                for (int x = Index(x0); x <= Index(x1); x++)
+                    for (int y = Index(y0); y <= Index(y1); y++)
+                    {
+                        if (!Near.TryGetValue((x, y), out var list)) Near[(x, y)] = list = new();
+                        if (!list.Contains(what)) list.Add(what);
+                    }
+            }
+            for (int i = 0; i < Hubs.Length; i++)
+                if (region.Plan.Hubs[i].Roads.Count > 0 && region.Hubs[i].Bounds is var b) Enter(b.X0, b.Y0, b.X1, b.Y1, Hubs[i]);
+            for (int i = 0; i < Freeways.Length; i++)
+                for (double s = 0; s < region.Freeways[i].Line.Length; s += 50) if (region.Freeways[i].Line.At(s) is var p) Enter(p.X - 60, p.Y - 60, p.X + 60, p.Y + 60, Freeways[i]);
+        }
+    }
+
+    readonly IReadOnlyList<(RegionPlan Plan, Rect Land)> _regions;
+    readonly Func<int, Task<Region>> _ask;
+    readonly Task<Part>?[] _parts;
+    readonly int[] _firstHub, _firstFreeway;                         // of each region
+    readonly (int Region, Plan Plan)[] _hubs;
+    readonly (int Region, FreewayPlan Plan)[] _freeways;
+    readonly Dictionary<Plan, int> _number;                          // of a hub in the plans of _regions
     readonly List<(int Freeway, bool Forward)>[] _out;
 
-    public RoadMap(Region region)
+    /// <summary>A world that is only this region.</summary>
+    public RoadMap(Region region) : this([(region.Plan, new(-1e9, -1e9, 1e9, 1e9))], _ => Task.FromResult(region)) { }
+
+    /// <summary>regions: their plans, and the land that they take up. ask: builds one, on another thread.</summary>
+    public RoadMap(IReadOnlyList<(RegionPlan Plan, Rect Land)> regions, Func<int, Task<Region>> ask)
     {
-        _region = region;
-        _hubs = new Network?[region.Hubs.Count];
-        _freeways = new Network?[region.Freeways.Count];
-        _from = new (int, bool, int, double)[]?[region.Hubs.Count];
-        _out = region.Hubs.Select(_ => new List<(int, bool)>()).ToArray();
-        void Enter(double x0, double y0, double x1, double y1, (bool, int) what)
-        {
-            for (int x = Index(x0); x <= Index(x1); x++)
-                for (int y = Index(y0); y <= Index(y1); y++)
-                {
-                    if (!_near.TryGetValue((x, y), out var list)) _near[(x, y)] = list = new();
-                    if (!list.Contains(what)) list.Add(what);
-                }
-        }
-        for (int i = 0; i < _hubs.Length; i++)
-            if (region.Plan.Hubs[i].Roads.Count > 0 && region.Hubs[i].Bounds is var b) Enter(b.X0, b.Y0, b.X1, b.Y1, (true, i));
+        (_regions, _ask, _parts) = (regions, ask, new Task<Part>?[regions.Count]);
+        _hubs = regions.SelectMany((r, i) => r.Plan.Hubs.Select(h => (i, h))).ToArray();
+        _freeways = regions.SelectMany((r, i) => r.Plan.Freeways.Select(f => (i, f))).ToArray();
+        _number = _hubs.Select((h, i) => (h.Plan, i)).ToDictionary(h => h.Plan, h => h.i);
+        (_firstHub, _firstFreeway) = (regions.Select((_, i) => Array.FindIndex(_hubs, h => h.Region == i)).ToArray(), regions.Select((_, i) => Array.FindIndex(_freeways, f => f.Region == i)).ToArray());
+        _from = new (int, bool, int, double)[]?[_hubs.Length];
+        _out = _hubs.Select(_ => new List<(int, bool)>()).ToArray();
         for (int i = 0; i < _freeways.Length; i++)
         {
-            var f = region.Freeways[i];
-            _out[HubOf(f.Plan.From)].Add((i, true));
-            _out[HubOf(f.Plan.To)].Add((i, false));
-            for (double s = 0; s < f.Line.Length; s += 50) if (f.Line.At(s) is var p) Enter(p.X - 60, p.Y - 60, p.X + 60, p.Y + 60, (false, i));
+            _out[HubOf(Way(i).From)].Add((i, true));
+            _out[HubOf(Way(i).To)].Add((i, false));
         }
     }
 
     static int Index(double v) => (int)Math.Floor(v / Cell);
-    public int HubOf(FreewayEnd e) => _region.Plan.Hubs.IndexOf(e.Hub);
+    public int HubOf(FreewayEnd e) => _number[e.Hub];
 
     public int Hubs => _hubs.Length;
     public int Freeways => _freeways.Length;
-    public Plan Plan(int hub) => _region.Plan.Hubs[hub];
-    public FreewayPlan Way(int freeway) => _region.Freeways[freeway].Plan;
-    public Network Hub(int i) => _hubs[i] ??= HubRoads.Build(i, _region.Plan.Hubs[i], _region.Hubs[i], _region.Freeways);
-    public Network Freeway(int i) => _freeways[i] ??= Build(i);
+    public Plan Plan(int hub) => _hubs[hub].Plan;
+    public FreewayPlan Way(int freeway) => _freeways[freeway].Plan;
+    public Network Hub(int i) => Of(_hubs[i].Region).Hubs[i - _firstHub[_hubs[i].Region]];
+    public Network Freeway(int i) => Of(_freeways[i].Region).Freeways[i - _firstFreeway[_freeways[i].Region]];
+    public Layout Layout(int hub) => Of(_hubs[hub].Region).Region.Hubs[hub - _firstHub[_hubs[hub].Region]];
 
-    /// <summary>Makes all of them, which otherwise happens when a car first needs one.</summary>
-    public void All()
-    {
-        for (int i = 0; i < Hubs; i++) Hub(i);
-        for (int i = 0; i < Freeways; i++) Freeway(i);
-    }
+    /// <summary>Waits when it isn't made yet, so that the traffic never depends on how fast that is.</summary>
+    Part Of(int region) => Begin(region).GetAwaiter().GetResult();
+
+    Task<Part> Begin(int region) => _parts[region] ??= OperatingSystem.IsBrowser() ? Task.FromResult(Make(region)) : MakeBeside(region);
+    Part Make(int region) => new(_ask(region).GetAwaiter().GetResult(), _firstHub[region], _firstFreeway[region]);
+    Task<Part> MakeBeside(int region) => Task.Run(() => Make(region));
 
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)
     {
         found.Clear();
-        for (int i = Index(x - reach); i <= Index(x + reach); i++)
-            for (int k = Index(y - reach); k <= Index(y + reach); k++)
-                if (_near.TryGetValue((i, k), out var list))
-                    foreach (var what in list)
-                        if ((what.Hub ? Hub(what.Index) : Freeway(what.Index)) is var net && !found.Contains(net)) found.Add(net);
+        for (int r = 0; r < _regions.Count; r++)
+        {
+            var land = _regions[r].Land;
+            double dx = Math.Max(Math.Max(land.X0 - x, x - land.X1), 0), dy = Math.Max(Math.Max(land.Y0 - y, y - land.Y1), 0), far = Math.Sqrt(dx * dx + dy * dy);
+            if (far > Gone) _parts[r] = null;
+            else if (far < Early) Begin(r);
+            if (far > reach + 2 * Cell) continue;
+            var near = Of(r).Near;
+            for (int i = Index(x - reach); i <= Index(x + reach); i++)
+                for (int k = Index(y - reach); k <= Index(y + reach); k++)
+                    if (near.TryGetValue((i, k), out var list))
+                        foreach (var net in list) if (!found.Contains(net)) found.Add(net);
+        }
     }
 
     /// <summary>The freeways that begin in a hub, with the hub at their other end and their length.</summary>
-    public (int Freeway, bool Forward, int To, double Length)[] From(int hub) => _from[hub] ??= _out[hub]
-        .Select(o => (o.Item1, o.Item2, HubOf(o.Item2 ? _region.Freeways[o.Item1].Plan.To : _region.Freeways[o.Item1].Plan.From), _region.Freeways[o.Item1].Line.Length + 2 * FreewayShape.Mouth)).ToArray();
+    public (int Freeway, bool Forward, int To, double Length)[] From(int hub) => _from[hub] ??= Leading(hub);
+    (int, bool, int, double)[] Leading(int hub) => _out[hub]
+        .Select(o => (o.Freeway, o.Forward, HubOf(o.Forward ? Way(o.Freeway).To : Way(o.Freeway).From), Of(_hubs[hub].Region).Region.Freeways[o.Freeway - _firstFreeway[_hubs[hub].Region]].Line.Length + 2 * FreewayShape.Mouth)).ToArray();
     readonly (int, bool, int, double)[]?[] _from;
 
     /// <summary>The link of another network that a link leads on to at its gate.</summary>
@@ -82,13 +119,12 @@ public sealed class RoadMap
     {
         var gate = l.Leaves!.Value;
         if (l.Network.Hub >= 0) return Freeway(gate.Freeway).Enter[gate];
-        var plan = _region.Freeways[gate.Freeway].Plan;
+        var plan = Way(gate.Freeway);
         return Hub(HubOf(gate.Forward ? plan.To : plan.From)).Enter[gate];
     }
 
-    Network Build(int index)
+    static Network Build(Freeway f, int index)
     {
-        var f = _region.Freeways[index];
         var net = new Network(f.Plan.Name, -1, index);
         double length = f.Line.Length;
         var (ox, oy) = f.Line.At(length / 2);

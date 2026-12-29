@@ -1,0 +1,229 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using CityGen;
+using Effects;
+using Microsoft.Xna.Framework.Graphics;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+
+namespace CityCelTest;
+
+/// <summary>What there is of the world at one moment. It never changes: another one takes its place, between two frames.</summary>
+sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam)
+{
+    public Batch[] Batches => batches;
+    public World World => world;
+    public MiniMapLand[] Maps => maps;
+    public SteamOutlet[] Steam => steam;
+    /// <summary>Those that at least the copies are drawn of.</summary>
+    public IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> Regions => regions;
+
+    /// <summary>Whether every area that is no farther from a place is complete.</summary>
+    public bool Has(Flat at, float far)
+    {
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (Surroundings.Distance(all[i].Land, at) > far) continue;
+            bool[]? complete = null;
+            BuiltRegion? built = null;
+            foreach (var r in regions) if (r.Index == i) (built, complete) = (r.Built, r.Complete);
+            if (built == null) return false;
+            for (int k = 0; k < complete!.Length; k++) if (!complete[k] && Surroundings.Distance(Surroundings.Land(built, k, all[i].Land), at) <= far) return false;
+        }
+        return true;
+    }
+}
+
+/// <summary>
+/// Keeps what is around the car, out of a world of any size. Areas nearby are complete, those farther away have only the copies of the
+/// shared models, and the rest isn't there. Another thread prepares, in small steps, and the main thread hands a little to the graphics
+/// card in each frame. In a browser there is only one thread, and it does some of the steps in each frame.
+/// </summary>
+sealed class Surroundings(IWorldSource source, Palette palette, bool lights, GraphicsDevice? device, CarPhysics.Movables? things, Action<Around> show, Action? between = null) : IDisposable
+{
+    /// <summary>m from the car or the camera. Near: complete, with ground. Far: only copies. An area goes again when it is Keep farther away.</summary>
+    public const float Near = 1800, Far = 4000, Keep = 300;
+    /// <summary>The physics waits when anything this close isn't complete. The traffic lives up to 900 m away.</summary>
+    public const float Solid = 1100;
+    const float Moved = 50;                                          // m, before it looks again what is needed
+
+    sealed class Area { public (string, Batch)[]? Copies; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = []; }
+    sealed class Part(Task<BuiltRegion> task, SceneRegion scene)
+    {
+        public readonly Task<BuiltRegion> Task = task;               // so that the source keeps it too
+        public readonly SceneRegion Scene = scene;
+        public readonly Area[] Areas = Enumerable.Range(0, scene.Count).Select(_ => new Area()).ToArray();
+        public MiniMapLand? Map;
+    }
+
+    // ---- only for who prepares
+    readonly SortedDictionary<int, Part> _parts = new();
+    PieceModels? _models;
+    // ---- from there to the main thread, in this order
+    readonly ConcurrentQueue<Action<GraphicsDevice>> _work = new();
+    // ---- only for the main thread
+    Task? _thread;
+    IEnumerator<bool>? _steps;                                       // instead of a thread
+    (Flat3 Car, Flat3 Eye)? _done;                                   // what it prepared last, or does now
+    public Around? Now { get; private set; }
+
+    internal static float Distance(in Rect r, Flat p) => MathF.Sqrt((float)(Math.Pow(Math.Max(Math.Max(r.X0 - p.X, p.X - r.X1), 0), 2) + Math.Pow(Math.Max(Math.Max(r.Y0 - p.Y, p.Y - r.Y1), 0), 2)));
+    /// <summary>area: a hub, or after them the land between, which takes up the whole region.</summary>
+    internal static Rect Land(BuiltRegion built, int area, Rect all) => area < built.Region.Hubs.Count ? built.Region.Hubs[area].Bounds : all;
+
+    /// <summary>From the car or the camera. A camera high up sees farther.</summary>
+    static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - 6 * Math.Max(at.Eye.Z - 20, 0));
+
+    // ------------------------------------------------------------ preparing, on any thread. Every step is short; true: it waits for the source
+    /// <summary>moving: where things still move, which need their ground.</summary>
+    IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving)
+    {
+        // what a car stands on first, so that a jump waits for no more than that
+        foreach (bool wait in Fill(at, Solid, Solid, moving)) yield return wait;
+        foreach (bool wait in Fill(at, Near, Far, moving)) yield return wait;
+    }
+
+    IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving)
+    {
+        ToGraphics? graphics = device == null ? null : _work.Enqueue;
+        _models ??= new PieceModels(graphics);
+        bool changed = false;
+        var gone = new List<Batch>();
+        var all = source.Regions.Select((r, i) => (Index: i, r.Land, Far: Distance(r.Land, at))).OrderBy(r => r.Far).ToArray();
+        int closest = all[0].Index;                                  // always there, for the maps
+        var wanted = all.Where(r => r.Far <= far || r.Index == closest).ToArray();
+        // all at once: they are built beside each other
+        var asked = wanted.Where(r => !_parts.ContainsKey(r.Index)).ToDictionary(r => r.Index, r => source.Ask(r.Index));
+        foreach (var (index, land, _) in wanted)
+        {
+            if (!_parts.TryGetValue(index, out var part))
+            {
+                var task = asked[index];
+                while (!task.IsCompleted) yield return true;
+                var built = task.GetAwaiter().GetResult();
+                CityFiles.CheckModels(built.Region);
+                _parts[index] = part = new Part(task, new SceneRegion(built, palette, _models, graphics, lights));
+                changed = true;
+                yield return false;
+            }
+            for (int i = 0; i < part.Areas.Length; i++)
+            {
+                var area = part.Areas[i];
+                float distance = Distance(Land(part.Task.Result, i, land), at);
+                if (distance <= far && area.Copies == null)
+                {
+                    var copies = new List<(string, Batch)>();
+                    foreach (var c in part.Scene.Copies(i)) { copies.Add(c); yield return false; }
+                    (area.Copies, changed) = (copies.ToArray(), true);
+                }
+                if (distance > near || area.Own != null) continue;
+                var own = new List<Batch>();
+                foreach (var b in part.Scene.Own(i)) { own.Add(b); yield return false; }
+                area.World = WorldArea.Of(part.Task.Result, i);
+                yield return false;
+                area.Steam = part.Scene.Steam(i);
+                (area.Own, changed) = (own.ToArray(), true);
+                yield return false;
+                if (part.Map != null) continue;
+                part.Map = new MiniMapLand(part.Task.Result.Region);
+                yield return false;
+            }
+        }
+        if (far == Far)
+            foreach (var (index, part) in _parts.ToArray())
+            {
+                var land = source.Regions[index].Land;
+                for (int i = 0; i < part.Areas.Length; i++)
+                {
+                    var area = part.Areas[i];
+                    var ground = Land(part.Task.Result, i, land);
+                    float distance = Distance(ground, at);
+                    if (Array.Exists(moving, p => Distance(ground, p) < Keep)) continue;
+                    if (distance > Near + Keep && area.Own != null)
+                    {
+                        gone.AddRange(area.Own);
+                        (area.Own, area.World, area.Steam, changed) = (null, null, [], true);
+                    }
+                    if (distance > Far + Keep && area.Copies != null) (area.Copies, changed) = (null, true);
+                }
+                if (Array.TrueForAll(part.Areas, a => a.Own == null)) part.Map = null;
+                if (index != closest && Array.TrueForAll(part.Areas, a => a.Copies == null)) changed |= _parts.Remove(index);
+            }
+        if (!changed) yield break;
+
+        var from = CarPhysics.Car.Near(new(at.Car.X, at.Car.Y));
+        var batches = new List<Batch>();
+        foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => a.Copies ?? []).GroupBy(c => c.Item1, c => c.Item2))
+        {
+            batches.Add(new Batch(model.ToArray(), from));
+            yield return false;
+        }
+        var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
+        batches.AddRange(areas.SelectMany(a => a.Own!));
+        var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
+            new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray());
+        yield return false;
+        _work.Enqueue(_ => show(Now = next));
+        foreach (var b in gone) _work.Enqueue(_ => b.Model.Dispose());
+    }
+
+    // ------------------------------------------------------------ the main thread
+    /// <summary>Goes on for so many milliseconds, or one step. True: everything around these places is there.</summary>
+    bool Go((Flat3 Car, Flat3 Eye) at, double ms, float slack)
+    {
+        long start = Stopwatch.GetTimestamp();
+        bool Time() => Stopwatch.GetElapsedTime(start).TotalMilliseconds < ms;
+        while (_work.TryDequeue(out var work))
+        {
+            work(device!);
+            if (!Time()) return false;
+        }
+        if (_steps != null)
+        {
+            while (_steps.MoveNext()) if (!Time()) return false;
+            _steps = null;
+            return false;
+        }
+        if (_thread != null)
+        {
+            if (!_thread.IsCompleted) return false;
+            var done = _thread;
+            _thread = null;
+            if (done.IsFaulted) _done = null;                        // it is tried again
+            done.GetAwaiter().GetResult();
+            return false;
+        }
+        if (_done is var (car, eye) && Flat3.Distance(car, at.Car) <= slack && Flat3.Distance(eye, at.Eye) <= slack) return true;
+        _done = at;
+        var moving = things?.AwakeAt() ?? [];
+        if (OperatingSystem.IsBrowser()) _steps = Prepare(at, moving).GetEnumerator();
+        else _thread = Task.Run(() => { foreach (bool wait in Prepare(at, moving)) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
+        return false;
+    }
+
+    /// <summary>Once in every frame.</summary>
+    public void Follow(Flat3 car, Flat3 eye) => Go((car, eye), 2, Moved);
+
+    /// <summary>Returns when what the physics at a place needs is there, which it nearly always is already. all: when everything is.</summary>
+    public void Need(Flat3 car, Flat3 eye, bool all)
+    {
+        while (all || Now?.Has(new(car.X, car.Y), Solid) != true)
+            if (Go((car, eye), double.MaxValue, 0)) return;
+            else _thread?.Wait(1);
+    }
+
+    /// <summary>Until it goes on, no other thread works for it.</summary>
+    public void Rest()
+    {
+        try { _thread?.Wait(); }
+        catch (AggregateException) { }                               // the next step throws it
+    }
+
+    public void Dispose()
+    {
+        Rest();
+        while (_work.TryDequeue(out var work)) work(device!);        // so that all there is can be disposed
+        foreach (var b in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => a.Own ?? [])) b.Model.Dispose();
+        _models?.Dispose();
+    }
+}

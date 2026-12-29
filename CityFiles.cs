@@ -55,6 +55,14 @@ public static class CityFiles
         return PlanCheck.Run(plan, Colors(), out var region, at.X, at.Y) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
     }
 
+    /// <summary>Throws when a model isn't there that this is drawn with.</summary>
+    public static void CheckModels(Region region, params CarValues[] cars)
+    {
+        var missing = Pieces(region, cars).Where(n => !File.Exists(Model(n))).ToArray();
+        if (missing.Length > 0)
+            throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
+    }
+
     public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown" || Catalog.OwnType(piece) is { Far: true };
 
     /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>

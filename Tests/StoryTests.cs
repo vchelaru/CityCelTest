@@ -331,7 +331,7 @@ public class StoryTests
         Catalog.Use(BuildingType.Load(Path.Combine(folder, "buildings")));
         Assert.Empty(PlanCheck.Run(File.ReadAllText(Path.Combine(folder, "city.txt")), null, out var region));
         CityFiles.Root = folder;
-        return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!, p)));
+        return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!.Plan, p)));
     }
 
     [Fact]
@@ -359,10 +359,10 @@ public class StoryTests
     {
         var (region, _) = Real();
         var hub = region.Plan.Hubs.Find(h => h.Name == "Yunohana")!;
-        Assert.Equal(new((float)hub.X + 85, (float)hub.Y + 36), StoryPlaces.Find(region, "Yunohana.Yumoto at 36"));
-        Assert.Equal(new((float)hub.X + 36, (float)hub.Y), StoryPlaces.Find(region, "Yunohana.Yukemuri at 36"));
-        Assert.Equal(new((float)hub.X + 5, (float)hub.Y - 7.5f), StoryPlaces.Find(region, "Yunohana 5,-7.5"));
-        Assert.Equal(new(5, -7.5f), StoryPlaces.Find(region, "5,-7.5"));
-        foreach (var wrong in new[] { "Yunohana", "Nowhere 1,2", "Yunohana.Yumoto at 999", "Yunohana.Nope at 5", "1;2", "" }) Assert.Null(StoryPlaces.Find(region, wrong));
+        Assert.Equal(new((float)hub.X + 85, (float)hub.Y + 36), StoryPlaces.Find(region.Plan, "Yunohana.Yumoto at 36"));
+        Assert.Equal(new((float)hub.X + 36, (float)hub.Y), StoryPlaces.Find(region.Plan, "Yunohana.Yukemuri at 36"));
+        Assert.Equal(new((float)hub.X + 5, (float)hub.Y - 7.5f), StoryPlaces.Find(region.Plan, "Yunohana 5,-7.5"));
+        Assert.Equal(new(5, -7.5f), StoryPlaces.Find(region.Plan, "5,-7.5"));
+        foreach (var wrong in new[] { "Yunohana", "Nowhere 1,2", "Yunohana.Yumoto at 999", "Yunohana.Nope at 5", "1;2", "" }) Assert.Null(StoryPlaces.Find(region.Plan, wrong));
     }
 }

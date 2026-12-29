@@ -1,3 +1,4 @@
+using CarPhysics;
 using CityCelTest;
 using CityGen;
 using Microsoft.Xna.Framework;
@@ -8,6 +9,86 @@ namespace CityCli.Tests;
 
 public class LargeWorldTests
 {
+    /// <summary>
+    /// A drive over two regions with traffic, faster than any car, and a jump back. slow: the areas come much later than the car needs them.
+    /// everything: with the whole world there from the start. A crate falls onto a hill of Yatsuda, while the car leaves so far that the hill would be let go.
+    /// </summary>
+    static List<string> Trip(bool slow, bool everything)
+    {
+        CityFiles.FindRoot();
+        string Text(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
+        var (ramps, valley) = (new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        var source = new CitySource(CityFiles.CityTexts(), ramps, valley, Flat.Zero, new(4600, 0));
+        Flat start = new(-636.8f, 153.5f), crate = new(247, 909);
+        var set = Traffic.TrafficSettings.Parse(Text("traffic.txt"));
+        var things = new Movables(Traffic.Cars.Bodies(set).Prepend(new Placed("crate", crate, 160, 0)), Things.Kinds);
+        var handling = Handling.Parse(Text("handling.txt"));
+        Car car = null!;
+        Traffic.Cars? traffic = null;
+        World world = null!;
+        void Show(World now)
+        {
+            world = now;
+            if (car != null) car.World = now;
+            if (traffic != null) traffic.World = now;
+        }
+        using var around = everything ? null : new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, things, a => Show(a.World), slow ? () => Thread.Sleep(2) : null);
+        if (everything) Show(new World(Enumerable.Range(0, 2).Select(i => source.Ask(i).Result).SelectMany(b => Enumerable.Range(0, b.Region.Hubs.Count + 1).Select(i => WorldArea.Of(b, i))).ToArray()));
+        void Need(Flat at) => around?.Need(new(at, 0), new(at, 0), false);
+        Need(start);
+        car = new Car(CarValues.Parse(Text($"cars/{handling.Car}.txt")), world, handling) { Things = things };
+        traffic = new Traffic.Cars(new Traffic.RoadMap(source.Regions, async i => (await source.Ask(i)).Region), set, things) { World = world };
+        car.Stepped = c => traffic.Move(Traffic.Player.Of(c));
+        var steps = new List<string>();
+        void Drive(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var at = car.Latest.InWorld;
+                around?.Follow(new(at, 0), new(at, 0));
+                Need(at);
+                car.Advance(new(1, .1f), Car.Step);
+                steps.Add(FormattableString.Invariant($"{steps.Count}: {car.Latest.InWorld} {car.Latest.Height} crate {things.Place(0, default).At} traffic {traffic.All.Sum(c => c.X + c.Y + c.Height)}"));
+            }
+        }
+        void Jump(Flat to)
+        {
+            Need(to);
+            car.Place(to, 1.6f);
+        }
+        Jump(start);
+        things.WakeAll();
+        Drive(120);
+        for (float x = 100; x < 4600; x += 100) { Jump(start + new Flat(x, 0)); Drive(12); }
+        Jump(start + new Flat(4600, 0));
+        Drive(240);
+        Jump(start);
+        Drive(240);
+        Assert.InRange(things.Place(0, default).At.Z, 5, 25);
+        return steps;
+    }
+
+    [Fact]
+    public void A_drive_is_the_same_however_slowly_the_world_loads()
+    {
+        var all = Trip(false, true);
+        foreach (bool slow in new[] { false, true })
+            foreach (var (expected, step) in all.Zip(Trip(slow, false))) Assert.Equal(expected, step);
+    }
+
+    [Fact]
+    public void The_closest_region_stays_when_the_car_leaves_the_land()
+    {
+        CityFiles.FindRoot();
+        var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity), Flat.Zero, new(4600, 0));
+        using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
+        foreach (var (x, region) in new[] { (-600, 0), (-20000, 0), (30000, 1) })
+        {
+            around.Need(new(x, 150, 0), new(x, 150, 0), true);
+            Assert.Contains(region, around.Now!.Regions.Select(r => r.Index));
+        }
+    }
+
     [Fact]
     public void The_camera_finds_every_building_in_its_way()
     {

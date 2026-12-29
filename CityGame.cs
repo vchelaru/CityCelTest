@@ -41,8 +41,9 @@ public sealed partial class CityGame : Game
     Texture2D _dot = null!;
     Effect _fx = null!;
     Scene _scene = null!;
-    SceneArea[] _areas = [];
-    PieceModels? _models;
+    IWorldSource _source = null!;
+    Surroundings? _surroundings;
+    Around _around = null!;                  // the areas that are there now
     World _world = null!, _near = null!;      // near: counted from _origin
     Flat _origin;
     Flat? _drawn;                            // what the things in the scene count from, once they are there
@@ -110,7 +111,7 @@ public sealed partial class CityGame : Game
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _runs.Size[0], PreferredBackBufferHeight = _runs.Size[1], GraphicsProfile = GraphicsProfile.HiDef,
-            SynchronizeWithVerticalRetrace = !_runs.Bench,
+            SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
         IsMouseVisible = true;
@@ -153,19 +154,20 @@ public sealed partial class CityGame : Game
         // ---- layers 1 and 2
         var texts = CityFiles.CityTexts();
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        var built = Build(texts);
-        Region = built.Region;
+        var source = Source(texts);
+        var built = source.Ask(0);                                           // the region of the start, which stays there for the maps
+        var region = built.GetAwaiter().GetResult().Region;
         if (_map != null)
         {
-            Draw(_map.Hub, _map.Path, _map.Lanes);
+            Draw(region, _map.Hub, _map.Path, _map.Lanes);
             return;
         }
-        if (_runs.City == null && !Web) WriteLayout(Region);
+        if (_runs.City == null && !Web) WriteLayout(region);
         if (!_runs.Ordered && !Web)
         {
             string output = Path.Combine(_root, "out");
-            Draw(null, Path.Combine(output, "map.png"));
-            foreach (var hub in Region.Plan.Hubs) Draw(hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
+            Draw(region, null, Path.Combine(output, "map.png"));
+            foreach (var hub in region.Plan.Hubs) Draw(region, hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
         }
         if (_mapOnly) return;
 
@@ -176,7 +178,7 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
-        Show(built, NewThings());
+        Show(source, NewThings(), Start.Position);
         NewTraffic();
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
@@ -195,35 +197,65 @@ public sealed partial class CityGame : Game
         File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
-    BuiltRegion Build((string Name, string Text)[] texts) => (_runs.City is { } city ? new CitySource(city) : new CitySource(texts, Ramps, Valley)).Ask(0).GetAwaiter().GetResult();
+    IWorldSource Source((string Name, string Text)[] texts) => _runs.City is { } city ? new CitySource(city) : new CitySource(texts, Ramps, Valley, _runs.World);
 
-    /// <summary>Drives on in this city, in place of the one before. When a model is missing, that one stays.</summary>
-    void Show(BuiltRegion built, Movables? things)
+    /// <summary>Drives on in this world, in place of the one before. When something is wrong with it, that one stays.</summary>
+    void Show(IWorldSource source, Movables? things, Flat at)
     {
-        var region = built.Region;
-        var missing = CityFiles.Pieces(region, AllCars).Where(n => !File.Exists(CityFiles.Model(n))).ToArray();
-        if (missing.Length > 0)
-            throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
-        void Now(Action<GraphicsDevice> work) => work(GraphicsDevice);
+        CityFiles.CheckModels(source.Ask(0).GetAwaiter().GetResult().Region, AllCars);
         var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
-        var models = new PieceModels(Now);
-        var areas = new SceneRegion(built, palette, models, Now, lights: Scene.Traffic(things) > 0).All.ToArray();
-        var scene = new Scene(Now, palette, region.Hubs[0].Bounds, AllCars, _root, things) { Areas = SceneArea.Join(areas, built.Middle) };
-
-        foreach (var old in _areas) old.Dispose();
-        _models?.Dispose();
+        Surroundings? next = null;
+        next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
+        try { next.Need(new(at, 0), new(at, 0), true); }
+        catch
+        {
+            next.Dispose();
+            throw;
+        }
+        var scene = new Scene(work => work(GraphicsDevice), palette, source.Ask(0).Result.Region.Hubs[0].Bounds, AllCars, _root, things);
+        _surroundings?.Dispose();
         _scene?.Dispose();
-        (Region, _scene, _models, _areas, _drawn, _car.Things) = (region, scene, models, areas, null, things);
-        (_miniMap ??= new MiniMap(GraphicsDevice)).Lands = [new MiniMapLand(region)];
-        (_renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9)).MakeRoom(scene.Batches.Sum(b => b.Places.Length));
+        (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
+        (_traffic, _lights) = (null, null);                                   // of the world before
+        _miniMap ??= new MiniMap(GraphicsDevice);
+        _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
         _renderer.SetPaints(palette.Paints);
-        _shade = new Shade(scene.Batches, scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
-        _car.World = _world = new World(region, built.Playground, built.Country);
-        _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = palette;
+        // the mouse of whoever works on this computer is no part of a hidden picture
+        if (_runs.Active) MonoGameGum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
         _effectBuffers?.Dispose();
-        _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects) { Outlets = areas.SelectMany(a => a.Steam).ToArray() };
+        _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
+        Show(next.Now!);
     }
+
+    /// <summary>What is around the car has changed.</summary>
+    void Show(Around around)
+    {
+        _around = around;
+        _scene.Areas = around.Batches;
+        _miniMap.Lands = around.Maps;
+        _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
+        _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
+        _car.World = _world = around.World;
+        _near = (World)_world.From(_origin);
+        _effectBuffers.Outlets = around.Steam;
+        if (_traffic == null) return;
+        _traffic.World = _world;
+        _lights = new TrafficLights(_scene, _traffic);
+    }
+
+    /// <summary>The region that is closest to a place, of those that are there.</summary>
+    Region RegionAt(Flat place) => _around.Regions.MinBy(r => Surroundings.Distance(_source.Regions[r.Index].Land, place)).Built.Region;
+    internal Region Region => RegionAt(_car.State.InWorld);
+
+    /// <summary>Waits for what the physics needs around a place. In the automatic runs for everything, so that their pictures are the same every time.</summary>
+    void Need(Flat place) => _surroundings!.Need(new(place, 0), Eye(place), _runs.Active);
+
+    /// <summary>For a picture of where the car is now.</summary>
+    internal void Settle() => Need(_car.State.InWorld);
+
+    /// <summary>The free camera, or the place of the car.</summary>
+    System.Numerics.Vector3 Eye(Flat car) => _free ? _fly.Eye.ToNumerics() + new System.Numerics.Vector3(_origin, 0) : new(car, 0);
 
     /// <summary>What H does.</summary>
     internal void LoadFiles()
@@ -248,7 +280,7 @@ public sealed partial class CityGame : Game
     void LoadTalks()
     {
         var texts = StoryPlaces.Texts().ToArray();
-        try { _story.Book = StoryBook.Parse(texts, p => StoryPlaces.Find(Region, p)); }
+        try { _story.Book = StoryBook.Parse(texts, p => _source.Regions.Select(r => StoryPlaces.Find(r.Plan, p)).FirstOrDefault(at => at != null)); }
         catch (Exception e) when (e is FormatException or IOException) { Problem(e.Message); }
         _storyView.Prepare(texts.SelectMany(t => t.Text));
     }
@@ -259,14 +291,17 @@ public sealed partial class CityGame : Game
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
     {
+        _surroundings!.Rest();                                               // it reads the types of buildings
         var own = Catalog.Own.ToArray();
         try
         {
             var texts = CityFiles.CityTexts();
-            var built = Build(texts);
-            WriteLayout(built.Region);
-            var old = CityFiles.ToExport(CityFiles.Pieces(built.Region, AllCars));
-            Show(built, NewThings());
+            var source = Source(texts);
+            var built = source.Ask(0);
+            var region = built.GetAwaiter().GetResult().Region;
+            WriteLayout(region);
+            var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
+            Show(source, NewThings(), _car.State.InWorld);
             Session?.Uses("city", texts);
             NewTraffic();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
@@ -283,11 +318,11 @@ public sealed partial class CityGame : Game
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
     internal string? Trouble => _problem;
 
-    void Draw(string? hub, string path, bool lanes = false)
+    void Draw(Region region, string? hub, string path, bool lanes = false)
     {
-        int i = Region.Plan.Hubs.FindIndex(h => h.Name == hub);
-        if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, Region, path);
-        else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path, lanes ? new Traffic.RoadMap(Region).Hub(i) : null);
+        int i = region.Plan.Hubs.FindIndex(h => h.Name == hub);
+        if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, region, path);
+        else CityMap.Save(GraphicsDevice, _sprites, _font, region.Plan.Hubs[i], region.Hubs[i], region.Land, path, lanes ? new Traffic.RoadMap(region).Hub(i) : null);
     }
 
     /// <summary>Null, and the reason on screen, when the file has a mistake.</summary>
@@ -320,6 +355,7 @@ public sealed partial class CityGame : Game
     void Restart(Flat position, float heading, string by, float height = 0)
     {
         if (by is "R" or "run") ThingsBack();
+        Need(position);
         Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
         Recenter();
@@ -404,10 +440,21 @@ public sealed partial class CityGame : Game
     internal void Drive(DriverInput input, float seconds)
     {
         _unseen += seconds;
+        var at = _car.State.InWorld;
+        _surroundings!.Follow(new(at, 0), Eye(at));
+        _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
         Recenter();
         Follow(seconds);
+    }
+
+    /// <summary>Time passes, but the car is moved instead of driven.</summary>
+    internal void Glide(Flat to, float seconds)
+    {
+        _car.Place(to, 0);
+        Recenter();
+        Drive(default, seconds);
     }
 
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car.</summary>
@@ -449,12 +496,16 @@ public sealed partial class CityGame : Game
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
-    internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(Region, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
+    internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(_source, _around, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
 
     /// <summary>Puts the car on the road that is closest to this pixel of the map, and closes the map.</summary>
     internal void ClickMap(Point pixel)
     {
-        var (position, heading) = LaneSpots.Nearest(Region, _world, _car.Values, WorldMap.View(Region, WindowSize).ToLand(new(pixel.X, pixel.Y)));
+        var land = WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y));
+        int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
+        var region = _source.Ask(closest).GetAwaiter().GetResult().Region;
+        Need(LaneSpots.Nearest(region, null, _car.Values, land).Position);
+        var (position, heading) = LaneSpots.Nearest(region, _world, _car.Values, land);
         Put(position, heading, "map");
         _free = _worldMap.Open = false;
     }
@@ -472,9 +523,9 @@ public sealed partial class CityGame : Game
         _rays.Jump();
         var from = new Vector3(_origin.X, _origin.Y, 0);
         if (eye is { } e) _fly.LookAt(e - from, target - from);
+        Need(_car.State.InWorld);
     }
 
-    internal Region Region { get; private set; } = null!;
     /// <summary>The recording, only while someone plays.</summary>
     internal SessionLog? Session { get; set; }
     internal Day Day => _day;
@@ -540,7 +591,7 @@ public sealed partial class CityGame : Game
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -556,7 +607,7 @@ public sealed partial class CityGame : Game
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, 8000);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
         // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
-        float near = Region.Hubs.Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
+        float near = _around.Regions.SelectMany(r => r.Built.Region.Hubs).Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
         _scene.Towering.Move(0, new Copy(from + new Vector4(0, 0, -900 * (1 - near) - 15, 0)), _origin);
         var peak = _scene.Backdrop[0].Place;
         var (sin, cos) = MathF.SinCos(-.62f * near);
@@ -611,7 +662,7 @@ public sealed partial class CityGame : Game
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, Region)).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y)))).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }

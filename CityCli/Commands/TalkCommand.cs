@@ -22,7 +22,7 @@ static class TalkCommand
         City.Open();
         var region = City.Build();
         StoryBook book;
-        try { book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region, p)); }
+        try { book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p)); }
         catch (FormatException e) { return (e.Message, 1); }
         if (args.Positional.Count == 0) return (List(book), 0);
 

@@ -186,7 +186,7 @@ public sealed record Space(Link In, Link Out);
 public sealed class Network(string name, int hub, int freeway)
 {
     public readonly string Name = name;
-    /// <summary>The number of the hub in its region, or -1; and so for the freeway.</summary>
+    /// <summary>The number of the hub in the RoadMap, or -1; and so for the freeway.</summary>
     public readonly int Hub = hub, Freeway = freeway;
     public readonly List<Link> Links = new();
     public readonly List<Crossing> Crossings = new();

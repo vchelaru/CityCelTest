@@ -182,6 +182,9 @@ public sealed class Movables
         Link(i);
     }
 
+    /// <summary>Where the things are that move.</summary>
+    public Vector2[] AwakeAt() => Array.ConvertAll(_awake[.._count], i => _bodies[i].Origin + new Vector2(_bodies[i].At.X, _bodies[i].At.Y));
+
     /// <summary>Energy of everything that is awake, in joules: of its height and its motion.</summary>
     public double Energy()
     {

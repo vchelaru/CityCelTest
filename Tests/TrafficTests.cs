@@ -364,7 +364,6 @@ public class TrafficTests(ITestOutputHelper output)
         var set = Settings(70, 1);
         var things = new Movables(Cars.Bodies(set), Things.Kinds);
         var map = new RoadMap(City);
-        map.All();
         var cars = new Cars(map, set, things) { World = Ground };
         var player = new Player((b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, 500, 0, 3, 1.5f, default);
         long Drive(int seconds)

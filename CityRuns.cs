@@ -206,6 +206,8 @@ public sealed class CityRuns
     readonly string? _follow;                // --follow: pictures of one car of the traffic, for a whole trip
     TrafficCar? _followed;
     float _since;
+    /// <summary>--large: twenty copies of the region, each built on its own, to try a larger world. Where they stand; empty: only the real one.</summary>
+    public readonly Flat[] World = [];
     public readonly bool Ordered;
     public readonly bool Bench;
     /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
@@ -235,7 +237,9 @@ public sealed class CityRuns
         _alone = args.Contains("--no-traffic") || _driveFile != null && !Session.Read(_driveFile).Events.Exists(e => e.Kind == "traffic");
         if (Array.IndexOf(args, "--follow") is >= 0 and var t) Directory.CreateDirectory(_follow = args[t + 1]);
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
-        Bench = args.Contains("--bench") || _driveFile != null;
+        if (args.Contains("--large")) World = Enumerable.Range(0, 20).Select(i => new Flat(i % 5 * 4600, i / 5 * 5000)).ToArray();
+        if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
+        Bench = args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -270,7 +274,42 @@ public sealed class CityRuns
             }
             game.Drive(s.Input, (float)CarPhysics.Car.Step);
         }
+        game.Settle();
         return true;
+    }
+
+    // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
+    readonly float[]? _cross;
+    readonly List<(double Ms, double Moving, double Drawing, float X)> _crossed = new();
+    long _crossBegan, _lastFrame;
+    double _moving;
+
+    bool NextOfCrossing(CityGame game)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (_crossed.Count == 0) (_crossBegan, _lastFrame) = (now, now);
+        float seconds = (float)Stopwatch.GetElapsedTime(_crossBegan, now).TotalSeconds;
+        if (seconds > _cross![2])
+        {
+            Told(game);
+            long before = Stopwatch.GetTimestamp();
+            game.ClickMap(game.OnMap(new(9200 - 600, 10000 + 150)));
+            Console.WriteLine($"a jump to {game.Car.InWorld}: {Stopwatch.GetElapsedTime(before).TotalMilliseconds:F0} ms");
+            return false;
+        }
+        float took = _crossed.Count == 0 ? 0 : (float)_crossed[^1].Ms / 1000;
+        game.Glide(new(_cross[1] + seconds * _cross[0] / 3.6f, 153.5f), took);
+        _moving = Stopwatch.GetElapsedTime(now).TotalMilliseconds;
+        return true;
+    }
+
+    void Told(CityGame game)
+    {
+        var all = _crossed.Skip(120).ToArray();
+        var by = all.OrderBy(f => f.Ms).ToArray();
+        Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
+        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}"));
+        Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
     public bool Active => Bench || _dir != null || _follow != null;
@@ -306,6 +345,7 @@ public sealed class CityRuns
     {
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
+        if (_cross != null) return NextOfCrossing(game);
         if (Bench)
         {
             _n++;
@@ -427,6 +467,14 @@ public sealed class CityRuns
         else if (_follow != null)
         {
             if (_n >= 0) Capture.Save(device, Path.Combine(_follow, $"{_n:D4}.png"));
+        }
+        else if (_cross != null)
+        {
+            double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            FrameTimer.glFinish();
+            long now = Stopwatch.GetTimestamp();
+            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X));
+            _lastFrame = now;
         }
         else if (Bench)
         {
