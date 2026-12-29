@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Stories/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
+    <InternalsVisibleTo Include="citycli" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
     <ProjectReference Include="CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="Daylight/Daylight.csproj" />

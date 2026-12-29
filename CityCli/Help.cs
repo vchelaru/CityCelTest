@@ -62,6 +62,20 @@ static class Help
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
+        new("talk",
+            "Check the files of talks/, or show every line of one talk or radio call as the game does",
+            "citycli talk [<name>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
+            """
+            Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
+            With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
+            talks/sample.txt begins with how a talk, a quest and a spot are written.
+            --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
+            --hour <h:mm>       Default: the start time in daylight.txt.
+            --size <WxH>        Of the window. Default: 1280x720.
+            --dir <folder>      Default: out/talks.
+            Exit code 1: the files have mistakes.
+            """,
+            "citycli talk genzo --pick 2,1 --hour 17:45"),
         new("compare",
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
             "citycli compare <earlier plan> [\"<spot>\" ...] [--out <file.png>]",

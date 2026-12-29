@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -148,4 +148,64 @@ static string Play()
     var path = game.Session.Path;
     game.Session = null;
     return path;
+}
+
+// Plays with the files of talks/ in this folder: the car stops at a spot, talks, drives through a call and arrives. Says what is on screen, and with a folder saves pictures of it.
+static string Story(string[] folder)
+{
+    City.Open();
+    Blender.Export(City.ToExport(City.Build()));
+    var lines = new List<string>();
+    var order = new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720));
+    var game = CityGame.Take(order);
+    game.ShowMap(false);
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var keys = new HashSet<Microsoft.Xna.Framework.Input.Keys>();
+    bool Key(Microsoft.Xna.Framework.Input.Keys key) { keys.Add(key); bool taken = game.StoryView.Keys(keys.Contains); keys.Clear(); return taken; }
+    void Frames(int count) { for (int i = 0; i < count; i++) { game.Story.Drive(game.Car.InWorld, game.Car.Speed); game.RunOneFrame(); } }
+    void See(string name)
+    {
+        lines.Add($"{name}: {game.StoryView.Seen}");
+        if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
+    }
+    var region = game.Region;
+    void Put(string place, float heading) { var at = StoryPlaces.Find(region, place)!.Value; game.Put(at, heading); Frames(3); }
+
+    Put("Alpha.Side at 10", MathF.PI / 2);
+    See("marker");
+    Put("Alpha.Side at 40", MathF.PI / 2);
+    See("typing");
+    lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
+    Frames(1);
+    See("hurried");
+    for (int page = 2; !game.StoryView.Asks && page < 9; page++) { Key(Microsoft.Xna.Framework.Input.Keys.Enter); Key(Microsoft.Xna.Framework.Input.Keys.Enter); Frames(1); See("page" + page); }
+    Key(Microsoft.Xna.Framework.Input.Keys.S);
+    Frames(1);
+    See("chosen");
+    Key(Microsoft.Xna.Framework.Input.Keys.Enter);
+    Frames(1);
+    See("quest");
+    Key(Microsoft.Xna.Framework.Input.Keys.J);
+    Frames(1);
+    See("list");
+    Key(Microsoft.Xna.Framework.Input.Keys.J);
+    game.Put(StoryPlaces.Find(region, "Alpha.Main at 20")!.Value, 0);
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    Frames(2);
+    lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
+    Frames(1);
+    See("radio");
+    Key(Microsoft.Xna.Framework.Input.Keys.D1);
+    Frames(1);
+    See("after");
+    game.ShowMap(true);
+    Frames(1);
+    if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "map.png"));
+    game.ShowMap(false);
+    Put("Beta.Gate at 60", 0);
+    See("done");
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 0; i < 200; i++) game.StoryView.Show(.001f, Microsoft.Xna.Framework.Matrix.Identity, default, null!, default);
+    lines.Add($"bytes of 200 frames: {GC.GetAllocatedBytesForCurrentThread() - before}");
+    return string.Join('\n', lines);
 }

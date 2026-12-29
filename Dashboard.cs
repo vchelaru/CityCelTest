@@ -29,7 +29,8 @@ public sealed class Dashboard
     Palette _palette = null!;
     /// <summary>The colors for the next Build.</summary>
     public Palette Palette { set => _palette = value; }
-    readonly ContainerRuntime _root = new();
+    readonly ContainerRuntime _root = new(), _low = new();                       // _low: the dials and the map
+    CircleRuntime _goal = null!;
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
     readonly Texture2D _arrow;
@@ -43,6 +44,7 @@ public sealed class Dashboard
     public Dashboard(Game game)
     {
         TextRuntime.UseFontOversampling = true;                             // sharp numbers when the window is enlarged
+        TextRuntime.UseAutomaticFontGrowth = true;                          // letters beyond the usual ones, when a text needs them
         GumService.Default.Initialize(game);
         ShapeRenderer.Self.Initialize();
         CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice, OperatingSystem.IsBrowser() ? KernSmith.RasterizerBackend.StbTrueType : null);
@@ -51,12 +53,16 @@ public sealed class Dashboard
         _arrow = WorldMap.Arrow(_device);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
+        _low.Dock(Dock.Fill);
+        _root.HasEvents = _low.HasEvents = false;
     }
 
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
     public void Build(CarValues car)
     {
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
+        for (int i = _low.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_low.Children[i]).Parent = null;
+        _root.AddChild(_low);
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
@@ -66,7 +72,7 @@ public sealed class Dashboard
         badge.Anchor(Anchor.BottomRight);
         badge.X = -Margin - Size + 33;                                      // over the rims of both dials
         badge.Y = -Margin;
-        _root.AddChild(badge);
+        _low.AddChild(badge);
         _gear = Text("1", 37, Ink);
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
@@ -100,10 +106,12 @@ public sealed class Dashboard
         var frame = new ContainerRuntime { Width = Size, Height = Size };
         frame.Anchor(Anchor.BottomLeft);
         (frame.X, frame.Y) = (Margin, -Margin);
-        _root.AddChild(frame);
+        _low.AddChild(frame);
         Ring(Size / 2, 5, Ink);
         Ring(Size / 2 - 4, 7, Color("chrome"));
         Ring(Size / 2 - 10, 3, Ink);
+        _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Ink, StrokeWidth = 3, Visible = false };
+        frame.AddChild(_goal);
         frame.AddChild(new SpriteRuntime
         {
             Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
@@ -134,7 +142,7 @@ public sealed class Dashboard
         dial.Anchor(Anchor.BottomRight);
         dial.X = -right;
         dial.Y = -Margin;
-        _root.AddChild(dial);
+        _low.AddChild(dial);
 
         Disc(middle, Ink);
         Disc(middle - 4 * thin, Color("chrome"));
@@ -187,8 +195,9 @@ public sealed class Dashboard
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
-    /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look)
+    /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
+    /// further away. talking: a talk covers the dials and the map.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -196,7 +205,15 @@ public sealed class Dashboard
         var shade = System.Numerics.Vector3.Min(Look.Apply(look.Shadow, System.Numerics.Vector3.One), System.Numerics.Vector3.One);
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
-        map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade));
+        if (_low.Visible == talking) _low.Visible = !talking;
+        if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
+        if (goal is { } g)
+        {
+            var at = map.ToDial(car, g);
+            at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
+            (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
+        }
+        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade));
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
