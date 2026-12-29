@@ -144,8 +144,12 @@ public class ParkedCarsTests(ITestOutputHelper output)
         // hit once, and from then on nothing else is there
         var origin = Car.Near(At(s));
         var near = Ground.From(origin);
-        var hitter = new Hitter { Solid = Things.Kinds["taxibody"].Solid, At = new(At(s) - Way(s.Heading) * 9.4f - origin, s.Height + .6f), Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading), Mass = 2000, Inertia = 1.2f, Velocity = new(Way(s.Heading) * 14, 0) };
-        for (int i = 0; i < 60 && !things.Step((float)Car.Step, near, origin, ref hitter); i++) hitter.At += hitter.Velocity * (float)Car.Step;
+        var hitter = new Hitter { Solid = Things.Kinds["taxibody"].Solid, At = new(At(s) - Way(s.Heading) * 11 - origin, s.Height + .6f), Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading), Mass = 2000, Inertia = 1.2f, Velocity = new(Way(s.Heading) * 14, 0) };
+        for (int i = 0; i < 20; i++)
+        {
+            things.Step((float)Car.Step, near, origin, ref hitter);
+            hitter.At += hitter.Velocity * (float)Car.Step;
+        }
         Assert.Equal((1, 0), (things.Awake, things.PushedCount));
         for (int i = 0; i < 600; i++) things.Step((float)Car.Step, near, origin);
         Assert.Equal(1, things.PushedCount);
