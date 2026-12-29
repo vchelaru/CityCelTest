@@ -44,6 +44,7 @@ public sealed partial class Car
         if (Things == null) return;
         var hitter = Hitter();
         if (!Things.Step(dt, _near, _origin, ref hitter)) return;
+        StruckByThings();
         var after = new Vector2(hitter.Velocity.X, hitter.Velocity.Y);
         Kick(after - _velocity);
         (_velocity, _turning) = (after, hitter.Turning);

@@ -19,7 +19,7 @@ public sealed class CityRuns
 {
     /// <summary>
     /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
-    /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
+    /// from Eye (with the car at X, Y if they are given, and after its drive if it has a throttle), or from Beside the car (meters ahead, left and up).
     /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
     /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen. To: after a change to this car on the spot.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
@@ -126,6 +126,9 @@ public sealed class CityRuns
         new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("wreck", "after six hard hits", 60.2f, 13.5f, 90, 1.2f, 1, Talk: Wrecked),
+        new("wreck_front", "after six hard hits, from the front", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked),
+        new("wreck_parts", "parts that fell off", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed),
         new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
         new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
         new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
@@ -142,6 +145,8 @@ public sealed class CityRuns
         new("things_crates", "into the crates", -60, -8, 0, 3.1f, 1, Beside: new(-4, -6, 2.4f)),
         new("things_car", "into the back of a parked car", -52, 7, 0, 2.45f, 1, Beside: new(-3, -6, 2.4f)),
         new("things_side", "into the side of a parked car", -38, 8.4f, 0, 2.7f, 1, Beside: new(-3, -6, 2.4f)),
+        new("things_car_after", "a parked car, hit from behind", -60, 7, 0, 3.05f, 1, Seconds2: 1.9f, Throttle2: -1, Eye: new(-37.2f, 3.8f, 2.2f), Target: new(-33.2f, 7, .7f)),
+        new("things_side_after", "a parked car, hit from the side", -8, 8.9f, 180, 2.75f, 1, Seconds2: 1.9f, Throttle2: -1, Eye: new(-20.6f, 10.2f, 1.9f), Target: new(-25.6f, 8.3f, .6f)),
         new("things_cones", "into the cones", -64, -6.5f, 0, 2.45f, 1, Beside: new(-3, -5, 2)),
         new("things_barrels", "into the barrels", -21.5f, 6.6f, 0, 1.75f, 1, Beside: new(-4, -6, 2.6f)),
         new("things_deck", "barrels and crates on the first deck", -60, 0, 0, Eye: new(-30, 104, 11), Target: new(-14, 126, 3)),
@@ -195,6 +200,30 @@ public sealed class CityRuns
     {
         if (game.Story.Current == null) game.Story.Start("genzo");
         while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        return true;
+    }
+
+    /// <summary>Damage from all sides, and some time for the steam. The car keeps it while another one is driven.</summary>
+    static bool Wrecked(CityGame game)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            float side = i % 2 == 0 ? .5f : -.5f;
+            game.Struck(new(new(i < 4 ? 1.5f : -1.5f, side, .5f), new(i < 4 ? -1 : 1, 0, 0), 11, i < 2 ? .2f : 1.4f, i < 2 ? 9 : .75f));
+            game.Drive(new(.5f, 0), 1 / 60f);
+        }
+        game.ChangeTo("sports");
+        game.ChangeTo("kei");
+        for (int i = 0; i < 90; i++) game.Drive(new(.5f, 0), 1 / 60f);
+        return true;
+    }
+
+    /// <summary>Loses its mirrors and what is loose in front, and comes to a stop next to it.</summary>
+    static bool Shed(CityGame game)
+    {
+        foreach (float side in new[] { 1f, -1, 1, -1 }) game.Struck(new(new(.5f, side * .74f, .5f), new(0, -side, 0), 9, 1.4f, .75f));
+        for (int i = 0; i < 5; i++) game.Struck(new(new(1.5f, i % 2 == 0 ? .5f : -.5f, .5f), new(-1, 0, 0), 13, 1.4f, .75f));
+        for (int i = 0; i < 150; i++) game.Drive(new(game.Car.Speed > .5f ? -1 : 0, 0), 1 / 60f);
         return true;
     }
 
@@ -423,7 +452,7 @@ public sealed class CityRuns
             for (float t = 0; t < (s.Seconds2 > 0 ? 7 : 1); t += 1 / 60f) game.Drive(tour.Follow(game.Car, 20), 1 / 60f);
             for (float t = 0; t < s.Seconds2; t += 1 / 60f) game.Drive(new(s.Throttle2, s.Steer2), 1 / 60f);
         }
-        else if (s.Eye == null)
+        else if (s.Eye == null || s.Throttle != 0)
         {
             game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees), height: s.Height);
             for (float t = 0; t < s.Seconds; t += 1 / 60f) game.Drive(new(s.Throttle, s.Steer), 1 / 60f);
