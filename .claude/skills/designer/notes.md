@@ -52,6 +52,11 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
 
+## Out of the car
+
+- Likely: when the player parks at a place, the view changes to a small scene, like a yard, a shop counter or a dinner table, where they talk and choose. They don't walk around the city.
+- Mocks of what characters look like are needed first. That comes later.
+
 ## Rags to riches
 
 - Every purchase matters. The opposite of this game is Forza Horizon's progress, which the user hates: constant money, wheel spins and free cars, awards that are a chore to click through, and a car collection that means nothing.
