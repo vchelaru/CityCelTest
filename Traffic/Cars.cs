@@ -261,6 +261,7 @@ public sealed partial class Cars
                 Park(c);
                 return;
             }
+            if (net.Links.Count == 0) continue;                                // a town without roads
             var link = net.Links[_luck.Below(net.Links.Count)];
             float s = _luck.Share() * link.Length;
             var at = link.At(s);
