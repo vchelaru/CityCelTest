@@ -20,11 +20,17 @@
   </ItemGroup>
   <!-- MonoGame's package lists its libraries for Mono only. -->
   <ItemGroup>
-    <DirectPInvoke Include="mgruntime" />
+    <DirectPInvoke Include="mgruntime;libSystem.IO.Compression.Native" />
     <NativeLibrary Include="$(PkgMonoGame_Runtime_Browser_WebGL2)/runtimes/browser-wasm/native/*.a" />
     <!-- what monogame-web-host.js calls -->
     <EmccExportedFunction Include="_MGP_Web_NotifyAccelerometerReading;_MGP_Web_NotifyAccelerometerState;_MGP_Web_NotifyCanvasResize;_MGP_Web_NotifyFileDrop;_MGP_Web_NotifyFileDropComplete;_MGP_Web_CompleteKeyboardInput;_MGP_Web_NotifyFocusChange;_MGP_Web_NotifyFullscreenChange;_MGP_Web_NotifyFullscreenFailure;_MGP_Web_SetCanvasResizeManaged;_MGP_Web_SetPointerLockEnabled" />
   </ItemGroup>
+  <!-- Apos.Shapes unpacks its shaders with GZipStream. The compiler's package brings this library but doesn't link it. -->
+  <Target Name="LinkCompression" BeforeTargets="LinkNativeLlvm">
+    <ItemGroup>
+      <NativeLibrary Include="$(IlcFrameworkNativePath)libSystem.IO.Compression.Native.a;$(IlcFrameworkNativePath)libz.a" />
+    </ItemGroup>
+  </Target>
   <Target Name="MakeSite" AfterTargets="Publish">
     <RemoveDir Directories="site" />
     <ItemGroup>
