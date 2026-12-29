@@ -171,12 +171,13 @@ public class ParkedCarsTests(ITestOutputHelper output)
             for (int i = 0; i < 400; i++) car.Advance(new(car.Latest.Speed < 7 ? 1 : 0, 0), Car.Step);
             return GC.GetAllocatedBytesForCurrentThread() - before;
         }
-        Drive();
-        long with = Drive();
+        // the least of three: once, a single drive without things had 1056 bytes more, while all other tests ran
+        long Least() { Drive(); return Enumerable.Range(0, 3).Min(_ => Drive()); }
+        long with = Least();
         car.Things = null;
-        Drive();
-        output.WriteLine($"{with} bytes with things, {Drive()} without");
-        Assert.Equal(Drive(), with);
+        long without = Least();
+        output.WriteLine($"{with} bytes with things, {without} without");
+        Assert.Equal(without, with);
         Assert.Equal(0, things.PushedCount);
     }
 

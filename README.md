@@ -55,7 +55,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.
 - `Font`: the Japanese font of the talks, Noto Sans JP Bold. It has its own license, the SIL Open Font License (`Font/LICENSE.txt`). The first build downloads it. The browser version gets only the letters that `talks/` uses, picked anew at each build.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
-- `Tests` and `CityCli/Tests`: run `dotnet test` in either folder, or `dotnet test Tests --filter TrafficTests` for one area. Both build as Release, with `bin/Release` beside the game's own Debug build. The second needs Blender.
+- `Tests` and `CityCli/Tests`: run `dotnet test` in either folder, or `dotnet test Tests --filter TrafficTests` for one area. `SWEEP=1 dotnet test Tests` tries many more drives, for changes to the physics. Both build as Release, with `bin/Release` beside the game's own Debug build. The second needs Blender.
 - The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.
 
 Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.png`: the layout as text and seen from above. Never edit them; change the plan. `-- --map` writes them and quits.
