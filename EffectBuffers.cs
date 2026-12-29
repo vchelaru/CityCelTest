@@ -24,8 +24,7 @@ public sealed class EffectBuffers : IDisposable
 
     const int MostSteam = 2048;
     readonly CarEffects _effects;
-    readonly SteamOutlet[] _outlets;                 // in the world
-    SteamOutlet[] _near;                             // the same, from _origin
+    SteamOutlet[] _outlets = [], _near = [];         // near: counted from _origin
     System.Numerics.Vector2 _origin;
     readonly Func<System.Numerics.Vector3, float, bool> _sees;
     BoundingFrustum _view = null!;
@@ -41,9 +40,8 @@ public sealed class EffectBuffers : IDisposable
     readonly EffectParameter _room, _time, _life, _laid, _kept;
     readonly float _capacity;
 
-    public EffectBuffers(GraphicsDevice device, Effect fx, CarEffects effects, SteamOutlet[] outlets)
+    public EffectBuffers(GraphicsDevice device, Effect fx, CarEffects effects)
     {
-        _outlets = _near = outlets;
         _sees = (center, radius) => _view.Contains(new BoundingSphere(center, radius)) != ContainmentType.Disjoint;
         (_device, _effects, _capacity) = (device, effects, effects.Marks.Capacity);
         int pieces = effects.Marks.Capacity;
@@ -69,6 +67,11 @@ public sealed class EffectBuffers : IDisposable
     {
         foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex }) r.Dispose();
     }
+
+    /// <summary>In the world.</summary>
+    public SteamOutlet[] Outlets { set { _outlets = value; Near(); } }
+
+    void Near() => _near = Array.ConvertAll(_outlets, o => o with { At = o.At - new System.Numerics.Vector3(_origin, 0) });
 
     bool HasMarks => _effects.Marks.Laid > 0 && _effects.Settings.MarkDarkness > 0 && _effects.Settings.MarkLifetime > 0;
 
@@ -117,7 +120,7 @@ public sealed class EffectBuffers : IDisposable
     /// </summary>
     public int DrawPuffs(Vector3 eye, BoundingFrustum view, System.Numerics.Vector2 origin)
     {
-        if (origin != _origin) (_origin, _near) = (origin, Array.ConvertAll(_outlets, o => o with { At = o.At - new System.Numerics.Vector3(origin, 0) }));
+        if (origin != _origin) { _origin = origin; Near(); }
         _view = view;
         int count = Steam.Write(_near, _copies.AsSpan(0, MostSteam), _effects.Time, _effects.Settings.SteamAmount, eye.ToNumerics(), _sees);
         count += _effects.Puffs.Write(_copies.AsSpan(count), _effects.Time, eye.ToNumerics());

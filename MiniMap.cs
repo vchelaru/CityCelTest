@@ -13,22 +13,8 @@ namespace CityCelTest;
 public sealed class MiniMap : IDisposable
 {
     const int Pixels = 1024, Corners = 64;
-    const float Side = 512, Cell = 128;                           // meters
+    const float Side = 512;                                       // meters
     static readonly float Leave = Side / 2 - 125;                  // this far from the middle the rim is still on the texture
-
-    enum Layer { Ground, TrackEdge, Track, Road, Grove, Edge, Building }
-    readonly record struct Quad(Flat A, Flat B, Flat C, Flat D, Color Color);
-
-    /// <summary>What to paint of one layer: large pieces, and the others by the cell that their middle is in.</summary>
-    sealed class Pieces
-    {
-        public readonly List<Quad> Large = new();
-        public readonly Dictionary<(int, int), List<Quad>> Small = new();
-    }
-    readonly Pieces[] _layers = Enum.GetValues<Layer>().Select(_ => new Pieces()).ToArray();
-    readonly List<(Slab Top, int Level, Color Color)> _slabs = new();
-    readonly MiniMapPlace[] _places;
-    int _levels;
 
     readonly GraphicsDevice _device;
     readonly RenderTarget2D _picture;
@@ -38,64 +24,29 @@ public sealed class MiniMap : IDisposable
     int _count, _level;
     Flat? _middle;                                               // of the land on the texture, in whole meters
     bool _hasSlabs;
+    MiniMapLand[] _lands = [];
+    MiniMapPlace[] _places = [];
+    int _levels;
 
-    public MiniMap(GraphicsDevice device, Region region)
+    public MiniMap(GraphicsDevice device)
     {
         _device = device;
         _picture = new RenderTarget2D(device, Pixels, Pixels, true, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
         _paint = new BasicEffect(device) { VertexColorEnabled = true, Projection = Matrix.CreateOrthographic(Side, Side, -1, 1) };
         _show = new BasicEffect(device) { VertexColorEnabled = true, TextureEnabled = true, Texture = _picture };
-
-        _places = MiniMapPlace.In(region);
-        CityMap.Shape? run = null;                               // ground in small squares: as one piece as long as it goes on
-        foreach (var s in CityMap.Shapes(region))
-        {
-            if (run is { } r)
-            {
-                if (s.On == CityMap.On.Ground && s.Top == null && r.Color == s.Color && r.X == s.X && r.Length == s.Length && Math.Abs(s.Y - s.Width / 2 - r.Y - r.Width / 2) < .01)
-                {
-                    run = r with { Y = r.Y + s.Width / 2, Width = r.Width + s.Width };
-                    continue;
-                }
-                Add(Layer.Ground, r, 0, r.Color);
-                run = null;
-            }
-            if (s.Top is { } top)
-            {
-                int of = 1;
-                foreach (var p in _places) if (p.Land.Contains(s.X, s.Y)) of = p.Levels;
-                int level = MiniMapView.Level((top.A.Z + top.B.Z + top.C.Z + top.D.Z) / 4, of);
-                _slabs.Add((top, level, s.Color));
-                _levels = Math.Max(_levels, level + 1);
-            }
-            else if (s.On == CityMap.On.Ground) run = s;
-            else if (s.On == CityMap.On.Track)
-            {
-                Add(Layer.TrackEdge, s, 1, new Color(150, 118, 78));
-                Add(Layer.Track, s, 0, s.Color);
-            }
-            else if (s.On == CityMap.On.Road) Add(Layer.Road, s, 1.2f, s.Color);
-            else if (s.On == CityMap.On.Grove) Add(Layer.Grove, s, 0, s.Color);
-            else if (s.On == CityMap.On.Building)
-            {
-                // houses that nearly touch become one block, with one line around it
-                Add(Layer.Edge, s, 2.4f, new Color(96, 100, 116));
-                Add(Layer.Building, s, 1.3f, Color.Lerp(s.Color, new Color(236, 236, 226), s.Color == CityMap.Landmark ? .1f : .45f));
-            }
-        }
-        if (run is { } last) Add(Layer.Ground, last, 0, last.Color);
     }
 
-    void Add(Layer layer, CityMap.Shape s, float grow, Color color)
+    /// <summary>What there is to paint.</summary>
+    public MiniMapLand[] Lands
     {
-        Flat middle = new((float)s.X, (float)s.Y), along = new Flat(s.Way.X, s.Way.Y) * (s.Length / 2 + grow), across = new Flat(-s.Way.Y, s.Way.X) * (s.Width / 2 + grow);
-        var quad = new Quad(middle - along - across, middle + along - across, middle + along + across, middle - along + across, color);
-        var to = _layers[(int)layer];
-        if (along.Length() + across.Length() > Cell / 2) to.Large.Add(quad);
-        else (to.Small.TryGetValue(At(middle), out var list) ? list : to.Small[At(middle)] = new()).Add(quad);
+        set
+        {
+            _lands = value;
+            _places = value.SelectMany(l => l.Places).ToArray();
+            _levels = value.Max(l => l.Levels);
+            _middle = null;
+        }
     }
-
-    static (int, int) At(Flat p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
     static MiniMapView View(in CarState car, Flat from, MiniMapPlace[] places) => new(car.Origin - from + car.Position, car.Heading, MiniMapView.AheadAt(places, car.InWorld));
 
@@ -117,10 +68,12 @@ public sealed class MiniMap : IDisposable
     {
         _middle = middle;
         _count = 0;
-        var (x0, y0) = At(middle - new Flat(Side / 2 + Cell / 2));
-        var (x1, y1) = At(middle + new Flat(Side / 2 + Cell / 2));
-        foreach (var layer in _layers)
+        var (x0, y0) = MiniMapLand.At(middle - new Flat((Side + MiniMapLand.Cell) / 2));
+        var (x1, y1) = MiniMapLand.At(middle + new Flat((Side + MiniMapLand.Cell) / 2));
+        for (int n = 0; n < MiniMapLand.LayerCount; n++)
+        foreach (var land in _lands)
         {
+            var layer = land.Layers[n];
             foreach (var q in layer.Large) Put(q.A - middle, q.B - middle, q.C - middle, q.D - middle, q.Color);
             for (int x = x0; x <= x1; x++)
                 for (int y = y0; y <= y1; y++)
@@ -146,7 +99,8 @@ public sealed class MiniMap : IDisposable
         // edge: only its dark edge. strong: less than 1 lets what is below show through
         void Fill(int level, bool edge, float strong)
         {
-            foreach (var (top, at, color) in _slabs)
+            foreach (var land in _lands)
+            foreach (var (top, at, color) in land.Slabs)
             {
                 if (at != level) continue;
                 Flat a = new(top.A.X - middle.X, top.A.Y - middle.Y), b = new(top.B.X - middle.X, top.B.Y - middle.Y), c = new(top.C.X - middle.X, top.C.Y - middle.Y), d = new(top.D.X - middle.X, top.D.Y - middle.Y);
@@ -159,7 +113,8 @@ public sealed class MiniMap : IDisposable
         }
         void Lines(int level)
         {
-            foreach (var (top, at, color) in _slabs)
+            foreach (var land in _lands)
+            foreach (var (top, at, color) in land.Slabs)
             {
                 if (at != level) continue;
                 Flat a = new(top.A.X - middle.X, top.A.Y - middle.Y), b = new(top.B.X - middle.X, top.B.Y - middle.Y), c = new(top.C.X - middle.X, top.C.Y - middle.Y), d = new(top.D.X - middle.X, top.D.Y - middle.Y);

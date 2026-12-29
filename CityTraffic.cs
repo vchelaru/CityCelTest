@@ -100,7 +100,7 @@ sealed class TrafficLights
 
     public TrafficLights(Region region, Scene scene, Cars cars)
     {
-        (_region, _cars, _batches) = (region, cars, scene.Lights);
+        (_region, _cars, _batches) = (region, cars, scene.Batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
         for (int i = 0; i < cars.Map.Hubs; i++) _known[cars.Map.Hub(i)] = Of(cars.Map.Hub(i));
     }
 
@@ -117,8 +117,8 @@ sealed class TrafficLights
                 bool blue = l.Crossing.Blue(_cars.Seconds, l.Vertical);
                 if (blue == here.Blue[i]) continue;
                 here.Blue[i] = blue;
-                l.Red.Move(l.AtRed, blue ? Scene.Below(l.Copy) : l.Copy, default);
-                l.Blue.Move(l.AtBlue, blue ? l.Copy : Scene.Below(l.Copy), default);
+                l.Red.Move(l.AtRed, blue ? SceneRegion.Below(l.Copy) : l.Copy, l.Red.From);
+                l.Blue.Move(l.AtBlue, blue ? l.Copy : SceneRegion.Below(l.Copy), l.Blue.From);
             }
         }
     }
@@ -127,7 +127,7 @@ sealed class TrafficLights
     {
         var lights = new List<Light>();
         var blue = new List<bool>();
-        foreach (var p in _region.Hubs[net.Hub].Pieces.Where(p => Scene.IsLight(p.Name)))
+        foreach (var p in _region.Hubs[net.Hub].Pieces.Where(p => SceneRegion.IsLight(p.Name)))
         {
             var crossing = net.Crossings.Where(c => c.Lights).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
             if (crossing == null) continue;
@@ -135,7 +135,7 @@ sealed class TrafficLights
             bool vertical = p.Name.StartsWith("light_red");
             string size = p.Name[p.Name.LastIndexOf('_')..];
             Batch red = _batches["light_red" + size], blues = _batches["light_blue" + size];
-            int At(Batch b) => Array.FindIndex(b.Places, c => Math.Abs(c.Place.X - p.X) < .01 && Math.Abs(c.Place.Y - p.Y) < .01 && MathF.Abs(MathF.IEEERemainder(c.Place.W - MathHelper.ToRadians(p.Turn), MathF.Tau)) < .01f);
+            int At(Batch b) => Array.FindIndex(b.Places, c => Math.Abs(c.Place.X + b.From.X - p.X) < .01 && Math.Abs(c.Place.Y + b.From.Y - p.Y) < .01 && MathF.Abs(MathF.IEEERemainder(c.Place.W - MathHelper.ToRadians(p.Turn), MathF.Tau)) < .01f);
             var copy = (vertical ? red : blues).Places[At(vertical ? red : blues)];
             lights.Add(new(crossing, vertical, red, At(red), blues, At(blues), copy));
             blue.Add(!vertical);

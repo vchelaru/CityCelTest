@@ -41,6 +41,8 @@ public sealed partial class CityGame : Game
     Texture2D _dot = null!;
     Effect _fx = null!;
     Scene _scene = null!;
+    SceneArea[] _areas = [];
+    PieceModels? _models;
     World _world = null!, _near = null!;      // near: counted from _origin
     Flat _origin;
     Flat? _drawn;                            // what the things in the scene count from, once they are there
@@ -151,7 +153,8 @@ public sealed partial class CityGame : Game
         // ---- layers 1 and 2
         var texts = CityFiles.CityTexts();
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        Region = _runs.City ?? CityFiles.Read(texts, Ramps, Valley);
+        var built = Build(texts);
+        Region = built.Region;
         if (_map != null)
         {
             Draw(_map.Hub, _map.Path, _map.Lanes);
@@ -173,8 +176,7 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
-        _car.Things = NewThings();
-        Show(Region, Scene.Build(GraphicsDevice, Region, AllCars, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
+        Show(built, NewThings());
         NewTraffic();
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
@@ -193,22 +195,34 @@ public sealed partial class CityGame : Game
         File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
-    /// <summary>Drives on in this city, in place of the one before.</summary>
-    void Show(Region region, Scene scene)
+    BuiltRegion Build((string Name, string Text)[] texts) => (_runs.City is { } city ? new CitySource(city) : new CitySource(texts, Ramps, Valley)).Ask(0).GetAwaiter().GetResult();
+
+    /// <summary>Drives on in this city, in place of the one before. When a model is missing, that one stays.</summary>
+    void Show(BuiltRegion built, Movables? things)
     {
+        var region = built.Region;
+        var missing = CityFiles.Pieces(region, AllCars).Where(n => !File.Exists(CityFiles.Model(n))).ToArray();
+        if (missing.Length > 0)
+            throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
+        void Now(Action<GraphicsDevice> work) => work(GraphicsDevice);
+        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        var models = new PieceModels(Now);
+        var areas = new SceneRegion(built, palette, models, Now, lights: Scene.Traffic(things) > 0).All.ToArray();
+        var scene = new Scene(Now, palette, region.Hubs[0].Bounds, AllCars, _root, things) { Areas = SceneArea.Join(areas, built.Middle) };
+
+        foreach (var old in _areas) old.Dispose();
+        _models?.Dispose();
         _scene?.Dispose();
-        _renderer?.Dispose();
-        _effectBuffers?.Dispose();
-        _miniMap?.Dispose();
-        _miniMap = new MiniMap(GraphicsDevice, region);
-        (Region, _scene, _drawn) = (region, scene, null);
-        _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
-        _renderer.SetPaints(scene.Palette.Paints);
+        (Region, _scene, _models, _areas, _drawn, _car.Things) = (region, scene, models, areas, null, things);
+        (_miniMap ??= new MiniMap(GraphicsDevice)).Lands = [new MiniMapLand(region)];
+        (_renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9)).MakeRoom(scene.Batches.Sum(b => b.Places.Length));
+        _renderer.SetPaints(palette.Paints);
         _shade = new Shade(scene.Batches, scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
-        _car.World = _world = new World(region, OnLand, OnLand == null ? null : Valley);
+        _car.World = _world = new World(region, built.Playground, built.Country);
         _near = (World)_world.From(_origin);
-        (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
-        _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
+        (_dashboard ??= new Dashboard(this)).Palette = palette;
+        _effectBuffers?.Dispose();
+        _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects) { Outlets = areas.SelectMany(a => a.Steam).ToArray() };
     }
 
     /// <summary>What H does.</summary>
@@ -249,13 +263,10 @@ public sealed partial class CityGame : Game
         try
         {
             var texts = CityFiles.CityTexts();
-            var region = CityFiles.Read(texts, Ramps, Valley);
-            WriteLayout(region);
-            var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
-            var things = NewThings();
-            var scene = Scene.Build(GraphicsDevice, region, AllCars, _root, OnLand, things, Valley);
-            _car.Things = things;
-            Show(region, scene);
+            var built = Build(texts);
+            WriteLayout(built.Region);
+            var old = CityFiles.ToExport(CityFiles.Pieces(built.Region, AllCars));
+            Show(built, NewThings());
             Session?.Uses("city", texts);
             NewTraffic();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");

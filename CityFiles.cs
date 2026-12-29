@@ -42,8 +42,17 @@ public static class CityFiles
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
     public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
     {
-        Catalog.Use(texts.Skip(1).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
-        return PlanCheck.Run(texts[0].Text, Colors(), out var region) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
+        Use(texts);
+        return Build(texts[0].Text, playground, country);
+    }
+
+    /// <summary>The building types in these texts are the ones from now on.</summary>
+    public static void Use((string Name, string Text)[] texts) => Catalog.Use(texts.Skip(1).Select(t => BuildingType.Parse(Path.GetFileNameWithoutExtension(t.Name), t.Text)));
+
+    /// <summary>With the building types that there are. at: where the 0,0 of the plan goes.</summary>
+    public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default)
+    {
+        return PlanCheck.Run(plan, Colors(), out var region, at.X, at.Y) is { Count: > 0 } mistakes ? throw new PlanException(mistakes) : country.AddTo(playground.AddTo(region!));
     }
 
     public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown" || Catalog.OwnType(piece) is { Far: true };

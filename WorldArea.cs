@@ -35,8 +35,7 @@ public sealed class WorldArea
     {
         foreach (var hub in region.Hubs)
         {
-            bool Is(Vector2? at) => hub.Start != null && at is { } p && hub.Bounds.Contains(p.X, p.Y);
-            yield return new(region, hub, Is(country?.At) ? country!.Ground : null, hub.Relief != null ? new Works(hub).Terrain : Is(country?.At) ? country!.Terrain : Is(playground?.At) ? playground!.Terrain : null);
+            yield return new(region, hub, BuiltRegion.Is(hub, country?.At) ? country!.Ground : null, hub.Relief != null ? new Works(hub).Terrain : BuiltRegion.Is(hub, country?.At) ? country!.Terrain : BuiltRegion.Is(hub, playground?.At) ? playground!.Terrain : null);
         }
         yield return new(region, region.Land, null, null);
     }

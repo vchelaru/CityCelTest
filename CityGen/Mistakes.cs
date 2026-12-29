@@ -15,11 +15,12 @@ public sealed class PlanException(IReadOnlyList<Mistake> mistakes) : Exception(s
 /// <summary>Reads and builds as far as it can, so that all mistakes come out at once.</summary>
 public static class PlanCheck
 {
-    /// <summary>colors: the names of the palette, or null to leave them unchecked. region is null when there are mistakes.</summary>
-    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region)
+    /// <summary>colors: the names of the palette, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
+    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0)
     {
         var mistakes = new List<Mistake>();
         var plan = RegionPlan.Read(text, mistakes);
+        plan.Move(x, y);
         if (colors != null)
             foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))
                 foreach (var (key, value) in lot.Options)

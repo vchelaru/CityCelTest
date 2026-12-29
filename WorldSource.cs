@@ -1,0 +1,74 @@
+using System.Numerics;
+using CityGen;
+
+namespace CityCelTest;
+
+/// <summary>One region as it is built, with the playground and the countryside that are hubs of it.</summary>
+public sealed record BuiltRegion(Region Region, Playground? Playground = null, Countryside? Country = null)
+{
+    /// <summary>All of the source's regions together are the world, and this is where most of this one lies.</summary>
+    public Vector2 Middle => new(MathF.Round((float)(Region.Land.Bounds.X0 + Region.Land.Bounds.X1) / 2 / 4096) * 4096, MathF.Round((float)(Region.Land.Bounds.Y0 + Region.Land.Bounds.Y1) / 2 / 4096) * 4096);
+
+    /// <summary>Whether this is the hub that the playground or the countryside at such a place is.</summary>
+    public static bool Is(Layout hub, Vector2? at) => hub.Start != null && at is { } p && hub.Bounds.Contains(p.X, p.Y);
+}
+
+/// <summary>Where the world comes from. It is built region by region, each only when somebody asks for it. From any thread. No graphics.</summary>
+public interface IWorldSource
+{
+    /// <summary>All regions, from the beginning: their plans, with every hub, road and freeway, and the land that they take up, roughly.</summary>
+    IReadOnlyList<(RegionPlan Plan, Rect Land)> Regions { get; }
+
+    /// <summary>Begins to build one, unless somebody still has its task. Whoever needs it now waits for the result, and keeps the task for as long as the region is near.</summary>
+    Task<BuiltRegion> Ask(int region);
+}
+
+/// <summary>The world of city.txt, which is one region. at: where copies of it stand, to try a larger world.</summary>
+public sealed class CitySource : IWorldSource
+{
+    readonly Func<int, BuiltRegion> _build;
+    readonly WeakReference<Task<BuiltRegion>>?[] _built;
+    public IReadOnlyList<(RegionPlan Plan, Rect Land)> Regions { get; }
+
+    /// <summary>The building types in the texts are the ones from now on.</summary>
+    public CitySource((string Name, string Text)[] texts, Playground playground, Countryside country, params Vector2[] at)
+    {
+        CityFiles.Use(texts);
+        if (at.Length == 0) at = [Vector2.Zero];
+        Regions = at.Select(a =>
+        {
+            var plan = RegionPlan.Read(texts[0].Text, new());
+            plan.Move(a.X, a.Y);
+            plan.Hubs.Add(Playground.Plan(playground.At + a));
+            plan.Hubs.Add(Countryside.Plan(country.At + a));
+            return (plan, Around(plan));
+        }).ToArray();
+        _built = new WeakReference<Task<BuiltRegion>>?[at.Length];
+        _build = i =>
+        {
+            var (ramps, valley) = at[i] == Vector2.Zero ? (playground, country) : (new Playground(playground.At + at[i]), new Countryside(country.At + at[i]));
+            return new(CityFiles.Build(texts[0].Text, ramps, valley, at[i]), ramps, valley);
+        };
+    }
+
+    /// <summary>A region that is there already, as the only one.</summary>
+    public CitySource(Region region) => (Regions, _built, _build) = ([(region.Plan, Around(region.Plan))], new WeakReference<Task<BuiltRegion>>?[1], _ => new(region));
+
+    public Task<BuiltRegion> Ask(int region)
+    {
+        lock (_built)
+        {
+            if (_built[region] is { } known && known.TryGetTarget(out var task)) return task;
+            task = OperatingSystem.IsBrowser() ? Task.FromResult(_build(region)) : Task.Run(() => _build(region));
+            _built[region] = new(task);
+            return task;
+        }
+    }
+
+    static Rect Around(RegionPlan plan)
+    {
+        const double beside = 480;                                   // the open land around hubs and freeways
+        var parts = plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => new[] { r.At(r.A, 0), r.At(r.B, 0) }).DefaultIfEmpty().Select(p => (X: p.Item1 + h.X, Y: p.Item2 + h.Y))).Concat(plan.Freeways.SelectMany(f => f.Via)).ToArray();
+        return new Rect(parts.Min(p => p.X), parts.Min(p => p.Y), parts.Max(p => p.X), parts.Max(p => p.Y)).Grow(beside);
+    }
+}

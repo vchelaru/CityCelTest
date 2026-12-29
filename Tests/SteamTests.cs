@@ -118,7 +118,7 @@ public class SteamTests
     {
         var region = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"))));
         var steaming = region.Hubs.SelectMany(h => h.Pieces).Where(p => Catalog.OwnType(p.Name)?.Steam.Count > 0).ToArray();
-        var outlets = SteamOutlets.Of(region, (_, _) => .15f);
+        var outlets = region.Hubs.SelectMany((h, i) => SteamOutlets.Of(region.Plan.Hubs[i].Name, h, (_, _) => .15f)).ToArray();
         Assert.NotEmpty(steaming);
         Assert.Equal(steaming.Sum(p => Catalog.OwnType(p.Name)!.Steam.Count), outlets.Length);
         Assert.Equal(outlets.Length, outlets.Select(o => o.Seed).Distinct().Count());
