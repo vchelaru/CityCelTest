@@ -136,7 +136,12 @@ class Person:
         c = a + V(*p[k]) * self.arm
         e, c = bend(a, c, self.arm * .5, self.arm * .5, p[k + "p"])
         a, e, c = (put(self.chest, q) for q in (a, e, c))
-        path = curve([a, a + (e - a) * .5, e + (a - e) * .07, e + ((a - e) + (c - e)) * .008, e + (c - e) * .07, e + (c - e) * .5, c], 5)
+        # the elbow is an arc wide enough for the sleeve, or its inside would cut through itself and leave spots of ink
+        half = max(.12, math.acos(np.clip(unit(a - e) @ unit(c - e), -1, 1)) / 2)
+        far = min(.46 * np.linalg.norm(a - e), r * 1.12 * max(loose, 1) * 1.22 / math.tan(half) + r * .3)
+        p, q, w, u = e + unit(a - e) * far, e + unit(c - e) * far, math.sin(half), np.linspace(0, 1, 11)[:, None]
+        arc = ((1 - u) ** 2 * p + 2 * u * (1 - u) * w * e + u ** 2 * q) / ((1 - u) ** 2 + 2 * u * (1 - u) * w + u ** 2)
+        path = np.concatenate([a + (p - a) * u[:-1], arc, q + (c - q) * u[1:]])
         n = len(path)
         far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
         cut = max(2, int(np.argmin(abs(far / far[-1] - sleeve))))
@@ -269,6 +274,31 @@ class Person:
             layers.append((a, c, scale(b)))
         self.F.paint(self.trunk, layers, self.chest, .03, back, .0015)
 
+    def drape(self, part, M, r):
+        """Cloth lies over the legs: what would be inside of one is moved out in front of it, or behind it. Before the part is added with M."""
+        I = np.linalg.inv(M)
+        s = .009 * self.H
+        over = lambda y, need: y + s * np.logaddexp(0, np.clip((need - y) / s, -30, 60))          # the larger one, without a crease between them
+        for k, side, hip, knee, at in self.feet():
+            for a, b in ((put(I, hip), put(I, knee)), (put(I, knee), put(I, at))):
+                if abs(a[2] - b[2]) < 1e-4:
+                    continue
+                t = (part.v[:, 2] - a[2]) / (b[2] - a[2])
+                on = (t > -.05) & (t < 1.12)
+                c = a + (b - a) * np.clip(t, 0, 1)[:, None]
+                slant = math.hypot(1, (b[1] - a[1]) / (b[2] - a[2]))          # a raised thigh is thicker, cut level
+                near = np.clip(1 - (abs(part.v[:, 0] - c[:, 0]) / (r * 2.3)) ** 2, 0, 1) ** .5
+                for way in (-1, 1):
+                    q = on & (part.v[:, 1] * way > 0) & (near > 0)
+                    need = c[:, 1] * way + r * min(slant, 2.2) * (1.6 * near - .5)
+                    part.v[q, 1] = way * over(part.v[q, 1] * way, need[q])
+            j, R = put(I, knee), r * 1.75                            # and over the knee itself
+            d = (part.v[:, 0] - j[0]) ** 2 + (part.v[:, 2] - j[2]) ** 2
+            for way in (-1, 1):
+                q = (part.v[:, 1] * way > 0) & (d < R * R)
+                part.v[q, 1] = way * over(part.v[q, 1] * way, j[1] * way + np.sqrt(R * R - d[q]) - s)
+        return part
+
     def wear_skirt(self, color, long=.45, flare=1.5, pleats=0, waist=.30, band=None, off=.014):
         T, s, H = self.torso, self.sh, self.H
         r = self.body_rows(off * H)
@@ -288,7 +318,7 @@ class Person:
             return p
         rows = [(waist * T, w0, f0, b0), (waist * T * .45, w0 * 1.07, f0 * 1.10, b0 * 1.10), (z1 * .35, w0 * (1 + (flare - 1) * .6), f0 * (1 + (flare - 1) * .95), b0 * (1 + (flare - 1) * .85)), (z1, w0 * flare, f0 * flare * 1.25, b0 * flare * 1.2)]
         seg = pleats * 8 if pleats else 90
-        self.F.add(loft(rows, 7, seg, 2.2, shape), color, self.pelvis)
+        self.F.add(self.drape(loft(rows, 7, seg, 2.2, shape), self.pelvis, self.rl * 1.16), color, self.pelvis)
         if band:
             self.F.add(loft([(waist * T - .02 * H, w0 * 1.05, f0 * 1.05, b0 * 1.05), (waist * T + .008 * H, w0 * 1.03, f0 * 1.03, b0 * 1.03)], 1, 40, 2.3), band, self.chest)
 
@@ -311,17 +341,27 @@ class Person:
         T, s, H = self.torso, self.sh, self.H
         r = self.body_rows(.012 * H)
         rows = []
-        for i, u in enumerate(np.linspace(0, 1, 16)):
+        for i, u in enumerate(np.linspace(0, 1, 28)):
             z = top * T + (-long * self.leg - top * T) * u
             zz = max(z, .1 * T)
             w, f, b = [np.interp(zz, [q[0] for q in r], [q[k] for q in r]) for k in (1, 2, 3)]
             low = max(0, .1 * T - z) / self.leg
             w, f = w * (1 + low * .22), f * (1 + low * .55)
             half = (.50 if z > .45 * T else .50 + .42 * min(1, (.45 * T - z) / (.10 * T))) * 90 * wide
-            a = np.radians(np.linspace(-half, half, 25))
+            a = np.radians(np.linspace(-half, half, 41))
             si, co = np.sin(a), np.cos(a)
-            rows.append(np.stack([w * np.sign(si) * abs(si) ** (2 / 2.3), -f * co ** (2 / 2.3), np.full(25, z)], 1))
-        self.apron = self.F.add(sheet(rows, .006 * H), color, self.chest)
+            rows.append(np.stack([w * np.sign(si) * abs(si) ** (2 / 2.3), -f * co ** (2 / 2.3), np.full(41, z)], 1))
+        rows = np.array(rows)
+        over = Part.__new__(Part)                # what the legs push out, spread evenly, for folds without corners
+        over.v = rows.reshape(-1, 3).copy()
+        push = (self.drape(over, self.chest, self.rl * 1.6).v[:, 1] - rows.reshape(-1, 3)[:, 1]).reshape(rows.shape[:2])
+        high = push.copy()
+        for _ in range(14):
+            q = np.pad(push, 1, mode="edge")
+            push = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:] + 2 * q[1:-1, 1:-1]) / 6
+            push = np.minimum(push, .7 * push + .3 * high)
+        rows[:, :, 1] += push
+        self.apron = self.F.add(sheet(list(rows), .006 * H), color, self.chest)
         if strap:
             for side in (1, -1):
                 w = [np.interp(z * T, [q[0] for q in r], [q[1] for q in r]) for z in (.9,)][0]
@@ -782,6 +822,7 @@ class Person:
                 self.F.add(tube([top + V(.01 * H, (y * 2.6 - .02) * H, .015 * H), top + V(.012 * H, (y * 4 - .035) * H, .09 * H)], [.012 * H, .015 * H], 2, 10, .5), "green")
 
 
+from moves import MOVES                                   # noqa: E402
 from cast import CAST, MOODS, POSES                       # noqa: E402  who they are
 
 
@@ -791,7 +832,7 @@ def make(name):
     spec = dict(CAST[who])
     spec["style"] = style or spec.get("style", "B")
     poses = spec.pop("poses", {})
-    p = dict(poses.get(pose or "own", {}) if pose in poses or not pose else POSES[pose])
+    p = dict(poses.get(pose or "own", {}) if pose in poses or not pose else MOVES.get(pose) or POSES[pose])
     spec["mood"] = mood or p.pop("mood", spec.get("mood", "calm"))
     p.pop("mood", None)
     spec["pose"] = p
