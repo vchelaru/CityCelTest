@@ -14,7 +14,7 @@ public partial class EdgeTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
     const float Step = (float)Car.Step, Gravity = 9.81f;
 
     static Car On(IWorld world, float x, float y, float heading, float height = 0)

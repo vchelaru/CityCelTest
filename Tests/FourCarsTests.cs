@@ -14,7 +14,7 @@ public partial class FourCarsTests(ITestOutputHelper output)
     public static TheoryData<string> Names => new("kei", "sports", "offroad", "van");
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
     const float Step = (float)Car.Step, Degrees = MathF.PI / 180;
 
     /// <summary>Level, or a hill along x that begins at 5 m; with a thin wall across, or not.</summary>

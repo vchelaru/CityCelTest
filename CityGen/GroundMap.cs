@@ -7,6 +7,8 @@ public sealed class GroundMap
     public const float Curb = .14f;                                 // height of everything that is not road
     readonly List<Block> _blocks = new();
     readonly List<(Curve Line, Strip[] Strips)> _curves;
+    /// <summary>All roads and walks lie in it.</summary>
+    public readonly Rect Reach;
 
     public GroundMap(params Layout[] layouts)
     {
@@ -19,6 +21,8 @@ public sealed class GroundMap
             if (b.Roads.Count > 0) _blocks.Add(b);
         }
         _curves = layouts.SelectMany(l => l.Strips).Where(s => s.Kind == "road").GroupBy(s => s.Line).Select(g => (g.Key, g.OrderBy(s => s.S0).ToArray())).ToList();
+        var all = _blocks.Select(b => b.Land).Concat(_curves.Select(c => c.Line.Around)).DefaultIfEmpty(layouts[0].Bounds).ToArray();
+        Reach = new(all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1));
     }
 
     public bool IsRoad(double x, double y)

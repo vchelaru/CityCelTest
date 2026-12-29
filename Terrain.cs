@@ -107,6 +107,10 @@ public sealed class Terrain(Vector2 origin = default)
         return all;
     }
 
+    /// <summary>Outside of it nothing here carries or stops a car. Counts from 0,0.</summary>
+    public CityGen.Rect Reach => _cells.Count == 0 ? new(origin.X, origin.Y, origin.X, origin.Y) : new((double)origin.X + _cells.Keys.Min(c => c.Item1) * Cell, (double)origin.Y + _cells.Keys.Min(c => c.Item2) * Cell,
+        (double)origin.X + (_cells.Keys.Max(c => c.Item1) + 1) * Cell, (double)origin.Y + (_cells.Keys.Max(c => c.Item2) + 1) * Cell);
+
     (List<int> Faces, List<int> Walls) At(Vector2 p) => _cells.TryGetValue((Index(p.X), Index(p.Y)), out var l) ? l : Empty;
 
     /// <summary>The highest surface at a point that is not above this height. from: what the point counts from.</summary>

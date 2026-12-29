@@ -7,6 +7,8 @@ namespace CityCelTest;
 /// <summary>The land of a hub that isn't level: roads and all, as its table of heights says.</summary>
 public sealed class HubGround(Relief relief, GroundMap ground) : IRough
 {
+    public Rect Land => relief.Land;
+
     public GroundPoint? At(double x, double y)
     {
         if (!relief.Land.Contains(x, y)) return null;
@@ -35,7 +37,7 @@ public sealed class Works
     /// <summary>One for every hub that has a table of heights.</summary>
     public static IEnumerable<Works> In(Region region) => region.Hubs.Where(h => h.Relief != null).Select(h => new Works(h));
 
-    Works(Layout layout)
+    public Works(Layout layout)
     {
         (_layout, _relief) = (layout, layout.Relief!);
         At = new((float)Math.Round((layout.Bounds.X0 + layout.Bounds.X1) / 2), (float)Math.Round((layout.Bounds.Y0 + layout.Bounds.Y1) / 2));

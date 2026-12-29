@@ -208,7 +208,7 @@ public sealed partial class CityGame : Game
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
         _shade = new Shade(scene.Batches, scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
-        _car.World = _world = new World(region, OnLand?.Terrain, OnLand == null ? null : Valley);
+        _car.World = _world = new World(region, OnLand, OnLand == null ? null : Valley);
         _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects, SteamOutlets.Of(region, (x, y) => scene.City.HeightAt(x, y)));
