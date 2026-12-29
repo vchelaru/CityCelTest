@@ -13,6 +13,8 @@ namespace CityCelTest;
 sealed class Loading : IDisposable
 {
     const float Radius = 236, Middle = 296, Picture = 400;            // in units of 1/720 of the window's height, as the dashboard
+    /// <summary>How full the page has made it in a browser while it downloads, in CityWeb/wwwroot/index.html.</summary>
+    public const float Page = .5f;
     const float Fastest = 2;                                          // rings per second, so that it never only flashes
 
     readonly ContainerRuntime _root = Bare();
@@ -20,6 +22,7 @@ sealed class Loading : IDisposable
     readonly TextRuntime _text;
     readonly RenderTarget2D _picture;
     readonly CelModel _body, _wheel;
+    readonly float _from;
     float _made, _shown;
 
     /// <summary>The ring was full on screen.</summary>
@@ -31,7 +34,7 @@ sealed class Loading : IDisposable
     /// <summary>After Panels.Start. from: how full the ring is at the beginning.</summary>
     public Loading(GraphicsDevice device, CelRenderer renderer, Palette colors, float from = 0)
     {
-        _made = _shown = from;
+        _made = _shown = _from = from;
         var back = colors["indigo"].Mid;
         ToGraphics now = work => work(device);
         (_body, _wheel) = (new(now, CityFiles.Model("carbody")), new(now, CityFiles.Model("wheel")));
@@ -92,7 +95,7 @@ sealed class Loading : IDisposable
     }
 
     /// <summary>So much is loaded, of 1. Less than before changes nothing.</summary>
-    public void Made(float share) => _made = Math.Clamp(share, _made, 1);
+    public void Made(float share) => _made = Math.Clamp(_from + share * (1 - _from), _made, 1);
 
     /// <summary>The ring follows what is loaded, without jumps.</summary>
     public void Step(float seconds)

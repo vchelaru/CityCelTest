@@ -19,6 +19,8 @@ public sealed partial class CityGame
 
     Task<((string Name, string Text)[] Texts, IWorldSource Source, Task<BuiltRegion> Built)>? _begun;          // before there is a window
     Loading? _loading;
+    /// <summary>Called once, when the city is on screen.</summary>
+    public Action? Loaded { get; init; }
     IEnumerator<float?>? _steps;
 
     /// <summary>Milliseconds of loading between two frames. In a browser, where nothing goes on beside it, more.</summary>
@@ -42,11 +44,14 @@ public sealed partial class CityGame
             else if (!Beside.Alone) Thread.Sleep(1);
     }
 
-    void BeginLoading()
+    /// <summary>What the ring shows. Null: it is gone.</summary>
+    internal float? RingShows => _loading?.Shown;
+
+    internal void BeginLoading()
     {
         var palette = ReadPalette();
         StartRenderer(palette);
-        _loading = new Loading(GraphicsDevice, _renderer, palette);
+        _loading = new Loading(GraphicsDevice, _renderer, palette, Web ? Loading.Page : 0);
         _steps = LoadCity().GetEnumerator();
         Counted = 0;
     }
@@ -71,5 +76,6 @@ public sealed partial class CityGame
         if (!_loading.Over) return;
         _loading.Dispose();
         _loading = null;
+        Loaded?.Invoke();
     }
 }

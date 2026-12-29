@@ -13,8 +13,8 @@
         #loading { position: fixed; inset: 0; color: #fff; background: #34488c; font: bold 15px/1.45 Arial, sans-serif; }
         #loading svg { position: absolute; left: 50%; height: 100%; aspect-ratio: 16 / 9; transform: translateX(-50%); }
         #loading svg text { font: bold 30px Arial, sans-serif; fill: #fff; text-anchor: middle; }
-        #keys { position: absolute; left: 50%; top: 41.1%; transform: translate(-50%, -50%) scale(calc(1 / 720 * tan(atan2(100vh, 1px)))); white-space: nowrap; }
-        dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0 0 10px; }
+        #keys { position: absolute; left: 50%; top: 41.1%; transform: translate(-50%, -50%); font-size: 1.85vh; white-space: nowrap; }
+        dl { display: grid; grid-template-columns: max-content 1fr; gap: .1em 1em; margin: 0 0 .7em; }
         dt { color: #f4882c; }
         dd { margin: 0; }
         #status { position: absolute; inset: 0; display: none; place-content: center; padding: 16px; white-space: pre-wrap; background: #34488c; }
@@ -57,7 +57,8 @@
         // downloading is the first half of the ring (Loading.Page). It never goes back when another file turns out to be there
         let shown = 0;
         const turn = () => {
-            shown = Math.max(shown, 50 * bytes.here / Math.max(bytes.all, 1));
+            if (!bytes.all) return;                                  // a server that doesn't tell sizes
+            shown = Math.max(shown, 50 * bytes.here / bytes.all);
             ring.setAttribute("stroke-dasharray", `${shown} 100`);
             share.textContent = `Loading ${Math.floor(shown)} %`;
         };

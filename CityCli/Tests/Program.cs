@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -202,6 +202,18 @@ static string Play()
     var path = game.Session.Path;
     game.Session = null;
     return path;
+}
+
+// Loads as a played game does. What the ring shows in every frame, and then what all steps gave.
+static string LoadingRing()
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    game.BeginLoading();
+    var shown = new List<string>();
+    for (var start = System.Diagnostics.Stopwatch.StartNew(); game.RingShows is { } ring && start.Elapsed.TotalSeconds < 60; game.RunOneFrame()) shown.Add(ring.ToString("R"));
+    return $"{string.Join(' ', shown)}\n{CityGame.Counted:F2} of {CityGame.All:F2}";
 }
 
 // Esc in the middle of a drive, and while the first letters of a talk are typed.

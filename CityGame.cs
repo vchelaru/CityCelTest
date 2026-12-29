@@ -155,7 +155,11 @@ public sealed partial class CityGame : Game
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
         _dot.SetData(new[] { Color.White });
-        if (_runs.Active || _mapOnly) Finish(LoadCity());
+        if (_runs.Active || _mapOnly)
+        {
+            Finish(LoadCity());
+            Loaded?.Invoke();
+        }
         else
         {
             if (!Web) Session = new SessionLog(SessionLog.Folder);
