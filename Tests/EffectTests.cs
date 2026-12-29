@@ -16,8 +16,9 @@ public class EffectTests
     sealed class Level : IWorld
     {
         public float Height;
+        public Surface Surface;
         public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
-        public (float, Surface) GroundAt(Vector2 p) => (Height, Surface.Road);
+        public (float, Surface) GroundAt(Vector2 p) => (Height, Surface);
     }
 
     /// <summary>The strongest mark and smoke of any wheel in part of a drive, and what was laid.</summary>
@@ -279,6 +280,39 @@ public class EffectTests
         var after = Slide(1.2f, .6f);
         Assert.True(after.Count > full.Count && after.Count < full.Count * 1.6f, $"{full}, {after}");
         Assert.Equal(after.Count, Slide(1.2f, 3).Count);
+    }
+
+    [Theory]
+    [InlineData("kei", 88)]
+    [InlineData("van", 88)]
+    [InlineData("offroad", 88)]
+    [InlineData("sports", 88)]
+    public void Hard_braking_smokes_more_the_longer_it_lasts(string name, float kmh)
+    {
+        var values = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", name + ".txt")));
+        // puffs made until now, by braking this hard for some seconds and then rolling
+        int Brake(float seconds, float pedal = 1, float wait = 0, Surface surface = Surface.Road)
+        {
+            var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+            settings.ExhaustAmount = 0;
+            var car = new Car(values, new Level { Surface = surface }, World);
+            car.Place(Vector2.Zero, 0);
+            for (int i = 0; i < 3000 && car.State.Speed < kmh / 3.6f; i++) car.Advance(new(1, 0), 1 / 60.0);
+            Assert.True(car.State.Speed > 15, $"{car.State.Speed}");
+            var effects = new CarEffects(settings);
+            car.Stepped = effects.Step;
+            for (int i = 0; i < seconds * 60; i++) car.Advance(new(car.State.Speed > .3f ? -pedal : 0, 0), 1 / 60.0);
+            for (int i = 0; i < wait * 60; i++) car.Advance(default, 1 / 60.0);
+            return effects.Puffs.Made;
+        }
+        int tap = Brake(.2f, wait: 1), half = Brake(.5f), longer = Brake(1.5f), stop = Brake(6);
+        Assert.Equal(0, tap);
+        Assert.InRange(half, 1, 16);
+        Assert.True(longer > half * 3 && stop > longer, $"{half}, {longer}, {stop}");
+        Assert.Equal(stop, Brake(9));                                       // none while it stands
+        Assert.Equal(0, Brake(3, .35f));                                    // gentle braking
+        Assert.True(Brake(1.5f, .75f) < longer, "a pedal pressed less");
+        Assert.Equal(0, Brake(3, surface: Surface.Grass));
     }
 
     /// <summary>A long pull and then a skid.</summary>

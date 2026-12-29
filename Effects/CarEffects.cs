@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -24,6 +24,9 @@ public sealed class CarEffects
     const int Cluster = 3;
     const float UsualTire = .13f;                           // m wide: a wider one makes bigger puffs
     const float Cooling = .5f;                              // seconds from the hottest to cold
+    const float BrakeFrom = .04f, BrakeFull = .1f;          // slip of a braking tire, as a share of the speed and times its load, that begins to heat it and that heats it most
+    const float BrakeHeat = .6f, BrakePace = .4f;           // how hot that gets it, and how fast compared with a slide
+    const float Slow = 2, Fast = 8;                         // m/s between which braking begins to smoke
 
     public EffectSettings Settings;
     public readonly Marks Marks = new(4096);
@@ -49,6 +52,15 @@ public sealed class CarEffects
     /// <summary>0 to 1. Rubber doesn't smoke on grass.</summary>
     public static float SmokeStrength(in WheelContact w, float from) => w.Surface == Surface.Grass ? 0 : Over(Rub(w), from);
 
+    /// <summary>0 to 1: how hard a tire brakes while it still grips. speed: of the car, along its nose.</summary>
+    /// <param name="late">How much harder than usual it must brake.</param>
+    public static float BrakeStrength(in WheelContact w, float speed, float late = 1)
+    {
+        if (!w.Touches || w.Surface == Surface.Grass || w.Lengthwise * speed >= 0 || MathF.Abs(speed) <= Slow) return 0;
+        float slip = w.Load * MathF.Abs(w.Lengthwise / speed) / late;
+        return Math.Clamp((slip - BrakeFrom) / (BrakeFull - BrakeFrom), 0, 1) * Math.Min((MathF.Abs(speed) - Slow) / (Fast - Slow), 1);
+    }
+
     static float Over(float rub, float from) => rub <= from ? 0 : 1 - MathF.Exp((from - rub) / Soft);
 
     public void Clear()
@@ -69,15 +81,18 @@ public sealed class CarEffects
         _origin = origin;
     }
 
-    /// <summary>One step of a tire. Sliding heats it, up to how hard it slides, and it cools when it grips. The hotter, the more puffs, and the bigger.</summary>
+    /// <summary>One step of a tire. Sliding heats it, up to how hard it slides, hard braking does so more slowly, and it cools when it grips. The hotter, the more puffs, and the bigger.</summary>
     /// <param name="late">How much harder than usual it must slide.</param>
     /// <param name="big">Size of the puffs.</param>
-    public void Smoke(int wheel, in WheelContact w, float late = 1, float big = 1)
+    /// <param name="brakes">Its BrakeStrength.</param>
+    public void Smoke(int wheel, in WheelContact w, float late = 1, float big = 1, float brakes = 0)
     {
         const float dt = (float)Car.Step;
         float slides = SmokeStrength(w, Settings.SmokeFrom * late);
         ref float heat = ref _heat[wheel];
-        heat = heat < slides ? Math.Min(heat + dt / Settings.SmokeBuildup, slides) : Math.Max(heat - dt / Cooling, slides);
+        float most = Math.Max(slides, Math.Min(brakes * BrakeHeat * Settings.BrakeSmoke, 1));
+        float pace = heat < slides ? 1 : BrakePace;
+        heat = heat < most ? Math.Min(heat + pace * dt / Settings.SmokeBuildup, most) : Math.Max(heat - dt / Cooling, most);
         if (!w.Touches || w.Surface == Surface.Grass) return;
         _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
         if (_smoke[wheel] < 1) return;
@@ -100,7 +115,7 @@ public sealed class CarEffects
         {
             ref readonly var w = ref wheels[i];
             Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity / late), Time);
-            Smoke(i, w, late, big);
+            Smoke(i, w, late, big, BrakeStrength(w, car.Latest.Speed, late));
         }
 
         var s = car.Latest;
