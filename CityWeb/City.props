@@ -10,6 +10,8 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Run in the finished site: index.html loads Content as one file. -->
+    <PackContent>tar --format=ustar --exclude='*.gz' --exclude='*.br' -cf - Content | gzip -9 > Content.tar.gz &amp;&amp; rm -r Content</PackContent>
     <NoWarn>$(NoWarn);CA1416</NoWarn>             <!-- the thread of SessionLog, which isn't used here -->
   </PropertyGroup>
   <ItemGroup>

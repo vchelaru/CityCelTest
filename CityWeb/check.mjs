@@ -53,6 +53,7 @@ try {
     const [width, height] = process.platform === "darwin" ? [1280, 720] : [640, 360];      // without a graphics card every pixel costs
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
     await send("Page.navigate", { url });
     let state;
     for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(500)) state = await ask("document.documentElement.dataset.state");
