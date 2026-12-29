@@ -13,6 +13,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
 - At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
 - People will still play in a silly way, and the game can't be too strict about that.
+- Set in an invented place that looks Japanese. Nobody calls it Japan, and its customs, history and map are made up.
 - 90s style: no cell phones and no Google Maps.
 - Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
