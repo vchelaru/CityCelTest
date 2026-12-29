@@ -526,3 +526,321 @@ technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShade
 technique SmokeCaster { pass P { VertexShader = compile vs_3_0 SmokeCasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
 technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 SkyPS(); } }
+
+
+// ------------------------------------------------------------ night, see Night.cs. Nothing of it runs by day
+float4 LightView2;                  // of the picture of the lamp light: center xy, 1 / width, height that alpha 0 stands for
+float3 LightShift;                  // from the point that lights count from to that of the renderer
+float LampsOn;                      // 0 to 1
+float LampLight;                    // on the ground, 1 as made
+float OwnCar;                       // 1 for the body of the driven car
+float LitShare;                     // of the windows, 0 to 1
+float3 Ambient;                     // on everything that no lamp lights: darker outside of the towns
+float2 CopyFrom;                    // the renderer's point in the world, modulo 64, so that each copy keeps its own windows
+float3 BeamAt;                      // between the headlights of the driven car
+float4 BeamWay;                     // ahead xy, slope, strength
+float BeamReach;                    // meters
+float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
+float StarLight;
+
+texture LightMap;
+sampler2D LightSampler = sampler_state
+{
+    Texture = <LightMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
+texture FreeWay;
+sampler2D FreeSampler = sampler_state
+{
+    Texture = <FreeWay>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
+struct NightOut
+{
+    float4 Clip : POSITION0;
+    float4 World : TEXCOORD0;       // w: glass
+    float4 Normal : TEXCOORD1;      // w: kind of light, see NightPaint.cs
+    float3 Light : TEXCOORD2;
+    float3 Mid : TEXCOORD3;
+    float3 Shade : TEXCOORD4;
+    float4 Painted : TEXCOORD5;     // without the colors of the hour. w: number of the window in its building
+    float4 Cell : TEXCOORD6;        // along the wall and up, in the model; number of the building; -
+};
+
+float Chance(float2 p)
+{
+    return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+NightOut NightVS(SolidIn i)
+{
+    NightOut o;
+    SolidOut d = SolidVS(i);
+    o.Clip = d.Clip;
+    o.World = d.World;
+    float kind = floor(i.Shade.a * 255 + .5);
+    o.Normal = float4(d.Normal, kind > 160 && kind < 250 ? kind : 0);
+    o.Light = d.Light.rgb;
+    o.Mid = d.Mid;
+    o.Shade = d.Shade;
+    float slot = i.Mid.a * 255;
+    float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
+    o.Painted = float4(paint > .5 ? Paints[(int)(paint - .5) * 3].rgb : i.Light.rgb, slot);
+    if (o.Normal.w < 1 && OwnCar < .5)
+    {
+        // warm light on the teal of the roads would be green: it gets a color of its own there, a warm gray with some violet
+        float teal = saturate((min(o.Painted.g, o.Painted.b) - o.Painted.r) * 3);
+        o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(1.20, 1.13, 1.08), teal);
+        // grass and leaves are pale and dry in it
+        float green = paint > .5 ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
+        o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
+    }
+    float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
+    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, OwnCar);
+    return o;
+}
+
+float Hard(float x, float at)
+{
+    return saturate((x - at) / max(fwidth(x), .0005) + .5);
+}
+
+// What is seen through the glass of a shop: a room 1.4 m deep, painted on its back wall in flat colors, which moves behind the glass as the eye does
+float3 Inside(NightOut i, float3 n)
+{
+    float3 d = i.World.xyz - Eye;
+    float deep = 1.4 / max(-dot(d, n), .5 * length(d) * .3);
+    float x = i.Cell.x + dot(d.xy, float2(-n.y, n.x)) * deep, z = i.Cell.y + d.z * deep;
+    float blur = max(fwidth(x), fwidth(z));
+    float room = Chance(float2(i.Cell.z, 3.7));
+    float3 wall = room < .5 ? float3(1, .80, .48) : room < .8 ? float3(1, .72, .46) : float3(.86, .92, .78);
+    float3 color = lerp(wall, float3(1, .95, .78), step(2.45, z));
+    // shelves with things on them, some of the wall free
+    float row = floor((z - .95) / .52), up = frac((z - .95) / .52), thing = floor(x / .30);
+    float full = step(.35, Chance(float2(floor(x / 1.9), i.Cell.z + 9))) * step(.95, z) * step(z, 2.45);
+    float tall = .25 + .5 * Chance(float2(thing, row + i.Cell.z));
+    float3 goods = Chance(float2(thing + 4, row * 3 + i.Cell.z)) < .5 ? float3(.86, .46, .36) : float3(.62, .40, .50);
+    float3 shelf = up < .1 ? wall * float3(.62, .50, .52) : up < tall ? goods : wall * .84;
+    color = lerp(color, shelf, full);
+    color = lerp(color, float3(.55, .34, .34), step(z, .95));                             // the counter
+    color = lerp(color, float3(.78, .50, .40), step(z, .95) * step(.86, z));
+    // somebody, here and there
+    float spot = floor(x / 3.1);
+    float2 who = float2(x - (spot + .3 + .4 * Chance(float2(spot, i.Cell.z))) * 3.1, z);
+    float body = step(length((who - float2(0, 1.05)) / float2(.26, .52)), 1) + step(length((who - float2(0, 1.62)) / float2(.15, .18)), 1);
+    color = lerp(color, float3(.30, .20, .34), min(body, 1) * step(.55, Chance(float2(spot + 2, i.Cell.z))));
+    return lerp(color, wall * .9, saturate((blur - .05) / .10));
+}
+
+float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
+{
+    // ---- the moon, or what is left of the day
+    float3 n = normalize(i.Normal.xyz);
+    float nl = dot(n, Sun);
+    float3 bends = fwidth(n);
+    float bend = bends.x + bends.y + bends.z;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), Sunlight(i.World.xyz, n, nl, bend >= .0001, false)) * SunStrength;
+    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit) * Ambient;
+    float3 lamp = 0, grey = float3(.299, .587, .114);
+    float3 paint = lerp(i.Painted.rgb, dot(i.Painted.rgb, grey), .18);         // under a lamp colors are paler, so that the teal road isn't green
+    if (pools)
+    {
+        // a wall takes the light that lies on the ground before it, less the higher it is
+        float2 at = (i.World.xy + n.xy * .9 - LightView2.xy) * LightView2.z * float2(1, -1) + .5;
+        float4 l = tex2D(LightSampler, at);
+        float up = i.World.z - (LightView2.w + l.a * 128);
+        float f = max(l.r, max(l.g, l.b));
+        float3 hue = l.rgb / max(f, .004);
+        f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * LampsOn;
+        float less = (1 - LampLight) * .34;
+        // some of the night stays in it: light alone, this dim, would be brown
+        lamp = (paint * hue * float3(1.05, 1, .90) * (Hard(f, .12 + less) * .31 + Hard(f, .52 + less) * .27) + color * .34) * lerp(.65, 1, min(LampLight, 1.6)) * step(.12 + less, f + fwidth(f));
+    }
+    if (beam)
+    {
+        float3 d = i.World.xyz - BeamAt;
+        float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
+        // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
+        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x);
+        float f = 1 - x / max(1 - y * y, .001) / BeamReach;
+        f = min(f, (.35 + ahead * .055 - up) * 2) * step(dot(n, d), 0) * step(.02, ahead);
+        // nothing gets past the first thing in the way, see HeadlightShade.cs
+        float way = side / (max(ahead, 0) + 1);
+        f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);
+        float3 shine = (paint * float3(1.04, .98, .66) * (Hard(f, .02) * .14 + Hard(f, .32) * .21 + Hard(f, .60) * .33) + color * .42) * BeamWay.w * step(.001, f);
+        lamp = dot(shine, grey) > dot(lamp, grey) ? shine : lamp;
+    }
+    color = lerp(color, lamp, saturate((dot(lamp, grey) - dot(color, grey)) / .03 + .5));      // the brighter one, so that their colors don't mix
+    if (i.Cell.w > .5 && i.World.w < .5)
+    {
+        // the driven car can always be read: a dark color of its own, and a little moonlight on what the eye only grazes, which are its roof and its edges
+        float3 way = normalize(Eye - i.World.xyz);
+        float rim = Hard(1 - dot(n, way), .72) * step(-.1, n.z);
+        float3 own = i.Painted.rgb * lerp(float3(.20, .25, .44), float3(.50, .36, .52), saturate((i.Painted.r - i.Painted.g) * 3)) * (n.z > .3 ? 1.12 : .92);
+        color = lerp(color, own, saturate((dot(own, grey) * 1.12 - dot(color, grey)) / .03 + .5));      // not the larger of each channel: moonlight on red would be pink
+        color = lerp(color, color * 1.18 + float3(.02, .02, .04), rim);
+    }
+    if (windows)
+    {
+        float kind = i.Normal.w;
+        if (kind > 0)
+        {
+            // 240: a window. 236: one as wide as several rooms. 232: a wall of glass. 224: a shop's. 216: it shines in its own color. 208: tail lamps. 200: head lamps
+            float2 room = kind > 238 ? 0 : float2(floor(i.Cell.x / 2.4 + 100), kind > 234 ? 0 : floor(i.Cell.y / 3.6));
+            float a = Chance(float2(i.Painted.w + room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, i.Painted.w * 3 + room.x + 5));
+            float3 home = b < .55 ? float3(1, .84, .50) : b < .75 ? float3(1, .68, .34) : b < .9 ? float3(.80, .96, .88) : float3(1, .60, .66);
+            float3 work = b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46);
+            float on = step(a, LitShare);
+            if (kind > 230) color = lerp(max(color * .8, lamp * .4), kind > 238 ? home : work, on);
+            else if (kind > 220) color = lerp(color, Inside(i, n), LampsOn * step(3, fmod(i.Cell.z, 10)));
+            else if (kind > 212) color = lerp(color, min(i.Painted.rgb * 1.08 + .03, 1), LampsOn);
+            else if (kind > 208.5) color = lerp(color, float3(.92, .86, .74), LampsOn);
+            else if (kind > 204) color = lerp(color, float3(1, .16, .14), LampsOn);
+            else color = lerp(color, float3(1, .97, .80), LampsOn);
+        }
+    }
+    return color;
+}
+
+float4 NightPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
+// to measure what each part costs
+float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, true, true), MarkRoom); }
+float4 NoPoolsPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, false, true), MarkRoom); }
+float4 NoBeamPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, false), MarkRoom); }
+float4 MoonPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, false, false), MarkRoom); }
+
+// ---- how far the headlights get in each direction
+float4 ColumnVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
+{
+    far = info.z;
+    return float4(position.xy, .5, 1);
+}
+float4 ColumnPS(float far : TEXCOORD0) : COLOR0 { return far; }
+
+// ---- the picture of the lamp light on the ground: color times strength, and the height of the ground
+struct PoolOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : TEXCOORD0;       // a: height
+    float4 Info : TEXCOORD1;
+};
+
+PoolOut PoolVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
+{
+    PoolOut o;
+    float3 p = position + LightShift;
+    o.Clip = float4((p.xy - LightView2.xy) * LightView2.z * 2, .5, 1);
+    o.Color = float4(color.rgb, saturate((p.z - LightView2.w) / 128));
+    o.Info = info;
+    return o;
+}
+
+float4 PoolPS(PoolOut i) : COLOR0
+{
+    float2 a = i.Info.xy;
+    // 0: round. 1: the beam of a car, a.x from its nose. 2: before a shop, a.x from its front
+    float ahead = a.x * .5 + .5;
+    float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? min(1 - ahead, (1 - abs(a.y) / (.35 + ahead * .65)) * 1.4) : min(1 - ahead, (1 - abs(a.y)) * 5);
+    f = saturate(f * i.Info.w);
+    return float4(i.Color.rgb * f, i.Color.a);
+}
+
+// ---- lamps, and the windows of faraway towns: discs that are never smaller than a pixel or so, so they neither flicker nor crawl
+struct DotOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : TEXCOORD0;
+    float3 At : TEXCOORD1;          // z: 1 with a halo
+};
+
+DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
+{
+    DotOut o;
+    float3 p = position + LightShift - Eye;
+    float dist = length(p), halo = step(1.5, info.w);
+    float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? 1 : lerp(.9, 1.2, saturate(dist / 2500 - .4))) * LineScale;
+    float shown = LampsOn;
+    if (halo < .5)
+    {
+        // each window has its own number: the lower, the farther away it is still seen
+        float keep = saturate(.55 * pow(1800 / dist, 2.1)) + .004;
+        shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), LitShare * lerp(1.3, 2, saturate(dist / 2500 - .4)));
+    }
+    float turn = color.a * 255 / 250 * 6.2831853;                                 // the way that a lamp of a car shines, above 1: all around
+    if (color.a < .99) shown *= saturate(dot(float2(cos(turn), sin(turn)), -p.xy / dist) * 4);
+    else shown *= lerp(1, .55, saturate(dist / 3000 - .5));                       // far away lamps stand closely together
+    shown *= saturate(.8 + .2 * size / least);
+    float r = max(size, least) * (halo > .5 ? 3.2 : 1);
+    o.Clip = ToClip(p - p / dist * (dist < 3000 ? min(.5, dist * .1) : 25));          // far away the buildings are boxes around their real shape
+    o.Clip.xy += info.xy * r / HalfViewport * o.Clip.w;
+    if (shown < .02) o.Clip = float4(0, 0, -2, 1);
+    o.Color = float4(color.rgb, shown);
+    o.At = float3(info.xy, halo);
+    return o;
+}
+
+float4 DotPS(DotOut i) : COLOR0
+{
+    float d = length(i.At.xy), soft = max(fwidth(d), .001);
+    if (i.At.z < .5) return float4(i.Color.rgb, 1) * i.Color.a * saturate((1 - d) / soft);
+    float core = saturate((.3125 - d) / soft + .5), ring = saturate((.6 - d) / soft + .5), wide = saturate((1 - d) / soft);
+    return float4(lerp(i.Color.rgb * (ring * .16 + wide * .10), lerp(i.Color.rgb, 1, .55), core), core) * i.Color.a;
+}
+
+// ---- the sky, with the glow of towns below the horizon, in flat steps
+float4 NightSkyPS(SkyOut i) : COLOR0
+{
+    float4 c = SkyPS(i);
+    float3 ray = normalize(i.Ray);
+    if (StarLight > .01)
+    {
+        // the moon: a ring of light, and its dark seas
+        float3 right = normalize(float3(-SunDisc.y, SunDisc.x, 0));
+        float2 m = float2(dot(ray, right), dot(ray, cross(SunDisc, right))) / sqrt(1 - SunSize * SunSize);
+        float r = length(m), front = step(0, dot(ray, SunDisc));
+        c.rgb += (Hard(-r, -1.75) * .05 + Hard(-r, -1.3) * .07) * float3(.7, .75, 1) * front * StarLight * step(1, r);
+        float seas = max(max(Hard(-length(m - float2(-.30, .28)), -.34), Hard(-length(m - float2(.22, .42)), -.20)), Hard(-length((m - float2(.28, -.22)) / float2(1.2, 1)), -.26));
+        c.rgb = lerp(c.rgb, SunColor * float3(.86, .84, .90), seas * front);
+    }
+    float2 way = normalize(ray.xy);
+    // a low band behind each town that thins out to both sides, in two flat steps
+    float high = 0;
+    for (int k = 0; k < 4; k++)
+    {
+        float off = acos(clamp(dot(way, CityGlow[k].xy), -1, 1)) / max(CityGlow[k].z, .01), thin = saturate(1 - off * off);
+        high += CityGlow[k].w * thin * thin;
+    }
+    high = .115 * high / (1 + high * .5) - .035;             // seen from a height the land ends below 0
+    float soft = max(fwidth(ray.z), .0002);
+    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32);
+    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30);
+    return c;
+}
+
+float4 StarPS(DotOut i) : COLOR0
+{
+    return float4(i.Color.rgb, 0) * i.Color.a * saturate((1 - length(i.At.xy)) * 2);
+}
+
+// position: the way to it
+DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
+{
+    DotOut o;
+    o.Clip = ToClip(position * 7000);
+    o.Clip.xy += info.xy * info.z * LineScale / HalfViewport * o.Clip.w;
+    o.Clip.z = o.Clip.w * .99999;
+    o.Color = float4(color.rgb, StarLight);
+    o.At = float3(info.xy, 0);
+    return o;
+}
+
+technique Night { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NightPS(); } }
+technique NightNoWindows { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoWindowsPS(); } }
+technique NightNoPools { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoPoolsPS(); } }
+technique NightNoBeam { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoBeamPS(); } }
+technique NightMoon { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 MoonPS(); } }
+technique Column { pass P { VertexShader = compile vs_3_0 ColumnVS(); PixelShader = compile ps_3_0 ColumnPS(); } }
+technique Pool { pass P { VertexShader = compile vs_3_0 PoolVS(); PixelShader = compile ps_3_0 PoolPS(); } }
+technique Dots { pass P { VertexShader = compile vs_3_0 DotVS(); PixelShader = compile ps_3_0 DotPS(); } }
+technique NightSky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 NightSkyPS(); } }
+technique Stars { pass P { VertexShader = compile vs_3_0 StarVS(); PixelShader = compile ps_3_0 StarPS(); } }

@@ -31,6 +31,7 @@ public sealed class BentCar
         var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
         var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
         var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
+        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), v, ix);              // its lamps shine at night, until they break
         (_bare, _broken) = (palette["gray"], palette["black"]);
         _bare = (new(222, 228, 234), new(172, 180, 192), new(104, 112, 130));
         _primer = (new(188, 176, 180), new(150, 134, 142), new(98, 80, 98));

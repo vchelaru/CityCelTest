@@ -47,6 +47,8 @@ public sealed class Batch
     public readonly Copy[] Places;
     public readonly bool CastsShadow;
     public Tinted Tinted;                    // which colors of the day it takes
+    public bool Own;                         // the body of the driven car
+    public bool AtNight;                     // it is there only while the night shaders draw
     public float GlintStrength = .6f;        // of the reflections on glass, 0 to 1. Cars and clouds: 1
     /// <summary>The point of the world that the places count from.</summary>
     public System.Numerics.Vector2 From;
@@ -211,6 +213,10 @@ public sealed class CelRenderer : IDisposable
         AlphaSourceBlend = Blend.BlendFactor, AlphaDestinationBlend = Blend.InverseSourceAlpha,
     };
 
+    internal NightLights? Night;
+    double _hour;
+    bool _night;                             // now
+
     public int DrawCalls { get; private set; }
     public int Triangles { get; private set; }
 
@@ -277,10 +283,13 @@ public sealed class CelRenderer : IDisposable
     public void SetTime(double hour, Look look)
     {
         Vector3 sun = SunPath.Light(hour), disc = SunPath.Disc(hour);
+        (_hour, _night) = (hour, Night != null && CityCelTest.Night.At(hour));
+        bool moon = Night != null && CityCelTest.Night.Moonlit(hour);
+        if (moon) (sun, disc) = (CityCelTest.Night.MoonWay, CityCelTest.Night.MoonSeen);
         _sunNow = sun;
         AimLight();
         _sun.SetValue(sun);
-        _strength.SetValue(SunPath.Strength(hour));
+        _strength.SetValue(moon ? CityCelTest.Night.MoonStrength(hour) : SunPath.Strength(hour));
         // At 14:00 everything is as it was painted. At other hours flat faces fade, and walls that the sun only grazes are in shade:
         // on those, shadows of every small ledge would creep as the sun moves.
         float away = (float)Math.Min(Math.Abs(hour - 14) * 2, 1);
@@ -324,6 +333,8 @@ public sealed class CelRenderer : IDisposable
         }
         FitCascades(view, projection);
         Cull(batches, viewProjection, eye, projection.M22 * _size.Y / 2, small);
+
+        if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
 
         effects?.FindPuffs(eye, _frustum, origin);
         var smoke = effects?.Smoke;
@@ -387,18 +398,21 @@ public sealed class CelRenderer : IDisposable
         {
             int tinted = -1;
             float strength = -1;
+            bool own = false;
             foreach (var b in batches)
             {
                 if (glass && b.Model.Reflections == b.Model.Triangles) continue;
                 int t = (int)b.Tinted * 3;
-                if (t != tinted || b.GlintStrength != strength)
+                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own)
                 {
+                    if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
-                    _glintStrength.SetValue(strength);
-                    (glass ? _glass : _solid).Apply();
+                    // the painted reflections show the bright sky of the day
+                    _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
+                    (glass ? _glass : _night && t == 0 ? Night!.Solid : _solid).Apply();
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
                 for (int k = 0; k < LineBands.Length;)
@@ -416,10 +430,16 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.Opaque;
         DrawCalls += effects?.DrawMarks() ?? 0;
         _device.DepthStencilState = DepthStencilState.DepthRead;
-        _sky.Apply();
+        (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);
         _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
         DrawCalls++;
+        if (_night)
+        {
+            _device.BlendState = BlendState.AlphaBlend;
+            DrawCalls += Night!.DrawStars();
+            _device.BlendState = BlendState.Opaque;
+        }
 
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
@@ -438,6 +458,7 @@ public sealed class CelRenderer : IDisposable
                 if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
             }
 
+        if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
         if (small != null)
@@ -523,7 +544,7 @@ public sealed class CelRenderer : IDisposable
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             b.Found = (all, all);
-            if (b == small?.Without) continue;
+            if (b == small?.Without || b.AtNight && !_night) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;
@@ -581,6 +602,7 @@ public sealed class CelRenderer : IDisposable
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
+            if (b.AtNight && !_night) { Array.Clear(b.ShadowCount); continue; }
             for (int c = 0; c < _maps; c++)
             {
                 b.ShadowStart[c] = at;

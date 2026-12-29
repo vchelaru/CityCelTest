@@ -1,5 +1,5 @@
 // Opens the browser version in a hidden Chrome and drives: node check.mjs <site folder or URL> <picture.png>
-// Fails if the game doesn't start, stops, or if holding W doesn't change the picture. A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
+// Fails if the game doesn't start, stops, or if holding W doesn't change the picture, and if at 21:00 it is black or as bright as by day. A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -81,6 +81,27 @@ try {
     if (!(changed > .25)) throw new Error("The car did not drive.");
     if (await ask("document.documentElement.dataset.state") !== "running") throw new Error("The game stopped.");
     if (errors.length) throw new Error("Errors on the page.");
+
+    // the night has shaders and a file of its own
+    const began = Date.now();
+    await send("Page.navigate", { url: url + "?--night" });
+    state = undefined;
+    for (const end = Date.now() + 240000; !state && Date.now() < end; await wait(500)) state = await ask("performance.getEntriesByName('first-frame').length ? document.documentElement.dataset.state : undefined");
+    if (state !== "running") throw new Error(`Not running at night: ${await ask("document.getElementById('status')?.textContent")}`);
+    await frames(5);
+    const night = await shoot();
+    fs.writeFileSync(picture.replace(/(\.\w+)$/, "_night$1"), Buffer.from(night, "base64"));
+    const [mean, bright] = await ask(`(async () => {
+        const b = await createImageBitmap(await (await fetch("data:image/png;base64,${night}")).blob()), c = new OffscreenCanvas(b.width, b.height).getContext("2d");
+        c.drawImage(b, 0, 0);
+        const d = c.getImageData(0, 0, b.width, Math.floor(b.height * .45)).data;                  // the upper part: sky and lit windows, no dashboard
+        let sum = 0, lit = 0;
+        for (let i = 0; i < d.length; i += 4) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; if (d[i] > 200 && d[i + 1] > 150) lit++; }
+        return [sum * 4 / d.length, lit * 400 / d.length];
+    })()`);
+    console.log(`at night: mean brightness ${mean.toFixed(0)} of 255, ${bright.toFixed(1)}% bright; took ${Math.round((Date.now() - began) / 1000)} s`);
+    if (!(mean > 15 && mean < 85 && bright > 1)) throw new Error("The night does not look like one.");
+    if (errors.length) throw new Error("Errors on the page at night.");
 } catch (e) { failure = e; }
 if (failure) console.error(failure.message, "\n", errors.join("\n"));
 browser.kill();

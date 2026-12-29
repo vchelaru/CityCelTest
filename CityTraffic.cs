@@ -48,7 +48,7 @@ public sealed partial class CityGame
             var c = traffic.All[n];
             if (c.Doing == Doing.Away) _hitCars!.Forget(c.Body);
             var (at, turn) = _car.Things!.Place(c.Body, _origin, _car.Share);
-            var body = _car.Things.Leaning(c.Body, _origin, _car.Share);
+            var body = _car.Things.Leaning(c.Body, _origin, _car.Share, _hitCars!.Sag(c.Body));
             float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / CarKind.WheelRadius;
             for (int i = 0; i < 4; i++)
             {

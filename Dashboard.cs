@@ -201,8 +201,8 @@ public sealed class Dashboard
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true)
+    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true, bool paused = false)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -219,14 +219,14 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
         }
-        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade));
+        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
-        GumService.Default.Update(time);
+        if (!paused) GumService.Default.Update(time);
         GumService.Default.Draw();
     }
 }

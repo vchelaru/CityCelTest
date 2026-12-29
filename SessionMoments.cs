@@ -154,7 +154,9 @@ public static class SessionMoments
     static Vector2 OnCar(SessionStep s, int wheel, CarValues car)
     {
         var state = new CarState(s.Position, s.Heading, 0, 0, 0, 0, s.Gear, s.Height, s.Pitch, s.Roll, s.Wheels, 0, s.Stands, 0, s.Origin, s.Held);
-        var at = Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, s.Height), Matrix4x4.Transpose(Body(s)));
+        var drawn = state.Drawn(car);
+        var body = Matrix4x4.CreateRotationX(drawn.Roll) * Matrix4x4.CreateRotationY(drawn.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);
+        var at = Vector3.Transform(state.Wheel(wheel, car).Center - new Vector3(s.Position, drawn.Height), Matrix4x4.Transpose(body));
         return new(at.X, at.Y);
     }
 

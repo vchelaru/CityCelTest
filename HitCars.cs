@@ -145,10 +145,12 @@ sealed class HitCars
     public Copy Put(int body, Flat3 at, Quaternion turn, Copy copy, Flat origin)
     {
         if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return copy;
-        turn *= Quaternion.CreateFromAxisAngle(Flat3.UnitY, look.Sag.Y) * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Sag.X);
         _batches[car.Place].Move(0, Copy.Turned(at, turn, copy.Paint.X), origin);
         return SceneRegion.Below(copy);
     }
+
+    /// <summary>How far it hangs down for good: pitch and roll.</summary>
+    public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
     /// <summary>The lamps on this side, 1 for the left one, no longer light up.</summary>
     public bool Dark(int body, int side) => _cars.TryGetValue(body, out var car) && car.Look is { } look && (side > 0 ? look.DarkLeft : look.DarkRight);
