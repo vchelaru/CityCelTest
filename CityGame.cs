@@ -549,6 +549,7 @@ public sealed partial class CityGame : Game
     internal SessionLog? Session { get; set; }
     internal Day Day => _day;
     internal CarState Car => _car.State;
+    internal bool ShowsKeys => _dashboard.ShowsKeys;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
@@ -651,7 +652,7 @@ public sealed partial class CityGame : Game
         if (!_free)
         {
             _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
