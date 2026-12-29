@@ -65,6 +65,10 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
 - Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
 
+## Characters
+
+- Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
+
 ## Story (an idea so far)
 
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
