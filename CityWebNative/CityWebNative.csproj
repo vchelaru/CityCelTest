@@ -9,8 +9,8 @@
     <SelfContained>true</SelfContained>
     <MSBuildEnableWorkloadResolver>false</MSBuildEnableWorkloadResolver>
     <DebugType>none</DebugType>
-    <!-- as MonoGame's libraries were built, and the stack that Mono has -->
-    <EmccFlags>-O3 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm</EmccFlags>
+    <!-- as MonoGame's libraries were built, and the stack that Mono has. No -O3: the code is optimized before linking, and wasm-opt took over 20 minutes on all of it. -->
+    <EmccFlags>-fwasm-exceptions -sSUPPORT_LONGJMP=wasm</EmccFlags>
     <EmccStackSize>5242880</EmccStackSize>
   </PropertyGroup>
   <ItemGroup>
