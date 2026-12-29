@@ -1,0 +1,82 @@
+# Builds the browser version, drives in it, publishes it at https://vchelaru.github.io/CityCelTest/ and drives there too. The branch web builds and checks only.
+name: pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, web]
+    paths:
+      - "*.cs"
+      - "*.txt"
+      - "!marks.txt"
+      - "CityWeb/**"
+      - "CityGen/**"
+      - "CarPhysics/**"
+      - "Daylight/**"
+      - "Effects/**"
+      - "Content/**"
+      - "buildings/**"
+      - "cars/**"
+      - "dotnet-tools.json"
+      - ".github/workflows/pages.yml"
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: CityWeb/global.json
+      # There is no Arial here. Liberation Sans has the same widths.
+      - name: Font
+        run: |
+          fc-list | grep -q LiberationSans || (sudo apt-get update -q && sudo apt-get install -qy fonts-liberation)
+          sed -i 's/Arial/Liberation Sans/' Content/Hud.spritefont
+      - name: Publish
+        working-directory: CityWeb
+        run: |
+          dotnet workload install wasm-tools
+          dotnet publish -c Release -o "$RUNNER_TEMP/publish"
+      # Pages compresses what it knows by itself, and the page unpacks the .mesh.gz.
+      - name: Take out what Pages has no use for
+        working-directory: ${{ runner.temp }}/publish/wwwroot
+        run: |
+          find . -name '*.br' -delete
+          find . -name '*.gz' ! -name '*.mesh.gz' -delete
+          find . -name '*.mesh' -delete
+          touch .nojekyll
+          du -sh .
+      - name: Drive in it
+        run: node CityWeb/check.mjs "$RUNNER_TEMP/publish/wwwroot" "$RUNNER_TEMP/before.png"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/publish/wwwroot
+          include-hidden-files: true
+          retention-days: 3
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Drive on the live page
+        run: node CityWeb/check.mjs "${{ steps.deploy.outputs.page_url }}" "$RUNNER_TEMP/live.png"

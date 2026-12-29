@@ -1,0 +1,47 @@
+<!-- The same city in a browser as ../CityWeb, compiled by NativeAOT-LLVM: https://github.com/dotnet/runtimelab/tree/feature/NativeAOT-LLVM
+     Its compiler runs on Windows and Linux only and needs Emscripten 3.1.56 in EMSDK, see ../.github/workflows/web-native.yml. dotnet publish makes the site in site. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../CityWeb/City.props" />
+  <PropertyGroup>
+    <LlvmVersion>10.0.0-rc.1.26357.1</LlvmVersion>
+    <DotNetJsApi>true</DotNetJsApi>               <!-- the dotnet.js that MonoGame's page loads -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <SelfContained>true</SelfContained>
+    <MSBuildEnableWorkloadResolver>false</MSBuildEnableWorkloadResolver>
+    <DebugType>none</DebugType>
+    <!-- as MonoGame's libraries were built, and the stack that Mono has. No -O3: the code is optimized before linking, and wasm-opt took over 20 minutes on all of it. -->
+    <EmccFlags>-fwasm-exceptions -sSUPPORT_LONGJMP=wasm</EmccFlags>
+    <EmccStackSize>5242880</EmccStackSize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../CityWeb/Program.cs" />
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(LlvmVersion)" />
+    <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(LlvmVersion)" />
+  </ItemGroup>
+  <!-- MonoGame's package lists its libraries for Mono only. -->
+  <ItemGroup>
+    <DirectPInvoke Include="mgruntime" />
+    <NativeLibrary Include="$(PkgMonoGame_Runtime_Browser_WebGL2)/runtimes/browser-wasm/native/*.a" />
+    <!-- what monogame-web-host.js calls -->
+    <EmccExportedFunction Include="_MGP_Web_NotifyAccelerometerReading;_MGP_Web_NotifyAccelerometerState;_MGP_Web_NotifyCanvasResize;_MGP_Web_NotifyFileDrop;_MGP_Web_NotifyFileDropComplete;_MGP_Web_CompleteKeyboardInput;_MGP_Web_NotifyFocusChange;_MGP_Web_NotifyFullscreenChange;_MGP_Web_NotifyFullscreenFailure;_MGP_Web_SetCanvasResizeManaged;_MGP_Web_SetPointerLockEnabled" />
+  </ItemGroup>
+  <Target Name="MakeSite" AfterTargets="Publish">
+    <RemoveDir Directories="site" />
+    <ItemGroup>
+      <_MonoGameScript Include="$(PkgMonoGame_Runtime_Browser_WebGL2)/staticwebassets/*.js" />
+      <_Runtime Include="$(NativeOutputPath)dotnet*.js;$(NativeOutputPath)dotnet.native.wasm" />
+      <_Built Include="wwwroot/Content/**" />
+    </ItemGroup>
+    <Copy SourceFiles="../CityWeb/wwwroot/index.html" DestinationFolder="site" />
+    <Copy SourceFiles="@(_MonoGameScript)" DestinationFolder="site/_monogame" />
+    <Copy SourceFiles="@(_Runtime)" DestinationFolder="site/_framework" />
+    <Copy SourceFiles="@(_Built)" DestinationFiles="@(_Built->'site/Content/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(SiteFile)" DestinationFiles="@(SiteFile->'$([System.String]::Copy('%(Link)').Replace('wwwroot', 'site'))')" />
+    <ItemGroup>
+      <_SiteContent Include="site/Content/**" />
+    </ItemGroup>
+    <WriteLinesToFile File="site/_monogame/content-manifest.txt" Lines="@(_SiteContent->'Content/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+    <!-- index.html loads these -->
+    <Exec Command="find site/Content -name '*.mesh' -exec gzip -9 {} +" />
+  </Target>
+</Project>
