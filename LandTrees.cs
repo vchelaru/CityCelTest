@@ -182,6 +182,7 @@ public static class LandTrees
                 if (!land.Contains(x, y) || Kind(LandLook.Farm, x, y) < .1 || Foot(x, y, 8) is not { } z) continue;
                 trees.Add(new(Shrine, x, y, Low(tile, x, y, z) - .1, (int)(Hash(k, v.X) * 360), Sizes: Size(.7 + .56 * Hash(k, v.Y), Hash(k + 4, v.Y)) | (int)(Hash(k + 2, v.X) * 16) << 20));
             }
+        foreach (var things in LandThings.Of(tile, Kind, trees)) if (things == null) yield return null; else tile.Things = things;
         yield return trees.ToArray();
     }
 }

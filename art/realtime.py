@@ -252,6 +252,7 @@ def export(path, objects, slots={}):
         R = M.to_3x3()
         names = [m.name for m in me.materials]
         no_faces, no_edges = buried(me) if os.path.basename(path)[:-5].replace("far_", "").split("_")[0] in TREES else ((), ())
+        coll = ob.users_collection[0].name
         for t in me.loop_triangles:
             if t.polygon_index in no_faces:
                 continue
@@ -262,9 +263,10 @@ def export(path, objects, slots={}):
             up = lifts[o, t.polygon_index]
             for li in t.loops:
                 p, n = M @ me.vertices[me.loops[li].vertex_index].co, (R @ me.corner_normals[li].vector).normalized()
+                if coll == "grass":
+                    n = countryside.UP               # thin blades: lit as the ground that they stand on, and without ink
                 key = struct.pack("<3f4h", *p, *(round(max(-1, min(1, x)) * 32767) for x in n), round(up / .05 * 32767)) + bytes(sum(map(list, c), []))
                 index.append(verts.setdefault(key, len(verts)))
-        coll = ob.users_collection[0].name
         if coll in OUTLINE:
             width, inner = OUTLINE[coll]
             faces = {}
@@ -438,6 +440,10 @@ def piece(name):
         countryside.cedars(name, bigcity.FAR)
     elif kind in ("bamboo", "hasa", "ripe", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench"):
         getattr(countryside, kind)(name)
+    elif kind in ("tuft", "pampas", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence"):
+        getattr(countryside, kind)(name, bigcity.FAR)
+    elif kind == "flowers":                      # the color of the petals, and of their middle
+        countryside.flowers(name, a[0], a[1], bigcity.FAR)
     elif kind == "grove":
         hubs.grove(name, int(a[0]))
         return {"leaf": 1}

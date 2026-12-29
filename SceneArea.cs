@@ -112,7 +112,7 @@ sealed class SceneRegion
     /// <summary>The heights of the whole land, for the shade of its mountains.</summary>
     public HillShade? Hills { get; private set; }
 
-    public IEnumerable<string> TreeModels => _built.Region.Plan.Land is { } land ? LandTrees.Models(land.Land) : [];
+    public IEnumerable<string> TreeModels => _built.Region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : [];
 
     /// <summary>The trees of a square of the land, by model: copies of shared models, as in Copies, but only where the ground is complete.</summary>
     public IEnumerable<(string, Batch)?> Trees(int area)
@@ -125,6 +125,20 @@ sealed class SceneRegion
             var (model, far, farthest) = _models[g.Key.Model];
             var from = _built.Tiles.At(area - _areas.Length) is var r ? CarPhysics.Car.Near(new((float)(r.X0 + r.X1) / 2, (float)(r.Y0 + r.Y1) / 2)) : default;
             yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes))).ToArray(), true, part: true, cell: 50, trees: true) { From = from, Far = far, Farthest = farthest, FarShadows = 2 });
+        }
+        foreach (var t in Things(_built.Tiles[area - _areas.Length])) yield return t;
+    }
+
+    /// <summary>They are drawn as trees, but closer by, and throw shadows only close to the eye.</summary>
+    IEnumerable<(string, Batch)?> Things(LandTile tile)
+    {
+        var from = CarPhysics.Car.Near(new((float)(tile.X0 + LandTile.Size / 2), (float)(tile.Y0 + LandTile.Size / 2)));
+        foreach (var g in tile.Things.GroupBy(t => t.Model))
+        {
+            foreach (var _ in _models.Load(g.Key)) yield return null;
+            var (model, far, _) = _models[g.Key];
+            var copies = g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(0, 0, t.Sizes, LandThings.Far(g.Key)))).ToArray();
+            yield return (g.Key, new Batch(model, copies, true, part: true, cell: 50, trees: true) { From = from, Far = far, FarShadows = CelRenderer.CascadeCount, ShadowMaps = 2, Small = true });
         }
     }
 

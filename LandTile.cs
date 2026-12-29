@@ -42,6 +42,9 @@ public sealed class LandTile : IRough
     /// <summary>What stands on it, after Steps.</summary>
     public LandTrees.Tree[] Trees { get { if (_trees == null) lock (Fine) if (_trees == null) foreach (var _ in Steps()) { } return _trees!; } }
 
+    /// <summary>The small things between them, see LandThings. They are there as soon as the trees are.</summary>
+    public LandTrees.Tree[] Things { get; internal set; } = [];
+
     /// <summary>In short steps, see Beside. Nothing else may ask for its corners meanwhile.</summary>
     public IEnumerable<object?> Steps()
     {

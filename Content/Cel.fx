@@ -424,7 +424,7 @@ LineOut LineVS(LineIn i)
     // Lines grow close up and thin out far away, but slower than the objects do.
     float width = abs(i.Info.z) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
-    if (IsTree(i.Paint)) fade *= saturate((TreeInk - dist) / 80);      // their far models have none
+    if (IsTree(i.Paint)) fade *= saturate((TreeInk + dist * i.Paint.x) / 80);      // their far models have none
     width = max(width, 1);
     float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06);
 

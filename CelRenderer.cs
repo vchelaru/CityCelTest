@@ -15,8 +15,8 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public Vector4 Place = place, Paint = paint;
     public float Lean = lean;
 
-    /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. sizes: see LandTrees.Sizes. See Stand in Cel.fx.</summary>
-    public static Vector4 Leaning(float east, float north, int sizes = 0) => new(-1, east, north, sizes);
+    /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. sizes: see LandTrees.Sizes. far: it counts as so many times farther away. See Stand in Cel.fx.</summary>
+    public static Vector4 Leaning(float east, float north, int sizes = 0, float far = 1) => new(-far, east, north, sizes);
     readonly bool Leans => Paint.X < -.5f && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>
@@ -58,13 +58,15 @@ public sealed class Batch
     public CelModel? Farthest;
     /// <summary>Its copies are trees: each changes its model at a distance of its own, so that no border runs over a hill, and has Copy.Leaning.</summary>
     public readonly bool Trees;
+    /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
+    public bool Small;
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
     internal const float Sooner = 1.18f;
     /// <summary>And while it counts as up to so much less and more than where a level begins, it changes.</summary>
     internal const float Soft = .06f;
-    internal static float Counts(in Copy tree) => tree.Place.W / MathF.Tau is var share ? Sooner * (1 + Spread * (2 * (share - MathF.Floor(share)) - 1)) : 1;
+    internal static float Counts(in Copy tree) => tree.Place.W / MathF.Tau is var share ? Math.Max(-tree.Paint.X, 1) * Sooner * (1 + Spread * (2 * (share - MathF.Floor(share)) - 1)) : 1;
     /// <summary>How many meters down the beam the far models of trees lie in the shadow maps: more than they stand out of the full one.</summary>
     const float Set = 1, SetFarthest = 2.5f;
     /// <summary>For tests: the full models throw all shadows, as it would be best.</summary>
@@ -134,7 +136,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
-        (FarShadows, Farthest, Trees) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees);
+        (FarShadows, Farthest, Trees, Small, ShadowMaps) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps));
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -523,6 +525,7 @@ public sealed class CelRenderer : IDisposable
                     for (int c = 0; c < 2; c++)
                     {
                         int level = FarBand + c - (keep > 0 ? 1 : 0);
+                        if (c == 1 && keep < 0 && b.Small) continue;                         // nothing comes
                         if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n);
                     }
             }
@@ -685,9 +688,10 @@ public sealed class CelRenderer : IDisposable
                         if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
                         int k = 0;
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
+                        if (b.Small && counts > LineBands[FarBand] * (1 + Batch.Soft)) continue;
                         while (counts >= LineBands[k]) k++;
                         for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
-                            if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null)) k = LineBands.Length + c;
+                            if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null || b.Small)) k = LineBands.Length + c;
                         (_found[all], _band[all++]) = (i, (byte)k);
                     }
                 }

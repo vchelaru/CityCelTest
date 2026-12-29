@@ -1,0 +1,247 @@
+using CityGen;
+using Tree = CityCelTest.LandTrees.Tree;
+
+namespace CityCelTest;
+
+/// <summary>
+/// Small things in clusters on open ground: grass, flowers, shrubs and stones in the plain, fences beside the roads, reeds on the banks, driftwood and boats on the beaches.
+/// Most of them lie where nothing else is, with calm ground between them. They follow from the land and its trees, so they are the same every time. A car drives through the soft
+/// ones, and stones, driftwood, boats and fences stop it. No graphics.
+/// </summary>
+public static class LandThings
+{
+    const string White = "flowers_white_yellow", Yellow = "flowers_yellow_orange", Pink = "flowers_pink_white", Wood = "driftwood", Boat = "rowboat", Fence = "fence", Reeds = "reeds", Stones = "rocks";
+    /// <summary>All models, and how much farther away than a tree each counts for its level of detail. Where a tree would change to its third model it is gone.</summary>
+    static readonly Dictionary<string, float> Farther = new()
+    {
+        ["tuft"] = 3, [White] = 2.6f, [Yellow] = 2.6f, [Pink] = 2.6f, ["pampas"] = 2, [Reeds] = 2, ["shrub"] = 1.6f, [Stones] = 1.8f, [Wood] = 1.8f, [Boat] = 1.4f, [Fence] = 1.8f,
+    };
+    public static IEnumerable<string> Models => Farther.Keys;
+    public static bool Is(string model) => Farther.ContainsKey(model);
+    public static float Far(string model) => Farther[model];
+
+    /// <summary>One that stops a car stands so far from all others and from trunks that no car gets stuck between them.</summary>
+    public const double Room = 4;
+    const double High = 1.1;
+    /// <summary>The side of a fence is a wall for a car, as in the towns.</summary>
+    public const double Post = .08;
+
+    /// <summary>What stops a car, and up to which height.</summary>
+    public static IEnumerable<(Rect At, float Top)> Solids(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Select(r => (r, (float)(t.Z + High)));
+    /// <summary>Both ends of a fence.</summary>
+    public static (double X0, double Y0, double X1, double Y1)? Rail(Tree t) => t.Model != Fence ? null : Math.SinCos(t.Turn * Math.PI / 180) is var (s, c) ? (t.X - 3 * c, t.Y - 3 * s, t.X + 3 * c, t.Y + 3 * s) : null;
+
+    /// <summary>kind: see LandLook.Kinds. In short steps, see Beside.</summary>
+    public static IEnumerable<Tree[]?> Of(LandTile tile, Func<int, double, double, float> kind, IReadOnlyList<Tree> trees)
+    {
+        var things = new List<Tree>();
+        var (look, ground, land, corners) = (tile.Look, tile.Look.Ground, tile.Land, tile.Corners);
+        static double Hash(double a, double b) => LandLook.Hash(a, b);
+        LandTile.Corner Near(double x, double y) => corners[(int)Math.Clamp(Math.Round((y - tile.Y0) / LandTile.Step), 0, LandTile.N) * (LandTile.N + 1) + (int)Math.Clamp(Math.Round((x - tile.X0) / LandTile.Step), 0, LandTile.N)];
+
+        // the trees by squares, and with them what is solid here
+        const double square = 16;
+        var standing = new Dictionary<(int, int), List<(double X, double Y, double R, bool Tree)>>();
+        static (int, int) Square(double x, double y) => ((int)Math.Floor(x / square), (int)Math.Floor(y / square));
+        void Stand(double x, double y, double r, bool tree) { var k = Square(x, y); (standing.TryGetValue(k, out var l) ? l : standing[k] = []).Add((x, y, r, tree)); }
+        for (int i = 0; i < trees.Count; i++)
+        {
+            Stand(trees[i].X, trees[i].Y, CityFiles.HasFarthest(trees[i].Model) ? 4 : .4, true);
+            if (i % 4000 == 3999) yield return null;
+        }
+        bool Free(double x, double y, double r)
+        {
+            var (i, j) = Square(x, y);
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
+                if (standing.TryGetValue((i + a, j + b), out var l)) foreach (var s in l) if ((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y) < (s.R + r + Room) * (s.R + r + Room)) return false;
+            return true;
+        }
+        // how much there is to see already: 0 where nothing stands
+        double Busy(double x, double y, int wide = 3)
+        {
+            var (i, j) = Square(x, y);
+            int n = 0;
+            for (int a = -wide; a <= wide; a++) for (int b = -wide; b <= wide; b++) if (standing.TryGetValue((i + a, j + b), out var l)) foreach (var s in l) if (s.Tree) n++;
+            return Math.Min(n / (wide == 0 ? 2.0 : 6), 1) * .8 + (ground.InTown(x, y, 90) ? .5 : 0);
+        }
+
+        // Beside a tight bend nothing high stands on its inner side, where one looks across it
+        bool Blocks(double x, double y)
+        {
+            foreach (var f in ground.Roads)
+            {
+                if (!f.Line.Locate(x, y, out double s, out double off)) continue;
+                var (a, b) = (f.Line.Way(Math.Max(s - 25, 0)), f.Line.Way(Math.Min(s + 25, f.Line.Length)));
+                double turns = Math.Asin(Math.Clamp(a.X * b.Y - a.Y * b.X, -1, 1)) / 50;                   // per meter, to the left
+                if (turns * off > 0 && Math.Abs(off) - f.HalfAt(s) < Math.Min(Sight * Sight * Math.Abs(turns) / 8, 20)) return true;
+            }
+            return false;
+        }
+
+        // Turn, or null where nothing may stand: on roads and right beside them, on cuts and fills, in water, at the mouths of tunnels and at bridges
+        double? Foot(string model, double x, double y, double solid)
+        {
+            if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8)) return null;
+            var c = Near(x, y);
+            if (c.Beside < Landscape.Verge + (solid > 0 ? 1.8 + solid : 1) || c.Bank < .5 || c.High < c.Land + .2 || c.Low > c.Land - .2) return null;
+            foreach (var (r, _) in ground.Mouths) if (r.Grow(12).Contains(x, y)) return null;
+            foreach (var f in ground.Roads)
+                if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + 14 && (f.Over!.Kind(s) != "" || f.Over.Kind(s - 20) != "" || f.Over.Kind(s + 20) != "")) return null;
+            if (kind(0, x, y) > -.2 || kind(4, x, y) > -.2 || kind(5, x, y) > -.2 || kind(6, x, y) > -.2) return null;
+            if (model is not (White or Yellow or Pink or "tuft" or Stones or Wood) && Blocks(x, y)) return null;
+            if (solid > 0 && !Free(x, y, solid)) return null;
+            return tile.At(x, y)?.Height;
+        }
+        void Put(string model, double x, double y, int turn, int size = 0)
+        {
+            double solid = model switch { Stones => 1.7, Wood => 2, Boat => 2.4, _ => 0 };
+            if (Foot(model, x, y, solid) is not { } z) return;
+            // what is long lies on even ground only
+            if (solid > 0)
+            {
+                var (sin, cos) = Math.SinCos(turn * Math.PI / 180);
+                foreach (int k in new[] { -1, 1 }) if (tile.At(x + k * solid * cos, y + k * solid * sin)?.Height is not { } end || Math.Abs(end - z) > .3) return;
+                Stand(x, y, solid, false);
+            }
+            things.Add(new(model, x, y, z - (solid > 0 ? .06 : .02), turn, Sizes: size));
+        }
+        // Lies in the shape of a bean, thick in the middle, so that nothing stands in a row. way: how it lies, in radians
+        void Cluster(int i, int j, double x, double y, string[] models, int count, double length, double width, double way)
+        {
+            var (sin, cos) = Math.SinCos(way);
+            for (int k = 0; k < count; k++)
+            {
+                var (s, c) = Math.SinCos(Hash(i * 7 + k, j) * Math.Tau);
+                double r = Math.Pow(Hash(j * 5 + k, i + 3), .8), u = length * r * c, v = width * r * s + u * u / length * .3 * (Hash(i, j + 2) - .5);
+                string model = models[(int)(Hash(i + k, j * 5) * models.Length)];
+                // small at the edge. The colors a little lighter or darker
+                int size = LandTrees.Size((r < .5 ? 1.2 : .94) + .27 * (Hash(k, i * 3 + j) - .5), Hash(k + 9, i + j)) | (int)(4 + 8 * Hash(k + 3, i + j)) << 20;
+                Put(model, x + u * cos - v * sin, y + u * sin + v * cos, (int)(Hash(k, i + j) * 360), Farther[model] < 2 && model != "shrub" ? 0 : size);
+            }
+        }
+        // the same few plants within some hundred meters
+        string[] Sort(double x, double y, double own) => Hash(Math.Floor(x / 230), Math.Floor(y / 230)) * .75 + own * .25 is var h && h < .27 ? ["pampas", "pampas", "tuft"] : h < .45 ? [White, White, "tuft"]
+            : h < .58 ? [Yellow, Yellow, "tuft"] : h < .68 ? ["shrub", "shrub", Stones, "tuft"] : h < .8 ? [Pink, "tuft"] : ["pampas", "shrub", White, "tuft"];
+
+        // ---- the plain and the slopes
+        const double each = 38;
+        var villages = new List<Spot>();
+        for (int j = (int)Math.Floor(land.Y0 / each) - 1; j * each < land.Y1; j++)
+        {
+            yield return null;
+            for (int i = (int)Math.Floor(land.X0 / each) - 1; i * each < land.X1; i++)
+            {
+                double x = (i + Hash(i, j)) * each, y = (j + Hash(j, i + 5)) * each;
+                // some wide places have many, others none
+                double often = .15 + .75 * Math.Clamp(LandLook.Noise(x / 240 + 3, y / 240) * 2 - .5, 0, 1);
+                if (!land.Contains(x, y) || Hash(i + 1, j + 4) > often || kind(1, x, y) > -.1 || kind(LandLook.Woods, x, y) > 0 || Hash(i + 6, j) > 1 - Busy(x, y)) continue;
+                double way = Hash(j + 2, i) * Math.PI, thin = 1;
+                if (kind(LandLook.Farm, x, y) > 0)
+                {
+                    // among crops mostly at the end of a field, along its lane
+                    look.Villages(x, y, villages);
+                    var v = villages.MinBy(v => (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y));
+                    var (turn, wide, high) = look.Fields(v);
+                    var (s, c) = Math.SinCos(turn);
+                    double u = x * c + y * s, w = y * c - x * s;
+                    int a = (int)Math.Floor(u / wide), b = (int)Math.Floor(w / high);
+                    double mu = (a + .5) * wide, mw = (b + .5) * high;
+                    if (look.Crop(v, a, b, mu * c - mw * s, mu * s + mw * c) != "field")
+                    {
+                        double off = w - b * high;
+                        if (off < 14) { w = b * high - 1.4; (x, y, way, thin) = (u * c - w * s, u * s + w * c, turn, .3); }
+                        else if (off < high - 5 && Hash(i + 2, j + 9) < .6) continue;
+                    }
+                }
+                Cluster(i, j, x, y, Sort(x, y, Hash(j + 7, i)), 8 + (int)(16 * Hash(j, i)), 4.5 + 8 * Hash(i + 8, j), (2 + 2.8 * Hash(i, j + 8)) * thin, way);
+            }
+        }
+
+        // ---- beside the roads, where the car passes them
+        foreach (var f in ground.Roads)
+        {
+            const double part = 42;
+            int seed = f.Plan.Name.Sum(c => c);
+            for (int i = 0; (i + 1) * part < f.Line.Length; i++)
+            {
+                if (i % 16 == 0) yield return null;
+                var (mx, my) = f.Line.At((i + .5) * part);
+                if (!land.Grow(80).Contains(mx, my)) continue;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    double s = (i + Hash(i + seed, side)) * part, edge = f.HalfAt(s) + Landscape.Verge, h = Hash(side + 5, i + seed);
+                    var (x, y) = f.Line.At(s, side * (edge + 3 + 12 * h * h));
+                    if (!land.Contains(x, y) || Hash(i + 3, seed + side) > .8 * (1 - Busy(x, y, 0)) || kind(LandLook.Woods, x, y) > .2) continue;
+                    var way = f.Line.Way(s);
+                    double along = Math.Atan2(way.Y, way.X);
+                    bool sand = kind(1, x, y) > 0;
+                    if (!sand && Hash(i + 9, side * 3 + seed) < .3 ) Fenced(f, s, side, edge + 3 + 2.5 * h, 3 + (int)(4 * Hash(seed, i)));
+                    if (sand) Cluster(i, seed + side, x, y, ["pampas", "tuft"], 10, 7, 2.4, along);
+                    else Cluster(i, seed + side, x, y, Sort(x, y, Hash(i, seed + side)), 9 + (int)(17 * Hash(seed + side, i)), 5 + 9 * Hash(i, seed), 1.6 + 2.6 * h, along + .7 * (Hash(i, side) - .5));
+                }
+            }
+        }
+        // a few pieces in a line that follows the road, all of them or none
+        void Fenced(Freeway f, double s, int side, double off, int pieces)
+        {
+            var line = new List<Tree>();
+            var (x0, y0) = f.Line.At(s, side * off);
+            for (int k = 0; k < pieces; k++)
+            {
+                // where the next one ends, 6 m on along the line
+                double on = s + 6;
+                var (x1, y1) = f.Line.At(on, side * off);
+                for (int n = 0; n < 3; n++) { on += 6 - Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)); (x1, y1) = f.Line.At(on, side * off); }
+                double x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+                if (on > f.Line.Length - 30 || Foot(Fence, x, y, .5) is not { } z || Foot(Fence, x1, y1, .5) is not { } z1 || tile.At(x0, y0)?.Height is not { } z0 || Math.Abs(z1 - z0) > .18 || Math.Abs(z - f.Z(s)) > 2) break;
+                // no other road passes over or under it
+                if (ground.Roads.Any(o => o != f && o.Line.Locate(x, y, out _, out double far) && Math.Abs(far) < o.HalfAt(0) + 14)) break;
+                line.Add(new(Fence, x, y, z, (int)Math.Round(Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI)));
+                (s, x0, y0) = (on, x1, y1);
+            }
+            if (line.Count < 3) return;
+            foreach (var t in line) { things.Add(t); Stand(t.X, t.Y, 3, false); }
+        }
+
+        // ---- the beaches
+        const double apart = 17;
+        for (int j = (int)Math.Floor(land.Y0 / apart) - 1; j * apart < land.Y1; j++)
+        {
+            if (j % 8 == 0) yield return null;
+            for (int i = (int)Math.Floor(land.X0 / apart) - 1; i * apart < land.X1; i++)
+            {
+                double x = (i + Hash(i + 11, j)) * apart, y = (j + Hash(j, i + 33)) * apart;
+                if (!land.Contains(x, y) || kind(1, x, y) < .1 || Near(x, y).Bank is not (> 4 and var bank)) continue;
+                double h = Hash(i + 3, j), way = Hash(j, i + 2) * Math.PI;
+                int turn = (int)(Hash(j, i + 2) * 360);
+                // the wood where the last storm left it, the boats out of its reach, the grass behind both
+                if (h < .17) Put(Wood, x, y, turn);
+                else if (h < .24 && bank > 9) for (int k = 0; k < 1 + (int)(2.9 * Hash(i, j + 1)); k++) Put(Boat, x + k * 8.9 * Math.Cos(way + 1.4), y + k * 8.9 * Math.Sin(way + 1.4), (int)(way * 180 / Math.PI) + (int)(24 * Hash(k, i)));
+                else if (h < .3) Cluster(i, j, x, y, [Stones, Stones, "tuft"], 4, 6, 4, way);
+                else if (h > .68 && bank > 12) Cluster(i, j, x, y, ["pampas", "tuft", "tuft"], 8 + (int)(9 * Hash(j, i)), 6, 2.8, way);
+            }
+        }
+
+        // ---- the banks of lakes and rivers, on dry ground
+        for (int j = 1; j < LandTile.N; j++)
+        {
+            if (j % 32 == 0) yield return null;
+            for (int i = 1; i < LandTile.N; i++)
+            {
+                int k = j * (LandTile.N + 1) + i;
+                if (corners[k] is not { Bank: > -3f and < 4.5f, Water: > .28f } c) continue;
+                double x = tile.X0 + i * LandTile.Step, y = tile.Y0 + j * LandTile.Step;
+                if (LandLook.Noise(x / 34 + 3, y / 34) < .6 || Hash(x, y) > .6) continue;
+                double dx = (corners[k + 1].Bank - corners[k - 1].Bank) / (2 * LandTile.Step), dy = (corners[k + LandTile.N + 1].Bank - corners[k - LandTile.N - 1].Bank) / (2 * LandTile.Step), steep = dx * dx + dy * dy;
+                if (steep < .2) continue;
+                double on = (.7 + 1.1 * Hash(y, x) - c.Bank) / steep, wide = 3 * (Hash(y + 1, x) - .5), l = Math.Sqrt(steep);
+                (x, y) = (x + dx * on - dy / l * wide, y + dy * on + dx / l * wide);
+                int turn = (int)(Math.Atan2(dy, dx) * 180 / Math.PI) + 60 + (int)(60 * Hash(x, y + 5));
+                if (Foot(Reeds, x, y, 0) is { } z && z - c.Water is > -.1 and < 1.6) things.Add(new(Reeds, x, y, z - .05, turn, Sizes: LandTrees.Size(.67 + .4 * Hash(x, y), .5) | 7 << 20));
+            }
+        }
+        yield return things.ToArray();
+    }
+    /// <summary>So far one sees ahead at least in a bend.</summary>
+    const double Sight = 60;
+}

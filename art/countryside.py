@@ -288,3 +288,151 @@ def bench(name):
     for x in (-.55, .55):
         m.cyl((x, -.17, .18), (x, .17, .18), .19, "wood_dark", cap="crate", seg=9)
     m.build(name, "props")
+
+
+# ---------------------------------------------------------------- things on open ground, see LandThings.cs. far: fewer and wider parts, without an outline
+def bent(m, x, y, way, high, reach, wide, mat, parts=4):
+    """A long blade that bends over to one side, seen from both."""
+    way = Vector(way).normalized()
+    side = Vector((-way.y, way.x, 0))
+    row = []
+    for k in range(parts + 1):
+        t = k / parts
+        at = Vector((x, y, -.1)) + way * reach * t * t + UP * (high * (t * 1.18 - .18 * t ** 3) + .1 * t)
+        row.append((at, side * wide * ((1 - t) ** .7 if k else .8)))
+    for (a, w), (b, u) in zip(row, row[1:]):
+        for s in (1, -1):
+            m.face([a - w * s, a + w * s, b] if b is row[-1][0] else [a - w * s, a + w * s, b + u * s, b - u * s], mat)
+
+
+def tuft(name, far=0):
+    """Longer grass, light, that leans to one side."""
+    random.seed(3)
+    m = Mesh()
+    for i in range(6 if far else 18):
+        a, r = i * 2.4, (.25 if far else .13) * math.sqrt(i)
+        bent(m, r * math.cos(a) * 1.5, r * math.sin(a), (math.cos(a) * .55 + .75, math.sin(a) * .55 + .2, 0), random.uniform(.38, .72), random.uniform(.2, .42),
+             .16 if far else .075, ("rice", "rice", "bamboo", "verge")[i % 4], 2 if far else 4)
+    m.build(name, "grass")
+
+
+def pampas(name, far=0):
+    """Silver grass: long bent blades, and pale plumes that all lean the same way."""
+    random.seed(9)
+    m = Mesh()
+    for i in range(7 if far else 20):
+        a = i * 2.4
+        bent(m, .1 * math.cos(a), .1 * math.sin(a), (math.cos(a) * .7 + .5, math.sin(a) * .7 + .1, 0), random.uniform(.65, 1.1), random.uniform(.35, .75),
+             .13 if far else .065, ("rice", "verge", "bamboo")[i % 3], 2 if far else 4)
+    for i in range(5 if far else 8):
+        a = i * 2.4
+        t = Vector((math.cos(a) * .3 + .22, math.sin(a) * .3, random.uniform(1.15, 1.6)))
+        a1, a2 = t + Vector((.07, .01, .2)), t + Vector((.24, .04, .38))
+        if far:
+            m.cyl(t - UP * .05, a2, .1, "sand", seg=3, r1=.03)
+            continue
+        m.cyl((.05 * math.cos(a), .05 * math.sin(a), 0), t, .022, "straw", seg=4)
+        m.cyl(t - UP * .03, a1, .03, "sand", seg=6, r1=.07)
+        m.cyl(a1, a2, .07, "sand", seg=6, r1=.008)
+    m.build(name, "grass")
+
+
+def flowers(name, mat, heart, far=0):
+    """Wildflowers in a clump of low grass: flat heads of five petals, large enough to be seen from a car."""
+    random.seed(12)
+    m = Mesh()
+    for i in range(8 if far else 19):
+        a, r = i * 2.4, (.44 if far else .3) * math.sqrt(i)
+        x, y, h = r * math.cos(a), r * math.sin(a), random.uniform(.28, .55)
+        d, c = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        bent(m, x, y, d, h * .95, .24, .12 if far else .06, "rice" if i % 2 else "bamboo", 2)
+        top, k = Vector((x, y, h + .03)) + d * .12, random.uniform(.17, .24)
+        lean = Vector((d.x * .5, d.y * .5, 1)).normalized()
+        u = lean.cross(c).normalized()
+        at = lambda b, w: top + (u * math.cos(b) + c * math.sin(b)) * w
+        head = [at(q * math.pi / 2, k * 1.2) for q in range(4)] if far else [at(q * math.pi / 5, k if q % 2 else k * .55) for q in range(10)]
+        m.face(head, mat)
+        m.face(head[::-1], mat)
+        if not far:
+            m.face([p + lean * .02 for p in (at(q * math.pi * .4, k * .32) for q in range(5))], heart)
+    m.build(name, "grass")
+
+
+def reeds(name, far=0):
+    """Tall green reeds with brown heads, in a bent row."""
+    random.seed(6)
+    m = Mesh()
+    for i in range(7 if far else 18):
+        x = -1.5 + i * (.45 if far else .18)
+        y, a, h = .35 * math.sin(x * 3.5) + random.uniform(-.2, .2), i * 2.4, random.uniform(1.2, 1.9)
+        bent(m, x, y, (math.cos(a) + .4, math.sin(a), 0), h, .3, .11 if far else .055, "field" if i % 2 else "verge", 2 if far else 3)
+        if i % 3 == 0:
+            if not far:
+                m.cyl((x, y, 0), (x, y, h + .1), .02, "verge", seg=4)
+            m.cyl((x, y, h + .05), (x, y, h + .5), .09 if far else .065, "roof_brown", seg=3 if far else 6)
+    m.build(name, "grass")
+
+
+def rocks(name, far=0):
+    """Field stones with flat faces. The game knows where the two larger ones are: Solids in CityGen/Catalog.cs."""
+    m = Mesh()
+    for x, y, r, high, mat, seed in ((0, 0, .85, .8, "stone", 1), (1.15, .4, .5, .45, "stone", 2), (-.45, 1.1, .33, .26, "ballast", 5)):
+        random.seed(seed)
+        n = 7
+        rings = [[(x + r * k * random.uniform(.85, 1.1) * math.cos(i * 2 * math.pi / n + z), y + r * k * random.uniform(.85, 1.1) * math.sin(i * 2 * math.pi / n + z), z * random.uniform(.93, 1.05))
+                  for i in range(n)] for z, k in ((-.5, 1.0), (high * .45, 1.05), (high * .85, .68))]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                m.face([a[i], a[j], b[j], b[i]], mat)
+        for i in range(n):
+            m.face([rings[-1][i], rings[-1][(i + 1) % n], (x, y, high)], mat)
+    m.build(name, "distance" if far else "props")
+
+
+def shrub(name, far=0):
+    m = Mesh()
+    for x, y, r in ((0, 0, .85), (.85, .3, .6), (-.6, .55, .55)):
+        m.ball((x, y, r * .5), r, "leaf", .8, 5, 8)
+    m.build(name, "distance" if far else "trees")
+
+
+def driftwood(name, far=0):
+    """A pale trunk that the sea left, with two stumps of branches."""
+    m = Mesh()
+    n = 5 if far else 8
+    m.cyl((-1.9, 0, .16), (0, .12, .24), .24, "straw", cap="wood", seg=n, r1=.29)
+    m.cyl((0, .12, .24), (1.9, -.3, .34), .29, "straw", seg=n, r1=.13)
+    m.cyl((.5, .02, .3), (1.05, .65, .85), .13, "straw", cap="wood", seg=n - 2, r1=.07)
+    if not far:
+        m.cyl((-.6, .05, .25), (-1.0, -.6, .55), .11, "straw", cap="wood", seg=6, r1=.06)
+    m.build(name, "distance" if far else "towers")
+
+
+def rowboat(name, far=0):
+    """A small open boat, pulled up on the sand, where it leans to one side."""
+    import hubs
+    m = Mesh()
+    hubs.hull(m, 4.6, 1.7, .85, "white", "teal", -.12)
+    if not far:
+        for x in (-1.2, .3):
+            m.box((x, 0, .77), (.32, 1.45, .06), "crate")
+    s, c = math.sin(.2), math.cos(.2)
+    m.v = [(x, y * c - z * s, y * s + z * c) for x, y, z in m.v]
+    m.build(name, "distance" if far else "props")
+
+
+def fence(name, far=0):
+    """Weathered posts with two rails, 6 m from one piece to the next."""
+    m = Mesh()
+    for x in (-2, 0, 2):
+        if far:
+            m.box((x, 0, .3), (.2, .2, 1.4), "wood")
+        else:
+            m.cyl((x, 0, -.8), (x, 0, 1.0), .09, "wood", seg=7)
+    for z in (.45, .8):
+        if far:
+            m.box((0, 0, z), (6, .08, .16), "wood")
+        else:
+            m.cyl((-3, 0, z), (3, 0, z), .055, "wood", seg=6)
+    m.build(name, "distance" if far else "towers")

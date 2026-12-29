@@ -31,7 +31,7 @@ public sealed class WorldArea
     /// <summary>Whether something at this height passes over or under a solid: a tree on a hill does not stop a car in the tunnel below. The height counts from Rise; the lowest number is any height.</summary>
     internal bool Misses(int solid, float height) => Tops[solid] <= height || _feet.Length > 0 && height < _feet[solid] && height > float.MinValue;
     internal readonly Rect[] Water;                                  // except where a road or a sidewalk leads across
-    internal readonly Wall[] Walls;                                  // rails, barriers and the ends of the world
+    internal Wall[] Walls { get; private set; }                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
     /// <summary>Ramps, hills and bridges on top of the ground.</summary>
     internal readonly Terrain? Terrain;
@@ -58,7 +58,7 @@ public sealed class WorldArea
         {
             if (area > region.Hubs.Count) foreach (var _ in tiles[area - region.Hubs.Count - 1].Steps()) yield return null;
             var land = area == region.Hubs.Count ? new WorldArea(new LandWays(region)) : new(tiles[area - region.Hubs.Count - 1]);
-            if (area > region.Hubs.Count) foreach (var _ in land.Plant(tiles[area - region.Hubs.Count - 1].Trees)) yield return null;
+            if (area > region.Hubs.Count) foreach (var _ in land.Plant(tiles[area - region.Hubs.Count - 1])) yield return null;
             yield return land;
             yield break;
         }
@@ -188,9 +188,10 @@ public sealed class WorldArea
     }
     volatile LandTile? _later;
 
-    /// <summary>Makes the trunks of these trees solid. In short steps.</summary>
-    IEnumerable<object?> Plant(LandTrees.Tree[] trees)
+    /// <summary>Makes the trunks of its trees solid, and of its things what stops a car. In short steps.</summary>
+    IEnumerable<object?> Plant(LandTile tile)
     {
+        var trees = tile.Trees;
         const float high = 11, low = 5;                              // on a steep slope the trunks of one piece stand higher and lower than its middle
         var trunks = new List<Rect>();
         var tops = new List<float>();
@@ -200,9 +201,12 @@ public sealed class WorldArea
             foreach (var r in LandTrees.Trunks(t)) { trunks.Add(r); tops.Add((float)t.Z + high); }
             if (i % 1000 == 999) yield return null;
         }
+        int count = trunks.Count;
+        foreach (var t in tile.Things) foreach (var (r, top) in LandThings.Solids(t)) { trunks.Add(r); tops.Add(top); }
+        Walls = tile.Things.Select(LandThings.Rail).OfType<(double X0, double Y0, double X1, double Y1)>().Select(r => new Wall(new(r.X0, r.Y0), new(r.X1, r.Y1), (float)LandThings.Post)).ToArray();
         (Solids, Tops) = (trunks.ToArray(), tops.ToArray());
         ParkedAs = Array.ConvertAll(Solids, _ => -1);
-        _feet = Array.ConvertAll(Tops, t => t - high - low);
+        _feet = Tops.Select((t, i) => i < count ? t - high - low : t - low).ToArray();
         foreach (var _ in Enter()) yield return null;
     }
 
@@ -213,7 +217,7 @@ public sealed class WorldArea
             lock (_cells)
                 if (_later is { } tile)
                 {
-                    foreach (var _ in Plant(tile.Trees)) { }
+                    foreach (var _ in Plant(tile)) { }
                     _later = null;
                 }
         return _cells.GetValueOrDefault((Index(x), Index(y)), Nothing);
