@@ -22,7 +22,8 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public readonly Matrix Turn => Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
 }
 
-public enum Tinted { City, Clouds, Mountain }
+/// <summary>Lamp: none of them, it shines by itself.</summary>
+public enum Tinted { City, Clouds, Mountain, Lamp }
 
 /// <summary>All copies of one model.</summary>
 public sealed class Batch
@@ -167,7 +168,7 @@ public sealed class CelRenderer : IDisposable
     Vector3 _sunNow, _around;                // the shadow maps reach DepthRange / 2 from here
     System.Numerics.Vector2 _origin;         // of the world that the shaders see, and of the view
     float _closest;                          // surface in the picture, in meters ahead
-    readonly Vector4[] _tints = new Vector4[9];                       // light, mid and shade for each kind of Tinted
+    readonly Vector4[] _tints = new Vector4[12];                      // light, mid and shade for each kind of Tinted
     readonly Vector3[] _bands = new Vector3[Look.Bands];
     readonly RayStreaks _streaks;
     float _gold;                             // of the light, for the streaks

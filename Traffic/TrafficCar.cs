@@ -99,6 +99,11 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     internal float WayX, WayY;                           // ahead
     internal const int Nobody = -1, Player = -2, Thing = -3;
 
+    /// <summary>The side on which it blinks: 1 left, -1 right, 0 not at all. Lit in Cars says whether the lamps are on.</summary>
+    public int Signal { get; internal set; }
+    internal long SignalSince;                           // step
+    internal Link? SignalFor;                            // what it is going to do
+
     /// <summary>What it does and why, for a person.</summary>
     public string Why { get; internal set; } = "";
     /// <summary>The link that it is on.</summary>
