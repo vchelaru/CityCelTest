@@ -1,6 +1,6 @@
 # Design notes
 
-This is the current thinking, and any of it can change.
+This is the current thinking, and any of it can change. Numbers are starting points, and none are settled until they've been tested.
 
 ## Direction
 
@@ -43,6 +43,9 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
 - Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
 - The player chooses relationships by doing the quests that unlock them. The game controls how many are open, so nobody has 50 threads that are impossible to track. People the player hasn't met yet are still there later.
+- Only a few threads are open at once. A new introduction comes when an open thread reaches a resting point, so the player never sees a limit. Two introductions can come together, so the player picks who to meet first.
+- The quest list is organized by person, with one line on where things stand with each.
+- A thread has an ending. After it, the person leaves the list and stays a friend to visit, with no more tasks.
 - One visit per person per day counts, and visits should have something new in them.
 - Start with one neighborhood and a small cast with real stories.
 - Maybe: gifts, and favors done by driving for people. People hint at what they want.
