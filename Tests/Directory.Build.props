@@ -2,6 +2,9 @@
   <!-- Built as Release unless told otherwise, with all it uses: the simulated drives take a quarter of the time of a Debug build. -->
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <!-- Counting calls in slow first versions of the code costs more than it brings here, most of all when all processors drive at once. -->
+    <TieredPGO>false</TieredPGO>
+    <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ProjectReference>

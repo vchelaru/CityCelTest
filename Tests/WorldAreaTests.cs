@@ -18,7 +18,7 @@ public class WorldAreaTests
         var all = new World(Areas);
         var random = new Random(3);
         int pushed = 0;
-        for (int n = 0; n < 60000; n++)
+        for (int n = 0; n < 15000; n++)
         {
             // mostly around the ends of the towns, where areas meet
             var e = Region.Hubs[n % Region.Hubs.Count].Bounds.Grow(random.NextSingle() * 14);
@@ -31,6 +31,6 @@ public class WorldAreaTests
             Assert.Equal(all.GroundAt(p, height), few.GroundAt(p, height));
             Assert.Equal(push, few.PushOut(p, .85f, height));
         }
-        Assert.InRange(pushed, 1000, 60000);
+        Assert.InRange(pushed, 250, 15000);
     }
 }

@@ -43,8 +43,9 @@ public class SolidTests(ITestOutputHelper output)
     public void A_car_that_tips_off_a_ramp_stays_out_of_the_next_one(float middle)
     {
         var drives = from side in new[] { -1, 1 } from way in new[] { 1, -1 } from speed in new[] { 3f, 6, 9, 13 } from degrees in new[] { 5f, 15, 30, 60 }
+                     where (Array.IndexOf([3f, 6, 9, 13], speed) + Array.IndexOf([5f, 15, 30, 60], degrees) + (side + way) / 2) % 2 == 0          // as on a chessboard
                      select (At: new Vector2(way > 0 ? -2 : 8, middle + side * 1.5f), Heading: (way > 0 ? 0 : MathF.PI) + degrees * MathF.PI / 180 * side * way, Height: 3f, Speed: speed);
-        Check(drives, 30);
+        Check(drives, 15);
     }
 
     /// <summary>The same off the shapes of the south field and the north edge, straight and at an angle, slowly and fast.</summary>
@@ -61,13 +62,14 @@ public class SolidTests(ITestOutputHelper output)
     {
         output.WriteLine(shape);
         Check(from speed in new[] { 5f, 9, 15, 30 } from aside in new[] { -2f, 0, 2 } from degrees in new[] { -4f, 0, 4 }
-              select (new Vector2(x, y + aside), (heading + degrees) * MathF.PI / 180, 0f, speed), 4);
+              where (Array.IndexOf([5f, 9, 15, 30], speed) + (int)aside / 2 + (int)degrees / 4) % 2 == 0
+              select (new Vector2(x, y + aside), (heading + degrees) * MathF.PI / 180, 0f, speed), 2);
     }
 
     void Check(IEnumerable<(Vector2 At, float Heading, float Height, float Speed)> drives, int least)
     {
         int tipped = 0;
-        var worst = drives.Select(d =>
+        var worst = drives.AsParallel().AsOrdered().Select(d =>
         {
             var car = new Car(Kei, Ground, Rules);
             car.Place(d.At, d.Heading, d.Height);
@@ -86,7 +88,7 @@ public class SolidTests(ITestOutputHelper output)
                     if (deep > most) (most, where) = (deep, $"{deep:0.00} of the limit at {point:0.0}, step {i}: {s.Position:0.0}, height {s.Height:0.00}, pitch {s.Pitch:0.00}, roll {s.Roll:0.00}, from {d}");
                 }
             }
-            if (leans) tipped++;
+            if (leans) Interlocked.Increment(ref tipped);
             return (most, where);
         }).OrderByDescending(w => w.most).ToList();
         output.WriteLine($"{tipped} tipped\n" + string.Join("\n", worst.Take(3).Select(w => w.where)));

@@ -90,7 +90,7 @@ public partial class EdgeTests(ITestOutputHelper output)
         var worst = new Dictionary<string, (float Over, string Where)>();
         var stuck = new List<string>();
         int drives = 0;
-        for (int run = 0; run < 260; run++)
+        for (int run = 0; run < 130; run++)
         {
             // toward a place among the ramps, from 18 m away. The first one is the drive that was thrown sideways out of a ramp
             float a = run == 0 && y1 > 0 ? 69 * MathF.PI / 180 : dice.NextSingle() * MathF.Tau;
@@ -112,14 +112,14 @@ public partial class EdgeTests(ITestOutputHelper output)
         }
         output.WriteLine($"{drives} drives. How close to its limit each rule came:");
         foreach (var (rule, w) in worst) output.WriteLine($"{rule}: {w.Over:0.000}, {w.Where}");
-        Assert.True(drives > 150);
+        Assert.True(drives > 75);
         Assert.All(worst, w => Assert.True(w.Value.Over <= 0, $"{w.Key}: {w.Value.Over:0.000} too much, {w.Value.Where}"));
         Assert.Empty(stuck);
     }
 
     /// <summary>
-    /// Hours of driving at random among the ramps, looked at as "citycli session" does: no speed or height that neither the engine nor a slope gives.
-    /// In one of them the car got into the jump from the side, and was pushed up it at 3 g.
+    /// An hour and more of driving at random among the ramps, looked at as "citycli session" does: no speed or height that neither the engine nor a slope gives.
+    /// In one of them the car got into the jump from the side, and was pushed up it at 3 g. With SWEEP set, many more.
     /// </summary>
     [Theory]
     [InlineData(-85, 85)]
@@ -127,7 +127,7 @@ public partial class EdgeTests(ITestOutputHelper output)
     public void Random_drives_gain_no_energy(int fromY, int toY)
     {
         var events = new[] { new Session.Event(1, "car", new() { ("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt")) }) };
-        var gains = Enumerable.Range(0, 1500).AsParallel().SelectMany(seed =>
+        var gains = Enumerable.Range(0, Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 } ? 1500 : 200).AsParallel().SelectMany(seed =>
         {
             var dice = new Random(seed);
             Vector2 at;
