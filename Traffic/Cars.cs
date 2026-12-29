@@ -52,7 +52,8 @@ public sealed partial class Cars
     readonly int[] _loose;                                 // the things of those last ones
     int _shapeCount;
     readonly HashSet<Space> _taken = new();
-    readonly List<Network> _near = new();
+    readonly List<Network> _near = new(), _around = new();
+    readonly List<Link> _best = new(256), _rest = new(256);   // while it looks for a way, so that nothing is thrown away afterwards
     double _nearX = double.MaxValue, _nearY;
     Luck _luck;
     Player _player;
@@ -87,6 +88,8 @@ public sealed partial class Cars
         (Map, _set, _bodies, _router) = (map, set, bodies, new(map));
         _cars = new TrafficCar[(int)set.Cars];
         _first = bodies.Count - _cars.Length;
+        _said = new string?[4, _cars.Length + 2];
+        for (int b = TrafficCar.Thing; b < _cars.Length; b++) if (b != TrafficCar.Nobody) foreach (var what in Enum.GetValues<Said>()) Say(what, b);
         for (int i = 0; i < _cars.Length; i++) _cars[i] = new(i, _first + i, Array.Find(CarKind.All, k => k.Model == bodies.Begins(_first + i).Kind)!, bodies.Begins(_first + i).Color);
         _loose = new int[Math.Min(_first, 64)];
         _shapes = new Shape[_cars.Length + 1 + _loose.Length];
@@ -143,8 +146,7 @@ public sealed partial class Cars
         if (Math.Abs(player.X - _nearX) + Math.Abs(player.Y - _nearY) > 100)
         {
             (_nearX, _nearY) = (player.X, player.Y);
-            _near.Clear();
-            _near.AddRange(Map.Near(player.X, player.Y, _set.ComeAt + 100));
+            Map.Near(player.X, player.Y, _set.ComeAt + 100, _near);
         }
         if (jumped) Fill();
         if (_step % 30 == 0) LookForThings();
@@ -347,7 +349,6 @@ public sealed partial class Cars
         int here = net.Hub;
         if (here < 0)
         {
-            var gate = net.Enter.Keys.First();
             // on a freeway its lane says which way it goes
             here = _router.End(net.Freeway, Forward(c.Route[^1]));
         }
@@ -357,11 +358,11 @@ public sealed partial class Cars
             if (_luck.Share() < _set.FarTrips || tries > 3)
                 for (int hops = 1 + _luck.Below(2); hops > 0; hops--)
                 {
-                    int count = Map.From(goal).Count();
-                    if (count > 0) goal = Map.From(goal).ElementAt(_luck.Below(count)).To;
+                    var on = Map.From(goal);
+                    if (on.Length > 0) goal = on[_luck.Below(on.Length)].To;
                 }
             // nobody sets off to a town that is full
-            if (goal != here && (Map.Hub(goal).Full || _router.Toward(here, goal, out var first, out _) && Map.Hub(_router.End(first.Freeway, first.Forward)).Full)) continue;
+            if (goal != here && (Map.Hub(goal).Full || _router.Toward(here, goal, out var first) && Map.Hub(_router.End(first.Freeway, first.Forward)).Full)) continue;
             if (c.Goal != null) _taken.Remove(c.Goal);
             (c.GoalHub, c.Goal) = (goal, null);
             if (Extend(c, not)) return true;
@@ -392,12 +393,14 @@ public sealed partial class Cars
         for (int lane = 0; lane < 2; lane++)
         {
             var gate = new Gate(net.Freeway, forward, lane);
-            if (from.Leaves == gate) best = [];
-            else if (from.Leaves != null || _router.Find(from, l => l.Leaves == gate, out float seconds, not, enters) is not { } way) continue;
+            if (from.Leaves == gate) (best = _best).Clear();
+            else if (from.Leaves != null || _router.Find(from, new(Gate: gate), out float seconds, not, enters) is not { } way) continue;
             else
             {
                 if (Through(c, next, next.Enter[gate], true, null, out float more) == null || seconds + more >= least) continue;
-                (least, best) = (seconds + more, _router.Find(from, l => l.Leaves == gate, out _, not, enters)!.ToList());
+                (least, best) = (seconds + more, _best);
+                _best.Clear();
+                _best.AddRange(_router.Find(from, new(Gate: gate), out _, not, enters)!);
                 continue;
             }
             if (Through(c, next, next.Enter[gate], true, null, out _) == null) best = null;
@@ -420,8 +423,8 @@ public sealed partial class Cars
     List<Link>? Through(TrafficCar c, Network net, Link from, bool withFrom, Link? not, out float seconds)
     {
         seconds = 0;
-        if (net.Hub != c.GoalHub) return _router.Toward(net.Hub, c.GoalHub, out var first, out _)
-            ? _router.Find(from, l => l.Leaves is { } g && g.Freeway == first.Freeway && g.Forward == first.Forward, out seconds, not, withFrom) : null;
+        if (net.Hub != c.GoalHub) return _router.Toward(net.Hub, c.GoalHub, out var first)
+            ? _router.Find(from, new(Gate: new Gate(first.Freeway, first.Forward, 0), AnyLane: true), out seconds, not, withFrom) : null;
         if (c.Goal == null)
         {
             if (net.Spaces.Count == 0) return null;
@@ -437,8 +440,7 @@ public sealed partial class Cars
             if (found == null) return null;
             _taken.Add(c.Goal = found);
         }
-        var goal = c.Goal.In;
-        return _router.Find(from, l => l == goal, out seconds, not, withFrom);
+        return _router.Find(from, new(Link: c.Goal.In), out seconds, not, withFrom);
     }
 
     /// <summary>Another way to where it goes, or to somewhere else, from the end of the link it is on or of the last crossing it may drive through. Without a link that is no good.</summary>
@@ -447,9 +449,10 @@ public sealed partial class Cars
         int keep = c.At;
         for (int i = c.At + 1; i < c.Route.Count; i++) if (c.Held.Contains(c.Route[i])) keep = i;
         if (c.Route[keep].Kind == LinkKind.In) return false;
-        var rest = c.Route.GetRange(keep + 1, c.Route.Count - keep - 1);
+        _rest.Clear();
+        for (int i = keep + 1; i < c.Route.Count; i++) _rest.Add(c.Route[i]);
         var (oldHub, oldGoal) = (c.GoalHub, c.Goal);
-        c.Route.RemoveRange(keep + 1, rest.Count);
+        c.Route.RemoveRange(keep + 1, _rest.Count);
         (c.GoalHub, c.Goal) = (hub, goal);
         if (Extend(c, not))
         {
@@ -461,7 +464,7 @@ public sealed partial class Cars
         if (c.Goal != null && c.Goal != oldGoal) _taken.Remove(c.Goal);
         (c.GoalHub, c.Goal) = (oldHub, oldGoal);
         c.Route.RemoveRange(keep + 1, c.Route.Count - keep - 1);
-        c.Route.AddRange(rest);
+        c.Route.AddRange(_rest);
         return false;
     }
 }

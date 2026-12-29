@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using CarPhysics;
 
 namespace Traffic;
@@ -6,6 +7,9 @@ namespace Traffic;
 public sealed partial class Cars
 {
     const float Hopeless = 75, Hidden = 400;              // seconds until a car that nothing helps is taken away, and m from the player where nobody sees it
+
+    readonly Link _try = new();
+    readonly List<Vector3> _points = new(256);
 
     void TakeAway(TrafficCar c, string why)
     {
@@ -20,7 +24,7 @@ public sealed partial class Cars
         for (int tries = 0; tries < 6; tries++)
         {
             int goal = c.GoalHub;
-            if (tries > 1 && Map.From(goal).Count() is var n && n > 0) goal = Map.From(goal).ElementAt(_luck.Below(n)).To;
+            if (tries > 1 && Map.From(goal) is { Length: > 0 } on) goal = on[_luck.Below(on.Length)].To;
             if (Turn(c, goal, null, not)) return true;
         }
         return false;
@@ -69,7 +73,7 @@ public sealed partial class Cars
                 }
             }
         if (from > to) return false;
-        foreach (int side in new[] { -1, 1 })                                    // past its right side first, over the middle of the road
+        for (int side = -1; side <= 1; side += 2)                                    // past its right side first, over the middle of the road
         {
             float aside = side < 0 ? right - c.Kind.Half - room : left + c.Kind.Half + room;
             if (side < 0 ? aside > 0 : aside < 0) aside = 0;
@@ -85,9 +89,10 @@ public sealed partial class Cars
             // over a crossing when it is free
             for (int i = c.At; i <= last; i++)
                 if (c.Route[i] is { Kind: LinkKind.Turn } t && !t.Crossing!.Plain && !c.Held.Contains(t))
-                    may &= (!t.Crossing.Lights || t.Crossing.Green(Seconds, t.Vertical) || t.Crossing.Late(Seconds, t.Vertical)) && !t.Crossing.Holders.Exists(h => h.Car != c && t.Crossing.Meet(h.Turn, t));
+                    may &= (!t.Crossing.Lights || t.Crossing.Green(Seconds, t.Vertical) || t.Crossing.Late(Seconds, t.Vertical)) && !Crossed(c, t);
             if (!may) continue;
-            var points = new List<Vector3>();
+            var points = _points;
+            points.Clear();
             for (float s = -back; s < past; s += step)
             {
                 Vector3 p = Point(c, s, c.X, c.Y), q = Point(c, s + .2f, c.X, c.Y);
@@ -96,8 +101,9 @@ public sealed partial class Cars
                 points.Add(p + new Vector3(-d.Y, d.X, 0) * (aside * share));
             }
             points.Add(Point(c, past, c.X, c.Y));
-            var link = Of(c, points, c.Route[last], 4);
-            if (!Free(c, link, back + end, true) || Comes(c, link, link.Length / 3 + 3)) continue;
+            _try.Lay(c.X, c.Y, CollectionsMarshal.AsSpan(points), 4);
+            if (!Free(c, _try, back + end, true) || Comes(c, _try, _try.Length / 3 + 3)) continue;
+            var link = Of(c, CollectionsMarshal.AsSpan(points), c.Route[last], 4);
             for (int i = c.At; i <= last; i++)
                 if (c.Route[i] is { Kind: LinkKind.Turn } t && !t.Crossing!.Plain && !c.Held.Contains(t))
                 {
@@ -109,6 +115,13 @@ public sealed partial class Cars
             c.Why = "drives around something";
             return true;
         }
+        return false;
+    }
+
+    /// <summary>Is somebody else on the crossing, in the way of this turn?</summary>
+    static bool Crossed(TrafficCar c, Link turn)
+    {
+        foreach (var h in turn.Crossing!.Holders) if (h.Car != c && turn.Crossing.Meet(h.Turn, turn)) return true;
         return false;
     }
 
@@ -143,7 +156,7 @@ public sealed partial class Cars
     }
 
     /// <summary>A link of its own for one car, that ends where another one does.</summary>
-    static Link Of(TrafficCar c, List<Vector3> points, Link end, float speed)
+    static Link Of(TrafficCar c, ReadOnlySpan<Vector3> points, Link end, float speed)
     {
         var link = new Link(LinkKind.Lane, end.Road, speed, c.X, c.Y, points.ToArray()) { Leaves = end.Leaves, Rank = end.Rank, Vertical = end.Vertical, Network = end.Network, Number = end.Number };
         link.Next.AddRange(end.Next);
@@ -208,6 +221,8 @@ public sealed partial class Cars
         (s.X, s.Y, s.Z, s.WayX, s.WayY, s.Vx, s.Vy) = (c.X, c.Y, c.Height, c.WayX, c.WayY, v.X, v.Y);
     }
 
+    static readonly float[] Joins = [5, 8, 12, 17];       // m ahead
+
     /// <summary>Back to a lane, once it stands still.</summary>
     void GetBack(TrafficCar c)
     {
@@ -220,7 +235,8 @@ public sealed partial class Cars
         c.Why = "finds no way back to a lane from here";
         (Link Lane, Link Way)? best = null;
         float least = float.MaxValue;
-        foreach (var net in Map.Near(c.X, c.Y, 1))
+        Map.Near(c.X, c.Y, 1, _around);
+        foreach (var net in _around)
             foreach (var l in net.Links)
             {
                 if (l.Kind != LinkKind.Lane) continue;
@@ -228,15 +244,15 @@ public sealed partial class Cars
                 if (ex * ex + ey * ey > (l.Length + 20) * (l.Length + 20)) continue;
                 var (s, far) = l.Closest(c.X, c.Y);
                 if (far > 14 || MathF.Abs(l.At(s).Z - c.Height) > 2) continue;
-                foreach (float ahead in new[] { 5f, 8, 12, 17 })
+                foreach (float ahead in Joins)
                 {
                     float join = s + ahead;
                     if (join > l.Length - .5f) break;
                     var way = l.Way(join);
                     float turned = MathF.Acos(Math.Clamp(way.X * c.WayX + way.Y * c.WayY, -1, 1)), cost = far + ahead + turned * 8;
-                    if (cost >= least || Curve(c, l, join) is not { } link) continue;
-                    if (!Free(c, link, 3 + ahead + far, false) || Comes(c, link, 4)) { c.Why = "waits until its way back is free"; continue; }
-                    (best, least) = ((l, link), cost);
+                    if (cost >= least || !Curve(c, l, join)) continue;
+                    if (!Free(c, _try, 3 + ahead + far, false) || Comes(c, _try, 4)) { c.Why = "waits until its way back is free"; continue; }
+                    (best, least) = ((l, Of(c, CollectionsMarshal.AsSpan(_points), l, 3.5f)), cost);
                 }
             }
         if (best is not { } b) return;
@@ -247,8 +263,8 @@ public sealed partial class Cars
         (c.Doing, c.Gas, c.Still, c.StillX, c.StillY) = (Doing.Driving, 0, _step, c.X, c.Y);
     }
 
-    /// <summary>From where it stands into a lane, or null when it would have to turn tighter than it can.</summary>
-    Link? Curve(TrafficCar c, Link lane, float join)
+    /// <summary>Lays the line to try from where it stands into a lane. False when it would have to turn tighter than it can.</summary>
+    bool Curve(TrafficCar c, Link lane, float join)
     {
         const float tightest = 3.2f;
         var world = World?.From(Car.Near(new((float)c.X, (float)c.Y)));
@@ -256,7 +272,9 @@ public sealed partial class Cars
         var end = lane.At(join);
         Vector2 a = new(c.WayX, c.WayY), b = lane.Way(join), q = new((float)(lane.X - c.X) + end.X, (float)(lane.Y - c.Y) + end.Y);
         float pull = q.Length() * 1.1f, z = c.Height;
-        var points = new List<Vector3> { new(a.X * -3, a.Y * -3, z) };
+        var points = _points;
+        points.Clear();
+        points.Add(new(a.X * -3, a.Y * -3, z));
         int n = Math.Max((int)(q.Length() / .4f), 6);
         Vector2 before = a * -.4f, at = default;
         for (int i = 0; i <= n; i++)
@@ -266,7 +284,7 @@ public sealed partial class Cars
             if (i > 0)
             {
                 Vector2 d = at - before, e = p - at;
-                if (MathF.Abs(MathF.Atan2(d.X * e.Y - d.Y * e.X, Vector2.Dot(d, e))) > e.Length() / tightest * 1.05f + .02f) return null;
+                if (MathF.Abs(MathF.Atan2(d.X * e.Y - d.Y * e.X, Vector2.Dot(d, e))) > e.Length() / tightest * 1.05f + .02f) return false;
                 (before, at) = (at, p);
             }
             float height = world?.GroundAt(new Vector2((float)(c.X - origin.X) + p.X, (float)(c.Y - origin.Y) + p.Y), z + .5f).Height ?? z + (end.Z - z) * t;
@@ -274,7 +292,8 @@ public sealed partial class Cars
         }
         for (float s = join + 1; s < lane.Length; s++) if (lane.At(s) is var p) points.Add(new((float)(lane.X - c.X) + p.X, (float)(lane.Y - c.Y) + p.Y, p.Z));
         if (lane.At(lane.Length) is var l) points.Add(new((float)(lane.X - c.X) + l.X, (float)(lane.Y - c.Y) + l.Y, l.Z));
-        return Of(c, points, lane, 3.5f);
+        _try.Lay(c.X, c.Y, CollectionsMarshal.AsSpan(points), 3.5f);
+        return true;
     }
 
     // ------------------------------------------------------------ things

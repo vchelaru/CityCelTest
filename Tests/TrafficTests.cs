@@ -155,6 +155,24 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(runs.Sum(r => r.Trips) > 700);
     }
 
+    /// <summary>A car waits at the second of two things that lie in the street as it does at the first.</summary>
+    [Fact]
+    public void TwoThingsMayLieInOneStreet()
+    {
+        int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Midori");
+        var map = new RoadMap(City);
+        var b = City.Hubs[hub].Bounds;
+        var run = new TrafficRun(City, Ground, Settings(70, 1), (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, [new("crate", new((float)b.X0 + 3000, (float)b.Y0), 0, 0), new("crate", new((float)b.X0 + 3000, (float)b.Y0 + 9), 0, 0)], map);
+        foreach (var (l, i) in map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 30).Take(2).Select((l, i) => (l, i)))
+        {
+            var p = l.At(l.Length / 2);
+            var origin = Car.Near(new((float)l.X, (float)l.Y));
+            run.Things.Drive(i, origin, new((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y, p.Z), Quaternion.Identity, default);
+        }
+        run.Run(120);
+        Assert.Contains(run.Cars.All, c => c.Trips > 0);
+    }
+
     /// <summary>Along a freeway with full gas, into everybody. Whom it hits flies, but nothing gets lost or stays in something, and afterwards the others drive on.</summary>
     [Fact]
     public void EachCarMayRamTheOthersAtFullSpeed()
@@ -288,6 +306,33 @@ public class TrafficTests(ITestOutputHelper output)
         foreach (var g in all.GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(5)) output.WriteLine($"  {g.Count()} at {g.First().Where}: {g.First().Before}");
         foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
             foreach (var line in list.Take(3)) output.WriteLine($"  {what} {line}");
+    }
+
+    /// <summary>What is thrown away every frame makes the game stop for a moment now and then, longest in a browser.</summary>
+    [Theory]
+    [InlineData("Tenjin")]
+    [InlineData("Sakura")]
+    public void DrivingMakesNoGarbage(string hub)
+    {
+        var b = City.Hubs[City.Plan.Hubs.FindIndex(h => h.Name == hub)].Bounds;
+        var set = Settings(70, 1);
+        var things = new Movables(Cars.Bodies(set), Things.Kinds);
+        var map = new RoadMap(City);
+        map.All();
+        var cars = new Cars(map, set, things) { World = Ground };
+        var player = new Player((b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, 500, 0, 3, 1.5f, default);
+        long Drive(int seconds)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 120 * seconds; i++) cars.Move(player);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        long first = Drive(300);
+        int trips = cars.All.Sum(c => c.Trips);
+        long bytes = Drive(300);
+        output.WriteLine($"{first} bytes in the first 5 minutes, {bytes} in the next, {cars.All.Sum(c => c.Trips) - trips} trips in those");
+        Assert.True(cars.All.Sum(c => c.Trips) - trips > 30);
+        Assert.Equal(0, bytes);
     }
 
     /// <summary>Otherwise many seeds in the simulations are one run counted many times.</summary>

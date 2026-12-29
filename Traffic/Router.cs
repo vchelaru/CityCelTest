@@ -1,5 +1,11 @@
 namespace Traffic;
 
+/// <summary>Where a way through a network ends: at a link, at a lane of a freeway, or at either lane of one.</summary>
+public readonly record struct Goal(Link? Link = null, Gate? Gate = null, bool AnyLane = false)
+{
+    public bool Is(Link l) => Link != null ? l == Link : l.Leaves is { } g && Gate is { } to && (AnyLane ? g.Freeway == to.Freeway && g.Forward == to.Forward : g == to);
+}
+
 /// <summary>Finds ways: the quickest one inside a network, and the freeways that lead from hub to hub.</summary>
 public sealed class Router(RoadMap map)
 {
@@ -11,10 +17,10 @@ public sealed class Router(RoadMap map)
     readonly List<Link> _way = new(128);
 
     /// <summary>
-    /// The quickest way on from the end of a link, without that link, to one of the goals, or null. It stays in the network. not: a link to do without.
+    /// The quickest way on from the end of a link, without that link, to a goal, or null. It stays in the network. not: a link to do without.
     /// The list is used again by the next call.
     /// </summary>
-    public List<Link>? Find(Link from, Func<Link, bool> goal, out float seconds, Link? not = null, bool withFrom = false)
+    public List<Link>? Find(Link from, in Goal goal, out float seconds, Link? not = null, bool withFrom = false)
     {
         int count = from.Network.Links.Count;
         if (_cost.Length < count)
@@ -39,7 +45,7 @@ public sealed class Router(RoadMap map)
         while (_open.TryDequeue(out var l, out seconds))
         {
             if (seconds > _cost[l.Number]) continue;
-            if (goal(l))
+            if (goal.Is(l))
             {
                 _way.Clear();
                 for (Link? at = l; at != null; at = _before[at.Number]) _way.Add(at);
@@ -53,12 +59,28 @@ public sealed class Router(RoadMap map)
         return null;
     }
 
-    /// <summary>The first freeway on the shortest way from a hub to another one, and the meters to go; false when no freeway leads there.</summary>
-    public bool Toward(int from, int to, out (int Freeway, bool Forward) first, out double meters)
+    readonly Dictionary<(int From, int To), ((int, bool) First, bool Leads)> _toward = new(256);
+    readonly Dictionary<int, double> _far = new(64);
+    readonly PriorityQueue<int, double> _hubs = new(64);
+
+    /// <summary>The first freeway on the shortest way from a hub to another one; false when no freeway leads there.</summary>
+    public bool Toward(int from, int to, out (int Freeway, bool Forward) first)
+    {
+        if (!_toward.TryGetValue((from, to), out var known)) {
+            bool leads = Shortest(from, to, out first);
+            _toward[(from, to)] = known = (first, leads);
+        }
+        first = known.First;
+        return known.Leads;
+    }
+
+    bool Shortest(int from, int to, out (int Freeway, bool Forward) first)
     {
         // backward from the goal: every freeway runs both ways
-        var far = new Dictionary<int, double> { [to] = 0 };
-        var open = new PriorityQueue<int, double>();
+        var (far, open) = (_far, _hubs);
+        far.Clear();
+        open.Clear();
+        far[to] = 0;
         open.Enqueue(to, 0);
         while (open.TryDequeue(out int hub, out double d))
         {
@@ -71,7 +93,8 @@ public sealed class Router(RoadMap map)
                     open.Enqueue(next, d + length);
                 }
         }
-        (first, meters) = (default, far.GetValueOrDefault(from, double.MaxValue));
+        first = default;
+        double meters = far.GetValueOrDefault(from, double.MaxValue);
         foreach (var (freeway, forward, next, length) in map.From(from))
             if (far.TryGetValue(next, out double rest) && Math.Abs(rest + length - meters) < 1e-6) { first = (freeway, forward); return true; }
         return false;

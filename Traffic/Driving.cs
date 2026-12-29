@@ -120,7 +120,7 @@ public sealed partial class Cars
             float wish = room + v * .8f + v * Math.Max(v - along, -v) / (2 * MathF.Sqrt(Gas * Brake)), gap = Math.Max(c.Gap, .05f);
             gas = Math.Min(gas, c.Gap < room && along < .3f ? -Hard : Math.Max(Gas * (1 - wish * Math.Abs(wish) / (gap * gap)), -Hard));
             // no harder than it takes, unless it must
-            if (why == "" && v < 1) why = c.Blocker switch { TrafficCar.Player => "waits behind you", TrafficCar.Thing => "something lies in its way", var b => _cars[b].Doing == Doing.Hit ? "a car stands in its way after a bump" : $"behind car {b}" };
+            if (why == "" && v < 1) why = c.Blocker switch { TrafficCar.Player => "waits behind you", <= TrafficCar.Thing => "something lies in its way", var b => _cars[b].Doing == Doing.Hit ? "a car stands in its way after a bump" : Say(Said.Behind, b) };
         }
         (c.Gas, c.Free) = (gas, free);
         c.Why = why != "" ? why : v < .3f ? "sets off" : "on its way";
@@ -234,14 +234,14 @@ public sealed partial class Cars
         if (!Clear(c, turn, to, out bool queues))
         {
             // the others needn't wait for it then, unless it is one of them who is in its way: that one will soon be gone
-            bool crosses = !queues && c.Blocker >= 0 && x.Holders.Exists(h => h.Car.Number == c.Blocker);
+            bool crosses = !queues && c.Blocker >= 0 && Holds(x, c.Blocker);
             c.Stuck = !crosses;
-            why = v >= 1 ? "" : crosses ? $"lets {Name(c.Blocker)} cross" : queues ? $"queues at a crossing behind {Name(c.Blocker)}" : $"waits for room behind the crossing, where {Name(c.Blocker)} stands";
+            why = v >= 1 ? "" : Say(crosses ? Said.Lets : queues ? Said.Queues : Said.Room, c.Blocker);
             return false;
         }
         if (to > v * v / (2 * Brake) + v * .8f + 5) return false;              // early enough
         foreach (var (by, other) in x.Holders)
-            if (other != turn && x.Meet(other, turn)) { c.WaitsFor = by.Number; why = v < 1 ? $"lets car {by.Number} cross" : ""; return false; }
+            if (other != turn && x.Meet(other, turn)) { c.WaitsFor = by.Number; why = v < 1 ? Say(Said.Lets, by.Number) : ""; return false; }
         float mine = (Math.Max(to, 0) + turn.Length + c.Kind.Length) / Math.Max(Math.Min(turn.Fastest, v + 2), 2);
         foreach (var o in x.Wanting)
         {
@@ -272,10 +272,26 @@ public sealed partial class Cars
         return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + Behind + .6f;
     }
 
-    string Name(int blocker) => blocker switch
+    static bool Holds(Crossing x, int car)
     {
-        TrafficCar.Player => "you", <= TrafficCar.Thing => "something", _ => $"car {blocker}",
-    };
+        foreach (var h in x.Holders) if (h.Car.Number == car) return true;
+        return false;
+    }
+
+    enum Said { Behind, Lets, Queues, Room }
+    readonly string?[,] _said;                            // each sentence is made once, for each that it can be about
+
+    string Say(Said what, int blocker)
+    {
+        ref string? s = ref _said[(int)what, blocker >= 0 ? blocker + 2 : blocker == TrafficCar.Player ? 0 : 1];
+        if (s != null) return s;
+        string who = blocker switch { TrafficCar.Player => "you", <= TrafficCar.Thing => "something", _ => $"car {blocker}" };
+        return s = what switch
+        {
+            Said.Behind => $"behind {who}", Said.Lets => $"lets {who} cross", Said.Queues => $"queues at a crossing behind {who}",
+            _ => $"waits for room behind the crossing, where {who} stands",
+        };
+    }
 
     float Waited(TrafficCar c) => (_step - c.WantsSince) * Step;
 
