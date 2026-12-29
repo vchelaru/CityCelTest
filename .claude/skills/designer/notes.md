@@ -36,6 +36,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 ## Damage and repairs
 
+- Only hitting things hard damages the car. Small scrapes cost nothing.
+- Rough driving matters for what's inside: some jobs carry something delicate, like a cake or a carsick passenger, that reacts to hard braking, sharp turns and bumps.
 - Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
 - Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
 - Some quests require a clean car.
