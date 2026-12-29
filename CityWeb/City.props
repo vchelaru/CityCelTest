@@ -1,0 +1,50 @@
+<!-- What both browser builds are made of: CityWeb.csproj (Mono AOT) and ../CityWebNative/CityWebNative.csproj (NativeAOT-LLVM). -->
+<Project>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <AssemblyName>CityWeb</AssemblyName>            <!-- index.html names it -->
+    <RootNamespace>CityCelTest</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>             <!-- the thread of SessionLog, which isn't used here -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
+    <ProjectReference Include="../CityGen/CityGen.csproj" />
+    <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
+    <ProjectReference Include="../Daylight/Daylight.csproj" />
+    <ProjectReference Include="../Effects/Effects.csproj" />
+    <ProjectReference Include="../Stories/Stories.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same versions as ../CityCelTest.csproj -->
+    <PackageReference Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
+    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
+    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.14.2-preview.4" />
+    <PackageReference Include="KernSmith.Rasterizers.StbTrueType" Version="0.31.0" />
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" Version="3.8.7-preview.1" GeneratePathProperty="true" />
+    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.7-preview.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Their text files are read into fields by name, see TextFile. -->
+    <TrimmerRootAssembly Include="CarPhysics" />
+    <TrimmerRootAssembly Include="Daylight" />
+    <TrimmerRootAssembly Include="Effects" />
+  </ItemGroup>
+  <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. -->
+  <ItemGroup>
+    <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
+    <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
+    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
+    <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
+    <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
+    <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />
+    <SiteFile Include="../Content/Models/clouds.mesh" Link="wwwroot/Content/City/Content/Models/clouds.mesh" />
+    <SiteFile Include="../Content/Models/City/*" Link="wwwroot/Content/City/Content/Models/City/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
