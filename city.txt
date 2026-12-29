@@ -20,7 +20,7 @@
 # deck <name> <width> [walk=<m>] <x,y,height> -> <x,y,height> ...
 #   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks.
 # canal <x,y> -> <x,y> <height of the water>          roads across it become bridges
-# railing <x,y> -> <x,y>
+# railing <x,y> -> <x,y>          the gaps where a car could leave a town with a freeway get theirs by themselves
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
 #   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
 # footbridge <road> at <x or y>

@@ -19,7 +19,7 @@ public sealed class HubGround(Relief relief, GroundMap ground) : IRough
 }
 
 /// <summary>
-/// What is built into the ground of such a hub: retaining walls, roads on pillars, canals, railings and the foundations of houses on a slope.
+/// What is built into the ground of a hub: retaining walls, roads on pillars, canals, railings and the foundations of houses on a slope.
 /// Faces and Edges say what to draw, in meters from At, and Terrain is what a car feels of it. No graphics.
 /// </summary>
 public sealed class Works
@@ -31,11 +31,13 @@ public sealed class Works
     public readonly List<Playground.Face> Faces = new();
     public readonly List<(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1)> Edges = new();
     readonly Layout _layout;
-    readonly Relief _relief;
+    readonly Relief? _relief;
     readonly Rect[] _open;                                       // where a road leads over an edge
 
-    /// <summary>One for every hub that has a table of heights.</summary>
-    public static IEnumerable<Works> In(Region region) => region.Hubs.Where(h => h.Relief != null).Select(h => Steps(h).Last()!);
+    /// <summary>One for every hub that has any of it.</summary>
+    public static IEnumerable<Works> In(Region region) => region.Hubs.Where(Has).Select(h => Steps(h).Last()!);
+
+    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0;
 
     /// <summary>In short steps, see Beside.</summary>
     public static IEnumerable<Works?> Steps(Layout layout)
@@ -47,7 +49,7 @@ public sealed class Works
 
     Works(Layout layout)
     {
-        (_layout, _relief) = (layout, layout.Relief!);
+        (_layout, _relief) = (layout, layout.Relief);
         At = new((float)Math.Round((layout.Bounds.X0 + layout.Bounds.X1) / 2), (float)Math.Round((layout.Bounds.Y0 + layout.Bounds.Y1) / 2));
         Terrain = new Terrain(At);
         _open = layout.Marks.Where(m => m.Kind is "road" or "walk").Select(m => m.Area).ToArray();
@@ -57,7 +59,7 @@ public sealed class Works
     {
         yield return null;
         var layout = _layout;
-        foreach (var (vertical, from, to) in _relief.Walls()) { Retain(vertical, from, to); yield return null; }
+        foreach (var (vertical, from, to) in _relief?.Walls() ?? []) { Retain(vertical, from, to); yield return null; }
         foreach (var d in layout.Decks) { Build(d); yield return null; }
         foreach (var p in layout.Piers) Build(p);
         foreach (var c in layout.Canals) Build(c);
@@ -68,7 +70,8 @@ public sealed class Works
     }
 
     Vector3 P(double x, double y, double z) => new((float)(x - At.X), (float)(y - At.Y), (float)z);
-    double Ground(double x, double y) => _relief.At(x, y) + Curb;
+    double Height(double x, double y) => _relief?.At(x, y) ?? 0;
+    double Ground(double x, double y) => Height(x, y) + Curb;
 
     void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string color, float lift = 0) => Faces.Add(new(a, b, c, d, color, lift));
     static Vector3 Out(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Vector3.Normalize(Vector3.Cross(c - a, d - b));
@@ -96,8 +99,8 @@ public sealed class Works
     /// <summary>A wall where two lines of the table lie close together: stone, a coping, and a railing above a drop that is worth one.</summary>
     void Retain(bool vertical, double from, double to)
     {
-        var cuts = vertical ? _relief.CutsY : _relief.CutsX;
-        Vector3 On(double u, double v) => vertical ? P(v, u, _relief.At(v, u)) : P(u, v, _relief.At(u, v));
+        var cuts = vertical ? _relief!.CutsY : _relief!.CutsX;
+        Vector3 On(double u, double v) => vertical ? P(v, u, Height(v, u)) : P(u, v, Height(u, v));
         for (int i = 0; i + 1 < cuts.Length; i++)
         {
             double middle = (cuts[i] + cuts[i + 1]) / 2;
@@ -161,7 +164,7 @@ public sealed class Works
         double parapet = d.Half + d.Walk, edge = d.Edge;
         double S(int i) => d.Line.Length * i / n;
         Vector3 On(int i, double off, double up = 0) => d.Line.At(S(i), off) is var (x, y) ? P(x, y, d.At(S(i)).Z + up) : default;
-        double Under(int i, double off) => d.Line.At(S(i), off) is var (x, y) ? _relief.At(x, y) : 0;
+        double Under(int i, double off) => d.Line.At(S(i), off) is var (x, y) ? Height(x, y) : 0;
         bool Open(int i) => d.At(d.Line.Length * (i + .5) / n).Z - Under(i, 0) > Deck.Open;
         for (int i = 0; i < n; i++)
         {
@@ -301,7 +304,7 @@ public sealed class Works
     {
         double least = double.MaxValue;
         for (int i = 0; i <= 4; i++)
-            for (int j = 0; j <= 4; j++) least = Math.Min(least, _relief.At(r.X0 + (r.X1 - r.X0) * i / 4, r.Y0 + (r.Y1 - r.Y0) * j / 4));
+            for (int j = 0; j <= 4; j++) least = Math.Min(least, Height(r.X0 + (r.X1 - r.X0) * i / 4, r.Y0 + (r.Y1 - r.Y0) * j / 4));
         if (floor - least > Curb + .06) Box(r.Grow(-.02), least - .1, floor + .02, "concrete", false);
     }
 }

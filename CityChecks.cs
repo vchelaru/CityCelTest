@@ -15,6 +15,7 @@ public static class CityChecks
         var found = Faceless(region).Concat(Blocked(region, world)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
+        found.AddRange(Escapes(region, world));
         found.AddRange(Drive(region, world, values, handling));
         return found.OrderBy(m => m.Line).ToList();
     }
@@ -103,6 +104,50 @@ public static class CityChecks
             var lost = hub.Roads.Where(r => !Enumerable.Range(0, (int)(r.B - r.A)).Any(i => Across(hub, r, r.A + i + .5).Any(seen.Contains))).ToList();
             if (lost.Count == hub.Roads.Count) yield return new(hub.Line, $"no road leads from {first.Name} to {hub.Name}");
             else foreach (var r in lost) yield return new(r.Line, $"{r.Name} in {hub.Name} joins no road that leads to {first.Name}'s {start.Name}");
+        }
+    }
+
+    /// <summary>
+    /// Gaps through which a car gets out of a town: it reaches the invisible wall behind the last trees. Every spot that a car can get to from the roads
+    /// is tried, over grass too, so this finds a gap wherever it is. Each is told once, where the car leaves the town's sidewalks.
+    /// </summary>
+    public static IEnumerable<Mistake> Escapes(Region region, World world)
+    {
+        const float half = .7f;                                                          // of a small car
+        for (int h = 0; h < region.Plan.Hubs.Count; h++)
+        {
+            var hub = region.Plan.Hubs[h];
+            if (!region.Plan.Freeways.Exists(f => f.From.Hub == hub || f.To.Hub == hub)) continue;
+            var end = TownEdge.End(region.Hubs[h]);
+            int x0 = (int)Math.Ceiling(end.X0), y0 = (int)Math.Ceiling(end.Y0), nx = (int)end.X1 - x0 + 1, ny = (int)end.Y1 - y0 + 1;
+            var from = new int[nx * ny];                                                 // where a car came from, plus 2. 0: not seen, 1: a road
+            var next = new Queue<int>();
+            Vector2 Spot(int i) => new(x0 + i % nx, y0 + i / nx);
+            foreach (var road in hub.Roads)
+                for (double u = road.A + 1; u < road.B; u++)
+                {
+                    var p = At(hub, road, u, 0);
+                    int i = ((int)MathF.Round(p.Y) - y0) * nx + (int)MathF.Round(p.X) - x0;
+                    if (from[i] == 0 && Free(world, Spot(i))) { from[i] = 1; next.Enqueue(i); }
+                }
+            var gaps = new List<Vector2>();
+            while (next.TryDequeue(out int i))
+            {
+                var p = Spot(i);
+                bool atEnd = p.X - end.X0 < 1.8 || end.X1 - p.X < 1.8 || p.Y - end.Y0 < 1.8 || end.Y1 - p.Y < 1.8;
+                if (atEnd)
+                {
+                    // on a freeway it is meant to go on
+                    if (region.Freeways.Any(f => f.Line.Distance(p.X, p.Y, 12) < 12)) continue;
+                    int k = i;
+                    while (from[k] > 1 && world.GroundAt(Spot(k)).Surface == Surface.Grass) k = from[k] - 2;
+                    if (!gaps.Exists(g => Vector2.Distance(g, Spot(k)) < 15)) gaps.Add(Spot(k));
+                    continue;
+                }
+                foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx })
+                    if (from[k] == 0 && world.PushOut(Spot(k), half) == Vector2.Zero) { from[k] = i + 2; next.Enqueue(k); }
+            }
+            if (gaps.Count > 0) yield return new(hub.Line, $"a car can leave {hub.Name} over open ground, from {string.Join(" and ", gaps.Select(g => FormattableString.Invariant($"{g.X - hub.X:0},{g.Y - hub.Y:0}")))}");
         }
     }
 
