@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>
-/// A place where someone saw surfaces flicker: pressing Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
+/// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
 public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under)
@@ -20,6 +20,9 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
 
     /// <summary>What a ray hits first. Copy: the one that was hit.</summary>
     public sealed record Hit(string Name, Copy Copy, Vector3 At, float Distance);
+
+    /// <summary>What Z does in this frame. Aims: it is down, and a ring shows what it would mark. Marks: it was let go. Neither with the mouse outside the window.</summary>
+    public static (bool Aims, bool Marks) Key(bool down, bool wasDown, bool inWindow) => (down && inWindow, !down && wasDown && inWindow);
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
     static string Text(Vector3 v, string digits) => string.Join(',', new[] { v.X, v.Y, v.Z }.Select(x => x.ToString(digits, CultureInfo.InvariantCulture)));

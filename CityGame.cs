@@ -62,7 +62,8 @@ public sealed partial class CityGame : Game
     float _unseen;                           // seconds of driving since the last frame
     string? _problem;                        // what is wrong with one of the text files, shown until it loads
     bool _free;
-    bool _marking;                           // Z was pressed: mark what the next frame shows
+    bool _aiming;                            // Z is down: a ring shows what letting go would mark
+    bool _marking;                           // Z was let go: mark what the next frame shows
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
     double _markedFor;
@@ -401,10 +402,11 @@ public sealed partial class CityGame : Game
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
+        _aiming = false;
         if (Waits) { base.Update(time); return; }                                               // everything, the car too
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.Z) && !Web && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
+            if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), last.IsKeyDown(Keys.Z), GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
@@ -646,6 +648,12 @@ public sealed partial class CityGame : Game
         if (_markedFor > 0) DrawMark(view * projection, time);
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         _marking = false;
+        if (_aiming)
+        {
+            _sprites.Begin();
+            Ring(_mouse.Position.ToVector2(), 1);
+            _sprites.End();
+        }
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
     }
@@ -695,17 +703,22 @@ public sealed partial class CityGame : Game
         var vp = GraphicsDevice.Viewport;
         var middle = new Vector2((p.X / p.W + 1) * vp.Width / 2, (1 - p.Y / p.W) * vp.Height / 2);
         _sprites.Begin();
-        const int sides = 40;
-        for (int i = 0; i < sides; i++)
-        {
-            float a = i * MathF.Tau / sides;
-            _sprites.Draw(_dot, middle + 18 * new Vector2(MathF.Cos(a), MathF.Sin(a)), null, Color.Yellow * left, a, new Vector2(.5f), new Vector2(2, 3), SpriteEffects.None, 0);
-        }
+        Ring(middle, left);
         string text = $"Marked {_marked!.Number}";
         var room = _font.MeasureString(text) * 1.3f;
         _sprites.Draw(_dot, new Rectangle((int)middle.X + 24, (int)(middle.Y - room.Y / 2) - 2, (int)room.X + 12, (int)room.Y + 4), Color.Black * left);
         _sprites.DrawString(_font, text, middle + new Vector2(30, -room.Y / 2), Color.Yellow * left, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
         _sprites.End();
+    }
+
+    void Ring(Vector2 middle, float strength)
+    {
+        const int sides = 40;
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * MathF.Tau / sides;
+            _sprites.Draw(_dot, middle + 18 * new Vector2(MathF.Cos(a), MathF.Sin(a)), null, Color.Yellow * strength, a, new Vector2(.5f), new Vector2(2, 3), SpriteEffects.None, 0);
+        }
     }
 
     void DrawHud(GameTime time)
