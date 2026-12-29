@@ -34,6 +34,20 @@ public class NightTests
     }
 
     [Fact]
+    public void The_keys_reach_the_night()
+    {
+        string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
+        var day = Day.Parse(Read("daylight.txt")).With(Day.Parse(Read("night.txt")));
+        day.Whole = true;
+        var hours = new List<double>();
+        for (int i = 0; i < 6; i++) { day.Next(); hours.Add(day.Hour); }              // T, from 14:00
+        Assert.Equal(20.25, hours[^1]);
+        day.Set(18);
+        for (int i = 0; i < 4; i++) { day.Shift(1); day.Advance(1); }                  // the . key
+        Assert.InRange(day.Hour, 21.99, 22.01);
+    }
+
+    [Fact]
     public void A_drawn_night_takes_a_third_of_the_day()
     {
         string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt"));
