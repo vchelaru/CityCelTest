@@ -12,7 +12,7 @@ public class PlaygroundTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
 
     static Car At(float x, float y, float degrees)
     {
@@ -68,7 +68,7 @@ public class PlaygroundTests(ITestOutputHelper output)
     {
         var at = new Vector2(x, y);
         var place = new Playground(at);
-        var there = Drives(new World(place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), place.Terrain), at);
+        var there = Drives(new World(place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), place), at);
         foreach (var (name, here) in Drives(Ground)) Recording.Same(name, here, there[name], at, output);
     }
 

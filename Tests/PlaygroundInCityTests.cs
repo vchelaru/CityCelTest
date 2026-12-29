@@ -14,7 +14,7 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
     static readonly World AloneWorld = new(Alone);
     static readonly Playground Place = new(Playground.InCity);
     static readonly Region City = Place.AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
-    static readonly World Ground = new(City, Place.Terrain);
+    static readonly World Ground = new(City, Place);
     static Rect Land => City.Hubs[^1].Bounds;
 
     [Fact]

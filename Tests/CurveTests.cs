@@ -14,7 +14,7 @@ public class CurveTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
 
     /// <summary>The playground with one shape as its formula, which is null beside it.</summary>
     sealed class Exact(IWorld ground, Func<Vector2, float?> high) : IWorld

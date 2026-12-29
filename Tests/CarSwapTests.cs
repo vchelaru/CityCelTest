@@ -16,7 +16,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
     static readonly string RulesText = Recording.Read("handling.txt");
     static readonly Handling Rules = Handling.Parse(RulesText);
     static readonly Playground Place = new(Vector2.Zero);
-    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place.Terrain);
+    static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
 
     static Car On(string name, Vector2 at, float heading, float height = 0, IWorld? world = null)
     {

@@ -7,6 +7,8 @@ namespace CityCelTest;
 public interface IRough
 {
     GroundPoint? At(double x, double y);
+    /// <summary>At finds nothing outside of it.</summary>
+    CityGen.Rect Land { get; }
 }
 
 /// <summary>
@@ -15,6 +17,8 @@ public interface IRough
 /// </summary>
 public sealed class HeightField(Vector2 at, Vector2 corner, int nx, int ny, float step, float[] heights, Surface[] surfaces) : IRough
 {
+    public CityGen.Rect Land => new(at.X + corner.X, at.Y + corner.Y, (double)at.X + corner.X + (nx - 1) * step, (double)at.Y + corner.Y + (ny - 1) * step);
+
     public GroundPoint? At(double x, double y)
     {
         float u = (float)(x - at.X - corner.X) / step, v = (float)(y - at.Y - corner.Y) / step;
