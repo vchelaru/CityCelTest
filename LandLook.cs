@@ -84,12 +84,14 @@ public sealed class LandLook(Region region)
     /// <summary>Meters between the places where the kinds are worked out. Between them they follow a smooth curve, so that no border has corners.</summary>
     public const double Rough = 16;
 
+    const float Most = 1.5f;
+
     /// <summary>slope: of the land.</summary>
     void Sample(double x, double y, double z, double slope, Span<float> f)
     {
-        double shore = z < 40 ? _land.Shore(x, y) : 1e3, cliffs = shore < 60 ? Cliffs(x, y) ? 1 : -1 : -1;
+        double shore = z < 60 ? _land.Shore(x, y) : 1e3, cliffs = shore < 60 ? Cliffs(x, y) ? 1 : -1 : -1;
         double beach = Min((45 - shore) / 16, (.3 - slope) * 10, (5 - z) / 2);
-        f[0] = (float)Math.Max(Min((200 - shore) / 16, (slope - .72) * 6), Min(beach, cliffs, (23 - shore) / 16));
+        f[0] = (float)Math.Max(Min((200 - shore) / 16, (slope - .72) * 6, (32 - z) / 8), Min(beach, cliffs, (23 - shore) / 16));
         f[1] = (float)Min(beach, -cliffs);
         double wood = Min(Math.Max((slope - .19) / .1, Min((slope - .07) / .05, (Noise(x / 300, y / 300) * .8 + Noise(x / 130 + 3, y / 130) * .2 - .47) * 6)), (z - 6) / 4, (1200 + 120 * Noise(x / 260, y / 260) - z) / 40);
         f[2] = (float)Min(wood, (Noise(x / 340 + 40, y / 340) - .6) * 8);
@@ -101,6 +103,8 @@ public sealed class LandLook(Region region)
         foreach (var r in _towns) town = Math.Min(town, (Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - 60) / 20);
         f[7] = (float)Min((.065 - slope) * 25, (330 - z) / 20, town);
         f[8] = (float)((Noise(x / 170, y / 170) - .55) * 6);
+        // none far above or below 0: a border lies where the value crosses it, and beside a leap that is always at the corner of a square, so the border would follow the squares
+        foreach (ref float value in f[..Kinds.Length]) value = Math.Clamp(value, -Most, Most);
         static double Min(params ReadOnlySpan<double> v) { double m = v[0]; foreach (double a in v) m = Math.Min(m, a); return m; }
     }
     readonly Rect[] _towns = region.Hubs.Select(h => h.Bounds).ToArray();

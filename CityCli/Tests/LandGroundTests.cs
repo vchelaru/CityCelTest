@@ -64,6 +64,105 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>The round map of the dashboard draws the same shapes.</summary>
+    [Fact]
+    public void TunnelsArePaleOnTheMapAndOtherRoadsAreNot()
+    {
+        var region = Real.Value;
+        var pale = CityMap.Shapes(region).Where(s => s.On == CityMap.On.Road && s.Color == CityMap.Tunnel).ToArray();
+        foreach (var s in pale) Assert.Contains(region.Freeways, f => f.Line.Locate(s.X, s.Y, out double at, out double off) && Math.Abs(off) < 1 && f.Over!.Kind(at) == "tunnel");
+        foreach (var f in region.Freeways)
+            foreach (var (from, to) in MapSights.Parts(f, "tunnel"))
+                for (double s = from + 20; s < to - 20; s += 40)
+                    Assert.Contains(pale, p => Math.Abs(p.X - f.Line.At(s).X) + Math.Abs(p.Y - f.Line.At(s).Y) < 20);
+    }
+
+    /// <summary>
+    /// A player saw saw-toothed edges between rock and woods beside a tunnel. The kinds of ground have smooth borders, but where a cut or a fill of a road ended all at once, at a tunnel
+    /// or a bridge, the ground jumped from one square to the next. Beside the concrete around a mouth it goes on without a jump, and so does what decides where rock begins.
+    /// </summary>
+    [Fact]
+    public void CutsAndFillsDoNotEndInAStep()
+    {
+        var ground = Tiles.Value.Look.Ground;
+        var wrong = new List<string>();
+        int seen = 0;
+        foreach (var f in Real.Value.Freeways)
+            for (double s = 1; s < f.Line.Length; s += .5)
+            {
+                string before = f.Over!.Kind(s - .5), after = f.Over.Kind(s);
+                if (before == after) continue;
+                seen++;
+                double half = f.HalfAt(s);
+                for (double off = half + (before == "tunnel" || after == "tunnel" ? LandWays.PortalWide : Landscape.Verge + 1); off < half + 60; off += 1)
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        var (x0, y0) = f.Line.At(s - .5, side * off);
+                        var (x1, y1) = f.Line.At(s, side * off);
+                        var (a, b) = (ground.At(x0, y0), ground.At(x1, y1));
+                        // a cut or a fill is as steep as 4 to 1 at most
+                        double step = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) * 4 + .3;
+                        if (Math.Abs(a.Z - b.Z) > step) wrong.Add($"{f.Plan.Name} at {s:0}, {side * off:0} from its middle, {before}-{after}: {b.Z - a.Z:0.0} m");
+                        if ((a.Land > a.High || b.Land > b.High) && Math.Abs(a.Beside - b.Beside) > step) wrong.Add($"{f.Plan.Name} at {s:0}, {side * off:0} from its middle, {before}-{after}: the cut ends");
+                    }
+            }
+        // and to the sides, where nothing knows of the road any more
+        foreach (var f in Real.Value.Freeways)
+            for (double s = 4; s < f.Line.Length; s += 8)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    double? before = null;
+                    for (double off = f.HalfAt(s) + LandWays.PortalWide + 1; off < CityGen.Curve.Reach + 4; off += .25)
+                    {
+                        var (x, y) = f.Line.At(s, side * off);
+                        double z = ground.At(x, y).Z;
+                        if (before is { } last && Math.Abs(z - last) > 2) wrong.Add($"{f.Plan.Name} at {s:0}, {side * off:0.0} from its middle: {z - last:0.0} m");
+                        before = z;
+                    }
+                }
+        Assert.InRange(seen, 10, 1000);
+        Assert.True(wrong.Count == 0, $"{wrong.Count} at {seen} ends: " + string.Join("\n", wrong.Take(12)));
+    }
+
+    /// <summary>
+    /// The same player saw saw-toothed edges between rock and woods on a cliff. A border lies where a value crosses 0, on a straight line between the corners of a triangle. Where the
+    /// value leapt from 1 to -50 beside it, it curved so much there that the line lay beside the true place, on each edge by something else: a zigzag, which a steep slope shows large.
+    /// </summary>
+    [Fact]
+    public void BordersOfTheGroundHaveNoTeeth()
+    {
+        // twice as many places as the ground has corners, so there is one in the middle of every edge
+        const int n = LandTile.N + 1, each = (int)(LandLook.Rough / LandTile.Step), half = 2 * n - 1;
+        const double small = LandTile.Step / 2;
+        int F = LandLook.Values, seen = 0;
+        var tiles = Tiles.Value;
+        var off = new System.Collections.Concurrent.ConcurrentBag<(double Meters, string At)>();
+        Parallel.For(0, tiles.Count, t =>
+        {
+            var r = tiles.At(t);
+            var kinds = new float[half * half * F];
+            foreach (var _ in tiles.Look.Lie(r.X0, r.Y0, half, half, 2 * each, kinds)) { }
+            int borders = 0;
+            for (int f = 0; f < LandLook.Kinds.Length; f++)
+                for (int j = 2; j + 2 < half; j += 2)
+                    for (int i = 2; i + 2 < half; i += 2)
+                        foreach (var (di, dj) in new[] { (1, 0), (0, 1), (1, 1) })
+                        {
+                            float At(int a, int b) => kinds[((j + b) * half + i + a) * F + f];
+                            float a = At(0, 0), m = At(di, dj), b = At(2 * di, 2 * dj);
+                            if (a > 0 == b > 0) continue;
+                            double sx = (At(di + 1, dj) - At(di - 1, dj)) / (2 * small), sy = (At(di, dj + 1) - At(di, dj - 1)) / (2 * small), steep = Math.Sqrt(sx * sx + sy * sy);
+                            if (steep < .025) continue;                  // it hardly changes there: the tip of a patch, or a neck between two
+                            borders++;
+                            double meters = Math.Abs(m - (a + b) / 2) / steep;
+                            if (meters > 2) off.Add((meters, $"{LandLook.Kinds[f]} at {r.X0 + i * small:0},{r.Y0 + j * small:0}"));
+                        }
+            Interlocked.Add(ref seen, borders);
+        });
+        Assert.True(seen > 100000, $"{seen} borders");
+        Assert.True(off.IsEmpty, $"{off.Count} of {seen}: " + string.Join("\n", off.OrderByDescending(o => o.Meters).Take(6).Select(o => $"{o.Meters:0.0} m, {o.At}")) + "\n" + string.Join(" ", off.GroupBy(x => x.At.Split(' ')[0]).Select(g => $"{g.Key} {g.Count()}")));
+    }
+
     /// <summary>From far away the land has squares of 32 m, and the roads and rivers lie on it.</summary>
     [Fact]
     public void TheRoughLandLiesBelowRoadsAndRivers()
