@@ -1,18 +1,67 @@
 # Design notes
 
+This is the current thinking, and any of it can change.
+
 ## Direction
 
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- New things are always introduced through story, and with care, before they become routine.
+- People will still play in a silly way, and the game can't be too strict about that.
+- 90s style: no cell phones and no Google Maps. Open: how players find their way, since they expect a route drawn on a map or in the world.
 - Any Japanese text in the game has to be checked for correctness.
 
-## Build order (proposed by the user, under discussion)
+## Build order
 
-Core systems, then gameplay modes, then a story built around the modes.
+Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
-- The player loses money for damage to themselves and to the surroundings.
-- The player earns money for time. Open: how this works without rushing the player, since the game is meant to be slow.
+- Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
+- The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+
+## Damage and repairs
+
+- Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
+- Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
+- Some quests require a clean car.
+
+## Reputation and progress
+
+- Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
+- Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
+- One visit per person per day counts, and visits should have something new in them.
+- Start with one neighborhood and a small cast with real stories.
+- Maybe: gifts, and favors done by driving for people. People hint at what they want.
+- A body shop that gets to know the player gradually charges less.
+- This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
+
+## Rags to riches
+
+- The money the player earns is always connected to the community.
+- A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
+- The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
+- Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
+- Events are held outdoors, in a yard or on the street, to keep them cheap to build.
+- The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
+- Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
+- A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
+
+## Day, night and sleep
+
+- There is day and night. Night graphics still have to be worked out.
+- Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
+- Lost sleep may add up until the player catches up.
+- Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
+- Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
+
+## Story (an idea so far)
+
+- Sentimental and nostalgic, the way the user might look back on their own childhood.
+- The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder.
+- A relative in the city may help, which starts the introductions.
+- The car was secretly a big sacrifice, revealed later in the game.
+- The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.
+- The player keeps the first car forever and can't sell it.
