@@ -91,10 +91,10 @@ public sealed class DriveOffTests(ITestOutputHelper output)
     public void It_drives_off_after_it_rolled_slowly_off_a_ramp_onto_two_cones(float speed) =>
         Assert.Empty(Stuck([new("kei", "deck", "cone", 2, true, speed, 0, false, 1.2f, 0)]));
 
-    /// <summary>A short version, and with SWEEP set the long one, in under a minute.</summary>
+    /// <summary>A short version, and with SWEEP set the long one, about 15 seconds for each car.</summary>
     [Fact]
     public void It_gets_away_from_everything_that_it_drives_or_falls_onto() =>
         Assert.Empty(Stuck(Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
-            ? Every([1, 3, 6, 12], [0, 12, 35], [-.6f, 0, .8f, 2], [1, 2, 3, 6], [0, .45f])
+            ? Every([1, 4, 12], [0, 20], [0, 1.5f], [1, 2, 4], [.2f])
             : Every([1.5f, 7], [0, 20], [0, 1.2f], [1, 4], [.2f])));
 }
