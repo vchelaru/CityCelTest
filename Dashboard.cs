@@ -45,10 +45,8 @@ public sealed class Dashboard
 
     public Dashboard(Game game)
     {
-        TextRuntime.UseFontOversampling = true;                             // sharp numbers when the window is enlarged
-        GumService.Default.Initialize(game);
+        Panels.Start(game);
         KernSmithFontCreator.RegisterFont(Panels.Japanese, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "NotoSansJP-Bold.otf")), "Bold");
-        GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
         _device = game.GraphicsDevice;
         _arrow = WorldMap.Arrow(_device);
         _root.Dock(Dock.Fill);
@@ -57,14 +55,19 @@ public sealed class Dashboard
     }
 
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
-    public void Build(CarValues car)
+    public void Build(CarValues car) { foreach (var _ in Steps(car)) { } }
+
+    /// <summary>The same in short steps, for the loading screen.</summary>
+    public IEnumerable<object?> Steps(CarValues car)
     {
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _low.Clear();
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
+        yield return null;
         _speed = Dial(Margin, 1, _speedTop, _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
+        yield return null;
 
         var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = 8, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
         badge.Anchor(Anchor.BottomRight);
@@ -77,6 +80,7 @@ public sealed class Dashboard
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
         MapFrame();
+        yield return null;
         _root.AddChild(_keys = KeyHints.Make(Margin + 6, Margin + Size + 10, _palette));
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
