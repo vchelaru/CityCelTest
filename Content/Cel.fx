@@ -530,6 +530,7 @@ technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = co
 
 // ------------------------------------------------------------ night, see Night.cs. Nothing of it runs by day
 float4 LightView2;                  // of the picture of the lamp light: center xy, 1 / width, height that alpha 0 stands for
+float4 LightNear;                   // centers of its two finer parts beside it, a quarter and a sixteenth as wide
 float3 LightShift;                  // from the point that lights count from to that of the renderer
 float LampsOn;                      // 0 to 1
 float LampLight;                    // on the ground, 1 as made
@@ -646,8 +647,12 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     if (pools)
     {
         // a wall takes the light that lies on the ground before it, less the higher it is
-        float2 at = (i.World.xy + n.xy * .9 - LightView2.xy) * LightView2.z * float2(1, -1) + .5;
-        float4 l = tex2D(LightSampler, at);
+        float2 on = i.World.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
+        float2 closer = (on - LightNear.xy) * LightView2.z * 4, closest = (on - LightNear.zw) * LightView2.z * 16;
+        float part = 0;
+        if (max(abs(closer.x), abs(closer.y)) < .49) { at = closer; part = 1; }
+        if (max(abs(closest.x), abs(closest.y)) < .49) { at = closest; part = 2; }
+        float4 l = tex2D(LightSampler, float2((at.x + .5 + part) / 3, .5 - at.y));
         float up = i.World.z - (LightView2.w + l.a * 128);
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);

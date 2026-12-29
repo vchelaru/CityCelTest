@@ -107,7 +107,7 @@ static string Mirror()
 }
 
 // A car of the traffic at night, always seen from the same point ahead of it while it drives: how many pixels of its front change from one frame to the next, at most,
-// and how many of its windshield are red.
+// and how many of its windshield are red. Then, from above, how many pixels of its light on the road change.
 // Every drive goes the same way, so the first one finds the car and where it will be.
 static string Oncoming(string model)
 {
@@ -138,30 +138,33 @@ static string Oncoming(string model)
     })], _ => { }));
     if (number < 0) return "no car";
     var (sin, cos) = MathF.SinCos(heading);
+    float middle = Traffic.CarKind.All.First(k => k.Model == model).Nose + 7.2f;                    // of its light
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     float off = 0;
-    CityGame.Take(With(way.Select((at, i) => new CityRuns.Shot("", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(cos * 6, sin * 6, 1.6f), Target: at + new Microsoft.Xna.Framework.Vector3(0, 0, .8f), Talk: game =>
+    CityGame.Take(With(way.SelectMany((at, i) => new[] { new CityRuns.Shot("", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(cos * 6, sin * 6, 1.6f), Target: at + new Microsoft.Xna.Framework.Vector3(0, 0, .8f), Talk: game =>
     {
         if (i == 0) game.Put(default, 0);
         for (int k = i == 0 ? start + 1 : 1; k > 0; k--) game.Drive(default, 1 / 60f);
         var c = game.Cars!.All.First(c => c.Number == number);
         off = Math.Max(off, Math.Abs((float)c.X - at.X) + Math.Abs((float)c.Y - at.Y));
         return true;
-    })), pictures.Add));
-    int most = 0;
-    for (int f = 1; f < pictures.Count; f++)
+    }), new CityRuns.Shot("", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(cos * middle, sin * middle, 13), Target: at + new Microsoft.Xna.Framework.Vector3(cos * (middle + 1), sin * (middle + 1), 0)) }), pictures.Add));
+    var above = pictures.Where((_, i) => i % 2 == 1).ToList();
+    pictures = pictures.Where((_, i) => i % 2 == 0).ToList();
+    static int Change(List<Microsoft.Xna.Framework.Color[]> of, int x0, int x1, int y0, int y1) => Enumerable.Range(1, of.Count - 1).Max(f =>
     {
         int n = 0;
-        for (int y = 255; y < 390; y++)
-            for (int x = 545; x < 735; x++)
+        for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++)
             {
-                var (a, b) = (pictures[f - 1][y * 1280 + x], pictures[f][y * 1280 + x]);
+                var (a, b) = (of[f - 1][y * 1280 + x], of[f][y * 1280 + x]);
                 if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 30) n++;
             }
-        most = Math.Max(most, n);
-    }
+        return n;
+    });
+    int most = Change(pictures, 545, 735, 255, 390);
     int red = Enumerable.Range(265, 75).Sum(y => Enumerable.Range(570, 140).Count(x => pictures[^1][y * 1280 + x] is var c && c.R > c.B));
-    return $"{most} {red} {off}";
+    return $"{most} {red} {off} {Change(above[..9], 532, 752, 340, 720)}";            // the last box holds the bright middle of its light, and no line of the road. In the tenth picture a lamp shines into it
 }
 
 // A tree in an empty city, 35 m away. For some hours: how many of its pixels are darker than those one to three pixels to the left and to the right,

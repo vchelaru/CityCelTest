@@ -42,14 +42,14 @@ struct LightVertex
 /// <summary>Everything that shines: the picture of the light on the ground, the lamps, the windows of faraway towns, their glow in the sky, and stars.</summary>
 sealed class NightLights : IDisposable
 {
-    const int Size = 1024;                   // of the picture of the light on the ground
+    const int Size = 1024, Parts = 3;        // of the picture of the light on the ground: as wide as it says below, a quarter and a sixteenth of that, side by side
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
     static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Ahead = new(238, 255, 186);
 
     readonly GraphicsDevice _device;
-    readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
-    readonly HeadlightShade _shade = new(), _beamShade = new(96);
+    readonly EffectParameter _view, _nearView, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
+    readonly HeadlightShade _shade = new(), _beamShade = new(128, .36f);              // the beams of traffic are nowhere wider than that
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
     readonly LightVertex[] _columnsNow = new LightVertex[HeadlightShade.Columns * 4];
@@ -81,9 +81,10 @@ sealed class NightLights : IDisposable
         _column = fx.Techniques["Column"].Passes[0];
         _freeWay = _fx.Parameters["FreeWay"];
         _freeWay.SetValue(_free);
+        _nearView = p["LightNear"];
         (_view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["LampsOn"], p["LitShare"], p["Ambient"], p["CopyFrom"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
         (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
-        _map = new RenderTarget2D(device, Size, Size, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
+        _map = new RenderTarget2D(device, Size * Parts, Size, false, SurfaceFormat.HalfVector4, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
         p["LightMap"].SetValue(_map);
         _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, _movingNow.Length, BufferUsage.WriteOnly);
         _quads = null!;
@@ -100,7 +101,7 @@ sealed class NightLights : IDisposable
         _starQuads.SetData(stars.ToArray());
     }
 
-    public int Memory => Size * Size * 4;
+    public int Memory => Size * Parts * Size * 8;
     public bool Ready;                       // it is night
     public EffectPass Solid => _fx.Techniques[(Night.Windows, Night.Pools, Night.Beam) switch
     {
@@ -247,10 +248,11 @@ sealed class NightLights : IDisposable
                 foreach (float free in _beamShade.Free) cut |= free < length + HeadlightShade.Behind;
             }
             if (!cut) { Pool(to, from + new Vector3(ahead * length / 2, 0), ahead * length / 2, aside * half, Ahead, 1, 1.2f); return; }
-            for (int i = 0; i < _beamShade.Free.Length; i++)
+            for (int i = 0; i < _beamShade.Free.Length - 1; i++)                        // from the middle of a column to the next: no steps where the light ends, no gaps between
             {
-                float t0 = _beamShade.Way(i), t1 = _beamShade.Way(i + 1), far = Math.Min(Math.Min(_beamShade.Free[i] + .3f, length + HeadlightShade.Behind), half / Math.Min(MathF.Abs(t0), MathF.Abs(t1)));
-                foreach (var (x, t) in stackalloc[] { (HeadlightShade.Behind, t0), (HeadlightShade.Behind, t1), (far, t0), (far, t1) })
+                float t0 = _beamShade.Way(i + .5f), t1 = _beamShade.Way(i + 1.5f);
+                float far0 = Math.Min(_beamShade.Free[i] + .3f, length + HeadlightShade.Behind), far1 = Math.Min(_beamShade.Free[i + 1] + .3f, length + HeadlightShade.Behind);
+                foreach (var (x, t) in stackalloc[] { (HeadlightShade.Behind, t0), (HeadlightShade.Behind, t1), (far0, t0), (far1, t1) })
                     to.Add(new() { At = from + new Vector3(ahead * (x - HeadlightShade.Behind) + aside * (x * t), 0), Color = Ahead, Info = new((x - HeadlightShade.Behind) / length * 2 - 1, x * t / half, 1, 1.2f) });
             }
         }
@@ -322,13 +324,19 @@ sealed class NightLights : IDisposable
             }
         _glow.SetValue(_glows);
         _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(.45f, 1, Math.Clamp(close / 500, 0, 1)));
-        // ---- the picture: it moves in whole texels
-        const float texel = Wide / Size;
+        // ---- the picture: each part moves in whole texels of its own
         var flat = new Vector2(ahead.X, ahead.Y);
         if (flat.LengthSquared() > .001f) flat.Normalize();
-        var mid = new Vector2(eye.X, eye.Y) + flat * Wide * .36f;
-        mid = new(MathF.Floor(mid.X / texel) * texel, MathF.Floor(mid.Y / texel) * texel);
-        _view.SetValue(new Vector4(mid, 1 / Wide, MathF.Floor(eye.Z / 8) * 8 - 64));
+        float ground = MathF.Floor(eye.Z / 8) * 8 - 64;
+        Vector4 View(int part)
+        {
+            float wide = Wide / (1 << 2 * part), texel = wide / Size;
+            var mid = new Vector2(eye.X, eye.Y) + flat * wide * .36f;
+            return new(MathF.Floor(mid.X / texel) * texel, MathF.Floor(mid.Y / texel) * texel, 1 / wide, ground);
+        }
+        Vector4 closer = View(1), closest = View(2);
+        _nearView.SetValue(new Vector4(closer.X, closer.Y, closest.X, closest.Y));
+        _view.SetValue(View(0));
         int draws = 0;
         if (_shaded)
         {
@@ -343,10 +351,15 @@ sealed class NightLights : IDisposable
         _device.BlendState = Most;
         _device.DepthStencilState = DepthStencilState.None;
         _device.RasterizerState = RasterizerState.CullNone;
-        _shift.SetValue(new Vector3(_from.X - origin.X, _from.Y - origin.Y, 0));
-        draws += Draw(_pool, _pools, _poolList.Count);
-        _shift.SetValue(Vector3.Zero);
-        draws += Draw(_pool, _moving, _beams);
+        for (int part = Parts - 1; part >= 0; part--)                          // the widest last: the shader needs its view
+        {
+            _device.Viewport = new(part * Size, 0, Size, Size);
+            _view.SetValue(View(part));
+            _shift.SetValue(new Vector3(_from.X - origin.X, _from.Y - origin.Y, 0));
+            draws += Draw(_pool, _pools, _poolList.Count);
+            _shift.SetValue(Vector3.Zero);
+            draws += Draw(_pool, _moving, _beams);
+        }
         return draws;
     }
 
