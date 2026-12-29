@@ -48,7 +48,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 ## Projects
 
 - `CityGen`: turns the plan into a layout: every building, sign, tree and pole of each town (`CityBuilder`), then the freeways and the land between (`RegionBuilder`). No graphics.
-- `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
+- `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. A hit swings the body on them, by how much of the speed it takes. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
@@ -56,7 +56,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `Font`: the Japanese font of the talks, Noto Sans JP Bold. It has its own license, the SIL Open Font License (`Font/LICENSE.txt`). The first build downloads it. The browser version gets only the letters that `talks/` uses, picked anew at each build.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder, or `dotnet test Tests --filter TrafficTests` for one area. `SWEEP=1 dotnet test Tests` tries many more drives, for changes to the physics. Both build as Release, with `bin/Release` beside the game's own Debug build. The second needs Blender.
-- The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.
+- The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`, and `KeyHints.cs` for the column of keys), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.
 
 Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.png`: the layout as text and seen from above. Never edit them; change the plan. `-- --map` writes them and quits.
 

@@ -219,6 +219,7 @@ static string Story(string[] folder)
     void See(string name)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
+        lines.Add($"keys at {name}: {game.ShowsKeys}");
         if (folder.Length == 0) return;
         game.RunOneFrame();                                                     // the picture is that of the frame before
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
@@ -268,6 +269,10 @@ static string Story(string[] folder)
     Frames(1);
     See("map");
     game.ShowMap(false);
+    game.ShowCars(true);
+    Frames(1);
+    See("cars");
+    game.ShowCars(false);
     Put("Beta.Gate at 60", 0);
     See("done");
     long before = GC.GetAllocatedBytesForCurrentThread();

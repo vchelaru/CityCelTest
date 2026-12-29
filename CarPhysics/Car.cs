@@ -179,6 +179,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     const float Settle = .05f;                          // seconds in which the plane follows the ground
     const float Give = .03f, GiveAtEdge = .07f;         // m that the bumpers bend before they carry the car, on the ground of its wheels and over a curb ahead of them
 
+    const float Leans = .08f;                           // radians, more than in any bend, from which on the corners of the body are solid at a wall
     const float Rubs = .25f, Skin = .02f;                // friction of the body, and m that its corners stay inside what they lie on
 
     public CarValues Values = values;
@@ -204,6 +205,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     readonly Vector2[] _slopes = new Vector2[4];        // of the ground where each wheel touches it
     float _rests;                                       // what the bumpers carried in the last step, for each kilogram
     Vector2 _aside;                                     // the longest way out of an obstacle that a circle of the car had in this step
+    bool _walled;                                       // it touched an obstacle, and leans since then
     bool _off;                                          // no wheel touches the ground
     float _gas;
     CarState _before, _now;
@@ -271,7 +273,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         (_position, _heading, _velocity, _turning, _steer, _drawn, _held, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0, 0);
         MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
-        _gas = 0;
+        (_gas, _walled) = (0, false);
         (_rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed) = (0, 0, 0, 0, 0, 0);
         Array.Fill(_wheels, height);
         Lie(0, 0);
@@ -428,6 +430,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // ---- the middle of the car moves with the center of mass and swings around it
         _heading += _turning * dt;
         _position += (_velocity - Left(Direction(_heading)) * Ahead * _turning) * dt;
+        _knock = default;
         Collide(dt);
         Lean(dt);
         Hit(dt);
@@ -769,16 +772,21 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var n = Vector2.Normalize(push);
         var arm = circle - n * radius - (_position + Direction(_heading) * Ahead);
         float into = Vector2.Dot(_velocity + Left(arm) * _turning, n), lever = Cross(arm, n);
-        if (into < 0) Push(arm, n * (-into * (1 + Handling.WallBounce) / (1 + lever * lever / Inertia)));
+        if (into >= 0) return;
+        var hit = n * (-into * (1 + Handling.WallBounce) / (1 + lever * lever / Inertia));
+        Push(arm, hit);
+        Kick(hit);
     }
 
     /// <summary>
     /// The body in the air or tipped over: its corners are solid. What they touch takes the speed into it, rubs, and so turns the car or lets it lean.
-    /// A car on its wheels has its springs, its bumpers and its circles instead.
+    /// A car on its wheels has its springs, its bumpers and its circles instead, until it leans far at a wall: its roof stays out of that.
     /// </summary>
     void Lean(float dt)
     {
-        if (!_off && CarState.Tips(_pitch - _planePitch, _roll - _planeRoll) == 0) return;
+        float leans = Math.Max(MathF.Abs(_pitch - _planePitch), MathF.Abs(_roll - _planeRoll));
+        _walled = leans > Leans && (_walled || _aside != Vector2.Zero);
+        if (!_off && !_walled && CarState.Tips(leans, 0) == 0) return;
         Vector3 ahead = new(Direction(_heading), 0), left = new(-ahead.Y, ahead.X, 0);
         var (along, across, up) = CarState.Axes(_pitch, _roll);
         (along, across, up) = (Turned(along), Turned(across), Turned(up));
@@ -796,6 +804,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             if (deep <= 0) continue;
             // hooked over an edge that the rest of the car is on the other side of: the edge only carries it there, and does not hold it, so it tips off
             var aside = new Vector2(way.X, way.Y);
+            // got through a thin wall that the wheels stand beside: its far side doesn't hold it either
+            if (!_off && way.Z == 0 && Vector2.Dot(aside, new(at.X - mass.X, at.Y - mass.Y)) > 0) continue;
             if (Vector2.Dot(aside, _aside) < 0)
             {
                 if (way.Z > .2f) (way, deep) = (Vector3.UnitZ, deep * way.Z);

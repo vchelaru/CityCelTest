@@ -615,6 +615,7 @@ public sealed partial class CityGame : Game
     internal SessionLog? Session { get; set; }
     internal Day Day => _day;
     internal CarState Car => _car.State;
+    internal bool ShowsKeys => _dashboard.ShowsKeys;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
@@ -631,6 +632,8 @@ public sealed partial class CityGame : Game
         }
         if (_car.Things is { } things)
         {
+            for (int k = 0; k < _scene.Parked.Of.Length; k++)
+                if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
                 for (int k = 0; k < of.Length; k++)
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
@@ -638,7 +641,7 @@ public sealed partial class CityGame : Game
             if (things.PushedCount > 0)
             {
                 if (pushed.Take(things, _scene.Areas)) Show(_around);
-                pushed.Follow(things, _drawn != _origin, _origin, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
+                pushed.Follow(things, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
             }
             _drawn = _origin;
         }
@@ -655,9 +658,9 @@ public sealed partial class CityGame : Game
 
     Copy ToCopy(Movables things, int i, float share)
     {
-        var (at, turn) = things.Place(i, _origin, share);
+        var (at, turn) = things.Leaning(i, _origin, share);
         var color = things.Begins(i).Color;
-        return Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        return Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
@@ -718,7 +721,7 @@ public sealed partial class CityGame : Game
         if (!_free)
         {
             _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);

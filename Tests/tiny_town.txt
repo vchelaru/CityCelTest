@@ -1,0 +1,30 @@
+# The town of the tests about the rules of traffic: as small as it can be with each situation in it once. Written like city.txt, but it never
+# changes with it. Its lines are explained at the top of that file.
+
+# ================================================================ a main road with lights, streets, a lane and parked cars, on a gentle slope
+hub Machi 小町 at 0,0
+
+road Omote main   0,0    -> 130,0        # two lanes each way. Lights where the streets begin
+road Nishi street 0,0    -> 0,110
+road Naka  street 65,0   -> 65,110
+road Migi  street 130,0  -> 130,110
+road Yoko  street 0,60   -> 130,60       # crosses Naka without lights, and ends at Nishi and Migi
+road Kita  lane   0,110  -> 130,110      # narrow
+
+heights x -40 170
+heights y  60 0 0
+heights y 110 1.5 1.5
+heights y 130 1.5 1.5
+heights y 150 0 0
+
+landmark station on Omote at 32 south     # with its taxis
+
+# ================================================================ the other end of the freeway: once around a block
+hub Hashi 端 at 730,0 seed=2
+
+road Hiro  main   0,0    -> 70,0
+road Iri   street 0,0    -> 0,65
+road Oku   street 0,65   -> 70,65
+road Soto  street 70,0   -> 70,65
+
+freeway Toge 峠線 Machi.Omote east -> Hashi.Hiro west

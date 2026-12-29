@@ -132,6 +132,18 @@ public sealed partial class Cars
         return Turn(car, goal, space, null);
     }
 
+    /// <summary>For tests: puts a car on the first of these links, s meters along it, at some speed. It drives along all of them, and then where it wants.</summary>
+    internal void Put(TrafficCar c, float s, float speed, params Link[] way)
+    {
+        Leave(c);
+        c.Route.AddRange(way);
+        var net = way[^1].Network;
+        c.GoalHub = net.Hub >= 0 ? net.Hub : _router.End(net.Freeway, Forward(way[^1]));
+        (c.At, c.S, c.Speed, c.Gas, c.Doing, c.Keep) = (0, s, speed, 0, Doing.Driving, true);
+        Pose(c, true);
+        (c.Still, c.StillX, c.StillY, c.Took, c.Needs, c.Stands) = (_step, c.X, c.Y, 0, 0, 0);
+    }
+
     public string HubOf(TrafficCar car) => car.GoalHub < 0 ? "" : Map.Plan(car.GoalHub).Name;
 
     // ------------------------------------------------------------ one step

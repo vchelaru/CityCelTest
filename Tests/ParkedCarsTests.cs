@@ -9,12 +9,10 @@ using Xunit.Abstractions;
 /// <summary>The cars that are parked in the towns: walls and scenery until something hits them, and things from then on.</summary>
 public class ParkedCarsTests(ITestOutputHelper output)
 {
-    static readonly Region City = RegionTests.Region;
-    static readonly World Ground = new(City);
-    static readonly string[] Names = ["kei", "sports", "van", "offroad"];
-    static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
-    static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly (int Hub, Standing Car)[] Parked = City.Hubs.SelectMany((_, i) => WorldArea.Of(new(City), i).Parked.Select(p => (i, p))).ToArray();
+    static readonly World Ground = TinyTown.Ground;
+    static readonly Handling Rules = TinyTown.Rules;
+    static CarValues Read(string name) => TinyTown.Read(name);
+    static readonly (int Hub, Standing Car)[] Parked = TinyTown.Region.Hubs.SelectMany((_, i) => WorldArea.Of(new(TinyTown.Region), i).Parked.Select(p => (i, p))).ToArray();
     static Movables NoThings() => new([], Things.Kinds);
     static Vector2 At(Standing s) => new((float)s.X, (float)s.Y);
     static Vector2 Way(float heading) => new(MathF.Cos(heading), MathF.Sin(heading));
@@ -50,10 +48,10 @@ public class ParkedCarsTests(ITestOutputHelper output)
         foreach (var town in Parked.GroupBy(p => p.Hub))
         {
             var cars = town.Select(p => p.Car).Where(s => HasRun(s, 9)).GroupBy(s => s.Kind).SelectMany(g => g.Take(2)).ToArray();
-            output.WriteLine($"{City.Plan.Hubs[town.Key].Name}: {town.Count()} parked, tried {string.Join(", ", cars.Select(s => s.Kind))}");
+            output.WriteLine($"{TinyTown.Region.Plan.Hubs[town.Key].Name}: {town.Count()} parked, tried {string.Join(", ", cars.Select(s => s.Kind))}");
             Assert.NotEmpty(cars);
             foreach (var s in cars)
-                foreach (var name in Names)
+                foreach (var name in TinyTown.Names)
                 {
                     var (car, things) = Hit(s, name);
                     Assert.True(things.PushedCount > 0 && things.Stood(0) == s, $"{name} did not hit {s}");
@@ -121,7 +119,7 @@ public class ParkedCarsTests(ITestOutputHelper output)
         var there = Place(things, 0);
         // far away, then the same town built again
         car.Place(new(3000, 3000), 0);
-        car.World = new World(City);
+        car.World = new World(TinyTown.Region);
         for (int i = 0; i < 120; i++) car.Advance(new(1, 0), Car.Step);
         Assert.Equal(there, Place(things, 0));
         Assert.Equal(default, car.World.PushOut(At(s), .5f, s.Height));
@@ -197,55 +195,37 @@ public class ParkedCarsTests(ITestOutputHelper output)
         Assert.Equal(0, run.Things.Awake);
         for (int k = 0; k < cars.Count; k++)
         {
-            Put(run.Things, run.Things.Pushed(k), to[k]);
+            run.Lay(run.Things.Pushed(k), to[k]);
         }
     }
 
-    static void Put(Movables things, int i, (double X, double Y, float Z, float Heading) to)
-    {
-        var o = Car.Near(new((float)to.X, (float)to.Y));
-        things.Drive(i, o, new((float)(to.X - o.X), (float)(to.Y - o.Y), to.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, to.Heading), default);
-    }
-
-    static TrafficRun Traffic(int hub, int seed, RoadMap map, IEnumerable<Placed>? things = null)
-    {
-        var set = TrafficSettings.Parse(Recording.Read("traffic.txt"));
-        (set.Cars, set.Seed) = (70, seed);
-        var b = City.Hubs[hub].Bounds;
-        return new(City, Ground, set, (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, things, map);
-    }
-
-    static (double, double, float, float) On(Link l, float s, float turn) => l.At(s) is var p && l.Way(s) is var w ? (l.X + p.X, l.Y + p.Y, p.Z, MathF.Atan2(w.Y, w.X) + turn) : default;
-
     /// <summary>
-    /// Some of each town in its lanes, for five minutes. To the traffic they are what things in the same places are, to the last trip. How well it
+    /// Some in the lanes, for three minutes. To the traffic they are what things in the same places are, to the last trip. How well it
     /// gets around things is what DisturbedTrafficTests is about.
     /// </summary>
     [Fact]
     public void The_traffic_arrives_with_pushed_cars_in_its_lanes()
     {
-        static int Count(int k) => k % 2 == 0 ? 3 : 1;    // in every second town
-        var hubs = Parked.GroupBy(p => p.Hub).Where(g => g.Count() >= 3 && City.Plan.Hubs[g.Key].Roads.Count > 3).Select(g => g.Key).ToArray();
-        var runs = new TrafficRun[hubs.Length * 3];
+        static int Count(int k) => k % 2 == 0 ? 3 : 1;    // in every second place
+        var runs = new TrafficRun[6 * 3];
         Parallel.For(0, runs.Length, k =>
         {
-            int hub = hubs[k / 3], how = k % 3;           // pushed, things, nothing
-            var map = new RoadMap(City);
-            var luck = new Random(hub);
-            var lanes = map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 20 && l.Fastest > 7).OrderBy(_ => luck.Next()).DistinctBy(l => l.Road).Take(Count(k / 3)).ToArray();
-            var cars = Parked.Where(p => p.Hub == hub).Take(lanes.Length).Select(p => p.Car).ToArray();
-            var to = lanes.Select(l => On(l, l.Length / 2, .4f)).ToArray();
+            int how = k % 3;           // pushed, things, nothing
+            var luck = new Random(k / 3);
+            var cars = Parked.Where(p => p.Hub == 0).Take(Count(k / 3)).Select(p => p.Car).ToArray();
             var far = cars.Select((c, i) => (c.X + 3000, c.Y + i * 10, 0f, 0f)).ToArray();
-            var run = runs[k] = Traffic(hub, 1 + k / 3, map, how == 2 ? null : cars.Select((c, i) => new Placed(c.Kind, new((float)far[i].Item1, (float)far[i].Item2), 0, 0)));
+            var run = runs[k] = TinyTown.Run(24, 1 + k / 3, how == 2 ? null : cars.Select((c, i) => new Placed(c.Kind, new((float)far[i].Item1, (float)far[i].Item2), 0, 0)));
+            var lanes = run.Cars.Map.Hub(0).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 14 && l.Fastest > 7).OrderBy(_ => luck.Next()).DistinctBy(l => l.Road).Take(cars.Length).ToArray();
+            var to = lanes.Select(l => TinyTown.At((l, l.Length / 2), .4f)).ToArray();
             // the ones are in the lanes and the others far away, or the other way around
             if (how < 2) PushTo(run, cars, how == 0 ? to : far);
-            for (int i = 0; how == 1 && i < cars.Length; i++) Put(run.Things, i, to[i]);
-            run.Run(300);
+            for (int i = 0; how == 1 && i < cars.Length; i++) run.Lay(i, to[i]);
+            run.Run(200);
         });
         string Said(TrafficRun r) => $"{r.Trips} trips, stood too long {r.Stands.Count}, turned around {r.TurnedAround}, off {r.Off.Count}, touched {r.Touched.Count}, gone {r.Gone.Count}, late {r.Late.Count}";
-        for (int k = 0; k < hubs.Length; k++)
+        for (int k = 0; k < 6; k++)
         {
-            output.WriteLine($"{City.Plan.Hubs[hubs[k]].Name}\n  pushed  {Said(runs[k * 3])}\n  things  {Said(runs[k * 3 + 1])}\n  nothing {Said(runs[k * 3 + 2])}");
+            output.WriteLine($"{k}\n  pushed  {Said(runs[k * 3])}\n  things  {Said(runs[k * 3 + 1])}\n  nothing {Said(runs[k * 3 + 2])}");
             Assert.Equal(Said(runs[k * 3 + 1]), Said(runs[k * 3]));
         }
         var pushed = runs.Where((_, k) => k % 3 == 0).ToArray();
@@ -260,18 +240,15 @@ public class ParkedCarsTests(ITestOutputHelper output)
     [Fact]
     public void Nobody_parks_in_a_space_that_has_a_pushed_car_in_it()
     {
-        int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Tenjin");
-        var map = new RoadMap(City);
-        var spaces = map.Hub(hub).Spaces;
-        int count = Math.Min(spaces.Count / 2, Parked.Count(p => p.Hub == hub));
-        var filled = spaces.Take(count).Select(s => On(s.In, s.In.Length, 0)).ToArray();
         int trips = 0, parked = 0;
-        Parallel.ForEach(new[] { 1, 2 }, seed =>
+        Parallel.ForEach(new[] { 1, 2, 3 }, seed =>
         {
-            var run = Traffic(hub, seed, new RoadMap(City));
-            int step = 0;
-            PushTo(run, Parked.Where(p => p.Hub == hub).Take(count).Select(p => p.Car).ToArray(), filled);
-            run.Run(300, _ =>
+            var run = TinyTown.Run(20, seed);
+            var spaces = run.Cars.Map.Hub(0).Spaces;
+            int count = spaces.Count / 2, step = 0;
+            var filled = spaces.Take(count).Select(s => TinyTown.At((s.In, s.In.Length))).ToArray();
+            PushTo(run, Parked.Where(p => p.Hub == 0).Take(count).Select(p => p.Car).ToArray(), filled);
+            run.Run(200, _ =>
             {
                 if (step++ % 30 != 0) return;                                // whoever parks stands there for longer
                 foreach (var c in run.Cars.All)
@@ -297,7 +274,7 @@ public class ParkedCarsTests(ITestOutputHelper output)
         var steps = new List<SessionStep>();
         var placed = Things.InPlayground().ToArray();
         var things = new Movables(placed, Things.Kinds);
-        var built = new BuiltRegion(City);
+        var built = new BuiltRegion(TinyTown.Region);
         string path;
         using (var log = new SessionLog(folder))
         {
@@ -310,11 +287,12 @@ public class ParkedCarsTests(ITestOutputHelper output)
             {
                 foreach (var (hub, s) in targets.Append(targets[0]))
                 {
-                    car.World = new World([WorldArea.Of(built, hub), WorldArea.Of(built, City.Hubs.Count)]);          // only this town is there
+                    car.World = new World([WorldArea.Of(built, hub), WorldArea.Of(built, TinyTown.Region.Hubs.Count)]);          // only this town is there
                     var from = At(s) - Way(s.Heading) * 9;
                     log.Placed("test", from, s.Heading, s.Height);
                     car.Place(from, s.Heading, s.Height);
-                    for (int i = 0; i < 400; i++) { log.Input = new(1, i > 200 ? .3f : 0); car.Advance(log.Input, Car.Step); }
+                    // until what it hit lies still: the next town is far away, and there this one isn't there
+                    for (int i = 0; i < 400 || things.Awake > 0; i++) { log.Input = i < 400 ? new(1, i > 200 ? .3f : 0) : new(car.Latest.Speed > .2f ? -1 : 0, 0); car.Advance(log.Input, Car.Step); }
                 }
             }
             Go();
@@ -324,9 +302,9 @@ public class ParkedCarsTests(ITestOutputHelper output)
             Go();
         }
         var read = Session.Read(path);
-        Assert.Equal(steps, read.Replay(_ => new World(City)));
+        Assert.Equal(steps, read.Replay(_ => new World(TinyTown.Region)));
         read.Events.RemoveAll(e => e.Kind == "back");
-        Assert.NotEqual(steps, read.Replay(_ => new World(City)));
+        Assert.NotEqual(steps, read.Replay(_ => new World(TinyTown.Region)));
         Directory.Delete(folder, true);
     }
 }

@@ -17,7 +17,8 @@ public class EffectTests
     {
         public float Height;
         public Surface Surface;
-        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public float Wall = float.MaxValue;                 // to the east
+        public Vector2 PushOut(Vector2 c, float r) => c.X + r > Wall ? new(Wall - c.X - r, 0) : Vector2.Zero;
         public (float, Surface) GroundAt(Vector2 p) => (Height, Surface);
     }
 
@@ -249,8 +250,41 @@ public class EffectTests
         Assert.Equal(0, grass.Puffs);
         // no garbage, and the cars move as they do without
         var without = HitSide(kind, 50, effect: false);
-        Assert.Equal(without.Bytes, HitSide(kind, 50).Bytes);
+        // the least of some runs: a collection in the middle of one changes the count, which has happened with and without the effects
+        long Least(bool effect) => Enumerable.Range(0, 4).Min(_ => HitSide(kind, 50, effect: effect).Bytes);
+        Assert.Equal(Least(false), Least(true));
         Assert.Equal(without.Things.Place(0, default), hard.Things.Place(0, default));
+    }
+
+    /// <summary>Smoke of the driven car and of the one that it runs into, over the second after the hit. heading: of that one. Null: a wall instead.</summary>
+    static (int Own, int Other, Vector2 End) Crash(float kmh, float? heading, Surface surface = Surface.Road, float amount = 1)
+    {
+        var things = new Movables(heading is { } h ? [new("carbody", new(60, .15f), 0, h)] : [], CityCelTest.Things.Kinds);
+        var car = new Car(Kei, new Level { Surface = surface, Wall = heading == null ? 60 : float.MaxValue }, World) { Things = things };
+        car.Place(Vector2.Zero, 0);
+        var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+        (settings.ExhaustAmount, settings.HitSmoke) = (0, amount);
+        var effects = new CarEffects(settings);
+        int before = 0, since = 0;
+        car.Stepped = c => { if (since == 0 && c.Knocked == 0) before = effects.Puffs.Made; else since++; effects.Step(c); };
+        for (int i = 0; i < 6000 && since < 120; i++) car.Advance(new(since == 0 && car.Latest.Speed * 3.6f < kmh ? 1 : 0, 0), Car.Step);
+        Assert.Equal(120, since);
+        return (effects.Puffs.Made - before, effects.Puffs.Others!.Made, car.Latest.Position);
+    }
+
+    [Theory]
+    [InlineData(MathF.PI)]
+    [InlineData(0f)]
+    [InlineData(MathF.PI / 2)]
+    [InlineData(null)]
+    public void A_hard_hit_smokes_on_both_cars_whatever_its_direction_and_a_bump_does_not(float? heading)
+    {
+        var (bump, middle, hard) = (Crash(8, heading), Crash(heading == null ? 16 : 35, heading), Crash(65, heading));          // a wall takes twice as much speed as a car
+        Assert.Equal((0, 0), (bump.Own, bump.Other));
+        Assert.True(middle.Own > 0 && hard.Own > middle.Own * 1.3f && hard.Own >= 60, $"own: {middle.Own}, {hard.Own}");
+        if (heading != null) Assert.True(middle.Other > 0 && hard.Other > middle.Other * 1.3f && hard.Other >= 60, $"other: {middle.Other}, {hard.Other}");
+        Assert.Equal((0, 0), (Crash(65, heading, Surface.Grass).Own, Crash(65, heading, Surface.Grass).Other));
+        Assert.Equal(0, Crash(65, heading, amount: 0).Own);
     }
 
     /// <summary>EffectBuffers writes the tire smoke first, which is what casts a shadow, and then the rest.</summary>
