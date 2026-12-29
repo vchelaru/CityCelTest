@@ -199,6 +199,36 @@ public sealed class Movables
 
     public bool IsAwake(int i) => _bodies[i].Awake;
 
+    /// <summary>The number of one of those awake, by its place among them.</summary>
+    public int AwakeOne(int k) => _awake[k];
+
+    /// <summary>
+    /// The tires of a car after the last step, front left, front right, rear left, rear right, as those of the car that is driven. Ahead they roll,
+    /// so only Sideways is their slide. False: it has none, or lies on its side or roof.
+    /// </summary>
+    public bool Tires(int i, Vector2 origin, Span<WheelContact> tires)
+    {
+        ref readonly var b = ref _bodies[i];
+        var wheels = b.Kind.Wheels;
+        if (!b.Awake || wheels.Length != tires.Length || b.Axes.Z.Z < .7f) return false;
+        tires.Clear();
+        var rolls = Vector2.Normalize(new(b.Axes.X.X, b.Axes.X.Y));
+        var left = new Vector2(-rolls.Y, rolls.X);
+        float rests = b.Kind.Mass * Gravity * (float)Car.Step / wheels.Length;       // what a wheel carries in a step at rest
+        for (int n = 0; n < _found; n++)
+        {
+            ref readonly var c = ref _contacts[n];
+            int wheel = ((int)c.Key & ~(1 << 30)) - 300;
+            if (c.A != i || c.B != Ground || wheel < 0 || wheel >= wheels.Length || c.Push <= 0) continue;
+            var arm = b.Axes.Out(wheels[wheel] - b.Kind.Solid.Center);
+            var at = b.At + arm;
+            var g = _world.GroundAt(new Vector2(at.X, at.Y), at.Z + .1f);
+            var v = b.VelocityAt(arm);
+            tires[wheel] = new(new Vector2(at.X, at.Y) + b.Origin - origin, g.Height, g.Surface, rolls, c.Push / rests, Vector2.Dot(new(v.X, v.Y), left), 0, g.Slope);
+        }
+        return true;
+    }
+
     /// <summary>
     /// Moves one that sleeps for somebody who steers it, such as a car of the traffic: where its model stands, from an origin, and its speed. A
     /// hit wakes it, and from then on it moves by itself until it sleeps again.

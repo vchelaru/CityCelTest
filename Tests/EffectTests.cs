@@ -214,6 +214,45 @@ public class EffectTests
         Assert.All(copies.Take(n), c => Assert.Equal(smoke > 0 ? 0 : 1, c.Info.X));
     }
 
+    /// <summary>Into the side of a car that stands, a parked one or one of the traffic. Its puffs, and the pieces of its marks: only the tires of the driven car leave none here.</summary>
+    static (int Puffs, float Marks, long Bytes, Movables Things) HitSide(string kind, float kmh, Surface surface = Surface.Road, bool effect = true)
+    {
+        var things = new Movables([new(kind, new(kmh > 20 ? 40 : 8, 0), 0, MathF.PI / 2)], CityCelTest.Things.Kinds);
+        var car = new Car(Kei, new Level { Surface = surface }, World) { Things = things };
+        car.Place(Vector2.Zero, 0);
+        var effects = new CarEffects(Settings);
+        if (effect) car.Stepped = effects.Step;
+        long bytes = 0;
+        bool hit = false;
+        for (int i = 0; i < 960; i++)
+        {
+            if (!hit && things.Awake > 0) (hit, bytes) = (true, GC.GetAllocatedBytesForCurrentThread());
+            car.Advance(new(!hit && car.Latest.Speed * 3.6f < kmh ? kmh > 20 ? 1 : .3f : 0, 0), Car.Step);
+        }
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        float laid = effects.Marks.Vertices.Take(effects.Marks.Laid * 4).Where(v => MathF.Abs(v.Position.Y) > .8f).Select(v => v.Info.X).DefaultIfEmpty(0).Max();
+        return (effects.Puffs.Others!.Made, laid, bytes, things);
+    }
+
+    [Theory]
+    [InlineData("car")]
+    [InlineData("carbody")]
+    [InlineData("taxibody")]
+    public void A_car_that_is_hit_from_the_side_smokes_and_marks_but_not_from_a_nudge(string kind)
+    {
+        var hard = HitSide(kind, 50);
+        var nudge = HitSide(kind, 5);
+        var grass = HitSide(kind, 50, Surface.Grass);
+        Assert.True(hard.Puffs >= 12 && hard.Marks > .1f, $"{hard}");
+        Assert.True(nudge.Things.Place(0, default).At.X > 8.02f, "the nudge has to move it");
+        Assert.Equal((0, 0f), (nudge.Puffs, nudge.Marks));
+        Assert.Equal(0, grass.Puffs);
+        // no garbage, and the cars move as they do without
+        var without = HitSide(kind, 50, effect: false);
+        Assert.Equal(without.Bytes, HitSide(kind, 50).Bytes);
+        Assert.Equal(without.Things.Place(0, default), hard.Things.Place(0, default));
+    }
+
     [Fact]
     public void A_puff_swells_shrinks_to_nothing_and_stays_low()
     {
