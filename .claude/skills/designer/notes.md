@@ -7,12 +7,18 @@ This is the current thinking, and any of it can change.
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- New things are always introduced through story, and with care, before they become routine.
+- Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
+- Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
+- At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
 - People will still play in a silly way, and the game can't be too strict about that.
+- 90s style: no cell phones and no Google Maps.
+- Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
 
-## Build order (proposed by the user, under discussion)
+## Build order
 
-Core systems, then gameplay modes, then a story built around the modes.
+Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
 ## Quests and money
 
@@ -40,6 +46,10 @@ Core systems, then gameplay modes, then a story built around the modes.
 
 - The money the player earns is always connected to the community.
 - A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
+- The delivery van is always bought, never given, because it's a goal to work toward.
+- Money buys lots of small improvements along the way, so the player doesn't play for a long time getting nothing. The big things, like the house, may be bought in steps. Open: what the small things are.
+- The player can paint their car. A look costs money once, and is free to return to later. Looks matter to the car club, for magazine photo shoots, and for jobs that need the car in the brand's color, like a blue car for pizza deliveries.
+- Some quests are free to start, and others are unlocked by paying for something, like a paint job. The player earns their way to the next set of quests and keeps what they bought.
 - The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
@@ -49,11 +59,18 @@ Core systems, then gameplay modes, then a story built around the modes.
 
 ## Day, night and sleep
 
+- Days should get longer than the 10 minutes in `daylight.txt`, so set times like a 9:00 job or a dinner invitation work. Open: how long.
 - There is day and night. Night graphics still have to be worked out.
 - Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
 - Lost sleep may add up until the player catches up.
 - Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
 - Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
+
+## Characters
+
+- Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
+- Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
+- When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 
 ## Story (an idea so far)
 
