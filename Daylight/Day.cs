@@ -76,7 +76,6 @@ public sealed class Day
         Set(hour);
     }
 
-    /// <summary>"start" and "minutes", then one block for every "time". Every line of a block must be there once.</summary>
     /// <summary>Adds the times of another file.</summary>
     public Day With(Day more)
     {
@@ -86,6 +85,7 @@ public sealed class Day
         return this;
     }
 
+    /// <summary>"start", "minutes", "lamplight" and "headlights", then one block for every "time". Every line of a block must be there once.</summary>
     public static Day Parse(string text)
     {
         var day = new Day();
