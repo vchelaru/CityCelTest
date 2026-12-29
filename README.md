@@ -15,10 +15,12 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | R | Back (View) | back to the start. Crates, boxes and parked cars in the Playground that were pushed around stand where they began again, and the traffic starts anew, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
+| Enter, 1 to 4 | | in a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
+| J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | Z | | mark what is under the mouse as flickering, in `marks.txt` |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt` and `buildings/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt`, `buildings/` and `talks/` again |
 | Esc | | quit |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -31,6 +33,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how fast, how far away they come and go, and how long they park. Press H to see a change.
+- `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.
 
 - `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
 
@@ -49,6 +52,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one town at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
+- `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder. The second needs Blender.
 - The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.

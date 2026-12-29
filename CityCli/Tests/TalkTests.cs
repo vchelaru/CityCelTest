@@ -1,0 +1,77 @@
+using Xunit;
+
+namespace CityCli.Tests;
+
+public class TalkTests
+{
+    const string Talks = """
+        quest milk: Fresh milk
+        step bring: Bring it to Beta
+          place Beta.Gate at 60
+          radius 15
+        spot shop
+          place Alpha.Side at 40
+          starts shop
+          if milk new
+        spot corner
+          place Alpha.Main at 30
+          radius 15
+          driving
+          starts call
+          if milk active and not called
+        talk shop
+        Mika: LONG
+        ? No, thank you. -> end
+        ? I'll bring the milk to Beta. -> yes
+        part yes
+        start milk
+        radio call
+        set called
+        Mika: Don't shake it!
+        ? I won't. -> end
+        ? Too late. -> end
+        """;
+    static readonly string Long = string.Join(' ', Enumerable.Range(1, 90).Select(i => $"word{i}"));
+
+    [Fact]
+    public void The_game_shows_talks_calls_and_quests()
+    {
+        using var f = new Folder();
+        f.Write("talks/test.txt", Talks.Replace("LONG", Long));
+        var told = f.Draw("story");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.Select(l => l[1]).ToArray());
+        Assert.Equal("marker", said["marker"][0]);
+        Assert.EndsWith("...", said["typing"][0]);
+        Assert.True(said["typing"][0].Length < 40, said["typing"][0]);
+        Assert.Equal(["True", "False"], said["keys taken"]);                                      // a talk takes the keys, and a call doesn't
+        Assert.Equal(["cars False", "cars False", "cars True, list False, answered False"], said["screens"]);      // one at a time, and only that one has the keys
+        // the long text comes in pages, without a word lost, and the choices only after the last one
+        var pages = said.Where(s => s.Key == "hurried" || s.Key.StartsWith("page")).Select(s => s.Value[0].Split(';')[0].Replace("talk Mika: ", "").Replace(" (more)", "")).ToArray();
+        Assert.InRange(pages.Length, 2, 5);
+        Assert.Equal(Long, string.Join(' ', pages.SelectMany(p => p.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
+        Assert.EndsWith(" (more)", said["hurried"][0]);
+        Assert.All(said["turned"], t => Assert.EndsWith("...", t));                               // no sign for more while a page is typed
+        Assert.EndsWith("[No, thank you.] >[I'll bring the milk to Beta.]", said["chosen"][0]);
+        Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["quest"][0]);
+        Assert.Equal("list [Fresh milk / Bring it to Beta / ACTIVE / shown]", said["list"][0]);
+        Assert.Equal("quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; [I won't.] [Too late.]", said["radio"][0]);
+        Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["after"][0]);
+        Assert.Equal("quest [Fresh milk / Done!]", said["done"][0]);
+        Assert.Equal("0", said["bytes of 200 frames"][0]);
+    }
+
+    [Fact]
+    public void Talk_checks_the_files_and_takes_a_picture_of_every_line()
+    {
+        using var f = new Folder();
+        f.Write("talks/test.txt", Talks.Replace("LONG", "Milk?"));
+        Assert.EndsWith("no mistakes", f.Run("talk").Text);
+        Assert.Contains("there is no talk or radio 'nope'. There are: shop, call", f.Refuses("talk", "nope"));
+        var (text, _) = f.Draw("talk", "shop", "--pick", "2");
+        Assert.Equal(["Mika: Milk?", "after it"], text.Split('\n').Select(l => l.Split("  ")[1].Trim()));
+        Assert.True(f.Has("out", "talks", "shop_01.png") && f.Has("out", "talks", "shop_02.png") && !f.Has("out", "talks", "shop_03.png"));
+        f.Write("talks/test.txt", Talks.Replace("Alpha.Side at 40", "Alpha.Side at 400"));
+        Assert.Equal(("talks/test.txt, line 6: there is no place 'Alpha.Side at 400': write <hub> <x,y>, <hub>.<road> at <position>, or <x,y>", 1), f.Run("talk"));
+    }
+}

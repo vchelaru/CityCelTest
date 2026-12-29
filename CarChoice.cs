@@ -29,6 +29,7 @@ public sealed partial class CityGame
         _dashboard.Build(_car.Values = _cars[_driven].Values);
     }
 
+    internal bool CarsOpen => _carMenu.Open;
     internal void ShowCars(bool open)
     {
         if (!open) { _carMenu.Close(); return; }
@@ -37,11 +38,12 @@ public sealed partial class CityGame
     }
 
     /// <summary>What the keys and the pad do for the screen with the cars. Whether they were for it.</summary>
-    bool ChooseCar(Func<Keys, bool> pressed, Func<Buttons, bool> pushed)
+    bool ChooseCar(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad)
     {
+        bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool was = _carMenu.Open;
-        if (pressed(Keys.G) || pushed(Buttons.X)) ShowCars(!was);
-        else if (was && _carMenu.Keys(pressed, pushed(Buttons.DPadLeft), pushed(Buttons.DPadRight), pushed(Buttons.A)))
+        if (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || Pushed(Buttons.X)) ShowCars(!was);
+        else if (was && _carMenu.Keys(keys, last, Pushed(Buttons.DPadLeft), Pushed(Buttons.DPadRight), Pushed(Buttons.A)))
         {
             _carMenu.Close();
             if (_carMenu.Chosen != _driven) Change(_carMenu.Chosen);

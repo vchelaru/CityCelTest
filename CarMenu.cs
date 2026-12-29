@@ -4,15 +4,16 @@ using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
+using static CityCelTest.Panels;
+using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
 
-/// <summary>The screen that G opens: every car with its name and four bars. Drawn with Gum, in the units and colors of the dashboard and with the panels of the story.</summary>
+/// <summary>The screen that G opens: every car with its name and four bars. Drawn with Gum, in the units and colors of the dashboard.</summary>
 public sealed class CarMenu
 {
     const float Edge = 26, Between = 12, Widest = 262, High = 232;
-    static readonly Color Ink = new(26, 28, 44);
     static readonly string[] Bars = ["Speed", "Acceleration", "Off-road grip", "Weight"];
 
     sealed record Card(RectangleRuntime Mark, TextRuntime Name, TextRuntime[] Labels, RectangleRuntime[] Bars);
@@ -65,19 +66,9 @@ public sealed class CarMenu
         (all.Width, all.Height) = (2 * Edge + cars.Count * (wide + Between) - Between, High + 88);
         all.Anchor(Anchor.Center);
         _root.AddChild(all);
-        Fill(all, 0, 16, Ink);
-        Fill(all, 4, 13, _palette["chrome"].Mid);
-        Fill(all, 9, 9, Ink);
-        Fill(all, 11, 8, _palette["indigo"].Shade);
-        var tab = Bare();
-        (tab.X, tab.Y, tab.Width, tab.WidthUnits, tab.Height) = (22, -22, 48, DimensionUnitType.RelativeToChildren, 44);
-        all.AddChild(tab);
-        Fill(tab, 0, 10, Ink);
-        Fill(tab, 4, 7, _palette["orange"].Mid);
-        var title = Text("Choose a car", 24, Ink);
-        tab.AddChild(title);
-        title.Anchor(Anchor.Center);
-        var foot = Text("A, D: choose     Enter: drive it     G: close", 15, _palette["chrome"].Mid);
+        Panel(all, 16, palette);
+        Tab(all, 22, -22, 24, palette).Text = "Choose a car";
+        var foot = Text(15, _palette["chrome"].Mid, "A, D: choose     Enter: drive it     G: close");
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -20;
@@ -93,7 +84,7 @@ public sealed class CarMenu
         (card.X, card.Y, card.Width, card.Height) = (x, 36, wide, High);
         all.AddChild(card);
         var mark = Fill(card, 0, 10, _palette["orange"].Mid);
-        var name = Text(car.Name.Replace('_', ' '), 23, Color.White);
+        var name = Text(23, Color.White, car.Name.Replace('_', ' '));
         (name.X, name.Y) = (16, 13);
         card.AddChild(name);
         var labels = new TextRuntime[Bars.Length];
@@ -101,7 +92,7 @@ public sealed class CarMenu
         for (int i = 0; i < Bars.Length; i++)
         {
             float y = 54 + i * 43;
-            labels[i] = Text(Bars[i], 15, Color.White);
+            labels[i] = Text(15, Color.White, Bars[i]);
             (labels[i].X, labels[i].Y) = (16, y);
             card.AddChild(labels[i]);
             const float thick = 14;
@@ -115,11 +106,12 @@ public sealed class CarMenu
     public void Close() => _root.Visible = false;
 
     /// <summary>Whether the car that is marked now shall be driven. right: one to the right, left: one to the left.</summary>
-    public bool Keys(Func<Key, bool> pressed, bool left, bool right, bool enter)
+    public bool Keys(KeyboardState keys, KeyboardState last, bool left, bool right, bool enter)
     {
-        int by = (right || pressed(Key.D) || pressed(Key.Right) ? 1 : 0) - (left || pressed(Key.A) || pressed(Key.Left) ? 1 : 0);
+        bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
+        int by = (right || Pressed(Key.D) || Pressed(Key.Right) ? 1 : 0) - (left || Pressed(Key.A) || Pressed(Key.Left) ? 1 : 0);
         if (by != 0) Choose((Chosen + by + _cards.Count) % _cards.Count);
-        return enter || pressed(Key.Enter);
+        return enter || Pressed(Key.Enter);
     }
 
     internal void Choose(int car)
@@ -132,21 +124,4 @@ public sealed class CarMenu
             foreach (var t in _cards[i].Labels.Append(_cards[i].Name)) t.Color = on ? Ink : Color.White;
         }
     }
-
-    static ContainerRuntime Bare() => new() { HasEvents = false };
-
-    static RectangleRuntime Fill(ContainerRuntime parent, float inside, float round, Color color)
-    {
-        var r = new RectangleRuntime { CornerRadius = round, IsFilled = true, FillColor = color, StrokeWidth = 0 };
-        r.Dock(Dock.Fill);
-        (r.Width, r.Height) = (-2 * inside, -2 * inside);
-        parent.AddChild(r);
-        return r;
-    }
-
-    static TextRuntime Text(string text, int size, Color color) => new()
-    {
-        Font = "Arial", IsBold = true, FontSize = size, Color = color, Text = text,
-        WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
-    };
 }

@@ -15,7 +15,7 @@ public sealed class WorldMap
 
     public static MapView View(Region region, Point window) => MapView.Fit(MapView.Around(region), window.X, window.Y);
 
-    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, Region region, Vector2 car, float heading)
+    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, Region region, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null)
     {
         var window = new Point(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
         if (_drawn != region || _size != window)
@@ -37,6 +37,12 @@ public sealed class WorldMap
             Text(region.Plan.Hubs[i].Name, (Vector2)view.ToPicture((b.X0 + b.X1) / 2, b.Y0) + new Vector2(0, 16 * unit), 1.3f * unit);
         }
         Text("Click: put the car on the nearest road     M: close the map", new(window.X / 2f, window.Y - 20 * unit), 1.1f * unit);
+        if (goal is var (place, name))
+        {
+            var at = (Vector2)view.ToPicture(place.X, place.Y);
+            for (int i = 0; i < 2; i++) sprites.Draw(dot, at, null, i == 0 ? new Color(26, 28, 44) : new Color(244, 136, 44), MathHelper.PiOver4, new Vector2(.5f), (i == 0 ? 22 : 14) * unit, SpriteEffects.None, 0);
+            Text(new string(name.Select(c => c is >= ' ' and <= '~' ? c : '?').ToArray()), at + new Vector2(0, 26 * unit), 1.1f * unit);
+        }
         _arrow ??= Arrow(device);
         sprites.Draw(_arrow, view.ToPicture(car.X, car.Y), null, Color.White, -heading, new Vector2(_arrow.Width / 2f), 30 * unit / _arrow.Width, SpriteEffects.None, 0);
         sprites.End();

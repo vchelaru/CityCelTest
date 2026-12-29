@@ -192,6 +192,9 @@ public sealed class MiniMap : IDisposable
         void Corner(Flat p) => _corners[_count++] = new(new(p.X, p.Y, 0), color);
     }
 
+    /// <summary>Where a place of the land is on the dial; see MiniMapView.</summary>
+    public Flat ToDial(in CarState car, Flat land) => _middle is { } from ? View(car, from, _places).ToDial(land - from) : default;
+
     /// <summary>The disc, in pixels of the window. light: what white looks like now.</summary>
     public void Draw(in CarState car, Vector2 middle, float radius, Color light)
     {

@@ -1,0 +1,54 @@
+using Gum.DataTypes;
+using Gum.GueDeriving;
+using Gum.Wireframe;
+using Microsoft.Xna.Framework;
+
+namespace CityCelTest;
+
+/// <summary>What the panels of the talks, the quests and the cars are made of, in Gum: navy with the rim of the dials.</summary>
+static class Panels
+{
+    public static readonly Color Ink = new(26, 28, 44);
+    public const string Latin = "Arial";
+
+    /// <summary>A container that lets the mouse through.</summary>
+    public static ContainerRuntime Bare() => new() { HasEvents = false };
+
+    public static RectangleRuntime Fill(ContainerRuntime parent, float inside, float round, Color color)
+    {
+        var r = new RectangleRuntime { CornerRadius = round, IsFilled = true, FillColor = color, StrokeWidth = 0 };
+        r.Dock(Dock.Fill);
+        (r.Width, r.Height) = (-2 * inside, -2 * inside);
+        parent.AddChild(r);
+        return r;
+    }
+
+    /// <summary>The rim of the dials around a box.</summary>
+    public static void Panel(ContainerRuntime parent, float round, Palette colors)
+    {
+        Fill(parent, 0, round, Ink);
+        Fill(parent, 4, round - 3, colors["chrome"].Mid);
+        Fill(parent, 9, round - 7, Ink);
+        Fill(parent, 11, round - 8, colors["indigo"].Shade);
+    }
+
+    /// <summary>An orange tab over the upper edge of a box, as wide as its text.</summary>
+    public static TextRuntime Tab(ContainerRuntime parent, float x, float y, int size, Palette colors)
+    {
+        var tab = Bare();
+        (tab.X, tab.Y, tab.Width, tab.WidthUnits, tab.Height) = (x, y, 48, DimensionUnitType.RelativeToChildren, size + 20);
+        parent.AddChild(tab);
+        Fill(tab, 0, 10, Ink);
+        Fill(tab, 4, 7, colors["orange"].Mid);
+        var text = Text(size, Ink);
+        tab.AddChild(text);
+        text.Anchor(Anchor.Center);
+        return text;
+    }
+
+    public static TextRuntime Text(int size, Color color, string text = "") => new()
+    {
+        Font = Latin, IsBold = true, FontSize = size, Color = color, Text = text,
+        WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
+    };
+}

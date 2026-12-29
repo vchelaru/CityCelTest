@@ -1,0 +1,217 @@
+using System.Numerics;
+
+namespace Stories;
+
+/// <summary>
+/// The talk that runs now, what talks have changed so far, and the quests. Everything else in the game goes through here: Start or Ask begins a talk,
+/// State says how a quest stands. No graphics: what shows a talk calls Next when its line was read, or Pick when a choice was made.
+/// </summary>
+public sealed class Story
+{
+    internal const float Cell = 64;                       // meters; no spot reaches further, so the squares around the car have all that matter
+    const float Stopped = .5f;                            // m/s
+
+    sealed class Progress { public QuestState State; public int Step; }
+
+    readonly Dictionary<string, Progress> _progress = new();                    // by the quest's name, so that it outlives a new book
+    readonly HashSet<string> _flags = new();
+    readonly Queue<Talk> _waiting = new();
+    readonly Dictionary<(int, int), List<Spot>> _spots = new();
+    readonly List<Spot> _used = new();                    // since the car came there: a spot starts something once for each visit
+    Action<int>? _picked;
+    int _line;
+
+    public Story(StoryBook book) => Book = book;
+
+    /// <summary>With a new one (H) quests stay as they are, and a talk that runs begins again, so that a change to it shows.</summary>
+    public StoryBook Book
+    {
+        get => _book;
+        set
+        {
+            _book = value;
+            _spots.Clear();
+            foreach (var s in value.Spots) (_spots.TryGetValue(At(s.Place), out var list) ? list : _spots[At(s.Place)] = new()).Add(s);
+            _used.Clear();
+            _waiting.Clear();
+            var name = _picked == null ? Talk?.Name : null;
+            End();
+            if (name != null && value.Talks.TryGetValue(name, out var again)) Begin(again);
+            Quest? Now(Quest? old) => value.Quests.Find(q => q.Name == old?.Name);
+            (Current, Over) = (Now(Current), Now(Over));
+            Changes++;
+        }
+    }
+    StoryBook _book = null!;
+
+    /// <summary>Goes up with every new line and every change to a quest.</summary>
+    public int Changes { get; private set; }
+
+    // ------------------------------------------------------------ talks
+    public Talk? Talk { get; private set; }
+    /// <summary>Empty when nobody in particular speaks.</summary>
+    public string Speaker { get; private set; } = "";
+    public string Text { get; private set; } = "";
+    /// <summary>What can be answered to this line, or nothing.</summary>
+    public IReadOnlyList<string> Choices => _choices;
+    readonly List<string> _choices = new();
+    readonly List<int> _leads = new();
+
+    /// <summary>Begins a talk, or lets it wait for the end of the one that runs.</summary>
+    public void Start(string talk)
+    {
+        if (!Book.Talks.TryGetValue(talk, out var t)) throw new ArgumentException($"there is no talk or radio '{talk}'");
+        if (Talk == null) Begin(t);
+        else _waiting.Enqueue(t);
+    }
+
+    /// <summary>A question that comes from code instead of the files. picked gets the number of the answer, from 0. False, and nothing happens, while a talk runs.</summary>
+    public bool Ask(string speaker, string text, IEnumerable<string> answers, Action<int> picked)
+    {
+        if (Talk != null) return false;
+        var choices = answers.Select(a => new Choice(a, 1, [])).ToArray();
+        if (choices.Length is < 2 or > 4) throw new ArgumentException("a question has two to four answers");
+        _picked = picked;
+        Begin(new Talk("", false) { Lines = [new Say(speaker, text, choices)] });
+        return true;
+    }
+
+    void Begin(Talk talk)
+    {
+        (Talk, _line) = (talk, 0);
+        Run();
+    }
+
+    /// <summary>The line was read. Not for one with choices.</summary>
+    public void Next()
+    {
+        if (Talk == null || _choices.Count > 0) return;
+        _line++;
+        Run();
+    }
+
+    /// <summary>choice: from 0.</summary>
+    public void Pick(int choice)
+    {
+        if (Talk == null || choice < 0 || choice >= _choices.Count) return;
+        var picked = _picked;
+        _line = _leads[choice];
+        Run();
+        picked?.Invoke(choice);
+    }
+
+    /// <summary>Up to the next thing that somebody says.</summary>
+    void Run()
+    {
+        _choices.Clear();
+        _leads.Clear();
+        Changes++;
+        while (_line < Talk!.Lines.Length)
+            switch (Talk.Lines[_line])
+            {
+                case Say say:
+                    (Speaker, Text) = (say.Speaker, say.Text);
+                    foreach (var c in say.Choices) if (Holds(c.If)) { _choices.Add(c.Text); _leads.Add(c.To); }
+                    return;
+                case Go go: _line = Holds(go.If) ? go.To : _line + 1; break;
+                case Mark mark:
+                    if (mark.On) _flags.Add(mark.Flag); else _flags.Remove(mark.Flag);
+                    _line++;
+                    break;
+                case Change change:
+                    Set(change.Quest, change.To, change.Step);
+                    _line++;
+                    break;
+            }
+        End();
+        if (_waiting.TryDequeue(out var next)) Begin(next);
+    }
+
+    void End()
+    {
+        (Talk, Speaker, Text, _picked) = (null, "", "", null);
+        _choices.Clear();
+        _leads.Clear();
+    }
+
+    bool Holds(Term[] terms)
+    {
+        foreach (var t in terms)
+        {
+            bool is_ = t.Quest is { } q ? _progress.GetValueOrDefault(q.Name) is var p && (p?.State ?? QuestState.None) == t.State && (t.Step == null || p!.Step == t.Step) : _flags.Contains(t.Flag!);
+            if (is_ == t.Not) return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ quests
+    /// <summary>The active quest that shows while driving: the one that changed last, unless Follow chose another.</summary>
+    public Quest? Current { get; private set; }
+    /// <summary>The last one that was done or failed, for telling the player.</summary>
+    public Quest? Over { get; private set; }
+
+    public QuestState State(string quest) => _progress.GetValueOrDefault(quest)?.State ?? QuestState.None;
+    /// <summary>What to do now, of an active quest.</summary>
+    public Step? Active(Quest quest) => _progress.GetValueOrDefault(quest.Name) is { State: QuestState.Active } p ? quest.Steps[Math.Min(p.Step, quest.Steps.Length - 1)] : null;
+
+    public void Follow(Quest quest)
+    {
+        if (Active(quest) == null) return;
+        Current = quest;
+        Changes++;
+    }
+
+    /// <summary>What a talk does with offer, start, advance, finish and fail. What makes no sense for the quest's state changes nothing: one that is over is only started anew after it failed.</summary>
+    void Set(Quest quest, QuestState to, int? step)
+    {
+        if (!_progress.TryGetValue(quest.Name, out var p)) _progress[quest.Name] = p = new();
+        bool active = p.State == QuestState.Active;
+        if (to == QuestState.Offered && p.State != QuestState.None) return;
+        if (to == QuestState.Active && step == 0 && (active || p.State == QuestState.Done)) return;
+        if (to == QuestState.Active && step != 0 && !active) return;
+        if (to is QuestState.Done or QuestState.Failed && p.State is QuestState.Done or QuestState.Failed) return;
+        if (step == -1 && ++p.Step >= quest.Steps.Length) to = QuestState.Done;
+        else if (step is >= 0) p.Step = step.Value;
+        p.State = to;
+        Changes++;
+        if (to == QuestState.Active) Current = quest;
+        if (to is not (QuestState.Done or QuestState.Failed)) return;
+        Over = quest;
+        if (Current == quest) Current = Book.Quests.Find(q => Active(q) != null);
+    }
+
+    // ------------------------------------------------------------ places
+    static (int, int) At(Vector2 p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
+
+    /// <summary>The closest spot around the car that would start something now, for showing it, or null.</summary>
+    public Spot? Near { get; private set; }
+
+    /// <summary>Where the car is. Call it every frame while someone drives: it starts what a spot starts.</summary>
+    public void Drive(Vector2 car, float speed)
+    {
+        Near = null;
+        for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius) _used.RemoveAt(i);
+        if (_spots.Count == 0) return;
+        float least = float.MaxValue;
+        var (x, y) = At(car);
+        for (int i = x - 1; i <= x + 1; i++)
+            for (int j = y - 1; j <= y + 1; j++)
+            {
+                if (!_spots.TryGetValue((i, j), out var list)) continue;
+                foreach (var spot in list)
+                {
+                    float far = Vector2.Distance(spot.Place, car);
+                    if (_used.Contains(spot) || !Holds(spot.If)) continue;
+                    if (far <= spot.Radius && Talk == null && (spot.Driving || MathF.Abs(speed) < Stopped))
+                    {
+                        Near = null;
+                        _used.Add(spot);
+                        if (spot.Talk != null) Begin(spot.Talk);
+                        else if (spot.Advances != null) Set(spot.Advances, QuestState.Active, -1);
+                        return;
+                    }
+                    if (far < least && !spot.Driving) (least, Near) = (far, spot);
+                }
+            }
+    }
+}

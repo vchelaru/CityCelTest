@@ -7,14 +7,15 @@ using Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Stories;
 using Flat = System.Numerics.Vector2;
 using Flat3 = System.Numerics.Vector3;
 
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt and buildings/ again.
+/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -45,6 +46,8 @@ public sealed partial class CityGame : Game
     Flat? _drawn;                            // what the things in the scene count from, once they are there
     Dashboard _dashboard = null!;
     MiniMap _miniMap = null!;
+    StoryView _storyView = null!;
+    Story _story = null!;
     Car _car = null!;
     Day _day = null!;
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
@@ -175,6 +178,8 @@ public sealed partial class CityGame : Game
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
+        (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty);
+        LoadTalks();
         _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
     }
@@ -221,7 +226,20 @@ public sealed partial class CityGame : Game
         }
         ThingsBack();
         Reload();
+        LoadTalks();
     }
+
+    /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>
+    void LoadTalks()
+    {
+        var texts = StoryPlaces.Texts().ToArray();
+        try { _story.Book = StoryBook.Parse(texts, p => StoryPlaces.Find(Region, p)); }
+        catch (Exception e) when (e is FormatException or IOException) { Problem(e.Message); }
+        _storyView.Prepare(texts.SelectMany(t => t.Text));
+    }
+
+    internal Story Story => _story;
+    internal StoryView StoryView => _storyView;
 
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
@@ -318,16 +336,17 @@ public sealed partial class CityGame : Game
         }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
-        if (IsActive)
+        bool taken = IsActive && Screens(keys, last, pad, lastPad);
+        if (IsActive && keys.IsKeyDown(Keys.Escape) && !Web) Exit();
+        if (IsActive && Pressed(Keys.H) && !Web) LoadFiles();                                   // also while somebody talks: the talk begins again
+        if (IsActive && !taken)
         {
-            if (keys.IsKeyDown(Keys.Escape) && !Web) Exit();
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
-            if (Pressed(Keys.H) && !Web) LoadFiles();
-            if (Pressed(Keys.M) && !_carMenu.Open) _worldMap.Open = !_worldMap.Open;
+            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
-        if (_worldMap.Open || IsActive && ChooseCar(Pressed, Pushed) || _carMenu.Open) { base.Update(time); return; }       // everything waits, the car too
-        if (IsActive)
+        if (Waits) { base.Update(time); return; }                                               // everything, the car too
+        if (IsActive && !taken)
         {
             if (Pressed(Keys.Z) && !Web && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
             if (Pressed(Keys.T)) _day.Next();
@@ -350,8 +369,16 @@ public sealed partial class CityGame : Game
         _day.Advance(seconds);
         LookAround(lookRight, lookAhead, seconds);
         Drive(input, seconds);
+        if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
+
+    /// <summary>The map, the list of quests or the screen with the cars is open. A talk is none: the car rolls to a stop.</summary>
+    bool Waits => _worldMap.Open || _storyView.Lists || _carMenu.Open;
+
+    /// <summary>Gives the keys and the pad to a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
+    internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
+        !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad()
@@ -501,7 +528,7 @@ public sealed partial class CityGame : Game
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.InWorld, car.Heading);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, Region, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -527,7 +554,11 @@ public sealed partial class CityGame : Game
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays);
-        if (!_free) _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look);
+        if (!_free)
+        {
+            _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds, view * projection, _origin, _near, _car.State.InWorld);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
+        }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
@@ -537,6 +568,9 @@ public sealed partial class CityGame : Game
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
     }
+
+    /// <summary>Where the quest leads that shows now.</summary>
+    Flat? Goal => _story.Current is { } quest ? _story.Active(quest)?.Place : null;
 
     /// <summary>The streaks of light know from the drawn models whether the car is in the shade, or the free camera.</summary>
     void StepRays(in Matrix view, in Matrix projection)

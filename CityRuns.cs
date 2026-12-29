@@ -23,10 +23,11 @@ public sealed class CityRuns
     /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
     /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen. To: after a change to this car on the spot.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
+    /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null);
 
     static readonly Shot[] Places =
     {
@@ -377,6 +378,7 @@ public sealed class CityRuns
             game.Wait(s.Seconds);
         }
         if (s.To != null) game.ChangeTo(s.To);
+        if (s.Talk != null && !s.Talk(game)) return Next(game);
         game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
         game.Drive(default, 0);
         var eye = s.Eye;

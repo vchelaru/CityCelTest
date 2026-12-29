@@ -1,0 +1,89 @@
+# A sample that shows how talks, radio calls and quests are written. Delete this file whenever you like: nothing else needs it.
+# Every .txt file in talks/ is read, and they can use each other's names. Edit, save, and press H in the running app: a talk that runs begins again.
+# "citycli talk" checks the files, and "citycli talk <name>" takes a picture of every line.
+#
+# talk <name>                        while parked: it takes the keys
+# radio <name>                       while driving: it doesn't
+#   <speaker>: <text>                without a speaker: ": <text>"
+#   ? <choice> -> <part>             2 to 4 below a line. Or "-> next" for the line below them, or "-> end". Can go on with "if ..."
+#   part <name>                      a part ends where the next one begins, and the talk with it
+#   go <part>                        or "go end". Can go on with "if ..."
+#   offer, start, advance, finish or fail <quest>       advance goes to the next step, or "advance <quest> <step>" to any
+#   set <name>, clear <name>         remembers something for "if"
+# if <quest> <new|offered|active|done|failed>, if <quest> at <step>, if <name>. With "not" before it, and with "and" between several.
+#
+# quest <name>: <title>
+#   step <name>: <what to do>        one after the other
+# spot <name>                        a place that starts a talk
+#   place <hub> <x,y>                or <hub>.<road> at <position>, or <x,y> of the whole land. Can stand below a step too, as all of these but "if":
+#   radius <meters>                  8 without this line
+#   starts <talk or radio>           a step without it goes on to the next step when the car stops there
+#   driving                          no need to stop
+#   if ...
+
+quest parcel: A parcel for Tenjin
+step carry: Take it to the bridge in Tenjin
+  place Tenjin.Ohashi at -235
+  radius 12
+  starts delivered
+
+spot genzo
+  place Yunohana.Yumoto at 36
+  radius 6
+  starts genzo
+  if not parcel active and not parcel done
+
+spot call
+  place Yunohana.Yukemuri at 85
+  radius 12
+  driving
+  starts genzo_calls
+  if parcel active and not called
+
+talk genzo
+go again if refused
+Genzo: You there, with the car! Have you got an hour?
+Genzo: This parcel has to be in Tenjin before the shops close, and my van won't start. It sits there like a stubborn old mule, and the garage says Thursday at the earliest.
+? I'll take it. -> takes
+? What's in it? -> asks
+? Not today. -> refuses
+part asks
+set curious
+Genzo: Manju, from the café. Six kinds. And you didn't hear that from me: the sesame ones are 最高.
+? All right, I'll take it. -> takes
+? Not today. -> refuses
+part takes
+start parcel
+Genzo: You're a lifesaver! It goes to the bridge at the south end of Tenjin. Follow the signs to 天神.
+part refuses
+set refused
+Genzo: Suit yourself. I'll be here, with a van that won't start.
+part again
+Genzo: Changed your mind?
+? Give me the parcel. -> takes
+? I just like it here. -> end
+
+radio genzo_calls
+set called
+Genzo: Hello? Is this thing on? Keep the parcel flat, will you?
+? Got it. -> end
+? It's upside down. -> joke
+part joke
+set joked
+Genzo: ...I'm going to pretend I didn't hear that. Drive.
+
+talk delivered
+Aoi: Oh! Is that from Genzo?
+go joke if joked
+go thanks
+part joke
+Aoi: He called ahead. Upside down, he said?
+go thanks
+part thanks
+Aoi: Thank you for bringing it all this way.
+go manju if curious
+: She waves until you are around the corner.
+finish parcel
+part manju
+Aoi: Take a sesame one for the road. He told you about those, didn't he?
+finish parcel

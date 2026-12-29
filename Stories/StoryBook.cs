@@ -1,0 +1,50 @@
+using System.Numerics;
+
+namespace Stories;
+
+public enum QuestState { None, Offered, Active, Done, Failed }
+
+/// <summary>Everything in the files of talks/, checked: every name in it exists, and every talk can end. No graphics.</summary>
+public sealed class StoryBook
+{
+    public static readonly StoryBook Empty = new();
+
+    public readonly Dictionary<string, Talk> Talks = new();
+    public readonly List<Quest> Quests = new();
+    public readonly List<Spot> Spots = new();             // also those of quest steps
+
+    /// <summary>place: where a place is that the files name, or null when there is none. Throws one FormatException that lists every mistake with its file and line.</summary>
+    public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place) => new StoryParser(place).Read(files);
+}
+
+/// <summary>Radio: it comes while driving and never takes the keys.</summary>
+public sealed record Talk(string Name, bool Radio)
+{
+    internal Line[] Lines = [];
+}
+
+public sealed record Quest(string Name, string Title)
+{
+    public Step[] Steps { get; internal set; } = [];
+}
+
+/// <summary>What to do now, in a few words, and where, if it is somewhere.</summary>
+public sealed record Step(string Name, string Text, Vector2? Place);
+
+/// <summary>Where a talk begins when the car stops there, or drives through. Without a talk it is a place of a quest, whose next step begins there.</summary>
+public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving, Talk? Talk)
+{
+    internal Term[] If = [];
+    internal Quest? Advances;                            // when it has no talk
+}
+
+// ---- what a talk is made of. To: the number of a line, and the number of lines means the end
+abstract record Line;
+sealed record Say(string Speaker, string Text, Choice[] Choices) : Line;
+sealed record Go(int To, Term[] If) : Line;
+sealed record Change(Quest Quest, QuestState To, int? Step) : Line;     // Step: of an active quest; -1 is the next one
+sealed record Mark(string Flag, bool On) : Line;
+readonly record struct Choice(string Text, int To, Term[] If);
+
+/// <summary>One part of a condition: a quest in a state, or at a step, or something that a talk has set.</summary>
+readonly record struct Term(bool Not, Quest? Quest, QuestState State, int? Step, string? Flag);
