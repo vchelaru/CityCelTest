@@ -25,8 +25,7 @@ static class Night
     public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
     public static float MoonStrength(double hour) => Moon ? Step(Late(hour), 19, 20) * (1 - Step(Late(hour), 28, 29)) : 0;
     public static bool Moonlit(double hour) => At(hour) && (hour > SunPath.Set || hour < SunPath.Rise);
-    /// <summary>It stands still for now.</summary>
-    /// <summary>Its disc is drawn lower than its light comes from, where the driver sees it.</summary>
+    /// <summary>The moon stands still for now. Its disc is drawn lower than its light comes from, where the driver sees it.</summary>
     public static readonly Vector3 MoonSeen = Vector3.Normalize(new(-.62f, .52f, .19f));
     public static readonly Vector3 MoonWay = Vector3.Normalize(new(-.62f, .52f, .62f));
 }

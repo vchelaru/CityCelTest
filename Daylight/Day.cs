@@ -6,7 +6,8 @@ namespace Daylight;
 /// <summary>A clock and the colors that go with it, read from daylight.txt.</summary>
 public sealed class Day
 {
-    const double Gap = .02;                                                 // share of a whole day that the hours without sun take
+    const double Gap = .02;                                                 // share of a whole day that the hours without sun take when the night isn't drawn
+    double _night = Gap;
     const double GlideTime = .6;                                            // seconds
     readonly List<(double Hour, string Name, Look Look)> _times = new();
 
@@ -15,7 +16,7 @@ public sealed class Day
     public double Hour { get; private set; }
     /// <summary>Of real time for a whole day. 0: the clock stands still.</summary>
     public double Minutes { get; private set; }
-    /// <summary>The keys go through the night too.</summary>
+    /// <summary>The night is drawn: it takes the share of a day that the file gives it, and the keys go through it too.</summary>
     public bool Whole;
     /// <summary>How much of the ground the lamps light at night, and how brightly.</summary>
     public float LampLight { get; private set; } = 1;
@@ -65,10 +66,11 @@ public sealed class Day
         }
         if (Minutes <= 0) return;
         double days = seconds / (Minutes * 60), sunny = SunPath.Set - SunPath.Rise, dark = 24 - sunny, hour = Hour;
+        double gap = Whole ? _night : Gap;
         while (days > 0)
         {
             bool sun = hour >= SunPath.Rise && hour < SunPath.Set;
-            double speed = sun ? sunny / (1 - Gap) : dark / Gap, left = sun ? SunPath.Set - hour : (SunPath.Rise - hour + 24) % 24;
+            double speed = sun ? sunny / (1 - gap) : dark / gap, left = sun ? SunPath.Set - hour : (SunPath.Rise - hour + 24) % 24;
             double go = Math.Min(days, left / speed);
             hour = go < days ? sun ? SunPath.Set : SunPath.Rise : (hour + go * speed) % 24;
             days -= go;
@@ -85,7 +87,7 @@ public sealed class Day
         return this;
     }
 
-    /// <summary>"start", "minutes", "lamplight" and "headlights", then one block for every "time". Every line of a block must be there once.</summary>
+    /// <summary>"start", "minutes", "night", "lamplight" and "headlights", then one block for every "time". Every line of a block must be there once.</summary>
     public static Day Parse(string text)
     {
         var day = new Day();
@@ -105,6 +107,7 @@ public sealed class Day
             Vector4 Turn() => Number(2) <= 1 ? Look.Turn(Color(1), Number(2)) : throw Bad("write a number from 0 to 1 after the color");
             if (w[0] == "start") { start = Clock(w.ElementAtOrDefault(1)) ?? throw Bad("write a time as 14:00"); continue; }
             if (w[0] == "minutes") { minutes = Number(1); continue; }
+            if (w[0] == "night") { day._night = Number(1) is > 0 and < 1 ? Number(1) : throw Bad("write a number between 0 and 1"); continue; }
             if (w[0] == "lamplight") { day.LampLight = (float)Number(1); continue; }
             if (w[0] == "headlights") { (day.Headlights, day.Reach) = ((float)Number(1), Math.Max((float)Number(2), 5)); continue; }
             if (w[0] == "time")

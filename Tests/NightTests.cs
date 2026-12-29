@@ -34,6 +34,28 @@ public class NightTests
     }
 
     [Fact]
+    public void A_drawn_night_takes_a_third_of_the_day()
+    {
+        string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt"));
+        double Dark(bool drawn)
+        {
+            var day = Day.Parse(text);
+            day.Whole = drawn;
+            day.Set(12);
+            double dark = 0;
+            for (double s = 0; s < day.Minutes * 60; s++)
+            {
+                day.Advance(1);
+                if (day.Hour < SunPath.Rise || day.Hour > SunPath.Set) dark++;
+            }
+            Assert.InRange(day.Hour, 11.99, 12.01);
+            return dark / (day.Minutes * 60);
+        }
+        Assert.InRange(Dark(true), .32, .34);
+        Assert.InRange(Dark(false), .015, .025);
+    }
+
+    [Fact]
     public void The_night_leaves_the_day_as_it_is()
     {
         string Read(string f) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f));
