@@ -64,3 +64,35 @@
 16 fixed: as 15
   under: carbody at -549.83,1638.40,0.00 turn 180, hit -551.379,1638.314,0.338, 87.2 m away, Teramachi.Monzen at 159 south
   view: eye=-638.5100,1635.2971,2.5018 way=0.988877,-0.010838,-0.148341 wide=69.98 window=1280,720 mouse=598,246 hour=18.9281 car=-632.510,1635.231,-360.628
+
+17 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -4779.612,-1286.462,341.619, 40.9 m away, Tatsumi at 103 toward Tenjin
+  view: eye=-4738.9194,-1282.8197,343.4433 way=-0.953126,0.256742,-0.160105 wide=69.98 window=1280,720 mouse=302,256 hour=14.1761 car=-4744.713,-1281.259,164.924
+
+18 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -5426.015,-1005.301,409.653, 744.0 m away
+  view: eye=-4738.9194,-1282.8199,343.4433 way=-0.953114,0.256790,-0.160105 wide=69.98 window=1280,720 mouse=754,126 hour=14.1852 car=-4744.713,-1281.259,164.921
+
+19 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -4775.318,-1270.271,340.404, 38.6 m away, Tatsumi at 111 toward Tenjin
+  view: eye=-4738.9194,-1282.8203,343.4433 way=-0.953099,0.256843,-0.160105 wide=69.98 window=1280,720 mouse=703,285 hour=14.1952 car=-4744.713,-1281.259,164.918
+
+20 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -5272.954,-1338.258,388.034, 538.8 m away
+  view: eye=-4738.9194,-1282.8208,343.4433 way=-0.953079,0.256920,-0.160105 wide=69.98 window=1280,720 mouse=279,127 hour=14.2100 car=-4744.713,-1281.259,164.913
+
+21 fixed: a ravine was wet only in places. Now only named rivers have water, and it only falls
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -4868.557,-1087.474,350.675, 168.1 m away
+  view: eye=-4780.7646,-1230.5070,341.5035 way=-0.481682,0.859027,-0.173367 wide=69.98 window=1280,720 mouse=603,147 hour=14.2998 car=-4783.699,-1225.274,119.277
+
+22 fixed: a ravine was wet only in places. Now only named rivers have water, and it only falls
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -4862.210,-1083.035,350.201, 143.4 m away
+  view: eye=-4793.3081,-1208.4567,341.1360 way=-0.499768,0.852625,-0.152519 wide=69.98 window=1280,720 mouse=666,159 hour=14.3127 car=-4796.342,-1203.280,120.503
+
+23 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4823.091,-1150.276,339.367, 33.9 m away, Tatsumi at 237 toward Tenjin
+  view: eye=-4816.6338,-1183.5420,339.7458 way=-0.282437,0.958511,-0.038552 wide=69.98 window=1280,720 mouse=727,335 hour=14.3829 car=-4818.330,-1177.787,106.413
+
+24 fixed: every square of the ground had one color, so the borders between colors, water and rock followed the grid
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4808.559,-1074.241,344.543, 37.6 m away, Tatsumi at 313 toward Tenjin
+  view: eye=-4821.9414,-1109.3258,344.4688 way=0.238612,0.966881,-0.090579 wide=69.98 window=1280,720 mouse=753,275 hour=14.4745 car=-4820.504,-1103.501,76.140
