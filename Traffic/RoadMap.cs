@@ -172,7 +172,7 @@ public sealed class RoadMap
                 for (int i = 1; i < parts; i++) lanes[lane][i - 1].Next.Add(lanes[lane][i]);
                 net.Enter[gate] = lanes[lane][0];
             }
-            if (f.Narrow)
+            if (f.Lanes == 1)
             {
                 // one lane, which parts into two where it arrives
                 foreach (var l in lanes[1][..^1]) net.Links.Remove(l);

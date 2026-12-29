@@ -83,13 +83,27 @@ public static class LandRoads
                 }
         }
         // over a river on a bridge, however low
-        var wet = at.Select(p => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0).ToArray();
-        return new(plan, at.Select((p, i) =>
+        bool River(Spot p) => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0;
+        var wet = at.Select(River).ToArray();
+        // a river that crosses at a slant is under one side of the road before it is under the middle
+        var beside = at.Select((p, i) =>
         {
-            for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return (p, z[i], "bridge");
+            var way = (at[Math.Min(i + 1, at.Length - 1)] - at[Math.Max(i - 1, 0)]).Unit;
+            var side = new Spot(-way.Y, way.X) * plan.Half;
+            return River(p + side) || River(p - side);
+        }).ToArray();
+        for (int i = 1; i < wet.Length; i++) wet[i] |= beside[i] && wet[i - 1];
+        for (int i = wet.Length - 2; i >= 0; i--) wet[i] |= beside[i] && wet[i + 1];
+        var kinds = at.Select((p, i) =>
+        {
+            for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return "bridge";
             double off = z[i] - land.Height(p.X, p.Y);
-            return (p, z[i], off > 9 ? "bridge" : off < -17 ? "tunnel" : "");
-        }).ToArray());
+            return off > 9 ? "bridge" : off < -17 ? "tunnel" : "";
+        }).ToArray();
+        // two bridges with a few meters of ground between them are one
+        for (int i = 1; i < kinds.Length; i++)
+            if (kinds[i] == "" && kinds[i - 1] == "bridge" && Array.IndexOf(kinds, "bridge", i, Math.Min(3, kinds.Length - i)) is var next and > 0) Array.Fill(kinds, "bridge", i, next - i);
+        return new(plan, at.Select((p, i) => (p, z[i], kinds[i])).ToArray());
     }
 
     /// <summary>From the straight out of a town, the way turns toward its further course with a bend of this radius.</summary>

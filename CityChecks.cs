@@ -163,8 +163,8 @@ public static class CityChecks
     /// <summary>Drives every freeway both ways in both lanes, faster than the car can go.</summary>
     public static IEnumerable<Mistake> Drive(Region region, World world, CarValues values, Handling handling)
     {
-        // a narrow road has one lane
-        return region.Freeways.SelectMany(f => new[] { true, false }.SelectMany(forward => (f.Narrow ? new[] { 0 } : new[] { 1, 0 }).Select(lane => (Freeway: f, Forward: forward, Lane: lane)))).AsParallel().AsOrdered()
+        // the inner lane is the only one of some roads
+        return region.Freeways.SelectMany(f => new[] { true, false }.SelectMany(forward => (f.Lanes == 1 ? new[] { 0 } : new[] { 1, 0 }).Select(lane => (Freeway: f, Forward: forward, Lane: lane)))).AsParallel().AsOrdered()
             .Select(d => (d.Freeway, Trouble: Drive(region, world, values, handling, d.Freeway, d.Forward, d.Lane))).Where(d => d.Trouble != null).ToList()
             .DistinctBy(d => d.Freeway).Select(d => new Mistake(d.Freeway.Plan.Line, d.Trouble!));
     }

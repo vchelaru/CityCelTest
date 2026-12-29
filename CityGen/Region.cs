@@ -125,16 +125,20 @@ public sealed record Freeway(FreewayPlan Plan, Curve Line)
 {
     /// <summary>Its height over the sea, or null on level land.</summary>
     public Profile? Over { get; init; }
-    /// <summary>One lane each way and no barrier, as most roads over the land.</summary>
+    /// <summary>No barrier, and rails only where the ground falls away, as most roads over the land.</summary>
     public bool Narrow { get; init; }
+    /// <summary>Each way.</summary>
+    public int Lanes { get; init; } = 2;
+    /// <summary>Half its surface, away from its ends.</summary>
+    public double Half { get; init; } = FreewayShape.Half;
     double End(double s) => Math.Min(s, Line.Length - s);
 
     public double Z(double s) => Over?.At(s).Z ?? 0;
     /// <summary>Half the road surface there.</summary>
-    public double HalfAt(double s) => Narrow ? FreewayShape.Mix(FreewayShape.HalfAt(0), FreewayShape.NarrowHalf, End(s)) : FreewayShape.HalfAt(End(s));
+    public double HalfAt(double s) => FreewayShape.Mix(FreewayShape.HalfAt(0), Half, End(s));
     public double RailAt(double s) => HalfAt(s) + FreewayShape.RailOff - FreewayShape.Half;
-    /// <summary>The middle of a lane. Where the road is narrow, both are the same.</summary>
-    public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(lane, 0), FreewayShape.NarrowHalf / 2, End(s)) : FreewayShape.Lane(lane, End(s));
+    /// <summary>The middle of a lane. Of a road with one lane, both are the same.</summary>
+    public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(lane, 0), Lanes == 1 ? Half / 2 : (lane + .5) * (Half - FreewayShape.Edge) / Lanes, End(s)) : FreewayShape.Lane(lane, End(s));
 }
 
 /// <summary>Layer 2 of everything: one layout for each hub, in world coordinates, and one for the freeways and the land around them.</summary>
