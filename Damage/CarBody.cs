@@ -39,6 +39,9 @@ public sealed class CarBody
     public readonly int[] Piece;                       // what hangs together in the model has one number
     public readonly int[] Around, AroundFrom;          // the triangles at each corner
     public readonly HashSet<int> Large;                // pieces that are longer than half the car is wide, without the lips of the wheel arches
+    public readonly sbyte[] Skirt;                     // of each triangle: the bottom of the front corner, before the wheel. 0: the left one, 1: the right one, -1: neither
+    /// <summary>The triangles of each lamp and of each pane, with the number of its piece.</summary>
+    public readonly (int Piece, int[] Triangles)[] Lamps, Panes;
     public int Triangles => Source.Length;
 
     /// <summary>Line: which one of the model it was cut from, or -1. Right: -1 at a border.</summary>
@@ -113,8 +116,10 @@ public sealed class CarBody
         List<int> corners = [], source = [], pieces = [];
         List<Vector3> normals = [];
         List<Stuff> stuff = [];
+        List<sbyte> skirt = [];
         var partOf = Enumerable.Repeat(Part.Body, rest.Count).ToList();
         var lifted = new Dictionary<int, int>();
+        sbyte low = -1;
         foreach (var p in polygons)
         {
             var middle = p.At.Aggregate(Vector3.Zero, (s, i) => s + rest[i]) / p.At.Count;
@@ -123,11 +128,13 @@ public sealed class CarBody
             bool hood = part == Part.Body && n.Z > .6f && middle.Z < form.Belt + .05f && middle.X > form.HoodBack && middle.X < form.HoodFront && MathF.Abs(middle.Y) < form.HoodSide;
             if (hood)
             {
+                low = -1;
                 if (faces[p.Of].Stuff == Stuff.Paint) Add(p.At, p, Stuff.Engine);          // the same corners as the panels around it, so there is no gap
                 Add(p.At.Select(i => Copy(i, i, Part.Hood)).ToList(), p, faces[p.Of].Stuff);
                 continue;
             }
             foreach (int i in p.At) partOf[i] = part;
+            low = part == Part.Body && faces[p.Of].Stuff is Stuff.Paint or Stuff.Dark && middle.X > form.FrontAxle + form.WheelRadius * .8f && MathF.Abs(middle.Y) > form.Width * .3f && middle.Z < form.Belt * .53f ? (sbyte)(middle.Y > 0 ? 0 : 1) : (sbyte)-1;
             Add(p.At, p, faces[p.Of].Stuff);
         }
         int Copy(int key, int of, Part part)
@@ -160,6 +167,7 @@ public sealed class CarBody
                 source.Add(p.Of);
                 pieces.Add(piece[p.Of]);
                 stuff.Add(made);
+                skirt.Add(low);
             }
 
             // height by length of the triangle at this corner
@@ -173,6 +181,10 @@ public sealed class CarBody
 
         (Rest, PartOf, Corners, Source, Piece, StuffOf) = (rest.ToArray(), partOf.ToArray(), corners.ToArray(), source.ToArray(), pieces.ToArray(), stuff.ToArray());
         Normals = normals.Select(Vector3.Normalize).ToArray();
+        Skirt = skirt.ToArray();
+        Lamps = Of(Stuff.Lamp);
+        Panes = Of(Stuff.Glass);
+        (int, int[])[] Of(Stuff what) => Enumerable.Range(0, Triangles).Where(t => StuffOf[t] == what).GroupBy(t => Piece[t]).Select(g => (g.Key, g.ToArray())).ToArray();
         Lift = Array.ConvertAll(Source, i => faces[i].Lift);
         FaceNormals = new Vector3[Triangles];
         Out = new Vector3[Rest.Length];

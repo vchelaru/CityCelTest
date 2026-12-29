@@ -1,8 +1,8 @@
-using System.Diagnostics;
 using System.Numerics;
 using CarPhysics;
 using Damage;
 using Effects;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
@@ -11,65 +11,99 @@ public sealed partial class CityGame
 {
     readonly Dictionary<string, Task<BentCar>> _bends = new();           // by file: made ahead, because that takes a while
     readonly Dictionary<string, CarDamage> _damage = new();
-    (int Car, CelModel Whole, CelModel Bent)? _dressed;                  // which car of the scene looks bent now
-    bool _reshaped;                                                      // it was hit since it was drawn
+    readonly Dictionary<string, BentLook> _looks = new();
+    readonly List<Hit> _hits = new();                                    // since the last time that the shape was worked out
+    Task<BentLook>? _bending;                                                // off the thread that draws, because it takes longer than a frame
+    (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
+
     float _fumes;
 
-    internal CarDamage? Damaged => _damage.GetValueOrDefault(_cars[_driven].File);
-    /// <summary>How long the last hit took to work out, and to make its model, in ms.</summary>
-    internal (double Hit, double Model) DamageTook { get; private set; }
+    /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
+    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition);
+
+    BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
+    internal float Condition => Damaged?.Condition ?? 100;
 
     /// <summary>Makes what the car needs to bend, and tries it once so that the first hit is as fast as the others.</summary>
     void PrepareDamage()
     {
-        _reshaped = true;
         var (file, values) = _cars[_driven];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
         _bends[file] = Task.Run(() =>
         {
             var bend = new BentCar(CityFiles.Model(values.Body), values, palette);
-            bend.Draw(new CarDamage(bend.Body, [new(new Hit(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12), 0)]));
+            Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)]);
             return bend;
         });
     }
 
-    void Struck(Blow b)
+    internal void Struck(Blow b)
     {
-        if (b.Speed <= CarDamage.Harmless) return;
-        var file = _cars[_driven].File;
-        long began = Stopwatch.GetTimestamp();
-        if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(_bends[file].Result.Body);
-        _reshaped |= car.Take(new(b.At, b.Way, b.Speed, b.Wide, b.High));
-        DamageTook = (Stopwatch.GetElapsedTime(began).TotalMilliseconds, DamageTook.Model);
+        if (b.Speed > CarDamage.Harmless) _hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
+    }
+
+    static BentLook Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    {
+        foreach (var h in hits) car.Take(h);
+        List<Action<GraphicsDevice>> upload = [];
+        var model = bend.Model(upload.Add, car);
+        return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition);
     }
 
     internal void Repair()
     {
+        Finish();
+        Undress();
+        _hits.Clear();
         _damage.Remove(_cars[_driven].File);
-        _reshaped = true;
+        if (_looks.Remove(_cars[_driven].File, out var look)) look.Model.Dispose();
     }
 
-    /// <summary>Draws the car as it is bent now.</summary>
+    /// <summary>Draws the car as it is bent, a frame or two after the hit.</summary>
     void Dress()
     {
-        if (!_reshaped) return;
-        _reshaped = false;
+        string file = _cars[_driven].File;
+        if (_bending is { IsCompleted: true }) Finish();
+        if (_bending == null && _hits.Count > 0)
+        {
+            Hit[] hits = [.. _hits];
+            _hits.Clear();
+            var bend = _bends[file];
+            _bending = Task.Run(() =>
+            {
+                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bend.Result.Body);
+                return Bend(file, bend.Result, car, hits);
+            });
+            if (_runs.Active) Finish();                                  // the same pictures every time
+        }
+        if (_dressed?.Look == Damaged) return;
         Undress();
-        if (Damaged is not { } car) return;
-        long began = Stopwatch.GetTimestamp();
+        if (Damaged is not { } look) return;
         var body = _scene.Cars[_driven].Body;
-        var bent = _bends[_cars[_driven].File].Result.Model(work => work(GraphicsDevice), car);
-        _dressed = (_driven, body.Model, bent);
-        body.Become(bent);
-        DamageTook = (DamageTook.Hit, Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+        _dressed = (_driven, body.Model, look);
+        body.Become(look.Model);
+    }
+
+    /// <summary>Waits for the shape that is being worked out, and takes it.</summary>
+    void Finish()
+    {
+        if (_bending == null) return;
+        var look = _bending.Result;
+        _bending = null;
+        foreach (var work in look.Upload) work(GraphicsDevice);
+        look.Upload.Clear();
+        _looks.Remove(look.File, out var old);
+        _looks[look.File] = look;
+        if (old == null) return;
+        if (_dressed?.Look == old) Undress();
+        old.Model.Dispose();
     }
 
     void Undress()
     {
         if (_dressed is not { } d) return;
         _scene.Cars[d.Car].Body.Become(d.Whole);
-        d.Bent.Dispose();
         _dressed = null;
     }
 
@@ -84,8 +118,8 @@ public sealed partial class CityGame
         _fumes = 0;
         var s = car.Latest;
         var (sin, cos) = MathF.SinCos(s.Heading);
-        float ahead = car.Values.Length * .40f;
-        _effects.Puffs.Add(new(s.Position.X + ahead * cos, s.Position.Y + ahead * sin, s.Height + car.Values.SideHeight + .1f), new(cos * s.Speed * .5f, sin * s.Speed * .5f, 1.6f + bad), PuffKind.Exhaust,
-            1.1f + .5f * bad, .22f + .18f * bad, _effects.Time);
+        float ahead = car.Values.Length * .40f, left = car.Values.Width * .3f;       // to one side, so that the road ahead stays in view
+        _effects.Puffs.Add(new(s.Position.X + ahead * cos - left * sin, s.Position.Y + ahead * sin + left * cos, s.Height + car.Values.SideHeight + .1f), new(cos * s.Speed * .5f, sin * s.Speed * .5f, 1.6f + bad), PuffKind.Exhaust,
+            1 + .4f * bad, .10f + .12f * bad, _effects.Time);
     }
 }

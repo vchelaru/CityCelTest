@@ -126,6 +126,8 @@ public sealed class CityRuns
         new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("wreck", "after six hard hits", 60.2f, 13.5f, 90, 1.2f, 1, Talk: Wrecked),
+        new("wreck_front", "after six hard hits, from the front", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked),
         new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
         new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
         new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
@@ -195,6 +197,21 @@ public sealed class CityRuns
     {
         if (game.Story.Current == null) game.Story.Start("genzo");
         while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        return true;
+    }
+
+    /// <summary>Damage from all sides, and some time for the steam. The car keeps it while another one is driven.</summary>
+    static bool Wrecked(CityGame game)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            float side = i % 2 == 0 ? .5f : -.5f;
+            game.Struck(new(new(i < 4 ? 1.5f : -1.5f, side, .5f), new(i < 4 ? -1 : 1, 0, 0), 11, i < 2 ? .2f : 1.4f, i < 2 ? 9 : .75f));
+            game.Drive(new(.5f, 0), 1 / 60f);
+        }
+        game.ChangeTo("sports");
+        game.ChangeTo("kei");
+        for (int i = 0; i < 90; i++) game.Drive(new(.5f, 0), 1 / 60f);
         return true;
     }
 

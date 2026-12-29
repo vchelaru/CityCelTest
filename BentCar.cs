@@ -79,13 +79,16 @@ public sealed class BentCar
         var glint = new List<SolidVertex>();
         for (int t = 0; t < b.Triangles; t++)
         {
+            if (car.Gone(t)) continue;
             var c = _colors[b.Source[t]];
             if (b.StuffOf[t] == Stuff.Engine && !car.Open || b.StuffOf[t] == Stuff.Glint && _paneOf.TryGetValue(b.Piece[t], out int pane) && car.Cracked.Contains(pane)) continue;
             bool dark = b.StuffOf[t] == Stuff.Engine || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
             if (dark) (c.Light, c.Mid, c.Shade) = _broken;
             var to = b.StuffOf[t] == Stuff.Glint ? glint : solid;
-            if (to == glint || !(car.Touched(b.Corners[t * 3]) || car.Touched(b.Corners[t * 3 + 1]) || car.Touched(b.Corners[t * 3 + 2])))
+            if (to == glint || b.StuffOf[t] != Stuff.Engine && !(car.Touched(b.Corners[t * 3]) || car.Touched(b.Corners[t * 3 + 1]) || car.Touched(b.Corners[t * 3 + 2])))
                 for (int k = 0; k < 3; k++) to.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(car.Normals[t * 3 + k], b.Lift[t]) });
+            else if (b.StuffOf[t] == Stuff.Engine)                                // a little behind the hood, which it touches at the hinge
+                for (int k = 0; k < 3; k++) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(car.Normals[t * 3 + k], -.03f) });
             else Toned(t, c, Whole, b.Lift[t]);
             if (car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood && b.Lift[t] == 0)                    // its lower side
                 for (int k = 2; k >= 0; k--) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(-car.Normals[t * 3 + k], 0), Light = _broken.Light, Mid = _broken.Mid, Shade = _broken.Shade });
@@ -93,6 +96,7 @@ public sealed class BentCar
         foreach (var m in car.Marks)
         {
             int t = m.Triangle;
+            if (car.Gone(t)) continue;
             var c = _colors[b.Source[t]];
             if (m.Tone == Tone.Primer) (c.Light, c.Mid, c.Shade) = b.StuffOf[t] == Stuff.Paint ? _primer : (c.Mid, c.Shade, Color.Lerp(c.Shade, _broken.Shade, .4f));
             if (m.Tone is Tone.Bare or Tone.Crack) (c.Light, c.Mid, c.Shade) = m.Tone == Tone.Bare ? _bare : _crack;
@@ -104,16 +108,22 @@ public sealed class BentCar
         var edges = new List<Edge>();
         var creases = Creases(car);
         int at = -1;
-        foreach (var e in b.Edges)
+        foreach (var each in b.Edges)
         {
             at++;
+            var e = each;
+            bool off = car.Gone(e.Left), offRight = e.Right >= 0 && car.Gone(e.Right);
+            if (off && (e.Right < 0 || offRight)) continue;
+            if (off) e = e with { Left = e.Right, Right = -1 };
+            if (offRight) e = e with { Right = -1 };
+            off |= offRight;                                                // it broke off here
             bool moved = car.Touched(e.A) || car.Touched(e.B);
-            if (e.Line < 0 && !moved) continue;
+            if (e.Line < 0 && !moved && !off) continue;
             var n0 = car.Faces[e.Left];
             var n1 = e.Right < 0 ? n0 : car.Faces[e.Right];
             float bend = Flat3.Dot(n0, n1);
             var line = e.Line < 0 ? new Line(default, default, false, 2, .5f, b.Lift[e.Left]) : _lines[e.Line];
-            bool rim = car.Open && e.Right < 0 && b.PartOf[e.A] == Damage.Part.Hood && b.Lift[e.Left] == 0;
+            bool rim = off || car.Open && e.Right < 0 && b.PartOf[e.A] == Damage.Part.Hood && b.Lift[e.Left] == 0;
             if (e.Line < 0 && !rim)
             {
                 if (e.Right < 0 || b.StuffOf[e.Left] is Stuff.Glint or Stuff.Dark || bend > .9994f) continue;
@@ -215,7 +225,7 @@ public sealed class BentCar
         for (int i = 0; i < b.Edges.Length; i++)
         {
             var e = b.Edges[i];
-            if (e.Right < 0 || b.StuffOf[e.Left] is not (Stuff.Paint or Stuff.Bumper) || !b.Large.Contains(b.Piece[e.Left]) || !(car.Touched(e.A) || car.Touched(e.B))) continue;
+            if (e.Right < 0 || b.StuffOf[e.Left] is not (Stuff.Paint or Stuff.Bumper) || !b.Large.Contains(b.Piece[e.Left]) || b.Rest[e.A].Z > b.Form.Belt + .05f || !(car.Touched(e.A) || car.Touched(e.B))) continue;
             if (Flat3.Dot(car.Faces[e.Left], car.Faces[e.Right]) > sharp || Flat3.Dot(b.FaceNormals[e.Left], b.FaceNormals[e.Right]) < .9f) continue;
             found[i] = true;
             int x = Root(e.A), y = Root(e.B);

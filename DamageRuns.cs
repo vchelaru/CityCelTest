@@ -60,7 +60,6 @@ public sealed class DamageRuns : Game
         _renderer = new(GraphicsDevice, new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(dir, "Cel.mgfx"))), 64);
         _renderer.SetPaints(palette.Paints);
         (_sprites, _font) = (new(GraphicsDevice), Content.Load<SpriteFont>("Hud"));
-        foreach (var g in Enumerable.Range(0, _kind.Body.Triangles).GroupBy(t => (_kind.Body.StuffOf[t], _kind.Body.PartOf[_kind.Body.Corners[t * 3]])).OrderBy(g => -g.Count())) Console.WriteLine($"{g.Key} {g.Count()}");
         Console.WriteLine($"{_values.Body}: {_plain.Triangles} triangles, cut to {_kind.Body.Triangles}, {_kind.Body.Rest.Length} corners, {_kind.Body.Edges.Length} edges");
     }
 
@@ -77,6 +76,7 @@ public sealed class DamageRuns : Game
         {
             Cell[] cells = [];
             int columns = 2;
+            if (sheet == "time") { Times(); continue; }
             if (sheet == "1")
             {
                 var one = new[] { ("1 POLE, front left, 40 km/h", With(Corner)), ("2 WALL, flat front, 50 km/h", With(Wall(Front, 0, -1, 0, 50))),
@@ -102,6 +102,40 @@ public sealed class DamageRuns : Game
             for (int i = 0; i < cells.Length; i++) to.Add(GraphicsDevice, i, Picture(cells[i], sheet, i));
         }
         Done = true;
+    }
+
+    /// <summary>What a hit costs, and what a damaged car does.</summary>
+    void Times()
+    {
+        ToGraphics graphics = work => work(GraphicsDevice);
+        for (int round = 0; round < 6; round++)
+        {
+            var car = With();
+            double hit = 0, draw = 0, load = 0;
+            foreach (var h in LongDay())
+            {
+                long a = Stopwatch.GetTimestamp();
+                car.Take(h);
+                long b = Stopwatch.GetTimestamp();
+                List<Action<GraphicsDevice>> upload = [];
+                using var model = _kind.Model(upload.Add, car);
+                long c = Stopwatch.GetTimestamp();
+                foreach (var u in upload) u(GraphicsDevice);
+                (hit, draw, load) = (hit + Stopwatch.GetElapsedTime(a, b).TotalMilliseconds / 15, draw + Stopwatch.GetElapsedTime(b, c).TotalMilliseconds / 15, load + Stopwatch.GetElapsedTime(c).TotalMilliseconds / 15);
+            }
+            using var last = _kind.Model(graphics, car);
+            if (round == 5) Console.WriteLine($"a hit {hit:F2} ms, its model {draw:F2} ms, to the graphics card {load:F2} ms; after 15 hits {last.Triangles} triangles, {last.Outlines} lines, {(last.Triangles * 3 * 36 + last.Outlines * (4 * 56 + 24)) / 1e6:F1} MB there, {car.Marks.Count} marks");
+            if (round < 5) continue;
+            foreach (var (name, model) in new[] { ("whole", _plain), ("damaged", last), ("whole", _plain), ("damaged", last) })
+            {
+                var body = new Batch(model, new[] { new Copy(new Vector4(0, -4.6f, 0, 0)) }, true);
+                var projection = Matrix.CreatePerspectiveFieldOfView(.76f, 1280f / 720, CelRenderer.Near, 6000);
+                long a = Stopwatch.GetTimestamp();
+                for (int i = 0; i < 400; i++) _renderer.Draw([body, .. _ground], Matrix.CreateLookAt(new(-6, -4.6f, 2.5f), new(3, -4.6f, 1), Vector3.UnitZ), projection, new(-6, -4.6f, 2.5f));
+                Capture.Pixels(GraphicsDevice);
+                Console.WriteLine($"a frame with a {name} car: {Stopwatch.GetElapsedTime(a).TotalMilliseconds / 400:F3} ms");
+            }
+        }
     }
 
     Hit[] LongDay()

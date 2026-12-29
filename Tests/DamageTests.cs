@@ -1,0 +1,138 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Damage;
+using Xunit;
+
+/// <summary>What hits leave on a car, on a box with the sizes of the small car, and what the physics says about a hit.</summary>
+public sealed class DamageTests
+{
+    static readonly CarForm Form = new(3, 1.48f, .89f, 1.55f, .98f, -.95f, .62f, .29f, .21f, .87f, 1.40f, .61f);
+    static readonly CarBody Box = new(Form, Faces(new(-1.5f, -.74f, .2f), new(1.5f, .74f, .9f)), []);
+
+    static Face[] Faces(Vector3 a, Vector3 b)
+    {
+        var all = new List<Face>();
+        void Quad(Vector3 p, Vector3 q, Vector3 r, Vector3 s)
+        {
+            var n = Vector3.Normalize(Vector3.Cross(q - p, r - p));
+            all.Add(new(p, q, r, n, n, n, 0, Stuff.Paint));
+            all.Add(new(p, r, s, n, n, n, 0, Stuff.Paint));
+        }
+        Vector3 At(int x, int y, int z) => new(x == 0 ? a.X : b.X, y == 0 ? a.Y : b.Y, z == 0 ? a.Z : b.Z);
+        Quad(At(1, 0, 0), At(1, 1, 0), At(1, 1, 1), At(1, 0, 1));
+        Quad(At(0, 1, 0), At(0, 0, 0), At(0, 0, 1), At(0, 1, 1));
+        Quad(At(1, 1, 0), At(0, 1, 0), At(0, 1, 1), At(1, 1, 1));
+        Quad(At(0, 0, 0), At(1, 0, 0), At(1, 0, 1), At(0, 0, 1));
+        Quad(At(0, 0, 1), At(1, 0, 1), At(1, 1, 1), At(0, 1, 1));
+        return [.. all];
+    }
+
+    static Hit Post(float y, float speed = 10) => new(new(1.5f, y, .5f), -Vector3.UnitX, speed, .2f);
+    static readonly Hit Side = new(new(0, .74f, .5f), -Vector3.UnitY, 10, 1.4f, .75f);
+
+    static CarDamage After(params Hit[] hits)
+    {
+        var car = new CarDamage(Box);
+        foreach (var h in hits) car.Take(h);
+        return car;
+    }
+
+    /// <summary>How far the front has moved back at most, around this place across the car.</summary>
+    static float Dent(CarDamage car, float y) => Enumerable.Range(0, Box.Rest.Length).Where(i => Box.Rest[i].X > 1.49f && MathF.Abs(Box.Rest[i].Y - y) < .12f).Max(i => Box.Rest[i].X - car.Now[i].X);
+
+    [Fact]
+    public void A_dent_is_where_the_hit_was()
+    {
+        var car = After(Post(.3f));
+        Assert.InRange(Dent(car, .3f), .1f, .5f);
+        Assert.InRange(Dent(car, -.6f), -.01f, .01f);
+    }
+
+    [Fact]
+    public void Every_hit_makes_it_worse_and_none_goes_through_the_car()
+    {
+        var car = new CarDamage(Box);
+        float deep = 0, condition = 100;
+        for (int i = 0; i < 4; i++)
+        {
+            car.Take(Post(.3f));
+            Assert.True(Dent(car, .3f) > deep && car.Condition < condition, $"hit {i + 1}: {Dent(car, .3f)} after {deep}");
+            (deep, condition) = (Dent(car, .3f), car.Condition);
+        }
+        for (int i = 0; i < 20; i++) car.Take(Post(.3f, 20));
+        Assert.InRange(Dent(car, .3f), deep, .6f);
+    }
+
+    [Fact]
+    public void The_same_hits_in_the_same_order_make_the_same_car()
+    {
+        var car = After(Post(.3f), Side);
+        car.Repair(.5f);
+        car.Take(Post(-.4f));
+        var again = new CarDamage(Box, car.Events);
+        Assert.Equal(car.Now, again.Now);
+        Assert.Equal(car.Marks, again.Marks);
+        Assert.Equal(car.Condition, again.Condition);
+    }
+
+    [Fact]
+    public void A_repair_takes_back_its_share_and_a_full_one_everything()
+    {
+        var car = After(Post(.3f), Side);
+        float deep = Dent(car, .3f), condition = car.Condition;
+        car.Repair(.5f);
+        Assert.Equal((100 + condition) / 2, car.Condition, 3);
+        Assert.InRange(Dent(car, .3f), deep * .3f, deep * .7f);
+        car.Repair(1);
+        Assert.Equal(Box.Rest, car.Now);
+        Assert.Empty(car.Marks);
+        Assert.Equal(100, car.Condition);
+    }
+
+    [Fact]
+    public void A_nudge_leaves_nothing()
+    {
+        var car = After(Post(0, CarDamage.Harmless));
+        Assert.Equal(Box.Rest, car.Now);
+        Assert.Empty(car.Events);
+    }
+
+    // ---- what the physics says
+    sealed class Level(Func<Vector2, float, Vector2> push) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => push(c, r);
+        public (float, Surface) GroundAt(Vector2 point) => (0, Surface.Road);
+    }
+
+    static Blow Drive(Func<Vector2, float, Vector2> push, Movables? things = null)
+    {
+        var blows = new List<Blow>();
+        var car = new Car(CarValues.Parse(Recording.Read("cars", "kei.txt")), new Level(push), Handling.Parse(Recording.Read("handling.txt"))) { Things = things, Struck = blows.Add };
+        car.Place(default, 0);
+        for (int i = 0; i < 480; i++) car.Advance(new(1, 0), Car.Step);
+        return blows.MaxBy(b => b.Speed);
+    }
+
+    [Fact]
+    public void A_wall_ahead_is_wide_and_a_post_is_not()
+    {
+        var wall = Drive((c, r) => c.X + r > 12 ? new(12 - c.X - r, 0) : default);
+        Assert.True(wall.Speed > 5 && wall.Wide > 5 && wall.Way.X < -.99f, $"{wall}");
+        Assert.InRange(wall.At.X, 1.3f, 1.7f);
+        Vector2 post = new(12, .1f);
+        var thin = Drive((c, r) => (c - post).Length() is var far && far < r + .12f ? Vector2.Normalize(c - post) * (r + .12f - far) : default);
+        Assert.True(thin.Speed > 5 && thin.Wide < .6f && thin.Way.X < -.8f, $"{thin}");
+        Assert.InRange(thin.At.Y, 0, .3f);
+    }
+
+    [Fact]
+    public void A_parked_car_hits_the_side_that_met_it()
+    {
+        // its middle is .9 m to the left, so it reaches only the left part of the front
+        var blow = Drive((_, _) => default, new Movables([new("car", new(12, .9f), 0, 0)], Things.Kinds));
+        Assert.True(blow.Speed > 3 && blow.Way.X < -.9f && blow.At.X > 1.2f, $"{blow}");
+        Assert.InRange(blow.At.Y, .8f, 1);
+        Assert.InRange(blow.Wide, 1.2f, 1.7f);
+    }
+}

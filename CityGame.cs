@@ -568,8 +568,8 @@ public sealed partial class CityGame : Game
         for (int i = 0; i < 4; i++)
         {
             var w = s.Wheel(i, _car.Values);
-            bool bare = Damaged?.Wheels[i] >= 1;
-            float leans = (Damaged?.Leans(i) ?? 0) * (i % 2 == 0 ? 1 : -1);
+            bool bare = Damaged?.Bare[i] == true;
+            float leans = (Damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
             var (on, off) = bare ? (_scene.Cars[_driven].Bare, _scene.Cars[_driven].Wheels) : (_scene.Cars[_driven].Wheels, _scene.Cars[_driven].Bare);
             on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
             off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
