@@ -13,7 +13,7 @@ public sealed class EffectSettings
 }
 
 /// <summary>
-/// Tire marks, tire smoke and exhaust of one car. They come only from what the tires and the engine report after each step of the
+/// Tire marks, tire smoke and exhaust of one car, and marks and smoke of the cars that it shoves. They come only from what the tires and the engine report after each step of the
 /// physics, so anything that makes a tire slide or presses it down shows, whatever the cause. No graphics.
 /// </summary>
 public sealed class CarEffects
@@ -31,10 +31,16 @@ public sealed class CarEffects
     const float Town = 15, Open = 21;                       // and turning
 
     public EffectSettings Settings;
-    public readonly Marks Marks = new(4096);
-    public readonly Puffs Puffs = new(512);
-    readonly float[] _smoke = new float[4];                 // share of the next cluster that is due
-    readonly float[] _heat = new float[4];                  // of each tire, 0 to 1
+    const int Most = 4;                                     // cars that were hit and leave marks and smoke at the same time
+    const float Shoved = 2;                                 // m/s sideways from which they do: slower is a nudge while parking
+    const float ShovedSmoke = .4f;                          // share of smoke_from that they smoke from. One hit at 30 km/h slides at 5 m/s, for about a second
+    const float Settled = 1.5f;                             // the most load that counts: a hit throws a car onto two wheels for a moment
+
+    public readonly Marks Marks = new(4096, 4 + 4 * Most);
+    public readonly Puffs Puffs = new(512, 256);
+    readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
+    readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
+    readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
     float _exhaust;
     int _gear;
     long _steps;
@@ -76,6 +82,7 @@ public sealed class CarEffects
         Puffs.Clear();
         Array.Clear(_smoke);
         Array.Clear(_heat);
+        Array.Clear(_shoved);
         _exhaust = _steps = 0;
     }
 
@@ -105,10 +112,69 @@ public sealed class CarEffects
         _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
         if (_smoke[wheel] < 1) return;
         _smoke[wheel] = 0;
+        Puff(Puffs, w, heat, big);
+    }
+
+    void Puff(Puffs puffs, in WheelContact w, float heat, float big)
+    {
         // it drifts the way the rubber throws it, and up
         var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
         for (int i = 0; i < Cluster; i++)
-            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, (.08f + .27f * heat) * big, Time);
+            puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, (.08f + .27f * heat) * big, Time);
+    }
+
+    /// <summary>Marks and smoke of the cars that were hit, parked ones and those of the traffic, while they slide sideways.</summary>
+    void Shove(Movables things)
+    {
+        for (int place = 0; place < Most; place++)
+            if (_shoved[place] > 0 && !Slides(things, _shoved[place] - 1, place)) End(place);
+        for (int k = 0; k < things.Awake; k++)
+        {
+            int i = things.AwakeOne(k), free = Array.IndexOf(_shoved, 0);
+            if (free < 0) return;
+            if (Array.IndexOf(_shoved, i + 1) < 0 && Slides(things, i, free)) _shoved[free] = i + 1;
+        }
+    }
+
+    void End(int place)
+    {
+        _shoved[place] = 0;
+        for (int i = 4 + place * 4; i < 8 + place * 4; i++)
+        {
+            Marks.Add(i, default, UsualTire, 0, Time);
+            _smoke[i] = _heat[i] = 0;
+        }
+    }
+
+    /// <summary>One step of the tires of one. A short slide has to show, so it smokes at once and doesn't have to heat up. False, and nothing happens: it doesn't slide.</summary>
+    bool Slides(Movables things, int body, int place)
+    {
+        if (!things.IsAwake(body)) return false;
+        var (velocity, spin) = things.Motion(body);
+        if (velocity.Length() + spin.Length() * things.Kind(body).Solid.Radius < Shoved) return false;
+        Span<WheelContact> tires = stackalloc WheelContact[4];
+        if (!things.Tires(body, _origin, tires)) return false;
+        bool slides = false;
+        foreach (ref readonly var w in tires) slides |= w.Touches && w.Slide >= Shoved;
+        if (!slides) return false;
+        const float dt = (float)Car.Step;
+        for (int i = 0; i < 4; i++)
+        {
+            var w = tires[i] with { Load = Math.Min(tires[i].Load, Settled) };
+            int wheel = 4 + place * 4 + i;
+            bool rubs = w.Slide >= Shoved;
+            Marks.Add(wheel, w, UsualTire, rubs ? MarkStrength(w, Settings.MarkSensitivity) : 0, Time);
+            float smokes = rubs ? SmokeStrength(w, Settings.SmokeFrom * ShovedSmoke) : 0;
+            ref float heat = ref _heat[wheel];
+            if (heat == 0 && smokes > 0) _smoke[wheel] = 1;
+            heat = Math.Max(smokes, heat - dt / Cooling);
+            if (smokes == 0) continue;
+            _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
+            if (_smoke[wheel] < 1) continue;
+            _smoke[wheel] = 0;
+            if (Settings.SmokeAmount > 0) Puff(Puffs.Others!, w, heat, 1);
+        }
+        return true;
     }
 
     /// <summary>Call after every step of the physics.</summary>
@@ -126,6 +192,8 @@ public sealed class CarEffects
             float speed = car.Latest.Speed;
             Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke));
         }
+        if (car.Things is { Awake: > 0 } things) Shove(things);
+        else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 
         var s = car.Latest;
         var v = car.Values;

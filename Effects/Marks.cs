@@ -13,7 +13,7 @@ public struct MarkVertex
 /// Rubber on the ground: a thin strip behind every wheel, in pieces of four corners. The buffer is a ring, so the newest piece takes the
 /// place of the oldest.
 /// </summary>
-public sealed class Marks(int capacity)
+public sealed class Marks(int capacity, int wheels = 4)
 {
     const float Piece = .25f, Tip = .25f;        // meters
     const float Fading = 1.4f;                  // how much strength a line may lose in a meter: a hit of one step still leaves a smooth streak
@@ -34,7 +34,7 @@ public sealed class Marks(int capacity)
     public readonly MarkVertex[] Vertices = new MarkVertex[capacity * 4];
     /// <summary>How many pieces were ever laid.</summary>
     public int Laid { get; private set; }
-    readonly Strip[] _strips = new Strip[4];
+    readonly Strip[] _strips = new Strip[wheels];
     int _first = int.MaxValue, _last = -1;      // numbers of the pieces that changed since the last Changed
 
     public void Clear()
