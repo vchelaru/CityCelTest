@@ -191,7 +191,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             _steps = null;
             return false;
         }
-        while (Beside.Step()) if (!Time()) return false;             // the roads of the traffic
+        while (true) { long r0 = Stopwatch.GetTimestamp(); bool more = Beside.Step(); Probe.Did("roads", r0); if (!more) break; if (!Time()) return false; }             // the roads of the traffic
         if (_thread != null)
         {
             if (!_thread.IsCompleted) return false;

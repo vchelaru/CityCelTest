@@ -47,7 +47,7 @@ public class WorldSourceTests
     public async Task One_thread_makes_the_same_region_and_roads_step_by_step()
     {
         var at = new Vector2(8192, -4096);
-        static string Text(BuiltRegion built, Traffic.RoadMap roads)
+        string Text(BuiltRegion built, Traffic.RoadMap roads)
         {
             var text = new System.Text.StringBuilder();
             foreach (var s in built.Region.All.SelectMany(l => l.Sections))
