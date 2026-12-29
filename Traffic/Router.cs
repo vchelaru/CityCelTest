@@ -46,6 +46,7 @@ public sealed class Router(RoadMap map)
                 _way.Reverse();
                 return _way;
             }
+            if (l.Kind == LinkKind.In) continue;          // a parking space is no way past a queue: somebody may stand in it
             foreach (var o in l.Next) Reach(o, l, seconds);
         }
         seconds = float.MaxValue;

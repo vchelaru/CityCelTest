@@ -86,6 +86,7 @@ public sealed partial class Cars
     public void Reset()
     {
         foreach (var c in _cars) Leave(c);
+        Count();
         (_luck, _step, _nearX, _shapeCount) = (new((ulong)_set.Seed), 0, double.MaxValue, _cars.Length + 1);
     }
 
@@ -201,6 +202,7 @@ public sealed partial class Cars
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
         _shapes[c.Number].Here = false;
+        (c.X, c.Y, c.Heading, c.Pitch, c.Steer) = (0, 0, 0, 0, 0);
         if (!_bodies.IsAwake(c.Body)) _bodies.Drive(c.Body, default, new(0, 0, Nowhere), Quaternion.Identity, default);
     }
 

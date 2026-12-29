@@ -129,6 +129,8 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
     public bool Green(double seconds, bool vertical) => Phase(seconds, vertical) < Go;
     /// <summary>The same as long as nobody has to have stopped. There is no yellow lamp, so the blue one stays on until then.</summary>
     public bool Blue(double seconds, bool vertical) => Phase(seconds, vertical) < Go + Yellow;
+    /// <summary>Those who come toward it stop now, and the others don't start yet: one that has waited to turn right in front of them goes.</summary>
+    internal bool Late(double seconds, bool vertical) => Phase(seconds, vertical) is >= Go + 1 and < Go + Yellow;
     public bool Meet(Link a, Link b) => _meet[a.Turn, b.Turn];
 
     internal void Finish()

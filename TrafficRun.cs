@@ -22,6 +22,7 @@ public sealed class TrafficRun
     readonly int[] _trips;
     readonly Dictionary<string, int>[] _whys;               // what each car said while it stood, and how often
     readonly float[] _took, _needs;
+    readonly HashSet<(int, int)> Same = new();
     readonly HashSet<(int, int)> _touching = new();
     /// <summary>Where the player is, by seconds. Without one nobody is there, and the traffic is around the middle.</summary>
     public Func<double, Player>? Player;
@@ -86,6 +87,8 @@ public sealed class TrafficRun
             if (near.GroundAt(at, c.Height + .5f) is var g && (g.Surface != Surface.Road || MathF.Abs(g.Height - c.Height) > .15f)) Off.Add($"{Place(c)}: {g.Surface}, {c.Height - g.Height:0.00} m above it");
             else if (near.PushOut(at, c.Kind.Half - .02f, c.Height + .3f) != Vector2.Zero) Off.Add($"{Place(c)}: inside something");
         }
+        foreach (var g in Cars.All.Where(c => c.Goal != null).GroupBy(c => c.Goal!))
+            if (g.Count() > 1 && Same.Add((g.First().Number, g.Last().Number))) Touched.Add("SAME SPACE " + string.Join(" / ", g.Select(c => $"{c.Number} {c.Doing} {Place(c)} trips {c.Trips} {Cars.Seconds:0} {c.Why}")));
         // ---- touching: the outlines, a little smaller
         for (int a = 0; a < Cars.All.Count; a++)
             for (int b = 0; b < a; b++)

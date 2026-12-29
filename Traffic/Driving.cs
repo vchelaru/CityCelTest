@@ -219,7 +219,7 @@ public sealed partial class Cars
         if (v > 1 && to > 3) c.WantsSince = _step;                              // it hasn't had to wait yet
         c.WantsIn = Math.Max(to, 0) / Math.Max(v, 3);
         c.Stuck = false;
-        if (x.Lights && !x.Green(Seconds, turn.Vertical)) { why = v < 1 ? "waits at a red light" : ""; return false; }
+        if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? "waits at a red light" : ""; return false; }
         if (!Clear(c, turn, to, out bool queues))
         {
             // the others needn't wait for it then, unless it is one of them who is in its way: that one will soon be gone
