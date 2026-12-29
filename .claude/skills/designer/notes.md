@@ -10,3 +10,9 @@
 ## Build order (proposed by the user, under discussion)
 
 Core systems, then gameplay modes, then a story built around the modes.
+
+## Quests and money
+
+- Quests are deliveries, driving people somewhere, or meeting someone.
+- The player loses money for damage to themselves and to the surroundings.
+- The player earns money for time. Open: how this works without rushing the player, since the game is meant to be slow.
