@@ -57,7 +57,7 @@ public struct Hitter
 /// into each other, and move everything. A push acts on both sides alike, so momentum stays, but for what the ground and walls take.
 /// Things that are awake count from the origin of the car, and one that sleeps from its own, so that all are exact far from 0,0.
 /// </summary>
-public sealed class Movables
+public sealed partial class Movables
 {
     const float Gravity = 9.81f, Cell = 4;
     const int Rounds = 14, RoundsOut = 5;               // of looking for the pushes
@@ -80,6 +80,7 @@ public sealed class Movables
         public Vector2 Shoved, Held;                    // what others and what the ground did to its speed in this step, ahead and left
         public Vector3 Stopped;                         // what a car that somebody drove lost when it was hit, before the pushes
         public float Knocked;                           // the speed that others took or gave in this step
+        public Struck Hit;
         public float Still;
         public bool Awake, Fresh, Touched;
         public long Cell;
@@ -206,11 +207,11 @@ public sealed class Movables
     /// <summary>How far the body of a car leans on its springs, from its wheels: pitch, nose down, and roll, left side up.</summary>
     public Vector2 Lean(int i, float share = 1) => Vector2.Lerp(_bodies[i].LeanBefore, _bodies[i].Lean, share);
 
-    /// <summary>Where to draw the body of a car that leans over its wheels. They, and all that has no springs, are at Place.</summary>
-    public (Vector3 At, Quaternion Turn) Leaning(int i, Vector2 origin, float share = 1)
+    /// <summary>Where to draw the body of a car that leans over its wheels. sag: how far it always does, as Lean. They, and all that has no springs, are at Place.</summary>
+    public (Vector3 At, Quaternion Turn) Leaning(int i, Vector2 origin, float share = 1, Vector2 sag = default)
     {
         var (at, turn) = Place(i, origin, share);
-        var lean = Lean(i, share);
+        var lean = Lean(i, share) + sag;
         if (lean == Vector2.Zero) return (at, turn);
         // around its middle, as high as the wheels, so that none moves along in its well. Where one is at the top of that, the corner goes up
         var kind = _bodies[i].Kind;
@@ -226,10 +227,16 @@ public sealed class Movables
         return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans) + Vector3.UnitZ * by.Z, turn), turn * leans);
     }
 
+    /// <summary>What everything awake counts from now.</summary>
+    public Vector2 Origin => _origin;
+
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);
 
     /// <summary>The speed that hits took from a car or gave to it in the last step, in m/s, if it is awake. For whoever draws; nothing here depends on it.</summary>
     public float Knocked(int i) => _bodies[i].Knocked;
+
+    /// <summary>It is drawn anew, although it doesn't move.</summary>
+    public void Again(int i) => _bodies[i].Fresh = true;
 
     public bool IsAwake(int i) => _bodies[i].Awake;
 
@@ -276,6 +283,31 @@ public sealed class Movables
         if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
         Unlink(i);
         Link(i);
+    }
+
+    /// <summary>
+    /// One that lay out of the world comes into it, or one that was used before once more: a box of this size and mass, which moves like this. At: the middle of its lower side, from an origin.
+    /// </summary>
+    public readonly record struct Thrown(int Body, Vector3 Size, float Mass, Vector2 Origin, Vector3 At, Quaternion Turn, Vector3 Velocity, Vector3 Spin);
+
+    public void Throw(in Thrown t)
+    {
+        ref var b = ref _bodies[t.Body];
+        var kind = b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z) };
+        var one = Asleep(kind, t.Origin, default, 0);
+        (one.Turn, one.TurnBefore, one.Axes) = (t.Turn, t.Turn, Turned.Of(t.Turn));
+        one.At = one.Before = t.At + Vector3.Transform(kind.Solid.Center, t.Turn);
+        (one.Velocity, one.Spin) = (t.Velocity, t.Spin);
+        Unlink(t.Body);
+        if (b.Awake)
+        {
+            one.At = one.Before += new Vector3(one.Origin - _origin, 0);
+            (one.Origin, one.Awake, one.Order) = (_origin, true, b.Order);
+        }
+        bool awake = b.Awake;
+        b = one;
+        Link(t.Body);
+        if (!awake) Wake(t.Body, 0);
     }
 
     /// <summary>Where the things are that move.</summary>
@@ -413,12 +445,39 @@ public sealed class Movables
 
         bool touched = false;
         for (int i = 0; i < withCar; i++) touched |= _contacts[i].Push > 0 || _contacts[i].PushOut > 0;
+        _blows.Clear();
         if (touched)
         {
+            for (int i = 0; i < withCar; i++)
+                if (_contacts[i].Push > 0) _blows.Add((_contacts[i].ArmB, -_contacts[i].Normal * _contacts[i].Push, _contacts[i].A));
             ref readonly var c = ref _bodies[Count];
             (car.Velocity, car.Turning, car.Out, car.TurningOut) = (c.Velocity, c.Spin.Z, new(c.Out.X, c.Out.Y), c.SpinOut.Z);
         }
         return touched;
+    }
+
+    readonly List<(Vector3 Arm, Vector3 Push, int Body)> _blows = new();
+    /// <summary>What touched the car in the last step in which it touched anything: where, from its center of mass, how hard, in kg m/s, and which body.</summary>
+    internal List<(Vector3 Arm, Vector3 Push, int Body)> Blows => _blows;
+
+    internal Vector2 Middle(int i, Vector2 origin) => new Vector2(_bodies[i].At.X, _bodies[i].At.Y) + _bodies[i].Origin - origin;
+
+    /// <summary>How far it reaches from its middle along this way, and how high it is.</summary>
+    internal (float From, float To, float High) Across(int i, Vector2 way)
+    {
+        return Across(_bodies[i].Kind.Solid, _bodies[i].Axes, way);
+    }
+
+    static (float From, float To, float High) Across(Solid solid, in Turned axes, Vector2 way)
+    {
+        float from = 0, to = 0, low = 0, high = 0;
+        foreach (var c in solid.Corners)
+        {
+            var p = axes.Out(c);
+            float at = Vector2.Dot(new(p.X, p.Y), way);
+            (from, to, low, high) = (Math.Min(from, at), Math.Max(to, at), Math.Min(low, p.Z), Math.Max(high, p.Z));
+        }
+        return (from, to, high - low);
     }
 
     /// <summary>Is any of them inside the car, or will it be within these seconds, when it moves on as it does?</summary>
@@ -447,6 +506,7 @@ public sealed class Movables
     /// <summary>Where the car touches things. One that sleeps wakes when the car moves into it, and not when it only stands against it.</summary>
     void Meet(in Hitter car, float dt)
     {
+        _hitter = car.Solid;
         ref var c = ref _bodies[Count];
         c = new Body
         {
@@ -778,6 +838,7 @@ public sealed class Movables
             var push = c.Normal * c.Push + c.Along * c.PushAlong + c.Across * c.PushAcross;
             Take(ref _bodies[c.A], push, c.B == Ground && c.Normal.Z > .5f);
             if (c.B != Ground && c.B != Count) Take(ref _bodies[c.B], -push, false);
+            if (Hurt != null) Strikes(c, push);
         }
         for (int k = 0; k < _count; k++)
         {
@@ -795,6 +856,7 @@ public sealed class Movables
             b.Lean += b.LeanSpeed * dt;
             if (b.Lean.Length() is var far && far > Farthest) (b.Lean, b.LeanSpeed) = (b.Lean * (Farthest / far), default);
             b.Knocked = (b.Shoved + new Vector2(Vector3.Dot(b.Stopped, b.Axes.X), Vector3.Dot(b.Stopped, b.Axes.Y))).Length();
+            if (Hurt != null) EndBlow(_awake[k]);
             (b.Shoved, b.Held, b.Stopped) = (default, default, default);
         }
 

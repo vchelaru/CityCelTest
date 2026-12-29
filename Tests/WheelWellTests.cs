@@ -36,6 +36,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
         var v = Read(name);
         float most = 0, along = 0, pressed = 0;
         foreach (float speed in new[] { 6f, 12, 18 })
+        foreach (var sag in new Vector2[] { default, new(.05f, .055f) })               // of a damaged car
         {
             var car = new Car(v, new Course(.35f), Rules);
             car.Place(new(-30, 0), 0);
@@ -43,6 +44,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
             {
                 car.Advance(new(Math.Clamp(speed - car.Latest.Speed, -1, 1), 0), Car.Step);
                 var s = car.Latest;
+                s = s with { Pitch = s.Pitch + sag.X, Roll = s.Roll + sag.Y };
                 var body = s.Drawn(v);
                 var back = Matrix4x4.Transpose(Matrix4x4.CreateRotationX(body.Roll) * Matrix4x4.CreateRotationY(body.Pitch) * Matrix4x4.CreateRotationZ(s.Heading));
                 for (int w = 0; w < 4; w++)
@@ -94,7 +96,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
                 for (int i = 0; i < 360; i++)
                 {
                     car.Advance(default, Car.Step);
-                    var ((at, stands), (body, leaning)) = (things.Place(0, default), things.Leaning(0, default));
+                    var ((at, stands), (body, leaning)) = (things.Place(0, default), things.Leaning(0, default, 1, new(.05f, .055f)));      // and it sags from damage
                     leans = Math.Max(leans, things.Lean(0).Length());
                     foreach (var w in things.Kind(0).Wheels)
                     {

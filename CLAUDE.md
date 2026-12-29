@@ -1,6 +1,6 @@
 # CityCelTest
 
-- **Ready to test means on `main`.** The user tests by running the game from this folder. When a change builds and you have looked at it once, merge it into `main` and push, without asking first, and tell the user what to try. The full test sets run after that, and a failure is fixed in a second commit. Only a change to how the car drives waits for its physics tests. Leave proposals they haven't agreed to off `main`.
+- **Ready to test means on `main`.** The user tests by running the game from this folder. When a change builds and you have looked at it once, merge it into `main` and push, without asking first, and tell the user what to try. The full test sets run after that, and a failure is fixed in a second commit. Only a change to how the car drives waits for its physics tests. An unfinished feature goes to `main` too, as soon as the user can try it there and what worked before still works; tell them what is missing. Leave proposals they haven't agreed to off `main`.
 - **Every check needs a reason.** Before testing something, name what in this change could break it. If nothing could, skip it. The user is often waiting to try the result.
 - **Iteration time comes first.** The user waits for the result, so get the same certainty from the shortest run that gives it.
   - Never wait for another agent or for a quiet computer. Building, testing and pictures go ahead while others work. Only a task about speed measures frame times, once, at its end, and it fits into gaps instead of asking others to stop.

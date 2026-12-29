@@ -15,6 +15,7 @@ static class KeyHints
         ("M", "Map"),
         ("J", "Quests"),
         ("G", "Car"),
+        ("F", "Repair"),
         ("R", "Restart"),
         ("T", "Time"),
         ("C", "Camera"),

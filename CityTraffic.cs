@@ -21,7 +21,7 @@ public sealed partial class CityGame
     {
         _trafficSettings = Load("traffic.txt", TrafficSettings.Parse) ?? _trafficSettings ?? throw new FormatException(_problem);
         if (OnLand is not { } land) return null;
-        var things = Things.InCity(land.At).Concat(_runs.Traffic ? Traffic.Cars.Bodies(_trafficSettings) : []).ToArray();
+        var things = Things.InCity(land.At).Concat(Things.Parts).Concat(_runs.Traffic ? Traffic.Cars.Bodies(_trafficSettings) : []).ToArray();
         return new Movables(things, Things.Kinds);
     }
 
@@ -46,8 +46,9 @@ public sealed partial class CityGame
         for (int n = 0; n < traffic.All.Count; n++)
         {
             var c = traffic.All[n];
+            if (c.Doing == Doing.Away) _hitCars!.Forget(c.Body);
             var (at, turn) = _car.Things!.Place(c.Body, _origin, _car.Share);
-            var body = _car.Things.Leaning(c.Body, _origin, _car.Share);
+            var body = _car.Things.Leaning(c.Body, _origin, _car.Share, _hitCars!.Sag(c.Body));
             float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / CarKind.WheelRadius;
             for (int i = 0; i < 4; i++)
             {
@@ -57,7 +58,7 @@ public sealed partial class CityGame
                 wheels.Move(c.Number * 4 + i, Copy.Turned(hub, own, 0), _origin);
             }
             int kind = Array.IndexOf(CarKind.All, c.Kind), lit = traffic.Lit(c) ? c.Signal : 0;
-            for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
+            for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit && !_hitCars!.Dark(c.Body, side) ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
         }
         _lights!.Follow();
     }
