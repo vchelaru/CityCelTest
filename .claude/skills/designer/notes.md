@@ -34,3 +34,11 @@ Core systems, then gameplay modes, then a story built around the modes.
 - Maybe: gifts, and favors done by driving for people. People hint at what they want.
 - A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
+
+## Story (an idea so far)
+
+- Sentimental and nostalgic, the way the user might look back on their own childhood.
+- The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder.
+- A relative in the city may help, which starts the introductions.
+- The car was secretly a big sacrifice, revealed later in the game.
+- The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.
