@@ -75,6 +75,14 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 
+## How the story is told
+
+- While driving: one or two short lines at a time, held for a calm moment like a red light or a straight, empty road. A passenger's story is spread over the trip, a line per stop.
+- On arrival: a short talk of four to six lines, with a choice in it.
+- Without words where possible: a shop's new sign, a cold drink on the counter.
+- No AI voices. Each character has a babble sound while their text appears, as in Animal Crossing, that fits their personality. A few big moments, like a call from Mom, may get a real actor.
+- Decide about voices again after watching whether the user's kids can follow the text while driving.
+
 ## Story (an idea so far)
 
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
