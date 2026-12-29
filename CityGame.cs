@@ -29,8 +29,11 @@ public sealed partial class CityGame : Game
     CityRuns _runs;
     bool _mapOnly;
     MapOrder? _map;
-    static readonly Playground Ramps = new(Playground.InCity);
-    internal static readonly Countryside Valley = new(Countryside.InCity);
+    // they begin before there is a window, and are made beside it
+    static readonly Task<Playground> MakesRamps = Beside.Do(Playground.Steps(Playground.InCity));
+    static readonly Task<Countryside> MakesValley = Beside.Do(Countryside.Steps(Countryside.InCity));
+    static Playground Ramps => Beside.Wait(MakesRamps);
+    internal static Countryside Valley => Beside.Wait(MakesValley);
     Playground? OnLand => _runs.City == null ? Ramps : null;      // not in the plans that citycli makes up or compares
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
