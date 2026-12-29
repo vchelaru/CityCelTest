@@ -93,7 +93,9 @@ public class PeopleTests(ITestOutputHelper say)
         {
             if (i < 400) (x, y) = (x + 14 * Math.Cos(heading) / 120, y + 14 * Math.Sin(heading) / 120);
             people.Move(Car(x, y, .1f, heading, i < 400 ? 14 : 0), 0);
-            if (did.Count == 0 || did[^1] != p.Does) did.Add(p.Does);
+            if (did.Count > 0 && did[^1] == p.Does) continue;
+            if (p.Does == Does.Leaps) Assert.InRange(Math.Sqrt((p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y)), 8, 16);          // in time, but not too early
+            did.Add(p.Does);
         }
         Assert.Equal([Does.Walks, Does.Leaps, Does.Minds, Does.Walks], did.Take(4));
     }
