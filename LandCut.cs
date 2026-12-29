@@ -10,8 +10,8 @@ namespace CityCelTest;
 /// </summary>
 sealed class LandCut(LandLook look, bool near)
 {
-    /// <summary>Of a corner: place, the way it faces, a spare value, and the kinds of LandLook.</summary>
-    public const int Spare = 6, First = 7;
+    /// <summary>Of a corner: place, the way it faces, the meters to the water, and the kinds of LandLook.</summary>
+    public const int Shore = 6, First = 7;
     public static readonly int Size = First + LandLook.Kinds.Length;
 
     /// <summary>A flat piece of ground with some corners.</summary>

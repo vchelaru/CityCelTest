@@ -13,18 +13,19 @@ public sealed partial class CityMesh
     Profile? _over;                                                  // the heights of the road that things lie along now
     static Vector3 Xna(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
-    readonly record struct CornerKey(Vector3 At, Vector3 Normal, string Color)
+    readonly record struct CornerKey(Vector3 At, Vector3 Normal, string Color, float Shore)
     {
         public override int GetHashCode() => (BitConverter.SingleToInt32Bits(At.X) * 486187739 + BitConverter.SingleToInt32Bits(At.Y)) * 486187739 + Color.Length * 31 + Color[0];
     }
 
-    int Corner(string color, Vector3 at, Vector3 normal)
+    /// <summary>shore: meters to the water, for sand.</summary>
+    int Corner(string color, Vector3 at, Vector3 normal, float shore = 0)
     {
-        if (_corners.TryGetValue(new(at, normal, color), out int i)) return i;
+        if (_corners.TryGetValue(new(at, normal, color, shore), out int i)) return i;
         var (light, mid, shade) = _palette[color];
         if (color == "water") light = mid;
-        _v.Add(new SolidVertex { Position = at, Normal = new NormalizedShort4(new Vector4(normal, 0)), Light = light, Mid = mid, Shade = shade });
-        return _corners[new(at, normal, color)] = _v.Count - 1;
+        _v.Add(new SolidVertex { Position = at, Normal = new NormalizedShort4(new Vector4(normal, shore / GroundPaint.Shore)), Light = light, Mid = GroundPaint.Marked(color, mid), Shade = shade });
+        return _corners[new(at, normal, color, shore)] = _v.Count - 1;
     }
 
     /// <summary>The way that the land faces, from the last two of its values.</summary>
@@ -35,7 +36,7 @@ public sealed partial class CityMesh
         int first = 0, last = 0;
         for (int i = 0; i < p.Count; i++)
         {
-            int c = Corner(color, p.At(i), color == "water" ? Vector3.UnitZ : p.Facing(i));
+            int c = Corner(color, p.At(i), color == "water" ? Vector3.UnitZ : p.Facing(i), color == "sand" ? Math.Clamp(p[i][LandCut.Shore], 0, GroundPaint.Shore) : 0);
             if (i == 0) first = c;
             else if (i > 1 && last != first && c != last && c != first) _i.AddRange([first, last, c]);
             last = c;
@@ -134,7 +135,7 @@ public sealed partial class CityMesh
             bool atA = k is 0 or 3;
             var (at, n) = atA ? (a, facesA) : (b, facesB);
             var v = p.Add();
-            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (at.X, at.Y, k < 2 ? at.Z - deep : at.Z, n.X, n.Y, n.Z, 0);
+            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (at.X, at.Y, k < 2 ? at.Z - deep : at.Z, n.X, n.Y, n.Z, GroundPaint.Shore);
             (atA ? kindsA : kindsB)[..LandLook.Kinds.Length].CopyTo(v[LandCut.First..]);
         }
         cut.Kinds(p, Put);
@@ -314,7 +315,7 @@ public sealed partial class CityMesh
         void Add(LandCut.Piece p, in Grid g)
         {
             var v = p.Add();
-            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (g.At.X, g.At.Y, g.Of.Land, g.Normal.X, g.Normal.Y, g.Normal.Z, 0);
+            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (g.At.X, g.At.Y, g.Of.Land, g.Normal.X, g.Normal.Y, g.Normal.Z, g.Of.Bank);
             g.Kinds.Span[..LandLook.Kinds.Length].CopyTo(v[LandCut.First..]);
         }
 
@@ -418,7 +419,7 @@ public sealed partial class CityMesh
                             if ((d[p.Count] = -water[k]) > 0) wet++;
                             var v = p.Add();
                             var n = normals[k];
-                            (v[0], v[1], v[2], v[3], v[4], v[5]) = ((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k], n.X, n.Y, n.Z);
+                            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = ((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k], n.X, n.Y, n.Z, water[k] * 32);
                             kinds.AsSpan(k * F, LandLook.Kinds.Length).CopyTo(v[LandCut.First..]);
                         }
                         if (wet == 3) Put(p, "water");

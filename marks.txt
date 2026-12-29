@@ -148,3 +148,7 @@
 37 fixed: in a tunnel the camera stays inside, along the walls and below the ceiling
   under: ground or rail at 3072.00,5120.00,0.00 turn 0, hit 3439.834,4841.487,305.653, 0.6 m away, Asahi at 5445 toward Shinto
   view: eye=3439.8379,4841.5874,306.2672 way=-0.031546,-0.042811,-0.998585 wide=69.98 window=1280,720 mouse=557,286 hour=15.2329 car=3435.923,4836.274,-126.454
+
+38 fixed: the kinds of trees blend, no straight borders between them
+  under: woods_2 at -2747.25,-1209.90,506.10 turn 352, hit -2744.138,-1214.679,517.078, 1671.9 m away
+  view: eye=-4406.3394,-1260.8514,343.6700 way=0.979924,-0.094628,-0.175483 wide=69.98 window=1280,720 mouse=522,96 hour=14.2823 car=-4400.367,-1261.428,354.485

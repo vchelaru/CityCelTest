@@ -66,10 +66,14 @@ public sealed partial class CityMesh
         return steps;
     }
 
+    /// <summary>For GroundPaint. Sand is only that of the land: elsewhere its corners don't know the water.</summary>
+    static Color Marked(string material, Color mid) => material == "sand" ? mid : GroundPaint.Marked(material, mid);
+
     void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, string material, float lift)
     {
         var (light, mid, shade) = _palette[material];
         if (material == "lamplight") shade.A = NightPaint.Sign;             // it shines at night
+        mid = Marked(material, mid);
         int o = _v.Count;
         foreach (var p in new[] { a, b, c, d })
             _v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade });
@@ -91,6 +95,7 @@ public sealed partial class CityMesh
     void Bent(Rect r, float z, string material, float lift)
     {
         var (light, mid, shade) = _palette[material];
+        mid = Marked(material, mid);
         foreach (var (x0, x1) in Between(_on!.CutsX, r.X0, r.X1))
             foreach (var (y0, y1) in Between(_on.CutsY, r.Y0, r.Y1))
             {
@@ -123,6 +128,7 @@ public sealed partial class CityMesh
     void Level(IReadOnlyList<(double X, double Y)> p, float z, string material, float lift = 0)
     {
         var (light, mid, shade) = _palette[material];
+        mid = Marked(material, mid);
         int o = _v.Count;
         foreach (var (x, y) in p) _v.Add(new SolidVertex { Position = new((float)x, (float)y, z), Normal = new NormalizedShort4(new Vector4(Vector3.UnitZ, lift / .05f)), Light = light, Mid = mid, Shade = shade });
         for (int k = 1; k + 1 < p.Count; k++) _i.AddRange(new[] { o, o + k, o + k + 1 });
@@ -333,6 +339,7 @@ public sealed partial class CityMesh
                 foreach (var (shape, color) in country.Tile(i, j))
                 {
                     var (light, mid, shade) = _palette[color];
+                    mid = Marked(color, mid);
                     int o = _v.Count;
                     foreach (var c in shape) _v.Add(new SolidVertex { Position = c.At, Normal = new NormalizedShort4(new Vector4(c.Normal, 0)), Light = light, Mid = mid, Shade = shade });
                     for (int k = 1; k + 1 < shape.Length; k++) _i.AddRange(new[] { o, o + k, o + k + 1 });

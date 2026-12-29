@@ -263,7 +263,8 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround;
+    readonly GroundPaint _paint;
     readonly EffectParameter _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft;
 
@@ -311,7 +312,8 @@ public sealed class CelRenderer : IDisposable
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
         Hills = new HillMap(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"));
+        _paint = new GroundPaint(device, fx);
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"));
         var p = fx.Parameters;
         _keep = p["Keep"];
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
@@ -462,6 +464,7 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
         Hills.Apply(origin);
+        _paint.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         Solids(false);
         Fading();
@@ -473,12 +476,12 @@ public sealed class CelRenderer : IDisposable
         {
             int tinted = -1;
             float strength = -1;
-            bool own = false;
+            bool own = false, ground = false;
             foreach (var b in batches)
             {
                 if (glass && b.Model.Reflections == b.Model.Triangles) continue;
                 int t = (int)b.Tinted * 3;
-                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own)
+                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)
                 {
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
@@ -488,7 +491,8 @@ public sealed class CelRenderer : IDisposable
                     _tintShade.SetValue(_tints[t + 2]);
                     // the painted reflections show the bright sky of the day
                     _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
-                    (glass ? _glass : _night && t == 0 ? Night!.Solid : _solid).Apply();
+                    ground = b.Model.Ground;
+                    (glass ? _glass : _night && t == 0 ? ground && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : ground ? _ground : _solid).Apply();
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
                 for (int k = 0; k < LineBands.Length;)
