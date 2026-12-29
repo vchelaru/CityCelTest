@@ -31,8 +31,11 @@ sealed class Scene : IDisposable
     public readonly Batch[] Parts = [];
     public Batch[] Batches { get; private set; } = [];
 
+    /// <summary>For each kind of person one for each of their pictures, with room for all people of that kind.</summary>
+    public readonly Batch[][] People = [];
+
     /// <summary>home: a hub, whose size says how far away the mountain is.</summary>
-    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, string root, Movables? things)
+    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, string root, Movables? things, int people = 0)
     {
         Palette = palette;
         // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
@@ -63,7 +66,8 @@ sealed class Scene : IDisposable
             TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
             Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
-        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
+        if (people > 0) People = Folk.Batches(graphics, people / global::Traffic.PersonKind.All.Length + 1);
+        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
         Areas = [];
     }
 

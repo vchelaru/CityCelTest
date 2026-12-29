@@ -42,10 +42,16 @@ public sealed class Batch
     internal readonly Block[] Blocks;
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
-    internal CelModel At(int band) => band >= CelRenderer.FarBand && Far != null ? Far : Model;
+    /// <summary>The first level of detail with it.</summary>
+    public int FarFrom = CelRenderer.FarBand;
+    internal CelModel At(int band) => band >= FarFrom && Far != null ? Far : Model;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
+    /// <summary>So many of them are in use, for one without groups.</summary>
+    public int Count;
     public readonly bool CastsShadow;
+    /// <summary>In how many of the shadow maps, from the closest one on.</summary>
+    public int ShadowMaps = CelRenderer.CascadeCount;
     public Tinted Tinted;                    // which colors of the day it takes
     public bool Own;                         // the body of the driven car
     public bool AtNight;                     // it is there only while the night shaders draw
@@ -83,6 +89,7 @@ public sealed class Batch
             foreach (var g in p.Groups) groups.Add(g with { Start = g.Start + all, Center = g.Center + shift });
             for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
         }
+        Count = count;
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
 
@@ -96,7 +103,7 @@ public sealed class Batch
         static (int, int) Cell(Copy p) => Square(p, cell);
         moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
-        (Model, Places, CastsShadow) = (model, places, castsShadow);
+        (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2;
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();
@@ -351,7 +358,7 @@ public sealed class CelRenderer : IDisposable
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
             foreach (var b in batches)
-                if (b.CastsShadow && b.ShadowCount[c] > 0)
+                if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
                     var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
@@ -381,7 +388,7 @@ public sealed class CelRenderer : IDisposable
         _eye.SetValue(eye);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
-        _scale.SetValue(small == null ? vp.Height / 720f : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
+        _scale.SetValue(small == null ? vp.Height / 720f * (Stage.Now?.Lines ?? 1) : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
         _right.SetValue(new Vector3(view.M11, view.M21, view.M31) / projection.M11);
         _up.SetValue(new Vector3(view.M12, view.M22, view.M32) / projection.M22);
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));
@@ -547,7 +554,7 @@ public sealed class CelRenderer : IDisposable
             if (small?.Without == b || b.AtNight && !_night) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
-                int from = 0, to = b.Places.Length;
+                int from = 0, to = b.Count;
                 if (b.Groups.Length > 0)
                 {
                     if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
@@ -603,12 +610,12 @@ public sealed class CelRenderer : IDisposable
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_night) { Array.Clear(b.ShadowCount); continue; }
-            for (int c = 0; c < _maps; c++)
+            for (int c = 0; c < Math.Min(_maps, b.ShadowMaps); c++)
             {
                 b.ShadowStart[c] = at;
                 for (int g = 0, next = 0; g < groups; g++)
                 {
-                    int from = 0, to = b.Places.Length;
+                    int from = 0, to = b.Count;
                     if (b.Groups.Length > 0)
                     {
                         if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)

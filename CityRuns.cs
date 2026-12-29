@@ -552,6 +552,7 @@ public sealed class CityRuns
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
         if (_shot >= _shots.Length) return false;
         var s = _shots[_shot];
+        Stage.Now?.Take(s.Name);
         game.ShowMap(s.Map || s.Click != null);
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);
