@@ -14,5 +14,10 @@ Core systems, then gameplay modes, then a story built around the modes.
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
-- The player loses money for damage to themselves and to the surroundings.
-- The player earns money for time. Open: how this works without rushing the player, since the game is meant to be slow.
+- Damage to the player and the surroundings reduces a quest's payout, never below 0.
+- The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+
+## Reputation and progress
+
+- Paying a place, for repairs or anything else, builds reputation there. A body shop that fixes the car gets to know the player and gradually charges less.
+- This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
