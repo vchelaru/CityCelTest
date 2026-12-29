@@ -1,0 +1,160 @@
+namespace CityGen;
+
+/// <summary>A road over the land: a point every 10 m or so, with the height of the road there. Kind: "" on the ground, bridge or tunnel.</summary>
+public sealed record LandRoad(Land.RoadPlan Plan, (Spot At, double Z, string Kind)[] Points)
+{
+    public double Length { get { double l = 0; for (int i = 1; i < Points.Length; i++) l += (Points[i].At - Points[i - 1].At).Length; return l; } }
+    /// <summary>All meters up along it, and all meters down.</summary>
+    public (double Up, double Down) Climb { get { double u = 0, d = 0; for (int i = 1; i < Points.Length; i++) { double z = Points[i].Z - Points[i - 1].Z; if (z > 0) u += z; else d -= z; } return (u, d); } }
+    public double Steepest { get { double g = 0; for (int i = 10; i < Points.Length; i++) { double l = 0; for (int k = i - 9; k <= i; k++) l += (Points[k].At - Points[k - 1].At).Length; g = Math.Max(g, Math.Abs(Points[i].Z - Points[i - 10].Z) / l); } return g; } }
+    public double In(string kind) { double l = 0; for (int i = 1; i < Points.Length; i++) if (Points[i].Kind == kind) l += (Points[i].At - Points[i - 1].At).Length; return l; }
+}
+
+/// <summary>Finds the way of a road over the land: the cheapest one that never climbs steeper than it may, so on steep ground it goes back and forth.</summary>
+public static class LandRoads
+{
+    static readonly (int X, int Y)[] Ways = Enumerable.Range(0, 16).Select(i => { (int, int)[] q = [(1, 0), (2, 1), (1, 1), (1, 2)]; var (x, y) = q[i % 4]; return (i / 4) switch { 0 => (x, y), 1 => (-y, x), 2 => (-x, -y), _ => (y, -x) }; }).ToArray();
+
+    public static LandRoad Find(Land land, Land.RoadPlan plan)
+    {
+        bool freeway = plan.Kind == "freeway";
+        var all = new List<(Spot At, string Kind)> { (plan.Through[0].At, "") };
+        Spot? heading = null;                                     // on through a point, the road keeps its direction
+        for (int i = 1; i < plan.Through.Length; i++)
+        {
+            if (all.Count > 3) heading = (all[^1].At - all[^3].At).Unit;
+            var (to, how, within) = plan.Through[i];
+            var from = plan.Through[i - 1].At;
+            if (how != "") { all.Add((from, how)); all.Add((to, how)); }
+            else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : 25, i == 1, i == plan.Through.Length - 1, heading, within)) all.Add((p, ""));
+        }
+        // even steps of 10 m
+        var line = new List<(Spot At, string Kind)> { all[0] };
+        for (int i = 1; i < all.Count; i++)
+        {
+            var w = all[i].At - all[i - 1].At;
+            int n = (int)Math.Ceiling(w.Length / 10);
+            for (int k = 1; k <= n; k++) line.Add((all[i - 1].At + w * ((double)k / n), all[i].Kind == all[i - 1].Kind ? all[i].Kind : ""));
+        }
+        var at = Soft(line.Select(l => l.At.X).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5).Zip(Soft(line.Select(l => l.At.Y).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5), (x, y) => new Spot(x, y)).ToArray();
+        var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), 1.5)).ToArray();
+        for (int i = 1; i < z.Length;)
+        {
+            if (line[i].Kind == "") { i++; continue; }
+            int k = i;
+            while (k < z.Length && line[k].Kind == line[i].Kind) k++;
+            double a = z[i - 1], b = z[Math.Min(k, z.Length - 1)], length = (k - i) * 10, rise = line[i].Kind == "bridge" && length > 1000 ? Math.Min(length * plan.Grade / 5, 22) : 0;
+            for (int j = i; j < k; j++) { double t = (double)(j - i + 1) / (k - i + 1); z[j] = a + (b - a) * t + 4 * rise * t * (1 - t); }
+            i = k;
+        }
+        double z0 = z[0], z1 = z[^1];
+        z = Soft(z, freeway ? 12 : 5);
+        // no steeper than it may: cut where it is too high, fill where too low
+        bool more = true;
+        for (int turn = 0; turn < 3000 && more; turn++)
+        {
+            more = false;
+            (z[0], z[^1]) = (z0, z1);
+            for (int pass = 0; pass < 2; pass++)
+                for (int j = 1; j < z.Length; j++)
+                {
+                    int o = (pass == 0 ? j : z.Length - j) - 1;
+                    double most = (at[o + 1] - at[o]).Length * plan.Grade, over = Math.Abs(z[o + 1] - z[o]) - most;
+                    if (over <= 1e-4) continue;
+                    more = true;
+                    double s = Math.Sign(z[o + 1] - z[o]) * over / 2;
+                    z[o] += s; z[o + 1] -= s;
+                }
+        }
+        return new(plan, at.Select((p, i) =>
+        {
+            double off = z[i] - land.Height(p.X, p.Y);
+            return (p, z[i], off > 9 ? "bridge" : off < -17 ? "tunnel" : "");
+        }).ToArray());
+    }
+
+    static double[] Soft(double[] v, double reach)
+    {
+        int n = (int)(reach * 3);
+        return v.Select((_, i) =>
+        {
+            int m = Math.Min(n, Math.Min(i, v.Length - 1 - i));              // the ends stay where they are
+            double sum = 0, all = 0;
+            for (int k = -m; k <= m; k++) { double w = Math.Exp(-k * k / (2 * reach * reach)); sum += w * v[i + k]; all += w; }
+            return sum / all;
+        }).ToArray();
+    }
+
+    static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, double within)
+    {
+        double margin = within;
+        var straight = to - from;
+        double x0 = Math.Min(from.X, to.X) - margin, y0 = Math.Min(from.Y, to.Y) - margin;
+        int nx = (int)((Math.Abs(from.X - to.X) + 2 * margin) / cell) + 1, ny = (int)((Math.Abs(from.Y - to.Y) + 2 * margin) / cell) + 1;
+        var z = new double[nx * ny];
+        var extra = new double[nx * ny];
+        Parallel.For(0, ny, j =>
+        {
+            for (int i = 0; i < nx; i++)
+            {
+                double x = x0 + i * cell, y = y0 + j * cell;
+                var (h, water) = land.Ground(x, y, false);
+                z[j * nx + i] = h;
+                var off = new Spot(x, y) - from;
+                double along = Math.Clamp((off.X * straight.X + off.Y * straight.Y) / (straight.Length * straight.Length), 0, 1);
+                extra[j * nx + i] = land.Shore(x, y) < 25 || (off - straight * along).Length > within ? 1e9 : water > -100 ? 3 : 0;
+                foreach (var t in land.Towns)
+                    if (t.Level.Contains(x, y) && !(first && t.Level.Contains(from.X, from.Y)) && !(last && t.Level.Contains(to.X, to.Y))) extra[j * nx + i] += 6;
+            }
+        });
+        // a road doesn't follow every hump: it finds its way over softer ground, and cuts through the rest
+        int soft = plan.Kind == "freeway" ? 3 : plan.Kind == "mountain" ? 1 : 2;
+        var exact = z;
+        z = new double[exact.Length];
+        Parallel.For(0, ny, j =>
+        {
+            for (int i = 0; i < nx; i++)
+            {
+                double sum = 0, all = 0;
+                for (int b = Math.Max(j - soft, 0); b <= Math.Min(j + soft, ny - 1); b++) for (int a = Math.Max(i - soft, 0); a <= Math.Min(i + soft, nx - 1); a++) { sum += Math.Max(exact[b * nx + a], 1); all++; }
+                z[j * nx + i] = sum / all;
+            }
+        });
+        int Index(Spot p) => (int)Math.Round((p.Y - y0) / cell) * nx + (int)Math.Round((p.X - x0) / cell);
+        int start = Index(from), end = Index(to);
+        double bend = plan.Kind == "freeway" ? 420 : plan.Kind == "mountain" ? 26 : 70;
+        var best = new double[nx * ny * 16];
+        Array.Fill(best, double.MaxValue);
+        var back = new int[best.Length];
+        var open = new PriorityQueue<int, double>();
+        double Rest(int c) { double dx = (c % nx - end % nx) * cell, dy = (c / nx - end / nx) * cell; return Math.Max(Math.Sqrt(dx * dx + dy * dy), Math.Abs(z[c] - z[end]) / plan.Grade); }
+        for (int d = 0; d < 16; d++) if (heading is not { } h0 || (new Spot(Ways[d].X, Ways[d].Y).Unit is var u && u.X * h0.X + u.Y * h0.Y > .7)) { best[start * 16 + d] = 0; back[start * 16 + d] = -1; open.Enqueue(start * 16 + d, Rest(start)); }
+        while (open.TryDequeue(out int s, out double p))
+        {
+            int c = s / 16, d = s % 16;
+            if (p > best[s] + Rest(c) + 1e-6) continue;
+            if (c == end)
+            {
+                var way = new List<Spot>();
+                for (int k = s; k >= 0; k = back[k]) way.Add(new(x0 + k / 16 % nx * cell, y0 + k / 16 / nx * cell));
+                way.Reverse();
+                (way[0], way[^1]) = (from, to);
+                return way;
+            }
+            for (int t = -4; t <= 4; t++)
+            {
+                if (t is -3 or 3 && plan.Kind == "freeway") continue;
+                int e = (d + t + 16) % 16, i = c % nx + Ways[e].X, j = c / nx + Ways[e].Y;
+                if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+                int to2 = j * nx + i;
+                double length = Math.Sqrt(Ways[e].X * Ways[e].X + Ways[e].Y * Ways[e].Y) * cell, g = Math.Abs(z[to2] - z[c]) / length / plan.Grade;
+                double cost = best[s] + length * (1 + .5 * g * g + (g > 1 ? (plan.Kind == "mountain" ? 60 : 20) * (g - 1) : 0) + extra[to2]) + bend * t * t / 4;
+                int n = to2 * 16 + e;
+                if (cost >= best[n]) continue;
+                (best[n], back[n]) = (cost, s);
+                open.Enqueue(n, cost + Rest(to2));
+            }
+        }
+        throw new InvalidOperationException($"{plan.Name} finds no way from {from.X},{from.Y} to {to.X},{to.Y}");
+    }
+}

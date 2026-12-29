@@ -1,0 +1,108 @@
+# The land, from the large to the small. Edit this by hand; CityGen/Land.cs makes the height of every place from it.
+# Units are meters: x runs east, y runs north, heights count from the sea.
+#
+# How it works: ranges lift the land, then water cuts it. A place is as high as the ranges make it, or as low as the nearest river
+# and its valley sides let it be. So rivers always lie lowest, and what is left between two of them is a ridge.
+#
+# ---- level 1
+# coast <x,y> <x,y> ...               from the south edge to the north edge, with the sea on its right
+# island <x,y> <x,y> ...              around it
+# range <name> <name on signs> <x,y,height,reach> ...
+#   A crest line. reach: how far from it the slopes end.
+# swell <name> <name on signs> <x,y,height,reach> ...      high ground without crests, on which the ranges stand
+# volcano <name> <name on signs> <x,y,height,reach>
+# plain <height at the coast> <height far inland>
+# river <name> <name on signs> <width at the source>-<at the mouth> <x,y,height,floor[,side]> ...
+#   From the source down; its heights must fall. floor: half the width of the flat ground along it. A basin is a river with a wide floor.
+#   side: how steep the valley's sides are, as a share (1 is 45 degrees). Without it: steep in the mountains, gentle in the hills.
+#   A river that ends at the sea or on a lower river joins it.
+# ---- level 2
+# stream ...                          as river
+# ravines <apart> <shortest>          small side valleys that every river gets by itself, up to the crests, and smaller ones on those
+# ---- level 3
+# town <hub> <name on signs> <x,y> <height> <x0,y0> <x1,y1>        where its 0,0 lies, and the level ground around that
+# ---- level 4
+# road <name> <name on signs> <freeway|mountain|country> <grade in %> <x,y> ... -> <x,y>
+#   Finds its own way from point to point and climbs no steeper than that: where the ground is steeper, it makes switchbacks.
+#   bridge and tunnel before a point: straight on to it, over or through whatever is there.
+#   within=<m> before a point: no farther than that from the straight way, from here on. A narrow one stacks the switchbacks.
+# view <name> <name on signs> <x,y> <looks to x,y>
+# peak <name> <name on signs> <x,y>       pass <name> <name on signs> <x,y>          names on the map; the heights are the land's own
+# onward <name> <x,y> <degrees>       where the world can go on
+
+# ================================================================ level 1: a range in the west, a sea in the east, one river between them
+coast 4700,-6600 5150,-5700 5450,-5100 5250,-4300 5050,-3500 4960,-2600 4980,-1500 5060,-600 5120,150 4850,520 4350,700 3900,790 3900,960 4350,1080 4900,1280 5250,1600 5750,1850 6350,2150 6500,2450 6150,2720 5650,2850 5250,3080 5030,3340 5012,3480 5012,3730 5080,3900 5400,4080 5850,4120 6350,4350 6620,4700 6400,5050 5950,5250 5900,5700 6250,6100 6300,6500 5850,6900 5750,7400 6050,7900 5900,8600
+island 6350,-1500 6560,-1620 6760,-1500 6800,-1300 6620,-1160 6420,-1220
+
+plain 3 34
+
+swell Okuchi 奥地       -7000,-6600,560,5200 -6700,-1500,600,5300 -6700,3000,560,5300 -6600,9000,620,5600
+range Shirane 白峰山脈  -8300,-6600,1080,3200 -8000,-4600,1230,3200 -7500,-2500,1380,3000 -7550,-600,1330,3000 -7750,900,1560,3000 -8500,2600,1380,3200 -9200,4600,1450,3200 -9500,8600,1300,3000
+volcano Hinokami 火ノ神山 -5000,7100,1750,4300
+range Tatsumi 竜見山地  -900,8600,900,2100 -1250,7200,830,2100 -1050,5700,780,1900 -1300,4300,740,1700 -1000,3300,560,1500 -1150,2350,520,1400 -1500,1450,610,1500 -2150,550,690,1700 -3100,500,600,1700 -4150,560,640,1700 -5300,350,930,2100 -6500,700,1290,2600 -7750,900,1580,3000
+range Tera 寺山  -2150,550,690,1700 -2350,-500,610,1500 -2550,-1500,520,1400 -2650,-2300,390,1300
+range Minami 南山地 -8000,-4600,1290,3200 -6000,-4000,900,2300 -4700,-3500,650,1900 -3700,-4000,470,1700 -2700,-4400,300,1600 -1700,-4900,190,1500
+range Midori 緑丘陵 -1700,-4900,150,1300 -700,-4450,110,1200 400,-4900,105,1200 1700,-5000,90,1200 3100,-5300,95,1200 4300,-5500,100,1000 5200,-5300,75,700
+range Shiomi 潮見山地  3300,8600,520,2100 3700,7000,470,1900 3500,5700,400,1700 3650,4700,330,1500 3350,3600,250,1200 3850,2550,230,1100 4900,2250,210,900 5900,2350,140,700
+range Kitamisaki 北岬 3650,4700,330,1500 4800,4700,270,1000 5900,4700,190,800
+
+river Tatsugawa 竜川 6-70  -8300,6600,1000,0 -7500,5900,560,20 -6700,5100,330,90 -5900,4300,250,420 -5000,3300,221,900 -4100,2720,207,1000 -3000,2500,194,700 -2350,2420,176,130 -1900,2620,150,20,.95 -1450,2330,122,16,1.1 -900,2560,95,16,1.1 -400,2200,70,30,1 200,1650,46,330 1100,1250,27,1100 2300,1020,12,2000 3400,900,4,2300 4000,870,0,2300
+river Yugawa 湯川 4-40  -7000,-250,1000,0 -6200,-650,570,10 -5300,-1050,395,40 -4650,-1330,336,170 -4050,-1500,318,150 -3600,-1950,280,20 -3250,-2650,215,16,.9 -2600,-3050,155,20,.9 -1800,-2900,108,80 -800,-2600,70,240 500,-2550,40,600 1900,-2750,19,1200 3500,-2950,6,1500 5000,-3020,0,1500
+
+# ================================================================ level 2: the valleys between the ridges
+stream Otogawa 音川 4-14  -3700,6500,760,0 -3300,5500,340,60 -2900,4600,255,420 -2650,3700,218,650 -2600,2900,197,550 -2500,2460,180,200
+stream Kamisawa 上沢 3-10  -7400,2600,900,0 -6600,2700,430,40 -5900,3000,285,250 -5100,3250,223,500
+stream Terasawa 寺沢 3-10  -2000,-250,400,0 -1500,-500,190,30 -900,-150,110,160 -200,250,62,250 600,900,33,500 1000,1200,28,600
+stream Yatsugawa 谷津川 2-8  -2100,-4500,170,0 -1800,-4050,104,60 -1650,-3600,88,170 -1350,-3100,78,90 -1100,-2720,74,60
+stream Minatogawa 港川 3-14  3300,4500,190,0 3900,4150,80,30 4400,3850,24,110 5000,3650,1,240
+stream Hatagawa 畑川 3-16  1300,7600,420,0 1200,6200,210,60 1400,4900,110,160 1700,3600,48,350 1900,2400,24,600 2200,1150,13,800
+stream Otaki 大滝沢 3-10  -5700,-2900,560,0 -4900,-2400,400,20 -4300,-1900,328,50 -4050,-1550,319,80
+stream Isogawa 磯川 3-12  1100,-4600,58,30 2000,-4200,30,150 3200,-3700,12,300 4300,-3300,3,400
+
+stream Minamigawa 南川 4-24  -6700,-5900,620,0 -5200,-5800,370,30 -3600,-5900,215,70 -2000,-6000,105,160 0,-6150,48,300 2600,-6250,16,500 5200,-6000,1,600
+stream Kitagawa 北川 4-12   -7100,7500,820,0 -7300,8600,600,30 -7300,9900,430,60
+stream Yamaura 山裏川 4-14  -2550,7300,500,0 -2650,8300,400,60 -2700,9900,300,150
+stream Nishikawa 西川 10-30  -11200,9000,420,100 -11000,3000,360,150 -10700,-2000,300,200 -10800,-8000,240,200
+stream Ryujin 竜神沢 3-9    300,-150,40,60 1200,-300,24,250 2300,-350,14,500 3700,-150,5,700 4900,350,1,700
+
+ravines 330 260
+
+# ================================================================ level 3: every town for a reason
+town Sakura    桜町     3300,-1000   8    -80,-90    270,190
+town Minato    港町     4900,3490    3    -110,-60   112,250
+town Shinto    新都心   900,2150     22   -90,-160   290,170
+town Teramachi 寺町     -1250,-1000  96   -80,-90    260,190
+town Midori    緑ヶ丘   -500,-4350   110  -140,-60   130,230
+town Yunohana  湯ノ花   -4650,-1290  341  -70,-90    240,190
+town Tenjin    天神     -4000,3560   218  -310,-310  310,350
+town Yatsuda   谷津田   -1660,-3560  78   -200,-200  200,200
+
+# ================================================================ level 4: only lines so far
+road Wangan   湾岸線   freeway  5   3490,-1000 4080,-700 4330,150 bridge 4480,1500 4700,2150 tunnel 4800,2900 -> 4900,3490
+road Asahi    朝日線   country  7   4900,3680 within=400 5250,4300 6050,4350 6420,4750 5860,5130 5300,5400 4550,5170 tunnel 3050,4900 within=600 -> 1100,2150
+road Yunagi   夕凪線   freeway  3   3300,-1000 2500,-900 1650,300 -> 1000,2075
+road Aozora   青空線   freeway  5   1000,2235 within=350 50,2430 tunnel -2450,2900 -3300,2960 -> -4000,3260
+road Kita     北線     country  7   900,2150 within=700 -> -1070,-1000
+road Yamate   山手線   country  8   -1250,-1000 within=400 -1450,-2300 bridge -1150,-3300 -800,-3800 -> -500,-4180
+road Nishi    西線     country  6   -500,-4350 -900,-4100 within=600 -1950,-3080 -3650,-2100 -> -4480,-1290
+road Tatsumi  竜見峠   mountain 9   -4650,-1290 within=480 -4300,-300 -4150,560 within=480 -4150,1800 -> -4240,3355
+
+view TatsumiPass 竜見峠  -4150,640    -4000,3560
+view Bridge      大橋     4400,700     3300,-1000
+view Kamome      鴎岬     6350,4700    4950,3600
+view Temple      寺山台   -1060,-860   900,2150
+view Tunnel      竜見口   -2480,2950   -4000,3560
+view Hill        緑の尾根  -770,-3760   3300,-1000
+
+peak Hinokami 火ノ神山 -5000,7100
+peak Shirane  白峰     -7750,900
+peak Tatsumi  竜見岳   -1300,4300
+peak Tera     寺山     -2350,-500
+peak Shiomi   潮見山   3500,5700
+pass Tatsumi-toge 竜見峠 -4150,560
+
+onward North_coast 5950,8100 90
+onward Over_the_range -9200,2000 180
+onward South_plain 3000,-6300 270
+onward Behind_the_volcano -2600,8200 100
+onward Out_to_sea 7200,300 0
