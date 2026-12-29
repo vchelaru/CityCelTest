@@ -25,7 +25,8 @@ public static class LandRoads
             if (all.Count > 3) heading = (all[^1].At - all[^3].At).Unit;
             var (to, how, within) = plan.Through[i];
             var from = plan.Through[i - 1].At;
-            if (how != "") { all.Add((from, how)); all.Add((to, how)); }
+            if (how == "hairpins") { foreach (var p in Hairpins(land, from, to, plan.Grade)) all.Add((p, "")); }
+            else if (how != "") { all.Add((from, how)); all.Add((to, how)); }
             else foreach (var p in Way(land, from, to, plan, freeway ? 40 : plan.Kind == "mountain" ? 18 : 25, i == 1, i == plan.Through.Length - 1, heading, within)) all.Add((p, ""));
         }
         // even steps of 10 m
@@ -37,7 +38,8 @@ public static class LandRoads
             for (int k = 1; k <= n; k++) line.Add((all[i - 1].At + w * ((double)k / n), all[i].Kind == all[i - 1].Kind ? all[i].Kind : ""));
         }
         var at = Soft(line.Select(l => l.At.X).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5).Zip(Soft(line.Select(l => l.At.Y).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5), (x, y) => new Spot(x, y)).ToArray();
-        var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), 1.5)).ToArray();
+        double least = plan.Kind == "coast" ? 5 : 2.5;                      // over the sea: a road along it stands on a wall
+        var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), least)).ToArray();
         for (int i = 1; i < z.Length;)
         {
             if (line[i].Kind == "") { i++; continue; }
@@ -85,6 +87,58 @@ public static class LandRoads
         }).ToArray();
     }
 
+    /// <summary>
+    /// Up a slope in switchbacks: straights that nearly follow the hillside, each to one side of the straight way and back, with tight bends between them.
+    /// The bends climb the slope itself, so the straights climb less than the road as a whole.
+    /// </summary>
+    static List<Spot> Hairpins(Land land, Spot from, Spot to, double grade)
+    {
+        const double Aside = 105, Radius = 15, Step = 5;
+        bool down = land.Height(from.X, from.Y) > land.Height(to.X, to.Y);
+        if (down) (from, to) = (to, from);
+        double Z(Spot p) { double sum = 0; for (int i = 0; i < 8; i++) sum += land.Height(p.X + Math.Cos(i * Math.PI / 4) * 30, p.Y + Math.Sin(i * Math.PI / 4) * 30); return sum / 8; }
+        Spot Up(Spot p) => new Spot(Z(p + new Spot(20, 0)) - Z(p - new Spot(20, 0)), Z(p + new Spot(0, 20)) - Z(p - new Spot(0, 20))) * (1 / 40.0);
+        var axis = (to - from).Unit;
+        var line = new List<Spot> { from };
+        var p = from;
+        double side = 1, top = Z(to), length = Aside * 2, bend = Math.PI * Radius;
+        var heading = axis;
+        for (int n = 0; n < 3000 && Z(p) < top - 9 && (to - p).Length > 45; n++)
+        {
+            Spot Leg()
+            {
+                var up = Up(p);
+                double slope = Math.Max(up.Length, .05), g = Math.Clamp((grade * .95 * (length + bend) - slope * 2 * Radius) / length, .02, grade) / slope;
+                var u = up.Unit;
+                var level = new Spot(-u.Y, u.X);
+                if (level.X * axis.Y - level.Y * axis.X < 0) level *= -1;       // toward the right of the way up
+                g = Math.Min(g, .95);
+                return (u * g + level * (side * Math.Sqrt(1 - g * g))).Unit;
+            }
+            var off = p - from;
+            double right = off.X * axis.Y - off.Y * axis.X;
+            heading = (heading * 1.5 + Leg()).Unit;
+            p += heading * Step;
+            line.Add(p);
+            if (right * side < Aside) continue;
+            side = -side;
+            // the bend: on a circle toward the slope, until the next straight's direction
+            var above = Up(p);
+            double turn = heading.X * above.Y - heading.Y * above.X > 0 ? 1 : -1, a = Step / Radius * turn;
+            for (int k = 0; k < 14; k++)
+            {
+                heading = new Spot(heading.X * Math.Cos(a) - heading.Y * Math.Sin(a), heading.X * Math.Sin(a) + heading.Y * Math.Cos(a));
+                p += heading * Step;
+                line.Add(p);
+                var next = Leg();
+                if (heading.X * next.X + heading.Y * next.Y > .93) break;
+            }
+        }
+        line.Add(to);
+        if (down) line.Reverse();
+        return line;
+    }
+
     static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, double within)
     {
         double margin = within;
@@ -102,7 +156,7 @@ public static class LandRoads
                 z[j * nx + i] = h;
                 var off = new Spot(x, y) - from;
                 double along = Math.Clamp((off.X * straight.X + off.Y * straight.Y) / (straight.Length * straight.Length), 0, 1);
-                extra[j * nx + i] = land.Shore(x, y) < 25 || (off - straight * along).Length > within ? 1e9 : water > -100 ? 3 : 0;
+                extra[j * nx + i] = land.Shore(x, y) < (plan.Kind == "coast" ? 14 : 25) || (off - straight * along).Length > within ? 1e9 : (water > -100 ? 3 : 0) + (plan.Kind == "coast" ? Math.Clamp((h - 14) / 12, 0, 6) : 0);
                 foreach (var t in land.Towns)
                     if (t.Level.Contains(x, y) && !(first && t.Level.Contains(from.X, from.Y)) && !(last && t.Level.Contains(to.X, to.Y))) extra[j * nx + i] += 6;
             }

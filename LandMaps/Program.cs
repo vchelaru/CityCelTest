@@ -17,12 +17,15 @@ var bare = new Land(text, 2);
 foreach (var t in full.Towns) Console.WriteLine($"{t.Name} at {t.At.X},{t.At.Y} {t.Z} m, the ground there without it {string.Join(" ", new[] { (t.Level.X0, t.Level.Y0), (t.Level.X1, t.Level.Y0), (t.Level.X0, t.Level.Y1), (t.Level.X1, t.Level.Y1), (t.At.X, t.At.Y) }.Select(p => $"{bare.Height(p.Item1, p.Item2):0}"))}");
 foreach (var m in full.Marks.Where(m => m.Kind is "peak" or "pass" or "view")) Console.WriteLine($"{m.Kind} {m.Name} {full.Height(m.At.X, m.At.Y):0} m");
 foreach (var m in full.Marks.Where(m => m.Kind == "peak")) Console.WriteLine($"why {m.Name} {full.Why(m.At.X, m.At.Y)}");
+// --zoom x0,y0,x1,y1 name: a part of it, with a line every 10 m
+for (int i = 0; i < args.Length; i++)
+    if (args[i] == "--zoom" && args[i + 1].Split(',').Select(double.Parse).ToArray() is var z) new Map(full, roads, 5, 1400, new(z[0], z[1], z[2], z[3])).Draw(Path.Combine(folder, args[i + 2] + ".png"));
 if (args.Contains("--no-maps")) return;
 
-new Map(new Land(text, 1), [], 1, 1600).Draw(Path.Combine(folder, "a1_level1.png"));
-new Map(new Land(text, 2), [], 2, 1600).Draw(Path.Combine(folder, "a2_level2.png"));
-new Map(full, roads, 3, 1600).Draw(Path.Combine(folder, "a3_level3.png"));
-new Map(full, roads, 4, 2400).Draw(Path.Combine(folder, "b_map.png"));
+new Map(new Land(text, 1), [], 1, 1600, full.Bounds).Draw(Path.Combine(folder, "a1_level1.png"));
+new Map(new Land(text, 2), [], 2, 1600, full.Bounds).Draw(Path.Combine(folder, "a2_level2.png"));
+new Map(full, roads, 3, 1600, full.Bounds).Draw(Path.Combine(folder, "a3_level3.png"));
+new Map(full, roads, 4, 2400, full.Bounds).Draw(Path.Combine(folder, "b_map.png"));
 
 static void Speed(Land land)
 {

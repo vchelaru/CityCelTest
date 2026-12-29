@@ -2,11 +2,11 @@ using CityGen;
 using SkiaSharp;
 
 /// <summary>One picture of the land from above, with its labels. All sizes on the picture are for 1600 pixels of width.</summary>
-sealed class Map(Land land, LandRoad[] roads, int level, int width)
+sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
 {
     readonly float _u = width / 1600f;                               // one pixel of a picture 1600 wide
-    readonly double _m = 17000.0 / width;                            // meters per pixel
-    int Height => (int)(15000 / _m);
+    readonly double _m = (view.X1 - view.X0) / width;                            // meters per pixel
+    int Height => (int)((view.Y1 - view.Y0) / _m);
     const int Super = 2;
     readonly List<SKRect> _taken = new();
 
@@ -14,7 +14,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
     static readonly (double Z, uint Color)[] Tints =
         [(0, 0xB9DC8C), (20, 0xA6D27E), (60, 0x8FC873), (130, 0x86BE6A), (220, 0xB4CC74), (330, 0xDCD282), (480, 0xE8C478), (650, 0xDCA468), (850, 0xC48A62), (1100, 0xB08478), (1350, 0xC8B4B4), (1650, 0xFFFFFF)];
 
-    SKPoint At(Spot p) => new((float)((p.X - land.Bounds.X0) / _m), (float)((land.Bounds.Y1 - p.Y) / _m));
+    SKPoint At(Spot p) => new((float)((p.X - view.X0) / _m), (float)((view.Y1 - p.Y) / _m));
 
     public void Draw(string path)
     {
@@ -25,7 +25,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
         Rivers(c);
         if (level > 2) Roads(c);
         Labels(c);
-        Frame(c);
+        if (level < 5) Frame(c);
         using var png = surface.Snapshot().Encode(SKEncodedImageFormat.Png, 90);
         using var f = File.Create(path);
         png.SaveTo(f);
@@ -42,9 +42,9 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
         {
             for (int i = 0; i <= w; i++)
             {
-                var (g, water) = land.Ground(land.Bounds.X0 + i * m, land.Bounds.Y1 - j * m, true);
+                var (g, water) = land.Ground(view.X0 + i * m, view.Y1 - j * m, true);
                 z[j * (w + 1) + i] = (float)g;
-                wet[j * (w + 1) + i] = g < 0;
+                wet[j * (w + 1) + i] = g < 0 || water > g && water > -50 && land.Lakes.Any(l => l.Z == water);
             }
         });
         var pixels = new uint[w * h];
@@ -57,7 +57,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
                 double r, g, b;
                 if (wet[q])
                 {
-                    double d = -a;
+                    double d = a < 0 ? -a : 6;
                     uint blue = d < 5 ? 0x9CDCF0u : d < 14 ? 0x7CC8ECu : d < 28 ? 0x60B2E4u : 0x4A9CDAu;
                     (r, g, b) = Split(blue);
                 }
@@ -73,7 +73,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
                     double n = Math.Sqrt(dx * dx + dy * dy + 1), lit = (dx * .5 - dy * .5 + .707) / n;
                     double k = lit > .707 ? 1 + (lit - .707) * .75 : 1 - (.707 - lit) * .72;
                     (r, g, b) = (r * k, g * k, b * (k * .8 + .2));
-                    int step = level == 1 ? 50 : 50;
+                    int step = level == 5 ? 10 : 50;
                     int here = (int)Math.Floor(a / step), right = (int)Math.Floor(z[q + 1] / step), below = (int)Math.Floor(z[q + w + 1] / step);
                     if (here != right || here != below)
                     {
@@ -112,7 +112,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
     static uint Color(string name) => name switch
     {
         "Wangan" => 0xFF1668C8, "Asahi" => 0xFFE8463C, "Yunagi" => 0xFF7A3CC0, "Aozora" => 0xFF0E8C5A,
-        "Kita" => 0xFF8A5A14, "Yamate" => 0xFFD0368C, "Nishi" => 0xFF1C98A8, _ => 0xFFE07A00,
+        "Kojima" => 0xFF8A5A14, "Kita" => 0xFF8A5A14, "Yamate" => 0xFFD0368C, "Nishi" => 0xFF1C98A8, _ => 0xFFE07A00,
     };
 
     void Roads(SKCanvas c)
@@ -188,7 +188,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
     static readonly Dictionary<string, (string Text, double Share)> Ways = new()
     {
         ["Wangan"] = ("big bridge", .42), ["Asahi"] = ("coast road", .3), ["Yunagi"] = ("freeway with offramps", .5), ["Aozora"] = ("freeway, long tunnel", .52),
-        ["Kita"] = ("foot of the mountains", .5), ["Yamate"] = ("high bridge, ridge road", .6), ["Nishi"] = ("river gorge", .5), ["Tatsumi"] = ("switchbacks over the pass", .88),
+        ["Kita"] = ("foot of the mountains", .5), ["Yamate"] = ("high bridge, ridge road", .6), ["Nishi"] = ("river gorge", .5), ["Kojima"] = ("causeway to the shrine", .75), ["Tatsumi"] = ("switchbacks over the pass", .88),
     };
 
     void Labels(SKCanvas c)
@@ -224,6 +224,12 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
                 c.DrawArc(new SKRect(p.X - 7 * _u, p.Y + 1 * _u, p.X + 7 * _u, p.Y + 12 * _u), 200, 140, false, pen);
                 Label(c, m.At, $"{m.Name} {m.Title}", 14, 0xFFB02800, 12, $"pass {(roads.FirstOrDefault(r => r.Plan.Name == "Tatsumi") is { } r ? r.Points.Max(q => q.Z) : z):0} m");
             }
+            else if (m.Kind == "place" && level > 1)
+            {
+                using var ink = Fill(0xFF8C1C5C);
+                c.DrawRect(new SKRect(p.X - 5 * _u, p.Y - 5 * _u, p.X + 5 * _u, p.Y + 5 * _u), ink);
+                Label(c, m.At, $"{m.Name} {m.Title}", 13, 0xFF8C1C5C, 9);
+            }
             else if (m.Kind == "view" && level > 2) View(c, m);
             else if (m.Kind == "onward" && level > 2)
             {
@@ -247,10 +253,10 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width)
                 Label(c, r.Points[(int)(r.Points.Length * share)].At, $"{r.Plan.Name} {r.Plan.Title}", 14, Color(r.Plan.Name), 10, $"{what}\n{r.Length / 1000:0.0} km, up {r.Climb.Up:0} m, down {r.Climb.Down:0} m");
             }
         foreach (var r in land.Rivers)
-            if (r.Level == 1 || r.Level == 2 && level is 2 or 4 && r.Name != "") Label(c, r.Nodes[r.Level == 1 ? r.Nodes.Length - 4 : r.Nodes.Length / 2].At, $"{r.Name} {r.Title}", r.Level == 1 ? 15 : 12, 0xFF1450A0, 7);
+            if (r.Level == 1 || r.Level == 2 && level is 2 or > 3 && r.Name != "") Label(c, r.Nodes[r.Level == 1 ? r.Nodes.Length - 4 : r.Nodes.Length / 2].At, $"{r.Name} {r.Title}", r.Level == 1 ? 15 : 12, 0xFF1450A0, 7);
         if (level < 3)
             foreach (var r in land.Ranges)
-                if (r.Power is > 1 and < 2 && r.Name != "Tera") Label(c, r.Nodes[r.Name is "Tera" or "Kitamisaki" ? 1 : r.Nodes.Length / 2 + (r.Name == "Shirane" ? -1 : 0)].At, $"{r.Name} {r.Title}", 17, 0xFF5A3018, 2);
+                if (r.Power is > 1 and < 2 && r.Name is "Shirane" or "Tatsumi" or "Minami" or "Midori" or "Shiomi" or "Kitamisaki") Label(c, r.Nodes[r.Name is "Tera" or "Kitamisaki" ? 1 : r.Nodes.Length / 2 + (r.Name == "Shirane" ? -1 : 0)].At, $"{r.Name} {r.Title}", 17, 0xFF5A3018, 2);
     }
 
     void View(SKCanvas c, Land.Mark m)
