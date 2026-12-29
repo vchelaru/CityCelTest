@@ -47,7 +47,7 @@ public sealed partial class StoryView
         {
             box.Dialog.LettersPerSecond = 45;
             box.Dialog.FinishedTypingPage += (_, _) => Typed(box);
-            box.Dialog.PageAdvanced += (_, _) => (_typing, _read, box.More.Visible) = (true, 0, false);
+            box.Dialog.PageAdvanced += (_, _) => (_typing, _read) = (true, 0);
             box.Dialog.FinishedShowing += (_, _) => { _story.Next(); Refresh(); };
             for (int i = 0; i < box.Rows.Length; i++)
             {
@@ -183,16 +183,14 @@ public sealed partial class StoryView
         Now.Name.Parent!.Visible = _story.Speaker != "";
         Write(Now.Name, _story.Speaker);
         Now.Dialog.TakingInput = true;
-        var text = Fit(Now.Text, _story.Text);
+        SetFont(Now.Text, _story.Text);
         _typing = true;
-        Now.Dialog.Show(text);
-        Now.More.Visible = false;
+        Now.Dialog.Show(_story.Text);
     }
 
     void Typed(Box box)
     {
         _typing = false;
-        box.More.Visible = true;
         if (box.Dialog.PagesRemaining > 0 || _story.Choices.Count == 0)
         {
             _read = 1.2f + .045f * (box.Text.Text?.Length ?? 0);

@@ -53,6 +53,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.
+- `Font`: the Japanese font of the talks, Noto Sans JP Bold. It has its own license, the SIL Open Font License (`Font/LICENSE.txt`). The first build downloads it. The browser version gets only the letters that `talks/` uses, picked anew at each build.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder. The second needs Blender.
 - The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.

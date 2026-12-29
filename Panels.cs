@@ -9,7 +9,7 @@ namespace CityCelTest;
 static class Panels
 {
     public static readonly Color Ink = new(26, 28, 44);
-    public const string Latin = "Arial";
+    public const string Latin = "Arial", Japanese = "Noto Sans JP";             // the second comes with the game, see Font/Font.targets
 
     /// <summary>A container that lets the mouse through.</summary>
     public static ContainerRuntime Bare() => new() { HasEvents = false };
