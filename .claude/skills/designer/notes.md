@@ -14,10 +14,16 @@ Core systems, then gameplay modes, then a story built around the modes.
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
-- Damage to the player and the surroundings reduces a quest's payout, never below 0.
+- Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
 - The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+
+## Damage and repairs
+
+- Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
+- Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
+- Some quests require a clean car.
 
 ## Reputation and progress
 
-- Paying a place, for repairs or anything else, builds reputation there. A body shop that fixes the car gets to know the player and gradually charges less.
+- Reputation exists everywhere, not only at repair places. Paying a place builds reputation there: a body shop that fixes the car gets to know the player and gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
