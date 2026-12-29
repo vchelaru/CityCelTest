@@ -246,16 +246,22 @@ public sealed class CelModel : IDisposable
     /// <summary>A large flat face that hides what is behind it: its corners, counterclockwise from outside, and for the edge that begins at each the wall that goes on there, or -1.</summary>
     internal readonly record struct Wall(Vector3[] Corners, Vector3 Normal, float Area, int[] Beside);
     /// <summary>The largest walls, for Occlusion.</summary>
-    internal Wall[] Walls => _walls ??= FindWalls();
-    Wall[]? _walls;
+    internal Wall[] Walls { get; private set; } = Array.Empty<Wall>();
 
     Wall[] FindWalls()
     {
         const float close = .001f, least = 6;                    // meters, and square meters
         static float Area(List<Vector3> p) { var sum = Vector3.Zero; for (int i = 1; i + 1 < p.Count; i++) sum += Vector3.Cross(p[i] - p[0], p[i + 1] - p[0]); return sum.Length() / 2; }
         static bool Same(Vector3 a, Vector3 b) => Vector3.DistanceSquared(a, b) < close * close;
-        var walls = Enumerable.Range(0, Reflections).Select(t => new List<Vector3> { _corners[_index[t * 3]].Position, _corners[_index[t * 3 + 1]].Position, _corners[_index[t * 3 + 2]].Position })
-            .Select(p => (Corners: p, Area: Area(p))).Where(p => p.Area > least / 4).OrderByDescending(p => p.Area).Take(64)
+        // most triangles are small, so they are passed over before anything is made of them
+        var large = new List<(int Triangle, float Area)>();
+        for (int t = 0; t < Reflections; t++)
+        {
+            Vector3 a = _corners[_index[t * 3]].Position, across = Vector3.Cross(_corners[_index[t * 3 + 1]].Position - a, _corners[_index[t * 3 + 2]].Position - a);
+            if (across.Length() / 2 is > least / 4 and var area) large.Add((t, area));
+        }
+        var walls = large.OrderByDescending(p => p.Area).Take(64)
+            .Select(p => (Corners: Enumerable.Range(0, 3).Select(k => _corners[_index[p.Triangle * 3 + k]].Position).ToList(), p.Area))
             .Select(p => (p.Corners, Normal: Vector3.Normalize(Vector3.Cross(p.Corners[1] - p.Corners[0], p.Corners[2] - p.Corners[0])))).ToList();
         for (int i = 0; i < walls.Count; i++)
             for (int k = i + 1; k < walls.Count; k++)
@@ -344,6 +350,7 @@ public sealed class CelModel : IDisposable
     void Upload(GraphicsDevice? device, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (v, ix);
+        Walls = FindWalls();
         _parts = new BoundingBox[(ix.Length + Part - 1) / Part];
         Array.Fill(_parts, new(new(float.MaxValue), new(float.MinValue)));
         for (int i = 0; i < ix.Length; i++)
