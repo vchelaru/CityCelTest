@@ -6,7 +6,7 @@ using Xunit;
 /// <summary>The regions of the world, built when somebody asks.</summary>
 public class WorldSourceTests
 {
-    static readonly (string, string)[] Texts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "buildings"), "*.txt").Select(f => (Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", RegionTests.Text)).ToArray();
+    static readonly (string, string)[] Texts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "buildings"), "*.txt").Select(f => (Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", TinyTown.Text)).ToArray();
     static CitySource Two(Vector2 at) => new(Texts, new Playground(Playground.InCity), new Countryside(Countryside.InCity), Vector2.Zero, at);
 
     [Fact]

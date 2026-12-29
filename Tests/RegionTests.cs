@@ -12,9 +12,9 @@ public class RegionTests(ITestOutputHelper output)
     public static readonly Region Region = Build(Text);
     static readonly World World = new(Region);
     /// <summary>A copy of the plan for what must not change by itself, so that editing city.txt breaks nothing here.</summary>
-    static readonly string FixedText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plan.txt"));
-    static readonly Region Fixed = Build(FixedText);
-    static readonly World FixedWorld = new(Fixed);
+    public static readonly string FixedText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plan.txt"));
+    public static readonly Region Fixed = Build(FixedText);
+    public static readonly World FixedWorld = new(Fixed);
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static Region Build(string text) => RegionBuilder.Build(RegionPlan.Parse(text));
 

@@ -32,7 +32,7 @@ public sealed class WreckTests(ITestOutputHelper output)
     static (float Dive, float Rise, float Right, float Left, float Calm) Hit(Car car, float seconds = 3)
     {
         float dive = 0, rise = 0, right = 0, left = 0, calm = 0, hit = -1;
-        for (int i = 0; i < seconds / Car.Step; i++)
+        for (int i = 0; i < 240 && hit < 0 || i < hit + seconds / Car.Step; i++)
         {
             var was = car.Motion.Velocity;
             car.Advance(default, Car.Step);
@@ -58,7 +58,7 @@ public sealed class WreckTests(ITestOutputHelper output)
             // the wall is on its right
             car = Coming(name, kmh, 60 * Degrees);
             car.World = new Level(car.Latest.InWorld.X + car.Values.Length / 4 + car.Values.Width / 2);
-            var side = Hit(car, .15f);
+            var side = Hit(car, .1f);
             output.WriteLine($"{name} {kmh} km/h: wall ahead {ahead}, to the right {side}");
             Assert.True(ahead.Dive > kmh / 20 && ahead.Dive > -ahead.Rise, $"{ahead}");
             Assert.InRange(ahead.Calm, 0, 1.5f);
