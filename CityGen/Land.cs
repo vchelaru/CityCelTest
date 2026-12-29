@@ -74,7 +74,7 @@ public sealed class Land
                     case "swell": Ranges.Add(new(w[1], w[2], .7, w.Skip(3).Select(Point).ToArray())); break;
                     case "table": Ranges.Add(new(w[1], w[2], .16, w.Skip(3).Select(Point).ToArray())); break;
                     case "lake": Lakes.Add(new(w[1], w[2], Number(w[3]), Round(Round(w.Skip(4).Select(p => new Node(At(p), 0, 0)).ToArray(), true), true).Select(p => p.At).ToArray())); break;
-                    case "volcano": Ranges.Add(new(w[1], w[2], 3.1, w.Skip(3).Select(Point).ToArray())); break;
+                    case "volcano": Ranges.Add(new(w[1], w[2], 2.5, w.Skip(3).Select(Point).ToArray())); break;
                     case "river" or "stream":
                         var wide = w[3].Split('-');
                         int arrow = Array.IndexOf(w, "->");
@@ -119,7 +119,7 @@ public sealed class Land
         if (most < 2) { Rivers.RemoveAll(r => r.Level > 1); Lakes.Clear(); }
         for (int i = 0; i < Rivers.Count; i++) Add(i);
         // the summits that have a name stay as high as the ranges make them
-        _summits = Marks.Where(m => m.Kind == "peak").Select(m => Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50) ? (m.At, 900.0, 420.0) : (m.At, 400.0, 0.0)).ToArray();
+        _summits = Marks.Where(m => m.Kind == "peak").Select(m => Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50) ? (m.At, 900.0, 420.0) : (m.At, 300.0, 0.0)).ToArray();
         Index();
         Lift();
         if (most < 2) return;
@@ -236,7 +236,7 @@ public sealed class Land
         }
         all = Join(all, best);
         // a volcano ends in a crater
-        foreach (var r in Ranges) if (r.Power > 2) { double d = (p - r.Nodes[0].At).Length; if (d < 260) all -= 110 * Smooth(1 - d / 260); }
+        foreach (var r in Ranges) if (r.Power > 2) { double d = (p - r.Nodes[0].At).Length; if (d < 340) all -= 170 * Smooth(1 - d / 340); }
         return all + _low + (_inland - _low) * (1 - Math.Exp(-shore / 3500));
     }
 
@@ -365,7 +365,7 @@ public sealed class Land
         foreach (var (at, reach, flat) in _summits)
         {
             double d = (p - at).Length;
-            if (d < reach) ground = Max(ground, lifted - .4 * Math.Max(d - flat, 0), 12);
+            if (d < reach) ground = Max(ground, lifted - (flat > 0 ? .4 : .62) * Math.Max(d - flat, 0), 12);
         }
         double steep = Smooth((ground - first) / 60);                                      // 0 on valley floors
         if (detail && steep > 0) ground += steep * (Noise(x / 170, y / 170) * 9 + Noise(x / 61 + 9.3, y / 61) * 4);
@@ -376,8 +376,8 @@ public sealed class Land
             var q = p - a;
             double length = way.Length, along = (q.X * way.X + q.Y * way.Y) / length, aside = Math.Abs(q.X * way.Y - q.Y * way.X) / length, beyond = Math.Max(Math.Max(-along, along - length), 0);
             double far = Math.Sqrt(Math.Pow(Math.Max(aside - wide, 0), 2) + beyond * beyond * 2.2);
-            if (far >= 110) continue;
-            ground += (za + (zb - za) * Math.Clamp(along / length, -.05, 1.05) + Noise(x / 90, y / 90) * 1.5 - ground) * (1 - Smooth(far / 110));
+            if (far >= 170) continue;
+            ground += (za + (zb - za) * Math.Clamp(along / length, -.05, 1.05) + Noise(x / 130, y / 130) * 4 - ground) * (1 - Smooth(far / 170));
         }
         if (_most > 2)
             foreach (var t in Towns)
@@ -391,7 +391,7 @@ public sealed class Land
             if (Math.Abs(lake.Edge[0].X - x) > 1500 || Math.Abs(lake.Edge[0].Y - y) > 1500 || ground > lake.Z + 12) continue;
             if (Inside(lake.Edge, x, y)) return (Math.Min(ground, lake.Z - 1.5), lake.Z);
         }
-        if (off < bed * 1.6) { double water = ground; ground -= Math.Min(bed * .7, 2.5) * Smooth((bed * 1.6 - off) / (bed * .6)); return (ground, off < bed ? water - Math.Min(bed * .2, .6) : -1e9); }
+        if (off < bed * 1.6) { double water = ground; ground -= Math.Min(bed * .7, 2.5) * Smooth((bed * 1.6 - off) / (bed * .6)); return (ground, off < bed && bed > 1.6 ? water - Math.Min(bed * .2, .6) : -1e9); }
         return (ground, -1e9);
     }
     const double Ramp = 170;

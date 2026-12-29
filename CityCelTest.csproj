@@ -11,7 +11,7 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;CityWeb/**;CityWebNative/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />
     <ProjectReference Include="CityGen/CityGen.csproj" />

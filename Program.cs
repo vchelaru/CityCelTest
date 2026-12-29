@@ -1,6 +1,15 @@
 using CityCelTest;
 using Microsoft.Xna.Framework;
 
+if (args.Contains("--land"))
+{
+    // pictures of the land in land.txt, which isn't in the game yet: --land <folder> [names]
+    Hidden.Prepare();
+    using var views = new LandViews(args);
+    Hidden.Run(views, () => views.Done);
+    return;
+}
+
 // --pair: the first test, one car and one building. Otherwise the city.
 bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow");
 if (hidden) Hidden.Prepare();
