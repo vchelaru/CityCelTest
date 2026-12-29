@@ -24,6 +24,10 @@ put     vending_red 7.5 9
 # Another ground on a part of the land, from one corner to the opposite one: a path, a sandy yard.
 # ground  pave_sand  -13 1  -6 12
 
+# What stops a car, from one corner to the opposite one: x to the right and y back from the middle of the front wall. Without such a line it is the
+# whole building. 'tall' at the end: it also hides a car from the camera.
+# solid   -3 0  3 6  tall
+
 # Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
 # (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.
 # steam   2.5 5 7.4  0.4

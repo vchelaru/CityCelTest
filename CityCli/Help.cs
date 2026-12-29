@@ -14,7 +14,8 @@ static class Help
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
-            room for a car, buildings that face no sidewalk, roads that no car can reach, and every freeway driven both ways.
+            room for a car, buildings that face no sidewalk, roads that no car can reach, every freeway driven both ways,
+            and models that stop a car where only low ground is to be seen.
             For a freeway that bends too tightly it searches via points that work, and says so when it finds none.
             It writes nothing. A missing model is no mistake in the plan, but counts for the exit code: "shot" exports it.
             Without mistakes it also prints where every ordered lot begins and ends along its road, and its middle.

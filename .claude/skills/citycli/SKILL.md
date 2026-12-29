@@ -50,6 +50,8 @@ The tool only reports facts. These are for you to judge in the pictures:
 
 `new-building <name>` makes one that already works and prints the next steps, and `--as landmark` makes a landmark with its own land. Look at it with `show <name>`, which needs no place in the plan and has all its colors, and change one thing at a time in `buildings/<name>.py`. Place it when it looks right. The parts to build with (`Site`, roofs, balconies) and all other buildings as examples are in `japan.py`, and the plain solids and the colors in `kit.py`, both in `art/`. No C# code mentions a type.
 
+What stops the car must look like it does: over 0.6 m tall, such as a wall, a railing or a hedge. Ground that is lower lies level with the lot's paving, and `solid` lines in `buildings/<name>.txt` leave it out of what stops the car; `check` finds models that break this.
+
 Keep the wall and roof colors that the `.py` file returns as the only ones that vary. Every other color stays the same in all copies.
 
 ## A flicker pass

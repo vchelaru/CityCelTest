@@ -61,6 +61,7 @@ public static class Catalog
     {
         Rect Box(double x, double y, double hx, double hy) => new(x - hx, y - hy, x + hx, y + hy);
         if (OwnType(name) is { Solids.Count: > 0 } own) return own.Solids.Select(s => s.Area).ToArray();
+        if (name == "shrine") return new[] { new Rect(-4.8, -.9, 4.8, 6.9), new Rect(-2.2, -3, 2.2, -.9) };      // its base and the steps, without the eaves
         if (IsBuilding(name)) return new[] { Footprint(name) };
         var part = name.Split('_');
         switch (part[0])
@@ -91,7 +92,7 @@ public static class Catalog
             case "vending": return new[] { Box(0, .36, .53, .36) };
             case "guardrail": return new[] { Box(0, 0, 2, .06) };
             case "railfence": return new[] { Box(0, 0, 4.5, .06) };
-            case "radiotower": return new[] { Box(-10.5, -10.5, 1.9, 1.9), Box(10.5, -10.5, 1.9, 1.9), Box(-10.5, 10.5, 1.9, 1.9), Box(10.5, 10.5, 1.9, 1.9), Box(0, 0, 4.2, 4.2) };
+            case "radiotower": return new[] { Box(-12, -12, .95, .95), Box(12, -12, .95, .95), Box(-12, 12, .95, .95), Box(12, 12, .95, .95), Box(0, 0, 4.2, 4.2) };
             case "crane": return new[] { Box(-7, -5, .9, .9), Box(7, -5, .9, .9), Box(-7, 5, .9, .9), Box(7, 5, .9, .9) };
             case "containers": return new[] { Box(0, 0, 3.05, 1.22) };
             case "gantry": return new[] { Box(5, 0, .25, .25) };

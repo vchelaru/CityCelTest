@@ -19,7 +19,7 @@ public static class LowGround
         foreach (var name in pieces.Distinct().Order(StringComparer.Ordinal))
         {
             var solids = Catalog.Solids(name);
-            if (!solids.Any(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2 * Round) || model(name) is not { } shape || Open(shape, solids) is not var (x, y, area)) continue;
+            if (!solids.Any(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2 * Round) || model(name) is not { Triangles: > 0 } shape || Open(shape, solids) is not var (x, y, area)) continue;
             string where = Catalog.OwnType(name) != null ? $"buildings/{name}.txt" : "CityGen/Catalog.cs";
             yield return FormattableString.Invariant($"{name} stops cars on {area:0} m2 that look like open ground, around {x:0.#},{y:0.#} of its model. Give it 'solid' lines in {where} that leave this out, or close it with something over {Barrier} m tall");
         }

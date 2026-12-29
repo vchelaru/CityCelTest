@@ -12,3 +12,24 @@ put     tree_2_14   28 14   color=leaf
 put     lantern    -12 2.5
 put     lantern     12 2.5
 put     taxi       -18 1.8
+
+# What stops a car, from one corner to the opposite one: x to the right and y back from the middle of the front wall. A car drives on
+# the rest, so what stands here is at least 0.6 m tall. 'tall': it also hides a car from the camera.
+solid   -17.8 0.0  17.8 1.8  tall
+solid   -20.0 1.8  20.0 3.6  tall
+solid   -20.8 3.6  20.8 5.6  tall
+solid   -19.7 5.6  19.7 7.7  tall
+solid   -18.7 7.7  18.7 9.7  tall
+solid   -17.6 9.7  17.6 11.7  tall
+solid   -16.5 11.7  16.5 13.7  tall
+solid   -15.5 13.7  15.5 15.8  tall
+solid   -14.4 15.7  14.4 17.8  tall
+solid   -13.4 17.8  13.4 19.8  tall
+solid   -12.3 19.8  12.3 21.8  tall
+solid   -11.2 21.8  11.2 23.8  tall
+solid   -10.2 23.9  10.2 25.9  tall
+solid   -9.1 25.9  9.1 27.9  tall
+solid   -8.1 27.9  8.1 29.9  tall
+solid   -7.0 29.9  7.0 31.9  tall
+solid   -5.9 31.9  5.9 34.0  tall
+solid   -4.9 34.0  4.9 36.0  tall
