@@ -7,6 +7,7 @@ This is the current thinking, and any of it can change.
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- People will still play in a silly way, and the game can't be too strict about that.
 - Any Japanese text in the game has to be checked for correctness.
 
 ## Build order (proposed by the user, under discussion)
@@ -52,6 +53,7 @@ Core systems, then gameplay modes, then a story built around the modes.
 - Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
 - Lost sleep may add up until the player catches up.
 - Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
+- Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
 
 ## Story (an idea so far)
 
