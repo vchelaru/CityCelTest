@@ -584,7 +584,7 @@ public sealed partial class CityGame : Game
             if (Pressed(Keys.C) || Pushed(Buttons.Y))
             {
                 _free = !_free;
-                if (_free) { var (eye, target) = Follow(); _fly.LookAt(eye, target); }
+                if (_free) { var (eye, target, lens) = Follow(); _fly.LookAt(eye, target); }
             }
             if (_free) _fly.Update(keys, mouse, lastMouse, pad, _car.Handling.DeadZone, seconds);
             else
@@ -781,18 +781,17 @@ public sealed partial class CityGame : Game
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
     float? Uphill() => _car.Contacts.ToArray().Any(c => c.Touches) ? -MathF.Tan(_car.State.Stands.X) : null;
 
-    (Vector3 Eye, Vector3 Target) Follow()
+    (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {
         float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
         var s = _car.State;
         float yaw = _lookYaw + _swing.Angle, slope = _lookSlope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
         var back = new Flat(-MathF.Cos(yaw), -MathF.Sin(yaw));
-        float share = Math.Max(_near.Sight(s.Position, s.Position + back * distance, .45f), .3f);
-        var eye = s.Position + back * distance * share;
         var ahead = s.Position - back * (distance / 2);
-        float z = _lookZ + up + (1 - share) * 1.2f - slope * distance * share;
-        z = _near.EyeAt(eye, z, z - up + 1.2f);                                      // never in a hill behind the car, or over a deck above it
-        return (new Vector3(eye.X, eye.Y, z), new Vector3(ahead.X, ahead.Y, _lookZ + up * .46f + slope * distance / 2));
+        var (eye, moved) = _near.Eye(s.Position, _lookZ, s.Heading, back, distance, up, slope);
+        var size = GraphicsDevice.PresentationParameters;
+        var (target, lens) = CameraAim.At(eye, new(ahead, _lookZ + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
+        return (eye, target, lens);
     }
 
     protected override void Draw(GameTime time)
@@ -813,9 +812,9 @@ public sealed partial class CityGame : Game
             return;
         }
         if (!_free) _miniMap.Prepare(_car.State);
-        var (eye, target) = Follow();
+        var (eye, target, lens) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
-        float halfWidth = Stage.Now?.Lens ?? .70f;                                    // 70 degrees from left to right
+        float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, _onLand ? 20000 : 8000);

@@ -196,7 +196,7 @@ public sealed class LandTiles
 /// The roads over the land, as a car feels them: a smooth surface from the same formula as the drawn one, on the ground, on bridges and in tunnels,
 /// and the rails and walls beside them. They lie above the ground of the tiles, except in a tunnel.
 /// </summary>
-public sealed class LandWays : IRough
+public sealed partial class LandWays : IRough
 {
     const float Thick = 1.8f, High = 1.1f;                          // of a bridge; of a rail over the road
     const double Part = 4;
