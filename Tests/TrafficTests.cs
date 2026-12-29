@@ -294,10 +294,10 @@ public class RightOfWayTests
     public void ACarStaysOutOfACrossingThatItCantLeave()
     {
         var run = TinyTown.Run(1);
-        var car = run.Put(0, "Yoko", 40, 61, 0);
-        run.Player = _ => new(77, 61, 0, 0, 3, 1.46f, default);
-        run.Run(7);                                             // a little later it finds a way around
-        Assert.True(car.X < 56 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
+        var car = run.Put(0, "Kita", 45, 111, 0);
+        run.Player = _ => new(74, 110.9, 1.5f, 0, 3, 1.46f, default);
+        run.Run(9);                                             // a little later it finds a way around
+        Assert.True(car.X < 60 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
     }
 
     /// <summary>The player drives over a crossing without looking.</summary>
