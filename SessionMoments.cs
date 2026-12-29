@@ -40,7 +40,7 @@ public static class SessionMoments
             if (deep >= Deep) found.Add(new(steps[i], deep / Deep, Text($"body is {deep:F2} m inside something solid")));
         }
         Last(s => MathF.Abs(s.Pitch) > Tipped || MathF.Abs(s.Roll) > Tipped, TippedFor, "tipped over by more than 57 degrees");
-        Last(s => s.Input.Throttle != 0, StuckFor, "gas or brake held, and the car stays within half a meter", true);
+        Stay();
 
         var moments = found.Where(f => f.Lasting).Select(f => new[] { f }).ToList();
         var sudden = new List<Finding>();
@@ -60,15 +60,32 @@ public static class SessionMoments
         }
 
         // a state that holds for some seconds without a break
-        void Last(Func<SessionStep, bool> holds, float seconds, string text, bool inPlace = false)
+        void Last(Func<SessionStep, bool> holds, float seconds, string text)
         {
             int from = 0;
             for (int i = 0; i <= steps.Count; i++)
             {
-                if (i < steps.Count && holds(steps[i]) && !(i > from && placed.Contains(steps[i].Number)) && !(inPlace && steps[from].To(steps[i]).Length() > StuckIn)) continue;
+                if (i < steps.Count && holds(steps[i]) && !(i > from && placed.Contains(steps[i].Number))) continue;
                 float time = (i - from) * Dt;
                 if (time >= seconds) found.Add(new(steps[from], time / seconds, Text($"{text}, for {time:F1} s"), true));
                 from = i < steps.Count && holds(steps[i]) ? i : i + 1;
+            }
+        }
+
+        // the driver of a car that is stuck lets go and tries again, so all the time with gas counts while it stays in a place
+        void Stay()
+        {
+            int from = -1, gas = 0;
+            for (int i = 0; i <= steps.Count; i++)
+            {
+                if (from >= 0 && (i == steps.Count || placed.Contains(steps[i].Number) || !(steps[from].To(steps[i]).Length() <= StuckIn)))
+                {
+                    if (gas * Dt >= StuckFor) found.Add(new(steps[from], gas * Dt / StuckFor, Text($"gas or brake held, and the car stays within half a meter, for {gas * Dt:F1} s"), true));
+                    (from, gas) = (-1, 0);
+                }
+                if (i == steps.Count || steps[i].Input.Throttle == 0) continue;
+                if (from < 0) from = i;
+                gas++;
             }
         }
     }
