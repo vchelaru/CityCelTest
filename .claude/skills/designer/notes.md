@@ -12,6 +12,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
 - At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
+- Principle: never prevent gameplay. Limit how much money it earns at first, until someone works their way past that.
 - People will still play in a silly way, and the game can't be too strict about that.
 - Set in an invented place that looks Japanese. Nobody calls it Japan, and its customs, history and map are made up.
 - 90s style: no cell phones and no Google Maps.
@@ -24,7 +25,8 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
-- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. How it works in the story gets decided later.
+- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. Single player and co-op are the same game: the world belongs to the player who started it, and others join and leave it whenever they want. For now, whatever a joining player earns belongs to that world's profile, and player 1 gets to spend it. How it works in the story gets decided later.
+- A joining player drives either a free basic car in a different color, which earns less money, or one of player 1's own cars, which earns the full amount. That gives buying more cars a real benefit in multiplayer.
 
 ## Build order
 

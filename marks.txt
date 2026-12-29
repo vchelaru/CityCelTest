@@ -45,7 +45,7 @@
   under: ground or rail at 1024.00,3072.00,0.00 turn 0, hit 781.214,2384.769,0.140, 27.9 m away
   view: eye=757.9105,2399.9219,2.5000 way=0.896360,-0.417772,-0.148340 wide=69.98 window=1280,720 mouse=769,302 hour=14.6031 car=763.349,2397.387,-24.989
 
-12 open
+12 fixed: the whole lot of the hot spring was one solid, also its low floor; now only what stands on it is
   under: hotspring at -635.00,194.24,0.15 turn 0, hit -611.400,225.352,0.308, 8.3 m away, Yunohana.Momiji at 85 west
   view: eye=-605.0088,220.5608,2.5000 way=-0.594866,0.790019,-0.148340 wide=69.98 window=1280,720 mouse=383,479 hour=14.2471 car=-608.618,225.354,126.979
 

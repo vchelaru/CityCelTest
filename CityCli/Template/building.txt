@@ -9,6 +9,10 @@ front   0.1          # between the sidewalk and the front wall
 wall    wall_cream wall_mint wall_pink wall_gray
 roof    roof_blue roof_brown roof_gray
 
+# What stops a car, from one corner to the opposite one: x to the right and y back from the middle of the front wall. Without such a line it is the
+# whole building. 'tall' at the end: it also hides a car from the camera.
+# solid   -4 0  4 9  tall
+
 # Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
 # (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.
 # steam   2.5 7 7.4  0.4

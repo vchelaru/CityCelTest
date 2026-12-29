@@ -250,6 +250,10 @@ public static class CityMap
             else if (kind is "tree" or "crown") yield return Square(On.Tree, p, 1.5, new(40, 120, 50));
             else if (kind is "gantry") yield return Square(On.Line, p, 7, new(0, 90, 40));
             else if (kind is "tower") yield return Square(On.Building, p, 7, new(130, 130, 150));
+            else if (Catalog.OwnType(p.Name) is { Solids.Count: > 0 } open && !open.Solids.Exists(o => o.Tall))      // a square: only what stands on it
+            {
+                foreach (var r in Catalog.Solids(p.Name).Where(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2)) yield return Box(On.Building, p.ToWorld(r), new(230, 150, 90));
+            }
             else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
                 yield return Box(On.Building, p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? Landmark : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
         }
