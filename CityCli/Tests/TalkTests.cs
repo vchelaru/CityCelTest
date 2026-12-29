@@ -51,6 +51,7 @@ public class TalkTests
         Assert.InRange(pages.Length, 2, 5);
         Assert.Equal(Long, string.Join(' ', pages.SelectMany(p => p.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
         Assert.EndsWith(" (more)", said["hurried"][0]);
+        Assert.All(said["turned"], t => Assert.EndsWith("...", t));                               // no sign for more while a page is typed
         Assert.EndsWith("[No, thank you.] >[I'll bring the milk to Beta.]", said["chosen"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["quest"][0]);
         Assert.Equal("list [Fresh milk / Bring it to Beta / ACTIVE / shown]", said["list"][0]);

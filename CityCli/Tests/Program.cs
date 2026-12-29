@@ -183,7 +183,7 @@ static string Story(string[] folder)
     lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
     Frames(1);
     See("hurried");
-    for (int page = 2; !game.StoryView.Asks && page < 9; page++) { Key(Microsoft.Xna.Framework.Input.Keys.Enter); Key(Microsoft.Xna.Framework.Input.Keys.Enter); Frames(1); See("page" + page); }
+    for (int page = 2; !game.StoryView.Asks && page < 9; page++) { Key(Microsoft.Xna.Framework.Input.Keys.Enter); See("turned"); Key(Microsoft.Xna.Framework.Input.Keys.Enter); Frames(1); See("page" + page); }
     Key(Microsoft.Xna.Framework.Input.Keys.S);
     Frames(1);
     See("chosen");
