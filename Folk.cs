@@ -50,7 +50,7 @@ static class Folk
             var work = new List<Action<GraphicsDevice>>();
             var pictures = Read(work.Add, File(k.Name)).ToArray();
             if (!pictures.Select(p => p.Picture).SequenceEqual(k.Pictures)) throw new InvalidDataException($"{File(k.Name)} has other pictures than PersonKind. Write it again: Blender -b -P art/people.py -- --street {k.Name}");
-            return (work, Batches: Array.ConvertAll(pictures, p => new Batch(p.Near, new Copy[room], true, moves: true) { Far = p.Far, FarFrom = 2, ShadowMaps = 3, Count = 0 }));
+            return (work, Batches: Array.ConvertAll(pictures, p => new Batch(p.Near, new Copy[room], true, moves: true) { Far = p.Far, FarFrom = 2, ShadowMaps = 2, Count = 0 }));
         }).ToArray();
         foreach (var (work, _) in all) foreach (var w in work) graphics(w);
         return Array.ConvertAll(all, a => a.Batches);

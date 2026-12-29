@@ -101,18 +101,17 @@ public class PeopleTests(ITestOutputHelper say)
     }
 
     [Fact]
-    public void Two_beside_each_other_land_in_two_places()
+    public void Two_who_walk_together_land_in_two_places()
     {
         var run = TinyTown.Run(0);
         var people = Crowd(run, 2);
         var way = Ways(run).First(w => w.Over == null && w.Length > 30);
         people.Move(Car(way.A.X, way.A.Y, .1f, 0, 0), 0);                      // nobody comes or goes for a car that is close already
         people.Put(people.All[0], way, false, 12);
-        people.Put(people.All[1], way, true, way.Length - 12);
+        people.Put(people.All[1], way, false, 12.2f);
         var on = way.At(false, 13) - way.At(false, 12);
         float heading = MathF.Atan2(-on.Y, -on.X);
-        // both are to the same side of it
-        double x = people.All[1].X * 1.1 - people.All[0].X * .1 + on.X / on.Length() * 14, y = people.All[1].Y * 1.1 - people.All[0].Y * .1 + on.Y / on.Length() * 14;
+        double x = people.All[0].X + (on.X * 14 - on.Y * .4) / on.Length(), y = people.All[0].Y + (on.Y * 14 + on.X * .4) / on.Length();         // and both to the same side of it
         for (int i = 0; i < 240; i++) people.Move(Car(x += 14 * Math.Cos(heading) / 120, y += 14 * Math.Sin(heading) / 120, .1f, heading, 14), 0);
         Assert.All(people.All, p => Assert.Equal(Does.Minds, p.Does));
         Assert.InRange(Vector2.Distance(new((float)people.All[0].X, (float)people.All[0].Y), new((float)people.All[1].X, (float)people.All[1].Y)), .5f, 9);

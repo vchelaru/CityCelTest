@@ -135,7 +135,7 @@ public sealed class People
             var at = talks ? spot.At : way.At(back, s);
             double x = way.A.X + at.X, y = way.A.Y + at.Y, far = FromPlayer(x, y);
             if (far < from || far > to || !Empty(x, y, talks ? 1.6f : 1)) continue;
-            var other = talks ? Array.Find(_all, o => o.Does == Does.Away && o != p && o.Kind != p.Kind) : null;
+            var other = talks ? Array.Find(_all, o => o.Does == Does.Away && (o.Number + p.Number) % 2 == 1) : null;        // one speaks while the other laughs, see Show
             if (other == null) { Put(p, way, back, talks ? 0 : s); return; }
             foreach (var (one, side) in new[] { (p, 1), (other, -1) })
             {
@@ -434,7 +434,7 @@ public sealed class People
                 Face(p, MathF.Atan2(across.Y, across.X), 4);
                 p.Picture = k.Stand;
                 break;
-            case Does.Talks: p.Picture = k.Talk + (int)((tick / 14 + (p.With is { } w && w.Number > p.Number ? 1 : 0)) % 2); break;
+            case Does.Talks: p.Picture = k.Talk + (int)((tick / 14 + p.Number) % 2); break;
             case Does.Leaps:
                 float share = (_step - p.Since) * Dt / p.Takes;
                 p.Picture = k.Leap + (share >= 1 && p.Z < p.Ground + .3f ? 5 : Math.Min((int)(share * 5), 4));
