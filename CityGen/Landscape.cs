@@ -49,6 +49,18 @@ public sealed class Landscape(Land land)
 
     public Land.Town? Town(string hub) => Land.Towns.Find(t => t.Name == hub);
 
+    LandRoad Road(Land.RoadPlan plan)
+    {
+        var kept = Kept.Get("road_" + plan.Name, [Land.Made, FormattableString.Invariant($"{plan.Name} {plan.Kind} {plan.Grade} "), .. plan.Through.Select(t => FormattableString.Invariant($"{t.At.X} {t.At.Y} {t.How} {t.Within}"))], () => Kept.Bytes(w =>
+        {
+            foreach (var (at, z, kind) in LandRoads.Find(Land, plan).Points) { w.Write(at.X); w.Write(at.Y); w.Write(z); w.Write(kind); }
+        }));
+        using var r = new BinaryReader(new MemoryStream(kept));
+        var points = new List<(Spot, double, string)>();
+        while (r.BaseStream.Position < kept.Length) points.Add((new(r.ReadDouble(), r.ReadDouble()), r.ReadDouble(), r.ReadString()));
+        return new(plan, points.ToArray());
+    }
+
     /// <summary>The road of this name in land.txt, from the end of one town's main road to that of another's.</summary>
     public Freeway Lay(FreewayPlan f, (double X, double Y) a, (double X, double Y) aOut, (double X, double Y) b, (double X, double Y) bOut)
     {
@@ -58,7 +70,7 @@ public sealed class Landscape(Land land)
         var last = plan.Through[^1];
         var through = plan.Through[1..^1].Prepend((new Spot(a.X + aOut.X * straight, a.Y + aOut.Y * straight), "straight", 0)).Prepend((from, "", 0))
             .Append((new Spot(b.X + bOut.X * straight, b.Y + bOut.Y * straight), last.How, last.Within)).Append((to, "straight", 0)).ToArray();
-        var road = LandRoads.Find(Land, plan with { Through = through });
+        var road = Road(plan with { Through = through });
         var line = new Curve(road.Points.Select(p => (p.At.X, p.At.Y)).ToArray(), aOut, (-bOut.X, -bOut.Y));
         var s = new double[road.Points.Length];
         for (int i = 1; i + 1 < s.Length; i++)

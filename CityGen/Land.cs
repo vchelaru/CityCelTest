@@ -48,8 +48,11 @@ public sealed class Land
     readonly record struct Cut(int River, Spot A, Spot Way, double Per, double Z, double Dz, double Wide, double Dwide, double Side, double Dside, double Soft, double Bed, double Dbed);
     readonly List<Cut> _cuts = new();
     const double Cell = 50;
-    Cut[][] _near = [];
-    (Spot A, Spot B)[][] _shore = [];
+    // of each square, made when somebody asks for it first
+    Cut[]?[] _near = [], _nearLarge = [];
+    (Spot A, Spot B)[]?[] _shore = [], _shoreLarge = [];
+    Cut[] _cutsNow = [];
+    (Spot A, Spot B)[] _shoreAll = [];
     int _nx, _ny;
     readonly int _most;
 
@@ -123,6 +126,39 @@ public sealed class Land
         Index();
         Lift();
         if (most < 2) return;
+        Made = string.Join('\0', new[] { "Land.cs", "LandRoads.cs", "Landscape.cs", "Curve.cs" }.Select(f => Kept.Source(typeof(Land).Assembly, f)).Prepend(text));
+        int known = Rivers.Count, cuts = _cuts.Count;
+        var ravines = Kept.Get("ravines", [Made, most.ToString()], () =>
+        {
+            Ravines();
+            return Kept.Bytes(w =>
+            {
+                foreach (var r in Rivers.Skip(known))
+                {
+                    w.Write((byte)r.Level); w.Write((float)r.To); w.Write((ushort)r.Nodes.Length);
+                    foreach (var v in r.Nodes) { w.Write((float)v.At.X); w.Write((float)v.At.Y); w.Write((float)v.Z); w.Write((float)v.Wide); }
+                }
+            });
+        });
+        // also after they were made: the land is the same either way
+        Rivers.RemoveRange(known, Rivers.Count - known);
+        _cuts.RemoveRange(cuts, _cuts.Count - cuts);
+        using var read = new BinaryReader(new MemoryStream(ravines));
+        while (read.BaseStream.Position < read.BaseStream.Length)
+        {
+            var (level, to, nodes) = (read.ReadByte(), read.ReadSingle(), new Node[read.ReadUInt16()]);
+            for (int i = 0; i < nodes.Length; i++) nodes[i] = new(new(read.ReadSingle(), read.ReadSingle()), read.ReadSingle(), read.ReadSingle());
+            Rivers.Add(new("", "", level, 1.5, to, nodes));
+            Add(Rivers.Count - 1);
+        }
+        Index();
+    }
+
+    /// <summary>The text and the source files that this land and its roads follow from.</summary>
+    public string Made { get; } = "";
+
+    void Ravines()
+    {
         Drain(Heads(_ravines[0]), 3, 1.65, 34, 60, 500);
         Drain(Scattered(_ravines[1], 170), 3, 1.45, 12, 24, 230);
         Drain(Scattered(_ravines[2], 75), 4, 1.35, 3, 12, 130);
@@ -189,7 +225,7 @@ public sealed class Land
 
     readonly record struct Crest(int Range, double Power, Spot A, Spot Way, double Per, double Z, double Dz, double Wide, double Dwide);
     Crest[] _crests = [];
-    Crest[][] _over = [];
+    Crest[]?[] _over = [], _overLarge = [];
 
     void Lift()
     {
@@ -199,18 +235,20 @@ public sealed class Land
             var way = b.At - a.At;
             return new Crest(n, r.Power, a.At, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Z, b.Z - a.Z, a.Wide, b.Wide - a.Wide);
         })).ToArray();
-        _over = new Crest[_nx * _ny][];
-        Parallel.For(0, _over.Length, q =>
+        (_over, _overLarge) = (new Crest[]?[_nx * _ny], new Crest[]?[_lx * _ly]);
+    }
+
+    Crest[] Crests(int q) => _over[q] ??= Highest(_overLarge[Larger(q)] ??= Highest(_crests, MiddleOf(Larger(q)), Cell * Large * .71), Middle(q), Cell * .71);
+
+    /// <summary>Of each range, the pieces that reach into a square and can be its highest there. half: from its middle to a corner.</summary>
+    static Crest[] Highest(Crest[] crests, Spot m, double half)
+    {
+        return crests.GroupBy(c => c.Range).SelectMany(g =>
         {
-            var m = Middle(q);
-            // of each range, the pieces that reach into the square and can be its highest there
-            _over[q] = _crests.GroupBy(c => c.Range).SelectMany(g =>
-            {
-                var all = g.Select(c => (C: c, Low: Of(c, m, -Cell * .71), High: Of(c, m, Cell * .71))).ToArray();
-                double low = all.Max(c => c.Low);
-                return all.Where(c => c.High > 0 && c.High >= low).Select(c => c.C);
-            }).ToArray();
-        });
+            var all = g.Select(c => (C: c, Low: Of(c, m, -half), High: Of(c, m, half))).ToArray();
+            double low = all.Max(c => c.Low);
+            return all.Where(c => c.High > 0 && c.High >= low).Select(c => c.C);
+        }).ToArray();
         static double Of(in Crest c, Spot p, double closer)
         {
             var (d, t) = To(p, c.A, c.Way, c.Per);
@@ -227,7 +265,7 @@ public sealed class Land
     {
         double all = 0, best = 0;
         int range = -1;
-        foreach (ref readonly var c in (Around.Contains(p.X, p.Y) ? _over[Square(p)] : _crests).AsSpan())
+        foreach (ref readonly var c in (Around.Contains(p.X, p.Y) ? Crests(Square(p)) : _crests).AsSpan())
         {
             if (c.Range != range) { all = Join(all, best); (range, best) = (c.Range, 0); }
             var (d, t) = To(p, c.A, c.Way, c.Per);
@@ -269,27 +307,42 @@ public sealed class Land
     int Square(Spot p) => Math.Clamp((int)((p.Y - Around.Y0) / Cell), 0, _ny - 1) * _nx + Math.Clamp((int)((p.X - Around.X0) / Cell), 0, _nx - 1);
     Spot Middle(int square) => new(Around.X0 + (square % _nx + .5) * Cell, Around.Y0 + (square / _nx + .5) * Cell);
 
-    /// <summary>For every square of the land, the pieces that can be the lowest anywhere in it.</summary>
+    // the same for squares of squares, so that few pieces are left to look at for a small one
+    const int Large = 8;
+    int _lx, _ly;
+    int Larger(int q) => q / _nx / Large * _lx + q % _nx / Large;
+    Spot MiddleOf(int large) => new(Around.X0 + (large % _lx + .5) * Cell * Large, Around.Y0 + (large / _lx + .5) * Cell * Large);
+
+    /// <summary>Starts anew with the pieces that there are.</summary>
     void Index()
     {
         (_nx, _ny) = ((int)Math.Ceiling((Around.X1 - Around.X0) / Cell), (int)Math.Ceiling((Around.Y1 - Around.Y0) / Cell));
-        _near = new Cut[_nx * _ny][];
-        _shore = new (Spot, Spot)[_nx * _ny][];
-        var shore = Coasts.SelectMany(c => c.Select((a, i) => (a, c[(i + 1) % c.Length]))).ToArray();
+        (_lx, _ly) = ((_nx + Large - 1) / Large, (_ny + Large - 1) / Large);
+        (_near, _nearLarge) = (new Cut[]?[_nx * _ny], new Cut[]?[_lx * _ly]);
+        _cutsNow = _cuts.ToArray();
+        if (_shoreAll.Length > 0) return;
+        _shoreAll = Coasts.SelectMany(c => c.Select((a, i) => (a, c[(i + 1) % c.Length]))).ToArray();
+        (_shore, _shoreLarge) = (new (Spot, Spot)[]?[_nx * _ny], new (Spot, Spot)[]?[_lx * _ly]);
+    }
+
+    /// <summary>The pieces of coast that can be the closest anywhere in a square.</summary>
+    (Spot A, Spot B)[] Shores(int q)
+    {
         const double half = Cell * .7072;
-        // first for large squares, then for the small ones in each
-        const int Large = 8;
-        int lx = (_nx + Large - 1) / Large, ly = (_ny + Large - 1) / Large;
-        var large = new Cut[lx * ly][];
-        var cuts = _cuts.ToArray();
-        Parallel.For(0, large.Length, q => large[q] = Lowest(cuts, new(Around.X0 + (q % lx + .5) * Cell * Large, Around.Y0 + (q / lx + .5) * Cell * Large), half * Large));
-        Parallel.For(0, _near.Length, q =>
+        return _shore[q] ??= Closest(_shoreLarge[Larger(q)] ??= Closest(_shoreAll, MiddleOf(Larger(q)), half * Large), Middle(q), half);
+        static (Spot A, Spot B)[] Closest((Spot A, Spot B)[] shore, Spot m, double half)
         {
-            var m = Middle(q);
-            _near[q] = Lowest(large[q / _nx / Large * lx + q % _nx / Large], m, half);
-            double close = shore.Min(s => Off(m, s.a, s.Item2));
-            _shore[q] = shore.Where(s => Off(m, s.a, s.Item2) < close + 2 * half).ToArray();
-        });
+            double close = shore.Min(s => Off(m, s.A, s.B));
+            return shore.Where(s => Off(m, s.A, s.B) < close + 2 * half).ToArray();
+        }
+        static double Off(Spot p, Spot a, Spot b) { var w = b - a; return To(p, a, w, 1 / Math.Max(w.X * w.X + w.Y * w.Y, 1e-9)).D; }
+    }
+
+    /// <summary>The pieces that can be the lowest anywhere in a square.</summary>
+    Cut[] Cuts(int q)
+    {
+        const double half = Cell * .7072;
+        return _near[q] ??= Lowest(_nearLarge[Larger(q)] ??= Lowest(_cutsNow, MiddleOf(Larger(q)), half * Large), Middle(q), half);
         static Cut[] Lowest(Cut[] cuts, Spot m, double half)
         {
             var low = new double[cuts.Length];
@@ -304,7 +357,6 @@ public sealed class Land
             double second = top.Values.Order().Skip(1).FirstOrDefault(1e9);
             return cuts.Where((_, i) => low[i] < second + Meet).ToArray();
         }
-        static double Off(Spot p, Spot a, Spot b) { var w = b - a; return To(p, a, w, 1 / Math.Max(w.X * w.X + w.Y * w.Y, 1e-9)).D; }
     }
     const double Meet = 14;
 
@@ -313,7 +365,7 @@ public sealed class Land
     {
         var p = new Spot(x, y);
         double d = 1e9;
-        foreach (var (a, b) in _shore[Square(p)]) { var w = b - a; d = Math.Min(d, To(p, a, w, 1 / Math.Max(w.X * w.X + w.Y * w.Y, 1e-9)).D); }
+        foreach (var (a, b) in Shores(Square(p))) { var w = b - a; d = Math.Min(d, To(p, a, w, 1 / Math.Max(w.X * w.X + w.Y * w.Y, 1e-9)).D); }
         bool land = false;
         foreach (var c in Coasts)
         {
@@ -342,9 +394,9 @@ public sealed class Land
     public string Why(double x, double y)
     {
         var p = new Spot(x, y);
-        var c = _near[Square(p)].MinBy(c => Under(c, p).Z);
+        var c = Cuts(Square(p)).MinBy(c => Under(c, p).Z);
         var r = Rivers[c.River];
-        return $"{Height(x, y):0} m: lifted to {Lifted(p, Shore(x, y)):0}, cut to {Under(c, p).Z:0} by {(r.Name == "" ? $"a ravine of level {r.Level} from {r.Nodes[0].At.X:0},{r.Nodes[0].At.Y:0},{r.Nodes[0].Z:0} to {r.Nodes[^1].At.X:0},{r.Nodes[^1].At.Y:0},{r.Nodes[^1].Z:0}" : r.Name)}, {Under(c, p).D:0} m away. {_near[Square(p)].Length} pieces near";
+        return $"{Height(x, y):0} m: lifted to {Lifted(p, Shore(x, y)):0}, cut to {Under(c, p).Z:0} by {(r.Name == "" ? $"a ravine of level {r.Level} from {r.Nodes[0].At.X:0},{r.Nodes[0].At.Y:0},{r.Nodes[0].Z:0} to {r.Nodes[^1].At.X:0},{r.Nodes[^1].At.Y:0},{r.Nodes[^1].Z:0}" : r.Name)}, {Under(c, p).D:0} m away. {Cuts(Square(p)).Length} pieces near";
     }
 
     /// <summary>Also the water there: its level where a river or the sea covers the place, else far below. detail: with the small unevenness.</summary>
@@ -357,7 +409,7 @@ public sealed class Land
         // the two lowest valleys, of different rivers
         double first = 1e9, second = 1e9, off = 1e9, bed = 1;
         int river = -1;
-        foreach (ref readonly var c in _near[Square(p)].AsSpan())
+        foreach (ref readonly var c in Cuts(Square(p)).AsSpan())
         {
             var (z, d, b) = Under(c, p);
             if (z < first) { if (c.River != river) second = first; (first, river) = (z, c.River); }
@@ -418,7 +470,7 @@ public sealed class Land
     double Rough(Spot p)
     {
         double low = 1e9;
-        foreach (ref readonly var c in _near[Square(p)].AsSpan()) low = Math.Min(low, Under(c, p).Z);
+        foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) low = Math.Min(low, Under(c, p).Z);
         return Min(Lifted(p, Math.Max(Shore(p.X, p.Y), 0)), low, 26);
     }
 
@@ -470,7 +522,7 @@ public sealed class Land
                 double z = Rough(p), dx = Rough(p + new Spot(30, 0)) - Rough(p - new Spot(30, 0)), dy = Rough(p + new Spot(0, 30)) - Rough(p - new Spot(0, 30));
                 if (Math.Sqrt(dx * dx + dy * dy) / 60 < .14) continue;
                 bool free = true;
-                foreach (ref readonly var c in _near[Square(p)].AsSpan()) if (To(p, c.A, c.Way, c.Per).D < clear) { free = false; break; }
+                foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) if (To(p, c.A, c.Way, c.Per).D < clear) { free = false; break; }
                 if (free) all.Add((p, z));
             }
         return all.OrderByDescending(a => a.Z).Select(a => a.At).ToList();
@@ -514,7 +566,7 @@ public sealed class Land
                 path.Add(p);
                 ground.Add(Rough(p));
                 double z = double.NaN, low = 1e9;
-                foreach (ref readonly var c in _near[Square(p)].AsSpan()) if (Under(c, p) is var u && u.Z < low) { low = u.Z; z = To(p, c.A, c.Way, c.Per) is var o && o.D < c.Wide + c.Dwide * o.T + 22 ? u.Z : double.NaN; }
+                foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) if (Under(c, p) is var u && u.Z < low) { low = u.Z; z = To(p, c.A, c.Way, c.Per) is var o && o.D < c.Wide + c.Dwide * o.T + 22 ? u.Z : double.NaN; }
                 if (!double.IsNaN(z)) { end = z; break; }
             }
             if (path.Count < 4) continue;

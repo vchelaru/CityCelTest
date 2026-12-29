@@ -112,7 +112,7 @@ public sealed partial class CityMesh
         int nx = (int)Math.Ceiling((all.X1 - all.X0) / LandTile.Size), ny = tiles.Count / nx, w = nx * n + 1, rows = ny * n + 1;
         var z = new float[w * rows];
         var kind = new string[w * rows];
-        IEnumerable<object?> Rows(int j)
+        void Row(int j)
         {
             for (int i = 0; i < w; i++)
             {
@@ -127,10 +127,30 @@ public sealed partial class CityMesh
                 if (look.Ground.Road(x, y) is { Road: { } f, S: var s, Beside: < 28 } && f.Over!.Kind(s) != "tunnel") h = Math.Min(h, f.Z(s) - 2.5);
                 (z[j * w + i], kind[j * w + i]) = ((float)h, k);
             }
-            yield return null;
         }
-        if (Beside.Alone) for (int j = 0; j < rows; j++) foreach (var _ in Rows(j)) yield return null;
-        else Parallel.For(0, rows, j => { foreach (var _ in Rows(j)) { } });
+        // it follows from the land, and from the roads and towns on it
+        var from = new[] { "LandMesh.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(CityMesh).Assembly, f)).Append(_region.Plan.Land!.Land.Made).Concat(_region.Hubs.Select(h => h.Bounds.ToString()))
+            .Concat(_region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => FormattableString.Invariant($"{f.Line.At(i * 20)} {f.Z(i * 20)} {f.HalfAt(i * 20)} {f.Over!.Kind(i * 20)}"))));
+        var whole = Kept.Get("whole", from, () =>
+        {
+            Parallel.For(0, rows, Row);
+            var kinds = kind.Distinct().ToArray();
+            return Kept.Bytes(w =>
+            {
+                w.Write(kinds.Length);
+                foreach (var k in kinds) w.Write(k);
+                foreach (var h in z) w.Write(h);
+                foreach (var k in kind) w.Write((byte)Array.IndexOf(kinds, k));
+            });
+        });
+        yield return null;
+        using (var r = new BinaryReader(new MemoryStream(whole)))
+        {
+            var kinds = new string[r.ReadInt32()];
+            for (int i = 0; i < kinds.Length; i++) kinds[i] = r.ReadString();
+            for (int i = 0; i < z.Length; i++) z[i] = r.ReadSingle();
+            for (int i = 0; i < kind.Length; i++) kind[i] = kinds[r.ReadByte()];
+        }
         var sections = new List<int>();
         int before = 0;
         _corners.Clear();

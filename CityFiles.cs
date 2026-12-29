@@ -57,6 +57,7 @@ public static class CityFiles
     {
         if (texts.FirstOrDefault(t => t.Name == "land.txt").Text is not { } text) return null;
         if (_land is { } last && last.Text == text) return last.Land;
+        Kept.Folder = Path.Combine(Root, "Content", "Land");
         var made = new Landscape(new Land(text));
         _land = (text, made);
         return made;

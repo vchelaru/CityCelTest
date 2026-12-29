@@ -11,6 +11,10 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Part of the hash of what they make, see Kept -->
+    <EmbeddedResource Include="LandMesh.cs;LandLook.cs" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />

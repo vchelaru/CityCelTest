@@ -16,6 +16,10 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>             <!-- the thread of SessionLog, which isn't used here -->
   </PropertyGroup>
   <ItemGroup>
+    <!-- Part of the hash of what they make, see Kept -->
+    <EmbeddedResource Include="../LandMesh.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
@@ -47,11 +51,12 @@
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
     <SiteFile Include="$(JapaneseFontCut)" Link="wwwroot/Content/NotoSansJP-Bold.otf" />
-    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../night.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
+    <SiteFile Include="../city.txt;../land.txt;../handling.txt;../daylight.txt;../night.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
     <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />
     <SiteFile Include="../Content/Models/clouds.mesh" Link="wwwroot/Content/City/Content/Models/clouds.mesh" />
+    <SiteFile Include="../Content/Land/*" Link="wwwroot/Content/City/Content/Land/%(Filename)%(Extension)" />
     <SiteFile Include="../Content/Models/City/*" Link="wwwroot/Content/City/Content/Models/City/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
