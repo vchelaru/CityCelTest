@@ -77,6 +77,8 @@ public sealed partial class StoryView
 
     /// <summary>A talk that takes the keys is on screen.</summary>
     public bool Talks => _story.Talk is { Radio: false };
+    /// <summary>Where a radio call ends below, with a gap, or 0.</summary>
+    public float RadioEnds => _radio.Dialog.IsVisible ? ((ContainerRuntime)_radio.Dialog.Visual).Height + 22 : 0;
     /// <summary>After Enter began something at a spot.</summary>
     public Action<Spot>? Entered;
     /// <summary>The list of all quests is open.</summary>

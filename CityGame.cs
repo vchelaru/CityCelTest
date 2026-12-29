@@ -50,6 +50,8 @@ public sealed partial class CityGame : Game
     Dashboard _dashboard = null!;
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
+    Mirror _mirror = null!;
+    internal Mirror Mirror => _mirror;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
@@ -190,6 +192,7 @@ public sealed partial class CityGame : Game
         (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = s => Session?.Note($"enter spot={s.Name}");
         LoadTalks();
+        _mirror ??= new Mirror(GraphicsDevice, _scene.Palette) { Kind = _runs.Mirror };
         _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
     }
@@ -460,6 +463,7 @@ public sealed partial class CityGame : Game
         _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
+        _mirror.Step(_car.State.Gear < 0, seconds);
         Recenter();
         Follow(seconds);
     }
@@ -640,14 +644,15 @@ public sealed partial class CityGame : Game
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(_story.Shown, _world, _runs.Active);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
+        bool mirrored = !_free && _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _effectBuffers, _circles, _origin, _storyView.RadioEnds);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: mirrored);
         if (!_free)
         {
             _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
-        else DrawHud(time);
+        else if (!_runs.Active) DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
         if (_markedFor > 0) DrawMark(view * projection, time);
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));

@@ -126,6 +126,10 @@ public sealed class CityRuns
         new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("mirror_forward", "", 40, 53.45f, 0, 1.5f, .7f, Talk: WithQuest),
+        new("mirror_back", "", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
+        new("mirror_back2", "", 63.8f, 40, 270, 1.6f, -1, Talk: WithQuest),
+        new("mirror_back3", "", 60.2f, 60, 90, 1.6f, -1, Talk: WithQuest),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
@@ -187,6 +191,13 @@ public sealed class CityRuns
         new("valley_rise", "above the terraces, from the driver", -123.6f, 77, 87, 2.0f, .5f),
     };
 
+    static bool WithQuest(CityGame game)
+    {
+        if (game.Story.Current == null) game.Story.Start("genzo");
+        while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        return true;
+    }
+
     static Shot InCity(Shot s, Flat place)
     {
         var at = new Vector3(place.X, place.Y, 0);
@@ -216,6 +227,7 @@ public sealed class CityRuns
     public readonly Flat[] World = [];
     public readonly bool Ordered;
     public readonly bool Bench;
+    public MirrorKind Mirror;                 // --mirror reversing or always: the prototype of the rear-view mirror
     /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
     public string? Car { get; init; }
     public readonly double? Hour;
@@ -245,10 +257,12 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
         if (args.Contains("--large")) World = Enumerable.Range(0, 20).Select(i => new Flat(i % 5 * 4600, i / 5 * 5000)).ToArray();
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
-        Bench = args.Contains("--bench") || _driveFile != null || _cross != null;
+        _mirrorCost = args.Contains("--mirrorcost");
+        Bench = _mirrorCost || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
+        if (Array.IndexOf(args, "--mirror") is >= 0 and var m) Mirror = args[m + 1] switch { "reversing" => MirrorKind.OnlyReversing, "always" => MirrorKind.Always, _ => throw new ArgumentException("--mirror needs reversing or always") };
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
         if (Array.IndexOf(args, "--hour") is >= 0 and var h) Hour = Day.Clock(args[h + 1]) ?? throw new ArgumentException("--hour needs a time as 14:00");
         if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
@@ -320,7 +334,7 @@ public sealed class CityRuns
 
     public bool Active => Bench || _dir != null || _follow != null;
     /// <summary>What the picture shows; the hour is added.</summary>
-    public string? Label => _follow != null ? _told : _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
+    public string? Label => Mirror != MirrorKind.None ? null : _follow != null ? _told : _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
 
     string _told = "";
     int _trips;
@@ -347,8 +361,55 @@ public sealed class CityRuns
         return _since < 4 && _n * Between < 600;
     }
 
+    // ---- --mirrorcost: a still car in three places, with and without the mirror in turn
+    static readonly (string Name, MirrorKind Kind, bool Large, float Far, bool Shadows)[] MirrorCosts =
+    {
+        ("none", MirrorKind.None, false, 0, true), ("small", MirrorKind.Always, false, 8000, true), ("large", MirrorKind.Always, true, 8000, true),
+        ("small, 150 m, no own shadow maps", MirrorKind.Always, false, 150, false), ("large, 150 m, no own shadow maps", MirrorKind.Always, true, 150, false),
+        ("large, no own shadow maps", MirrorKind.Always, true, 8000, false),
+    };
+    const int CostWarm = 30, CostFrames = 120, CostRounds = 4;
+    readonly bool _mirrorCost;
+    readonly double[] _costs = new double[CostFrames], _costCpu = new double[CostFrames];
+    long _costLast;
+
+    bool NextOfCost(CityGame game)
+    {
+        _n++;
+        int run = _n / (CostWarm + CostFrames), place = run / (MirrorCosts.Length * CostRounds);
+        if (place == 3) return false;
+        if (_n % ((CostWarm + CostFrames) * MirrorCosts.Length * CostRounds) == 0)
+        {
+            var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+            if (place == 0) game.Put(new(57.5f, 53.45f), 0);
+            else if (place == 1) game.Put(new(496.6f, 1775), MathF.PI * 1.5f);
+            else game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), -MathF.PI / 2);           // Tenjin's avenue is in the mirror
+            game.Settle();
+        }
+        var c = MirrorCosts[run % MirrorCosts.Length];
+        (game.Mirror.Kind, game.Mirror.Far, game.Mirror.OwnShadows) = (c.Kind, c.Far, c.Shadows);
+        game.Drive(default, 0);
+        game.Mirror.Hold(c.Large);
+        return true;
+    }
+
+    void AfterCost(CelRenderer renderer, long start)
+    {
+        int run = _n / (CostWarm + CostFrames), i = _n % (CostWarm + CostFrames) - CostWarm, place = run / (MirrorCosts.Length * CostRounds);
+        double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        FrameTimer.Finish();
+        long now = Stopwatch.GetTimestamp();
+        if (i >= 0) (_costs[i], _costCpu[i]) = (Stopwatch.GetElapsedTime(_costLast, now).TotalMilliseconds, cpu);
+        _costLast = now;
+        if (i != CostFrames - 1) return;
+        Array.Sort(_costs);
+        Array.Sort(_costCpu);
+        Console.WriteLine(FormattableString.Invariant($"{new[] { "Sakura", "Shinto", "Tenjin" }[place]}|{MirrorCosts[run % MirrorCosts.Length].Name}|{_costs[CostFrames / 2]:F2}|{_costCpu[CostFrames / 2]:F2}|{renderer.DrawCalls}|{renderer.Triangles / 1e6:F1}"));
+    }
+
     public bool Next(CityGame game)
     {
+        if (_mirrorCost) return NextOfCost(game);
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
@@ -458,7 +519,8 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
-        if (_driveFile != null)
+        if (_mirrorCost) AfterCost(renderer, start);
+        else if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             FrameTimer.Finish();

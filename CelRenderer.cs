@@ -153,6 +153,8 @@ public sealed class CelRenderer : IDisposable
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
     RenderTarget2D? _big;
+    RenderTarget2D? _bigMirror;
+    Point _size;                             // of the picture
     DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
     Copy[] _places;
@@ -236,7 +238,7 @@ public sealed class CelRenderer : IDisposable
     public void Dispose()
     {
         _streaks.Dispose();
-        foreach (var r in new GraphicsResource?[] { _shadow, _big, _sprites, _instances, _screen }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigMirror, _sprites, _instances, _screen }) r?.Dispose();
     }
 
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
@@ -280,10 +282,13 @@ public sealed class CelRenderer : IDisposable
         _tints[6] = _tints[7] = _tints[8] = look.Mountain;
     }
 
-    /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null)
+    /// <summary>origin: the point of the world, close by, that view, eye and effects count from. mirror: a second picture, before the main one, that finish makes from the large one;
+    /// without ownShadows it takes the shadow maps of the last frame. without: not in the picture. more: adds to the counts of the picture before.</summary>
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null,
+        RenderTarget2D? mirror = null, Action<Texture2D>? finish = null, bool ownShadows = true, Batch? without = null, bool more = false)
     {
-        DrawCalls = Triangles = 0;
+        if (!more) DrawCalls = Triangles = 0;
+        _size = mirror == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight) : new(mirror.Width, mirror.Height);
         if (origin != _origin)
         {
             _around -= new Vector3(origin.X - _origin.X, origin.Y - _origin.Y, 0);
@@ -298,10 +303,12 @@ public sealed class CelRenderer : IDisposable
             _around = new(MathF.Round(eye.X / jump) * jump, MathF.Round(eye.Y / jump) * jump, 0);
             AimLight();
         }
-        FitCascades(view, projection);
-        Cull(batches, viewProjection, eye, projection.M22 * _device.PresentationParameters.BackBufferHeight / 2);
+        if (ownShadows) FitCascades(view, projection);
+        Cull(batches, viewProjection, eye, projection.M22 * _size.Y / 2, ownShadows, without);
 
         // ---- shadows: every cascade side by side in one texture
+        if (ownShadows)
+        {
         _device.SetRenderTarget(_shadow);
         _device.Clear(Color.White);
         _device.BlendState = BlendState.Opaque;
@@ -320,14 +327,19 @@ public sealed class CelRenderer : IDisposable
                 }
         }
 
-        // ---- the scene
-        int w = _device.PresentationParameters.BackBufferWidth, h = _device.PresentationParameters.BackBufferHeight;
-        if (_big == null || _big.Width != w * Super || _big.Height != h * Super)
-        {
-            _big?.Dispose();
-            _big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
         }
-        _device.SetRenderTarget(_big);
+        _device.DepthStencilState = DepthStencilState.Default;
+
+        // ---- the scene
+        int w = _size.X, h = _size.Y;
+        ref var into = ref mirror == null ? ref _big : ref _bigMirror;
+        if (into == null || into.Width != w * Super || into.Height != h * Super)
+        {
+            into?.Dispose();
+            into = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
+        }
+        var picture = into;
+        _device.SetRenderTarget(picture);
         var vp = _device.Viewport;
         _device.Clear(Color.Black);
         var turn = view;
@@ -340,7 +352,7 @@ public sealed class CelRenderer : IDisposable
         _eye.SetValue(eye);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
-        _scale.SetValue(vp.Height / 720f);
+        _scale.SetValue(mirror == null ? vp.Height / 720f : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines as wide as in the normal view, nearly
         _right.SetValue(new Vector3(view.M11, view.M21, view.M31) / projection.M11);
         _up.SetValue(new Vector3(view.M12, view.M22, view.M32) / projection.M22);
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));
@@ -411,9 +423,10 @@ public sealed class CelRenderer : IDisposable
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
         // ---- shrink to the window
-        _device.SetRenderTarget(null);
+        _device.SetRenderTarget(mirror);
+        if (mirror != null) { finish!(picture); DrawCalls++; return; }
         _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        _sprites.Draw(_big, new Rectangle(0, 0, w, h), Color.White);
+        _sprites.Draw(picture, new Rectangle(0, 0, w, h), Color.White);
         _sprites.End();
         DrawCalls++;
     }
@@ -469,7 +482,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>
     /// Picks the copies to draw. What would be smaller than a few pixels is left out, and of far copies the features smaller than one.
     /// </summary>
-    void Cull(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
+    void Cull(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter, bool shadows, Batch? without)
     {
         const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         _frustum.Matrix = viewProjection;
@@ -483,6 +496,7 @@ public sealed class CelRenderer : IDisposable
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             b.Found = (all, all);
+            if (b == without) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;
@@ -539,7 +553,7 @@ public sealed class CelRenderer : IDisposable
             for (int n = b.Found.Start; n < b.Found.End; n++) _places[count[_band[n]]++] = b.Places[_found[n]].By(shift);
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
-            if (!b.CastsShadow) continue;
+            if (!b.CastsShadow || !shadows) continue;
             for (int c = 0; c < CascadeCount; c++)
             {
                 b.ShadowStart[c] = at;
@@ -570,7 +584,7 @@ public sealed class CelRenderer : IDisposable
     void LeaveOutHidden(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
     {
         const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
-        _hidden.Begin(viewProjection, eye, (float)_device.PresentationParameters.BackBufferWidth / _device.PresentationParameters.BackBufferHeight);
+        _hidden.Begin(viewProjection, eye, (float)_size.X / _size.Y);
         foreach (var b in batches)
         {
             if (b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
