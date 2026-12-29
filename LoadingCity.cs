@@ -1,0 +1,81 @@
+using System.Diagnostics;
+using CityGen;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+
+namespace CityCelTest;
+
+/// <summary>
+/// Loading in steps, with a ring on screen that fills up. Each step gives how much of the whole it was: about the milliseconds that it takes. Null: it waits for
+/// another thread, so a frame can be drawn. A new part is made on another thread with Beside.Do, begun beside the city, or in steps of a few milliseconds here;
+/// its numbers count toward All.
+/// </summary>
+public sealed partial class CityGame
+{
+    /// <summary>What all steps give together. A test compares it.</summary>
+    internal const float All = 710;
+    /// <summary>All steps of the last load together.</summary>
+    internal static float Counted { get; private set; }
+
+    Task<((string Name, string Text)[] Texts, IWorldSource Source, Task<BuiltRegion> Built)>? _begun;          // before there is a window
+    Loading? _loading;
+    /// <summary>Called once, when the city is on screen.</summary>
+    public Action? Loaded { get; init; }
+    IEnumerator<float?>? _steps;
+
+    /// <summary>Milliseconds of loading between two frames. In a browser, where nothing goes on beside it, more.</summary>
+    double Turn => _loading == null ? double.MaxValue : Web ? 30 : 10;
+
+    /// <summary>The files of the city, and the region of the start, which stays there for the maps.</summary>
+    ((string Name, string Text)[], IWorldSource, Task<BuiltRegion>) BeginCity()
+    {
+        var texts = CityFiles.CityTexts();
+        if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        var source = Source(texts);
+        return (texts, source, source.Ask(0));
+    }
+
+    /// <summary>Loads all of it before it returns, as the automatic runs and H do.</summary>
+    static void Finish(IEnumerable<float?> steps)
+    {
+        Counted = 0;
+        foreach (var step in steps)
+            if (step is { } done) Counted += done;
+            else if (!Beside.Alone) Thread.Sleep(1);
+    }
+
+    /// <summary>What the ring shows. Null: it is gone.</summary>
+    internal float? RingShows => _loading?.Shown;
+
+    internal void BeginLoading()
+    {
+        var palette = ReadPalette();
+        StartRenderer(palette);
+        _loading = new Loading(GraphicsDevice, _renderer, palette, Web ? Loading.Page : 0);
+        _steps = LoadCity().GetEnumerator();
+        Counted = 0;
+    }
+
+    /// <summary>In every frame until the ring is full.</summary>
+    void GoOnLoading(GameTime time)
+    {
+        _keys = Keyboard.GetState();                                          // what is held down now isn't pressed later
+        _letGoZ = false;
+        if (IsActive && _keys.IsKeyDown(Keys.Escape) && !Web) { Exit(); return; }
+        if (!_loading!.Drawn) return;                                         // first of all it is on screen
+        bool all = _steps == null;                                            // and drawn once, which takes longer the first time
+        long start = Stopwatch.GetTimestamp();
+        while (_steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
+        {
+            if (!_steps.MoveNext()) _steps = null;
+            else if (_steps.Current is { } done) Counted += done;
+            else break;
+        }
+        _loading.Made(all ? 1 : Math.Min(Counted / All, .95f));
+        _loading.Step((float)time.ElapsedGameTime.TotalSeconds);
+        if (!_loading.Over) return;
+        _loading.Dispose();
+        _loading = null;
+        Loaded?.Invoke();
+    }
+}

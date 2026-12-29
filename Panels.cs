@@ -1,3 +1,4 @@
+using Gum;
 using Gum.DataTypes;
 using Gum.GueDeriving;
 using Gum.Wireframe;
@@ -10,6 +11,15 @@ static class Panels
 {
     public static readonly Color Ink = new(26, 28, 44);
     public const string Latin = "Arial", Japanese = "Noto Sans JP";             // the second comes with the game, see Font/Font.targets
+
+    /// <summary>Starts Gum, before anything is made with it. Its units are 1/720 of the window's height.</summary>
+    public static void Start(Game game)
+    {
+        if (GumService.Default.IsInitialized) return;
+        TextRuntime.UseFontOversampling = true;                                 // sharp numbers when the window is enlarged
+        GumService.Default.Initialize(game);
+        GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
+    }
 
     /// <summary>A container that lets the mouse through.</summary>
     public static ContainerRuntime Bare() => new() { HasEvents = false };

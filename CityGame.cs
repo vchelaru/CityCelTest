@@ -29,8 +29,11 @@ public sealed partial class CityGame : Game
     CityRuns _runs;
     bool _mapOnly;
     MapOrder? _map;
-    static readonly Playground Ramps = new(Playground.InCity);
-    internal static readonly Countryside Valley = new(Countryside.InCity);
+    // they begin before there is a window, and are made beside it
+    static readonly Task<Playground> MakesRamps = Beside.Do(Playground.Steps(Playground.InCity));
+    static readonly Task<Countryside> MakesValley = Beside.Do(Countryside.Steps(Countryside.InCity));
+    static Playground Ramps => Beside.Wait(MakesRamps);
+    internal static Countryside Valley => Beside.Wait(MakesValley);
     Playground? OnLand => _runs.City == null ? Ramps : null;      // not in the plans that citycli makes up or compares
     readonly StringBuilder _hud = new(80);
     readonly FlyCamera _fly = new();
@@ -123,7 +126,7 @@ public sealed partial class CityGame : Game
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
-            game.LoadCity();
+            Finish(game.LoadCity());
         }
         Hidden.Run(game, () => game.Done);
         return _hidden = game;
@@ -143,6 +146,7 @@ public sealed partial class CityGame : Game
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
+        if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
     }
 
     protected override void LoadContent()
@@ -151,15 +155,23 @@ public sealed partial class CityGame : Game
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
         _dot.SetData(new[] { Color.White });
-        if (_runs.Active || _mapOnly || Web) LoadCity();
-        else Record();
+        if (_runs.Active || _mapOnly)
+        {
+            Finish(LoadCity());
+            Loaded?.Invoke();
+        }
+        else
+        {
+            if (!Web) Session = new SessionLog(SessionLog.Folder);
+            BeginLoading();
+        }
     }
 
     /// <summary>Loads the city and records from there on what happens to the car.</summary>
     internal void Record()
     {
         Session = new SessionLog(SessionLog.Folder);
-        LoadCity();
+        Finish(LoadCity());
     }
 
     protected override void Dispose(bool disposing)
@@ -168,8 +180,8 @@ public sealed partial class CityGame : Game
         base.Dispose(disposing);
     }
 
-    /// <summary>The city of the folder.</summary>
-    void LoadCity()
+    /// <summary>The city of the folder, in steps, see LoadingCity.cs.</summary>
+    IEnumerable<float?> LoadCity()
     {
         Compiled.Ahead(typeof(Car), typeof(Traffic.Cars));
         // ---- the car
@@ -177,15 +189,29 @@ public sealed partial class CityGame : Game
         var values = LoadCars(_runs.Car ?? handling.Car);
 
         // ---- layers 1 and 2
-        var texts = CityFiles.CityTexts();
-        if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        var source = Source(texts);
-        var built = source.Ask(0);                                           // the region of the start, which stays there for the maps
-        var region = Beside.Wait(built).Region;
+        var (texts, source, built) = _begun?.GetAwaiter().GetResult() ?? BeginCity();
+        _begun = null;
+        var (region, things, palette, around) = ((Region)null!, (Movables?)null, (Palette)null!, (Surroundings)null!);
+        if (_map == null && !_mapOnly)
+        {
+            // other threads make the city, and beside it this one makes what needs no city
+            things = NewThings();
+            around = Surround(source, palette = ReadPalette(), things);
+            around.Follow(new(Start.Position, 0), new(Start.Position, 0));
+            yield return 20;
+            foreach (var step in Dress(palette, values)) yield return step;
+        }
+        while (!built.IsCompleted)
+        {
+            if (!Beside.Step()) yield return null;
+            yield return 0;
+        }
+        region = built.GetAwaiter().GetResult().Region;
+        yield return 20;
         if (_map != null)
         {
             Draw(region, _map.Hub, _map.Path, _map.Lanes);
-            return;
+            yield break;
         }
         if (_runs.City == null && !Web) WritePieces(region);
         if (_mapOnly)
@@ -194,31 +220,68 @@ public sealed partial class CityGame : Game
             File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
             Draw(region, null, Path.Combine(output, "map.png"));
             foreach (var hub in region.Plan.Hubs) Draw(region, hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
-            return;
+            yield break;
         }
 
         // ---- layer 3
-        _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
         var day = LoadDay() ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
         LoadPeople();
-        Show(source, NewThings(), Start.Position);
+        foreach (var step in Show(source, things, Start.Position, palette, around)) yield return step;
         NewTraffic();
         NewPeople();
+        yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _dashboard.Build(values);
-        (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = s => Session?.Note($"enter spot={s.Name}");
         LoadTalks();
-        _mirror ??= new Mirror(GraphicsDevice, _scene.Palette);
-        _carMenu ??= new CarMenu();
-        _pause ??= new PauseMenu(_scene.Palette, Web ? null : Exit);
+        yield return 40;
         if (_night) _day.Set(21);
         Begin("start");
+        yield return 10;
+    }
+
+    static Palette ReadPalette() => new(Path.Combine(CityFiles.Models, "palette.txt"));
+
+    void StartRenderer(Palette palette)
+    {
+        _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
+        _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
+        _renderer.SetPaints(palette.Paints);
+        Panels.Start(this);
+        // the mouse of whoever works on this computer is no part of a hidden picture
+        if (_runs.Active) Gum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
+    }
+
+    /// <summary>What lies over the picture, and needs no city.</summary>
+    IEnumerable<float?> Dress(Palette palette, CarValues values)
+    {
+        StartRenderer(palette);
+        yield return 5;
+        (_dashboard ??= new Dashboard(this)).Palette = palette;
+        yield return 5;
+        foreach (var _ in _dashboard.Steps(values)) yield return 30;
+        yield return 30;
+        _storyView ??= new StoryView(palette);
+        yield return 130;
+        _storyView.Prepare(StoryPlaces.Texts().SelectMany(t => t.Text));
+        yield return 40;
+        _mirror ??= new Mirror(GraphicsDevice, palette);
+        _carMenu ??= new CarMenu();
+        _pause ??= new PauseMenu(palette, Web ? null : Exit);
+        _miniMap ??= new MiniMap(GraphicsDevice);
+        yield return 10;
+    }
+
+    /// <summary>What is around the car in this world, from now on made by other threads.</summary>
+    Surroundings Surround(IWorldSource source, Palette palette, Movables? things)
+    {
+        Surroundings? next = null;
+        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
     }
 
     /// <summary>With the night, unless it is off.</summary>
@@ -275,18 +338,23 @@ public sealed partial class CityGame : Game
     IWorldSource Source((string Name, string Text)[] texts) => _runs.City is { } city ? new CitySource(city) : new CitySource(texts, Ramps, Valley, _runs.World);
 
     /// <summary>Drives on in this world, in place of the one before. When something is wrong with it, that one stays.</summary>
-    void Show(IWorldSource source, Movables? things, Flat at)
+    IEnumerable<float?> Show(IWorldSource source, Movables? things, Flat at, Palette palette, Surroundings next)
     {
-        CityFiles.CheckModels(Beside.Wait(source.Ask(0)).Region, AllCars);
-        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
-        Surroundings? next = null;
-        next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
-        try { next.Need(new(at, 0), new(at, 0), true); }
-        catch
+        bool there = false;
+        try
         {
-            next.Dispose();
-            throw;
+            CityFiles.CheckModels(Beside.Wait(source.Ask(0)).Region, AllCars);
+            float made = 0;
+            foreach (float now in next.Load(new(at, 0), Turn))
+            {
+                yield return (now - made) * 250;
+                yield return null;
+                made = now;
+            }
+            yield return (1 - made) * 250;
+            there = true;
         }
+        finally { if (!there) next.Dispose(); }
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany);
         _surroundings?.Dispose();
         if (_scene != null) Undress();
@@ -296,12 +364,9 @@ public sealed partial class CityGame : Game
         _lost = things == null ? null : new(GraphicsDevice, things, scene);
         _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
-        _miniMap ??= new MiniMap(GraphicsDevice);
-        _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
+        yield return 40;
         _renderer.SetPaints(palette.Paints);
-        (_dashboard ??= new Dashboard(this)).Palette = palette;
-        // the mouse of whoever works on this computer is no part of a hidden picture
-        if (_runs.Active) Gum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
+        _dashboard.Palette = palette;
         _circles?.Dispose();
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
@@ -388,7 +453,8 @@ public sealed partial class CityGame : Game
             WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
             LoadPeople();
-            Show(source, NewThings(), _car.State.InWorld);
+            var (things, palette) = (NewThings(), ReadPalette());
+            Finish(Show(source, things, _car.State.InWorld, palette, Surround(source, palette, things)));
             Session?.Uses("city", texts);
             NewTraffic();
             NewPeople();
@@ -461,6 +527,7 @@ public sealed partial class CityGame : Game
     protected override void Update(GameTime time)
     {
         if (_mapOnly) { Done = true; return; }
+        if (_loading != null) { GoOnLoading(time); return; }
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -525,7 +592,7 @@ public sealed partial class CityGame : Game
     }
 
     /// <summary>The map, the list of quests or the screen with the cars is open. A talk is none: the car rolls to a stop.</summary>
-    bool Waits => _worldMap.Open || _storyView.Lists || _carMenu.Open;
+    bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open;
 
     /// <summary>Gives the keys and the pad to a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
@@ -717,6 +784,7 @@ public sealed partial class CityGame : Game
 
     protected override void Draw(GameTime time)
     {
+        if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
         bool paused = _pause.Open;
@@ -763,7 +831,7 @@ public sealed partial class CityGame : Game
         }
         if (Stage.Now != null) { }
         else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
-        else DrawHud(time);
+        else if (_loading == null) DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
         if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds);
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));

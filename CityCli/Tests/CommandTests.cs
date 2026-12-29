@@ -654,6 +654,22 @@ public class CommandTests
     }
 
     [Fact]
+    public void The_ring_fills_up_steadily_while_a_played_game_loads()
+    {
+        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");
+        City.Open();
+        Blender.Export(City.ToExport(City.Build()));
+        var (text, code) = f.Draw("loading");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        var shown = lines[0].Split(' ').Select(float.Parse).ToArray();
+        Assert.Equal(0, shown[0]);
+        Assert.Equal(1, shown[^1]);
+        Assert.All(shown.Zip(shown.Skip(1)), s => Assert.InRange(s.Second - s.First, 0, .07f));           // never back, and no jump
+        Assert.Equal(lines[1].Split(" of ")[1], lines[1].Split(" of ")[0]);                               // a new part changes CityGame.All too
+    }
+
+    [Fact]
     public void A_played_session_is_reported_and_drives_again_exactly()
     {
         using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");
