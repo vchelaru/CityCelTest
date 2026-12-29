@@ -200,7 +200,7 @@ static string Story(string[] folder)
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
     }
     var region = game.Region;
-    void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(3); }
+    void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(60); }          // a circle is made over some frames
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     See("away");

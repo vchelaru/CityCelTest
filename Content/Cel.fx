@@ -492,7 +492,8 @@ float4 SpotPS(SpotOut i) : COLOR0
     float light = saturate((d - .68) / soft + .5);
     float a = lerp(1, .3, light) * inside.x;
     float3 ring = lerp(lerp(lerp(lerp(Ink, color, inside.y), pale, inside.z), Ink, inside.w), pale, light);
-    float3 foot = lerp(color, pale, saturate(TintLight.w * 2));             // in the evening the road is orange too
+    float evening = saturate(TintLight.w * 2);             // the road is orange too then
+    float3 foot = lerp(lerp(color, pale, evening), Ink, evening * (step(i.At.z, .06) + step(.26, i.At.z)));
     float rim = i.At.z < .34 ? .7 : i.At.z < .67 ? .45 : .22;
     return i.At.z < 0 ? float4(ring * a, a) : float4((i.At.z < .34 ? foot : color) * rim, rim);
 }
