@@ -113,7 +113,7 @@
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -1761.967,-2558.390,145.467, 61.0 m away
   view: eye=-1809.8960,-2520.8511,148.6384 way=0.569637,-0.820625,-0.045696 wide=69.98 window=1280,720 mouse=358,368 hour=19.8161 car=-1806.133,-2526.273,-415.219
 
-29 open
+29 fixed: the light of traffic lay in a picture with half a meter to a pixel; near the eye it is now up to sixteen times finer, and a beam that ends at a car or wall ends in one line
   under: ground or rail at -1024.00,-3072.00,0.00 turn 0, hit -2020.814,-3139.081,179.531, 11.5 m away, Yamate at 2707 toward Midori
   view: eye=-2021.5907,-3127.7041,181.1019 way=-0.114245,-0.991669,-0.059505 wide=69.98 window=1280,720 mouse=472,433 hour=20.1394 car=-2022.346,-3134.261,-456.575
 
