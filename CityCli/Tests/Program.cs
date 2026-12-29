@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -104,6 +104,62 @@ static string Mirror()
     }
     return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
+}
+
+// A car of the traffic at night, always seen from the same point ahead of it while it drives: how many pixels of its front change from one frame to the next, at most,
+// and how many of its windshield are red.
+// Every drive goes the same way, so the first one finds the car and where it will be.
+static string Oncoming(string model)
+{
+    City.Open();
+    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);        // the signs of the freeway, empty
+    CityRuns With(IEnumerable<CityRuns.Shot> shots, Action<Microsoft.Xna.Framework.Color[]>? seen) => new(shots, "out", 21, seen) { Traffic = true, Picture = Path.Combine("out", "oncoming.png") };
+    const int frames = 12;
+    int start = 0, number = -1;
+    var way = new List<Microsoft.Xna.Framework.Vector3>();
+    float heading = 0;
+    CityGame.Take(With([new("", "", 0, 0, 0, Eye: new(0, 0, 9), Target: new(9, 0, 0), Talk: game =>
+    {
+        while (number < 0 && ++start < 6000)                                      // on the freeway, in the dark between two lamps
+        {
+            game.Drive(default, 1 / 60f);
+            number = game.Cars!.All.FirstOrDefault(c => c.Speed > 9 && c.Kind.Model == model && c.X is > 211 and < 215)?.Number ?? -1;
+        }
+        if (number < 0) return false;
+        for (int i = 0; i < frames; i++)
+        {
+            game.Drive(default, 1 / 60f);
+            var c = game.Cars!.All.First(c => c.Number == number);
+            way.Add(new((float)c.X, (float)c.Y, c.Height));
+            heading = c.Heading;
+        }
+        return true;
+    })], _ => { }));
+    if (number < 0) return "no car";
+    var (sin, cos) = MathF.SinCos(heading);
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    float off = 0;
+    CityGame.Take(With(way.Select((at, i) => new CityRuns.Shot("", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(cos * 6, sin * 6, 1.6f), Target: at + new Microsoft.Xna.Framework.Vector3(0, 0, .8f), Talk: game =>
+    {
+        for (int k = i == 0 ? start + 1 : 1; k > 0; k--) game.Drive(default, 1 / 60f);
+        var c = game.Cars!.All.First(c => c.Number == number);
+        off = Math.Max(off, Math.Abs((float)c.X - at.X) + Math.Abs((float)c.Y - at.Y));
+        return true;
+    })), pictures.Add));
+    int most = 0;
+    for (int f = 1; f < pictures.Count; f++)
+    {
+        int n = 0;
+        for (int y = 255; y < 390; y++)
+            for (int x = 545; x < 735; x++)
+            {
+                var (a, b) = (pictures[f - 1][y * 1280 + x], pictures[f][y * 1280 + x]);
+                if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 30) n++;
+            }
+        most = Math.Max(most, n);
+    }
+    int red = Enumerable.Range(265, 75).Sum(y => Enumerable.Range(570, 140).Count(x => pictures[^1][y * 1280 + x] is var c && c.R > c.B));
+    return $"{most} {red} {off}";
 }
 
 // A tree in an empty city, 35 m away. For some hours: how many of its pixels are darker than those one to three pixels to the left and to the right,

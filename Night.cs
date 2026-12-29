@@ -45,7 +45,7 @@ sealed class NightLights : IDisposable
     const int Size = 1024;                   // of the picture of the light on the ground
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
-    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Ahead = new(238, 255, 186), Red = new(255, 60, 52);
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Ahead = new(238, 255, 186);
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
@@ -241,7 +241,7 @@ sealed class NightLights : IDisposable
                     if (o == c || o.Doing == Doing.Away) continue;
                     Flat there = new((float)(o.X - origin.X), (float)(o.Y - origin.Y)), its = new(MathF.Cos(o.Heading), MathF.Sin(o.Heading));
                     if (Flat.DistanceSquared(there, lamp) < (length + 4) * (length + 4) && Math.Abs(o.Height - c.Height) < 2.5f)
-                        _beamShade.Box(there + its * (o.Kind.Nose - o.Kind.Tail) / 2, its, (o.Kind.Nose + o.Kind.Tail) / 2, (float)o.Kind.Half);
+                        _beamShade.Car(there, its, o.Kind);
                 }
                 _beamShade.Box(new(at.X, at.Y), new(MathF.Cos(heading), MathF.Sin(heading)), nose, .72f);
                 foreach (float free in _beamShade.Free) cut |= free < length + HeadlightShade.Behind;
@@ -264,13 +264,9 @@ sealed class NightLights : IDisposable
                 var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
                 float front = c.Kind.Nose;
                 Shine(beams, c, p, ahead, aside);
-                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.3f, 0), new(0, 1.3f), Red, 0, .4f);
                 Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
                 foreach (int side in stackalloc[] { -1, 1 })
-                {
                     Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Toward(Beam, c.Heading), .16f, 2);
-                    Quad(lamps, p + new Vector3(ahead * -(c.Kind.Tail + .04f) + aside * side * (c.Kind.Half - .28f), .72f), Toward(Red, c.Heading + MathF.PI), .12f, 2);
-                }
             }
         _reach.SetValue(reach);
         if (strength > 0 && Night.Beam)
@@ -285,7 +281,7 @@ sealed class NightLights : IDisposable
                     if (c.Doing == Doing.Away) continue;
                     Flat to = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(MathF.Cos(c.Heading), MathF.Sin(c.Heading));
                     if (Flat.DistanceSquared(to, lamp) > (reach + 4) * (reach + 4) || Math.Abs(c.Height - at.Z) > 2.5f) continue;
-                    _shade.Box(to + way * (c.Kind.Nose - c.Kind.Tail) / 2, way, (c.Kind.Nose + c.Kind.Tail) / 2, (float)c.Kind.Half);
+                    _shade.Car(to, way, c.Kind);
                 }
             // drawn, not written into a texture: that would wait 2 ms for the card
             for (int i = 0; i < HeadlightShade.Columns; i++)
