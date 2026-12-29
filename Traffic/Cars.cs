@@ -159,7 +159,7 @@ public sealed partial class Cars
         foreach (var c in _cars)
         {
             if (c.Doing != Doing.Hit && c.Doing != Doing.Away && _bodies.IsAwake(c.Body)) WasHit(c);
-            if ((_step + c.Number) % ThinksEvery == 0) Think(c);
+            if ((_step + c.Number) % ThinksEvery == 0) { Think(c); Signal(c); }
             if (c.Doing == Doing.Driving) Drive(c);
             else if (c.Doing == Doing.Hit) Lie(c);
         }
@@ -220,7 +220,7 @@ public sealed partial class Cars
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
         c.Swings.Clear();
-        (c.Blocked, c.Turned, c.SwingOn) = (false, false, 0);
+        (c.Blocked, c.Turned, c.SwingOn, c.Signal, c.SignalFor) = (false, false, 0, 0, null);
         _shapes[c.Number].Here = false;
         (c.X, c.Y, c.Heading, c.Pitch, c.Steer) = (0, 0, 0, 0, 0);
         if (!_bodies.IsAwake(c.Body)) _bodies.Drive(c.Body, default, new(0, 0, Nowhere), Quaternion.Identity, default);

@@ -1,6 +1,6 @@
 # Design notes
 
-This is the current thinking, and any of it can change.
+This is the current thinking, and any of it can change. Numbers are starting points, and none are settled until they've been tested.
 
 ## Direction
 
@@ -16,6 +16,11 @@ This is the current thinking, and any of it can change.
 - 90s style: no cell phones and no Google Maps.
 - Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
+
+## Scope
+
+- Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
+- Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 
 ## Build order
 
@@ -37,6 +42,10 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 - Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
 - Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
+- The player chooses relationships by doing the quests that unlock them. The game controls how many are open, so nobody has 50 threads that are impossible to track. People the player hasn't met yet are still there later.
+- Only a few threads are open at once. A new introduction comes when an open thread reaches a resting point, so the player never sees a limit. Two introductions can come together, so the player picks who to meet first.
+- The quest list is organized by person, with one line on where things stand with each.
+- A thread has an ending. After it, the person leaves the list and stays a friend to visit, with no more tasks.
 - One visit per person per day counts, and visits should have something new in them.
 - Start with one neighborhood and a small cast with real stories.
 - Maybe: gifts, and favors done by driving for people. People hint at what they want.
@@ -45,6 +54,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 ## Rags to riches
 
+- Every purchase matters. The opposite of this game is Forza Horizon's progress, which the user hates: constant money, wheel spins and free cars, awards that are a chore to click through, and a car collection that means nothing.
+- Spending money all the time is fine. Coffee gives a tired player a boost for a while, and they pay for it later. At dinner with friends they can offer to pay, or have to pay for themselves. Small permanent things for the car give a feeling of ownership.
 - The money the player earns is always connected to the community.
 - A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
 - The delivery van is always bought, never given, because it's a goal to work toward.
@@ -55,6 +66,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
 - The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
+- There may be more than six cars, but having them all takes a huge amount of time. Which one to get is a choice, and it costs the player.
+- Garage space makes the choice of cars real: the house has few parking spots until the player builds more.
 - Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
 - A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
 
@@ -74,6 +87,14 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
 - Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
+
+## How the story is told
+
+- While driving: one or two short lines at a time, held for a calm moment like a red light or a straight, empty road. A passenger's story is spread over the trip, a line per stop.
+- On arrival: a short talk of four to six lines, with a choice in it.
+- Without words where possible: a shop's new sign, a cold drink on the counter.
+- No AI voices. Each character has a babble sound while their text appears, as in Animal Crossing, that fits their personality. A few big moments, like a call from Mom, may get a real actor.
+- Decide about voices again after watching whether the user's kids can follow the text while driving.
 
 ## Story (an idea so far)
 
