@@ -80,6 +80,27 @@ public sealed class World : IWorld
         return land;
     }
 
+    /// <summary>The ground to drive on at a place: on the lowest level that has room for a car, or on the highest deck.</summary>
+    public float FloorAt(Vector2 p, bool deck)
+    {
+        (float Top, float Bottom)? over = null;
+        if (!deck) foreach (var area in Near(p)) over ??= area.Terrain?.Over(p, Land(p).Height + 2, _origin);
+        return GroundAt(p, over?.Top - .01f ?? float.MaxValue).Height;
+    }
+
+    /// <summary>A canal or the sea, where no road leads across on the ground.</summary>
+    public bool Wet(Vector2 p)
+    {
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
+        bool wet = false;
+        foreach (var a in Near(x, y))
+        {
+            if (a.IsRoad(x, y) || a.IsWalk(x, y)) return false;
+            foreach (var w in a.Water) wet |= w.Contains(x, y);
+        }
+        return wet;
+    }
+
     public Vector2 PushOut(Vector2 center, float radius, float height)
     {
         var push = Solid(center, radius, height);

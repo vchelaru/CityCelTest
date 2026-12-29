@@ -27,6 +27,7 @@ public sealed class WorldArea
     internal readonly int[] ParkedAs;                                // of the solids: the number of the car that it is, or -1
     readonly Dictionary<(int, int), int[]> _parked = new();          // by the cell that their middle is in
     internal readonly float[] Tops;                                  // of the solids: a car above that height is past them
+    internal readonly Rect[] Water;                                  // except where a road or a sidewalk leads across
     internal readonly Wall[] Walls;                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
     /// <summary>Ramps, hills and bridges on top of the ground.</summary>
@@ -51,6 +52,7 @@ public sealed class WorldArea
     {
         bool land = layout == region.Land;
         _ground = new GroundMap(layout);
+        Water = land ? region.Plan.Seas.ToArray() : layout.Canals.Select(c => c.Area).ToArray();
         Terrain = terrain;
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
         // what stands under a deck ends below it

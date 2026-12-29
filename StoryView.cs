@@ -23,7 +23,9 @@ public sealed partial class StoryView
     readonly Box _talk, _radio;
     readonly QuestPlate _quest;
     readonly QuestList _list;
-    readonly ContainerRuntime _marker;
+    readonly Hint _hint;
+    Spot? _hinted;
+    bool _press;                                                                // the hint names the key
     Story _story = new(StoryBook.Empty);
     int _shown = -1, _chosen;
     bool _asking;                                                               // the line is read, and the choices are there
@@ -38,7 +40,7 @@ public sealed partial class StoryView
         _palette = palette;
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
-        _marker = Marker();
+        _hint = MakeHint();
         _quest = MakeQuest();
         _radio = MakeRadio();
         _talk = MakeTalk();
@@ -75,11 +77,13 @@ public sealed partial class StoryView
 
     /// <summary>A talk that takes the keys is on screen.</summary>
     public bool Talks => _story.Talk is { Radio: false };
+    /// <summary>After Enter began something at a spot.</summary>
+    public Action<Spot>? Entered;
     /// <summary>The list of all quests is open.</summary>
     public bool Lists => _list.All.Visible;
 
     // ------------------------------------------------------------ keys and mouse
-    /// <summary>What the keys do here: Enter goes on, 1 to 4 choose, J opens the list. True: they are not for driving now.</summary>
+    /// <summary>What the keys do here: Enter begins what the hint says and goes on, 1 to 4 choose, J opens the list. True: they are not for driving now.</summary>
     public bool Keys(KeyboardState keys, KeyboardState last)
     {
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
@@ -92,7 +96,11 @@ public sealed partial class StoryView
             if (enter) Follow();
             return true;
         }
-        if (_story.Talk == null) return false;
+        if (_story.Talk == null)
+        {
+            if (enter && _story.Enter() is { } spot) Entered?.Invoke(spot);
+            return Talks;
+        }
         for (int i = 0; i < 4; i++) if (Pressed(Key.D1 + i)) { Pick(i); return Talks; }
         if (Talks && (up || down)) Choose((_chosen + (down ? 1 : -1) + Math.Max(_story.Choices.Count, 1)) % Math.Max(_story.Choices.Count, 1));
         if (enter || Talks && Pressed(Key.Space)) Press();
@@ -122,7 +130,7 @@ public sealed partial class StoryView
         {
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
-            See(_marker, "marker");
+            See(_hint.All, $"hint {(_press ? "[Enter] " : "")}{_hint.Text.Text}");
             See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
@@ -153,14 +161,14 @@ public sealed partial class StoryView
     // ------------------------------------------------------------ what is on screen
     Box Now => Talks ? _talk : _radio;
 
-    /// <summary>Every frame that the dashboard is drawn. toWindow: from the world, counted from origin, to the picture.</summary>
-    public void Show(float seconds, in Matrix toWindow, System.Numerics.Vector2 origin, World near, System.Numerics.Vector2 car)
+    /// <summary>Every frame that the dashboard is drawn.</summary>
+    public void Show(float seconds)
     {
         if (_shown != _story.Changes) Refresh();
         if (_story.Talk is { Radio: true } && !_asking && _read > 0 && (_read -= seconds) <= 0) _radio.Dialog.Visual.CallClick();
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
-        PlaceMarker(toWindow, origin, near, car);
-        bool any = _story.Talk != null || _quest.All.Visible || _marker.Visible || Lists;       // Gum makes garbage for every part that it goes through
+        ShowHint();
+        bool any = _story.Talk != null || _quest.All.Visible || _hint.All.Visible || Lists;       // Gum makes garbage for every part that it goes through
         if (_root.Visible != any) _root.Visible = any;
     }
 
@@ -267,19 +275,18 @@ public sealed partial class StoryView
         _list.Foot.Text = count == 0 ? "No quests yet     J: close" : $"{(count > _list.Rows.Length ? $"{_list.First + 1} to {Math.Min(_list.First + _list.Rows.Length, count)} of {count}     " : "")}W, S: choose     Enter: show this one while driving     J: close";
     }
 
-    // ------------------------------------------------------------ the mark over a spot
-    void PlaceMarker(in Matrix toWindow, System.Numerics.Vector2 origin, World near, System.Numerics.Vector2 car)
+    // ------------------------------------------------------------ what to do in a circle
+    void ShowHint()
     {
-        const float Seen = 90, Above = 3.1f, Fades = .97f;
-        var spot = _story.Talk == null ? _story.Near : null;
-        bool there = false;
-        if (spot != null && System.Numerics.Vector2.Distance(spot.Place, car) < Seen)
-        {
-            var at = spot.Place - origin;
-            var p = Vector4.Transform(new Vector4(at.X, at.Y, near.GroundAt(at).Height + Above, 1), toWindow);
-            there = p.W > 1 && MathF.Abs(p.X) < p.W * Fades && MathF.Abs(p.Y) < p.W * Fades && near.Sight(car - origin, at, 0) >= 1;
-            if (there) (_marker.X, _marker.Y) = ((p.X / p.W + 1) / 2 * _root.AbsoluteWidth, (1 - p.Y / p.W) / 2 * _root.AbsoluteHeight);
-        }
-        if (_marker.Visible != there) _marker.Visible = there;
+        var spot = Lists ? null : _story.Inside;
+        bool press = spot is { Asks: true } && _story.SlowEnough;
+        if (spot == _hinted && press == _press) return;
+        (_hinted, _press) = (spot, press);
+        _hint.All.Visible = spot != null;
+        if (spot == null) return;
+        _hint.Key.Visible = press;
+        var action = spot.Action;
+        string slower = spot.Asks ? "Stop" : "Slow down";
+        Write(_hint.Text, press ? action! : action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}");
     }
 }

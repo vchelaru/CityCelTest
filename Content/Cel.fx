@@ -34,6 +34,9 @@ float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
 float4 Paints[216];                 // of up to 72: light, mid and shadow color of every palette entry, for copies with their own paint
 
+float3 SpotAt, SpotColor;
+float SpotRadius;
+
 texture ShadowMap;
 sampler2D ShadowSampler = sampler_state
 {
@@ -463,6 +466,39 @@ float4 StreakPS(StreakOut i) : COLOR0
     return float4(StreakColor.rgb * a, a * .75);
 }
 
+// ------------------------------------------------------------ circles of spots
+struct SpotOut
+{
+    float4 Clip : POSITION0;
+    float3 At : TEXCOORD0;          // from the middle, and see SpotMesh.Vertices
+};
+
+SpotOut SpotVS(float4 position : POSITION0)
+{
+    SpotOut o;
+    o.Clip = ToClip(position.xyz + float3(0, 0, .02) + SpotAt - Eye);
+    o.Clip.z -= Near * .2 * .06;                           // as decals do, and above tire marks
+    o.At = float3(position.xy, position.w);
+    return o;
+}
+
+float4 SpotPS(SpotOut i) : COLOR0
+{
+    float3 color = Tint(SpotColor, TintLight);
+    float d = SpotRadius - length(i.At.xy), soft = max(fwidth(d), .0001);
+    float3 pale = Tint(float3(1, .95, .8), TintLight);
+    // a ring of two colors between two lines, so that it shows on any ground at any hour, and light inside
+    float4 inside = saturate((d - float4(0, .1, .42, .6)) / soft + .5);
+    float light = saturate((d - .68) / soft + .5);
+    float a = lerp(1, .3, light) * inside.x;
+    float3 ring = lerp(lerp(lerp(lerp(Ink, color, inside.y), pale, inside.z), Ink, inside.w), pale, light);
+    float evening = saturate(TintLight.w * 2);             // the road is orange too then
+    float3 foot = lerp(lerp(color, pale, evening), Ink, evening * (step(i.At.z, .06) + step(.26, i.At.z)));
+    float rim = i.At.z < .34 ? .7 : i.At.z < .67 ? .45 : .22;
+    return i.At.z < 0 ? float4(ring * a, a) : float4((i.At.z < .34 ? foot : color) * rim, rim);
+}
+
+technique Spot { pass P { VertexShader = compile vs_3_0 SpotVS(); PixelShader = compile ps_3_0 SpotPS(); } }
 technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
 technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }

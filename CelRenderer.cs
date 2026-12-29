@@ -281,7 +281,7 @@ public sealed class CelRenderer : IDisposable
     }
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0)
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null)
     {
         DrawCalls = Triangles = 0;
         if (origin != _origin)
@@ -395,6 +395,7 @@ public sealed class CelRenderer : IDisposable
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
         DrawCalls += effects?.DrawPuffs(eye, _frustum, origin) ?? 0;
+        DrawCalls += circles?.Draw(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;

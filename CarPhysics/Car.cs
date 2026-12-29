@@ -4,9 +4,9 @@ namespace CarPhysics;
 
 /// <summary>
 /// Pedals and wheel. Throttle: -1 (back) to 1 (forward). Steer: -1 (right) to 1 (left). Direct: from a stick, which the hand already
-/// moves gradually, so the wheels follow it at once.
+/// moves gradually, so the wheels follow it at once. Stop: brakes to a halt and stands, on a slope too, whatever the pedals say.
 /// </summary>
-public readonly record struct DriverInput(float Throttle, float Steer, bool Direct = false)
+public readonly record struct DriverInput(float Throttle, float Steer, bool Direct = false, bool Stop = false)
 {
     /// <summary>From the raw values of a gamepad: triggers 0 to 1, stick -1 (left) to 1 (right).</summary>
     public static DriverInput FromPad(float gas, float brake, float stick, Handling h)
@@ -382,7 +382,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Vector2 ahead = Direction(_heading), left = Left(ahead);
         var (speed, sideways) = (Moving().X, Moving().Y);
         var hill = new Vector2(-_along.Z, -_across.Z) * Gravity;            // what gravity does along the plane
-        float throttle = Math.Clamp(input.Throttle, -1, 1);
+        float throttle = input.Stop ? 0 : Math.Clamp(input.Throttle, -1, 1);
 
         // ---- pedals
         float drive = 0, brake = 0, engineBrake = 0;
@@ -395,6 +395,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             if (throttle < 0 != _gear < 0) (_gear, _shifting) = (throttle < 0 ? -1 : 1, 0);
             if (_shifting <= 0) drive = Pull(_gear, speed) * throttle;
         }
+        if (input.Stop) brake = h.Braking * .7f;
         _gas = drive != 0 ? MathF.Abs(throttle) : 0;
         Shift(speed, dt);
         float air = free ? -MathF.Sign(speed) * Air(MathF.Abs(speed)) : -Air(speed);        // in reverse gear Air is the engine's limit too

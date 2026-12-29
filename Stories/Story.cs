@@ -10,6 +10,9 @@ public sealed class Story
 {
     internal const float Cell = 64;                       // meters; no spot reaches further, so the squares around the car have all that matter
     const float Stopped = .5f;                            // m/s
+    // Nobody has to stop precisely to go on with a quest: from this speed down, and this far outside of the circle, it counts
+    public const float Slow = 20 / 3.6f, Around = 4;      // m/s, m
+    const float Ahead = 1.5f;                             // seconds before that a driver who is too fast is told so
 
     sealed class Progress { public QuestState State; public int Step; }
 
@@ -17,7 +20,7 @@ public sealed class Story
     readonly HashSet<string> _flags = new();
     readonly Queue<Talk> _waiting = new();
     readonly Dictionary<(int, int), List<Spot>> _spots = new();
-    readonly List<Spot> _used = new();                    // since the car came there: a spot starts something once for each visit
+    readonly List<Spot> _used = new();                    // since the car came there: what starts by itself does so once for each visit
     Action<int>? _picked;
     int _line;
 
@@ -33,6 +36,8 @@ public sealed class Story
             _spots.Clear();
             foreach (var s in value.Spots) (_spots.TryGetValue(At(s.Place), out var list) ? list : _spots[At(s.Place)] = new()).Add(s);
             _used.Clear();
+            Shown.Clear();
+            Inside = null;
             _waiting.Clear();
             var name = _picked == null ? Talk?.Name : null;
             End();
@@ -183,35 +188,61 @@ public sealed class Story
     // ------------------------------------------------------------ places
     static (int, int) At(Vector2 p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
-    /// <summary>The closest spot around the car that would start something now, for showing it, or null.</summary>
-    public Spot? Near { get; private set; }
+    /// <summary>The spots near the car that something can begin at now, except those for driving through.</summary>
+    public readonly List<Spot> Shown = new();
+    /// <summary>The one of them that the car is in, or about to be in, unless a talk runs.</summary>
+    public Spot? Inside { get; private set; }
+    /// <summary>The car is slow enough for it.</summary>
+    public bool SlowEnough { get; private set; }
+    /// <summary>Whether the car is on the same level as a spot. The story knows no heights.</summary>
+    public Func<Spot, bool> Reaches = _ => true;
 
-    /// <summary>Where the car is. Call it every frame while someone drives: it starts what a spot starts.</summary>
+    /// <summary>Where the car is. Call it every frame while someone drives: it starts what starts by itself.</summary>
     public void Drive(Vector2 car, float speed)
     {
-        Near = null;
-        for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius) _used.RemoveAt(i);
+        Inside = null;
+        Shown.Clear();
+        speed = MathF.Abs(speed);
+        for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
         if (_spots.Count == 0) return;
+        Spot? begins = null;
         float least = float.MaxValue;
         var (x, y) = At(car);
-        for (int i = x - 1; i <= x + 1; i++)
-            for (int j = y - 1; j <= y + 1; j++)
+        const int seen = 2;                               // squares: a circle can be seen from two streets away
+        for (int i = x - seen; i <= x + seen; i++)
+            for (int j = y - seen; j <= y + seen; j++)
             {
                 if (!_spots.TryGetValue((i, j), out var list)) continue;
                 foreach (var spot in list)
                 {
-                    float far = Vector2.Distance(spot.Place, car);
                     if (_used.Contains(spot) || !Holds(spot.If)) continue;
-                    if (far <= spot.Radius && Talk == null && (spot.Driving || MathF.Abs(speed) < Stopped))
+                    if (!spot.Driving) Shown.Add(spot);
+                    if (Talk != null) continue;
+                    float far = Vector2.Distance(spot.Place, car) - spot.Radius;
+                    if (spot.Driving)
                     {
-                        Near = null;
-                        _used.Add(spot);
-                        if (spot.Talk != null) Begin(spot.Talk);
-                        else if (spot.Advances != null) Set(spot.Advances, QuestState.Active, -1);
-                        return;
+                        if (far <= 0) begins ??= spot;
+                        continue;
                     }
-                    if (far < least && !spot.Driving) (least, Near) = (far, spot);
+                    bool slow = speed < (spot.Asks ? Stopped : Slow), there = far <= (spot.Asks ? 0 : Around);
+                    if (there && !Reaches(spot)) continue;
+                    if (there && slow && !spot.Asks) begins ??= spot;
+                    else if (far < least && (there || !slow && !spot.Asks && far <= Around + speed * Ahead)) (least, Inside, SlowEnough) = (far, spot, slow);
                 }
             }
+        if (begins == null) return;
+        Inside = null;
+        _used.Add(begins);
+        if (begins.Talk != null) Begin(begins.Talk);
+        else if (begins.Advances != null) Set(begins.Advances, QuestState.Active, -1);
+    }
+
+    /// <summary>The driver wants what begins where the car stands. The spot, or null when there is nothing.</summary>
+    public Spot? Enter()
+    {
+        if (Talk != null || !SlowEnough || Inside is not { Asks: true, Talk: { } talk } spot) return null;
+        Inside = null;
+        Begin(talk);
+        return spot;
     }
 }

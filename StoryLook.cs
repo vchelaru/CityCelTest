@@ -25,6 +25,7 @@ public sealed partial class StoryView
     sealed record ListRow(ContainerRuntime Back, RectangleRuntime Mark, TextRuntime Text, TextRuntime Step, RectangleRuntime Badge, TextRuntime State, TextRuntime Shown);
     /// <summary>Fit: after its choices changed.</summary>
     sealed record Box(DialogBox Dialog, TextRuntime Name, TextRuntime Text, ContainerRuntime More, ContainerRuntime Answers, Row[] Rows, Action? Fit = null);
+    sealed record Hint(ContainerRuntime All, ContainerRuntime Key, TextRuntime Text);
     sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step);
     sealed record QuestList(ContainerRuntime All, ListRow[] Rows, TextRuntime Foot)
     {
@@ -167,20 +168,33 @@ public sealed partial class StoryView
         }
     }
 
-    /// <summary>Its lower end stands at the place.</summary>
-    ContainerRuntime Marker()
+    /// <summary>Between the map and the dials: the key, and what it does here.</summary>
+    Hint MakeHint()
     {
         var all = Bare();
-        (all.Width, all.Height, all.XOrigin, all.YOrigin, all.Visible) = (40, 40, HorizontalAlignment.Center, VerticalAlignment.Bottom, false);
+        (all.Width, all.WidthUnits, all.Height) = (44, DimensionUnitType.RelativeToChildren, 52);
+        all.Anchor(Anchor.Bottom);
+        all.Y = -Edge;
+        all.Visible = false;
         _root.AddChild(all);
-        all.AddChild(new CircleRuntime { Width = 40, Height = 40, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
-        all.AddChild(new CircleRuntime { X = 3, Y = 3, Width = 34, Height = 34, IsFilled = true, FillColor = Rim, StrokeWidth = 0 });
-        all.AddChild(new CircleRuntime { X = 6, Y = 6, Width = 28, Height = 28, IsFilled = true, FillColor = Orange, StrokeWidth = 0 });
-        var mark = Text(24, Ink);
-        mark.Text = "!";
-        all.AddChild(mark);
-        mark.Anchor(Anchor.Center);
-        return all;
+        Panel(all, 12, _palette);
+        var line = Bare();
+        (line.Width, line.WidthUnits, line.Height) = (0, DimensionUnitType.RelativeToChildren, 28);
+        (line.ChildrenLayout, line.StackSpacing) = (ChildrenLayout.LeftToRightStack, 10);
+        line.Anchor(Anchor.Center);
+        all.AddChild(line);
+        var key = Bare();
+        (key.Width, key.WidthUnits, key.Height) = (20, DimensionUnitType.RelativeToChildren, 28);
+        line.AddChild(key);
+        Fill(key, 0, 7, Yellow);
+        var name = Text(18, Ink);
+        name.Text = "Enter";
+        name.Anchor(Anchor.Center);
+        key.AddChild(name);
+        var text = Text(21, Color.White);
+        text.Y = 2;
+        line.AddChild(text);
+        return new(all, key, text);
     }
 
     // ------------------------------------------------------------ what they are made of

@@ -42,6 +42,24 @@ public class SlopeTests(ITestOutputHelper output)
     static float Off(Car car, Func<Vector2, float> height) => car.Latest.Height - height(car.Latest.Position);
 
     // ------------------------------------------------------------ on a slope
+    /// <summary>While somebody talks nobody drives.</summary>
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(14, 0)]
+    [InlineData(14, 5)]
+    [InlineData(-14, 5)]
+    public void Told_to_stop_it_comes_to_rest_and_stands(float degrees, float speed)
+    {
+        var car = On(Slope(degrees));
+        for (int i = 0; i < 1200 && car.Latest.Speed < speed; i++) car.Advance(new(1, 0), Frame);
+        var from = car.Latest.InWorld;
+        Run(car, 3, new(0, 0, Stop: true));
+        Assert.InRange(Vector2.Distance(from, car.Latest.InWorld), 0, 5);
+        from = car.Latest.InWorld;
+        Run(car, 20, new(0, 0, Stop: true));
+        Assert.InRange(Vector2.Distance(from, car.Latest.InWorld), 0, .02f);
+    }
+
     [Theory]
     [InlineData(8)]
     [InlineData(14)]
