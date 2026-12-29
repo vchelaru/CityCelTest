@@ -30,6 +30,16 @@ public sealed class Profile
 
     public string Kind(double s) => _kinds[Spot(s)];
 
+    /// <summary>How far it is from a place on a bridge or in a tunnel to the ground, along the road, up to most, and how high the road is there.</summary>
+    public (double Far, double Z) Ground(double s, double most)
+    {
+        int here = Spot(s);
+        var best = (Far: most, Z: 0.0);
+        for (int i = here; i >= 0 && s - _s[i] < best.Far; i--) if (i > 0 && _kinds[i] != "" && _kinds[i - 1] == "") { best = (s - _s[i], _z[i]); break; }
+        for (int i = here + 1; i < _s.Length && _s[i] - s < best.Far; i++) if (_kinds[i] == "") { best = (_s[i] - s, _z[i]); break; }
+        return best;
+    }
+
     /// <summary>The places where a tunnel begins or ends, and whether it lies ahead of there.</summary>
     public IEnumerable<(double S, bool Ahead)> Portals()
     {
@@ -44,6 +54,8 @@ public sealed class Landscape(Land land)
     public readonly Land Land = land;
     /// <summary>What the ground keeps free below a bridge; how much room there is in a tunnel; half its width beside the road.</summary>
     public const double Beam = 2.2, Room = 6.5, Aside = 1.2;
+    /// <summary>How high the wall around the mouth of a tunnel is.</summary>
+    public const double Mouth = Room + 3.4;
     /// <summary>The strip beside a road that still belongs to it.</summary>
     public const double Verge = 1.6;
 
@@ -174,20 +186,37 @@ public sealed class LandGround(Region region)
         {
             if (!f.Line.Locate(x, y, out double s, out double off)) continue;
             double h = f.Z(s), beside = Math.Abs(off) - f.HalfAt(s) - Landscape.Verge;
+            // at the end of what the road reaches, the slope beside it has run out to the land, however high that is
+            double natural = land, ends = Smooth((Math.Abs(off) - Curve.Reach + 12) / 11.5);
+            void Dig(double to) => high = Math.Min(high, natural > to ? to + (natural - to) * ends : to);
+            void Fill(double to) => low = Math.Max(low, natural < to ? to + (natural - to) * ends : to);
             switch (f.Over!.Kind(s))
             {
                 case "bridge":
-                    high = Math.Min(high, h - Landscape.Beam + Math.Max(beside, 0) * 1.5);
+                    Dig(h - Landscape.Beam + Math.Max(beside, 0) * 1.5);
+                    // the fill at its end goes down on this side too
+                    if (f.Over.Ground(s, 30) is { Far: < 30 } fill)
+                    {
+                        Fill(fill.Z - Under - Math.Max(beside, 0) * (f.Narrow ? 4 : .75) - fill.Far * 4);
+                        near = Math.Min(near, Math.Max(beside, 0) + fill.Far + Landscape.Verge);
+                    }
                     break;
                 case "tunnel":
                     if (beside < Landscape.Aside + 2) land = Math.Max(land, h + Landscape.Room + 2);
+                    // the cut before its mouth goes on around the wall there, from the top of it
+                    if (f.Over.Ground(s, 60) is { Far: < 60 } cut)
+                    {
+                        double around = Math.Max(beside, Landscape.Mouth / 1.5 + Math.Max(cut.Far - 2, 0));
+                        Dig(cut.Z - Under + around * 1.5);
+                        near = Math.Min(near, around + Landscape.Verge);
+                    }
                     break;
                 default:
                     near = Math.Min(near, beside + Landscape.Verge);
                     // both begin below the edge of the strip beside the road, and the ground under the road lies well below it
                     double bed = h - Under;
-                    high = Math.Min(high, Math.Max(bed + beside * 1.5, h - 1.8));
-                    low = Math.Max(low, bed - beside * (f.Narrow ? 4 : .75));
+                    Dig(Math.Max(bed + beside * 1.5, h - 1.8));
+                    Fill(bed - beside * (f.Narrow ? 4 : .75));
                     break;
             }
         }
