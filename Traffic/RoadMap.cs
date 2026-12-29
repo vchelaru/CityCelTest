@@ -85,9 +85,12 @@ public sealed class RoadMap
     /// <summary>Waits when it isn't made yet, so that the traffic never depends on how fast that is.</summary>
     Part Of(int region) => Begin(region).GetAwaiter().GetResult();
 
-    Task<Part> Begin(int region) => _parts[region] ??= OperatingSystem.IsBrowser() ? Task.FromResult(Make(region)) : MakeBeside(region);
-    Part Make(int region) => new(_ask(region).GetAwaiter().GetResult(), _firstHub[region], _firstFreeway[region]);
-    Task<Part> MakeBeside(int region) => Task.Run(() => Make(region));
+    Task<Part> Begin(int region) => _parts[region] ??= Make(region, _ask(region));
+    Task<Part> Make(int region, Task<Region> asked)
+    {
+        Part Now() => new(asked.GetAwaiter().GetResult(), _firstHub[region], _firstFreeway[region]);
+        return OperatingSystem.IsBrowser() ? Task.FromResult(Now()) : Task.Run(Now);
+    }
 
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)
