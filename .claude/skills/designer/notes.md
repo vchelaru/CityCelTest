@@ -41,7 +41,7 @@ Each one gets a quick prototype that only answers whether it can work, in this o
 
 1. Night lighting: can headlights, streetlights, signs and lit windows fill a street, look good in this style and still run fast, also in the browser? Can remote roads be really dark, with the city's glow visible from far away?
 2. Car damage: do dents land where the car was hit, add up over many crashes, and still look right with flat colors and outlines?
-3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks. The user worries most about how people look: cars and buildings are easy for Claude to make, and people haven't been proven. Also: can a street full of them walk and dodge convincingly without slowing the game down?
+3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks. The user worries most about how people look: cars and buildings are easy for Claude to make, and people haven't been proven. Buying ready-made characters is out, because matching this style would be near impossible. Also: can a street full of them walk and dodge convincingly without slowing the game down?
 4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
 5. Lots of dialog: can a writer agent keep many characters distinct over hundreds of lines?
 
