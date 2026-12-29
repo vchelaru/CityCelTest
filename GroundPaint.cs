@@ -16,8 +16,6 @@ public sealed class GroundPaint
     const byte First = 100;
     /// <summary>The corners of sand hold how far it is to the water, up to this many meters, where others say how far a decal floats.</summary>
     public const float Shore = 64;
-    /// <summary>Off to compare what it costs.</summary>
-    public static bool On = Environment.GetEnvironmentVariable("PLAIN") == null; // TEMP
 
     public static Color Marked(string color, Color mid)
     {
@@ -53,7 +51,7 @@ public sealed class GroundPaint
         _at.SetValue(_uses);
     }
 
-    static Vector4 At(int use, Flat origin)
+    internal static Vector4 At(int use, Flat origin)
     {
         var (wide, turn) = Uses[use];
         double c = Math.Cos(turn) / (wide * Cells), s = Math.Sin(turn) / (wide * Cells), u = origin.X * c + origin.Y * s, v = origin.Y * c - origin.X * s;

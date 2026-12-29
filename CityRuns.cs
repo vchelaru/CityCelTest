@@ -403,10 +403,10 @@ public sealed class CityRuns
     readonly bool _nightBench;
     string[] NightPlaces => _only ?? AllNightPlaces;
     static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4" };
-    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon", "day, plain ground", "night, plain ground" };
+    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon" };
     const int Turns = 8, InTurn = 14, Skipped = 4;
-    readonly List<double>[] _nightMs = Enumerable.Range(0, 9 * 2).Select(_ => new List<double>()).ToArray();
-    readonly int[] _nightDraws = new int[9];
+    readonly List<double>[] _nightMs = Enumerable.Range(0, 7 * 2).Select(_ => new List<double>()).ToArray();
+    readonly int[] _nightDraws = new int[7];
     int _nightAt = -1;
 
     bool NextOfNight(CityGame game)
@@ -430,8 +430,7 @@ public sealed class CityRuns
             game.Look(s.Eye, s.Target);
         }
         int way = i / InTurn % Ways.Length;
-        game.At(way is 0 or 7 ? 14 : 21);
-        GroundPaint.On = way < 7;
+        game.At(way == 0 ? 14 : 21);
         (Night.Windows, Night.Pools, Night.Beam, Night.Far) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6));
         return true;
     }

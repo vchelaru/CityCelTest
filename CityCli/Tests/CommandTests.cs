@@ -123,6 +123,15 @@ public class CommandTests
     }
 
     [Fact]
+    public void A_spot_on_the_land_is_a_place_and_a_heading()
+    {
+        using var f = new Folder();
+        City.Open();
+        var s = At("land -40,30.5 90");
+        Assert.Equal((-40, 30.5f, 90, null), (s.X, s.Y, s.Degrees, s.Eye));
+    }
+
+    [Fact]
     public void A_spot_from_above_has_the_place_ahead_of_it()
     {
         using var f = new Folder();
@@ -142,6 +151,7 @@ public class CommandTests
     [InlineData("Alpha.Main at 30 up", "north, south, east, west")]
     [InlineData("Alpha.Main at x east", "'x' is not a number")]
     [InlineData("Alpha", "Alpha from above")]
+    [InlineData("land 40 90", "land <x,y> <degrees>")]
     [InlineData("Link at 9000 toward Beta", "m long, counted from Alpha")]
     [InlineData("Link at 90 toward Gamma", "joins Alpha and Beta")]
     [InlineData("Alpha.Main", "<hub>.<road> at <position>")]

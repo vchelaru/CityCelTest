@@ -490,8 +490,7 @@ public sealed class CelRenderer : IDisposable
                     // the painted reflections show the bright sky of the day
                     _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
                     ground = b.Model.Ground;
-                    bool paint = ground && GroundPaint.On;
-                    (glass ? _glass : _night && t == 0 ? paint && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : paint ? _ground : _solid).Apply();
+                    (glass ? _glass : _night && t == 0 ? ground && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : ground ? _ground : _solid).Apply();
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
                 for (int k = 0; k < LineBands.Length;)

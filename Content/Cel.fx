@@ -1016,19 +1016,20 @@ NightOut NightGroundVS(SolidIn i)
     return o;
 }
 
-// early: how much sooner it is even with distance
-float4 GroundPattern(float2 p, int use, float early)
+float4 GroundPattern(float2 p, int use)
 {
     float4 a = GroundAt[use];
-    return tex2Dbias(GroundSampler, float4(float2(p.x * a.x + p.y * a.y, p.y * a.x - p.x * a.y) + a.zw, 0, early));
+    return tex2D(GroundSampler, float2(p.x * a.x + p.y * a.y, p.y * a.x - p.x * a.y) + a.zw);
 }
 
 // The color as it was is the main tone. Round, irregular patches of two sizes lie in it, as many lighter ones as darker ones. Far away the texture is even, and they are gone before they are too small to hold still.
-// night: 1 where the colors are dark and bluish, and a change of hue alone wouldn't show
-float3 Patched(float2 p, float2 what, float3 c, float night)
+// at: from the renderer's point. night: 1 where the colors are dark and bluish, and a change of hue alone wouldn't show
+float3 Patched(float3 at, float2 what, float3 c, float night)
 {
-    float4 wide = GroundPattern(p, 0, 0), less = GroundPattern(p, 1, 0), mid = GroundPattern(p, 2, 1.5);
-    float large = wide.r * .8 + less.g * .2, small = mid.b;
+    float2 p = at.xy;
+    float close = saturate(2 - length(at - Eye) / 130);         // farther away there are only large ones
+    float4 wide = GroundPattern(p, 0), less = lerp(.5, GroundPattern(p, 1), close);
+    float large = wide.r * .8 + less.g * .2, small = lerp(.5, GroundPattern(p, 2).b, close);
     float3 pale = float3(1.18, 1.08, .94), deep = float3(.91, .96, .95);
     if (what.x > 1.5) { pale = float3(1.09, 1.025, .985); deep = float3(.90, .97, .945); }         // rice
     if (what.x > 2.5) { pale = float3(1.015, 1.035, 1.15); deep = float3(.975, .935, .86); }       // wheat and stubble
@@ -1043,15 +1044,15 @@ float3 Patched(float2 p, float2 what, float3 c, float night)
     if (what.x > 4.5)
     {
         // marks of the wind in some places, and two damp steps along the water, with a wavy border
-        float marks = GroundPattern(p, 3, 1).a, wave = (less.r - .5) * 7, shore = what.y * 64;
+        float marks = GroundPattern(p, 3).a * close, wave = (less.r - .5) * 7, shore = what.y * 64;
         by *= lerp(1, float3(.98, .962, .935), Hard(marks, .5) * Hard(wide.b, .62));
         by *= lerp(1, float3(.94, .90, .85), Hard(-shore + wave, -6.5)) * lerp(1, float3(.87, .85, .85), Hard(-shore + wave * .55, -2.8));
     }
     return lerp(c, saturate(c * by), step(.5, what.x));
 }
 
-float4 GroundPS(SolidOut i) : COLOR0 { return float4(Patched(i.World.xy, i.Mirror, Shaded(i), 0), MarkRoom); }
-float4 NightGroundPS(NightOut i) : COLOR0 { return float4(Patched(i.World.xy, i.Cell.xy, NightColor(i, false, true, true), 1), MarkRoom); }
+float4 GroundPS(SolidOut i) : COLOR0 { return float4(Patched(i.World.xyz, i.Mirror, Shaded(i), 0), MarkRoom); }
+float4 NightGroundPS(NightOut i) : COLOR0 { return float4(Patched(i.World.xyz, i.Cell.xy, NightColor(i, false, true, true), 1), MarkRoom); }
 
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
