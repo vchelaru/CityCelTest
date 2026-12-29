@@ -39,7 +39,7 @@ sealed class Folder : IDisposable
     public Folder(string plan = Plan)
     {
         Directory.CreateDirectory(Path.Combine(Root, "cars"));
-        foreach (var f in new[] { "handling.txt", "daylight.txt", "effects.txt", "cars/kei.txt" }) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
+        foreach (var f in new[] { "handling.txt", "daylight.txt", "effects.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
         Write("city.txt", plan);
         Directory.CreateDirectory(Path.Combine(Root, "Content", "Models", "City"));
         var models = Path.Combine("Content", "Models");

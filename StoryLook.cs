@@ -7,13 +7,14 @@ using KernSmith.Gum;
 using Microsoft.Xna.Framework;
 using RenderingLibrary.Graphics;
 using Stories;
+using static CityCelTest.Panels;
 
 namespace CityCelTest;
 
 /// <summary>How the story looks: navy with the rim of the dials, and orange for what matters. Another look changes only this file.</summary>
 public sealed partial class StoryView
 {
-    static readonly Color Ink = new(26, 28, 44), Pale = new(160, 170, 200), Done = new(120, 214, 150), Failed = new(240, 120, 124);
+    static readonly Color Pale = new(160, 170, 200), Done = new(120, 214, 150), Failed = new(240, 120, 124);
     Color Navy => _palette["indigo"].Shade;
     Color Bright => _palette["indigo"].Mid;
     Color Orange => _palette["orange"].Mid;
@@ -44,20 +45,20 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 14);
+        Panel(all, 14, _palette);
         Portrait(all, 26, 25, 144);
         var text = Text(27, Color.White);
         (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, 38, -270, DimensionUnitType.RelativeToParent, 128, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
         all.AddChild(text);
-        var name = Tab(all, 192, -20, 22);
+        var name = Tab(all, 192, -20, 22, _palette);
 
         var answers = Bare();
         (answers.Width, answers.MaxWidth, answers.WidthUnits, answers.Height, answers.HeightUnits) = (-2 * Edge, 560, DimensionUnitType.RelativeToParent, 13, DimensionUnitType.RelativeToChildren);
         answers.Anchor(Anchor.BottomRight);
         (answers.X, answers.Y) = (-Edge, -Edge - TalkHeight - 14);
         _root.AddChild(answers);
-        Panel(answers, 14);
+        Panel(answers, 14, _palette);
         var stack = Stack(answers, 12);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, 22, 9)).ToArray();
         return new(new DialogBox(all), name, text, More(all, -40, -30), answers, rows);
@@ -71,7 +72,7 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 12);
+        Panel(all, 12, _palette);
         Portrait(all, 17, 19, 74);
         var name = Text(17, Orange);
         (name.X, name.Y) = (106, 18);
@@ -103,7 +104,7 @@ public sealed partial class StoryView
         (all.X, all.Y, all.Width, all.Height, all.HeightUnits) = (Edge, 36, 312, 17, DimensionUnitType.RelativeToChildren);
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 12);
+        Panel(all, 12, _palette);
         var stack = Stack(all, 16);
         var title = Text(17, Yellow);
         var step = Text(16, Color.White);
@@ -126,8 +127,8 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 16);
-        Tab(all, 22, -22, 24).Text = "Quests";
+        Panel(all, 16, _palette);
+        Tab(all, 22, -22, 24, _palette).Text = "Quests";
         var stack = Stack(all, 28);
         var foot = Text(15, Rim);
         foot.Anchor(Anchor.Bottom);
@@ -181,9 +182,6 @@ public sealed partial class StoryView
     }
 
     // ------------------------------------------------------------ what they are made of
-    /// <summary>A container that lets the mouse through.</summary>
-    static ContainerRuntime Bare() => new() { HasEvents = false };
-
     static ContainerRuntime Stack(ContainerRuntime parent, float inside)
     {
         var stack = Bare();
@@ -191,24 +189,6 @@ public sealed partial class StoryView
         stack.ChildrenLayout = ChildrenLayout.TopToBottomStack;
         parent.AddChild(stack);
         return stack;
-    }
-
-    static RectangleRuntime Fill(ContainerRuntime parent, float inside, float round, Color color)
-    {
-        var r = new RectangleRuntime { CornerRadius = round, IsFilled = true, FillColor = color, StrokeWidth = 0 };
-        r.Dock(Dock.Fill);
-        (r.Width, r.Height) = (-2 * inside, -2 * inside);
-        parent.AddChild(r);
-        return r;
-    }
-
-    /// <summary>The rim of the dials around a box.</summary>
-    void Panel(ContainerRuntime parent, float round)
-    {
-        Fill(parent, 0, round, Ink);
-        Fill(parent, 4, round - 3, Rim);
-        Fill(parent, 9, round - 7, Ink);
-        Fill(parent, 11, round - 8, Navy);
     }
 
     /// <summary>The place for a picture of who speaks.</summary>
@@ -221,20 +201,6 @@ public sealed partial class StoryView
         empty.Text = "?";
         (empty.XOrigin, empty.YOrigin, empty.X, empty.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, x + size / 2, y + size / 2);
         parent.AddChild(empty);
-    }
-
-    /// <summary>An orange tab over the upper edge of a box, as wide as its text.</summary>
-    TextRuntime Tab(ContainerRuntime parent, float x, float y, int size)
-    {
-        var tab = Bare();
-        (tab.X, tab.Y, tab.Width, tab.WidthUnits, tab.Height) = (x, y, 48, DimensionUnitType.RelativeToChildren, size + 20);
-        parent.AddChild(tab);
-        Fill(tab, 0, 10, Ink);
-        Fill(tab, 4, 7, Orange);
-        var text = Text(size, Ink);
-        tab.AddChild(text);
-        text.Anchor(Anchor.Center);
-        return text;
     }
 
     /// <summary>small: only as wide as its text.</summary>
@@ -278,7 +244,6 @@ public sealed partial class StoryView
     }
 
     // ------------------------------------------------------------ letters
-    const string Latin = "Arial";
     const char Japan = '\u2E80';                                               // from here on Arial has none
     /// <summary>The first of these that the computer has, looked up when a text first needs it. A browser has none, and shows ? for each letter.</summary>
     static readonly Lazy<string> Japanese = new(() => new[] { "Hiragino Sans W6", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP" }.FirstOrDefault(Has) ?? Latin);
@@ -295,12 +260,6 @@ public sealed partial class StoryView
         try { return GumFontGenerator.ResolveFamilyFont(font, false, false) != null; }
         catch (KernSmith.FontParsingException) { return false; }
     }
-
-    static TextRuntime Text(int size, Color color) => new()
-    {
-        Font = Latin, IsBold = true, FontSize = size, Color = color, Text = "",
-        WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
-    };
 
     static void SetFont(TextRuntime to, string text)
     {

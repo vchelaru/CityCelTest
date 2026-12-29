@@ -129,7 +129,7 @@ static string PlaygroundH()
     return string.Join('\n', lines);
 }
 
-// Plays with the recording on: from the start, after a click on the map, and after changes to the car's file and city.txt that H loads. Says which file it is in.
+// Plays with the recording on: from the start, after a click on the map, after changes to the car's file and city.txt that H loads, and with another car. Says which file it is in.
 static string Play()
 {
     City.Open();
@@ -144,6 +144,8 @@ static string Play()
     File.AppendAllText("city.txt", "\n# changed\n");
     game.LoadFiles();
     Drive(3, -1, -1);
+    game.ChangeTo("van");
+    Drive(3, 1, .1f);
     game.Session!.Dispose();
     var path = game.Session.Path;
     game.Session = null;
@@ -160,7 +162,7 @@ static string Story(string[] folder)
     var game = CityGame.Take(order);
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
-    bool Key(Microsoft.Xna.Framework.Input.Keys key) => game.StoryView.Keys(new(key), default);
+    bool Key(Microsoft.Xna.Framework.Input.Keys key) => game.Screens(new(key), default, default, default);
     void Frames(int count) { for (int i = 0; i < count; i++) { game.Story.Drive(game.Car.InWorld, game.Car.Speed); game.RunOneFrame(); } }
     void See(string name)
     {
@@ -176,6 +178,8 @@ static string Story(string[] folder)
     See("marker");
     Put("Alpha.Side at 40", MathF.PI / 2);
     See("typing");
+    Key(Microsoft.Xna.Framework.Input.Keys.G);
+    lines.Add($"screens: cars {game.CarsOpen}");
     lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
     Frames(1);
     See("hurried");
@@ -189,6 +193,8 @@ static string Story(string[] folder)
     Key(Microsoft.Xna.Framework.Input.Keys.J);
     Frames(1);
     See("list");
+    Key(Microsoft.Xna.Framework.Input.Keys.G);
+    lines.Add($"screens: cars {game.CarsOpen}");
     Key(Microsoft.Xna.Framework.Input.Keys.J);
     game.Put(StoryPlaces.Find(region, "Alpha.Main at 20")!.Value, 0);
     for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
@@ -196,6 +202,10 @@ static string Story(string[] folder)
     lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
     Frames(1);
     See("radio");
+    Key(Microsoft.Xna.Framework.Input.Keys.G);
+    foreach (var key in new[] { Microsoft.Xna.Framework.Input.Keys.D1, Microsoft.Xna.Framework.Input.Keys.J }) Key(key);
+    lines.Add($"screens: cars {game.CarsOpen}, list {game.StoryView.Lists}, answered {!game.StoryView.Asks}");
+    Key(Microsoft.Xna.Framework.Input.Keys.G);
     Key(Microsoft.Xna.Framework.Input.Keys.D1);
     Frames(1);
     See("after");

@@ -20,13 +20,13 @@ public sealed class CityRuns
     /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
     /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
     /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
-    /// Height: of the deck that the car stands on.
+    /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen. To: after a change to this car on the spot.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, Func<CityGame, bool>? Talk = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null);
 
     static readonly Shot[] Places =
     {
@@ -77,6 +77,14 @@ public sealed class CityRuns
         new("look_right", "right arrow: to the car's right", 100, -3, 180, 1.2f, 1, Arrows: new(1, 0)),
         new("look_behind", "down arrow: behind", 100, -3, 180, 1.2f, 1, Arrows: new(0, -1)),
         new("look_left", "left arrow: to the car's left", 100, -3, 180, 1.2f, 1, Arrows: new(-1, 0)),
+        new("car_behind", "from behind", 0, 0, 0, On: ("Wangan", .42, false)),
+        new("car_front", "front quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(5.2f, -4.4f, 1.9f)),
+        new("car_side", "side", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(0, -7, 1.1f)),
+        new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
+        new("cars", "the cars that G shows", 100, -3, 180, 1.2f, 1, Cars: true),
+        new("change_van", "changed to the van, one side on the sidewalk", 57.9f, 40, 90, .3f, .3f, To: "van"),
+        new("change_sports", "changed to the sports car", 100, -3, 180, 1.2f, 1, To: "sports"),
+        new("change_offroad", "changed to the off-road car", 100, -3, 180, 1.2f, 1, To: "offroad"),
         new("to_sun", "main road, toward the evening sun", 40, 1, 180),
         new("from_sun", "main road, toward the morning sun", 150, 1, 0),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
@@ -144,6 +152,7 @@ public sealed class CityRuns
         new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),
         new("air_follow", "in the air, from the driving camera", -60, 0, 0, 7.75f, 1),
         new("landing", "landing", -60, 0, 0, 8.25f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("big_jump_follow", "in the air after the big jump, from the driving camera", -60, -145, 0, 6.0f, 1),
         new("small_jump", "small jump, landing on level ground", -60, -16, 0, 5.75f, 1, Beside: new(1.5f, -8, 1.2f)),
         new("over", "on the overpass", -68, -45, 0, 4.4f, .6f, Beside: new(-6, -10, 3)),
         new("over_follow", "on the overpass, from the driving camera", -68, -45, 0, 4.4f, .6f),
@@ -192,6 +201,8 @@ public sealed class CityRuns
     readonly Shot[] _shots;
     public readonly bool Ordered;
     public readonly bool Bench;
+    /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
+    public string? Car { get; init; }
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
@@ -213,6 +224,7 @@ public sealed class CityRuns
     public CityRuns(string[] args)
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
+        if (Array.IndexOf(args, "--car") is >= 0 and var c) Car = args[c + 1];
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
         Bench = args.Contains("--bench") || _driveFile != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
@@ -242,7 +254,11 @@ public sealed class CityRuns
             if (_step == _drive.Steps.Count) return false;
             var s = _drive.Steps[_step++];
             for (; _event < _drive.Events.Count && _drive.Events[_event].Step <= s.Number; _event++)
-                if (_drive.Events[_event] is { Kind: "placed", Place: var (at, heading) }) game.Put(at, heading);
+            {
+                var e = _drive.Events[_event];
+                if (e.Kind == "placed") game.Put(e.Place.Position, e.Place.Heading, height: e.Place.Height);
+                else if (e.Kind == "car") game.DriveFile(e.Files[1].Name);
+            }
             game.Drive(s.Input, (float)CarPhysics.Car.Step);
         }
         return true;
@@ -303,6 +319,7 @@ public sealed class CityRuns
         if (_shot >= _shots.Length) return false;
         var s = _shots[_shot];
         game.ShowMap(s.Map || s.Click != null);
+        game.ShowCars(s.Cars);
         if (s.Click is { } click) game.ClickMap(game.OnMap(click));
         else if (s.Map) { }
         else if (s.On is { } on)
@@ -325,6 +342,7 @@ public sealed class CityRuns
             if (s.X != 0 || s.Y != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Wait(s.Seconds);
         }
+        if (s.To != null) game.ChangeTo(s.To);
         if (s.Talk != null && !s.Talk(game)) return Next(game);
         game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
         game.Drive(default, 0);

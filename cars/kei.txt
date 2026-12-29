@@ -1,6 +1,8 @@
 # One car. Edit, save, and press H in the running app to load it again, even while driving. No rebuild.
-# A new car is a new file here; handling.txt says which one is driven. The app needs a restart for another car or another model.
+# Every file here is a car to choose from with V; handling.txt says which one the game starts with. A new file or another model needs a restart.
 # name            value     unit      what it does
+
+name              Small_car   # shown when you choose a car; _ is a space
 
 # ---- BASIC: change these. Each works on its own. The range is what stays drivable.
 top_speed         100     # km/h      70 to 125.   Fastest forward speed. Below 60 km/h the car drives the same whatever this is. For more than 125, add a gear.
@@ -24,6 +26,12 @@ track             1.24    # m         between the middles of the left and right 
 axles_ahead       0.015   # m         how far the middle between the axles is ahead of the middle of the model
 wheel_radius      0.29    # m
 tire_width        0.13    # m         width of its marks on the road
+mass              700     # kg        how hard it pushes the things it hits. How it drives doesn't depend on it
+roof_height       1.5     # m         what is solid when the car tips over or hits things: the roof,
+roof_back         0.88    # 0 to 1    from here behind the middle, in half lengths of the car,
+roof_ahead        0.25    # 0 to 1    to here ahead of it,
+roof_width        0.86    # 0 to 1    in half widths,
+side_height       0.85    # m         and the sides, as long and wide as the car, up to the windows
 exhaust_back      1.66    # m         end of the tailpipe: behind the middle of the model,
 exhaust_right     0.42    # m         to the right,
 exhaust_height    0.23    # m         and above the ground
@@ -42,6 +50,9 @@ steer_in          120     # degrees/s how fast the wheels turn while a key is he
 steer_back        260     # degrees/s how fast they straighten when it is released
 caster            0.9     # 0 to 1    how far the wheels turn into a slide by themselves, as in a real car; 0 is off
 
+rear_drive        0       # 0 to 1    share of the engine that goes to the rear wheels: 0 front, 1 rear, in between all four. All four climb best; the rear ones push the tail out
+loose_grip        1.0     # x         grip on grass, dirt and sidewalks compared with other cars there. Never better than on the road
+smoke_late        1.0     # x         how much harder than usual a tire must slide before it smokes and leaves marks; more for a car that corners fast
 front_weight      0.62    # 0 to 1    share of the weight on the front wheels
 mass_height       0.38    # m         center of mass above the ground: more shifts more weight when braking or on the gas
 yaw_inertia       1.5     # x         resistance to turning around: more starts and stops a spin more slowly

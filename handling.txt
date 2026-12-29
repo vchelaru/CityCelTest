@@ -1,7 +1,7 @@
 # What belongs to the driver and the world, not to one car. Edit, save, and press H in the running app to load it again. No rebuild.
 # name            value     unit      what it does
 
-car               kei     # the car to drive: a file in cars/
+car               kei     # the car that the game starts with: a file in cars/
 
 sidewalk_grip     0.88    # x         grip there compared with the road
 grass_grip        0.7     # x

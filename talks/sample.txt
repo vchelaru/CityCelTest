@@ -42,7 +42,7 @@ spot call
 
 talk genzo
 go again if refused
-Genzo: You there, with the red car! Have you got an hour?
+Genzo: You there, with the car! Have you got an hour?
 Genzo: This parcel has to be in Tenjin before the shops close, and my van won't start. It sits there like a stubborn old mule, and the garage says Thursday at the earliest.
 ? I'll take it. -> takes
 ? What's in it? -> asks

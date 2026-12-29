@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using RenderingLibrary;
 using RenderingLibrary.Graphics;
 using Stories;
+using static CityCelTest.Panels;
 using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
 
