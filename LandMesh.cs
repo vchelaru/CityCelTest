@@ -103,11 +103,11 @@ public sealed partial class CityMesh
                         }
                 }
             }
-            // a wall down around the square, for where the rough land beside it is a little lower
+            // a wall down around the square, for where the rough land beside it is lower
             void Down(int i, int j, int p, int q)
             {
-                Vector3 a = At(i, j, z[j * (N + 1) + i].Z), b = At(p, q, z[q * (N + 1) + p].Z), low = Vector3.UnitZ * -12;
-                Face(a + low, b + low, b, a, normals[j, i], "leaf_dark", 0);
+                int a = j * (N + 1) + i, b = q * (N + 1) + p;
+                WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall);
             }
             for (int k = 0; k < Block; k++)
             {
@@ -121,6 +121,22 @@ public sealed partial class CityMesh
             before = _i.Count / 3;
         }
         foreach (var made in Take(graphics, sections.ToArray())) yield return made;
+    }
+
+    /// <summary>A wall below an edge of the ground, in the colors of the ground there. From outside, a is on the left.</summary>
+    void WallDown(LandCut cut, Vector3 a, Vector3 b, Vector3 facesA, Vector3 facesB, ReadOnlySpan<float> kindsA, ReadOnlySpan<float> kindsB, float deep)
+    {
+        var p = cut.Take();
+        for (int k = 0; k < 4; k++)
+        {
+            bool atA = k is 0 or 3;
+            var (at, n) = atA ? (a, facesA) : (b, facesB);
+            var v = p.Add();
+            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (at.X, at.Y, k < 2 ? at.Z - deep : at.Z, n.X, n.Y, n.Z, 0);
+            (atA ? kindsA : kindsB)[..LandLook.Kinds.Length].CopyTo(v[LandCut.First..]);
+        }
+        cut.Kinds(p, Put);
+        cut.Give(p);
     }
 
     readonly record struct Grid(Vector3 At, LandTile.Corner Of, Vector3 Normal, ReadOnlyMemory<float> Kinds);
@@ -305,6 +321,21 @@ public sealed partial class CityMesh
                     }
                     Three(a, a + 1, a + w + 1); Three(a, a + w + 1, a + w);
                 }
+            // a wall down around it: the fine land that stands beside it when a car is there is lower in some places, and the sky would show through
+            void Down(int a, int b)
+            {
+                if (water[a] < 0 && water[b] < 0) return;
+                Vector3 At(int k) => new((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k]);
+                WallDown(cut, At(a), At(b), normals[a], normals[b], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandFar.Wall);
+            }
+            int corner = t / nx * n * w + t % nx * n;
+            for (int k = 0; k < n; k++)
+            {
+                Down(corner + k, corner + k + 1);
+                Down(corner + n * w + k + 1, corner + n * w + k);
+                Down(corner + (k + 1) * w, corner + k * w);
+                Down(corner + n + k * w, corner + n + (k + 1) * w);
+            }
             // the rivers are narrower than the squares, so they lie on them as bands
             foreach (var (s, i) in streams[t])
             {
