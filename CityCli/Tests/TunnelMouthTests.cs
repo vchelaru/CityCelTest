@@ -85,7 +85,7 @@ public class TunnelMouthTests
     }
 
     static readonly Lazy<Region> Real = new(() => { CityFiles.FindRoot(); return CityFiles.Read(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity)); });
-    static Mouth[] All => Real.Value.Freeways.SelectMany(f => f.Over!.Portals().Select(p => new Mouth(f, p.S, p.Ahead ? 1 : -1))).ToArray();
+    static Mouth[] All => Real.Value.Freeways.SelectMany(f => f.Over!.Portals.Select(p => new Mouth(f, p.S, p.Ahead ? 1 : -1))).ToArray();
 
     static readonly Lazy<(Mouth Mouth, Around Near, Func<Vector3, float?> Ground)[]> Mouths = new(() =>
     {

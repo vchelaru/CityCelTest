@@ -103,7 +103,7 @@ public class MapTests
         foreach (var f in Whole.Freeways)
         {
             var marked = MapSights.Parts(f, "tunnel").ToArray();
-            var mouths = f.Over!.Portals().Select(p => p.S).ToArray();
+            var mouths = f.Over!.Portals.Select(p => p.S).ToArray();
             Assert.Equal(mouths.Length, marked.Length * 2);
             foreach (var (mouth, end) in mouths.Zip(marked.SelectMany(t => new[] { t.From, t.To }))) Assert.Equal(mouth, end, .2);
             tunnels += marked.Length;

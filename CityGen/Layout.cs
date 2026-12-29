@@ -16,8 +16,8 @@ public sealed record Piece(string Name, double X, double Y, double Z, int Turn, 
     /// <summary>Exact for quarter turns, and otherwise the box around it.</summary>
     public Rect ToWorld(Rect r)
     {
-        var c = new[] { Rotate(r.X0, r.Y0, Turn), Rotate(r.X1, r.Y1, Turn), Rotate(r.X0, r.Y1, Turn), Rotate(r.X1, r.Y0, Turn) };
-        return new(X + c.Min(p => p.X), Y + c.Min(p => p.Y), X + c.Max(p => p.X), Y + c.Max(p => p.Y));
+        var ((ax, ay), (bx, by), (cx, cy), (dx, dy)) = (Rotate(r.X0, r.Y0, Turn), Rotate(r.X1, r.Y1, Turn), Rotate(r.X0, r.Y1, Turn), Rotate(r.X1, r.Y0, Turn));
+        return new(X + Math.Min(Math.Min(ax, bx), Math.Min(cx, dx)), Y + Math.Min(Math.Min(ay, by), Math.Min(cy, dy)), X + Math.Max(Math.Max(ax, bx), Math.Max(cx, dx)), Y + Math.Max(Math.Max(ay, by), Math.Max(cy, dy)));
     }
 
     public static (double X, double Y) Rotate(double x, double y, int turn) => (((turn % 360) + 360) % 360) switch

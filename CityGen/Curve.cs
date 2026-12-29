@@ -11,10 +11,10 @@ public sealed class Curve
     readonly (double X, double Y)[] _p;                              // evenly spaced
     readonly (double X, double Y)[] _d;                              // direction there
     readonly double _step;
-    readonly Dictionary<(int, int), List<int>> _near = new();
+    readonly Dictionary<int, int[]> _near;                           // by Square. A pair as the key would be compared by interpreted code in a browser
     public double Length { get; }
     /// <summary>Locate finds nothing outside of it.</summary>
-    public Rect Around => new(_p.Min(p => p.X) - Reach, _p.Min(p => p.Y) - Reach, _p.Max(p => p.X) + Reach, _p.Max(p => p.Y) + Reach);
+    public Rect Around { get; }
 
     /// <summary>First and last are where it starts and ends, and the directions are the way it runs there.</summary>
     public Curve(IReadOnlyList<(double X, double Y)> through, (double X, double Y) startWay, (double X, double Y) endWay)
@@ -48,11 +48,16 @@ public sealed class Curve
         }
         _d = new (double, double)[count + 1];
         for (int i = 0; i <= count; i++) _d[i] = i == 0 ? startWay : i == count ? endWay : Unit(_p[i + 1].X - _p[i - 1].X, _p[i + 1].Y - _p[i - 1].Y);
+        Around = new(_p.Min(p => p.X) - Reach, _p.Min(p => p.Y) - Reach, _p.Max(p => p.X) + Reach, _p.Max(p => p.Y) + Reach);
+        var near = new Dictionary<int, List<int>>();
         for (int i = 0; i <= count; i++)
             for (int x = (int)Math.Floor((_p[i].X - Reach) / Cell); x <= (int)Math.Floor((_p[i].X + Reach) / Cell); x++)
                 for (int y = (int)Math.Floor((_p[i].Y - Reach) / Cell); y <= (int)Math.Floor((_p[i].Y + Reach) / Cell); y++)
-                    (_near.TryGetValue((x, y), out var list) ? list : _near[(x, y)] = new()).Add(i);
+                    (near.TryGetValue(Square(x, y), out var list) ? list : near[Square(x, y)] = new()).Add(i);
+        _near = near.ToDictionary(n => n.Key, n => n.Value.ToArray());
     }
+
+    static int Square(int x, int y) => x << 16 ^ (y & 0xffff);
 
     static double Far((double X, double Y) a, (double X, double Y) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     static (double X, double Y) Unit(double x, double y) { double l = Math.Sqrt(x * x + y * y); return (x / l, y / l); }
@@ -131,7 +136,8 @@ public sealed class Curve
     public bool Locate(double x, double y, out double s, out double off)
     {
         (s, off) = (0, 0);
-        if (!_near.TryGetValue(((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var list)) return false;
+        if (x < Around.X0 || x > Around.X1 || y < Around.Y0 || y > Around.Y1) return false;
+        if (!_near.TryGetValue(Square((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var list)) return false;
         int best = -1;
         double least = Reach * Reach;
         foreach (int i in list)

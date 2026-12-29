@@ -257,12 +257,19 @@ public sealed class CelModel : IDisposable
             {
                 if (s % 16 == 15) yield return null;
                 int count = sections[s];
-                var box = BoundingBox.CreateFromPoints(indices[(first * 3)..((first + count) * 3)].Select(i => vertices[i].Position));
+                var box = BoxOf(vertices, indices.AsSpan(first * 3, count * 3));
                 Sections[s] = new Section(first, count, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2);
                 first += count;
             }
         }
         foreach (var _ in Upload(graphics, vertices, indices, edges)) yield return null;
+    }
+
+    static BoundingBox BoxOf(SolidVertex[] vertices, ReadOnlySpan<int> indices)
+    {
+        var (min, max) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (int i in indices) (min, max) = (Vector3.Min(min, vertices[i].Position), Vector3.Max(max, vertices[i].Position));
+        return new(min, max);
     }
 
     public void Dispose()

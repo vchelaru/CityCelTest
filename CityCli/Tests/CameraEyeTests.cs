@@ -40,7 +40,7 @@ public class CameraEyeTests(ITestOutputHelper output)
     /// <summary>How far a car can stand from the middle of a tunnel, turned like this.</summary>
     static double Room(Freeway f, double s, float turn, CarValues car) => f.RailAt(s) - .1 - (Math.Abs(MathF.Sin(turn)) * car.Length + Math.Abs(MathF.Cos(turn)) * car.Width) / 2;
 
-    static IEnumerable<(Freeway Road, double S, int Way)> Mouths => Real.Value.Region.Freeways.SelectMany(f => f.Over!.Portals().Select(p => (f, p.S, p.Ahead ? 1 : -1)));
+    static IEnumerable<(Freeway Road, double S, int Way)> Mouths => Real.Value.Region.Freeways.SelectMany(f => f.Over!.Portals.Select(p => (f, p.S, p.Ahead ? 1 : -1)));
 
     /// <summary>How far a point is out of the shell that LandMesh draws, or into the wall around the mouth. Less than 0 is inside.</summary>
     static double Out(Freeway f, double s0, int way, Vector3 p, Vector2 origin)
