@@ -6,14 +6,14 @@ name              Delivery_van # shown when you choose a car; _ is a space
 
 # ---- BASIC: change these. Each works on its own. The range is what stays drivable.
 top_speed         105     # km/h      70 to 125.   Fastest forward speed. Below 60 km/h the car drives the same whatever this is. For more than 125, add a gear.
-acceleration      5.6     # m/s2      5 to 12.     Engine pull. Higher: gets up to speed sooner. The front tires cap the first two seconds, so it shows above 25 km/h.
+acceleration      6       # m/s2      5 to 12.     Engine pull. Higher: gets up to speed sooner. The front tires cap the first two seconds, so it shows above 25 km/h.
 braking           5.8     # m/s2      5 to 11.     Higher: shorter stops, but less grip left to turn while braking.
 grip              0.88    # x weight  0.7 to 1.2.  Tire grip. Higher: tighter fast corners, slides later.
 rear_slide        0.25    # 0 to 1    0 to 1.      How easily the back steps out. 0: it runs wide instead. 1: it swings around.
 grip_loss         0.12    # 0 to 1    0 to 0.35.   Share of grip lost once it slides. Higher: lets go suddenly, slides longer.
 steer_at_speed    7       # degrees   5 to 10.     Wheel angle at steer_speed and faster. Higher: turns in harder and breaks loose sooner; past 10 nothing more.
 curb_kick         1.0     # x         0 to 1.5.    How hard a curb throws the car up and off its line.
-spring            1.2     # Hz        1.2 to 2.5.  Stiffness of the suspension. Lower: softer, leans further in turns and dives more, and takes longer to get there. 2.2 leans half as far.
+spring            1.4     # Hz        1.2 to 2.5.  Stiffness of the suspension. Lower: softer, leans further in turns and dives more, and takes longer to get there. 2.2 leans half as far.
 damping           0.6     # 0 to 1    0.4 to 0.9.  How firmly the shock absorbers hold the body. Lower: leans sooner, swings past and bounces. Higher: slower and calmer.
 
 # ---- MODEL AND SIZE
@@ -41,7 +41,7 @@ camera_height     3.3     # m
 # ---- DETAIL: sensible as they are.
 reverse_speed     20      # km/h      fastest backward speed
 coasting          1.2     # m/s2      engine braking with no pedal pressed
-air_drag          1.7     # m/s2      what the air takes at air_speed, less below it. Above it the air holds back just enough to balance the engine at top_speed.
+air_drag          1.2     # m/s2      what the air takes at air_speed, less below it. Above it the air holds back just enough to balance the engine at top_speed.
 air_speed         62      # km/h
 
 steer_slow        38      # degrees   largest wheel angle at walking pace
@@ -54,7 +54,7 @@ rear_drive        1       # 0 to 1    share of the engine that goes to the rear 
 loose_grip        0.95    # x         grip on grass, dirt and sidewalks compared with other cars there. Never better than on the road
 smoke_late        1.0     # x         how much harder than usual a tire must slide before it smokes and leaves marks; more for a car that corners fast
 front_weight      0.52    # 0 to 1    share of the weight on the front wheels
-mass_height       0.62    # m         center of mass above the ground: more shifts more weight when braking or on the gas
+mass_height       0.8     # m         center of mass above the ground: more shifts more weight when braking or on the gas
 yaw_inertia       1.7     # x         resistance to turning around: more starts and stops a spin more slowly
 pitch_inertia     2.0     # m2        resistance to tipping forward and back, for each kilogram: about length x length / 9
 roll_inertia      0.62    # m2        the same for leaning: about width x width / 5.5
@@ -63,7 +63,7 @@ slip_peak         9       # degrees   tire slip angle with the most grip; beyond
 
 wheel_drop        0.12    # m         how far a wheel hangs down when it is in the air
 wheel_travel      0.2     # m         how far a wheel is pushed up from where it rests before it hits its stop. A curb at speed takes up to 0.197
-clearance         0.2     # m         from the road to the bottom of the bumpers, which hold the car when it lands on its nose or tail
+clearance         0.25    # m         from the road to the bottom of the bumpers, which hold the car when it lands on its nose or tail
 curb_drag         0.25    # 1/m       share of speed lost for every meter one wheel is lifted
 
 gears             3.9 2.3 1.5 1.05 0.84 # ratios  first to top gear; write as many as the car should have
