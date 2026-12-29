@@ -14,9 +14,11 @@ on:
       - "CarPhysics/**"
       - "Daylight/**"
       - "Effects/**"
+      - "Stories/**"
       - "Content/**"
       - "buildings/**"
       - "cars/**"
+      - "talks/**"
       - "dotnet-tools.json"
       - ".github/workflows/pages.yml"
 permissions:
