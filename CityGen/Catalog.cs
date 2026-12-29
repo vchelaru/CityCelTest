@@ -50,7 +50,8 @@ public static class Catalog
         };
     }
 
-    /// <summary>Where the five trees of a piece of woods stand, as in art/countryside.py.</summary>
+    /// <summary>Where the five trees of a piece of woods or cedars stand, as in art/countryside.py.</summary>
+    public static IEnumerable<(double X, double Y)> Trunks(string name) => name.Split('_') is { Length: > 1 } part ? Trunks(int.Parse(part[1])) : Trunks(3);
     static IEnumerable<(double X, double Y)> Trunks(int seed) => Enumerable.Range(0, 5).Select(i =>
     {
         double a = i * 2 * Math.PI / 5 + seed, r = 2.2 + 1.3 * ((i * 2 + seed) % 3) / 2.0;
@@ -81,7 +82,7 @@ public static class Catalog
                 return new[] { Box(-span - 1, 0, .4, .4), Box(span + 1, 0, .4, .4), Box(-span - 2.4, 6.5, .9, 4), Box(span + 2.4, 6.5, .9, 4) };
             case "booth": return new[] { Box(0, 0, .5, .5) };
             case "crown": return new[] { Box(0, 0, .3, .3) };
-            case "woods": case "cedars": return Trunks(part.Length > 1 ? int.Parse(part[1]) : 3).Select(t => Box(t.X, t.Y, .25, .25)).ToArray();
+            case "woods": case "cedars": return Trunks(name).Select(t => Box(t.X, t.Y, .25, .25)).ToArray();
             case "bamboo": return new[] { Box(0, 0, 1.6, 1.6) };
             case "hasa": return new[] { Box(0, 0, 3.0, .15) };
             case "hokora": return new[] { Box(0, .45, .5, .45) };

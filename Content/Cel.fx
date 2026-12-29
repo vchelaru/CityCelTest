@@ -1,6 +1,7 @@
 // Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
 #define CASCADES 4
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
+#define TreeInk 180.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
 #define FarModels 250.0              // meters from which on far models are drawn, as LineBands and FarBand in CelRenderer
 
 float4x4 ViewProjection;            // as if the camera stood at 0, 0, 0: see ToClip
@@ -66,6 +67,20 @@ float3 Turn(float3 v, float a, float roll, float lean)
     return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
 }
 
+// The same for any copy. A tree has -1 in paint.x, and in paint.yz how much higher the ground is a meter to the east and to the north: it stands on a slope, upright.
+#define IsTree(paint) ((paint).x < -.5)
+float3 Stand(float3 v, float4 place, float4 paint, float lean)
+{
+    if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
+    // a piece of several trees has the middle of each trunk and crown in the height of its corners, in half meters, see HandOver in CelModel: each of them stays as round as it is
+    float part = floor((v.z + 8) / 32), row = floor(part / 25), s, c;
+    v.z -= part * 32;
+    sincos(place.w, s, c);
+    float2 middle = float2(part - row * 25, row) * .5 - 6;
+    v.z += dot(float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c), paint.yz);
+    return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+}
+
 // The time of day turns a painted color c toward another one of the same brightness contrast. 0, 0, 0, 0 leaves it alone.
 float3 Tint(float3 c, float4 t)
 {
@@ -126,8 +141,8 @@ struct SolidOut
 SolidOut SolidVS(SolidIn i)
 {
     SolidOut o;
-    float3 n = Turn(i.Normal.xyz, i.Place.w, i.Paint.w, i.Lean);
-    float3 turned = Turn(i.Position, i.Place.w, i.Paint.w, i.Lean);
+    float3 n = Turn(i.Normal.xyz, i.Place.w, i.Paint.w, IsTree(i.Paint) ? 0 : i.Lean);
+    float3 turned = Stand(i.Position, i.Place, i.Paint, i.Lean);
     o.Clip = ToClip(turned + (i.Place.xyz - Eye));
     // Decals move toward the camera in depth only, by 6% of their lift per meter of distance, so the surface
     // below never shows through. In clip space that is a constant.
@@ -260,6 +275,31 @@ float3 Shaded(SolidOut i)
     return lerp(color, Glint, stripe * i.World.w * GlintStrength);
 }
 
+// A tree that changes its model: for some meters both are drawn, and each has a share of the pixels, which are four for one in the window. So the two mix evenly and
+// no pattern shows. Keep: 1 for the model that goes, -1 for the one that comes. share: how much of the new one there is.
+float Keep;
+struct FadeOut { SolidOut Of; float4 At : TEXCOORD6; };      // on the screen, and w: the share
+
+FadeOut FadeVS(SolidIn i)
+{
+    FadeOut o;
+    o.Of = SolidVS(i);
+    o.At = float4(o.Of.Clip.xyw, i.Lean);
+    return o;
+}
+
+void Fades(float4 at)
+{
+    float2 p = frac(floor((at.xy / at.z * .5 + .5) * HalfViewport * 2) / 2) * 2;                 // 0 or 1
+    clip((p.x * .5 + abs(p.x - p.y) * .25 + .125 - at.w) * Keep);
+}
+
+float4 FadePS(FadeOut i) : COLOR0
+{
+    Fades(i.At);
+    return float4(Shaded(i.Of), MarkRoom);
+}
+
 // Without blending, so that the graphics card colors only what is in front.
 float4 SolidPS(SolidOut i) : COLOR0
 {
@@ -286,7 +326,8 @@ struct CasterOut
 CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
-    float3 p = mul(float4(Turn(position, place.w, paint.w, lean) + place.xyz, 1), LightView).xyz;
+    float3 p = mul(float4(Stand(position, place, paint, lean) + place.xyz, 1), LightView).xyz;
+    if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
     // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
@@ -339,7 +380,7 @@ LineOut LineVS(LineIn i)
 {
     LineOut o;
     float3 n0 = Turn(i.N0.xyz, i.Place.w, i.Paint.w, i.Lean), n1 = Turn(i.N1.xyz, i.Place.w, i.Paint.w, i.Lean);
-    float3 a = Turn(i.A, i.Place.w, i.Paint.w, i.Lean) + (i.Place.xyz - Eye), b = Turn(i.B, i.Place.w, i.Paint.w, i.Lean) + (i.Place.xyz - Eye);     // from the eye
+    float3 a = Stand(i.A, i.Place, i.Paint, i.Lean) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean) + (i.Place.xyz - Eye);     // from the eye
     float3 v = (a + b) * -.5;
     float dist = length(v);
     float shown = max(i.N0.w > .5, dot(n0, v) * dot(n1, v) < 0);
@@ -348,6 +389,7 @@ LineOut LineVS(LineIn i)
     // Lines grow close up and thin out far away, but slower than the objects do.
     float width = abs(i.Info.z) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
+    if (IsTree(i.Paint)) fade *= saturate((TreeInk - dist) / 80);      // their far models have none
     width = max(width, 1);
     float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06);
 
@@ -561,6 +603,7 @@ technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = 
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
 technique Streak { pass P { VertexShader = compile vs_3_0 StreakVS(); PixelShader = compile ps_3_0 StreakPS(); } }
 technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 SolidPS(); } }
+technique Fade { pass P { VertexShader = compile vs_3_0 FadeVS(); PixelShader = compile ps_3_0 FadePS(); } }
 technique Glass { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 GlassPS(); } }
 technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique SmokeCaster { pass P { VertexShader = compile vs_3_0 SmokeCasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
@@ -748,6 +791,19 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
 }
 
 float4 NightPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
+struct NightFadeOut { NightOut Of; float4 At : TEXCOORD7; };
+NightFadeOut NightFadeVS(SolidIn i)
+{
+    NightFadeOut o;
+    o.Of = NightVS(i);
+    o.At = float4(o.Of.Clip.xyw, i.Lean);
+    return o;
+}
+float4 NightFadePS(NightFadeOut i) : COLOR0
+{
+    Fades(i.At);
+    return NightPS(i.Of);
+}
 // to measure what each part costs
 float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, true, true), MarkRoom); }
 float4 NoPoolsPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, false, true), MarkRoom); }
@@ -880,6 +936,7 @@ DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : 
     return o;
 }
 
+technique NightFade { pass P { VertexShader = compile vs_3_0 NightFadeVS(); PixelShader = compile ps_3_0 NightFadePS(); } }
 technique Night { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NightPS(); } }
 technique NightNoWindows { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoWindowsPS(); } }
 technique NightNoPools { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoPoolsPS(); } }

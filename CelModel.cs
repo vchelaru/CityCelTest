@@ -137,6 +137,11 @@ public sealed class CelModel : IDisposable
             float large = Math.Max(d.X, Math.Max(d.Y, d.Z)), small = Math.Min(d.X, Math.Min(d.Y, d.Z));
             return MathF.Sqrt(large * Math.Max(d.X + d.Y + d.Z - large - small, .02f));          // so a long thin strip counts as small
         });
+        if (CityFiles.HasFarthest(Name.Replace("far_", "")))
+        {
+            Middles = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++) { var (min, max) = boxes[Find(i)]; Middles[i] = new(MathF.Round(min.X + max.X) / 2, MathF.Round(min.Y + max.Y) / 2); }
+        }
         // Clouds are white too, but larger
         for (int i = 0; i < v.Length; i++)
             if (IsReflection(v[i]) && sizes[Find(i)] < 2) sizes[Find(i)] = Math.Min(sizes[Find(i)], .2f);
@@ -147,6 +152,23 @@ public sealed class CelModel : IDisposable
         (_solidSizes, _glassSizes) = (all[..solids], all[solids..]);
         var sorted = order.SelectMany(t => new[] { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] }).ToArray();
         sorted.CopyTo(ix, 0);
+    }
+
+    /// <summary>For each corner of a piece of several trees the middle of its trunk or crown, in half meters. On a slope each of them moves up or down as a whole and keeps its shape.</summary>
+    internal Vector2[] Middles { get; private set; } = [];
+
+    /// <summary>The graphics card gets the middles within the height, see Stand in Cel.fx.</summary>
+    void HandOver(SolidVertex[] v, Edge[] edges)
+    {
+        if (Middles.Length == 0) return;
+        var up = new Dictionary<Vector3, Vector3>(v.Length);
+        for (int i = 0; i < v.Length; i++)
+        {
+            var at = v[i].Position;
+            v[i].Position.Z += 32 * (MathF.Round(Middles[i].X * 2) + 12 + 25 * (MathF.Round(Middles[i].Y * 2) + 12));
+            up[at] = v[i].Position;
+        }
+        for (int i = 0; i < edges.Length; i++) edges[i] = edges[i] with { A = up[edges[i].A], B = up[edges[i].B] };
     }
 
     /// <summary>The point of the world that this model counts from, close to it. (0,0) for the models of pieces, which stand where their copies do.</summary>
@@ -235,7 +257,7 @@ public sealed class CelModel : IDisposable
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
     internal float Hit(in Copy copy, Vector3 eye, Vector3 way)
     {
-        var back = Matrix.Transpose(copy.Turn);
+        var back = copy.Back;
         eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
         return Hit(eye, way, 0, _index.Length);
@@ -267,7 +289,7 @@ public sealed class CelModel : IDisposable
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
     {
-        var back = Matrix.Transpose(copy.Turn);
+        var back = copy.Back;
         from = Vector3.TransformNormal(from - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
         var ray = new Ray(from, way);
@@ -280,7 +302,7 @@ public sealed class CelModel : IDisposable
     /// <summary>Meters ahead of the camera to the closest surface of this copy in the picture, or most.</summary>
     internal float Closest(in Copy copy, Vector3 eye, in Matrix viewProjection, float most)
     {
-        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), Matrix.Transpose(copy.Turn));
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), copy.Back);
         float wide = CelRenderer.Corner(viewProjection);
         if (Away(Box) >= most * wide) return most;
         var m = copy.Turn * viewProjection;
@@ -441,6 +463,7 @@ public sealed class CelModel : IDisposable
         }
         _sizes = Array.ConvertAll(edges, e => e.Size);
         if (graphics == null) yield break;
+        HandOver(v, edges);
         yield return null;
         if (ix.Length > 0)
         {

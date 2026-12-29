@@ -291,12 +291,13 @@ def piece(name):
     if kind == "far":                            # the same piece with coarse balls and plain windows, for the distance
         ball = Mesh.ball
         Mesh.ball = lambda self, c, r, mat, squash=1.0, rings=10, seg=16: ball(self, c, r * 1.06, mat, squash, 4, 6)
-        window, bigcity.FAR = Site.window, True
+        window, before = Site.window, bigcity.FAR
+        bigcity.FAR = before + 1                 # far_far_: for still farther away
         Site.window = lambda self, wall, u, z, w, h, *rest: self.slab(wall, u, z, w, h, .06, "glassdark")
         try:
             build = piece("_".join(a))
         finally:
-            Mesh.ball, Site.window, bigcity.FAR = ball, window, False
+            Mesh.ball, Site.window, bigcity.FAR = ball, window, before
         return build
     if kind == "zakkyo":
         w, floors = a[0].split("x")

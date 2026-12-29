@@ -26,11 +26,19 @@ LEAVES = {
 SHAPES = {"zelkova": (.36, .37, 0, (7, 8, 5)), "camphor": (.30, .43, 0, (8, 9, 5)), "ginkgo": (.34, .24, 1, (6, 6, 5, 3)), "cherry": (.33, .46, 0, (8, 7, 4))}
 
 
-FAR = False                                      # realtime.py sets it while it builds a piece for the distance
+FAR = 0                                          # realtime.py raises it while it builds a piece for the distance
 
 
 def lump(m, c, r, color, squash, rings, seg, dice, rough=.13):
     """A ball with a ragged surface: its outline and its patches of light look like leaves."""
+    if FAR:
+        lump_near(Mesh(), c, r, color, squash, rings, seg, dice, rough)              # so that all others lie where they do in the full piece
+        bead(m, c, r, color, squash, c[0] * 7)
+        return
+    lump_near(m, c, r, color, squash, rings, seg, dice, rough)
+
+
+def lump_near(m, c, r, color, squash, rings, seg, dice, rough):
     i = len(m.v)
     m.ball(c, r, color, squash, rings, seg)
     seen = {}
@@ -39,6 +47,18 @@ def lump(m, c, r, color, squash, rings, seg, dice, rough=.13):
         if key not in seen:
             seen[key] = 1 + rough * (1 if len(seen) % 2 else -1) * dice.uniform(.35, 1)
         m.v[k] = tuple(o + (x - o) * seen[key] for x, o in zip(m.v[k], c))
+
+
+def bead(m, c, r, color, squash=1.0, turn=0.0):
+    """A ball of 8 triangles for the distance, shaded as round. Its corners lie outside of the ball, so that it covers as much."""
+    n, r = len(m.v), r * WIDER
+    m.v += [(c[0] + r * math.cos(turn + i * math.pi / 2), c[1] + r * math.sin(turn + i * math.pi / 2), c[2]) for i in range(4)] + [(c[0], c[1], c[2] + r * squash), (c[0], c[1], c[2] - r * squash)]
+    for i in range(4):
+        m._f((n + i, n + (i + 1) % 4, n + 4), color, True)
+        m._f((n + (i + 1) % 4, n + i, n + 5), color, True)
+
+
+WIDER = 1.2
 
 
 def crown(name, sort, seed, height):
@@ -50,21 +70,11 @@ def crown(name, sort, seed, height):
     low, r = stem * height, wide * height
     high = height - low
     m = Mesh()
-    if FAR:                                      # a few large clumps in the same three greens
-        m.cyl((0, 0, 0), (0, 0, low + high * .2), .026 * height, "trunk", seg=4)
-        if pointed:
-            for t, part, color in ((.22, .9, "_low"), (.50, .72, "_mid"), (.80, .42, "_top")):
-                m.ball((0, 0, low + high * t), r * part, sort + color, high * .24 / (r * part))
-        else:
-            m.ball((0, 0, low + high * .36), r * .98, sort + "_low", high * .36 / (r * .98))
-            for i in range(3):
-                a = i * 2.1 + dice.random()
-                m.ball((math.cos(a) * r * .42, math.sin(a) * r * .42, low + high * .62), r * .56, sort + ("_mid" if i else "_top"), .72)
-        m.build(name, "trees")
-        return
-    m.cyl((0, 0, 0), (0, 0, low + high * .25), .024 * height, "trunk", seg=8, r1=.016 * height)
+    m.cyl((0, 0, 0), (0, 0, low + high * .25), .024 * height, "trunk", seg=4 if FAR else 8, r1=.016 * height)
     for i in range(3):                           # boughs up into the crown
         a = i * 2.1 + dice.random()
+        if FAR:
+            continue
         m.cyl((0, 0, low * .8), (math.cos(a) * r * .5, math.sin(a) * r * .5, low + high * .3), .012 * height, "trunk", seg=6, r1=.007 * height)
     if not pointed:
         lump(m, (0, 0, low + high * .5), r * .72, sort + "_low", high * .42 / (r * .72), 6, 10, dice)
@@ -83,7 +93,7 @@ def crown(name, sort, seed, height):
             lump(m, c, s, color, .82, 6, 11, dice)
             if not pointed and k > 0 or pointed and k == 1:            # a smaller clump of the next lighter green sits on it
                 lump(m, (c[0] * 1.06, c[1] * 1.06, c[2] + s * .38), s * .66, sort + ("_mid" if t < .3 else "_top"), .74, 5, 9, dice)
-    m.build(name, "trees")
+    m.build(name, "distance" if FAR else "trees")
 
 
 # ---------------------------------------------------------------- on streets

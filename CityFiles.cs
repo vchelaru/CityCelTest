@@ -30,7 +30,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land) : []).Distinct()
-        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys.Where(k => k != Things.Part)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys.Where(k => k != Things.Part)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
@@ -90,7 +90,10 @@ public static class CityFiles
             throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
     }
 
-    public static bool HasFar(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown" || Catalog.OwnType(piece) is { Far: true };
+    /// <summary>One more, for still farther away: of the pieces that stand on the hills in thousands.</summary>
+    public static bool HasFarthest(string piece) => Catalog.Kind(piece) is "woods" or "cedars";
+    public static bool IsTree(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
+    public static bool HasFar(string piece) => IsTree(piece) || Catalog.OwnType(piece) is { Far: true };
 
     /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>
     public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>
