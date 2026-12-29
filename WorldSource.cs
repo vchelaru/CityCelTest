@@ -61,8 +61,11 @@ public sealed class CitySource : IWorldSource
             var (ramps, valley) = (playground, country);
             if (at[i] != Vector2.Zero)
             {
-                ramps = new(playground.At + at[i]);
-                yield return null;
+                foreach (var step in Playground.Steps(playground.At + at[i]))
+                {
+                    if (step != null) ramps = step;
+                    yield return null;
+                }
                 foreach (var step in Countryside.Steps(country.At + at[i]))
                 {
                     if (step != null) valley = step;

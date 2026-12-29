@@ -180,7 +180,11 @@ public sealed class CityBuilder
         yield return null;
         foreach (var _ in PlaceGreen()) yield return null;
         PlaceHorizon();
-        if (_relief != null) Stand();
+        if (_relief != null)
+        {
+            yield return null;
+            Stand();
+        }
         yield return _layout;
     }
 

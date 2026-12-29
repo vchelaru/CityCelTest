@@ -60,8 +60,8 @@ public sealed class RegionBuilder
             foreach (var h in plan.Hubs)
                 foreach (var step in CityBuilder.Steps(h, mistakes))
                 {
-                    if (step != null) hubs.Add(step.Moved(h.X, h.Y));
                     yield return null;
+                    if (step != null) hubs.Add(step.Moved(h.X, h.Y));
                 }
             var builder = new RegionBuilder(plan, mistakes, hubs);
             foreach (var _ in builder.Run()) yield return null;

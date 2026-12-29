@@ -24,8 +24,8 @@ public sealed class Playground
 
     public readonly Vector2 At;
     public readonly Terrain Terrain;
-    readonly Layout _layout;
-    readonly Layout.Section _shapes;                             // on the map
+    Layout _layout = null!;
+    Layout.Section _shapes = null!;                              // on the map
     public readonly List<Face> Faces = new();
     /// <summary>Outlines: a line, and the directions of the two faces that meet there.</summary>
     public readonly List<(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1)> Edges = new();
@@ -33,10 +33,19 @@ public sealed class Playground
     const string Top = "concrete", Wall = "block";
     const float Rail = .9f, RailHalf = .1f, Deck = .6f, Steepest = 65 * MathF.PI / 180;          // height and half width of a railing, thickness of a bridge, top of the half-pipe and of the wall
 
-    public Playground(Vector2 at)
+    public Playground(Vector2 at) : this(at, new Terrain(at)) { foreach (var _ in Make()) { } }
+    Playground(Vector2 at, Terrain terrain) => (At, Terrain) = (at, terrain);
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<Playground?> Steps(Vector2 at)
     {
-        At = at;
-        Terrain = new Terrain(at);
+        var made = new Playground(at, new Terrain(at));
+        foreach (var _ in made.Make()) yield return null;
+        yield return made;
+    }
+
+    IEnumerable<object?> Make()
+    {
         var land = Pad.Grow(Rim);
         _layout = new Layout { Levels = 3, Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading) };
         var marks = _layout.Add("asphalt").Marks;
@@ -57,11 +66,13 @@ public sealed class Playground
         Overpass(new(-60, -45), 9);
         Bank(new(120, 30), 30, 10, 18);
         Hill(new(110, -50), 24, 4);
+        yield return null;
 
         // along the north edge
         Stairs(new(-20, 62), 8);
         Straight(new(-40, 80), 0, 2.2f, "blue", true, 2, (6, 12), (26, 0), (6, -12), (2, 0));                  // the beam
         Wave(new(140, 82), 14, "red", 8 * MathF.Sin(Steepest), .25f, x => 8 - MathF.Sqrt(64 - x * x));          // the wall: a piece of a circle
+        yield return null;
 
         // the south field, in rows from west to east
         Row(-108, -56);
@@ -72,6 +83,7 @@ public sealed class Playground
             Wave(new(-10 + i * 10, -108), 8, "yellow", 1.6f, .1f, x => high * (1 - MathF.Cos(x / 1.6f * MathF.Tau)) / 2);
         }
         Wave(new(40, -108), 8, "green", 48, .5f, x => .35f * (1 - MathF.Cos(x / 8 * MathF.Tau)));              // rollers
+        yield return null;
 
         Row(-125, -46);
         // Under one side's wheels. Any higher, and their sides would stop the body of the car
@@ -79,20 +91,24 @@ public sealed class Playground
         Straight(new(-8, -126.1f), 0, 1.6f, "yellow", true, 1, (3.3f, 10), (12, 0), (3.3f, -10), (1, 0));
         Wave(new(40, -125), 8, "blue", 36, .5f, x => 1 - MathF.Cos(x / 36 * MathF.Tau));                       // a crest: the car is light over it from 65 km/h
         Twist(new(108, -125), 12, 5, 3);
+        yield return null;
 
         Row(-145, 20);
         Straight(new(25, -145), 0, 10, "red", false, 6, (8, 12), (12, 24));                                    // the big jump
         Straight(new(67, -145), 0, 13, "red", true, 4, (9, 24), (10, 0), (22, -11), (4, 0));                   // its landing
+        yield return null;
 
         Row(-168, -66);
         Straight(new(-62, -168), 0, 10, "vermilion", false, 3, (40, 15), (30, 0));                             // a high platform, that ends in a drop
         Straight(new(80, -168), 0, 10, "red", true, 2, (9, 37), (6, 0), (9, -37), (3, 0));                     // too steep to climb without speed
+        yield return null;
 
         HalfPipe(new(-50, -203), 70, 4, 7);
         Row(-237, 125);
         Bank(new(130, -220), 17, 10, 35);                                                                    // comes back into the half-pipe
+        yield return null;
 
-        Levels();
+        foreach (var _ in Levels()) yield return null;
 
         void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
@@ -343,7 +359,7 @@ public sealed class Playground
     /// Decks on three levels, with ways up, jumps from one to the next and open edges. In the west a ramp that switches back, in the middle
     /// two roofs with a steep shortcut, and over them a long road that a spiral also leads to. It ends in a jump down to the ground.
     /// </summary>
-    void Levels()
+    IEnumerable<object?> Levels()
     {
         // west: up to the east, back to the west, and to the east again
         Level(new(-48, 118, 0, 150), One, new Rect(-48, 129, -48, 138));
@@ -352,12 +368,14 @@ public sealed class Playground
         Rise(new(-14, 145.5f), MathF.PI, 9, One, Two);
         Level(new(-43, 128, -1, 140), Three, new Rect(-43, 129, -43, 138));
         Rise(new(-60, 133.5f), 0, 9, Two, Three);
+        yield return null;
 
         // middle: a roof with a steep ramp from the ground and one up to the high road, and a lower roof behind it
         Level(new(1, 114, 40, 150), Two, new Rect(26, 114, 34, 114));
         Rise(new(30, 102.3f), MathF.PI / 2, 8, 0, Two, 11.7f, 2);
         Level(new(-14, 156, 40, 180), One, new Rect(9, 180, 17, 180));
         Rise(new(13, 197), -MathF.PI / 2, 8, 0, One);
+        yield return null;
 
         // the high road, with a landing for the ramp from the roof and one for the spiral
         Level(new(8, 128, 118, 140), Three, new Rect(31, 140, 40, 140), new Rect(60.5, 140, 67.5, 140));
@@ -365,6 +383,7 @@ public sealed class Playground
         Rise(new(14, 145.5f), 0, 9, Two, Three);
         Level(new(60.5, 140, 67.5, 156), Three, new Rect(60.5, 140, 67.5, 140), new Rect(60.5, 156, 67.5, 156));
         Spiral(new(75, 156), 11, 7);
+        yield return null;
 
         // jumps, each with a dashed line where to speed up
         Kick(new(-6.5f, 143), MathF.PI / 2, 7, One, 7, 12);

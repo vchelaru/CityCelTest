@@ -134,6 +134,7 @@ public sealed class Countryside
         for (int t = 0; t < Tracks.Length; t++)
         {
             lies[t] = (new float[N * N], new float[N * N]);
+            yield return null;
             foreach (var _ in Lay(Tracks[t], lies[t].Side, lies[t].Along)) yield return null;
         }
         for (int t = Tracks.Length - 1; t >= 0; t--)
@@ -165,7 +166,7 @@ public sealed class Countryside
             Bounds = land, Start = (Start.Position.X, Start.Position.Y, Start.Heading),
             Tracks = Tracks.Select(t => new DirtTrack((t.Closed ? t.Points.Append(t.Points[0]) : t.Points).Where((_, i) => i % 3 == 0 || !t.Closed && i == t.Points.Length - 1 || t.Closed && i == t.Points.Length).Select(p => ((double)p.X, (double)p.Y)).ToArray(), 5)).ToList(),
         };
-        OnMap(_layout.Add("ground").Marks);
+        foreach (var _ in OnMap(_layout.Add("ground").Marks)) yield return null;
         yield return null;
         Bridge(Tracks[1]);
         foreach (var _ in Things(_layout.Add("things").Pieces)) yield return null;
@@ -546,16 +547,19 @@ public sealed class Countryside
     }
 
     /// <summary>For the map: a mark for each square of 5 m, in the color of what is there.</summary>
-    void OnMap(List<Mark> marks)
+    IEnumerable<object?> OnMap(List<Mark> marks)
     {
         const float size = 5;
         for (float x = -Half; x < Half; x += size)
+        {
+            if (x % 50 == 0) yield return null;
             for (float y = -Half; y < Half; y += size)
             {
                 int i = Index(new(x + size / 2, y + size / 2));
                 string kind = _wet[i] > _h[i] ? "land_water" : _crop[i] > 0 ? _kind[i] == Green ? "land_green" : "land_crop" : _wood[i] > 0 ? "land_wood" : "land_grass";
                 marks.Add(new(kind, new(x, y, x + size, y + size)));
             }
+        }
     }
 
     // ------------------------------------------------------------ what is drawn of the ground
