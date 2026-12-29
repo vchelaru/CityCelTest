@@ -167,14 +167,15 @@ public sealed partial class CityGame : Game
             Draw(region, _map.Hub, _map.Path, _map.Lanes);
             return;
         }
-        if (_runs.City == null && !Web) WriteLayout(region);
-        if (!_runs.Ordered && !Web)
+        if (_runs.City == null && !Web) WritePieces(region);
+        if (_mapOnly)
         {
             string output = Path.Combine(_root, "out");
+            File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
             Draw(region, null, Path.Combine(output, "map.png"));
             foreach (var hub in region.Plan.Hubs) Draw(region, hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
+            return;
         }
-        if (_mapOnly) return;
 
         // ---- layer 3
         _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
@@ -196,11 +197,11 @@ public sealed partial class CityGame : Game
         Restart(Start.Position, Start.Heading, "start");
     }
 
-    void WriteLayout(Region region)
+    /// <summary>What Blender makes the missing models from.</summary>
+    void WritePieces(Region region)
     {
         string output = Path.Combine(_root, "out");
         Directory.CreateDirectory(output);
-        File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
         File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
@@ -311,7 +312,7 @@ public sealed partial class CityGame : Game
             var source = Source(texts);
             var built = source.Ask(0);
             var region = Beside.Wait(built).Region;
-            WriteLayout(region);
+            WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
             Show(source, NewThings(), _car.State.InWorld);
             Session?.Uses("city", texts);
