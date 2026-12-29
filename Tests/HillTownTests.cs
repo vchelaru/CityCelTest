@@ -30,7 +30,7 @@ public class HillTownTests(ITestOutputHelper output)
                     for (double u = r.A + 3; u < r.B - 2; u += 3)
                     {
                         var (x, y) = r.At(way > 0 ? u : r.A + r.B - u, (r.Vertical ? -way : way) * lane);
-                        points.Add(new((float)(x + hub.X), (float)(y + hub.Y), (float)relief.At(x + hub.X, y + hub.Y)));
+                        points.Add(new((float)(x + hub.X), (float)(y + hub.Y), (float)(relief.At(x + hub.X, y + hub.Y) + layout.Rise)));
                     }
                     yield return new($"{r.Name} {(way > 0 ? "up" : "down")}", points);
                 }
@@ -45,7 +45,7 @@ public class HillTownTests(ITestOutputHelper output)
                         var (x, y) = d.Line.At(on, way * (d.Walk > 0 ? .7 : 2.1));
                         var along = d.Line.Way(on);
                         (x, y) = (x + along.X * (at - on), y + along.Y * (at - on));
-                        points.Add(new((float)x, (float)y, (float)(at == on ? d.At(at).Z : relief.At(x, y))));
+                        points.Add(new((float)x, (float)y, (float)((at == on ? d.At(at).Z : relief.At(x, y)) + layout.Rise)));
                     }
                     yield return new($"{d.Name} {(way > 0 ? "up" : "down")}", points);
                 }

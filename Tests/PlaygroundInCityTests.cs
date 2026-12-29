@@ -29,15 +29,17 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
     [Fact]
     public void Clicks_on_towns_and_freeways_lead_where_they_did()
     {
+        Region alone = RegionTests.Fixed, with = Place.AddTo(RegionTests.Copy());
+        World aloneWorld = RegionTests.FixedWorld, ground = new(with, Place);
         void Same(double x, double y)
         {
             var click = new Vector2((float)x, (float)y);
-            Assert.Equal(LaneSpots.Nearest(Alone, AloneWorld, Kei, click), LaneSpots.Nearest(City, Ground, Kei, click));
+            Assert.Equal(LaneSpots.Nearest(alone, aloneWorld, Kei, click), LaneSpots.Nearest(with, ground, Kei, click));
         }
-        foreach (var hub in Alone.Hubs)
+        foreach (var hub in alone.Hubs)
             for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 71)
                 for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 71) Same(x, y);
-        foreach (var f in Alone.Freeways)
+        foreach (var f in alone.Freeways)
             for (double s = 0; s < f.Line.Length; s += 170)
                 foreach (int off in new[] { -150, 0, 150 }) { var (x, y) = f.Line.At(s, off); Same(x, y); }
     }
@@ -74,15 +76,15 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
             if (last != 0) step = Math.Max(step, MathF.Abs(s.Height - last));
             (last, tilt) = (s.Height, Math.Max(tilt, MathF.Abs(s.Roll)));
         }
-        var at = car.Latest.Position;
+        var at = car.Latest.InWorld;
         output.WriteLine($"at {at - Playground.InCity}, height {car.Latest.Height:0.000}, most {step * 1000:0.0} mm up in a step");
         Assert.False(Land.Grow(15).Contains(at.X, at.Y));                    // past where a town would end
-        Assert.Equal(GroundMap.Curb, car.Latest.Height, .03f);
+        Assert.Equal(Ground.GroundAt(at, car.Latest.Height + 1).Height, car.Latest.Height, .06f);
         Assert.True(step < .012f && tilt < .05f, $"{step} {tilt}");
         // the ground itself has no step anywhere around
         var out_ = new Vector2(MathF.Cos(degrees * MathF.PI / 180), MathF.Sin(degrees * MathF.PI / 180));
         var from = new Vector2(x, y) + Playground.InCity;
         for (float u = 0; u < 200; u += .02f)
-            Assert.True(MathF.Abs(Ground.GroundAt(from + out_ * u, 2).Height - Ground.GroundAt(from + out_ * (u + .02f), 2).Height) < .002f, $"a step at {u:0.00}");
+            Assert.True(MathF.Abs(Ground.GroundAt(from + out_ * u, 60).Height - Ground.GroundAt(from + out_ * (u + .02f), 60).Height) < .002f, $"a step at {u:0.00}: {Ground.GroundAt(from + out_ * u, 20).Height} {Ground.GroundAt(from + out_ * (u + .02f), 20).Height}");
     }
 }

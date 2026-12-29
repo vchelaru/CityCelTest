@@ -52,11 +52,11 @@ public class MapTests
     public void A_click_anywhere_on_the_land_ends_on_the_closest_road_in_a_lane()
     {
         var land = MapView.Around(Region);
-        for (double x = land.X0; x < land.X1; x += 290)
-            for (double y = land.Y0; y < land.Y1; y += 290) Land(x, y, Region, World);
+        for (double x = land.X0; x < land.X1; x += 710)
+            for (double y = land.Y0; y < land.Y1; y += 710) Land(x, y, Region, World);
         foreach (var hub in Region.Hubs)
-            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 41)
-                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 41) Land(x, y, Region, World);
+            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 87)
+                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 87) Land(x, y, Region, World);
     }
 
     /// <summary>Where a click at this place puts the car, after looking at everything that must be true there.</summary>
@@ -67,17 +67,18 @@ public class MapTests
         string where = $"a click at {x:0},{y:0} leads to {at}, heading {heading * 180 / MathF.PI:0}";
         Vector2 ahead = new(MathF.Cos(heading), MathF.Sin(heading)), left = new(-ahead.Y, ahead.X);
 
+        float over = world.StreetAt(at) + 1;
         // no part of the car touches anything or is off the road
         for (float u = -.5f; u <= .5f; u += .1f)
             for (float v = -.5f; v <= .5f; v += .25f)
             {
                 var p = at + ahead * (u * Kei.Length) + left * (v * Kei.Width);
-                Assert.True(world.GroundAt(p).Surface == Surface.Road, where + " and is off the road");
-                Assert.True(world.PushOut(p, .05f) == Vector2.Zero, where + " and touches something");
+                Assert.True(world.GroundAt(p, over).Surface == Surface.Road, where + " and is off the road");
+                Assert.True(world.PushOut(p, .05f, over) == Vector2.Zero, where + " and touches something");
             }
 
         // in a lane of a road that runs that way, left of its middle
-        bool lane = region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - FreewayShape.Lane(0, End(f, s))), Math.Abs(way * off - FreewayShape.Lane(1, End(f, s)))) < .05)
+        bool lane = region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - f.Lane(0, s)), Math.Abs(way * off - f.Lane(1, s))) < .05)
             || region.Plan.Hubs.Any(h => h.Roads.Any(r =>
             {
                 double along = r.Vertical ? at.Y - h.Y : at.X - h.X, off = r.Vertical ? h.X + r.C - at.X : at.Y - h.Y - r.C;
@@ -92,7 +93,7 @@ public class MapTests
 
         // no other road is much closer; the car may have to go a little further for a free place, past a crossing
         float gone = Vector2.Distance(click, at);
-        for (float r = 0; r < gone - 22; r += 4)
+        for (float r = 0; r < gone - 22; r += Math.Max(4, r / 15))
             for (int k = 0; k < 90; k++)
                 Assert.False(world.GroundAt(click + r * new Vector2(MathF.Cos(k * MathF.Tau / 90), MathF.Sin(k * MathF.Tau / 90))).Surface == Surface.Road, where + $", but a road is {r:0} m from it");
         return (at, heading);

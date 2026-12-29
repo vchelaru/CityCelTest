@@ -8,9 +8,15 @@ namespace CityCelTest;
 public static class LaneSpots
 {
     /// <summary>The closest one to a point: in the middle of a lane, along it, on the road with the whole car, clear of crossings and of everything solid. Without a world, something may stand there.</summary>
-    public static (Vector2 Position, float Heading) Nearest(Region region, World? world, CarValues car, Vector2 to) =>
-        Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false, Far: Vector2.DistanceSquared(s.Position, to))).Concat(Starts(region, to))
-            .OrderBy(s => s.Far).First(s => s.Start || world == null || Free(world, car, s.Spot.Position, s.Spot.Heading)).Spot;
+    public static (Vector2 Position, float Heading) Nearest(Region region, World? world, CarValues car, Vector2 to)
+    {
+        var all = Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false, Far: Vector2.DistanceSquared(s.Position, to))).Concat(Starts(region, to)).ToArray();
+        bool Fits(((Vector2 Position, float Heading) Spot, bool Start, float Far) s) => s.Start || world == null || Free(world, car, s.Spot.Position, s.Spot.Heading);
+        // only the closest are worth sorting, unless something stands on all of them
+        float near = MathF.Pow(MathF.Sqrt(all.Min(s => s.Far)) + 60, 2);
+        foreach (var s in all.Where(s => s.Far <= near).OrderBy(s => s.Far)) if (Fits(s)) return s.Spot;
+        return all.Where(s => s.Far > near).OrderBy(s => s.Far).First(Fits).Spot;
+    }
 
     /// <summary>A place that is no town is as near as its land, and it says itself where on it the car goes.</summary>
     static IEnumerable<((Vector2 Position, float Heading) Spot, bool Start, float Far)> Starts(Region region, Vector2 to)
@@ -46,7 +52,6 @@ public static class LaneSpots
         foreach (var f in region.Freeways)
             for (double s = 0; s <= f.Line.Length; s++)
             {
-                if (f.Over is { } over && over.Kind(s) != "") continue;                  // below a bridge and over a tunnel there is ground too
                 var d = f.Line.Way(s);
                 foreach (int way in new[] { 1, -1 })
                     foreach (int lane in new[] { 0, 1 })
@@ -62,10 +67,11 @@ public static class LaneSpots
         const float room = .2f;                                                    // on every side
         Vector2 ahead = new(MathF.Cos(heading), MathF.Sin(heading)), left = new(-ahead.Y, ahead.X);
         float radius = car.Width / 2 + room, reach = car.Length / 2 - car.Width / 2;
-        for (int i = -4; i <= 4; i++) if (world.PushOut(at + ahead * (reach * i / 4), radius) != Vector2.Zero) return false;
+        float over = world.StreetAt(at) + 1;                                       // on a bridge and in a tunnel, not below or above
+        for (int i = -4; i <= 4; i++) if (world.PushOut(at + ahead * (reach * i / 4), radius, over) != Vector2.Zero) return false;
         foreach (int i in new[] { -1, 0, 1 })
             foreach (int k in new[] { -1, 1 })
-                if (world.GroundAt(at + ahead * (car.Length / 2 * i) + left * (car.Width / 2 * k)).Surface != Surface.Road) return false;
+                if (world.GroundAt(at + ahead * (car.Length / 2 * i) + left * (car.Width / 2 * k), over).Surface != Surface.Road) return false;
         return true;
     }
 }

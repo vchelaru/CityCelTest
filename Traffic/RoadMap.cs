@@ -174,10 +174,9 @@ public sealed class RoadMap
             }
             if (f.Narrow)
             {
-                // only at its ends there are two lanes, which become one and part again
-                foreach (var l in lanes[1][1..^1]) net.Links.Remove(l);
-                lanes[1][0].Next.Clear();
-                lanes[1][0].Next.Add(lanes[0][1]);
+                // one lane, which parts into two where it arrives
+                foreach (var l in lanes[1][..^1]) net.Links.Remove(l);
+                net.Enter.Remove(new(index, forward, 1));
                 lanes[0][^2].Next.Add(lanes[1][^1]);
                 continue;
             }

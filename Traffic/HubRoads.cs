@@ -31,7 +31,8 @@ static class HubRoads
         public Func<double, double>? Height;                     // of a deck
         public Road? Road;
         public bool Vertical;
-        public Gate[]? Out, In;                                  // of the short piece where a freeway begins
+        public Gate?[]? Out;                                     // of the short piece where a freeway begins. Null: this lane does not go on
+        public Gate[]? In;
         public readonly List<(double U, int Way, Node Node)> Ends = new();        // Way: 1 where the road goes on toward +u from the node
         public List<(double U, int Side)> Curb = new();          // parked cars and spaces; side 1 is the left
         public List<(double U, int Side)> Free = new();
@@ -108,7 +109,7 @@ static class HubRoads
                 var stub = new Way
                 {
                     Name = main.Name, Half = main.Half, A = e.Side > 0 ? end : end - FreewayShape.Mouth, B = e.Side > 0 ? end + FreewayShape.Mouth : end, Lanes = [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)],
-                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
+                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), f.Narrow ? null : new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
                 };
                 ways.Add(stub);
                 var (x, y) = e.Road.At(road, 0);
@@ -213,6 +214,7 @@ static class HubRoads
 
     static void Lay(Network net, Plan plan, Way w, int dir, int lane, Node? first, double start, Node? last, double stop, Func<double, double, double> ground)
     {
+        if (last == null && w.Out![lane] == null) return;
         // closer to the middle beside parked cars
         double Off(double u)
         {
@@ -301,7 +303,7 @@ static class HubRoads
             foreach (var (arm, side) in allowed)
                 for (int k = 0; k < arm.Out.Length; k++)
                 {
-                    int m = arm.Out.Length;
+                    int m = arm.Way.Out is { } gates && Array.IndexOf(gates, null) is > 0 and var some ? some : arm.Out.Length;       // both lanes go into the one of a narrow road
                     if (side == 0 && !(k == Math.Min(lane, m - 1) || lane == count - 1 && k > lane)) continue;
                     if (arm.Out[k] is not { } next) continue;
                     var start = next.At(0);

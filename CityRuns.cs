@@ -151,7 +151,6 @@ public sealed class CityRuns
         new("night_kawabata", "Tenjin, river road", -100f, -208f, 0, 1.2f, .7f, In: "Tenjin"),
         new("night_dark", "quiet road in Yatsuda", -33.5f, -88, 92, Seconds: 1.5f, Throttle: .6f, In: "Yatsuda"),
         new("night_moon", "Yatsuda, toward the moon", 40, -60, 140, In: "Yatsuda"),
-        new("night_brake", "Tenjin, braking", 100f, 71.7f, 180, Seconds: 3, Throttle: 1, Seconds2: .4f, Throttle2: -1, In: "Tenjin"),
         new("night_traffic", "Tenjin, in traffic", -1.6f, -258.4f, 90, Talk: InTraffic, In: "Tenjin"),
         new("night_traffic2", "Tenjin, in traffic", 5.3f, 90f, 270, Talk: InTraffic, In: "Tenjin"),
         new("night_traffic3", "Shinto, in traffic", 140f, -3.4f, 180, Talk: InTraffic, In: "Shinto"),

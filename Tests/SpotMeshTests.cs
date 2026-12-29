@@ -1,12 +1,15 @@
 using System.Numerics;
 using CityCelTest;
+using CityGen;
 using Stories;
 using Xunit;
 
 public class SpotMeshTests
 {
     static readonly World World = new(RegionTests.Region);
-    static readonly Vector2 Tenjin = new(540, 2600);
+    static readonly Plan Hub = RegionTests.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+    static readonly Vector2 Tenjin = new((float)Hub.X, (float)Hub.Y);
+    static readonly float Rise = (float)Hub.Rise;
 
     static SpotMesh Make(Vector2 at, float radius, bool deck = false)
     {
@@ -38,7 +41,7 @@ public class SpotMeshTests
         var mesh = Make(at, radius, deck);
         var squares = Squares(mesh);
         var around = (World)World.From(at);
-        Assert.Equal(height, mesh.Floor(Vector2.Zero)!.Value, .8f);
+        Assert.Equal(height + Rise, mesh.Floor(Vector2.Zero)!.Value, .8f);
         var heights = squares.SelectMany(q => q).Select(v => v.Z).ToArray();
         Assert.True(heights.Max() - heights.Min() >= rises, $"{heights.Min()} to {heights.Max()}");
         int covered = 0, all = 0;
@@ -72,7 +75,7 @@ public class SpotMeshTests
     [Fact]
     public void It_ends_where_a_deck_ends_and_at_water()
     {
-        Assert.All(Squares(Make(Tenjin + new Vector2(150, -90), 12, true)).SelectMany(q => q), v => Assert.InRange(v.Z, 8, 12));
+        Assert.All(Squares(Make(Tenjin + new Vector2(150, -90), 12, true)).SelectMany(q => q), v => Assert.InRange(v.Z - Rise, 8, 12));
         var canal = Make(Tenjin + new Vector2(0, -235), 12);
         Assert.DoesNotContain(Squares(canal), q => MathF.Abs(q[0].X) > 11 && MathF.Abs(q[0].Y) < 3);
         Assert.Contains(Squares(canal), q => MathF.Abs(q[0].X) < 1 && MathF.Abs(q[0].Y) < 3);

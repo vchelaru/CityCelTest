@@ -9,8 +9,10 @@ public sealed class HeadlightShade
 {
     public const int Columns = 512;
     public const float Widest = 1.1f, Behind = 1;      // sideways per meter ahead at the last column; the point that the directions start from lies this far behind the lamps
-    public readonly float[] Free = new float[Columns];  // meters ahead of that point
+    public readonly float[] Free;                      // meters ahead of that point, for each column
     Vector2 _at, _ahead;
+
+    public HeadlightShade(int columns = Columns) => Free = new float[columns];
 
     /// <summary>at: between the lamps.</summary>
     public void Begin(Vector2 at, float heading)
@@ -40,17 +42,19 @@ public sealed class HeadlightShade
         if (p.X < least) p = Vector2.Lerp(p, q, (least - p.X) / (q.X - p.X));
         if (q.X < least) q = Vector2.Lerp(q, p, (least - q.X) / (p.X - q.X));
         float t0 = p.Y / p.X, t1 = q.Y / q.X;
-        int from = Math.Max((int)MathF.Ceiling(Column(Math.Min(t0, t1))), 0), to = Math.Min((int)MathF.Floor(Column(Math.Max(t0, t1))), Columns - 1);
+        int from = Math.Max((int)MathF.Ceiling(Column(Math.Min(t0, t1))), 0), to = Math.Min((int)MathF.Floor(Column(Math.Max(t0, t1))), Free.Length - 1);
         var d = q - p;
         for (int i = from; i <= to; i++)
         {
-            float t = ((i + .5f) / Columns * 2 - 1) * Widest, way = d.Y - t * d.X;
+            float t = Way(i + .5f), way = d.Y - t * d.X;
             float u = MathF.Abs(way) < 1e-6f ? 0 : Math.Clamp((t * p.X - p.Y) / way, 0, 1);
             Free[i] = Math.Min(Free[i], p.X + d.X * u);
         }
     }
 
-    static float Column(float t) => (t / Widest + 1) / 2 * Columns - .5f;
+    float Column(float t) => (t / Widest + 1) / 2 * Free.Length - .5f;
+    /// <summary>Sideways per meter ahead.</summary>
+    public float Way(float column) => (column / Free.Length * 2 - 1) * Widest;
 }
 
 public sealed partial class World

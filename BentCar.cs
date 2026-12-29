@@ -17,12 +17,13 @@ public sealed class BentCar
     readonly (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
-    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, Form(car), palette, CarBody.Fine) { }
+    /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
+    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, Form(car), palette, CityGen.Beside.Alone ? CarBody.Coarse : CarBody.Fine, true) { }
 
     /// <summary>One of the other cars.</summary>
-    public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse) { }
+    public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false) { }
 
-    BentCar(string mesh, CarForm form, Palette palette, float cell)
+    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps)
     {
         using var r = new BinaryReader(File.OpenRead(mesh));
         int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
@@ -52,7 +53,7 @@ public sealed class BentCar
             if (Rgb(c.Mid) == paint) return Stuff.Paint;
             return names.GetValueOrDefault(Rgb(c.Mid)) switch
             {
-                "bumper" => Stuff.Bumper, "chrome" => c.Normal.ToVector4().W > .1f ? Stuff.Lamp : Stuff.Metal, "taillight" or "amber" => Stuff.Lamp, "yellow" => cell == CarBody.Fine ? Stuff.Lamp : Stuff.Other,        // fog lamps, and on the truck its plate and a box
+                "bumper" => Stuff.Bumper, "chrome" => c.Normal.ToVector4().W > .1f ? Stuff.Lamp : Stuff.Metal, "taillight" or "amber" => Stuff.Lamp, "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
                 "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
             };
         }
@@ -297,9 +298,13 @@ public sealed class BentCar
         return (CelModel.Bent(graphics, corners, glints, edges), at.ToNumerics(), (box.Max - box.Min).ToNumerics());
     }
 
-    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
+    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null) => ModelSteps(graphics, car, paint).Last()!;
+
+    /// <summary>In short steps, see Beside. The last one gives the model.</summary>
+    public IEnumerable<CelModel?> ModelSteps(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
     {
         var (corners, glints, edges) = Draw(car, paint);
-        return CelModel.Bent(graphics, corners, glints, edges);
+        yield return null;
+        yield return CelModel.Bent(graphics, corners, glints, edges);
     }
 }

@@ -401,12 +401,12 @@ struct BallOut
     float4 Clip : POSITION0;
     float3 Normal : TEXCOORD0;
     float3 Light : TEXCOORD1;       // exhaust is a little gray
-    float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows
+    float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows, and 2 for that of a hood, whose shaded side is pale
 };
 
 float3 BallAt(float3 n, float4 place, float kind, float radius)
 {
-    return place.xyz - Eye + n * float3(1, 1, kind > 2.5 ? .75 : 1) * radius;
+    return place.xyz - Eye + n * float3(1, 1, abs(kind - 3) < .5 ? .75 : 1) * radius;
 }
 
 BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2)
@@ -415,7 +415,7 @@ BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEX
     o.Clip = ToClip(BallAt(n, place, info.x, place.w));
     o.Normal = n;
     o.Light = abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
-    o.World = float4(BallAt(n, place, info.x, place.w) + Eye, info.x > 1.5);
+    o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (info.x > 3.5));
     return o;
 }
 
@@ -424,6 +424,7 @@ float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : T
 {
     float dist = max(length(place.xyz - Eye), .1);
     float width = 1.3 * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * dist / PixelsPerMeter;
+    if (info.x > 3.5) width *= .25;
     return ToClip(BallAt(n, place, info.x, place.w + min(width, place.w * .3)));
 }
 
@@ -431,7 +432,8 @@ float4 BallPS(BallOut i) : COLOR0
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
-    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), i.World.w)) * SunStrength;
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * SunStrength;
+    if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
     return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
 }
 
@@ -738,7 +740,8 @@ float4 PoolPS(PoolOut i) : COLOR0
     float2 a = i.Info.xy;
     // 0: round. 1: the beam of a car, a.x from its nose. 2: before a shop, a.x from its front
     float ahead = a.x * .5 + .5;
-    float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? min(1 - ahead, (1 - abs(a.y) / (.35 + ahead * .65)) * 1.4) : min(1 - ahead, (1 - abs(a.y)) * 5);
+    float side = max(abs(a.y) * 4 - .5, 0) / (.27 * max(ahead * 15, .05));          // a drop, as our own light
+    float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? 1 - ahead / max(1 - side * side, .001) : min(1 - ahead, (1 - abs(a.y)) * 5);
     f = saturate(f * i.Info.w);
     return float4(i.Color.rgb * f, i.Color.a);
 }

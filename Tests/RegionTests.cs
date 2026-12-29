@@ -19,6 +19,9 @@ public class RegionTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static Region Build(string text) => RegionBuilder.Build(RegionPlan.Parse(text));
 
+    /// <summary>The region of the fixed plan, made anew: level and small, for what is true in any city.</summary>
+    public static Region Copy() => Build(FixedText);
+
     /// <summary>The region of city.txt on the land of land.txt, made anew.</summary>
     public static Region Real()
     {
@@ -82,7 +85,7 @@ public class RegionTests(ITestOutputHelper output)
     public void Nothing_stands_on_a_freeway_or_its_ends()
     {
         var freeways = new GroundMap(Region.Land);
-        Assert.True(freeways.IsRoad(196, 0) && freeways.IsRoad(300, -8));
+        Assert.True(Region.Freeways.TrueForAll(f => f.Line.At(300) is var (x, y) && freeways.IsRoad(x, y)));
         int count = 0;
         foreach (var p in Region.All.SelectMany(l => l.Pieces))
         {
@@ -113,13 +116,14 @@ public class RegionTests(ITestOutputHelper output)
     [Fact]
     public void A_car_drives_from_the_street_onto_the_floor_of_the_hot_spring()
     {
+        float rise = (float)Region.Hubs.Single(h => h.Pieces.Any(p => p.Name == "hotspring")).Rise;
         var spring = Region.All.SelectMany(l => l.Pieces).Single(p => p.Name == "hotspring");
         var edge = spring.ToWorld(Catalog.Footprint("hotspring"));
         var car = new Car(Kei, World, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt"))));
         car.Place(new((float)edge.X1 + 3, (float)edge.Y1 - 22), 110 * MathF.PI / 180);
         for (int i = 0; i < 4 * 60 && !edge.Grow(-1.5).Contains(car.State.InWorld.X, car.State.InWorld.Y); i++) car.Advance(new(.6f, 0), 1 / 60f);
         Assert.True(edge.Grow(-1.5).Contains(car.State.InWorld.X, car.State.InWorld.Y), $"it stopped at {car.State.InWorld}");
-        Assert.InRange(car.State.Height, GroundMap.Curb - .03f, GroundMap.Curb + .03f);
+        Assert.InRange(car.State.Height, rise + GroundMap.Curb - .03f, rise + GroundMap.Curb + .03f);
         Assert.True(car.State.Speed > 3);
     }
 

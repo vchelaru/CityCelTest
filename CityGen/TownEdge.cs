@@ -56,14 +56,17 @@ public static class TownEdge
             {
                 if ((end ? freeways[f].Plan.To : freeways[f].Plan.From).Hub != plan) continue;
                 var line = freeways[f].Line;
-                for (double s = 0; s < 30; s += .5)
+                // as far as it runs through the town's end, or the ring would close around its tip
+                double far = 30;
+                while (far < 200 && line.At(end ? line.Length - far : far) is var (fx, fy) && land.Contains(fx, fy)) far += .5;
+                for (double s = 0; s < far; s += .5)
                     for (double off = -freeways[f].HalfAt(s); off <= freeways[f].HalfAt(s); off += .5) if (line.At(end ? line.Length - s : s, off) is var (x, y)) Fill(new(x - .5, y - .5, x + .5, y + .5), Kept);
                 foreach (int side in new[] { -1, 1 })
                 {
                     var on = freeways[f];
                     (double, double) Rail(double s) => line.At(end ? line.Length - s : s, side * on.RailAt(s));
                     var list = railCells[(f, side)] = new();
-                    for (double s = 0; s < 30; s += .5)
+                    for (double s = 0; s < far; s += .5)
                     {
                         var (x, y) = Rail(s);
                         int i = (int)Math.Round(x - land.X0), j = (int)Math.Round(y - land.Y0);

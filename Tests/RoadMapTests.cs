@@ -77,7 +77,8 @@ public class RoadMapTests(ITestOutputHelper output)
                 Vector3 a = l.At(l.Length), b = o.At(0);
                 double gap = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)) + Math.Abs(a.Z - b.Z);
                 float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
-                if (gap > .05 || turn > 6) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
+                // a line has a point every 2 m, which is 8 degrees in a hairpin
+                if (gap > .05 || turn > (l.Network.Freeway >= 0 && City.Freeways[l.Network.Freeway].Narrow ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
             }
         Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
     }

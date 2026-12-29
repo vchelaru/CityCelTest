@@ -91,6 +91,23 @@ public sealed class DamageTests
     }
 
     [Fact]
+    public void The_streaks_of_a_post_run_across_the_front_and_along_the_hood()
+    {
+        var car = After(Post(.3f));
+        Vector3 front = default, hood = default;                     // how long the edges of the marks are, along each axis
+        foreach (var m in car.Marks.Where(m => m.Tone == Tone.Bare))
+        {
+            Vector3 At(Vector2 share) { Vector3 a = Corner(0), b = Corner(1), c = Corner(2); return a + (b - a) * share.X + (c - a) * share.Y; }
+            Vector3 Corner(int k) => Box.Rest[Box.Corners[m.Triangle * 3 + k]];
+            var long1 = Vector3.Abs(At(m.B) - At(m.A)) + Vector3.Abs(At(m.C) - At(m.B)) + Vector3.Abs(At(m.A) - At(m.C));
+            if (Box.FaceNormals[m.Triangle].X > .9f) front += long1;
+            if (Box.FaceNormals[m.Triangle].Z > .9f) hood += long1;
+        }
+        Assert.True(front.Y > front.Z * 1.5f, $"front {front}");
+        Assert.True(hood.X > hood.Y * 1.5f, $"hood {hood}");
+    }
+
+    [Fact]
     public void A_nudge_leaves_nothing()
     {
         var car = After(Post(0, CarDamage.Harmless));
@@ -189,7 +206,7 @@ public sealed class DamageTests
         var road = new Level((_, _) => default);
         for (int i = 0; i < 480; i++) things.Step((float)Car.Step, road);
         var (at, _) = things.Place(0, default);
-        Assert.True(!things.IsAwake(0) && at.X is > 8.5f and < 11.5f && MathF.Abs(at.Z) < .4f, $"{at}");
+        Assert.True(!things.IsAwake(0) && at.X is > 9.2f and < 11.5f && MathF.Abs(at.Z) < .3f, $"{at}");
         Drive((_, _) => default, things);
         Assert.True(things.Place(0, default).At.X > at.X + 2, $"{at} {things.Place(0, default).At}");
     }

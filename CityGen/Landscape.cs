@@ -79,7 +79,15 @@ public sealed class Landscape(Land land)
             s[i] = line.Near(road.Points[i].At.X, road.Points[i].At.Y, s[i - 1] + step.Length);
         }
         s[^1] = line.Length;
-        return new(f, line) { Over = new(s, road.Points.Select(p => p.Z).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway" };
+        // level for as long as it is in the town, whose ground is
+        double Level(double at, double z)
+        {
+            const double level = 60, slope = 100;
+            foreach (var (off, end) in new[] { (at, road.Points[0].Z), (line.Length - at, road.Points[^1].Z) })
+                if (off < level + slope) { double t = Math.Max(off - level, 0) / slope; z = end + (z - end) * t * t * (3 - 2 * t); }
+            return z;
+        }
+        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway" };
     }
 }
 

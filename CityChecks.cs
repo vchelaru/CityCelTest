@@ -85,7 +85,8 @@ public static class CityChecks
         bool Try(int x, int y)
         {
             var p = new Vector2(x, y);
-            if (world.GroundAt(p).Surface != Surface.Road || world.PushOut(p, .8f) != Vector2.Zero || !seen.Add((x, y))) return false;
+            float over = world.StreetAt(p) + 1;                                          // in a tunnel, not on the hill
+            if (world.GroundAt(p, over).Surface != Surface.Road || world.PushOut(p, .8f, over) != Vector2.Zero || !seen.Add((x, y))) return false;
             next.Enqueue((x, y));
             return true;
         }
@@ -114,7 +115,7 @@ public static class CityChecks
     public static IEnumerable<Mistake> Escapes(Region region, World world)
     {
         const float half = .7f;                                                          // of a small car
-        foreach (var f in region.Freeways)
+        foreach (var f in region.Freeways.Where(f => f.Over == null))                   // on a land a car may leave the road
             for (double s = .5; s < f.Line.Length; s++)
                 if (new[] { -1, 1 }.Any(side => f.Line.At(s, side * (f.RailAt(s) - .2)) is var (x, y) && world.PushOut(new((float)x, (float)y), half) == Vector2.Zero))
                 {
@@ -151,6 +152,7 @@ public static class CityChecks
                     if (!gaps.Exists(g => Vector2.Distance(g, Spot(k)) < 15)) gaps.Add(Spot(k));
                     continue;
                 }
+                if (region.Freeways.Any(f => f.Over != null && f.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < f.RailAt(s) + 2.5)) continue;      // out of the town
                 foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx })
                     if (from[k] == 0 && world.PushOut(Spot(k), half) == Vector2.Zero) { from[k] = i + 2; next.Enqueue(k); }
             }
@@ -161,12 +163,10 @@ public static class CityChecks
     /// <summary>Drives every freeway both ways in both lanes, faster than the car can go.</summary>
     public static IEnumerable<Mistake> Drive(Region region, World world, CarValues values, Handling handling)
     {
-        foreach (var f in region.Freeways)
-            foreach (bool forward in new[] { true, false })
-            {
-                var trouble = new[] { 1, 0 }.Select(lane => Drive(region, world, values, handling, f, forward, lane)).FirstOrDefault(t => t != null);
-                if (trouble != null) { yield return new(f.Plan.Line, trouble); break; }
-            }
+        // a narrow road has one lane
+        return region.Freeways.SelectMany(f => new[] { true, false }.SelectMany(forward => (f.Narrow ? new[] { 0 } : new[] { 1, 0 }).Select(lane => (Freeway: f, Forward: forward, Lane: lane)))).AsParallel().AsOrdered()
+            .Select(d => (d.Freeway, Trouble: Drive(region, world, values, handling, d.Freeway, d.Forward, d.Lane))).Where(d => d.Trouble != null).ToList()
+            .DistinctBy(d => d.Freeway).Select(d => new Mistake(d.Freeway.Plan.Line, d.Trouble!));
     }
 
     static string? Drive(Region region, World world, CarValues values, Handling handling, Freeway f, bool forward, int lane)
@@ -180,7 +180,7 @@ public static class CityChecks
         string who = $"a car on {f.Plan.Name} toward {(forward ? f.Plan.To : f.Plan.From).Hub.Name}, in the {(lane == 1 ? "outer" : "inner")} lane,";
         for (float time = 0; tour.At < leg.To; time += 1 / 60f)
         {
-            car.Advance(tour.Follow(car.State, Fast), 1 / 60f);
+            car.Advance(tour.Follow(car.State, f.Over == null ? Fast : tour.Fast(f.Narrow ? 25 : Fast)), 1 / 60f);
             if (watched.Trouble != null) return $"{who} {watched.Trouble}";
             if (time > 30 + f.Line.Length / 10) return $"{who} doesn't get past {car.State.InWorld.X:0},{car.State.InWorld.Y:0}";
         }
@@ -197,9 +197,16 @@ public static class CityChecks
             if (push != Vector2.Zero) Trouble ??= $"hits something at {c.X:0},{c.Y:0}";
             return push;
         }
-        public (float Height, Surface Surface) GroundAt(Vector2 p)
+        public Vector2 PushOut(Vector2 c, float r, float height)
         {
-            var g = world.GroundAt(p);
+            var push = world.PushOut(c, r, height);
+            if (push != Vector2.Zero) Trouble ??= $"hits something at {c.X:0},{c.Y:0}";
+            return push;
+        }
+        public (float Height, Surface Surface) GroundAt(Vector2 p) => GroundAt(p, float.MaxValue) is var g ? (g.Height, g.Surface) : default;
+        public GroundPoint GroundAt(Vector2 p, float below)
+        {
+            var g = world.GroundAt(p, below);
             if (g.Surface != Surface.Road) Trouble ??= $"leaves the road at {p.X:0},{p.Y:0}";
             return g;
         }

@@ -55,11 +55,24 @@ public sealed class Tour
     public float Heading(int i) { var d = Path[(i + 1) % Path.Count] - Path[i % Path.Count]; return MathF.Atan2(d.Y, d.X); }
     public void Begin(int i) => _at = i % Path.Count;
 
+    /// <summary>How fast a good driver is here at most, in m/s: slow enough for the bends ahead.</summary>
+    public float Fast(float most)
+    {
+        const float grip = 3, brakes = 3;
+        for (int k = 2; k < 30; k++)
+        {
+            int i = Math.Min(_at + k, Path.Count - 3);
+            float bend = MathF.Sqrt(grip * 4 / MathF.Max(MathF.Abs(MathF.IEEERemainder(Heading(i + 1) - Heading(i), MathF.Tau)), 1e-4f));
+            most = MathF.Min(most, MathF.Sqrt(bend * bend + 2 * brakes * MathF.Max(k * 4 - 8, 0)));
+        }
+        return most;
+    }
+
     /// <summary>What a calm driver does now to stay on the path at this speed, in m/s. The path goes round.</summary>
     public DriverInput Follow(CarState car, float speed)
     {
         for (int k = 0; k < 40 && Distance(_at + 1) <= Distance(_at); k++) _at = (_at + 1) % Path.Count;
-        var d = Path[(_at + 2 + (int)(car.Speed * .15f)) % Path.Count] - car.InWorld;
+        var d = Path[(_at + (car.Speed < 10 ? 2 : 2 + (int)(car.Speed * .15f))) % Path.Count] - car.InWorld;
         float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
         return new(Math.Clamp((speed - car.Speed) * 3, -1, 1), Math.Clamp(off * 3, -1, 1));
 
