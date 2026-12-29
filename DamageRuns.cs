@@ -39,6 +39,7 @@ public sealed class DamageRuns : Game
     Hit Pole(float x, float y, float dx, float dy, float speed) => new(new Flat3(x, y, .5f), Flat3.Normalize(new(dx, dy, 0)), speed / 3.6f, .2f);
     Hit Wall(float x, float y, float dx, float dy, float speed) => new(new Flat3(x, y, .5f), Flat3.Normalize(new(dx, dy, 0)), speed / 3.6f);
     Hit Car(float x, float y, float dx, float dy, float speed) => new(new Flat3(x, y, .5f), Flat3.Normalize(new(dx, dy, 0)), speed / 3.6f, 1.3f, .72f);
+    Hit Fall(float x, float y, float z, float dx, float dy, float dz, float speed) => new(new Flat3(x, y, z), Flat3.Normalize(new(dx, dy, dz)), speed / 3.6f, Slides: new(8, -2, 0));
     float Front => _values.Length / 2;
     float Side => _values.Width / 2;
     Hit Corner => Pole(Front, Side * .72f, -1, -.12f, 40);
@@ -86,6 +87,14 @@ public sealed class DamageRuns : Game
                 var one = new[] { ("1 POLE, front left, 40 km/h", With(Corner)), ("2 WALL, flat front, 50 km/h", With(Wall(Front, 0, -1, 0, 50))),
                     ("3 CAR into the left side, 40 km/h", With(Car(.1f, Side, 0, -1, 40))), ("4 REAR hit by a car, 30 km/h", With(Car(-Front, .2f, 1, 0, 30))) };
                 cells = one.SelectMany(o => new[] { ("front left", frontLeft), ("front right", frontRight), ("rear left", rearLeft), ("rear right", rearRight) }.Select(v => At($"{o.Item1} - {v.Item1}", o.Item2, v.Item2))).ToArray();
+                columns = 4;
+            }
+            if (sheet == "5")
+            {
+                float roof = _values.RoofHeight;
+                var one = new[] { ("ON THE EDGE OF THE ROOF, 15 km/h", With(Fall(.4f, -Side, roof, -.1f, .35f, -.93f, 15))), ("FLAT ON THE ROOF, 25 km/h", With(Fall(0, 0, roof, 0, 0, -1, 25))),
+                    ("ON THE SIDE, 5 km/h", With(Fall(0, -Side, .9f, 0, .97f, -.1f, 5))), ("ON THE SIDE, THEN THE ROOF, THEN THE NOSE", With(Fall(.4f, -Side, .9f, -.1f, .97f, -.1f, 16), Fall(-.3f, .5f, roof, 0, -.2f, -.97f, 20), Fall(Front, Side, .85f, -.8f, -.3f, -.5f, 14))) };
+                cells = one.SelectMany(o => new[] { ("front left", frontLeft), ("front right", frontRight), ("rear right", rearRight), ("above", From(-.5f, -.5f, 1.3f)) }.Select(v => At($"{o.Item1} - {v.Item1}", o.Item2, v.Item2))).ToArray();
                 columns = 4;
             }
             if (sheet == "2") cells = new[] { 1, 2, 4, 8 }.SelectMany(n => new[] { At($"SAME CORNER HIT {n}x, 40 km/h", With(Enumerable.Repeat(Corner, n).ToArray()), frontLeft), At($"{n}x, from the side", With(Enumerable.Repeat(Corner, n).ToArray()), From(.35f, 1, .25f)) }).ToArray();

@@ -107,10 +107,15 @@ public sealed class DamageTests
         Assert.True(hood.X > hood.Y * 1.5f, $"hood {hood}");
     }
 
+    /// <summary>One that belongs to nothing still counts as the place that a hit touches first.</summary>
+    [Fact]
+    public void Every_corner_belongs_to_a_triangle() =>
+        Assert.All(new[] { Box, Mirrors }, body => Assert.Equal(Enumerable.Range(0, body.Rest.Length), body.Corners.Distinct().Order()));
+
     [Fact]
     public void A_nudge_leaves_nothing()
     {
-        var car = After(Post(0, CarDamage.Harmless));
+        var car = After(Post(0, 2));
         Assert.Equal(Box.Rest, car.Now);
         Assert.Empty(car.Events);
     }
@@ -141,6 +146,55 @@ public sealed class DamageTests
         var thin = Drive((c, r) => (c - post).Length() is var far && far < r + .12f ? Vector2.Normalize(c - post) * (r + .12f - far) : default);
         Assert.True(thin.Speed > 5 && thin.Wide < .6f && thin.Way.X < -.8f, $"{thin}");
         Assert.InRange(thin.At.Y, 0, .3f);
+    }
+
+    /// <summary>Off a terrace with the right wheels first.</summary>
+    static List<Blow> Off(float high, float edge = .5f)
+    {
+        var blows = new List<Blow>();
+        var car = new Car(CarValues.Parse(Recording.Read("cars", "kei.txt")), new Terrace(p => p.X < 6 || p.Y > edge ? high : 0), Handling.Parse(Recording.Read("handling.txt"))) { Struck = blows.Add };
+        car.Place(default, 0, high);
+        for (int i = 0; i < 600; i++) car.Advance(new(1, 0), Car.Step);
+        return blows;
+    }
+
+    [Fact]
+    public void A_car_that_falls_on_its_roof_is_hit_there_and_one_that_falls_on_its_wheels_is_not()
+    {
+        var roof = Off(5).MaxBy(b => b.Speed);
+        Assert.True(roof.Speed > 4 && roof.Way.Z < -.9f && roof.At.Z > 1.3f && roof.Slides is { } s && s.Length() > 3, $"{roof}");
+        Assert.Empty(Off(1, 9));
+    }
+
+    [Fact]
+    public void A_parked_car_that_is_pushed_off_a_terrace_is_hit_by_the_ground()
+    {
+        var falls = new List<Blow>();
+        var things = new Movables([new("car", new(12, .4f), 3, 1.2f)], Things.Kinds) { Hurt = (_, b) => { if (b.Slides != null) falls.Add(b); } };
+        var car = new Car(CarValues.Parse(Recording.Read("cars", "kei.txt")), new Terrace(p => p.X < 13 ? 3 : 0), Handling.Parse(Recording.Read("handling.txt"))) { Things = things };
+        car.Place(default, 0, 3);
+        for (int i = 0; i < 700; i++) car.Advance(new(i < 230 ? 1 : -1, 0), Car.Step);
+        var side = falls.MaxBy(b => b.Speed);
+        Assert.True(side.Speed > 4 && side.At.Y < -.6f && side.Way.Y > .6f, $"{side}");
+    }
+
+    [Fact]
+    public void A_harder_fall_on_the_roof_dents_it_more_and_leaves_the_rest()
+    {
+        float Roof(float speed)
+        {
+            var car = After(new Hit(new(0, 0, .9f), -Vector3.UnitZ, speed, Slides: new(5, 0, 0)));
+            Assert.All(Enumerable.Range(0, Box.Rest.Length).Where(i => Box.Rest[i].Z < .3f), i => Assert.Equal(Box.Rest[i], car.Now[i]));
+            return Enumerable.Range(0, Box.Rest.Length).Max(i => Box.Rest[i].Z - car.Now[i].Z);
+        }
+        Assert.Equal(0, Roof(.4f));
+        Assert.True(Roof(1.2f) > .01f && Roof(5) > 2 * Roof(1.2f), $"{Roof(1.2f)} {Roof(5)}");
+    }
+
+    sealed class Terrace(Func<Vector2, float> height) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 point) => (height(point), Surface.Road);
     }
 
     [Fact]

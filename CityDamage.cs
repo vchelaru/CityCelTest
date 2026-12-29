@@ -52,7 +52,8 @@ public sealed partial class CityGame
 
     internal void Struck(Blow b)
     {
-        if (b.Speed > CarDamage.Harmless) _hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High));
+        Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
+        if (hit.Speed > hit.Harmless) _hits.Add(hit);
     }
 
     /// <summary>In short steps, see Beside.</summary>

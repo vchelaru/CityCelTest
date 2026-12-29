@@ -81,6 +81,7 @@ public sealed partial class Movables
         public Vector3 Stopped;                         // what a car that somebody drove lost when it was hit, before the pushes
         public float Knocked;                           // the speed that others took or gave in this step
         public Struck Hit;
+        public Fall Fall;
         public float Still;
         public bool Awake, Fresh, Touched;
         public long Cell;

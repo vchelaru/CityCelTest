@@ -112,6 +112,11 @@ public sealed class CarBody
 
         polygons = Join(polygons, faces, rest, cell);
         Simplify(polygons, segments, rest);
+        // only the corners that are left
+        var number = polygons.SelectMany(p => p.At).Distinct().Order().Select((old, now) => (old, now)).ToDictionary(n => n.old, n => n.now);
+        rest = number.Keys.Select(i => rest[i]).ToList();
+        segments = segments.Where(s => number.ContainsKey(s.A) && number.ContainsKey(s.B)).Select(s => (number[s.A], number[s.B], s.Line)).ToList();
+        foreach (var p in polygons) for (int k = 0; k < p.At.Count; k++) p.At[k] = number[p.At[k]];
 
         // ---- the hood is a part of its own, with the dark room of the engine below it
         List<int> corners = [], source = [], pieces = [];
