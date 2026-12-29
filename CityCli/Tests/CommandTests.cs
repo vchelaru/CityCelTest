@@ -662,6 +662,7 @@ public class CommandTests
         Assert.Contains("play the game", f.Refuses("session"));
         var (path, played) = f.Draw("play");
         Assert.True(played == 0, path);
+        Assert.Empty(Directory.GetFiles(Path.Combine(f.Root, "out"), "map*.png"));             // they take longer than all the rest of a start
         var (report, code) = f.Run("session");
         Assert.Equal(0, code);
         Assert.StartsWith(path, report);

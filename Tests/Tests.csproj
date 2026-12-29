@@ -13,6 +13,7 @@
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
+    <ProjectReference Include="../Damage/Damage.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
     <None Include="../traffic.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -30,7 +30,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Distinct()
-        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys.Where(k => k != Things.Part)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();

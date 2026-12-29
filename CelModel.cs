@@ -163,6 +163,31 @@ public sealed class CelModel : IDisposable
         yield return made;
     }
 
+    /// <summary>A car with damage: three corners for each triangle, the reflections last. It is always drawn as a whole.</summary>
+    internal static CelModel Bent(ToGraphics? graphics, SolidVertex[] corners, int reflections, Edge[] edges)
+    {
+        var made = new CelModel("damaged car") { Triangles = corners.Length / 3, Box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position)) };
+        (made._solidSizes, made._glassSizes) = (new float[made.Triangles - reflections], new float[reflections]);
+        Array.Fill(made._solidSizes, 1);
+        Array.Fill(made._glassSizes, .2f);
+        // most corners are the same for all triangles around them
+        var spots = new Dictionary<(Vector3, ulong, uint, uint, uint), int>(corners.Length / 2);
+        var index = new int[corners.Length];
+        int count = 0;
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var c = corners[i];
+            if (!spots.TryGetValue((c.Position, c.Normal.PackedValue, c.Light.PackedValue, c.Mid.PackedValue, c.Shade.PackedValue), out int at))
+            {
+                spots[(c.Position, c.Normal.PackedValue, c.Light.PackedValue, c.Mid.PackedValue, c.Shade.PackedValue)] = at = count;
+                corners[count++] = c;
+            }
+            index[i] = at;
+        }
+        foreach (var _ in made.Upload(graphics, corners[..count], index, edges)) { }
+        return made;
+    }
+
     IEnumerable<object?> Take(ToGraphics? graphics, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections)
     {
         BoundingBox Around()

@@ -51,7 +51,7 @@ public sealed class SessionLog : IDisposable
         # x, y and up, m/s. turning, pitching, rolling: radians per second. loads: of the wheels front left, front right, rear left, rear right, 1 at rest.
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
-        # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there.
+        # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
