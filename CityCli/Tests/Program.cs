@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -104,6 +104,34 @@ static string Mirror()
     }
     return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
+}
+
+// A tree in an empty city, 35 m away. For some hours: how many of its pixels are darker than those one to three pixels to the left and to the right,
+// and how many it has. Outlines are among the first, and the stripes of a face that shadows itself.
+static string Crown()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("crown_zelkova_1_12", 160, 90, 0, 270));
+    return string.Join('\n', new[] { 7, 11.85 }.Select(hour =>
+    {
+        Microsoft.Xna.Framework.Color[] picture = [];
+        var shot = new CityRuns.Shot("", "", 160, 50, 0, Eye: new(160, 55, 2.5f), Target: new(160, 90, 7));
+        CityGame.Take(new CityRuns(new[] { shot }, "out", hour, pixels => picture = pixels) { City = region, Picture = Path.Combine("out", "crown.png") });
+        bool Leaf(int i) => picture[i] is var c && c.G > c.R + 15 && c.G > c.B + 15;
+        float Light(int i) => picture[i].R * .299f + picture[i].G * .587f + picture[i].B * .114f;
+        int striped = 0, all = 0;
+        for (int y = 40; y < 400; y++)
+            for (int x = 400; x < 880; x++)
+            {
+                int i = y * 1280 + x;
+                if (!Leaf(i)) continue;
+                all++;
+                if (Enumerable.Range(1, 3).Any(k => Leaf(i - k) && Leaf(i + k) && Light(i) < Math.Min(Light(i - k), Light(i + k)) - 12)) striped++;
+            }
+        return $"{striped} {all}";
+    }));
 }
 
 // Clicks on the playground on the map. Then drives onto a ramp and onto the bridge there, and each time loads the city as H does and drives on a little.
