@@ -49,7 +49,7 @@ sealed class NightLights : IDisposable
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _nearView, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
-    readonly HeadlightShade _shade = new(), _beamShade = new(128, .36f);              // the beams of traffic are nowhere wider than that
+    readonly HeadlightShade _shade = new(), _beamShade = new(96, .36f);              // the beams of traffic are nowhere wider than that
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
     readonly LightVertex[] _columnsNow = new LightVertex[HeadlightShade.Columns * 4];

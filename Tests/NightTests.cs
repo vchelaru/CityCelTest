@@ -10,7 +10,7 @@ public class NightTests
     [Fact]
     public void Headlights_end_at_a_car_and_go_past_it_beside()
     {
-        foreach (var (columns, widest) in new[] { (HeadlightShade.Columns, HeadlightShade.Widest), (128, .36f) })                // of the own car, and of the others
+        foreach (var (columns, widest) in new[] { (HeadlightShade.Columns, HeadlightShade.Widest), (96, .36f) })                // of the own car, and of the others
         foreach (float heading in new[] { 0, 1.3f, -2.5f })
         {
             Vector2 at = new(20, -7), ahead = new(MathF.Cos(heading), MathF.Sin(heading));
