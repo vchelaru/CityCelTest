@@ -162,6 +162,17 @@ public sealed class CelModel : IDisposable
         yield return made;
     }
 
+    /// <summary>A car with damage: three corners for each triangle, the reflections last. It is always drawn as a whole.</summary>
+    internal static CelModel Bent(ToGraphics? graphics, SolidVertex[] corners, int reflections, Edge[] edges)
+    {
+        var made = new CelModel("damaged car") { Triangles = corners.Length / 3, Box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position)) };
+        (made._solidSizes, made._glassSizes) = (new float[made.Triangles - reflections], new float[reflections]);
+        Array.Fill(made._solidSizes, 1);
+        Array.Fill(made._glassSizes, .2f);
+        foreach (var _ in made.Upload(graphics, corners, Enumerable.Range(0, corners.Length).ToArray(), edges)) { }
+        return made;
+    }
+
     IEnumerable<object?> Take(ToGraphics? graphics, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections)
     {
         BoundingBox Around()
