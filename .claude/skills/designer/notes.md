@@ -20,6 +20,7 @@ This is the current thinking, and any of it can change.
 ## Scope
 
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
+- Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 
 ## Build order
 
@@ -41,6 +42,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 - Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
 - Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
+- The player chooses relationships by doing the quests that unlock them. The game controls how many are open, so nobody has 50 threads that are impossible to track. People the player hasn't met yet are still there later.
 - One visit per person per day counts, and visits should have something new in them.
 - Start with one neighborhood and a small cast with real stories.
 - Maybe: gifts, and favors done by driving for people. People hint at what they want.
@@ -62,6 +64,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
 - The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
 - There may be more than six cars, but having them all takes a huge amount of time. Which one to get is a choice, and it costs the player.
+- Garage space makes the choice of cars real: the house has few parking spots until the player builds more.
 - Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
 - A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
 
