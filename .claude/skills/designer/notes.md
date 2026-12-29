@@ -8,6 +8,8 @@ This is the current thinking, and any of it can change.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
 - New things are always introduced through story, and with care, before they become routine.
+- Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
+- Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
 - People will still play in a silly way, and the game can't be too strict about that.
 - 90s style: no cell phones and no Google Maps.
 - Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
