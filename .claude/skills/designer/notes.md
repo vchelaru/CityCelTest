@@ -26,6 +26,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
+- No sound for now, so no music, engine sounds or babble sounds yet.
 - Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. Single player and co-op are the same game: the world belongs to the player who started it, and others join and leave it whenever they want. For now, whatever a joining player earns belongs to that world's profile, and player 1 gets to spend it. How it works in the story gets decided later.
 - A joining player drives either a free basic car in a different color, which earns less money, or one of player 1's own cars, which earns the full amount. That gives buying more cars a real benefit in multiplayer.
 
@@ -44,6 +45,8 @@ Each one gets a quick prototype that only answers whether it can work, in this o
 3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks. The user worries most about how people look: cars and buildings are easy for Claude to make, and people haven't been proven. Buying ready-made characters is out, because matching this style would be near impossible. Also: can a street full of them walk and dodge convincingly without slowing the game down?
 4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
 5. Lots of dialog: can a writer agent keep many characters distinct over hundreds of lines?
+
+Large changes in the height of the land are a risky system too: how do they look in the game? As of 2026-12-29 agents are working on this, on night lighting and on people.
 
 Co-op belongs in this list too, proposed for the top next to night lighting, because it touches every system. Can two players online drive in the same city, with the same traffic, and bump into each other smoothly?
 
