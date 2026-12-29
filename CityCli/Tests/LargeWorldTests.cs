@@ -10,7 +10,7 @@ namespace CityCli.Tests;
 public class LargeWorldTests
 {
     /// <summary>
-    /// A drive over two regions with traffic, faster than any car, and a jump back. slow: the areas come much later than the car needs them.
+    /// A drive over two regions with traffic, faster than any car, and a jump back. slow: the areas get on only while the car stands and waits for them, so that they come as late as they can.
     /// everything: with the whole world there from the start. A crate falls onto a hill of Yatsuda, while the car leaves so far that the hill would be let go.
     /// </summary>
     static List<string> Trip(bool slow, bool everything)
@@ -32,9 +32,16 @@ public class LargeWorldTests
             if (car != null) car.World = now;
             if (traffic != null) traffic.World = now;
         }
-        using var around = everything ? null : new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, things, a => Show(a.World), slow ? () => Thread.Sleep(2) : null);
+        using var late = new ManualResetEventSlim(!slow);
+        using var around = everything ? null : new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, things, a => Show(a.World), slow ? late.Wait : null);
+        using var end = new End(late.Set);                          // or around would wait for them forever
         if (everything) Show(new World(Enumerable.Range(0, 2).Select(i => source.Ask(i).Result).SelectMany(b => Enumerable.Range(0, b.Region.Hubs.Count + 1).Select(i => WorldArea.Of(b, i))).ToArray()));
-        void Need(Flat at) => around?.Need(new(at, 0), new(at, 0), false);
+        void Need(Flat at)
+        {
+            if (slow) late.Set();
+            around?.Need(new(at, 0), new(at, 0), false);
+            if (slow) late.Reset();
+        }
         Need(start);
         car = new Car(CarValues.Parse(Text($"cars/{handling.Car}.txt")), world, handling) { Things = things };
         traffic = new Traffic.Cars(new Traffic.RoadMap(source.Regions, source.AskRegion), set, things) { World = world };
@@ -67,6 +74,8 @@ public class LargeWorldTests
         Assert.InRange(things.Place(0, default).At.Z, 5, 25);
         return steps;
     }
+
+    sealed class End(Action what) : IDisposable { public void Dispose() => what(); }
 
     [Fact]
     public async Task A_drive_is_the_same_however_slowly_the_world_loads()
