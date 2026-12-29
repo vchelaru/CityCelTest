@@ -173,12 +173,13 @@ public static class CityMap
                 }
     }
 
-    /// <summary>All hubs and freeways, without any text. The target stays set.</summary>
-    public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, IEnumerable<Shape> shapes, RenderTarget2D target, MapView view)
+    /// <summary>All hubs and freeways, without any text. land: a picture of the ground below them. The target stays set.</summary>
+    public static void Paint(GraphicsDevice device, SpriteBatch sprites, Texture2D dot, IEnumerable<Shape> shapes, RenderTarget2D target, MapView view, Texture2D? land = null)
     {
         device.SetRenderTarget(target);
         device.Clear(Grass);
         sprites.Begin();
+        if (land != null) sprites.Draw(land, target.Bounds, Color.White);
         foreach (var s in shapes)
             sprites.Draw(dot, view.ToPicture(s.X, s.Y), null, s.Color, -MathF.Atan2(s.Way.Y, s.Way.X), new Vector2(.5f), Vector2.Max(new Vector2(s.Length, s.Width) * (float)view.Scale, Vector2.One), SpriteEffects.None, 0);
         sprites.End();

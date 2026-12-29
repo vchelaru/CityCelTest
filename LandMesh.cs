@@ -297,7 +297,7 @@ public sealed partial class CityMesh
         var whole = Kept.Get("whole", from, () => LandFar.Make(tiles, land, n));
         yield return null;
         LandFar.Read(whole, z, water, kinds);
-        Hills = new(first.X0, first.Y0, step, w, z);
+        Hills = new(first.X0, first.Y0, step, w, z) { Water = water };
         yield return null;
         var normals = new Vector3[w * rows];
         for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));

@@ -64,6 +64,23 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>In a tall window a river stopped in the middle of the map, where the known land ends.</summary>
+    [Fact]
+    public void RiversOnTheMapGoOnPastTheEndOfTheLand()
+    {
+        var land = Real.Value.Plan.Land!.Land;
+        int past = 0;
+        foreach (var (course, stream) in MapRelief.Courses(land).Zip(land.Streams))
+        {
+            var (end, last) = (course[^1].At, stream.Points[^1].At);
+            for (int i = 1; i < course.Length; i++) Assert.True((course[i].At - course[i - 1].At).Length < 400, $"{stream.Name} jumps at {course[i].At}");
+            if (land.Bounds.Grow(-40).Contains(last.X, last.Y)) { Assert.True((end - last).Length < 20); continue; }
+            past++;
+            Assert.True((end - last).Length > 300, $"{stream.Name} ends at {end}");
+        }
+        Assert.True(past > 0);
+    }
+
     /// <summary>The round map of the dashboard draws the same shapes.</summary>
     [Fact]
     public void TunnelsArePaleOnTheMapAndOtherRoadsAreNot()

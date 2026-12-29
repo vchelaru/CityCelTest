@@ -20,8 +20,8 @@ sealed class WorldMap
 
     public static MapView View(IWorldSource source, Around around, Point window)
     {
-        var all = source.Regions.Count == 1 ? MapSights.Around(around.Regions[0].Built.Region)
-            : source.Regions.Select(r => r.Land).Aggregate((a, b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1)));
+        if (source.Regions.Count == 1) return MapLabels.View(around.Regions[0].Built.Region, window.X, window.Y);
+        var all = source.Regions.Select(r => r.Land).Aggregate((a, b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1)));
         return MapLabels.View(all, window.X, window.Y);
     }
 
@@ -38,8 +38,10 @@ sealed class WorldMap
             int fine = Math.Max(window.X, window.Y) <= 2560 ? 2 : 1;            // drawn larger, so that thin roads are smooth
             _picture = new RenderTarget2D(device, window.X * fine, window.Y * fine);
             var view = _view with { Scale = _view.Scale * fine };
-            CityMap.Paint(device, sprites, dot, source.Regions.Select((r, i) => (r, i)).Where(r => around.Regions.All(b => b.Index != r.i)).SelectMany(r => CityMap.Shapes(r.r.Plan)).Concat(there.SelectMany(CityMap.Shapes)), _picture, view);
+            using var land = Land(device, source, around, window);
+            CityMap.Paint(device, sprites, dot, source.Regions.Select((r, i) => (r, i)).Where(r => around.Regions.All(b => b.Index != r.i)).SelectMany(r => CityMap.Shapes(r.r.Plan)).Concat(there.SelectMany(CityMap.Shapes)), _picture, view, land);
             sprites.Begin();
+            if (land != null) MapRelief.Rivers(sprites, dot, there[0].Plan.Land!.Land, view, unit * fine);
             Roads(sprites, dot, there.SelectMany(r => r.Freeways).ToArray(), view, unit * fine);
             sprites.End();
             device.SetRenderTarget(null);
@@ -75,6 +77,16 @@ sealed class WorldMap
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
         sprites.DrawString(font, keys, new Vector2((window.X - wide.X * size) / 2, (below + window.Y - wide.Y * size) / 2), Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
         sprites.End();
+    }
+
+    /// <summary>The ground of the only region. Null where it is level, or not there yet.</summary>
+    Texture2D? Land(GraphicsDevice device, IWorldSource source, Around around, Point window)
+    {
+        if (source.Regions.Count > 1 || around.Hills is not { } hills) return null;
+        var size = MapRelief.Size(window);
+        var land = new Texture2D(device, size.X, size.Y);
+        land.SetData(MapRelief.Paint(hills, _view with { Scale = _view.Scale * size.Y / window.Y }, size));
+        return land;
     }
 
     /// <summary>The font has only these letters.</summary>

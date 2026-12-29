@@ -29,6 +29,10 @@ public sealed class HillShade(double x0, double y0, double step, int nx, float[]
         return to;
     }
 
+    /// <summary>Softened, at each corner.</summary>
+    public float[] Heights => _soft;
+    /// <summary>How far each corner is from the sea or a lake, less than 0 in it, in large squares of the land. Empty: not known.</summary>
+    public float[] Water { get; init; } = [];
     public double X0 => x0;
     public double Y0 => y0;
     public double Step => step;

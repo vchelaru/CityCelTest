@@ -33,7 +33,7 @@ public class MapTests
     static readonly Region Whole = new Countryside(Countryside.InCity).AddTo(new Playground(Playground.InCity).AddTo(RegionTests.Real()));
     static readonly (int, int)[] Windows = { (1280, 720), (1920, 1080), (2560, 1440), (960, 720), (500, 1100), (1600, 500) };
     static Vector2 Measure(string s) => new(s.Length * 9, 18);                 // about as wide as the letters of the game
-    static MapView View(int width, int height) => MapLabels.View(MapSights.Around(Whole), width, height);
+    static MapView View(int width, int height) => MapLabels.View(Whole, width, height);
 
     [Fact]
     public void All_towns_and_roads_lie_above_the_line_with_the_keys_in_any_window()
@@ -42,6 +42,7 @@ public class MapTests
         {
             var (view, free) = (View(width, height), MapLabels.Free(width, height));
             Assert.True(free.Y1 < height - 20);
+            Assert.True(view.X0 >= Whole.Plan.Land!.Land.Bounds.X0, $"{width} x {height} shows land that nobody knows");
             foreach (var b in Whole.Hubs.Select(h => h.Bounds))
                 Assert.True(free.Holds(view.ToPicture(b.X0, b.Y0)) && free.Holds(view.ToPicture(b.X1, b.Y1)), $"{b} in {width} x {height}");
             foreach (var f in Whole.Freeways)

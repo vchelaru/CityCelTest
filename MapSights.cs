@@ -90,6 +90,13 @@ public sealed class MapLabels
         return view with { X0 = view.X0 - edge / view.Scale, Y1 = view.Y1 + edge / view.Scale };
     }
 
+    /// <summary>All of a region that the map has to show, but no farther to the west than the land is known. To the east there is only sea.</summary>
+    public static MapView View(Region region, int width, int height)
+    {
+        var view = View(MapSights.Around(region), width, height);
+        return region.Plan.Land is { } on ? view with { X0 = Math.Max(view.X0, on.Land.Bounds.X0) } : view;
+    }
+
     readonly List<Box> _taken = new();
     readonly List<Vector2> _roads = new();
     readonly Box _free;
