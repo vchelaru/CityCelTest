@@ -11,7 +11,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed class TrafficRun
 {
-    /// <summary>s. A red light takes 23 at most, and a queue may need three of them.</summary>
+    /// <summary>s. A light is red for 26 at most: whoever stands for longer than this at the front of a queue has let a whole green go by.</summary>
     public const float Limit = 70;
     public sealed record Stuck(string Where, string Why, double At, int Car, bool Ring, string Before);
 
@@ -22,18 +22,23 @@ public sealed class TrafficRun
     readonly int[] _trips;
     readonly Dictionary<string, int>[] _whys;               // what each car said while it stood, and how often
     readonly float[] _took, _needs;
-    readonly HashSet<(int, int)> Same = new();
     readonly HashSet<(int, int)> _touching = new();
     /// <summary>Where the player is, by seconds. Without one nobody is there, and the traffic is around the middle.</summary>
     public Func<double, Player>? Player;
     readonly Player _nobody;
+    Player _at;
+    float _here;                                            // seconds since the player came down onto the road, maybe onto a car
+    readonly Link?[] _on;
+    readonly double[] _over;
     /// <summary>Or somebody who really drives, and hits what is in the way.</summary>
     public Car? Driver;
     public Func<Car, DriverInput>? Steers;
     public int Hits { get; private set; }
 
     public readonly List<Stuck> Stands = new();
-    public readonly List<string> Touched = new(), Red = new(), Off = new(), Gone = new(), Late = new();
+    public readonly List<string> Touched = new(), Red = new(), Off = new(), Gone = new(), Late = new(), IntoPlayer = new();
+    /// <summary>Those that stood too long although the player was far away, where they should have been taken out of the world.</summary>
+    public readonly List<string> Forgotten = new();
     public int Trips { get; private set; }
     public double Hours { get; private set; }               // of all cars together
 
@@ -46,6 +51,7 @@ public sealed class TrafficRun
         int n = Cars.All.Count;
         (_stood, _hit, _trips, _took, _needs) = (new bool[n], new bool[n], new int[n], new float[n], new float[n]);
         _whys = Enumerable.Range(0, n).Select(_ => new Dictionary<string, int>()).ToArray();
+        (_on, _over) = (new Link?[n], new double[n]);
         _nobody = new(x, y, 500, 0, 3, 1.5f, default);
     }
 
@@ -62,6 +68,7 @@ public sealed class TrafficRun
                 Driver.Things = Things;
                 Driver.Advance(Steers!(Driver), Car.Step);
                 Cars.Move(Traffic.Player.Of(Driver));
+                _at = Traffic.Player.Of(Driver);
                 if (step % 30 == 0) Look();
                 continue;
             }
@@ -69,6 +76,8 @@ public sealed class TrafficRun
             var origin = Car.Near(new((float)p.X, (float)p.Y));
             Things.Step((float)Car.Step, _world.From(origin), origin);
             Cars.Move(p);
+            _here = MathF.Abs(p.Height - _at.Height) < 1 ? _here + (float)Car.Step : 0;
+            _at = p;
             if (step % 30 == 0) Look();
         }
         Hours += seconds / 3600 * Cars.All.Count;
@@ -91,9 +100,21 @@ public sealed class TrafficRun
             if (c.Stands < 1) _whys[i].Clear();
             _whys[i][c.Why] = _whys[i].GetValueOrDefault(c.Why) + 1;
             bool stands = c.Doing is Doing.Driving or Doing.Hit && c.Stands > Limit;
-            if (stands && !_stood[i]) Stands.Add(new(Place(c), c.Why, Cars.Seconds, i, InRing(c), c.No + " # " + Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
+            if (stands && !_stood[i]) Stands.Add(new(Place(c), c.Why, Cars.Seconds, i, InRing(c), Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
             _stood[i] = stands;
+            bool far = Math.Abs(c.X - _at.X) + Math.Abs(c.Y - _at.Y) > 600;
+            if (far && c.Stands > 90 && c.Stands < 90.3f) Forgotten.Add($"{Place(c)}: {c.Why}");
+            // ---- over a light that has been red for a while. What counts is when its nose came over the line
+            if (c.On is not { } l || l.Length - c.Along > c.Kind.Nose) _over[i] = Cars.Seconds;
+            var on = c.On is { Kind: LinkKind.Turn } t ? t : null;
+            if (on != null && on != _on[i] && on.Crossing is { Lights: true } x && !x.Blue(_over[i], on.Vertical) && !x.Blue(_over[i] - 3, on.Vertical)) Red.Add($"{Place(c)} at {Cars.Seconds:0} s");
+            _on[i] = on;
             if (c.Doing != Doing.Driving) continue;
+            if (Driver == null && _here > 5 && MathF.Abs(c.Height - _at.Height) < 2)
+            {
+                float dx = (float)(_at.X - c.X), dy = (float)(_at.Y - c.Y), cos = MathF.Cos(c.Heading), sin = MathF.Sin(c.Heading);
+                if (dx * cos + dy * sin is var a && a < c.Kind.Nose + .3f && a > c.Kind.Tail - .3f && MathF.Abs(dy * cos - dx * sin) < c.Kind.Half + .3f) IntoPlayer.Add($"{Place(c)} at {Cars.Seconds:0} s");
+            }
             // ---- on the road, and nothing solid in it
             var origin = Car.Near(new((float)c.X, (float)c.Y));
             var at = new Vector2((float)(c.X - origin.X), (float)(c.Y - origin.Y));
@@ -101,11 +122,6 @@ public sealed class TrafficRun
             if (near.GroundAt(at, c.Height + .5f) is var g && (g.Surface != Surface.Road || MathF.Abs(g.Height - c.Height) > .15f)) Off.Add($"{Place(c)}: {g.Surface}, {c.Height - g.Height:0.00} m above it");
             else if (near.PushOut(at, c.Kind.Half - .02f, c.Height + .3f) != Vector2.Zero) Off.Add($"{Place(c)}: inside something");
         }
-        foreach (var g in Cars.All.Where(c => c.Goal != null).GroupBy(c => c.Goal!))
-            if (g.Count() > 1 && Same.Add((g.First().Number, g.Last().Number))) Touched.Add("SAME SPACE " + string.Join(" / ", g.Select(c => $"{c.Number} {c.Doing} {Place(c)} trips {c.Trips} {Cars.Seconds:0} {c.Why}")));
-        foreach (var c in Cars.All)
-            if (c.Stands > 20 && c.WaitsFor >= 0 && Cars.All[c.WaitsFor] is { Doing: Doing.Parked } b && Same.Add((c.Number, -2)))
-                Touched.Add($"PARKED {c.Number} {c.Kind.Model} {Place(c)} {c.X:0.00},{c.Y:0.00} h {c.Heading:0.00} link {c.On?.Kind} {c.Along:0.0}/{c.On?.Length:0.0} behind {b.Number} {b.Kind.Model} {b.X:0.00},{b.Y:0.00} h {b.Heading:0.00} {b.Why} {Cars.Seconds:0}");
         // ---- touching: the outlines, a little smaller
         for (int a = 0; a < Cars.All.Count; a++)
             for (int b = 0; b < a; b++)
@@ -113,7 +129,7 @@ public sealed class TrafficRun
                 TrafficCar p = Cars.All[a], q = Cars.All[b];
                 bool touch = p.Doing is Doing.Driving or Doing.Parked && q.Doing is Doing.Driving or Doing.Parked && Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y) < 7 && MathF.Abs(p.Height - q.Height) < 2 && Overlap(p, q);
                 if (!touch) _touching.Remove((a, b));
-                else if (_touching.Add((a, b))) Touched.Add($"{Place(p)} and {Place(q)}: {p.Number} {p.Speed:0.0} m/s along {p.Along:0} of {p.On?.Length:0} waits for {p.WaitsFor} {p.Why}; {q.Number} {q.Speed:0.0} m/s along {q.Along:0} of {q.On?.Length:0} waits for {q.WaitsFor} {q.Why}, {Cars.Seconds:0} s");
+                else if (_touching.Add((a, b))) Touched.Add($"{Place(p)} and {Place(q)} at {Cars.Seconds:0} s");
             }
     }
 

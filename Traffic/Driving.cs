@@ -98,7 +98,7 @@ public sealed partial class Cars
             if (c.Held.Contains(l))
             {
                 // gives the right back while it can still stop, when the light has changed or it couldn't leave the crossing any more
-                if (to < v * v / 6 + .5f || Clear(c, l, to, out _) && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical))) continue;
+                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _) && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical))) continue;
                 l.Crossing.Holders.Remove((c, l));
                 c.Held.Remove(l);
             }

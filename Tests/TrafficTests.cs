@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Numerics;
-using System.Text.RegularExpressions;
 using CarPhysics;
 using CityCelTest;
 using CityGen;
@@ -23,16 +21,6 @@ public class TrafficTests(ITestOutputHelper output)
     {
         var b = City.Hubs[hub].Bounds;
         return new(City, Ground, Settings(cars, seed), (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2);
-    }
-
-    void Show(string name, TrafficRun r)
-    {
-        output.WriteLine($"{name}: {r.Hours:0.0} car hours, {r.Trips} trips, {r.Stands.Count} stood ({r.Stands.Count(s => s.Ring)} in rings), {r.Touched.Count} touched, {r.Off.Count} off, {r.Late.Count} late, {r.Gone.Count} taken away");
-        foreach (var s in r.Stands.Take(4)) output.WriteLine($"  stands {s.Where} at {s.At:0} s, car {s.Car}{(s.Ring ? ", ring" : "")}: {s.Before}");
-        foreach (var s in r.Touched.Take(5)) output.WriteLine($"  touched {s}");
-        foreach (var s in r.Off.Take(5)) output.WriteLine($"  off {s}");
-        foreach (var s in r.Late.Take(4)) output.WriteLine($"  late {s}");
-        foreach (var s in r.Gone.Take(4)) output.WriteLine($"  gone {s}");
     }
 
     /// <summary>A recorded drive only replays when the same seed gives the same traffic, to the last bit: in a second run, in one at another place in memory
@@ -154,12 +142,30 @@ public class TrafficTests(ITestOutputHelper output)
             }
             run.Run(600);
         });
-        var all = runs.SelectMany(r => r.Stands).Where(s => runs[0].Player == null || s.At > 330).ToList();
-        output.WriteLine($"ALL {how}: {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, {all.Count} stood (with the player there too: {string.Join("+", runs.Select(r => r.Stands.Count))}), {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit");
-        foreach (var g in all.Where(s => !Regex.IsMatch(s.Before.Split(" | ")[1], @"^\d+ s behind|queues") && !s.Before.StartsWith(" #")).GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(20)) output.WriteLine($"  {g.Count()} x {g.First().Where} at {g.First().At:0} s: {g.First().Before}");
-        foreach (var s in runs.SelectMany(r => r.Touched).Take(4)) output.WriteLine($"  touched {s}");
-        foreach (var s in runs.SelectMany(r => r.Off).Take(4)) output.WriteLine($"  off {s}");
-        foreach (var s in runs.SelectMany(r => r.Gone).Take(4)) output.WriteLine($"  gone {s}");
+        Report(how, runs);
+        Whole(runs);
+        // when the player has gone, everybody drives on
+        if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 330)) < 4);
+        if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.Before.Contains("you"))) > 0, "nobody met the player");
+        if (how == "reckless") Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+        Assert.True(runs.Sum(r => r.Trips) > 700);
+    }
+
+    /// <summary>What has to be so however full the streets are, and whatever stands in them.</summary>
+    static void Whole(TrafficRun[] runs)
+    {
+        Assert.Empty(runs.SelectMany(r => r.Red));
+        Assert.Empty(runs.SelectMany(r => r.IntoPlayer));
+        Assert.Empty(runs.SelectMany(r => r.Forgotten));
+    }
+
+    void Report(string name, TrafficRun[] runs)
+    {
+        var all = runs.SelectMany(r => r.Stands).ToList();
+        output.WriteLine($"{name}: {runs.Length} runs, {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, stood too long {all.Count} ({string.Join("+", runs.Select(r => r.Stands.Count))}), {all.Count(s => s.Ring)} in rings, {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off the road, {runs.Sum(r => r.Red.Count)} over red, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit");
+        foreach (var g in all.GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(5)) output.WriteLine($"  {g.Count()} at {g.First().Where}: {g.First().Before}");
+        foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
+            foreach (var line in list.Take(3)) output.WriteLine($"  {what} {line}");
     }
 
     /// <summary>Otherwise many seeds in the simulations are one run counted many times.</summary>
@@ -175,24 +181,24 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(ways[0].Intersect(ways[1]).Count() < 20, $"{ways[0].Intersect(ways[1]).Count()} of 70 cars are at the same place");
     }
 
+    /// <summary>
+    /// Ten minutes in every hub, at the number of cars that the game has and at three times that many. The first is what somebody sees who drives there or
+    /// follows a car: hardly anybody may stand for longer than a whole round of the lights. At the second the streets jam; there only nothing may break.
+    /// </summary>
     [Theory]
     [InlineData(70)]
     [InlineData(210)]
-    public void Try(int cars)
+    public void CarsGetWhereTheyAreGoing(int cars)
     {
-        int seeds = cars > 100 ? 1 : 6;
+        int seeds = cars > 100 ? 1 : 2;
         var runs = new TrafficRun[7 * seeds];
         Parallel.For(0, runs.Length, k => { runs[k] = In(k / seeds, cars, 1 + k % seeds); runs[k].Run(600); });
-        for (int h = 0; h < 7; h++)
-        {
-            var r = runs[(h * seeds)..((h + 1) * seeds)];
-            output.WriteLine($"{City.Plan.Hubs[h].Name} {cars}: {r.Sum(x => x.Hours):0} car hours, {string.Join("+", r.Select(x => x.Trips))} trips, stood {string.Join("+", r.Select(x => x.Stands.Count))} ({r.Sum(x => x.Stands.Count(s => s.Ring))} in rings), {r.Sum(x => x.Touched.Count)} touched, {r.Sum(x => x.Off.Count)} off, {r.Sum(x => x.Late.Count)} late, {r.Sum(x => x.Gone.Count)} taken away");
-        }
-        var all = runs.SelectMany(r => r.Stands).ToList();
-        output.WriteLine($"ALL {cars}: {all.Count} stood, {runs.Sum(r => r.Trips)} trips, {runs.Sum(r => r.Gone.Count)} taken away");
-        // the first of each queue
-        foreach (var g in all.Where(s => !Regex.IsMatch(s.Before.Split(" | ")[1], @"^\d+ s behind|queues")).GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(12)) output.WriteLine($"  {g.Count()} x {g.First().Where}: {g.First().Before}");
-        foreach (var s in runs.SelectMany(r => r.Touched).Take(12)) output.WriteLine($"  touched {s}");
-        foreach (var s in runs.SelectMany(r => r.Gone).Take(5)) output.WriteLine($"  gone {s}");
+        Report($"{cars} cars", runs);
+        Whole(runs);
+        Assert.Empty(runs.SelectMany(r => r.Off));
+        Assert.All(runs, r => Assert.True(r.Trips > 20));
+        if (cars > 100) return;
+        Assert.Empty(runs.SelectMany(r => r.Touched));
+        Assert.True(runs.Sum(r => r.Stands.Count) <= 6 && runs.Sum(r => r.Gone.Count) <= 2 && runs.Sum(r => r.Late.Count) <= 4);
     }
 }
