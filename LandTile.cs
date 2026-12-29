@@ -12,6 +12,8 @@ namespace CityCelTest;
 public sealed class LandTile : IRough
 {
     public const double Size = 1024, Step = 4;
+    /// <summary>How far down a wall goes at its edge, for where the rough land beside it is lower.</summary>
+    public const float Wall = 48;
     public const int N = (int)(Size / Step), Parts = 4;            // squares along a side; and in one of those, where they are smaller
     public const float Shallow = .35f;                               // m that a car stands in water
     /// <summary>What a corner of a triangle has, see LandGround.Sheets.</summary>

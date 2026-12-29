@@ -7,6 +7,8 @@ static class LandFar
 {
     /// <summary>How far over their beds the rivers lie, and the ground beside them under those.</summary>
     public const float Over = .6f;
+    /// <summary>How far down a wall goes at the edges of its squares, for where the fine land beside it is lower.</summary>
+    public const float Wall = 24;
 
     public static byte[] Make(LandTiles tiles, Land land, int n)
     {

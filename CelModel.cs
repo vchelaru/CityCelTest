@@ -241,7 +241,7 @@ public sealed class CelModel : IDisposable
         return Hit(eye, way, 0, _index.Length);
     }
 
-    float Hit(Vector3 eye, Vector3 way, int from, int to)
+    internal float Hit(Vector3 eye, Vector3 way, int from, int to)
     {
         float near = float.PositiveInfinity;
         for (int i = from; i < to; i += 3)
