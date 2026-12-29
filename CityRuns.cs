@@ -109,6 +109,7 @@ public sealed class CityRuns
         new("tunnel_in", "Aozora, into the first tunnel", 0, 0, 0, On: ("Aozora", .24, false)),
         new("tunnel", "Aozora, in the tunnel", 0, 0, 0, On: ("Aozora", .5, false)),
         new("tunnel_out", "Aozora, out of the tunnel toward Tenjin", 0, 0, 0, On: ("Aozora", .67, false)),
+        new("tunnel_sea", "Asahi, in the second tunnel", 0, 0, 0, On: ("Asahi", .55, false)),
         new("tenjin_far", "arriving at Tenjin", 0, 0, 0, On: ("Aozora", .85, false)),
         new("pass_south", "Tatsumi, up to the pass", 0, 0, 0, On: ("Tatsumi", .4, false)),
         new("pass", "Tatsumi, at the pass", 0, 0, 0, On: ("Tatsumi", .5, false)),

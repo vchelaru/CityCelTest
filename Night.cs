@@ -134,8 +134,8 @@ sealed class NightLights : IDisposable
 
     static Vector3 Out(in Copy c, Vector3 p, Vector3 shift) => Vector3.Transform(p, c.Turn) + new Vector3(c.Place.X, c.Place.Y, c.Place.Z) + shift;
 
-    /// <summary>What is around the car has changed: finds everything that shines in it.</summary>
-    public void Show(Batch[] batches, Flat from, Batch? avenue)
+    /// <summary>What is around the car has changed: finds everything that shines in it. roads: their tunnels are lit.</summary>
+    public void Show(Batch[] batches, Flat from, Batch? avenue, IEnumerable<Freeway> roads)
     {
         _from = from;
         _poolList.Clear();
@@ -179,6 +179,18 @@ sealed class NightLights : IDisposable
                 }
             }
         }
+        // patches that lie so close that they are one, up to the walls; the first one ends at the mouth
+        const double apart = 8, half = 12;
+        const float up = 1;                                                 // so that all of the wall is bright
+        foreach (var f in roads)
+            for (double s = half; s < f.Line.Length - half; s += apart)
+            {
+                if (f.Over is not { } over || over.Kind(s - half) != "tunnel" || over.Kind(s) != "tunnel" || over.Kind(s + half) != "tunnel") continue;
+                var ((x, y), (u, v)) = (f.Line.At(s), f.Line.At(s + 1));
+                var way = new Vector2((float)(u - x), (float)(v - y));
+                way.Normalize();
+                Pool(_poolList, new((float)(x - from.X), (float)(y - from.Y), (float)f.Z(s) + up), way * (float)half, new Vector2(-way.Y, way.X) * (float)f.RailAt(s) * 1.5f, Sodium, 0, 6);
+            }
         Room(Math.Max(_poolList.Count, _pointList.Count) / 4);
         Fill(ref _pools, _poolList);
         Fill(ref _points, _pointList);
