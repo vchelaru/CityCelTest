@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -132,6 +132,18 @@ static string Crown()
             }
         return $"{striped} {all}";
     }));
+}
+
+// The rear window of the driven car in the sun, in an empty city, at three headings: how many of its pixels have the color of glass in shade.
+static string Wiper()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var shots = new[] { 106, 115, 121 }.Select(heading => new CityRuns.Shot("", "", 160, 50, heading));
+    CityGame.Take(new CityRuns(shots, "out", 14.2322, pictures.Add) { City = region, Picture = Path.Combine("out", "wiper.png") });
+    return string.Join(' ', pictures.Select(p => Enumerable.Range(440, 65).Sum(y => Enumerable.Range(560, 170).Count(x => p[y * 1280 + x] is var c && c.R is > 70 and < 130 && c.B > 140))));
 }
 
 // Clicks on the playground on the map. Then drives onto a ramp and onto the bridge there, and each time loads the city as H does and drives on a little.
