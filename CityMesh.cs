@@ -52,6 +52,9 @@ public sealed class CityMesh
             }
     }
 
+    /// <summary>The same city. Each can make models on a thread of its own.</summary>
+    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes);
+
     public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
     // All models are made in short steps, see Beside: a null for each, and then the model. One is finished before the next begins.
