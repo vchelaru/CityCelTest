@@ -19,15 +19,27 @@ public static class PlanCheck
     public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0)
     {
         var mistakes = new List<Mistake>();
+        region = Steps(text, colors, mistakes, x, y).Last();
+        return InOrder(mistakes);
+    }
+
+    public static IReadOnlyList<Mistake> InOrder(IEnumerable<Mistake> mistakes) => mistakes.Distinct().OrderBy(m => m.Line).ToList();
+
+    /// <summary>The same in short steps, see Beside. The last one gives the region, or null when there are mistakes.</summary>
+    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0)
+    {
         var plan = RegionPlan.Read(text, mistakes);
         plan.Move(x, y);
         if (colors != null)
             foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))
                 foreach (var (key, value) in lot.Options)
                     if (key is "wall" or "roof" && !colors.Contains(value)) mistakes.Add(new(lot.Line, $"there is no color '{value}'. Colors for walls and roofs: {string.Join(", ", colors.Where(c => c.StartsWith("wall_") || c.StartsWith("roof_")).Order(StringComparer.Ordinal))}. Any other color of palette.txt works too"));
-        region = RegionBuilder.Build(plan, mistakes);
-        if (mistakes.Count == 0) return mistakes;
-        region = null;
-        return mistakes.Distinct().OrderBy(m => m.Line).ToList();
+        Region? region = null;
+        foreach (var step in RegionBuilder.Steps(plan, mistakes))
+        {
+            region = step;
+            if (step == null) yield return null;
+        }
+        yield return mistakes.Count == 0 ? region : null;
     }
 }

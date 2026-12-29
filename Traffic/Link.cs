@@ -200,7 +200,7 @@ public sealed class Network(string name, int hub, int freeway)
     internal bool Full => Load * 30 > Lanes;
 
     /// <summary>Takes away what leads nowhere and what nobody can reach, and numbers the rest.</summary>
-    internal void Finish()
+    internal IEnumerable<object?> Finish()
     {
         while (true)
         {
@@ -213,7 +213,12 @@ public sealed class Network(string name, int hub, int freeway)
             Spaces.RemoveAll(s => gone.Contains(s.In) || gone.Contains(s.Out));
         }
         for (int i = 0; i < Links.Count; i++) (Links[i].Number, Links[i].Network) = (i, this);
-        foreach (var c in Crossings) c.Finish();
+        yield return null;
+        foreach (var c in Crossings)
+        {
+            c.Finish();
+            yield return null;
+        }
         Lanes = Links.Where(l => l.Kind == LinkKind.Lane).Sum(l => l.Length);
     }
 }

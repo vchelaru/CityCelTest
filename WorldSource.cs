@@ -26,10 +26,17 @@ public interface IWorldSource
     void Rest();
 }
 
+public static class WorldSources
+{
+    /// <summary>Only the region. It is there in the same moment, also where one thread does it all.</summary>
+    public static Task<Region> AskRegion(this IWorldSource source, int region) =>
+        source.Ask(region).ContinueWith(b => b.GetAwaiter().GetResult().Region, TaskContinuationOptions.ExecuteSynchronously);
+}
+
 /// <summary>The world of city.txt, which is one region. at: where copies of it stand, to try a larger world.</summary>
 public sealed class CitySource : IWorldSource
 {
-    readonly Func<int, BuiltRegion> _build;
+    readonly Func<int, IEnumerable<BuiltRegion?>> _build;            // in short steps
     readonly WeakReference<Task<BuiltRegion>>?[] _built;
     public IReadOnlyList<(RegionPlan Plan, Rect Land)> Regions { get; }
 
@@ -47,22 +54,34 @@ public sealed class CitySource : IWorldSource
             return (plan, Around(plan));
         }).ToArray();
         _built = new WeakReference<Task<BuiltRegion>>?[at.Length];
-        _build = i =>
+        _build = Build;
+
+        IEnumerable<BuiltRegion?> Build(int i)
         {
-            var (ramps, valley) = at[i] == Vector2.Zero ? (playground, country) : (new Playground(playground.At + at[i]), new Countryside(country.At + at[i]));
-            return new(CityFiles.Build(texts[0].Text, ramps, valley, at[i]), ramps, valley);
-        };
+            var (ramps, valley) = (playground, country);
+            if (at[i] != Vector2.Zero)
+            {
+                ramps = new(playground.At + at[i]);
+                yield return null;
+                foreach (var step in Countryside.Steps(country.At + at[i]))
+                {
+                    if (step != null) valley = step;
+                    yield return null;
+                }
+            }
+            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i])) yield return region == null ? null : new(region, ramps, valley);
+        }
     }
 
     /// <summary>A region that is there already, as the only one.</summary>
-    public CitySource(Region region) => (Regions, _built, _build) = ([(region.Plan, Around(region.Plan))], new WeakReference<Task<BuiltRegion>>?[1], _ => new(region));
+    public CitySource(Region region) => (Regions, _built, _build) = ([(region.Plan, Around(region.Plan))], new WeakReference<Task<BuiltRegion>>?[1], _ => [new(region)]);
 
     public Task<BuiltRegion> Ask(int region)
     {
         lock (_built)
         {
             if (_built[region] is { } known && known.TryGetTarget(out var task)) return task;
-            task = OperatingSystem.IsBrowser() ? Task.FromResult(_build(region)) : Task.Run(() => _build(region));
+            task = Beside.Do(_build(region));
             _built[region] = new(task);
             return task;
         }
@@ -70,6 +89,7 @@ public sealed class CitySource : IWorldSource
 
     public void Rest()
     {
+        while (Beside.Step()) { }
         foreach (var built in _built)
             if (built != null && built.TryGetTarget(out var task)) Task.WaitAny(task);          // a mistake is told to who asked
     }

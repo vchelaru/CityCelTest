@@ -100,7 +100,11 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             if (!_parts.TryGetValue(index, out var part))
             {
                 var task = asked[index];
-                while (!task.IsCompleted) yield return true;
+                while (!task.IsCompleted)
+                {
+                    Beside.Step();
+                    yield return true;
+                }
                 var built = task.GetAwaiter().GetResult();
                 Probe.At = "check models"; CityFiles.CheckModels(built.Region); yield return false; Probe.At = "SceneRegion";
                 _parts[index] = part = new Part(task, new SceneRegion(built, palette, _models, graphics, lights));
@@ -187,6 +191,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             _steps = null;
             return false;
         }
+        while (Beside.Step()) if (!Time()) return false;             // the roads of the traffic
         if (_thread != null)
         {
             if (!_thread.IsCompleted) return false;
@@ -199,7 +204,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         if (_done is var (car, eye) && Flat3.Distance(car, at.Car) <= slack && Flat3.Distance(eye, at.Eye) <= slack) return true;
         _done = at;
         var moving = things?.AwakeAt() ?? [];
-        if (OperatingSystem.IsBrowser()) _steps = Prepare(at, moving).GetEnumerator();
+        if (Beside.Alone) _steps = Prepare(at, moving).GetEnumerator();
         else _thread = Task.Run(() => { foreach (bool wait in Prepare(at, moving)) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
         return false;
     }

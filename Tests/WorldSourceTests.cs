@@ -35,11 +35,46 @@ public class WorldSourceTests
     {
         var source = Two(new(8192, 0));
         Task<BuiltRegion>? asked = null;
-        var roads = new Traffic.RoadMap(source.Regions, async i => (await (asked = source.Ask(i))).Region);
+        var roads = new Traffic.RoadMap(source.Regions, i => { asked = source.Ask(i); return source.AskRegion(i); });
         roads.Near(8192 - 4000, 0, 1, new());                                   // near enough to begin with the second region
         Assert.False(asked!.IsCompleted);
         source.Rest();
         Assert.True(asked.IsCompleted);
+    }
+
+    /// <summary>In a browser one thread does it all, a little in every frame.</summary>
+    [Fact]
+    public async Task One_thread_makes_the_same_region_and_roads_step_by_step()
+    {
+        var at = new Vector2(8192, -4096);
+        static string Text(BuiltRegion built, Traffic.RoadMap roads)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (var s in built.Region.All.SelectMany(l => l.Sections))
+            {
+                foreach (var p in s.Pieces) text.AppendLine($"{p.Name} {p.X} {p.Y} {p.Z} {p.Turn} {string.Join(',', p.Paint)}");
+                foreach (var m in s.Marks) text.AppendLine($"{m.Kind} {m.Area}");
+            }
+            var ground = built.Country!.Ground;
+            for (int i = -190; i < 190; i += 3) for (int k = -190; k < 190; k += 3) text.AppendLine($"{ground.At(at.X + Countryside.InCity.X + i, at.Y + Countryside.InCity.Y + k)}");
+            for (int i = roads.Hubs / 2; i < roads.Hubs; i++) foreach (var l in roads.Hub(i).Links) text.AppendLine($"{l.Network.Name} {l.Number} {l.Kind} {l.X} {l.Y} {l.Length} {string.Join(',', l.Next.Select(n => n.Number))}");
+            return text.ToString();
+        }
+        var source = Two(at);
+        string expected = Text(await source.Ask(1), new(source.Regions, source.AskRegion));
+        string made = await Alone.Run(() =>
+        {
+            var source = Two(at);
+            var roads = new Traffic.RoadMap(source.Regions, source.AskRegion);
+            var land = source.Regions[1].Land;
+            roads.Near(land.X1 + 2500, land.Y0, 1, new());             // near enough to begin
+            var task = source.Ask(1);
+            int steps = 0;
+            for (; Beside.Step(); steps++) if (steps == 100) Assert.False(task.IsCompleted);
+            Assert.True(steps > 1000, $"{steps} steps");
+            return Text(task.Result, roads);
+        });
+        Assert.Equal(expected.Split('\n'), made.Split('\n'));
     }
 
     [Fact]

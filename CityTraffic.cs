@@ -33,7 +33,7 @@ public sealed partial class CityGame
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
         var source = _source;
-        var roads = new RoadMap(source.Regions, async i => (await source.Ask(i)).Region);
+        var roads = new RoadMap(source.Regions, source.AskRegion);
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
         _lights = new TrafficLights(_scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });

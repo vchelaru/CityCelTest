@@ -37,7 +37,7 @@ public class LargeWorldTests
         void Need(Flat at) => around?.Need(new(at, 0), new(at, 0), false);
         Need(start);
         car = new Car(CarValues.Parse(Text($"cars/{handling.Car}.txt")), world, handling) { Things = things };
-        traffic = new Traffic.Cars(new Traffic.RoadMap(source.Regions, async i => (await source.Ask(i)).Region), set, things) { World = world };
+        traffic = new Traffic.Cars(new Traffic.RoadMap(source.Regions, source.AskRegion), set, things) { World = world };
         car.Stepped = c => traffic.Move(Traffic.Player.Of(c));
         var steps = new List<string>();
         void Drive(int count)
@@ -69,11 +69,13 @@ public class LargeWorldTests
     }
 
     [Fact]
-    public void A_drive_is_the_same_however_slowly_the_world_loads()
+    public async Task A_drive_is_the_same_however_slowly_the_world_loads()
     {
         var all = Trip(false, true);
         foreach (bool slow in new[] { false, true })
             foreach (var (expected, step) in all.Zip(Trip(slow, false))) Assert.Equal(expected, step);
+        // and as in a browser, where one thread does it all
+        foreach (var (expected, step) in all.Zip(await Alone.Run(() => Trip(false, false)))) Assert.Equal(expected, step);
     }
 
     [Fact]

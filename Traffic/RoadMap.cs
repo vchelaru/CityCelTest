@@ -21,11 +21,29 @@ public sealed class RoadMap
         public readonly Network[] Hubs, Freeways;
         public readonly Dictionary<(int, int), List<Network>> Near = new();
 
-        public Part(Region region, int firstHub, int firstFreeway)
+        /// <summary>In short steps, see Beside.</summary>
+        public static IEnumerable<Part?> Steps(Task<Region> asked, int firstHub, int firstFreeway)
         {
-            Region = region;
-            Hubs = region.Hubs.Select((h, i) => HubRoads.Build(firstHub + i, region.Plan.Hubs[i], h, region.Freeways, firstFreeway)).ToArray();
-            Freeways = region.Freeways.Select((f, i) => RoadMap.Build(f, firstFreeway + i)).ToArray();
+            while (Beside.Alone && !asked.IsCompleted) yield return null;
+            var region = asked.GetAwaiter().GetResult();
+            List<Network> hubs = new(), freeways = new();
+            for (int i = 0; i < region.Hubs.Count; i++)
+                foreach (var net in HubRoads.Build(firstHub + i, region.Plan.Hubs[i], region.Hubs[i], region.Freeways, firstFreeway))
+                {
+                    if (net != null) hubs.Add(net);
+                    yield return null;
+                }
+            foreach (var f in region.Freeways)
+            {
+                freeways.Add(RoadMap.Build(f, firstFreeway + freeways.Count));
+                yield return null;
+            }
+            yield return new(region, hubs.ToArray(), freeways.ToArray());
+        }
+
+        Part(Region region, Network[] hubs, Network[] freeways)
+        {
+            (Region, Hubs, Freeways) = (region, hubs, freeways);
             void Enter(double x0, double y0, double x1, double y1, Network what)
             {
                 for (int x = Index(x0); x <= Index(x1); x++)
@@ -54,7 +72,7 @@ public sealed class RoadMap
     /// <summary>A world that is only this region.</summary>
     public RoadMap(Region region) : this([(region.Plan, new(-1e9, -1e9, 1e9, 1e9))], _ => Task.FromResult(region)) { }
 
-    /// <summary>regions: their plans, and the land that they take up. ask: builds one, on another thread.</summary>
+    /// <summary>regions: their plans, and the land that they take up. ask: builds one, beside the game.</summary>
     public RoadMap(IReadOnlyList<(RegionPlan Plan, Rect Land)> regions, Func<int, Task<Region>> ask)
     {
         (_regions, _ask, _parts) = (regions, ask, new Task<Part>?[regions.Count]);
@@ -83,14 +101,9 @@ public sealed class RoadMap
     public Layout Layout(int hub) => Of(_hubs[hub].Region).Region.Hubs[hub - _firstHub[_hubs[hub].Region]];
 
     /// <summary>Waits when it isn't made yet, so that the traffic never depends on how fast that is.</summary>
-    Part Of(int region) => Begin(region).GetAwaiter().GetResult();
+    Part Of(int region) => Beside.Wait(Begin(region));
 
-    Task<Part> Begin(int region) => _parts[region] ??= Make(region, _ask(region));
-    Task<Part> Make(int region, Task<Region> asked)
-    {
-        Part Now() => new(asked.GetAwaiter().GetResult(), _firstHub[region], _firstFreeway[region]);
-        return OperatingSystem.IsBrowser() ? Task.FromResult(Now()) : Task.Run(Now);
-    }
+    Task<Part> Begin(int region) => _parts[region] ??= Beside.Do(Part.Steps(_ask(region), _firstHub[region], _firstFreeway[region]));
 
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)
@@ -168,7 +181,7 @@ public sealed class RoadMap
                     shift.Next.Add(lanes[1 - lane][i + 1]);
                 }
         }
-        net.Finish();
+        foreach (var _ in net.Finish()) { }
         return net;
     }
 }

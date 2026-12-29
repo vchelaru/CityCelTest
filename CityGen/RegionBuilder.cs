@@ -47,36 +47,50 @@ public sealed class RegionBuilder
     /// Builds what can be built, and adds what is wrong. Null when a road, an area or a hub line has a mistake already: then only the
     /// hubs without one are looked at, since the others would give false alarms.
     /// </summary>
-    internal static Region? Build(RegionPlan plan, List<Mistake> mistakes)
+    internal static Region? Build(RegionPlan plan, List<Mistake> mistakes) => Steps(plan, mistakes).LastOrDefault();
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    internal static IEnumerable<Region?> Steps(RegionPlan plan, List<Mistake> mistakes)
     {
-        if (plan.Hubs.Count == 0) { mistakes.Add(new(0, "there are no hubs and no roads")); return null; }
+        if (plan.Hubs.Count == 0) { mistakes.Add(new(0, "there are no hubs and no roads")); yield break; }
         foreach (var h in plan.Hubs) if (h.Roads.Count == 0 && !h.Incomplete) { mistakes.Add(new(h.Line, $"{(h.Name == "" ? "the plan" : "the hub " + h.Name)} has no roads")); h.Incomplete = true; }
-        if (plan.Hubs.TrueForAll(h => !h.Incomplete && plan.Placed(h))) return new RegionBuilder(plan, mistakes).Run();
+        if (plan.Hubs.TrueForAll(h => !h.Incomplete && plan.Placed(h)))
+        {
+            var hubs = new List<Layout>();
+            foreach (var h in plan.Hubs)
+                foreach (var step in CityBuilder.Steps(h, mistakes))
+                {
+                    if (step != null) hubs.Add(step.Moved(h.X, h.Y));
+                    yield return null;
+                }
+            var builder = new RegionBuilder(plan, mistakes, hubs);
+            foreach (var _ in builder.Run()) yield return null;
+            yield return builder._region;
+            yield break;
+        }
         foreach (var h in plan.Hubs) if (!h.Incomplete) CityBuilder.Build(h, mistakes);
         foreach (var f in plan.Freeways)
             if (plan.Placed(f.From.Hub) && plan.Placed(f.To.Hub) && LineOf(f) is var line && line.Tightest() is { Radius: < Bend } bend)
                 mistakes.Add(new(f.Line, TooTight(f, line, bend) + ". Via points that work are listed here when the other mistakes are gone"));
-        return null;
     }
 
-    RegionBuilder(RegionPlan plan, List<Mistake> mistakes)
+    RegionBuilder(RegionPlan plan, List<Mistake> mistakes, List<Layout> hubs)
     {
         (_plan, _mistakes) = (plan, mistakes);
-        var hubs = plan.Hubs.Select(h => CityBuilder.Build(h, mistakes).Moved(h.X, h.Y)).ToList();
         Rect all = new(hubs.Min(h => h.Bounds.X0), hubs.Min(h => h.Bounds.Y0), hubs.Max(h => h.Bounds.X1), hubs.Max(h => h.Bounds.Y1));
         _region = new Region { Plan = plan, Land = new Layout { Bounds = all } };
         _region.Hubs.AddRange(hubs);
     }
 
-    Region Run()
+    /// <summary>In short steps.</summary>
+    IEnumerable<object?> Run()
     {
         CheckHubs();
-        foreach (var f in _plan.Freeways) Lay(f);
-        CheckFreeways();
-        for (int i = 0; i < _region.Hubs.Count; i++) Clear(i);
-        foreach (var f in _region.Freeways) Furnish(f);
-        if (_plan.Freeways.Count > 0) PlaceLand();
-        return _region;
+        foreach (var f in _plan.Freeways) { Lay(f); yield return null; }
+        foreach (var _ in CheckFreeways()) yield return null;
+        for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
+        foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
+        if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
 
     // ------------------------------------------------------------ what can't be
@@ -122,15 +136,17 @@ public sealed class RegionBuilder
         _mistakes.Add(new(f.Plan.Line, $"{TooTight(f.Plan, f.Line, bend)}. {advice}"));
     }
 
-    void CheckFreeways()
+    IEnumerable<object?> CheckFreeways()
     {
         for (int i = 0; i < _region.Freeways.Count; i++)
         {
             var f = _region.Freeways[i];
             CheckBend(f);
+            yield return null;
             // two that cross are told once, at the later one
             foreach (var h in Hits(f.Line, f).Where(h => h.Over == null || _region.Freeways.IndexOf(h.Over) < i).DistinctBy(h => h.What))
                 _mistakes.Add(new(f.Plan.Line, $"freeway {f.Plan.Name} runs {h.What} near {h.X:0},{h.Y:0}: move its via points"));
+            yield return null;
         }
     }
 
@@ -255,7 +271,7 @@ public sealed class RegionBuilder
     }
 
     /// <summary>Takes out what stands on a freeway: whole lots, and everything else piece by piece. Nothing else in the hub changes.</summary>
-    void Clear(int hub)
+    IEnumerable<object?> Clear(int hub)
     {
         var layout = _region.Hubs[hub];
         layout.Sections.RemoveAll(s =>
@@ -264,6 +280,7 @@ public sealed class RegionBuilder
             if (gone && s.Order is { } o) _mistakes.Add(new(o.Line, $"a freeway takes the land of this {o.Type}: move it further from the end of the main road"));
             return gone;
         });
+        yield return null;
         bool Blocks(Piece p) => Catalog.Kind(p.Name) switch
         {
             "hill" => Elsewhere(p, hub, 62) || Along(p, 78),
@@ -283,6 +300,7 @@ public sealed class RegionBuilder
                     s.Marks.RemoveAt(i);
                     s.Marks.InsertRange(i, Without(a.Area, m.Grow(.5)).Select(r => a with { Area = r }));
                 }
+            yield return null;
         }
         bool Along(Piece p, double far) => _region.Freeways.Exists(f => f.Line.Distance(p.X, p.Y, far) < far);
         bool Elsewhere(Piece p, int home, double far) => _plan.Seas.Exists(s => s.Grow(far).Contains(p.X, p.Y)) || _region.Hubs.Where((h, i) => i != home).Any(h => h.Bounds.Grow(far + 10).Contains(p.X, p.Y));
@@ -298,7 +316,7 @@ public sealed class RegionBuilder
     }
 
     // ------------------------------------------------------------ the land beside the freeways
-    void PlaceLand()
+    IEnumerable<object?> PlaceLand()
     {
         const double tile = 48;
         var land = _region.Land;
@@ -312,6 +330,7 @@ public sealed class RegionBuilder
                 var (x, y) = f.Line.At(t);
                 all = new(Math.Min(all.X0, x), Math.Min(all.Y0, y), Math.Max(all.X1, x), Math.Max(all.Y1, y));
             }
+        yield return null;
 
         // ---- the shore: sand, and strokes of light on the water
         foreach (var sea in _plan.Seas)
@@ -327,12 +346,15 @@ public sealed class RegionBuilder
                 s.Marks.AddRange(parts.Select(p => new Mark("pave_sand", p)));
             }
             for (int j = (int)Math.Floor(near.Y0 / 14); j * 14 < near.Y1; j++)
+            {
+                yield return null;
                 for (int i = 0; i < 22; i++)
                 {
                     var dice = new Dice($"wave {i},{j}");
                     double x = sea.X0 + 6 + i * i * 1.6 + 16 * dice.Unit("x"), y = j * 14 + 12 * dice.Unit("y"), length = 3 + 6 * dice.Unit("l") + i * .5;
                     if (dice.Chance("here", .5) && sea.Contains(x + 1, y) && sea.Contains(x, y + length)) s.Marks.Add(new("wave", new(x, y, x + .22 + i * .03, y + length)));
                 }
+            }
         }
 
         // ---- hills, not far off
@@ -341,6 +363,8 @@ public sealed class RegionBuilder
         var wide = all.Grow(430);
         foreach (var h in _region.Hubs.SelectMany(h => h.Pieces).Where(p => p.Name == "hill")) hills.Add((h.X, h.Y, h.Z));
         for (int j = (int)Math.Floor(wide.Y0 / 110); j * 110 <= wide.Y1; j++)
+        {
+            yield return null;
             for (int i = (int)Math.Floor(wide.X0 / 110); i * 110 <= wide.X1; i++)
             {
                 var dice = new Dice($"land hill {i},{j}");
@@ -354,11 +378,13 @@ public sealed class RegionBuilder
                     section.Pieces.Add(new($"grove_{1 + dice.Below($"g {k}", 3)}", x + Math.Cos(a) * r, y + Math.Sin(a) * r, z - 15 + 29.4 * Math.Sqrt(1 - r * r / 4900) - .6, dice.Below($"t {k}", 12) * 30));
                 }
             }
+        }
 
         // ---- fields, woods and hamlets, tile by tile
         for (int j = (int)Math.Floor(wide.Y0 / tile); j * tile <= wide.Y1; j++)
             for (int i = (int)Math.Floor(wide.X0 / tile); i * tile <= wide.X1; i++)
             {
+                if (i % 4 == 0) yield return null;
                 double cx = (i + .5) * tile, cy = (j + .5) * tile, d = Near(cx, cy, 330);
                 if (d > 300 || Sea(cx, cy, 30) || hills.Exists(h => (h.X - cx) * (h.X - cx) + (h.Y - cy) * (h.Y - cy) < 72 * 72)) continue;
                 var dice = new Dice($"land {i},{j}");
@@ -409,6 +435,7 @@ public sealed class RegionBuilder
             for (int side = -1; side <= 1; side += 2)
                 for (double t = 60; t < f.Line.Length - 60; t += 9)
                 {
+                    if ((int)t % 10 == 0) yield return null;
                     var dice = new Dice($"bush {f.Plan.Name} {side} {t:0}");
                     if (!dice.Chance("here", new Dice($"hedge {f.Plan.Name} {side} {(int)t / 90}").Chance("here", .45) ? .85 : .12)) continue;
                     var (x, y) = f.Line.At(t, side * (RailOff + 3.4 + 1.6 * dice.Unit("off")));
