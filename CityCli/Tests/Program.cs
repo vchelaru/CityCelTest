@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -336,6 +336,36 @@ static string Hill()
 }
 
 // Woods behind that mountain, at some hours: how many pixels change when the trees that stand in its shade throw no shadows, how many are in warm light, and the triangles without and with them.
+// A car at night beside a wall of rock whose faces look turned, and beside the same one with even faces: how many pixels differ, and how many the headlights light on it.
+static string RockLight()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("rockwall", 160, 54, 0, 0));
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    foreach (float turn in new[] { 0, .7f })
+    {
+        const int faces = 20;
+        using (var w = new BinaryWriter(File.Create(CityFiles.Model("rockwall"))))
+        {
+            foreach (int n in new[] { faces * 4, faces * 6, 0 }) w.Write(n);
+            foreach (float n in new[] { 0, 0, 0, faces * 2, .01f, 5 }) w.Write(n);
+            var gray = new Microsoft.Xna.Framework.Color(200, 190, 175) { A = NightPaint.Flat };
+            for (int i = 0; i < faces; i++)
+                foreach (var (x, z) in new[] { (0, 0), (2, 0), (2, 5), (0, 5) })
+                {
+                    foreach (float n in new[] { i * 2 + x, 0f, z }) w.Write(n);
+                    w.Write(new Microsoft.Xna.Framework.Graphics.PackedVector.NormalizedShort4(new(Microsoft.Xna.Framework.Vector3.Normalize(new(i % 2 == 0 ? turn : -turn, -1, 0)), 0)).PackedValue);
+                    w.Write((gray with { A = 255 }).PackedValue); w.Write((gray with { A = 255 }).PackedValue); w.Write(gray.PackedValue);
+                }
+            for (int i = 0; i < faces; i++) foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) w.Write(i * 4 + k);
+        }
+        CityGame.Take(new CityRuns([new("", "", 160, 49.5f, 0)], "out", 21, pictures.Add) { City = region, Picture = Path.Combine("out", $"rock{pictures.Count}.png") });
+    }
+    return $"{pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.R > 60 && c.R > c.B + 10)}";
+}
+
 static string HillTrees()
 {
     City.Open();
