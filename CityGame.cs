@@ -143,6 +143,7 @@ public sealed partial class CityGame : Game
     /// <summary>The city of the folder.</summary>
     void LoadCity()
     {
+        Compiled.Ahead(typeof(Car), typeof(Traffic.Cars));
         // ---- the car
         var handling = Load("handling.txt", Handling.Parse) ?? throw new FormatException(_problem);
         var values = LoadCars(_runs.Car ?? handling.Car);
