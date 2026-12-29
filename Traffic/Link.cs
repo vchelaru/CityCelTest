@@ -33,15 +33,17 @@ public sealed class Link
     public int Turn { get; internal set; }
     /// <summary>Of a turn: the lane that it comes from.</summary>
     public Link? From { get; init; }
-    /// <summary>1 to the left, -1 to the right, 0 straight on.</summary>
+    /// <summary>To which side a car goes on it, seen from its lane: 1 to the left, -1 to the right, 0 straight on. The road itself may bend the other way meanwhile.</summary>
     public int Side { get; init; }
+    /// <summary>Of a turn straight on: 1 when it leads into a lane farther to the left, -1 to the right.</summary>
+    public int Across { get; init; }
     /// <summary>The importance of the road that it comes from: 0 for main roads, 1 for streets, 2 for lanes.</summary>
     public int Rank { get; init; }
     /// <summary>Of a turn: it comes from the north or the south.</summary>
     public bool Vertical { get; init; }
     public int Number { get; internal set; }            // in its network
-    /// <summary>Of a line that one car made for itself: to which side it goes first, from where on it goes back, and where it is in its lane again.</summary>
-    internal (int Side, float Back, float End) Aside;
+    /// <summary>Of a line that one car made for itself: to which side it goes first, from where on it goes back, to which side that is, and where it is in its lane again.</summary>
+    internal (int Side, float Back, int Then, float End) Aside;
     internal bool Shut;                                 // something lies there that cars couldn't get around
     internal int Load;                                  // cars on it now, looked at twice a second
 

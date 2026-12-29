@@ -47,6 +47,9 @@ public class TalkTests
         Assert.True(said["typing"][0].Length < 40, said["typing"][0]);
         Assert.Equal(["True", "True", "False"], said["keys taken"]);                                      // a talk takes the keys, and a call doesn't
         Assert.Equal(["cars False", "cars False", "cars True, list False, answered False"], said["screens"]);      // one at a time, and only that one has the keys
+        // the column of keys only shows while they do what it says
+        foreach (var (at, shows) in new[] { ("away", "True"), ("typing", "False"), ("chosen", "False"), ("quest", "True"), ("list", "False"), ("radio", "True"), ("cars", "False"), ("done", "True") })
+            Assert.True(said["keys at " + at][0] == shows, $"{at}: {said["keys at " + at][0]}");
         // the long text comes in pages, without a word lost, and the choices only after the last one
         var pages = said.Where(s => s.Key == "hurried" || s.Key.StartsWith("page")).Select(s => s.Value[0].Split(';')[0].Replace("talk Mika: ", "").Replace(" (more)", "")).ToArray();
         Assert.InRange(pages.Length, 2, 5);
@@ -59,6 +62,12 @@ public class TalkTests
         Assert.Equal("quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; [I won't.] [Too late.]", said["radio"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["after"][0]);
         Assert.Equal("quest [Fresh milk / Done!]", said["done"][0]);
+        foreach (var (name, open) in new[] { ("Esc", true), ("Esc again", false), ("Esc and Enter", false) })
+            Assert.StartsWith(open ? "open True, car stands, clock stands" : "open False, car goes on, clock goes on", said["pause, " + name][0]);
+        Assert.EndsWith("keys False", said["pause, Esc"][0]);
+        Assert.StartsWith("open True, car stands, clock stands, talk stands", said["pause, in a talk"][0]);
+        Assert.Contains("open False", said["pause, click on Resume"][0]);
+        Assert.Contains("talk goes on", said["pause, click on Resume"][0]);
         Assert.Equal("0", said["bytes of 200 frames"][0]);
     }
 

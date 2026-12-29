@@ -31,6 +31,7 @@ public sealed class Dashboard
     public Palette Palette { set => _palette = value; }
     readonly ContainerRuntime _root = new();
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
+    ContainerRuntime _keys = null!;
     CircleRuntime _goal = null!;
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
@@ -76,6 +77,7 @@ public sealed class Dashboard
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
         MapFrame();
+        _root.AddChild(_keys = KeyHints.Make(Margin + 6, Margin + Size + 10, _palette));
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
@@ -190,14 +192,17 @@ public sealed class Dashboard
         }
     }
 
+    /// <summary>For tests: the column with the keys is on screen.</summary>
+    internal bool ShowsKeys => _keys.Visible;
+
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. talking: a talk covers the dials and the map.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false)
+    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true, bool paused = false)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -206,6 +211,7 @@ public sealed class Dashboard
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
         if (_low[0].Visible == talking) foreach (var part in _low) part.Visible = !talking;
+        if (_keys.Visible != keys) _keys.Visible = keys;
         if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
         if (goal is { } g)
         {
@@ -220,7 +226,7 @@ public sealed class Dashboard
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
-        GumService.Default.Update(time);
+        if (!paused) GumService.Default.Update(time);
         GumService.Default.Draw();
     }
 }

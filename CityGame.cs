@@ -50,6 +50,7 @@ public sealed partial class CityGame : Game
     Dashboard _dashboard = null!;
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
+    PauseMenu _pause = null!;
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
@@ -167,20 +168,21 @@ public sealed partial class CityGame : Game
             Draw(region, _map.Hub, _map.Path, _map.Lanes);
             return;
         }
-        if (_runs.City == null && !Web) WriteLayout(region);
-        if (!_runs.Ordered && !Web)
+        if (_runs.City == null && !Web) WritePieces(region);
+        if (_mapOnly)
         {
             string output = Path.Combine(_root, "out");
+            File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
             Draw(region, null, Path.Combine(output, "map.png"));
             foreach (var hub in region.Plan.Hubs) Draw(region, hub.Name, Path.Combine(output, $"map_{hub.Name}.png"));
+            return;
         }
-        if (_mapOnly) return;
 
         // ---- layer 3
         _fx ??= new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
         var day = Load("daylight.txt", Day.Parse) ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
-        _car = new Car(values, null!, handling) { Stepped = Stepped };
+        _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
         Show(source, NewThings(), Start.Position);
@@ -193,14 +195,15 @@ public sealed partial class CityGame : Game
         LoadTalks();
         _mirror ??= new Mirror(GraphicsDevice, _scene.Palette);
         _carMenu ??= new CarMenu();
+        _pause ??= new PauseMenu(_scene.Palette, Web ? null : Exit);
         Restart(Start.Position, Start.Heading, "start");
     }
 
-    void WriteLayout(Region region)
+    /// <summary>What Blender makes the missing models from.</summary>
+    void WritePieces(Region region)
     {
         string output = Path.Combine(_root, "out");
         Directory.CreateDirectory(output);
-        File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
         File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
@@ -221,9 +224,13 @@ public sealed partial class CityGame : Game
         }
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
+        if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights) = (null, null);                                   // of the world before
+        _lost = things == null ? null : new(GraphicsDevice, things, scene);
+        _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
+        PrepareDamage();
         _miniMap ??= new MiniMap(GraphicsDevice);
         _renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9);
         _renderer.SetPaints(palette.Paints);
@@ -245,7 +252,7 @@ public sealed partial class CityGame : Game
         _scene.Areas = around.Batches;
         _miniMap.Lands = around.Maps;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
-        _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
+        _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
         _car.World = around.World;
         _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
@@ -298,6 +305,7 @@ public sealed partial class CityGame : Game
 
     internal Story Story => _story;
     internal StoryView StoryView => _storyView;
+    internal PauseMenu Pause => _pause;
 
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
@@ -311,7 +319,7 @@ public sealed partial class CityGame : Game
             var source = Source(texts);
             var built = source.Ask(0);
             var region = Beside.Wait(built).Region;
-            WriteLayout(region);
+            WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
             Show(source, NewThings(), _car.State.InWorld);
             Session?.Uses("city", texts);
@@ -361,6 +369,8 @@ public sealed partial class CityGame : Game
         Session?.Note("back");
         _car.Things.Reset();
         _scene.Pushed!.Back();
+        _hitCars!.Clear();
+        _lost!.Clear();
         _traffic?.Reset();
     }
 
@@ -368,6 +378,7 @@ public sealed partial class CityGame : Game
     void Restart(Flat position, float heading, string by, float? on = null)
     {
         if (by is "R" or "run") ThingsBack();
+        if (by == "run") Repair();
         Need(position);
         float height = on ?? _world.StreetAt(position);
         Session?.Placed(by, position, heading, height);
@@ -399,10 +410,15 @@ public sealed partial class CityGame : Game
             if (!_runs.Next(this)) Done = true;
             return;
         }
+        if (IsActive && _pause.Keys(keys, last, pad, lastPad) || _pause.Open)
+        {
+            _aiming = false;
+            base.Update(time);
+            return;
+        }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
         bool taken = IsActive && Screens(keys, last, pad, lastPad);
-        if (IsActive && keys.IsKeyDown(Keys.Escape) && !Web) Exit();
         if (IsActive && Pressed(Keys.H) && !Web) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
@@ -415,6 +431,7 @@ public sealed partial class CityGame : Game
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (Pressed(Keys.F)) Repair();
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
@@ -497,6 +514,7 @@ public sealed partial class CityGame : Game
     {
         _traffic?.Move(Traffic.Player.Of(car));
         _effects.Step(car);
+        Fume(car);
         Session?.Step(car);
     }
 
@@ -550,6 +568,7 @@ public sealed partial class CityGame : Game
     internal SessionLog? Session { get; set; }
     internal Day Day => _day;
     internal CarState Car => _car.State;
+    internal bool ShowsKeys => _dashboard.ShowsKeys;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     bool _onLand;                            // not on level ground: hills of its own instead of the drawn mountain
@@ -559,14 +578,23 @@ public sealed partial class CityGame : Game
     void Follow(float seconds)
     {
         var s = _car.State;
-        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
+        Dress();
+        var sag = Damaged?.Sag ?? default;
+        var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
+        var body = pose.Drawn(_car.Values);
+        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(0, 0, 0, body.Pitch), body.Roll), _origin);
         for (int i = 0; i < 4; i++)
         {
-            var w = s.Wheel(i, _car.Values);
-            _scene.Cars[_driven].Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
+            var w = pose.Wheel(i, _car.Values);
+            bool bare = Damaged?.Bare[i] == true;
+            float leans = (Damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
+            var (on, off) = bare ? (_scene.Cars[_driven].Bare, _scene.Cars[_driven].Wheels) : (_scene.Cars[_driven].Wheels, _scene.Cars[_driven].Bare);
+            on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
+            off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
         }
         if (_car.Things is { } things)
         {
+            _hitCars!.Follow(_runs.Active);
             for (int k = 0; k < _scene.Parked.Of.Length; k++)
                 if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
@@ -578,6 +606,7 @@ public sealed partial class CityGame : Game
                 if (pushed.Take(things, _scene.Areas)) Show(_around);
                 pushed.Follow(things, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
             }
+            _lost!.Follow(_drawn != _origin, _origin, _car.Share);
             _drawn = _origin;
         }
         DrawTraffic();
@@ -589,13 +618,15 @@ public sealed partial class CityGame : Game
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
 
+    HitCars? _hitCars;
     Func<int, Copy>? _toCopy;                // made once
 
     Copy ToCopy(Movables things, int i, float share)
     {
-        var (at, turn) = things.Leaning(i, _origin, share);
+        var (at, turn) = things.Leaning(i, _origin, share, _hitCars!.Sag(i));
         var color = things.Begins(i).Color;
-        return Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        var copy = Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        return _hitCars!.Put(i, at, turn, copy, _origin);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
@@ -619,12 +650,14 @@ public sealed partial class CityGame : Game
     {
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        bool paused = _pause.Open;
         if (_worldMap.Open)
         {
             var car = _car.State;
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
+            if (paused) _pause.Draw(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -653,13 +686,13 @@ public sealed partial class CityGame : Game
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         if (!_free)
         {
-            _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
+            _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0) DrawMark(view * projection, time);
+        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds);
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         _marking = false;
         if (_aiming)
@@ -668,6 +701,7 @@ public sealed partial class CityGame : Game
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
+        if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
     }
@@ -708,10 +742,10 @@ public sealed partial class CityGame : Game
     }
 
     /// <summary>A ring around the marked spot, and its number, that fade.</summary>
-    void DrawMark(Matrix viewProjection, GameTime time)
+    void DrawMark(Matrix viewProjection, double seconds)
     {
         float left = (float)Math.Min(_markedFor, 1);
-        _markedFor -= time.ElapsedGameTime.TotalSeconds;
+        _markedFor -= seconds;
         var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
         if (p.W <= 0) return;
         var vp = GraphicsDevice.Viewport;

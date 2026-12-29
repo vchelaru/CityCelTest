@@ -117,6 +117,7 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
     /// <summary>
     /// Where to draw a wheel: front left, front right, rear left, rear right. Center: of the wheel. Angles as for the body, with the
     /// steering and the spin in them. The body leans over wheels that stand square to the ground, and one that tips over takes them along.
+    /// A wheel moves only up and down in its well, and no farther than that has room; see Drawn.
     /// </summary>
     public (Vector3 Center, float Heading, float Pitch, float Roll) Wheel(int i, CarValues v)
     {
@@ -125,13 +126,17 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
         var center = ground.Along * x + ground.Across * y + ground.Up * v.WheelRadius;
         center.Z = Wheels[i] + v.WheelRadius * ground.Up.Z;
 
-        var body = Axes(Pitch, Roll);
-        var foot = body.Along * x + body.Across * y + new Vector3(0, 0, Height);
-        var onBody = foot + body.Up * (v.WheelRadius + Math.Clamp(Wheels[i] - foot.Z, -v.WheelDrop, v.WheelTravel));
+        var drawn = Drawn(v);
+        var body = Axes(drawn.Pitch, drawn.Roll);
+        var foot = body.Along * x + body.Across * y + new Vector3(0, 0, drawn.Height);
+        var onBody = foot + body.Up * (v.WheelRadius + Math.Clamp(Wheels[i] - foot.Z, -v.WheelDrop, WheelRoom));
         center = Vector3.Lerp(center, onBody, Held);
+        var off = center - foot - body.Up * v.WheelRadius;
+        float pressed = Vector3.Dot(off, body.Up);
+        center += body.Up * (Math.Clamp(pressed, -v.WheelDrop, WheelRoom) - pressed) - body.Along * Vector3.Dot(off, body.Along);
 
         // the wheel turns by its steering and its spin first, and then with what it is fixed to
-        var on = Axes(Stands.X + MathF.IEEERemainder(Pitch - Stands.X, MathF.Tau) * Held, Stands.Y + MathF.IEEERemainder(Roll - Stands.Y, MathF.Tau) * Held);
+        var on = Axes(Stands.X + MathF.IEEERemainder(drawn.Pitch - Stands.X, MathF.Tau) * Held, Stands.Y + MathF.IEEERemainder(drawn.Roll - Stands.Y, MathF.Tau) * Held);
         var (sa, ca) = MathF.SinCos(i < 2 ? WheelAngle : 0);
         var (ss, cs) = MathF.SinCos(WheelSpin);
         Vector3 rolls = on.Along * ca + on.Across * sa, axle = on.Across * ca - on.Along * sa;
@@ -139,6 +144,51 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
         var (sh, ch) = MathF.SinCos(Heading);
         return (new(Position.X + center.X * ch - center.Y * sh, Position.Y + center.X * sh + center.Y * ch, center.Z),
             Heading + MathF.Atan2(ahead.Y, ahead.X), MathF.Asin(Math.Clamp(-ahead.Z, -1, 1)), MathF.Atan2(axle.Z, up.Z));
+    }
+
+    /// <summary>m that a wheel is drawn up into its well at most, from where it rests. There the tire is still behind the lip of the well, on every model.</summary>
+    public const float WheelRoom = .09f;
+
+    /// <summary>
+    /// How to draw the body: the corner over a wheel that is at the top of its well goes up with it. The springs of the physics give way farther
+    /// than the wells have room, which makes curbs and landings soft.
+    /// </summary>
+    public CarState Drawn(CarValues v)
+    {
+        var (ground, body) = (Axes(Stands.X, Stands.Y), Axes(Pitch, Roll));
+        Span<Vector3> wheels = stackalloc Vector3[4];
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, y = (i & 1) == 0 ? v.Track / 2 : -v.Track / 2;
+            var hub = ground.Along * x + ground.Across * y + ground.Up * v.WheelRadius;
+            hub.Z = Wheels[i] + v.WheelRadius * ground.Up.Z - Height;
+            wheels[i] = new(x, y, Vector3.Dot(hub, body.Up) - v.WheelRadius);
+        }
+        var by = Fit(wheels, v.PitchInertia, v.RollInertia) * (1 - Tips(Pitch - Stands.X, Roll - Stands.Y));      // one that tips over takes its wheels along instead
+        return by == Vector3.Zero ? this : this with { Height = Height + by.Z, Pitch = Pitch + by.X, Roll = Roll + by.Y };
+    }
+
+    /// <summary>
+    /// What moves a body so that no wheel is higher in it than WheelRoom: pitch, roll and height. wheels: ahead, left, and how far each is up. As a push
+    /// at that corner would, it tilts the body more than it lifts all of it.
+    /// </summary>
+    internal static Vector3 Fit(ReadOnlySpan<Vector3> wheels, float pitchInertia, float rollInertia)
+    {
+        Vector3 by = default;
+        for (int round = 0; round < 12; round++)
+        {
+            bool fits = true;
+            foreach (var w in wheels)
+            {
+                float over = w.Z - WheelRoom - (by.Z - by.X * w.X + by.Y * w.Y);
+                if (over <= .0005f) continue;
+                fits = false;
+                over /= 1 + w.X * w.X / pitchInertia + w.Y * w.Y / rollInertia;
+                by += new Vector3(-w.X / pitchInertia, w.Y / rollInertia, 1) * over;
+            }
+            if (fits) break;
+        }
+        return by;
     }
 
     /// <summary>The same pose in other angles: heading back, and rolled over by half a turn.</summary>
@@ -274,6 +324,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
         (_gas, _walled) = (0, false);
+        (_blow, _blowStep, _blowBy, _blowSteps) = (default, default, default, 0);
         (_rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed) = (0, 0, 0, 0, 0, 0);
         Array.Fill(_wheels, height);
         Lie(0, 0);
@@ -434,6 +485,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Collide(dt);
         Lean(dt);
         Hit(dt);
+        EndBlow();
 
         speed = Moving().X;
         _spin += speed / Values.WheelRadius * dt;
@@ -776,6 +828,11 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var hit = n * (-into * (1 + Handling.WallBounce) / (1 + lever * lever / Inertia));
         Push(arm, hit);
         Kick(hit);
+        if (Struck != null && hit.LengthSquared() > Presses * Presses)
+        {
+            var (from, to) = Extent(_solid, circle - n * radius, n, _rise);
+            Strikes(arm, hit, from, to, Endless);
+        }
     }
 
     /// <summary>

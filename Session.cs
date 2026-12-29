@@ -105,6 +105,7 @@ public sealed class Session
                     car!.Things!.Reset();
                     traffic?.Reset();
                 }
+                else if (e.Kind == "part") car!.Things!.Throw(Things.Thrown(e.Value));
                 else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
             }
             car!.Advance(step.Input, Car.Step);

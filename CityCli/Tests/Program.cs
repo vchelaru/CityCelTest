@@ -204,6 +204,41 @@ static string Play()
     return path;
 }
 
+// Esc in the middle of a drive, and while the first letters of a talk are typed.
+static void Pause(CityGame game, List<string> lines)
+{
+    void Press(Microsoft.Xna.Framework.Input.Keys key) => game.Pause.Keys(new(key), default, default, default);
+    void Frames() { for (int i = 0; i < 10; i++) { Thread.Sleep(5); game.RunOneFrame(); } }
+    void See(string name, Action act)
+    {
+        act();
+        var (car, hour, said) = (game.Car.Position, game.Day.Hour, game.StoryView.Seen);
+        Frames();
+        string Goes(bool same) => same ? "stands" : "goes on";
+        lines.Add($"pause, {name}: open {game.Pause.Open}, car {Goes(car == game.Car.Position)}, clock {Goes(hour == game.Day.Hour)}, talk {Goes(said == game.StoryView.Seen)}, keys {game.ShowsKeys}");
+    }
+    game.Put(StoryPlaces.Find(game.Region.Plan, "Alpha.Main at 20")!.Value, 0);
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    game.RunOneFrame();
+    See("Esc", () => Press(Microsoft.Xna.Framework.Input.Keys.Escape));
+    See("Esc again", () => Press(Microsoft.Xna.Framework.Input.Keys.Escape));
+    See("Esc and Enter", () => { Press(Microsoft.Xna.Framework.Input.Keys.Escape); Press(Microsoft.Xna.Framework.Input.Keys.Enter); });
+    game.Story.Start("shop");
+    game.RunOneFrame();
+    See("in a talk", () => Press(Microsoft.Xna.Framework.Input.Keys.Escape));
+
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    float wide = Gum.Wireframe.GraphicalUiElement.CanvasWidth;
+    try
+    {
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        Gum.Wireframe.GraphicalUiElement.CanvasWidth = 1880;                    // a wider window: the mouse is in its middle
+        See("click on Resume", () => { foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick" }) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); } ((Mouse)(object)mouse).Button = ""; });
+    }
+    finally { Gum.Wireframe.GraphicalUiElement.CanvasWidth = wide; Gum.Forms.FormsUtilities.SetCursor(real!); }
+}
+
 // Plays with the files of talks/ in this folder: the car stops at a spot, talks, drives through a call and arrives. Says what is on screen, and with a folder saves pictures of it.
 static string Story(string[] folder)
 {
@@ -219,6 +254,7 @@ static string Story(string[] folder)
     void See(string name)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
+        lines.Add($"keys at {name}: {game.ShowsKeys}");
         if (folder.Length == 0) return;
         game.RunOneFrame();                                                     // the picture is that of the frame before
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
@@ -268,10 +304,33 @@ static string Story(string[] folder)
     Frames(1);
     See("map");
     game.ShowMap(false);
+    game.ShowCars(true);
+    Frames(1);
+    See("cars");
+    game.ShowCars(false);
     Put("Beta.Gate at 60", 0);
     See("done");
+    Pause(game, lines);
     long before = GC.GetAllocatedBytesForCurrentThread();
     for (int i = 0; i < 200; i++) game.StoryView.Show(.001f);
     lines.Add($"bytes of 200 frames: {GC.GetAllocatedBytesForCurrentThread() - before}");
     return string.Join('\n', lines);
+}
+
+// A mouse for Gum that is over the first row of the window of the pause.
+public class Mouse : System.Reflection.DispatchProxy
+{
+    readonly Dictionary<string, object?> _set = new();
+    public string Button = "";
+
+    protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
+    {
+        var name = method!.Name[(method.Name.IndexOf('_') + 1)..];
+        if (method.Name.StartsWith("set_")) _set[name] = args![0];
+        if (_set.TryGetValue(name, out var value)) return value;
+        if (name is "X" or "XRespectingGumZoomAndBounds") return Convert.ChangeType(940, method.ReturnType);
+        if (name is "Y" or "YRespectingGumZoomAndBounds") return Convert.ChangeType(320, method.ReturnType);
+        if (method.ReturnType == typeof(bool)) return name == Button || name == "PrimaryDown" && Button == "PrimaryPush" || name == "PrimaryClickNoSlide" && Button == "PrimaryClick";
+        return method.ReturnType.IsValueType && method.ReturnType != typeof(void) ? Activator.CreateInstance(method.ReturnType) : null;
+    }
 }

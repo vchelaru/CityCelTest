@@ -233,7 +233,7 @@ static class HubRoads
         }
         Link New(LinkKind kind, Vector3[] points, Gate? leaves = null)
         {
-            var l = new Link(kind, w.Name, kind == LinkKind.Lane ? w.Speed : Kmh(15), plan.X, plan.Y, points) { Leaves = leaves, Rank = w.Rank, Vertical = w.Vertical };
+            var l = new Link(kind, w.Name, kind == LinkKind.Lane ? w.Speed : Kmh(15), plan.X, plan.Y, points) { Leaves = leaves, Rank = w.Rank, Vertical = w.Vertical, Side = kind == LinkKind.In ? 1 : kind == LinkKind.Out ? -1 : 0 };
             net.Links.Add(l);
             return l;
         }
@@ -314,7 +314,7 @@ static class HubRoads
                         if (i > 0) at += Vector2.Distance(p, points[i - 1]);
                         return new Vector3(p.X, p.Y, deck ? end.Z + (start.Z - end.Z) * at / length : (float)ground(p.X, p.Y));
                     }).ToArray();
-                    var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Rank = a.Way.Rank, Vertical = a.Way.Vertical };
+                    var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Across = side == 0 ? Math.Sign(k - lane) : 0, Rank = a.Way.Rank, Vertical = a.Way.Vertical };
                     turn.Next.Add(next);
                     link.Next.Add(turn);
                     net.Links.Add(turn);
