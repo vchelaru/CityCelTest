@@ -105,6 +105,8 @@ sealed class SceneRegion
 
     /// <summary>The whole land roughly, with a section for each of its squares.</summary>
     public Batch? Whole { get; private set; }
+    /// <summary>The heights of the whole land, for the shade of its mountains.</summary>
+    public HillShade? Hills { get; private set; }
 
     /// <summary>What only this area has: its ground, wires, rails, ramps and walls. In short steps, with null for those that have no result.</summary>
     public IEnumerable<Batch?> Own(int area)
@@ -123,6 +125,7 @@ sealed class SceneRegion
         if (layout == region.Land && _built.Tiles is { } tiles)
         {
             foreach (var m in city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
+            Hills = city.Hills;
             foreach (var m in city.Roads(_graphics)) yield return Fixed(m, false, rise);
             foreach (var m in city.Alongside(_graphics)) yield return Fixed(m, true, rise);
             yield break;
