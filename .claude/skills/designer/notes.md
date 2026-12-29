@@ -45,6 +45,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 ## Rags to riches
 
+- Every purchase matters. The opposite of this game is Forza Horizon's progress, which the user hates: constant money, wheel spins and free cars, awards that are a chore to click through, and a car collection that means nothing.
+- Spending money all the time is fine. Coffee gives a tired player a boost for a while, and they pay for it later. At dinner with friends they can offer to pay, or have to pay for themselves. Small permanent things for the car give a feeling of ownership.
 - The money the player earns is always connected to the community.
 - A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
 - The delivery van is always bought, never given, because it's a goal to work toward.
