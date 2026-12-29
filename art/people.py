@@ -1,6 +1,7 @@
 """The people: three ways to draw them, what they can wear, and who they are.
 
 Run:  Blender -b -P art/people.py -- --export DIR name[:pose[:mood]] ...      writes DIR/<name>_<pose>_<mood>.mesh
+      Blender -b -P art/people.py -- --street name ...                         writes Content/Models/People/<name>.people, for the game
 """
 import argparse
 import math
@@ -68,9 +69,9 @@ def skull(wide, jaw, long=1):
 
 class Person:
     def __init__(self, style="B", tall=1.0, skin=1, stout=0, sh=1.0, heads=None, face=None, hair=("bob", "h_brown"), eyes="brown", iris=None, brow=None, wear=(), extras=(), old=0, lash=1, jaw=1.0,
-                 pose=None, mood="calm", legs=1.0, thick=1.0, waist=1.0, neck=1.0):
+                 pose=None, mood="calm", legs=1.0, thick=1.0, waist=1.0, neck=1.0, few=0):
         s = dict(STYLES[style])
-        self.style, self.F, self.skin, self.old, self.lash, self.mood, self.eyes = style, Figure(), f"skin{skin}", old, lash, mood, eyes
+        self.style, self.F, self.skin, self.old, self.lash, self.mood, self.eyes = style, Figure(few), f"skin{skin}", old, lash, mood, eyes
         self.tone, self.stout, self.waist = skin, stout, waist
         self.H = H = s["tall"] * tall
         self.h = H / (heads or s["heads"])
@@ -822,11 +823,11 @@ class Person:
                 self.F.add(tube([top + V(.01 * H, (y * 2.6 - .02) * H, .015 * H), top + V(.012 * H, (y * 4 - .035) * H, .09 * H)], [.012 * H, .015 * H], 2, 10, .5), "green")
 
 
-from moves import MOVES                                   # noqa: E402
+from moves import MOVES, street_moves                                   # noqa: E402
 from cast import CAST, MOODS, POSES                       # noqa: E402  who they are
 
 
-def make(name):
+def make(name, few=0):
     who, pose, mood = (name.split(":") + ["", ""])[:3]
     who, _, style = who.partition("@")
     spec = dict(CAST[who])
@@ -836,23 +837,51 @@ def make(name):
     spec["mood"] = mood or p.pop("mood", spec.get("mood", "calm"))
     p.pop("mood", None)
     spec["pose"] = p
-    return Person(**spec)
+    return Person(few=few, **spec)
+
+
+STREET = 1800, 400                                        # triangles, near and far away
+
+
+def write(path, name, few=0):
+    sc = kit.reset()
+    kit.MATS.clear()
+    make(name, few).F.build("p")
+    bpy.context.view_layer.update()
+    realtime.export(path, [o for o in sc.objects if o.type == "MESH"])
+
+
+def street(who):
+    """All that somebody does in the street, for the game."""
+    import tempfile
+    import pack
+    with tempfile.TemporaryDirectory() as d:
+        pictures = []
+        for name in street_moves(who):
+            files = [os.path.join(d, f"{name}_{few}.mesh") for few in STREET]
+            for f, few in zip(files, STREET):
+                write(f, f"{who}:{name}", few)
+            pictures.append((name, *files))
+        out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Content", "Models", "People")
+        os.makedirs(out, exist_ok=True)
+        pack.pack(os.path.join(out, who + ".people"), pictures)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--export", required=True)
+    ap.add_argument("--export")
+    ap.add_argument("--street", action="store_true", help="write Content/Models/People/<name>.people instead")
     ap.add_argument("names", nargs="+")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    os.makedirs(a.export, exist_ok=True)
     for c in CLOTH:                              # one hard shade, as on the skin
         kit.PALETTE[c] = (kit.PALETTE[c][1],) * 2 + kit.PALETTE[c][2:]
+    if a.street:
+        for who in a.names:
+            street(who)
+        return
+    os.makedirs(a.export, exist_ok=True)
     for name in a.names:
-        sc = kit.reset()
-        kit.MATS.clear()
-        make(name).F.build("p")
-        bpy.context.view_layer.update()
-        realtime.export(os.path.join(a.export, name.replace(":", "_").replace("@", "") + ".mesh"), [o for o in sc.objects if o.type == "MESH"])
+        write(os.path.join(a.export, name.replace(":", "_").replace("@", "") + ".mesh"), name)
 
 
 if __name__ == "__main__":

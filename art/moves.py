@@ -44,3 +44,7 @@ def wave(i):
 
 
 MOVES = {f"walk_{i}": walk(i) for i in range(8)} | {f"leap_{i}": p for i, p in enumerate(LEAP)} | {f"wave_{i}": wave(i) for i in range(8)}
+
+
+def street_moves(who):
+    return [f"walk_{i}" for i in range(8)]

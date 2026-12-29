@@ -9,6 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 from mathutils.geometry import delaunay_2d_cdt
 
 import kit
@@ -194,8 +195,25 @@ def sheet(rows, thick):
     return p
 
 
+def simpler(p, most):
+    """A closed line with fewer points, none of them farther than most from the line before."""
+    def between(a, b):
+        if b - a < 2:
+            return []
+        d = p[b] - p[a]
+        off = abs(d[0] * (p[a + 1:b, 1] - p[a, 1]) - d[1] * (p[a + 1:b, 0] - p[a, 0])) / max(np.hypot(*d), 1e-9)
+        k = a + 1 + int(np.argmax(off))
+        return between(a, k) + [k] + between(k, b) if off[k - a - 1] > most else []
+    p = np.concatenate([p, p[:1]])
+    half = 1 + int(np.argmax(np.linalg.norm(p[1:-1] - p[0], axis=1)))
+    return p[[0] + between(0, half) + [half] + between(half, len(p) - 1)]
+
+
 class Figure:
-    def __init__(self):
+    """few: for the street, so many triangles, and the paint on top of it. Under 1000: for far away, without paint."""
+
+    def __init__(self, few=0):
+        self.few = few
         self.parts = []                          # points, normals, faces, color of each face, lift, collection
 
     def add(self, part, color, M=None, lift=0, coll="people"):
@@ -211,11 +229,16 @@ class Figure:
 
     def paint(self, base, layers, M=None, step=.02, back=False, off=.0012, lift=.012):
         """layers: (outline in x and z, color, outline that it is cut off at or None), the last on top."""
+        if 0 < self.few < 1000:                  # so far away that nobody sees it
+            return
         tree, polys = base.tree(), []
         for shape, color, clip in layers:
             polys += [(shape, color, clip)]
         clips = [c for _, _, c in polys if c is not None]
         faces, points = [], []
+        if self.few:
+            size = np.linalg.norm(M[:3, 0]) if M is not None else 1
+            step, lift, polys = step * 4, max(lift, .02), [(simpler(np.array(p, float), .0016 / size), c, k) for p, c, k in polys]
         around = lambda p: p if np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) > 0 else p[::-1]
         for shape in [around(np.array(p[0])) for p in polys] + [around(np.array(c)) for c in clips]:
             start = len(points)
@@ -277,11 +300,34 @@ class Figure:
                 me.materials.append(kit.material(x))
             for p, x in zip(me.polygons, c):
                 p.material_index, p.use_smooth = names.index(x), True
+            if self.few and coll == "people":
+                me, n = self.fewer(me, np.array(v), np.array(n))
+                l = [0] * len(me.polygons)
             me.normals_split_custom_set_from_vertices(n)
             at = me.attributes.new("lift", "FLOAT", "FACE")
             for i, x in enumerate(l):
                 at.data[i].value = x
-            kit.collection(coll).objects.link(bpy.data.objects.new(name + coll, me))
+            kit.collection("street" if self.few and coll == "people" else coll).objects.link(bpy.data.objects.new(name + coll, me))
+
+
+    def fewer(self, me, v, n):
+        """The same mesh with few triangles. Each corner that is left takes the normal of the closest one that had its color."""
+        ob = bpy.data.objects.new("few", me)
+        bpy.context.scene.collection.objects.link(ob)
+        m = ob.modifiers.new("few", "DECIMATE")
+        m.ratio = self.few / sum(len(p.vertices) - 2 for p in me.polygons)
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        color = lambda me: {i: p.material_index for p in me.polygons for i in p.vertices}
+        was, now, trees = color(me), color(out), {}
+        for k in set(was.values()):
+            at = [i for i, c in was.items() if c == k]
+            trees[k] = KDTree(len(at))
+            for i in at:
+                trees[k].insert(v[i], i)
+            trees[k].balance()
+        n = [tuple(n[trees[now[i]].find(q.co)[1]]) if i in now else (0, 0, 1) for i, q in enumerate(out.vertices)]
+        bpy.data.objects.remove(ob)
+        return out, n
 
 
 def turn(x=0, y=0, z=0, at=(0, 0, 0), to=None):

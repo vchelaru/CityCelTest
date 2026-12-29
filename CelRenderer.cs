@@ -42,10 +42,14 @@ public sealed class Batch
     internal readonly Block[] Blocks;
     /// <summary>A simpler model for the far levels of detail and the farthest shadows.</summary>
     public CelModel? Far;
-    internal CelModel At(int band) => band >= CelRenderer.FarBand && Far != null ? Far : Model;
+    /// <summary>The first level of detail with it.</summary>
+    public int FarFrom = CelRenderer.FarBand;
+    internal CelModel At(int band) => band >= FarFrom && Far != null ? Far : Model;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
     public readonly bool CastsShadow;
+    /// <summary>In how many of the shadow maps, from the closest one on.</summary>
+    public int ShadowMaps = CelRenderer.CascadeCount;
     public Tinted Tinted;                    // which colors of the day it takes
     public float GlintStrength = .6f;        // of the reflections on glass, 0 to 1. Cars and clouds: 1
     /// <summary>The point of the world that the places count from.</summary>
@@ -337,7 +341,7 @@ public sealed class CelRenderer : IDisposable
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
             foreach (var b in batches)
-                if (b.CastsShadow && b.ShadowCount[c] > 0)
+                if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
                     var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
@@ -578,7 +582,7 @@ public sealed class CelRenderer : IDisposable
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
-            for (int c = 0; c < _maps; c++)
+            for (int c = 0; c < Math.Min(_maps, b.ShadowMaps); c++)
             {
                 b.ShadowStart[c] = at;
                 for (int g = 0, next = 0; g < groups; g++)
