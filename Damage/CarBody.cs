@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace Damage;
 
-/// <summary>What a triangle of a car is made of.</summary>
-public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other }
+/// <summary>What a triangle of a car is made of. Engine: the dark room below the hood, seen only while that is open.</summary>
+public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other, Engine }
 
 /// <summary>What can come loose. Body: everything that can't.</summary>
 public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe }
@@ -38,6 +38,7 @@ public sealed class CarBody
     public readonly float[] Lift;
     public readonly int[] Piece;                       // what hangs together in the model has one number
     public readonly int[] Around, AroundFrom;          // the triangles at each corner
+    public readonly HashSet<int> Large;                // pieces that are longer than half the car is wide, without the lips of the wheel arches
     public int Triangles => Source.Length;
 
     /// <summary>Line: which one of the model it was cut from, or -1. Right: -1 at a border.</summary>
@@ -63,10 +64,12 @@ public sealed class CarBody
         foreach (var p in polygons) { parent[Root(p.At[0])] = Root(p.At[1]); parent[Root(p.At[1])] = Root(p.At[2]); }
         var piece = polygons.Select(p => Root(p.At[0])).ToArray();
         var parts = new Dictionary<int, Part>();
+        Large = [];
         foreach (var g in polygons.GroupBy(p => piece[p.Of]))
         {
             Vector3 lo = new(9), hi = new(-9);
             foreach (var p in g) foreach (int i in p.At) (lo, hi) = (Vector3.Min(lo, rest[i]), Vector3.Max(hi, rest[i]));
+            if ((hi - lo).Y > form.Width / 2) Large.Add(g.Key);
             parts[g.Key] = Recognize(faces[g.First().Of].Stuff, (lo + hi) / 2, hi - lo);
         }
 
@@ -120,17 +123,17 @@ public sealed class CarBody
             bool hood = part == Part.Body && n.Z > .6f && middle.Z < form.Belt + .05f && middle.X > form.HoodBack && middle.X < form.HoodFront && MathF.Abs(middle.Y) < form.HoodSide;
             if (hood)
             {
-                if (faces[p.Of].Stuff == Stuff.Paint) Add(p.At.Select(i => Copy(~i, i, new(0, 0, -.03f), Part.Body)).ToList(), p, Stuff.Dark);
-                Add(p.At.Select(i => Copy(i, i, default, Part.Hood)).ToList(), p, faces[p.Of].Stuff);
+                if (faces[p.Of].Stuff == Stuff.Paint) Add(p.At, p, Stuff.Engine);          // the same corners as the panels around it, so there is no gap
+                Add(p.At.Select(i => Copy(i, i, Part.Hood)).ToList(), p, faces[p.Of].Stuff);
                 continue;
             }
             foreach (int i in p.At) partOf[i] = part;
             Add(p.At, p, faces[p.Of].Stuff);
         }
-        int Copy(int key, int of, Vector3 by, Part part)
+        int Copy(int key, int of, Part part)
         {
             if (lifted.TryGetValue(key, out int i)) return i;
-            rest.Add(rest[of] + by);
+            rest.Add(rest[of]);
             partOf.Add(part);
             return lifted[key] = rest.Count - 1;
         }

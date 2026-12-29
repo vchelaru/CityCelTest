@@ -14,7 +14,8 @@ public sealed class BentCar
     public readonly CarBody Body;
     readonly SolidVertex[] _colors;                                     // of each triangle of the model
     readonly Line[] _lines;
-    readonly (Color Light, Color Mid, Color Shade) _bare, _broken, _crack;
+    readonly (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
+    readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
     public BentCar(string mesh, CarValues car, Palette palette)
     {
@@ -26,6 +27,7 @@ public sealed class BentCar
         var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
         (_bare, _broken) = (palette["gray"], palette["black"]);
         _bare = (new(222, 228, 234), new(172, 180, 192), new(104, 112, 130));
+        _primer = (new(188, 176, 180), new(150, 134, 142), new(98, 80, 98));
         _crack = (new(236, 246, 248), new(226, 238, 242), new(170, 196, 206));
 
         static uint Rgb(Color c) => c.PackedValue & 0xffffff;
@@ -60,6 +62,10 @@ public sealed class BentCar
         var glints = v.Where(c => Of(c) == Stuff.Glint).Select(c => c.Position).ToHashSet();
         _lines = e.Where(l => !(glints.Contains(l.A) && glints.Contains(l.B))).Select(l => new Line(l.A.ToNumerics(), l.B.ToNumerics(), l.Always > .5f, l.Width, l.Size, l.Lift)).ToArray();
         Body = new(Form(car), faces, _lines);
+        var middles = Enumerable.Range(0, Body.Triangles).Where(t => Body.StuffOf[t] is Stuff.Glass or Stuff.Glint).GroupBy(t => (Body.Piece[t], Body.StuffOf[t]))
+            .Select(g => (g.Key, At: g.Aggregate(Flat3.Zero, (s, t) => s + Body.Rest[Body.Corners[t * 3]]) / g.Count())).ToArray();
+        foreach (var (key, at) in middles.Where(m => m.Key.Item2 == Stuff.Glint))
+            if (middles.Where(m => m.Key.Item2 == Stuff.Glass).OrderBy(m => Flat3.Distance(m.At, at)).Select(m => (int?)m.Key.Item1).FirstOrDefault() is { } pane) _paneOf[key.Item1] = pane;
     }
 
     static CarForm Form(CarValues c) => new(c.Length, c.Width, c.SideHeight + .04f, c.RoofHeight + .05f, c.AxlesAhead + c.Wheelbase / 2, c.AxlesAhead - c.Wheelbase / 2, c.Track / 2, c.WheelRadius, c.TireWidth + .08f,
@@ -74,21 +80,22 @@ public sealed class BentCar
         for (int t = 0; t < b.Triangles; t++)
         {
             var c = _colors[b.Source[t]];
-            bool dark = b.StuffOf[t] == Stuff.Dark && Of(c) || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
+            if (b.StuffOf[t] == Stuff.Engine && !car.Open || b.StuffOf[t] == Stuff.Glint && _paneOf.TryGetValue(b.Piece[t], out int pane) && car.Cracked.Contains(pane)) continue;
+            bool dark = b.StuffOf[t] == Stuff.Engine || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
             if (dark) (c.Light, c.Mid, c.Shade) = _broken;
             var to = b.StuffOf[t] == Stuff.Glint ? glint : solid;
             if (to == glint || !(car.Touched(b.Corners[t * 3]) || car.Touched(b.Corners[t * 3 + 1]) || car.Touched(b.Corners[t * 3 + 2])))
                 for (int k = 0; k < 3; k++) to.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(car.Normals[t * 3 + k], b.Lift[t]) });
             else Toned(t, c, Whole, b.Lift[t]);
+            if (car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood && b.Lift[t] == 0)                    // its lower side
+                for (int k = 2; k >= 0; k--) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(-car.Normals[t * 3 + k], 0), Light = _broken.Light, Mid = _broken.Mid, Shade = _broken.Shade });
         }
         foreach (var m in car.Marks)
         {
-            if (!car.Shown(m)) continue;
             int t = m.Triangle;
             var c = _colors[b.Source[t]];
-            if (m.Tone == Tone.Scraped) (c.Light, c.Mid) = (c.Shade, c.Shade);
-            if (m.Tone == Tone.Scraped) c.Mid.A = 255;
-            if (m.Tone is Tone.Bare or Tone.Broken or Tone.Crack) (c.Light, c.Mid, c.Shade) = m.Tone == Tone.Bare ? _bare : m.Tone == Tone.Crack ? _crack : _broken;
+            if (m.Tone == Tone.Primer) (c.Light, c.Mid, c.Shade) = b.StuffOf[t] == Stuff.Paint ? _primer : (c.Mid, c.Shade, Color.Lerp(c.Shade, _broken.Shade, .4f));
+            if (m.Tone is Tone.Bare or Tone.Crack) (c.Light, c.Mid, c.Shade) = m.Tone == Tone.Bare ? _bare : _crack;
             Toned(t, c, [m.A, m.B, m.C], m.Lift);
         }
         int glints = glint.Count / 3;
@@ -106,14 +113,15 @@ public sealed class BentCar
             var n1 = e.Right < 0 ? n0 : car.Faces[e.Right];
             float bend = Flat3.Dot(n0, n1);
             var line = e.Line < 0 ? new Line(default, default, false, 2, .5f, b.Lift[e.Left]) : _lines[e.Line];
-            if (e.Line < 0)
+            bool rim = car.Open && e.Right < 0 && b.PartOf[e.A] == Damage.Part.Hood && b.Lift[e.Left] == 0;
+            if (e.Line < 0 && !rim)
             {
                 if (e.Right < 0 || b.StuffOf[e.Left] is Stuff.Glint or Stuff.Dark || bend > .9994f) continue;
             }
-            bool always = e.Line >= 0 && line.Always || creases[at];
+            bool always = e.Line >= 0 && line.Always || creases[at] || rim;
             if (!always)
             {
-                if (bend > .99996f || e.Right < 0) continue;
+                if (bend > .99996f || e.Right < 0 || b.StuffOf[e.Left] == Stuff.Engine || b.StuffOf[e.Right] == Stuff.Engine) continue;
                 if (Flat3.Dot(Middle(e.Right) - car.Now[e.A], n0) > 1e-4f) continue;          // a concave edge is never a silhouette
             }
             edges.Add(new(car.Now[e.A], car.Now[e.B], n0, n1, always ? 1 : 0, line.Width, line.Size, line.Lift));
@@ -121,7 +129,6 @@ public sealed class BentCar
         edges.Sort((x, y) => y.Size.CompareTo(x.Size));
         return (solid.ToArray(), glints, edges.ToArray());
 
-        bool Of(in SolidVertex c) => c.Mid.PackedValue != _broken.Mid.PackedValue && b.PartOf[0] == Part.Body && (c.Mid.R > 100);        // the room of the engine
 
         // A dent is painted in, because in the shade the sun doesn't show it: what now faces further down is darker, and what faces further up is lighter.
         // The border runs through the triangles, so it is as smooth as every other shade.
@@ -196,29 +203,51 @@ public sealed class BentCar
         return c;
     }
 
-    /// <summary>The edges that a dent has bent sharply, where enough of them make one long line.</summary>
+    /// <summary>The edges that a dent has bent sharply, where enough of them make one long line. Only the longest lines.</summary>
     bool[] Creases(CarDamage car)
     {
-        const float sharp = .72f, shortest = .36f;                    // cosine, m
+        const float sharp = .76f, shortest = .30f;                    // cosine, m
+        int most = Math.Min(3 + 2 * car.Events.Count, 14);
         var b = Body;
-        var sharpOnes = new bool[b.Edges.Length];
+        var found = new bool[b.Edges.Length];
         var parent = new Dictionary<int, int>();
-        var length = new Dictionary<int, float>();
         int Root(int a) { while (parent.TryGetValue(a, out int up) && up != a) a = up; return a; }
         for (int i = 0; i < b.Edges.Length; i++)
         {
             var e = b.Edges[i];
-            if (e.Right < 0 || b.StuffOf[e.Left] is not (Stuff.Paint or Stuff.Bumper) || !(car.Touched(e.A) || car.Touched(e.B))) continue;
+            if (e.Right < 0 || b.StuffOf[e.Left] is not (Stuff.Paint or Stuff.Bumper) || !b.Large.Contains(b.Piece[e.Left]) || !(car.Touched(e.A) || car.Touched(e.B))) continue;
             if (Flat3.Dot(car.Faces[e.Left], car.Faces[e.Right]) > sharp || Flat3.Dot(b.FaceNormals[e.Left], b.FaceNormals[e.Right]) < .9f) continue;
-            sharpOnes[i] = true;
+            found[i] = true;
             int x = Root(e.A), y = Root(e.B);
             parent[x] = y;
             parent.TryAdd(y, y);
         }
+        var around = new Dictionary<int, (Flat3 Low, Flat3 High)>();
         for (int i = 0; i < b.Edges.Length; i++)
-            if (sharpOnes[i]) { int r = Root(b.Edges[i].A); length[r] = length.GetValueOrDefault(r) + Flat3.Distance(car.Now[b.Edges[i].A], car.Now[b.Edges[i].B]); }
-        for (int i = 0; i < b.Edges.Length; i++) sharpOnes[i] &= !sharpOnes[i] || length[Root(b.Edges[i].A)] >= shortest;
-        return sharpOnes;
+        {
+            if (!found[i]) continue;
+            int r = Root(b.Edges[i].A);
+            Flat3 x = car.Now[b.Edges[i].A], y = car.Now[b.Edges[i].B];
+            around[r] = around.TryGetValue(r, out var box) ? (Flat3.Min(box.Low, Flat3.Min(x, y)), Flat3.Max(box.High, Flat3.Max(x, y))) : (Flat3.Min(x, y), Flat3.Max(x, y));
+        }
+        var kept = around.Select(a => (a.Key, Long: Flat3.Distance(a.Value.Low, a.Value.High))).Where(a => a.Long >= shortest).OrderByDescending(a => a.Long).Take(most).Select(a => a.Key).ToHashSet();
+        for (int i = 0; i < b.Edges.Length; i++) found[i] = found[i] && kept.Contains(Root(b.Edges[i].A));
+        return found;
+    }
+
+    /// <summary>The wheel without its cap.</summary>
+    public static CelModel BareWheel(ToGraphics graphics, string mesh, Palette palette)
+    {
+        using var r = new BinaryReader(File.OpenRead(mesh));
+        int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
+        r.ReadBytes(24);
+        var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
+        var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
+        var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
+        foreach (ref var c in v.AsSpan())
+            if (c.Mid == palette["hub"].Mid) (c.Light, c.Mid, c.Shade) = palette["bumper"];
+            else if (c.Mid == palette["bumper"].Mid) (c.Light, c.Mid, c.Shade) = palette["black"];
+        return new(graphics, v, ix, e);
     }
 
     static NormalizedShort4 Pack(Flat3 n, float lift) => new(new Vector4(n.X, n.Y, n.Z, lift / .05f));

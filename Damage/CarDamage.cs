@@ -9,7 +9,7 @@ namespace Damage;
 public readonly record struct Hit(Vector3 At, Vector3 Way, float Speed, float Wide = 9, float High = 9);
 
 /// <summary>What the paint looks like at a mark. Own: the color of what lies there.</summary>
-public enum Tone : byte { Own, Bare, Scraped, Crack, Broken }
+public enum Tone : byte { Own, Bare, Primer, Crack }
 
 /// <summary>A flat shape on a triangle, which goes with it when it bends. Corners: shares of the triangle's second and third corner. Rank: a repair takes the highest first.</summary>
 public readonly record struct Mark(int Triangle, Vector2 A, Vector2 B, Vector2 C, Tone Tone, float Lift, float Rank);
@@ -30,7 +30,7 @@ public sealed class CarDamage
     readonly List<Mark> _marks = [];
     readonly Vector3[] _shift;                          // of each corner
     readonly bool[] _touched;                           // corners that a hit has moved
-    float _strength = 1;                                // of marks, which a repair takes away
+    readonly HashSet<int> _shattered = [];               // lamps that have their shards
 
     public CarBody Body { get; }
     public IReadOnlyList<Event> Events => _events;
@@ -44,6 +44,16 @@ public sealed class CarDamage
     readonly float[] _side = new float[Enum.GetValues<Part>().Length];      // and at which end, 1: left
     /// <summary>Of each piece of the model that is a lamp: broken from 1 on.</summary>
     public Dictionary<int, float> Lamps { get; } = [];
+    /// <summary>The panes that are cracked, by their piece.</summary>
+    public HashSet<int> Cracked { get; } = [];
+    /// <summary>What each wheel took, front left, front right, rear left, rear right: from 1 on its cap is gone.</summary>
+    public float[] Wheels { get; } = new float[4];
+    /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
+    public float Leans(int wheel) => Math.Min(Wheels[wheel] * .06f, .16f);
+    /// <summary>How the body hangs on its bent springs, in radians. x: left side up, y: nose down.</summary>
+    public Vector2 Sag { get; private set; }
+    /// <summary>The hood stands open.</summary>
+    public bool Open => Loose[(int)Part.Hood] > .45f;
     /// <summary>100 to 0.</summary>
     public float Condition { get; private set; } = 100;
 
@@ -58,7 +68,6 @@ public sealed class CarDamage
     }
 
     public bool Touched(int corner) => _touched[corner];
-    public bool Shown(in Mark m) => m.Rank < _strength;
 
     /// <summary>Takes away a share of all damage, 1 for all of it.</summary>
     public void Repair(float share) => Repair(share, true);
@@ -70,9 +79,13 @@ public sealed class CarDamage
         for (int i = 0; i < _shift.Length; i++) _shift[i] *= left;
         for (int i = 0; i < Loose.Length; i++) Loose[i] *= left;
         foreach (int k in Lamps.Keys) Lamps[k] *= left;
-        Condition = 100 - (100 - Condition) * left;
         _marks.RemoveAll(m => m.Rank >= left);
-        for (int i = 0; i < _marks.Count; i++) _marks[i] = _marks[i] with { Rank = _marks[i].Rank / Math.Max(left, .001f) };
+        for (int i = 0; i < _marks.Count; i++) _marks[i] = _marks[i] with { Rank = _marks[i].Rank / left };
+        _shattered.RemoveWhere(k => Lamps[k] < 1);
+        Cracked.RemoveWhere(k => !_marks.Any(m => m.Tone == Tone.Crack && Body.Piece[m.Triangle] == k));
+        Sag *= left;
+        for (int i = 0; i < 4; i++) Wheels[i] *= left;
+        Condition = 100 - (100 - Condition) * left;
         if (left < .01f)
         {
             _events.Clear();
@@ -130,7 +143,7 @@ public sealed class CarDamage
         readonly CarBody _body;
         readonly Hit _hit;
         readonly Vector3 _way, _across, _up;
-        readonly float _depth, _half, _skirt, _long, _front;
+        readonly float _depth, _half, _skirt, _long, _front, _corner;
         readonly int _seed;
 
         public Dent(CarDamage car, in Hit hit, float over, int seed)
@@ -144,6 +157,9 @@ public sealed class CarDamage
             _half = hit.Wide / 2;
             _skirt = narrow ? .16f + 1.1f * _depth : .12f + .8f * _depth;
             _long = .12f + 2.6f * _depth;
+            // a post close to a corner pushes the whole corner. Which side of it that is
+            var end = Vector3.Dot(new Vector3(MathF.Sign(hit.At.X) * _body.Form.Length / 2, MathF.Sign(hit.At.Y) * _body.Form.Width / 2, 0) - hit.At with { Z = 0 }, _across);
+            _corner = narrow && MathF.Abs(end) < .35f ? MathF.Sign(end) : 0;
             // where it touches first
             _front = float.MaxValue;
             for (int i = 0; i < _body.Rest.Length; i++)
@@ -155,8 +171,10 @@ public sealed class CarDamage
         /// <summary>1 in the way of what was hit, and less beside and above it.</summary>
         float Beside(Vector3 p)
         {
-            float t = MathF.Abs(Vector3.Dot(p - _hit.At, _across)) - _half, z = p.Z - _hit.High;
-            float a = t <= 0 ? 1 : Math.Max(0, 1 - t / _skirt), b = z <= 0 ? 1 : Math.Max(0, 1 - z / (_skirt + .1f));
+            float t = Vector3.Dot(p - _hit.At, _across), z = p.Z - _hit.High;
+            bool outside = t * _corner > 0;                                  // the end of a panel goes along as a whole
+            t = MathF.Abs(t) - _half;
+            float a = t <= 0 ? 1 : Math.Max(0, 1 - t / (outside ? _skirt * 4 : _skirt)), b = z <= 0 ? 1 : Math.Max(0, 1 - z / (_skirt + .1f));
             return a * MathF.Sqrt(a) * b;
         }
 
@@ -167,6 +185,14 @@ public sealed class CarDamage
             float end = p.X > 0 ? .46f * Smooth(p.X, f.FrontAxle - .3f, f.Length / 2 - .1f) : .40f * Smooth(-p.X, -f.RearAxle - .5f, f.Length / 2 - .1f);
             float low = Math.Max(end, .20f);
             return low + (.15f - low) * Smooth(p.Z, f.Belt - .06f, f.Belt + .25f);
+        }
+
+        /// <summary>From 0 at a wheel arch to 1 away from it: the arch is stiff and doesn't wrinkle.</summary>
+        float Arch(Vector3 p)
+        {
+            var f = _body.Form;
+            float near = Math.Min(Vector2.Distance(new(p.X, p.Z), new(f.FrontAxle, f.WheelRadius)), Vector2.Distance(new(p.X, p.Z), new(f.RearAxle, f.WheelRadius)));
+            return Smooth(near, f.WheelRadius + .08f, f.WheelRadius + .30f);
         }
 
         public void Push()
@@ -180,6 +206,7 @@ public sealed class CarDamage
                 if (beside <= 0 || s >= _long) continue;
                 float back = Math.Max(s, 0) / _long;
                 float limit = Limit(rest), firm = Math.Min(limit / .4f, 1);
+                if (_half > 1 && MathF.Abs(_way.X) > .9f) beside *= 1 - .30f * MathF.Abs(rest.Y) / (form.Width / 2);           // the middle gives most
                 float push = _depth * beside * (1 - back) * (1 - back) * (.45f + .55f * firm);
                 // the same place gives less every time
                 float had = Math.Max(0, Vector3.Dot(_car._shift[i], _way));
@@ -189,8 +216,9 @@ public sealed class CarDamage
                 var n = _body.Out[i];
                 float along = Vector3.Dot(n, _way), side = 1 - along * along;
                 float fold = back < .38f ? back / .38f : (1 - back) / .62f;
-                move += n * (side * fold * beside * _depth * (n.Z > .5f ? .42f : .22f) * firm);
-                move += n * (Noise(rest, .19f, _seed) * .30f * push);
+                float worn = 1 - Math.Min(had / limit, 1), arch = Arch(rest);
+                if (n.Z > -.3f) move += n * (side * fold * beside * _depth * (n.Z > .5f ? .55f : .22f * arch) * firm * (.3f + .7f * worn));
+                move += n * (Noise(rest, _half > .3f ? .5f : .3f, _seed) * .28f * push * arch * (.2f + .8f * worn));
                 var shift = _car._shift[i] + move;
                 float far = shift.Length();
                 if (far > limit) shift *= limit / far;
@@ -239,11 +267,26 @@ public sealed class CarDamage
             }
             for (int k = 1; k < most.Length; k++)
             {
-                float give = (Part)k is Part.LeftMirror or Part.RightMirror ? 6 : (Part)k == Part.Hood ? 2.6f : 3;
+                float give = (Part)k is Part.LeftMirror or Part.RightMirror ? 14 : (Part)k == Part.Hood ? 2.6f : 3;
                 _car.Loose[k] += most[k] * _depth * give;
                 // a hit on one side tears it off there; in the middle, one side goes first by chance
                 _car._side[k] += (_half > 1 && MathF.Abs(_way.Y) < .2f ? Random(_seed, k) - .5f : side[k]) * most[k] * _depth;
             }
+            // the jolt goes through the whole car, so that a hit in front shows behind too
+            float jolt = Math.Max(0, _hit.Speed - 7);
+            _car.Loose[(int)Part.Pipe] += jolt * .17f;
+            _car.Loose[(int)Part.RearBumper] += jolt * .05f;
+            if (_car._side[(int)Part.RearBumper] == 0) _car._side[(int)Part.RearBumper] = _hit.At.Y * .01f;
+            var f = _body.Form;
+            for (int k = 0; k < 4; k++)
+            {
+                float x = k < 2 ? f.FrontAxle : f.RearAxle, y = k % 2 == 0 ? f.WheelSide : -f.WheelSide;
+                Vector3 wheel = new(x, y + MathF.Sign(y) * .1f, f.WheelRadius);
+                float near = Beside(wheel) * Math.Max(0, 1 - (Vector3.Dot(wheel - _hit.At, _way) - _front) / (_long + .25f)) * _depth;
+                _car.Wheels[k] += near * 9;
+                _car.Sag += new Vector2(-MathF.Sign(y), MathF.Sign(x)) * near * new Vector2(.35f, .12f);
+            }
+            _car.Sag = Vector2.Clamp(_car.Sag, new(-.055f, -.025f), new(.055f, .025f));
             foreach (var g in Enumerable.Range(0, _body.Triangles).Where(t => _body.StuffOf[t] == Stuff.Lamp).GroupBy(t => _body.Piece[t]))
             {
                 float moved = 0;
@@ -256,6 +299,7 @@ public sealed class CarDamage
         {
             // on what faces the thing that was hit, and close to where it ended
             var near = new List<int>();
+            if (Worn() > .75f) { Lamps(); Glass(); return; }                      // there is no paint left to scratch
             float deepest = float.MaxValue, left = 9, right = -9, low = 9, high = -9;
             for (int i = 0; i < _body.Rest.Length; i++)
                 if (_car._touched[i] && Beside(_car.Now[i]) > .8f) deepest = Math.Min(deepest, S(_car.Now[i]));
@@ -270,23 +314,74 @@ public sealed class CarDamage
             }
             if (near.Count == 0) return;
             bool post = _hit.Wide < .6f;
-            int count = post ? 6 : 9;
+            // a few bundles of streaks that run side by side, bare metal in the middle of primer
+            int bundles = post ? 2 : 3, n = 100;
             float size = Math.Clamp(_depth / .2f, .5f, 1.3f);
-            for (int k = 0; k < count; k++)
+            for (int k = 0; k < bundles; k++)
             {
-                float a = Random(_seed, k * 5 + 100), b = Random(_seed, k * 5 + 101), c = Random(_seed, k * 5 + 102), d = Random(_seed, k * 5 + 103);
+                float R() => Random(_seed, n++);
                 Vector2 at, along;
-                if (post) (at, along) = (new((a - .5f) * (_hit.Wide + .06f), low + (high - low) * (.1f + .8f * b)), new((c - .5f) * .4f, 1));
-                else (at, along) = (new(left + (right - left) * (.08f + .84f * a), low + (high - low) * (.15f + .7f * b)), new(1, (c - .5f) * .6f));
+                if (post) (at, along) = (new((R() - .5f) * _hit.Wide * .8f, low + (high - low) * (k + .2f + .6f * R()) / bundles), new((R() - .5f) * .3f, 1));
+                else (at, along) = (new(left + (right - left) * (k + .15f + .7f * R()) / bundles, low + (high - low) * (.2f + .6f * R())), new(1, (R() - .5f) * .3f));
                 along = Vector2.Normalize(along);
                 Vector2 wide = new(-along.Y, along.X);
-                float l = (.07f + .13f * d) * size, w = .012f + .016f * c;
-                Vector2[] scrape = [at - along * l * 1.4f, at - along * l * .3f - wide * w * 1.9f, at + along * l * 1.1f - wide * w * 1.1f, at + along * l * 1.5f, at + along * l * .4f + wide * w * 2, at - along * l * .7f + wide * w * 1.4f];
-                Vector2[] bare = [at - along * l, at - wide * w * .8f, at + along * l * 1.1f, at + along * l * .1f + wide * w];
-                Stamp(near, scrape, Tone.Scraped, .008f, .3f + .7f * a);
-                if (k % 3 != 2) Stamp(near, bare, Tone.Bare, .016f, .1f + .8f * a);
+                float l = (.17f + .12f * R()) * size, w = .035f + .02f * R(), rank = .15f + .8f * R();
+                int lines = 4 + (int)(R() * 2.5f);
+                for (int i = 0; i < lines; i++)
+                {
+                    float long1 = l * (.5f + .7f * R()), thin = .003f + .005f * R();
+                    var from = at + wide * w * 1.8f * ((i + .5f) / lines - .5f + (R() - .5f) * .1f) + along * l * (R() - .5f) * .7f;
+                    var (head, tail) = (from + along * long1, from - along * long1);
+                    float broad = w / lines * 1.6f;
+                    Stamp(near, [tail - along * .03f, tail + along * long1 * .3f - wide * broad, head - along * long1 * .4f - wide * broad, head + along * .05f, head - along * long1 * .3f + wide * broad, tail + along * long1 * .4f + wide * broad], Tone.Primer, .008f, Math.Min(rank + .1f, .99f));
+                    Stamp(near, [tail, tail + along * long1 * .4f - wide * thin, head - along * long1 * .3f - wide * thin, head, head - along * long1 * .5f + wide * thin, tail + along * long1 * .3f + wide * thin], Tone.Bare, .016f, rank * (.7f + .3f * R()));
+                }
             }
+            Lamps();
             Glass();
+        }
+
+        /// <summary>How much of what it can give the place of the hit has given, 0 to 1.</summary>
+        float Worn()
+        {
+            float most = 0;
+            for (int i = 0; i < _body.Rest.Length; i++)
+                if (Beside(_car.Now[i]) > .9f) most = Math.Max(most, Vector3.Dot(_car._shift[i], _way) / Limit(_body.Rest[i]));
+            return most;
+        }
+
+        /// <summary>Of a lamp that broke, some shards stay in its frame.</summary>
+        void Lamps()
+        {
+            foreach (var g in Enumerable.Range(0, _body.Triangles).Where(t => _body.StuffOf[t] == Stuff.Lamp).GroupBy(t => _body.Piece[t]))
+            {
+                if (_car.Lamps.GetValueOrDefault(g.Key) < 1 || !_car._shattered.Add(g.Key)) continue;
+                var (side, up) = Plane(g.First());
+                Vector2 lo = new(9), hi = new(-9);
+                foreach (int t in g)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var p = _body.Rest[_body.Corners[t * 3 + k]];
+                        Vector2 at = new(Vector3.Dot(p, side), Vector3.Dot(p, up));
+                        (lo, hi) = (Vector2.Min(lo, at), Vector2.Max(hi, at));
+                    }
+                Vector2 Spot(float x, float y) => lo + (hi - lo) * new Vector2(x, y);
+                float r = Random(_seed, g.Key + 500) * .25f;
+                Vector2[][] shards = [[Spot(0, 0), Spot(.45f + r, 0), Spot(.12f, .55f)], [Spot(1, 0), Spot(1, .5f + r), Spot(.72f, .12f)], [Spot(0, 1), Spot(.1f, .72f), Spot(.5f - r, 1)], [Spot(1, 1), Spot(.62f + r, 1), Spot(.9f, .7f)]];
+                foreach (var shard in shards) foreach (int t in g) OnPlane(t, side, up, shard, Tone.Own, _body.Lift[t] + .004f, .99f);
+            }
+        }
+
+        (Vector3 Side, Vector3 Up) Plane(int triangle)
+        {
+            var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, _body.FaceNormals[triangle]));
+            return (side, Vector3.Cross(_body.FaceNormals[triangle], side));
+        }
+
+        void OnPlane(int t, Vector3 side, Vector3 up, Vector2[] shape, Tone tone, float lift, float rank)
+        {
+            Vector2 P(int i) { var p = _body.Rest[_body.Corners[t * 3 + i]]; return new(Vector3.Dot(p, side), Vector3.Dot(p, up)); }
+            Cover(t, P(0), P(1), P(2), shape, tone, lift, rank);
         }
 
         void Glass()
@@ -304,16 +399,18 @@ public sealed class CarDamage
                         if (near > most) (most, from) = (near, i);
                     }
                 if (most < .035f) continue;
-                var facing = _body.FaceNormals[pane.First()];
-                Vector3 side = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, facing)), up = Vector3.Cross(facing, side), at = _body.Rest[from];
+                // one star for each pane, and its reflections are gone
+                if (!_car.Cracked.Add(pane.Key)) continue;
+                var (side, up) = Plane(pane.First());
+                var at = _body.Rest[from];
                 var middle = pane.Aggregate(Vector3.Zero, (s, t) => s + _body.Rest[_body.Corners[t * 3]]) / pane.Count();
                 at = Vector3.Lerp(at, middle, .25f);
                 var c = new Vector2(Vector3.Dot(at, side), Vector3.Dot(at, up));
                 var all = pane.ToList();
-                int rays = 7;
+                int rays = 6;
                 for (int k = 0; k < rays; k++)
                 {
-                    float turn = (k + Random(_seed, k + 300) * .7f) / rays * MathF.Tau, far = (.14f + .3f * Random(_seed, k + 320)) * Math.Clamp(most / .08f, .6f, 1.6f);
+                    float turn = (k + Random(_seed, k + 300) * .7f) / rays * MathF.Tau, far = k % 2 == 0 ? .35f + .4f * Random(_seed, k + 320) : .12f + .1f * Random(_seed, k + 320);
                     Vector2 way = new(MathF.Cos(turn), MathF.Sin(turn)), next = new(MathF.Cos(turn + .45f), MathF.Sin(turn + .45f));
                     Vector2 mid = c + way * far * .5f, end = mid + next * far * .5f;
                     Stroke(all, side, up, c, mid, .008f, .006f, k);
@@ -329,8 +426,7 @@ public sealed class CarDamage
             Vector2[] shape = [a - wide * w0, b - wide * w1, b + wide * w1, a + wide * w0];
             foreach (int t in on)
             {
-                Vector2 P(int i) { var p = _body.Rest[_body.Corners[t * 3 + i]]; return new(Vector3.Dot(p, side), Vector3.Dot(p, up)); }
-                Cover(t, P(0), P(1), P(2), shape, Tone.Crack, .028f, .2f + .7f * Random(_seed, k + 340));
+                OnPlane(t, side, up, shape, Tone.Crack, .028f, .2f + .7f * Random(_seed, k + 340));
             }
         }
 
@@ -396,8 +492,9 @@ public sealed class CarDamage
         for (int c = 0; c < Normals.Length; c++)
         {
             int i = b.Corners[c], t = c / 3;
-            bool moved = _touched[i];
-            for (int k = 0; !moved && k < 3; k++) moved = _touched[b.Corners[t * 3 + k]];
+            bool glass = b.StuffOf[t] is Stuff.Glass or Stuff.Glint;          // hardly bends, and its reflections would bend wildly
+            bool moved = _touched[i] && !glass;
+            for (int k = 0; !glass && !moved && k < 3; k++) moved = _touched[b.Corners[t * 3 + k]];
             Normals[c] = moved ? Light(i, t, c) : b.Normals[c];
         }
     }

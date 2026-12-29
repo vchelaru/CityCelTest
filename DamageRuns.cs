@@ -28,7 +28,7 @@ public sealed class DamageRuns : Game
 
     CarValues _values = null!;
     BentCar _kind = null!;
-    CelModel _wheel = null!, _plain = null!;
+    CelModel _wheel = null!, _bare = null!, _plain = null!;
     Batch[] _ground = null!;
     CelRenderer _renderer = null!;
     SpriteBatch _sprites = null!;
@@ -52,6 +52,7 @@ public sealed class DamageRuns : Game
         _kind = new(CityFiles.Model(_values.Body), _values, palette);
         ToGraphics graphics = work => work(GraphicsDevice);
         (_wheel, _plain) = (new(graphics, CityFiles.Model(_values.Wheel)), new(graphics, CityFiles.Model(_values.Body)));
+        _bare = BentCar.BareWheel(graphics, CityFiles.Model(_values.Wheel), palette);
         string dir = Path.Combine(AppContext.BaseDirectory, "Content");
         CelModel Load(string name) => new(graphics, Path.Combine(dir, "Models", name + ".mesh"));
         var origin = new[] { Vector4.Zero };
@@ -119,13 +120,14 @@ public sealed class DamageRuns : Game
         using var model = c.Car.Events.Count == 0 ? null : _kind.Model(graphics, c.Car);
         float turn = sheet == "4" || Shaded ? 0 : MathF.PI;                 // front and left side in the sun
         var place = new Vector4(0, -4.6f, 0, turn);
-        var body = new Batch(model ?? _plain, new[] { place }, true) { GlintStrength = 1 };
-        var wheels = new Batch(_wheel, Enumerable.Range(0, 4).Select(i => new Vector4(Round(new Vector3(_values.AxlesAhead + (i < 2 ? .5f : -.5f) * _values.Wheelbase, (i % 2 == 0 ? .5f : -.5f) * _values.Track, _values.WheelRadius)) + new Vector3(place.X, place.Y, 0), turn)).ToArray(), true);
+        var body = new Batch(model ?? _plain, new[] { new Copy(place, new(0, 0, 0, c.Car.Sag.Y), c.Car.Sag.X) }, true) { GlintStrength = 1 };
+        var spots = Enumerable.Range(0, 4).Select(i => (Bare: c.Car.Wheels[i] >= 1, At: new Copy(new Vector4(Round(new Vector3(_values.AxlesAhead + (i < 2 ? .5f : -.5f) * _values.Wheelbase, (i % 2 == 0 ? .5f : -.5f) * _values.Track, _values.WheelRadius)) + new Vector3(place.X, place.Y, 0), turn), default, c.Car.Leans(i) * (i % 2 == 0 ? 1 : -1)))).ToArray();
+        Batch[] wheels = [.. new[] { (_wheel, false), (_bare, true) }.Where(w => spots.Any(s => s.Bare == w.Item2)).Select(w => new Batch(w.Item1, spots.Where(s => s.Bare == w.Item2).Select(s => s.At).ToArray(), true))];
         Vector3 Round(Vector3 v) => Vector3.Transform(v, Matrix.CreateRotationZ(turn));
         var by = new Vector3(place.X, place.Y, 0);
         float aspect = 1280f / 720;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(c.Wide / aspect), aspect, CelRenderer.Near, 6000);
-        _renderer.Draw([body, wheels, .. sheet == "4" ? _ground : _ground[..2]], Matrix.CreateLookAt(Round(c.Eye) + by, Round(c.Target) + by, Vector3.UnitZ), projection, Round(c.Eye) + by);
+        _renderer.Draw([body, .. wheels, .. sheet == "4" ? _ground : _ground[..2]], Matrix.CreateLookAt(Round(c.Eye) + by, Round(c.Target) + by, Vector3.UnitZ), projection, Round(c.Eye) + by);
         float scale = sheet is "1" or "3" ? 2.6f : 2.2f;
         _sprites.Begin();
         var size = _font.MeasureString(c.Label) * scale;
