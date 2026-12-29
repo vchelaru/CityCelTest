@@ -41,12 +41,12 @@ def spike(m, x, y, high, r):
 
 
 def hood(m, x, y, z, r, high, seg):
-    """A cone with a flat underside."""
+    """A cone with a flat underside. Each side has a tip of its own: a shared one would face up, and the sides that are turned away from the sun would be half in its light."""
     n = len(m.v)
     ring = [(x + r * math.cos(i * 2 * math.pi / seg), y + r * math.sin(i * 2 * math.pi / seg), z) for i in range(seg)]
-    m.v += ring + ring + [(x, y, high)]
+    m.v += ring + ring + [(x, y, high)] * seg
     for i in range(seg):
-        m._f((n + i, n + (i + 1) % seg, n + 2 * seg), "cedar", True)
+        m._f((n + i, n + (i + 1) % seg, n + 2 * seg + i), "cedar", True)
     m._f(tuple(range(n + 2 * seg - 1, n + seg - 1, -1)), "cedar")
 
 

@@ -20,7 +20,7 @@ sealed class LandShape
     public LandShape(Land land, LandRoad[] roads, List<Rect> towns, Palette palette)
     {
         (_land, _towns, _palette) = (land, towns, palette);
-        Roads = roads.Select(r => new Way(r, Fine(r.Points), r.Plan.Kind == "freeway" ? 9.4 : 3.9)).ToArray();
+        Roads = roads.Select(r => new Way(r, Fine(r.Points), r.Plan.Half)).ToArray();
         foreach (var w in Roads)
             for (int i = 0; i + 1 < w.Points.Length; i++)
             {

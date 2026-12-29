@@ -13,7 +13,7 @@ public static class FreewayShape
 
     /// <summary>0 at the end of a main road, 1 at full width.</summary>
     static double Open(double fromEnd) { double t = Math.Clamp(fromEnd / Merge, 0, 1); return t * t * (3 - 2 * t); }
-    public const double NarrowHalf = 3.9;
+    public const double Edge = .3;                     // from the line at the side of a road over the land to where its surface ends
     public static double Mix(double narrow, double wide, double fromEnd) => narrow + (wide - narrow) * Open(fromEnd);
 
     public static double HalfAt(double fromEnd) => Mix(MainHalf, Half, fromEnd);
@@ -262,7 +262,7 @@ public sealed class RegionBuilder
         if (on.Over != null) Guard(on, road);
     }
 
-    /// <summary>The surface and the paint of a road with one lane each way.</summary>
+    /// <summary>The surface and the paint of a road without a barrier.</summary>
     void LayNarrow(Freeway f, Layout.Section road)
     {
         var line = f.Line;
@@ -274,9 +274,16 @@ public sealed class RegionBuilder
             double s0 = cuts[i], s1 = cuts[i + 1], h0 = f.HalfAt(s0), h1 = f.HalfAt(s1);
             if (s1 - s0 < .01) continue;
             road.Strips.Add(new("road", line, s0, s1, -h0, h0, -h1, h1));
-            foreach (int side in new[] { -1, 1 }) road.Strips.Add(new("line", line, s0, s1, side * (h0 - .3) - .09, side * (h0 - .3) + .09, side * (h1 - .3) - .09, side * (h1 - .3) + .09));
-            road.Strips.Add(new("yellow", line, s0, s1, -.08, .08, -.08, .08));
+            foreach (int side in new[] { -1, 1 }) road.Strips.Add(new("line", line, s0, s1, side * (h0 - Edge) - .09, side * (h0 - Edge) + .09, side * (h1 - Edge) - .09, side * (h1 - Edge) + .09));
+            foreach (double at in f.Lanes == 1 ? new[] { 0.0 } : [-.17, .17]) road.Strips.Add(new("yellow", line, s0, s1, at - .08, at + .08, at - .08, at + .08));
         }
+        if (f.Lanes > 1)
+            foreach (int side in new[] { -1, 1 })
+                for (double t = 0; t + 6 <= length; t += 14)
+                {
+                    double Line(double s) => side * Mix(LaneLine(0), (f.Half - Edge) / 2, Math.Min(s, length - s));
+                    road.Strips.Add(new("line", line, t, t + 6, Line(t) - .08, Line(t) + .08, Line(t + 6) - .08, Line(t + 6) + .08));
+                }
         Guard(f, road);
     }
 

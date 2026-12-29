@@ -27,6 +27,7 @@
 # ---- level 4
 # road <name> <name on signs> <freeway|mountain|coast|country> <grade in %> <x,y> ... -> <x,y>
 #   Finds its own way from point to point and climbs no steeper than that.
+#   lanes=<1|2> each way, and lane=<m>, how wide one is. Without them: one of 3.6 m. A freeway always has two.
 #   bridge and tunnel before a point: straight on to it, over or through whatever is there.
 #   hairpins before a point: up or down to it in switchbacks, which stay within `turn` meters of the straight way.
 #   within=<m> before a point: no farther than that from the straight way, from here on.
@@ -116,14 +117,14 @@ town Playground 練習場  2450,-1850   10   -80,-255  190,230
 
 # ================================================================ level 4: only lines so far
 road Wangan   湾岸線   freeway  5   3490,-1000 3950,-750 4330,150 bridge 4430,1500 4650,2150 tunnel 4850,2950 -> 4900,3490
-road Asahi    朝日線   coast    7   4900,3680 within=260 5080,3930 5700,4040 tunnel 5990,4240 6330,4390 tunnel 6310,4880 6150,5090 5900,5170 within=400 5780,5380 4700,5310 tunnel 2950,4650 within=700 -> 1100,2150
+road Asahi    朝日線   coast    7   lanes=2 4900,3680 within=260 5080,3930 5700,4040 tunnel 5990,4240 6330,4390 tunnel 6310,4880 6150,5090 5900,5170 within=400 5780,5380 4700,5310 tunnel 2950,4650 within=700 -> 1100,2150
 road Yunagi   夕凪線   freeway  3   3300,-1000 2500,-900 1650,300 -> 1000,2075
 road Aozora   青空線   freeway  5   1000,2235 within=350 50,2430 tunnel -2450,2900 -3300,2960 -> -4000,3260
-road Kita     北線     country  7   900,2150 within=700 -> -1070,-1000
-road Yamate   山手線   country  8   -1250,-1000 within=700 -1980,-2700 bridge -2030,-3230 within=700 -1750,-4080 -> -500,-4350
-road Nishi    西線     country  6   -610,-4130 within=700 -1400,-3890 -1960,-3650 -1900,-2960 within=130 -2600,-3040 -3250,-2650 -3600,-1960 within=500 -> -4480,-1290
-road Tatsumi  竜見峠   mountain 9   -4650,-1290 within=600 -4215,120 hairpins -4150,550 hairpins -4165,1150 within=200 -4180,1980 within=900 -> -4240,3355
-road Kojima   小島道   country  6   3490,-1000 4300,-1650 bridge 5330,-1800 -> 5480,-1840
+road Kita     北線     country  7   lanes=2 900,2150 within=700 -> -1070,-1000
+road Yamate   山手線   country  8   lanes=2 -1250,-1000 within=700 -1980,-2700 bridge -2030,-3230 within=700 -1750,-4080 -> -500,-4350
+road Nishi    西線     country  6   lanes=2 -610,-4130 within=700 -1400,-3890 -1960,-3650 -1900,-2960 within=130 -2600,-3040 -3250,-2650 -3600,-1960 within=500 -> -4480,-1290
+road Tatsumi  竜見峠   mountain 9   lane=4.5 -4650,-1290 within=600 -4215,120 hairpins -4150,550 hairpins -4165,1150 within=200 -4180,1980 within=900 -> -4240,3355
+road Kojima   小島道   country  6   lane=4.5 3490,-1000 4300,-1650 bridge 5330,-1800 -> 5480,-1840
 trees Wangan camphor
 trees Asahi camphor
 trees Yunagi zelkova

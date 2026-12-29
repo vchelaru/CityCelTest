@@ -99,7 +99,7 @@ public sealed class Landscape(Land land)
                 if (off < level + slope) { double t = Math.Max(off - level, 0) / slope; z = end + (z - end) * t * t * (3 - 2 * t); }
             return z;
         }
-        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway" };
+        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half };
     }
 }
 

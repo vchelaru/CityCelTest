@@ -270,6 +270,35 @@ public class CityTrafficTests(ITestOutputHelper output) : TrafficRuns(output)
         Assert.All(runs, r => Assert.True(r.Trips > 8));
         Assert.True(runs.Sum(r => r.Stands.Count) <= 3 && runs.Sum(r => r.Gone.Count) <= 1 && runs.Sum(r => r.Late.Count) <= 2);
     }
+
+    /// <summary>The roads between the towns were too dangerous with one lane each way. A second one that nobody drives on would only be more asphalt.</summary>
+    [Theory]
+    [InlineData("Asahi")]
+    [InlineData("Kita")]
+    [InlineData("Yamate")]
+    [InlineData("Nishi")]
+    public void CarsUseBothLanesOfARoadOverTheLand(string name)
+    {
+        var city = RegionTests.Region;
+        var f = city.Freeways.Find(f => f.Plan.Name == name)!;
+        var (x, y) = f.Line.At(f.Line.Length / 2);
+        var set = TrafficSettings.Parse(Recording.Read("traffic.txt"));
+        (set.Cars, set.Seed) = (70, 1);
+        var run = new TrafficRun(city, new World(city), set, x, y);
+        var seen = new HashSet<int>[] { new(), new(), new(), new() };        // the cars by way and lane
+        run.Run(40, _ =>
+        {
+            foreach (var c in run.Cars.All)
+                if (c.On?.Road == name && f.Line.Locate(c.X, c.Y, out double s, out double off))
+                    for (int lane = 0; lane < 2; lane++)
+                        if (Math.Abs(Math.Abs(off) - f.Lane(lane, s)) < .6) seen[(off < 0 ? 2 : 0) + lane].Add(c.Number);
+        });
+        string all = string.Join(", ", seen.Select(s => s.Count));
+        output.WriteLine($"{name}: {all}");
+        Assert.True(f.Narrow && f.Lanes == 2 && f.Lane(1, f.Line.Length / 2) - f.Lane(0, f.Line.Length / 2) > 3);
+        Assert.True(seen.All(s => s.Count >= 5), $"cars by way and lane: {all}");
+        Assert.Empty(run.Touched);
+    }
 }
 
 /// <summary>Who goes first at a crossing, with cars put where they meet.</summary>

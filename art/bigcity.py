@@ -33,7 +33,7 @@ def lump(m, c, r, color, squash, rings, seg, dice, rough=.13):
     """A ball with a ragged surface: its outline and its patches of light look like leaves."""
     if FAR:
         lump_near(Mesh(), c, r, color, squash, rings, seg, dice, rough)              # so that all others lie where they do in the full piece
-        bead(m, c, r, color, squash, c[0] * 7)
+        bead(m, c, r, color, squash, c[0] * 7, 1.02, 1)                               # a tip that is no higher than the ball, because crowns are seen against the sky
         return
     lump_near(m, c, r, color, squash, rings, seg, dice, rough)
 
@@ -49,13 +49,14 @@ def lump_near(m, c, r, color, squash, rings, seg, dice, rough):
         m.v[k] = tuple(o + (x - o) * seen[key] for x, o in zip(m.v[k], c))
 
 
-def bead(m, c, r, color, squash=1.0, turn=0.0):
-    """A ball of 8 triangles for the distance, shaded as round. Its corners lie outside of the ball, so that it covers as much."""
-    n, r = len(m.v), r * WIDER
-    m.v += [(c[0] + r * math.cos(turn + i * math.pi / 2), c[1] + r * math.sin(turn + i * math.pi / 2), c[2]) for i in range(4)] + [(c[0], c[1], c[2] + r * squash), (c[0], c[1], c[2] - r * squash)]
+def bead(m, c, r, color, squash=1.0, turn=0.0, tip=None, tips=2):
+    """A ball of 8 triangles for the distance, shaded as round. Its corners lie outside of the ball, so that it covers as much. Its four
+    sides share so many tips: with one it is brighter from its shaded side, see countryside.hood. Woods need two for that to be right, and the many clumps of a crown one."""
+    n, high, r = len(m.v), r * squash * (tip or WIDER), r * WIDER
+    m.v += [(c[0] + r * math.cos(turn + i * math.pi / 2), c[1] + r * math.sin(turn + i * math.pi / 2), c[2]) for i in range(4)] + [(c[0], c[1], c[2] + high)] * tips + [(c[0], c[1], c[2] - high)] * tips
     for i in range(4):
-        m._f((n + i, n + (i + 1) % 4, n + 4), color, True)
-        m._f((n + (i + 1) % 4, n + i, n + 5), color, True)
+        m._f((n + i, n + (i + 1) % 4, n + 4 + i * tips // 4), color, True)
+        m._f((n + (i + 1) % 4, n + i, n + 4 + tips + i * tips // 4), color, True)
 
 
 WIDER = 1.2
@@ -73,9 +74,7 @@ def crown(name, sort, seed, height):
     m.cyl((0, 0, 0), (0, 0, low + high * .25), .024 * height, "trunk", seg=4 if FAR else 8, r1=.016 * height)
     for i in range(3):                           # boughs up into the crown
         a = i * 2.1 + dice.random()
-        if FAR:
-            continue
-        m.cyl((0, 0, low * .8), (math.cos(a) * r * .5, math.sin(a) * r * .5, low + high * .3), .012 * height, "trunk", seg=6, r1=.007 * height)
+        m.cyl((0, 0, low * .8), (math.cos(a) * r * .5, math.sin(a) * r * .5, low + high * .3), .012 * height, "trunk", seg=3 if FAR else 6, r1=.007 * height)
     if not pointed:
         lump(m, (0, 0, low + high * .5), r * .72, sort + "_low", high * .42 / (r * .72), 6, 10, dice)
     for k, count in enumerate(rings):
