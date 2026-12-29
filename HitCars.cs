@@ -27,23 +27,24 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, LostParts.Part[] Lost);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
     readonly LostParts _parts;
-    readonly GraphicsDevice _graphics;
+    readonly ToGraphics _graphics;
     readonly Movables _things;
     readonly Palette _palette;
     readonly Batch[] _batches;
+    readonly Batch _bare;
     readonly Dictionary<string, (Task<BentCar> Bent, CelModel Whole)> _kinds;
     readonly Dictionary<int, One> _cars = [];
     readonly Stack<int> _free;
 
-    public HitCars(GraphicsDevice graphics, Movables things, Scene scene, LostParts parts)
+    public HitCars(ToGraphics graphics, Movables things, Scene scene, LostParts parts)
     {
         (_graphics, _things, _palette, _batches) = (graphics, things, scene.Palette, scene.Bent);
-        _parts = parts;
+        (_parts, _bare) = (parts, scene.BareWheels!);
         _free = new(Enumerable.Range(0, _batches.Length));
         _kinds = CarKind.All.ToDictionary(k => k.Model, k => (Kind(k, scene.Palette), scene.Pushed!.Whole(k.Model)));
         things.Hurt = Hurt;
@@ -106,7 +107,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
+        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -130,7 +131,7 @@ sealed class HitCars
     void Take(One car, Look look)
     {
         car.Work = null;
-        foreach (var work in look.Upload) work(_graphics);
+        foreach (var work in look.Upload) _graphics(work);
         look.Upload.Clear();
         var (at, turn) = _things.Place(car.Body, _things.Origin);
         foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity));
@@ -150,6 +151,16 @@ sealed class HitCars
         return SceneRegion.Below(copy);
     }
 
+    /// <summary>Where to draw one of its wheels among the others: front left, front right, rear left, rear right. One without a cap stands here instead. turned: of the wheel on the car, by steering and rolling.</summary>
+    public Copy Wheel(int body, int wheel, Flat3 at, Quaternion turn, Quaternion turned, Flat origin)
+    {
+        if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return Copy.Turned(at, turn * turned, 0);
+        var copy = Copy.Turned(at, turn * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Leans[wheel] * (wheel % 2 == 0 ? 1 : -1)) * turned, 0);
+        if (!look.Bare[wheel]) return copy;
+        _bare.Move(car.Place * 4 + wheel, copy, origin);
+        return SceneRegion.Below(copy);
+    }
+
     /// <summary>How far it hangs down for good: pitch and roll.</summary>
     public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
@@ -164,6 +175,7 @@ sealed class HitCars
         (batch.Far, var whole) = (null, _kinds[Things.Model(_things.Kind(body).Name)].Whole);
         batch.Become(whole);
         batch.Move(0, SceneRegion.Below(new(Vector4.Zero)), batch.From);
+        for (int i = 0; i < 4; i++) _bare.Move(car.Place * 4 + i, SceneRegion.Below(new(Vector4.Zero)), _bare.From);
         car.Look?.Model.Dispose();
         _free.Push(car.Place);
         _things.Again(body);

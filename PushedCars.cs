@@ -95,12 +95,12 @@ sealed class PushedCars
     }
 
     /// <summary>The wheels of a car that was pushed, below its body. n: its place among the cars of this batch.</summary>
-    public static void PutWheels(Batch wheels, int n, Movables things, int car, System.Numerics.Vector2 origin, float share)
+    public static void PutWheels(Batch wheels, int n, Movables things, HitCars hit, int car, System.Numerics.Vector2 origin, float share)
     {
         var (at, turn) = things.Place(car, origin, share);
         var of = things.Kind(car).Wheels;
         for (int i = 0; i < of.Length; i++)
-            wheels.Move(n * 4 + i, Copy.Turned(at + System.Numerics.Vector3.Transform(of[i] with { Z = Traffic.CarKind.WheelRadius }, turn), turn, 0), origin);
+            wheels.Move(n * 4 + i, hit.Wheel(car, i, at + System.Numerics.Vector3.Transform(of[i] with { Z = Traffic.CarKind.WheelRadius }, turn), turn, System.Numerics.Quaternion.Identity, origin), origin);
     }
 
     void Uncover()
@@ -110,10 +110,10 @@ sealed class PushedCars
     }
 
     /// <summary>Those that move, or all of them.</summary>
-    public void Follow(Movables things, bool all, System.Numerics.Vector2 origin, float share, Func<int, Copy> copy)
+    public void Follow(Movables things, HitCars hit, bool all, System.Numerics.Vector2 origin, float share, Func<int, Copy> copy)
     {
         for (int n = 0; n < _shown; n++)
-            if (things.Moved(things.Pushed(n), false) || all) PutWheels(_wheels, n, things, things.Pushed(n), origin, share);
+            if (things.Moved(things.Pushed(n), false) || all) PutWheels(_wheels, n, things, hit, things.Pushed(n), origin, share);
         foreach (var k in _kinds)
             for (int i = 0; i < k.Cars.Count; i++)
                 if (things.Moved(k.Cars[i]) || all) k.Batch.Move(i, copy(k.Cars[i]), origin);

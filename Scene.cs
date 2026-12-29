@@ -23,6 +23,8 @@ sealed class Scene : IDisposable
     public readonly PushedCars? Pushed;
     /// <summary>Four for each car of the traffic, in their order. Null without traffic.</summary>
     public readonly Batch? TrafficWheels;
+    /// <summary>The wheels without caps of the other cars that were hit, four for each.</summary>
+    public readonly Batch? BareWheels;
     /// <summary>The models of Blink, each with a copy for every car of the traffic.</summary>
     public readonly Batch[] Blinkers = [];
     /// <summary>For HitCars, one for each car.</summary>
@@ -58,6 +60,7 @@ sealed class Scene : IDisposable
             Pushed = new PushedCars(graphics);
             Parts = CityCelTest.Things.Parts.Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true)).ToArray();
             Bent = Enumerable.Range(0, HitCars.Most).Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true) { GlintStrength = 1 }).ToArray();
+            BareWheels = new Batch(BentCar.BareWheel(graphics, CityFiles.Model("wheel"), palette), Enumerable.Repeat(SceneRegion.Below(new(Vector4.Zero)), 4 * HitCars.Most).ToArray(), true, moves: true);
         }
         Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body)), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel)), new Copy[4], true),
             Bare: new Batch(BentCar.BareWheel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true)));
@@ -68,7 +71,7 @@ sealed class Scene : IDisposable
             Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
         if (people > 0) People = Folk.Batches(graphics, people / global::Traffic.PersonKind.All.Length + 1);
-        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
+        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(BareWheels is { } bare ? [bare] : []).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
         Areas = [];
     }
 

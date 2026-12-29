@@ -54,8 +54,8 @@ public sealed partial class CityGame
             {
                 bool front = i < 2;
                 var hub = at + Flat3.Transform(new(front ? c.Kind.Front : c.Kind.Rear, (i & 1) == 0 ? c.Kind.Track : -c.Kind.Track, CarKind.WheelRadius), turn);
-                var own = turn * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, front ? c.Steer : 0) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, rolled % MathF.Tau);
-                wheels.Move(c.Number * 4 + i, Copy.Turned(hub, own, 0), _origin);
+                var own = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, front ? c.Steer : 0) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, rolled % MathF.Tau);
+                wheels.Move(c.Number * 4 + i, _hitCars.Wheel(c.Body, i, hub, turn, own, _origin), _origin);
             }
             int kind = Array.IndexOf(CarKind.All, c.Kind), lit = traffic.Lit(c) ? c.Signal : 0;
             for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit && !_hitCars!.Dark(c.Body, side) ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
