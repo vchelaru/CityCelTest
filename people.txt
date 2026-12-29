@@ -1,7 +1,7 @@
 # The people on the sidewalks of the towns. Edit, save, and press H in the running app to load it again. No rebuild.
 # name            value     unit      what it does
 
-people            120     #           0 to 300.    How many there are. They are always the same ones, around the car you drive.
+people            0       #           0 to 300.    How many there are. 0 for now: nobody is in the towns. 120 was the number for busy ones. They are always the same ones, around the car you drive.
 seed              1       #           any.         Another number: others in other places.
 
 come_at           260     # m         150 to 500.  Somebody who is too far away to matter comes back this far from you, or a little farther.
