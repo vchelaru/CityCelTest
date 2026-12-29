@@ -232,7 +232,7 @@ public sealed partial class CityGame : Game
     void Show(Around around)
     {
         _around = around;
-        _scene.Areas = around.Batches;
+        _scene.Areas = [.. around.Batches, .. FarTowns.Around(w => w(GraphicsDevice), _source, _car.State.InWorld)];
         _miniMap.Lands = around.Maps;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
@@ -525,6 +525,7 @@ public sealed partial class CityGame : Game
         var from = new Vector3(_origin.X, _origin.Y, 0);
         if (eye is { } e) _fly.LookAt(e - from, target - from);
         Need(_car.State.InWorld);
+        Show(_around);
     }
 
     /// <summary>The recording, only while someone plays.</summary>
@@ -645,6 +646,7 @@ public sealed partial class CityGame : Game
         _unseen = 0;
     }
 
+    internal IWorldSource Sources => _source;
     void Label(string text, float scale)
     {
         _sprites.Begin();

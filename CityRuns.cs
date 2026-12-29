@@ -241,6 +241,13 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         Bench = args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
+        if (Environment.GetEnvironmentVariable("FARSHOTS") is { } far) _shots = File.ReadAllLines(far).Where(l => l != "").Select(l =>
+        {
+            var w = l.Split('|'); float[] N(int k) => Array.ConvertAll(w[k].Split(','), float.Parse);
+            if (w[2].StartsWith("on ")) { var o = w[2].Split(' '); return new Shot(w[0], w[1], 0, 0, 0, On: (o[1], double.Parse(o[2]), o[3] == "back")); }
+            var c = N(2); var e = w.Length > 3 ? N(3) : null; var t = w.Length > 4 ? N(4) : null;
+            return new Shot(w[0], w[1], c[0], c[1], c[2], Eye: e == null ? null : new Vector3(e[0], e[1], e[2]), Target: t == null ? default : new Vector3(t[0], t[1], t[2]));
+        }).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
@@ -391,6 +398,7 @@ public sealed class CityRuns
         }
         if (_wait-- > 0) return true;
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
+        if (_shot == 0 && Environment.GetEnvironmentVariable("SEARCH") != null) { FarTowns.Search(game.Sources); return false; }
         if (_shot >= _shots.Length) return false;
         var s = _shots[_shot];
         game.ShowMap(s.Map || s.Click != null);
