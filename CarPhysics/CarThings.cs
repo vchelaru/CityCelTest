@@ -33,8 +33,8 @@ public sealed partial class Car
         _position += (hitter.Out - Left(Direction(_heading)) * Ahead * hitter.TurningOut) * dt;
     }
 
-    /// <summary>Is it inside something that it can push?</summary>
-    public bool InThings() => Things != null && Things.Holds(Hitter(), _origin);
+    /// <summary>Is it inside something that it can push, or will something that moves be here in these seconds?</summary>
+    public bool InThings(float soon = 0) => Things != null && Things.Holds(Hitter(), _origin, soon);
 
     Hitter Hitter()
     {

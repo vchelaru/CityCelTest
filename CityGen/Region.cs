@@ -42,6 +42,14 @@ public sealed class RegionPlan
         return region;
     }
 
+    /// <summary>All of it somewhere else.</summary>
+    public void Move(double x, double y)
+    {
+        foreach (var h in Hubs) (h.X, h.Y) = (h.X + x, h.Y + y);
+        for (int i = 0; i < Freeways.Count; i++) Freeways[i] = Freeways[i] with { Via = Freeways[i].Via.Select(p => (p.X + x, p.Y + y)).ToList() };
+        for (int i = 0; i < Seas.Count; i++) Seas[i] = new(Seas[i].X0 + x, Seas[i].Y0 + y, Seas[i].X1 + x, Seas[i].Y1 + y);
+    }
+
     internal bool Placed(Plan hub) => !_broken.Contains(hub.Name);
 
     void Read(string[] w, int line, List<Mistake> mistakes)

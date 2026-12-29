@@ -11,6 +11,8 @@ namespace CityCelTest;
 public sealed class World : IWorld
 {
     readonly WorldArea[] _areas;
+    /// <summary>What it is made of. Null in one that is made of single areas or counts from another point.</summary>
+    public readonly Region? Region;
     readonly Dictionary<(int, int), WorldArea[]> _near = new();      // by the squares of Square meters that they reach into
     const double Square = 128;
     readonly Vector2 _origin;
@@ -19,7 +21,7 @@ public sealed class World : IWorld
 
     World(World same, Vector2 origin) => (_areas, _near, _origin) = (same._areas, same._near, origin);
 
-    public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) { }
+    public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) => Region = region;
 
     /// <summary>These areas and nothing else. The order counts where two of them meet: hubs first, then their land.</summary>
     public World(IEnumerable<WorldArea> areas)

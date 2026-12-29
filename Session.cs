@@ -74,6 +74,7 @@ public sealed class Session
         Car? car = null;
         CarValues? values = null;
         Handling? handling = null;
+        Traffic.Cars? traffic = null;
         int next = 0;
         foreach (var step in Steps)
         {
@@ -92,7 +93,18 @@ public sealed class Session
                     else car.World = made;
                 }
                 else if (e.Kind == "things") car!.Things = Things.Parse(e.Files[0].Text);
-                else if (e.Kind == "back") car!.Things!.Reset();
+                else if (e.Kind == "traffic")
+                {
+                    // the traffic comes out as it was: all of it follows from the seed and from what the car does
+                    if (car!.World is not World { Region: { } region } w) throw new InvalidDataException("the traffic needs a city");
+                    traffic = new Traffic.Cars(new Traffic.RoadMap(region), Traffic.TrafficSettings.Parse(e.Files[0].Text), car.Things!) { World = w };
+                    car.Stepped = c => traffic.Move(Traffic.Player.Of(c));
+                }
+                else if (e.Kind == "back")
+                {
+                    car!.Things!.Reset();
+                    traffic?.Reset();
+                }
                 else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
             }
             car!.Advance(step.Input, Car.Step);

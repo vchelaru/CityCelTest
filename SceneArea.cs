@@ -51,9 +51,12 @@ sealed class SceneRegion
     readonly ToGraphics _graphics;
     readonly HashSet<object> _stepped;
     readonly Layout[] _areas;
+    readonly bool _lights;
 
-    public SceneRegion(BuiltRegion built, Palette palette, PieceModels models, ToGraphics graphics)
+    /// <summary>lights: every traffic light is there in red and in blue, and one of the two below the ground.</summary>
+    public SceneRegion(BuiltRegion built, Palette palette, PieceModels models, ToGraphics graphics, bool lights = false)
     {
+        _lights = lights;
         (_built, _city, _palette, _models, _graphics, _areas) = (built, new CityMesh(built.Region, palette), palette, models, graphics, built.Region.All.ToArray());
         // Eaves of neighbors overlap, often in the same plane, where they would flicker: every other building stands a little higher and farther out.
         _stepped = _areas.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Where((_, i) => i % 2 == 1).ToHashSet<object>(ReferenceEqualityComparer.Instance);
@@ -64,15 +67,34 @@ sealed class SceneRegion
     SceneArea Area(Layout layout, int index) => new(Copies(layout), Own(layout).ToArray(),
         index < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[index].Name, layout, (x, y) => _city.HeightAt(x, y)).ToArray() : []);
 
-    (string, Batch)[] Copies(Layout layout) => layout.Pieces.GroupBy(p => p.Name).Select(g =>
+    public static bool IsLight(string piece) => Catalog.Kind(piece) == "light";
+    public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
+
+    (string, Batch)[] Copies(Layout layout)
     {
-        string kind = Catalog.Kind(g.Key);
-        var (model, far) = _models[g.Key];
-        return (g.Key, new Batch(model, g.Select(p => ToCopy(p, _stepped.Contains(p) ? .008f : 0)).ToArray(), kind is not ("hill" or "tower"), part: true)
+        var copies = layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name).Select(g => (g.Key, Of(g.Key, g))).ToList();
+        if (!_lights) return copies.ToArray();
+        foreach (var size in layout.Pieces.Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
+            foreach (var name in new[] { "light_red" + size.Key, "light_blue" + size.Key })
+            {
+                // all of them stand while the batch groups them, so that each is found where it will show
+                var batch = Of(name, size);
+                var shown = size.Where(p => p.Name == name).Select(p => ToCopy(p, 0).Place).ToHashSet();
+                for (int k = 0; k < batch.Places.Length; k++) if (!shown.Contains(batch.Places[k].Place)) batch.Move(k, Below(batch.Places[k]), batch.From);
+                copies.Add((name, batch));
+            }
+        return copies.ToArray();
+    }
+
+    Batch Of(string piece, IEnumerable<Piece> copies)
+    {
+        string kind = Catalog.Kind(piece);
+        var (model, far) = _models[piece];
+        return new(model, copies.Select(p => ToCopy(p, _stepped.Contains(p) ? .008f : 0)).ToArray(), kind is not ("hill" or "tower"), part: true)
         {
             From = _built.Middle, Far = far, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f,
-        });
-    }).ToArray();
+        };
+    }
 
     IEnumerable<Batch> Own(Layout layout)
     {

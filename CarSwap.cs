@@ -7,8 +7,9 @@ namespace CityCelTest;
 public static class CarSwap
 {
     const float Farthest = 14, Apart = .5f;                  // m
+    const float Soon = 1.5f;                                 // s in which no car of the traffic drives into it at another place
 
-    /// <summary>As close to the car as the other one can stand: on its wheels, in nothing solid, and with nothing solid between. Null: nowhere near.</summary>
+    /// <summary>As close to the car as the other one can stand: on its wheels, in nothing solid, in no car of the traffic and not just before one, and with nothing solid between. Null: nowhere near.</summary>
     public static (Vector2 Position, float Heading, float Height)? Spot(Car car, CarValues other)
     {
         var s = car.Latest;
@@ -24,7 +25,7 @@ public static class CarSwap
                 var to = far * new Vector2(MathF.Cos(s.Heading + i * MathF.Tau / ways), MathF.Sin(s.Heading + i * MathF.Tau / ways));
                 if (Way(near, s.Position, to, ground) is not { } height) continue;
                 probe.Place(s.Position + to, s.Heading, height, s.Origin);
-                if (Stands(probe, other)) return (s.Origin + s.Position + to, s.Heading, height);
+                if (Stands(probe, other, far > 0 ? Soon : 0)) return (s.Origin + s.Position + to, s.Heading, height);
             }
         }
         return null;
@@ -44,10 +45,10 @@ public static class CarSwap
         return height;
     }
 
-    static bool Stands(Car car, CarValues v)
+    static bool Stands(Car car, CarValues v, float soon)
     {
         const float steepest = .5f, uneven = .2f;            // m that a wheel may stand above or below the plane of the others: a curb
-        if (car.Blocked() || car.InThings()) return false;
+        if (car.Blocked() || car.InThings(soon)) return false;
         var s = car.Latest;
         if (MathF.Abs(s.Pitch) > steepest || MathF.Abs(s.Roll) > steepest) return false;
         float middle = (s.Wheels.X + s.Wheels.Y + s.Wheels.Z + s.Wheels.W) / 4, ahead = -MathF.Tan(s.Pitch) * v.Wheelbase / 2, left = MathF.Tan(s.Roll) * v.Track / 2;

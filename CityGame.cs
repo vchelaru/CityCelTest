@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -73,7 +73,7 @@ public sealed partial class CityGame : Game
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) { }
 
@@ -156,7 +156,7 @@ public sealed partial class CityGame : Game
         Region = built.Region;
         if (_map != null)
         {
-            Draw(_map.Hub, _map.Path);
+            Draw(_map.Hub, _map.Path, _map.Lanes);
             return;
         }
         if (_runs.City == null && !Web) WriteLayout(Region);
@@ -175,13 +175,8 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
-        if (OnLand is { } land)
-        {
-            var things = Things.InCity(land.At);
-            _car.Things = new Movables(things, Things.Kinds);
-            Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
-        }
-        Show(built);
+        Show(built, NewThings());
+        NewTraffic();
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
@@ -199,10 +194,10 @@ public sealed partial class CityGame : Game
         File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
-    BuiltRegion Build((string Name, string Text)[] texts) => _runs.City is { } city ? new(city) : new(CityFiles.Read(texts, Ramps, Valley), Ramps, Valley);
+    BuiltRegion Build((string Name, string Text)[] texts) => (_runs.City is { } city ? new CitySource(city) : new CitySource(texts, Ramps, Valley)).Ask(0).GetAwaiter().GetResult();
 
     /// <summary>Drives on in this city, in place of the one before. When a model is missing, that one stays.</summary>
-    void Show(BuiltRegion built)
+    void Show(BuiltRegion built, Movables? things)
     {
         var region = built.Region;
         var missing = CityFiles.Pieces(region, AllCars).Where(n => !File.Exists(CityFiles.Model(n))).ToArray();
@@ -211,13 +206,13 @@ public sealed partial class CityGame : Game
         void Now(Action<GraphicsDevice> work) => work(GraphicsDevice);
         var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
         var models = new PieceModels(Now);
-        var areas = new SceneRegion(built, palette, models, Now).All.ToArray();
-        var scene = new Scene(Now, palette, region.Hubs[0].Bounds, AllCars, _root, _car.Things) { Areas = SceneArea.Join(areas, built.Middle) };
+        var areas = new SceneRegion(built, palette, models, Now, lights: Scene.Traffic(things) > 0).All.ToArray();
+        var scene = new Scene(Now, palette, region.Hubs[0].Bounds, AllCars, _root, things) { Areas = SceneArea.Join(areas, built.Middle) };
 
         foreach (var old in _areas) old.Dispose();
         _models?.Dispose();
         _scene?.Dispose();
-        (Region, _scene, _models, _areas, _drawn) = (region, scene, models, areas, null);
+        (Region, _scene, _models, _areas, _drawn, _car.Things) = (region, scene, models, areas, null, things);
         (_miniMap ??= new MiniMap(GraphicsDevice)).Lands = [new MiniMapLand(region)];
         (_renderer ??= new CelRenderer(GraphicsDevice, _fx, 0, 9)).MakeRoom(scene.Batches.Sum(b => b.Places.Length));
         _renderer.SetPaints(palette.Paints);
@@ -270,8 +265,9 @@ public sealed partial class CityGame : Game
             var built = Build(texts);
             WriteLayout(built.Region);
             var old = CityFiles.ToExport(CityFiles.Pieces(built.Region, AllCars));
-            Show(built);
+            Show(built, NewThings());
             Session?.Uses("city", texts);
+            NewTraffic();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
         catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
@@ -286,11 +282,11 @@ public sealed partial class CityGame : Game
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
     internal string? Trouble => _problem;
 
-    void Draw(string? hub, string path)
+    void Draw(string? hub, string path, bool lanes = false)
     {
         int i = Region.Plan.Hubs.FindIndex(h => h.Name == hub);
         if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, Region, path);
-        else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path);
+        else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path, lanes ? new Traffic.RoadMap(Region).Hub(i) : null);
     }
 
     /// <summary>Null, and the reason on screen, when the file has a mistake.</summary>
@@ -316,6 +312,7 @@ public sealed partial class CityGame : Game
         if (_car.Things == null) return;
         Session?.Note("back");
         _car.Things.Reset();
+        _traffic?.Reset();
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
@@ -430,6 +427,7 @@ public sealed partial class CityGame : Game
 
     void Stepped(Car car)
     {
+        _traffic?.Move(Traffic.Player.Of(car));
         _effects.Step(car);
         Session?.Step(car);
     }
@@ -501,6 +499,7 @@ public sealed partial class CityGame : Game
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
             _drawn = _origin;
         }
+        DrawTraffic();
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
@@ -512,11 +511,8 @@ public sealed partial class CityGame : Game
     Copy ToCopy(Movables things, int i, float share)
     {
         var (at, turn) = things.Place(i, _origin, share);
-        Flat3 x = Flat3.Transform(Flat3.UnitX, turn), y = Flat3.Transform(Flat3.UnitY, turn), z = Flat3.Transform(Flat3.UnitZ, turn);
-        // straight up or down, its heading and its lean are the same thing
-        var (heading, lean) = MathF.Abs(x.Z) < .9999f ? (MathF.Atan2(x.Y, x.X), MathF.Atan2(y.Z, z.Z)) : (MathF.Atan2(-y.X, y.Y), 0);
         var color = things.Begins(i).Color;
-        return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(color == "-" ? 0 : _scene.Palette.Number(color) + 1, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
+        return Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>

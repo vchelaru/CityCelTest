@@ -22,7 +22,7 @@ public static class Things
             Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f,
             Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
         },
-    }.ToDictionary(k => k.Name);
+    }.Concat(Traffic.CarKind.All.Select(k => k.Body)).ToDictionary(k => k.Name);
 
     /// <summary>In the playground, counted from its own 0,0, clear of the ways to its ramps.</summary>
     public static IEnumerable<Placed> InPlayground()

@@ -143,10 +143,13 @@ public sealed class Countryside
         Things(_layout.Add("things").Pieces);
     }
 
+    /// <summary>What stands for it among the hubs of a plan.</summary>
+    public static Plan Plan(Vector2 at) => new() { Name = "Yatsuda", Title = "谷津田", X = at.X, Y = at.Y };
+
     /// <summary>Puts it into a city, as one more place on the land.</summary>
     public Region AddTo(Region region)
     {
-        region.Plan.Hubs.Add(new Plan { Name = "Yatsuda", Title = "谷津田", X = At.X, Y = At.Y });
+        region.Plan.Hubs.Add(Plan(At));
         region.Hubs.Add(_layout.Moved(At.X, At.Y));
         return region;
     }

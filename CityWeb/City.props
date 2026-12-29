@@ -20,6 +20,7 @@
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
+    <ProjectReference Include="../Traffic/Traffic.csproj" />
     <ProjectReference Include="../Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -37,12 +38,13 @@
     <TrimmerRootAssembly Include="CarPhysics" />
     <TrimmerRootAssembly Include="Daylight" />
     <TrimmerRootAssembly Include="Effects" />
+    <TrimmerRootAssembly Include="Traffic" />
   </ItemGroup>
   <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. -->
   <ItemGroup>
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
-    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
+    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
     <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />

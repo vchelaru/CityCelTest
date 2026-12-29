@@ -97,10 +97,13 @@ public sealed class Playground
         void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
 
+    /// <summary>What stands for it among the hubs of a plan.</summary>
+    public static Plan Plan(Vector2 at) => new() { Name = "Playground", Title = "練習場", X = at.X, Y = at.Y };
+
     /// <summary>Puts it into a city, as one more place on the land.</summary>
     public Region AddTo(Region region)
     {
-        region.Plan.Hubs.Add(new Plan { Name = "Playground", Title = "練習場", X = At.X, Y = At.Y });
+        region.Plan.Hubs.Add(Plan(At));
         region.Hubs.Add(_layout.Moved(At.X, At.Y));
         return region;
     }

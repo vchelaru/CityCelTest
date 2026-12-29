@@ -1,13 +1,14 @@
 using CityGen;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Traffic;
 
 namespace CityCelTest;
 
 /// <summary>A labeled picture of the layout from above, north up. Needs no 3D pieces.</summary>
 public static class CityMap
 {
-    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path)
+    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path, Network? lanes = null)
     {
         const float scale = 7;
         var land = layout.Bounds.Grow(4);
@@ -79,6 +80,7 @@ public static class CityMap
                 }
         }
         Decks(layout, sprites, dot, At, scale);
+        if (lanes != null) Lanes(lanes, sprites, dot, At, scale);
         foreach (var r in plan.Roads)
         {
             bool Free(double u) => plan.Roads.TrueForAll(o => o.Vertical == r.Vertical || Math.Abs(o.C - u) > o.Half + 3 || r.C < o.A - 1 || r.C > o.B + 1);
@@ -98,7 +100,7 @@ public static class CityMap
             }
         }
         sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
-        sprites.DrawString(font, $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks.", new Vector2(10, 10), Color.White);
+        sprites.DrawString(font, lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks.", new Vector2(10, 10), Color.White);
         sprites.End();
         device.SetRenderTarget(null);
         using var f = File.Create(path);
@@ -116,6 +118,28 @@ public static class CityMap
         "ramp_blue" => new(80, 120, 230), "ramp_vermilion" => new(230, 90, 60), "ramp_field" => new(90, 170, 70),
         "land_water" => new(60, 140, 220), "land_crop" => new(236, 204, 96), "land_green" => new(150, 214, 90), "land_wood" => new(40, 120, 50), "land_grass" => new(100, 190, 84), _ => null,
     };
+
+    static void Lanes(Network net, SpriteBatch sprites, Texture2D dot, Func<double, double, Vector2> at, float scale)
+    {
+        void Stroke(Vector2 a, Vector2 b, float wide, Color c) =>
+            sprites.Draw(dot, (a + b) / 2, null, c, MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(.5f), new Vector2(Vector2.Distance(a, b) + 1, wide), SpriteEffects.None, 0);
+        foreach (var c in net.Crossings.Where(c => c.Lights)) sprites.Draw(dot, at(c.X, c.Y), null, new Color(220, 30, 60), 0, new Vector2(.5f), 3 * scale, SpriteEffects.None, 0);
+        foreach (var s in net.Spaces) if (s.In.At(s.In.Length) is var p) sprites.Draw(dot, at(s.In.X + p.X, s.In.Y + p.Y), null, Color.White, 0, new Vector2(.5f), 1.6f * scale, SpriteEffects.None, 0);
+        foreach (var l in net.Links.OrderByDescending(l => l.Kind))
+        {
+            var color = l.Kind switch { LinkKind.Lane => new Color(20, 40, 170), LinkKind.Turn => new(255, 120, 0), _ => new(0, 150, 40) };
+            Vector2 Spot(float s) => l.At(s) is var p ? at(l.X + p.X, l.Y + p.Y) : default;
+            int n = Math.Max((int)l.Length, 1);
+            for (int i = 0; i < n; i++) Stroke(Spot(l.Length * i / n), Spot(l.Length * (i + 1) / n), l.Kind == LinkKind.Lane ? 4 : 2.5f, color);
+            int arrows = l.Kind == LinkKind.Lane ? Math.Max((int)(l.Length / 14), 1) : 1;
+            for (int i = 0; i < arrows; i++)
+            {
+                float s = l.Length * (i + .5f) / arrows;
+                var way = new Vector2(l.Way(s).X, -l.Way(s).Y);
+                foreach (int k in new[] { -1, 1 }) Stroke(Spot(s) + way * 6, Spot(s) - way * 5 + new Vector2(-way.Y, way.X) * k * 7, 3.5f, color);
+            }
+        }
+    }
 
     static void Decks(Layout layout, SpriteBatch sprites, Texture2D dot, Func<double, double, Vector2> at, float scale)
     {

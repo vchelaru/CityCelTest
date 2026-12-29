@@ -1,0 +1,202 @@
+using System.Numerics;
+
+namespace Traffic;
+
+/// <summary>Lane: along a road. Turn: through a crossing. Shift: from one lane of a freeway to the other. In, Out: from a lane to a parking space at the curb, and back.</summary>
+public enum LinkKind { Lane, Turn, Shift, In, Out }
+
+/// <summary>
+/// A line to drive along in one direction: the middle of a lane, a way through a crossing, or the way to a parking space. S counts the meters
+/// along it. Its points count from X, Y, a place close by, so they are exact far from 0,0.
+/// </summary>
+public sealed class Link
+{
+    readonly Vector3[] _p;
+    readonly float _step;
+    public readonly LinkKind Kind;
+    public readonly double X, Y;
+    public readonly float Length;
+    /// <summary>m/s that suit the road and its bends.</summary>
+    public readonly float Fastest;
+    /// <summary>The road, for telling where a car is.</summary>
+    public readonly string Road;
+    /// <summary>Where it leads on, inside its network.</summary>
+    public readonly List<Link> Next = new();
+    /// <summary>It ends where another network begins.</summary>
+    public Gate? Leaves { get; init; }
+    public Network Network { get; internal set; } = null!;
+    /// <summary>The crossing that a turn runs through, and its number there.</summary>
+    public Crossing? Crossing { get; internal set; }
+    public int Turn { get; internal set; }
+    /// <summary>Of a turn: the lane that it comes from.</summary>
+    public Link? From { get; init; }
+    /// <summary>1 to the left, -1 to the right, 0 straight on.</summary>
+    public int Side { get; init; }
+    /// <summary>The importance of the road that it comes from: 0 for main roads, 1 for streets, 2 for lanes.</summary>
+    public int Rank { get; init; }
+    /// <summary>Of a turn: it comes from the north or the south.</summary>
+    public bool Vertical { get; init; }
+    public int Number { get; internal set; }            // in its network
+    internal int Load;                                  // cars on it now, looked at twice a second
+
+    public Link(LinkKind kind, string road, float fastest, double x, double y, Vector3[] points)
+    {
+        (Kind, Road, X, Y) = (kind, road, x, y);
+        // the points evenly spaced along the line
+        var at = new float[points.Length];
+        for (int i = 1; i < at.Length; i++) at[i] = at[i - 1] + Flat(points[i] - points[i - 1]);
+        Length = at[^1];
+        int n = Math.Max((int)MathF.Ceiling(Length / (kind is LinkKind.Lane or LinkKind.Shift ? 2 : .5f)), 1);
+        _step = Length / n;
+        _p = new Vector3[n + 1];
+        for (int i = 0, k = 0; i <= n; i++)
+        {
+            while (k < at.Length - 2 && at[k + 1] < i * _step) k++;
+            _p[i] = Vector3.Lerp(points[k], points[k + 1], Math.Clamp((i * _step - at[k]) / Math.Max(at[k + 1] - at[k], 1e-6f), 0, 1));
+        }
+        // no more than 2.6 m/s2 to the side in the tightest bend, looked at over 4 meters
+        const float side = 2.6f;
+        int wide = Math.Max((int)MathF.Round(2 / _step), 1);
+        float most = fastest;
+        for (int i = wide; i + wide <= n; i++)
+        {
+            Vector3 a = _p[i] - _p[i - wide], b = _p[i + wide] - _p[i];
+            float bend = MathF.Abs(MathF.Atan2(a.X * b.Y - a.Y * b.X, a.X * b.X + a.Y * b.Y)) / (wide * _step);
+            if (bend > 1e-4f) most = Math.Min(most, MathF.Sqrt(side / bend));
+        }
+        Fastest = most;
+    }
+
+    static float Flat(Vector3 v) => MathF.Sqrt(v.X * v.X + v.Y * v.Y);
+
+    /// <summary>From X, Y. Before its beginning and after its end the line runs straight on.</summary>
+    public Vector3 At(float s)
+    {
+        float k = s / _step;
+        int i = Math.Clamp((int)k, 0, _p.Length - 2);
+        return _p[i] + (_p[i + 1] - _p[i]) * (k - i);
+    }
+
+    /// <summary>The way it runs there, as a flat unit vector.</summary>
+    public Vector2 Way(float s)
+    {
+        int i = Math.Clamp((int)(s / _step), 0, _p.Length - 2);
+        var d = _p[i + 1] - _p[i];
+        return Vector2.Normalize(new(d.X, d.Y));
+    }
+
+    /// <summary>The closest place on it to a point of the world, and how far away that is.</summary>
+    public (float S, float Far) Closest(double x, double y)
+    {
+        var p = new Vector2((float)(x - X), (float)(y - Y));
+        (float S, float Far) best = (0, float.MaxValue);
+        for (int i = 0; i + 1 < _p.Length; i++)
+        {
+            Vector2 a = new(_p[i].X, _p[i].Y), d = new Vector2(_p[i + 1].X, _p[i + 1].Y) - a;
+            float f = Math.Clamp(Vector2.Dot(p - a, d) / d.LengthSquared(), 0, 1), far = Vector2.Distance(p, a + d * f);
+            if (far < best.Far) best = ((i + f) * _step, far);
+        }
+        return best;
+    }
+}
+
+/// <summary>A lane of a freeway in one direction, where a hub and the freeway meet. Forward: from the hub that the plan names first. Lane 0 is next to the barrier.</summary>
+public readonly record struct Gate(int Freeway, bool Forward, int Lane);
+
+/// <summary>Where roads meet: the ways through it, and which of them cars can't use at the same time.</summary>
+public sealed class Crossing(double x, double y, bool lights, bool plain, int number)
+{
+    public readonly double X = x, Y = y;
+    /// <summary>It has traffic lights.</summary>
+    public readonly bool Lights = lights;
+    /// <summary>Only one road that goes on: nobody has to wait there.</summary>
+    public bool Plain { get; private set; } = plain;
+    public readonly int Number = number;
+    public readonly List<Link> Turns = new();
+    bool[,] _meet = new bool[0, 0];
+    // ---- the cars of Traffic.Cars that may drive through it now, each with its turn, and those that wait to
+    internal readonly List<(TrafficCar Car, Link Turn)> Holders = new();
+    internal readonly List<TrafficCar> Wanting = new();
+
+    const float Go = 14, Yellow = 5, AllRed = 1, Half = Go + Yellow + AllRed;
+    float Phase(double seconds, bool vertical)
+    {
+        // neighbors change at different times
+        double t = seconds + (Math.Abs(X * .37 + Y * .53) % (2 * Half)) + (vertical ? Half : 0);
+        return (float)(t % (2 * Half));
+    }
+    /// <summary>With traffic lights: whether cars that come from the north or the south, or the others, may start to cross.</summary>
+    public bool Green(double seconds, bool vertical) => Phase(seconds, vertical) < Go;
+    /// <summary>The same as long as nobody has to have stopped. There is no yellow lamp, so the blue one stays on until then.</summary>
+    public bool Blue(double seconds, bool vertical) => Phase(seconds, vertical) < Go + Yellow;
+    /// <summary>Those who come toward it stop now, and the others don't start yet: one that has waited to turn right in front of them goes.</summary>
+    internal bool Late(double seconds, bool vertical) => Phase(seconds, vertical) is >= Go + 1 and < Go + Yellow;
+    public bool Meet(Link a, Link b) => _meet[a.Turn, b.Turn];
+
+    internal void Finish()
+    {
+        const float apart = 1.7f, bent = 2.25f;           // m between two cars that pass, more where the corners of one swing out
+        int n = Turns.Count;
+        _meet = new bool[n, n];
+        for (int i = 0; i < n; i++) (Turns[i].Crossing, Turns[i].Turn) = (this, i);
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < i; k++)
+            {
+                Link a = Turns[i], b = Turns[k];
+                if (a.From == b.From) continue;                  // one behind the other
+                float need = a.Side == 0 && b.Side == 0 ? apart : bent;
+                bool meet = false;
+                for (float s = 0; s <= a.Length && !meet; s += .5f)
+                {
+                    var p = a.At(s);
+                    for (float t = 0; t <= b.Length && !meet; t += .5f)
+                    {
+                        var q = b.At(t);
+                        float dx = p.X - q.X, dy = p.Y - q.Y;
+                        meet = dx * dx + dy * dy < need * need;
+                    }
+                }
+                _meet[i, k] = _meet[k, i] = meet;
+                if (meet) Plain = false;
+            }
+    }
+}
+
+/// <summary>A place to park at the curb of a road, at the end of In.</summary>
+public sealed record Space(Link In, Link Out);
+
+/// <summary>The roads of one hub, or one freeway, as links.</summary>
+public sealed class Network(string name, int hub, int freeway)
+{
+    public readonly string Name = name;
+    /// <summary>The number of the hub in its region, or -1; and so for the freeway.</summary>
+    public readonly int Hub = hub, Freeway = freeway;
+    public readonly List<Link> Links = new();
+    public readonly List<Crossing> Crossings = new();
+    public readonly List<Space> Spaces = new();
+    /// <summary>Where cars come in.</summary>
+    public readonly Dictionary<Gate, Link> Enter = new();
+    /// <summary>Meters of all its lanes.</summary>
+    public float Lanes { get; private set; }
+    /// <summary>Cars that are in it or on their way to it. More than one for each 30 m of its lanes would fill its streets up.</summary>
+    internal int Load;
+    internal bool Full => Load * 30 > Lanes;
+
+    /// <summary>Takes away what leads nowhere and what nobody can reach, and numbers the rest.</summary>
+    internal void Finish()
+    {
+        while (true)
+        {
+            var reached = Links.SelectMany(l => l.Next).Concat(Enter.Values).ToHashSet();
+            var gone = Links.Where(l => l.Next.Count == 0 && l.Leaves == null || !reached.Contains(l)).ToHashSet();
+            if (gone.Count == 0) break;
+            Links.RemoveAll(gone.Contains);
+            foreach (var l in Links) l.Next.RemoveAll(gone.Contains);
+            foreach (var c in Crossings) c.Turns.RemoveAll(gone.Contains);
+            Spaces.RemoveAll(s => gone.Contains(s.In) || gone.Contains(s.Out));
+        }
+        for (int i = 0; i < Links.Count; i++) (Links[i].Number, Links[i].Network) = (i, this);
+        foreach (var c in Crossings) c.Finish();
+        Lanes = Links.Where(l => l.Kind == LinkKind.Lane).Sum(l => l.Length);
+    }
+}
