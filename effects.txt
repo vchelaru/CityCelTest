@@ -10,6 +10,7 @@ smoke_from        7.0     # m/s       6.7 to 12.   How hard a tire must slide be
 smoke_buildup     0.8     # s         0.3 to 2.    How long a hard slide takes to full smoke. Shorter: short slides smoke more, and so do braking and fast turns.
 brake_smoke       1.0     # x         0.5 to 1.4.  Puffs from hard braking, before the tires slide. They build up the longer it lasts, slower than in a slide.
 corner_smoke      1.0     # x         0.5 to 1.4.  The same for full steering at speed, from 55 km/h on and most from 75 km/h. Half steering makes none.
+hit_smoke         1.0     # x         0.5 to 2.    Puffs from the tires of both cars in a crash, or of yours at a wall. More with the speed that the hit takes or gives: none below 19 km/h head-on into a parked car, most from 65 km/h.
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 

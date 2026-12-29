@@ -77,6 +77,8 @@ public sealed class Movables
         public Vector3 Light, Loose;                    // 1 / mass for each direction; 1 / inertia around its own axes
         public Vector2 Lean, LeanBefore, LeanSpeed;     // of a car's body on its wheels, pitch and roll. No push depends on it
         public Vector2 Shoved, Held;                    // what others and what the ground did to its speed in this step, ahead and left
+        public Vector3 Stopped;                         // what a car that somebody drove lost when it was hit, before the pushes
+        public float Knocked;                           // the speed that others took or gave in this step
         public float Still;
         public bool Awake, Fresh, Touched;
         public long Cell;
@@ -216,6 +218,9 @@ public sealed class Movables
     }
 
     public (Vector3 Velocity, Vector3 Spin) Motion(int i) => (_bodies[i].Velocity, _bodies[i].Spin);
+
+    /// <summary>The speed that hits took from a car or gave to it in the last step, in m/s, if it is awake. For whoever draws; nothing here depends on it.</summary>
+    public float Knocked(int i) => _bodies[i].Knocked;
 
     public bool IsAwake(int i) => _bodies[i].Awake;
 
@@ -456,7 +461,9 @@ public sealed class Movables
                     {
                         if (!moves) continue;
                         // one that somebody drives stops against the car, and doesn't shove it along
+                        var was = b.Velocity;
                         for (int k = 0; k < n; k++) b.Velocity -= touches[k].Normal * Math.Min(Vector3.Dot(b.Velocity, touches[k].Normal), 0);
+                        b.Stopped = b.Velocity - was;
                         Wake(i, dt);
                     }
                     bool below = false;
@@ -778,7 +785,8 @@ public sealed class Movables
             b.LeanSpeed = (b.LeanSpeed - b.Lean * (swing * swing * dt)) / (1 + 2 * Firm * swing * dt);
             b.Lean += b.LeanSpeed * dt;
             if (b.Lean.Length() is var far && far > Farthest) (b.Lean, b.LeanSpeed) = (b.Lean * (Farthest / far), default);
-            (b.Shoved, b.Held) = (default, default);
+            b.Knocked = (b.Shoved + new Vector2(Vector3.Dot(b.Stopped, b.Axes.X), Vector3.Dot(b.Stopped, b.Axes.Y))).Length();
+            (b.Shoved, b.Held, b.Stopped) = (default, default, default);
         }
 
         static void Take(ref Body b, Vector3 push, bool ground)
