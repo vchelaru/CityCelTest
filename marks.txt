@@ -1,0 +1,26 @@
+# Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
+# open, fixed: <the cause>, or closed: <why it can't be looked at any more>. "citycli mark <number>" measures one again.
+
+1 fixed: depth steps far away were as large as the gap between window and wall
+  under: office_120x16c at 507.22,2335.54,0.15 turn 0, hit 510.343,2335.482,39.891, 522.6 m away, Tenjin.Minamigishi at -30 north
+  view: eye=503.1137,1814.2942,2.5018 way=0.058096,0.987229,-0.148340 wide=69.98 window=1280,720 mouse=598,155 hour=14.4955 car=503.466,1820.284,86.632
+
+2 fixed: depth steps far away were as large as the gap between window and wall
+  under: office_160x8c at 507.16,2320.46,0.15 turn 180, hit 512.573,2305.798,20.633, 476.2 m away, Tenjin.Minamigishi at -27 south
+  view: eye=504.0408,1830.0476,2.5018 way=0.058093,0.987229,-0.148340 wide=69.98 window=1280,720 mouse=602,187 hour=14.5512 car=504.393,1836.037,86.632
+
+3 fixed: depth steps far away were as large as the gap between window and wall
+  under: office_120x16c at 605.19,2406.05,0.14 turn 0, hit 602.547,2405.990,52.840, 581.3 m away, Tenjin.Kawabata at 63 north
+  view: eye=504.3483,1835.2734,2.5018 way=0.058093,0.987229,-0.148340 wide=69.98 window=1280,720 mouse=745,140 hour=14.5947 car=504.701,1841.263,86.632
+
+4 closed: marked by accident
+  under: carbody at -45.53,862.84,0.00 turn -15, hit -46.890,863.184,1.121, 4.8 m away
+  view: eye=-51.3178,864.4242,2.4972 way=0.953833,-0.261389,-0.147913 wide=69.98 window=1280,720 mouse=645,491 hour=17.8101 car=-45.531,862.838,-15.325
+
+5 fixed: far trees were drawn with the far model but shaded by the full one
+  under: woods_1 at 193.93,760.47,7.96 turn 166, hit 196.391,760.741,19.109, 269.0 m away
+  view: eye=-51.3178,864.4242,2.5000 way=0.953771,-0.261372,-0.148340 wide=69.98 window=1280,720 mouse=761,164 hour=17.8966 car=-45.531,862.838,-15.325
+
+6 fixed: far trees were drawn with the far model but shaded by the full one
+  under: woods_1 at 179.72,784.82,1.88 turn 242, hit 177.845,788.163,9.910, 241.6 m away
+  view: eye=-51.3178,864.4242,2.5000 way=0.953771,-0.261372,-0.148340 wide=69.98 window=1280,720 mouse=690,194 hour=17.9210 car=-45.531,862.838,-15.325
