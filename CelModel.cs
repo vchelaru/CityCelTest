@@ -96,6 +96,7 @@ public sealed class CelModel : IDisposable
             for (int i = 0; i < e.Length; i++) e[i] = e[i] with { A = e[i].A * scale, B = e[i].B * scale, Size = e[i].Size * scale };
         }
         yield return null;
+        NightPaint.Tag(Name, v, ix);
         // reflections have no outline, on any glass
         var corners = v.Where(IsReflection).Select(c => c.Position).ToHashSet();
         e = Array.FindAll(e, edge => !(corners.Contains(edge.A) && corners.Contains(edge.B)));

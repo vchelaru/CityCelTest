@@ -19,6 +19,7 @@
     <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
+    <ProjectReference Include="../Damage/Damage.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
@@ -46,7 +47,7 @@
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
     <SiteFile Include="$(JapaneseFontCut)" Link="wwwroot/Content/NotoSansJP-Bold.otf" />
-    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
+    <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../night.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
     <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />

@@ -22,7 +22,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt`, `buildings/` and `talks/` again |
-| Esc | | quit |
+| Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
 
 A gamepad can be plugged in at any time, and the keys keep working.
 
@@ -31,7 +31,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
 - `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, and the gamepad. Press H to see a change; another first car needs a restart.
-- `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
+- `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.

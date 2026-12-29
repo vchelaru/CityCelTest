@@ -62,6 +62,12 @@ public class TalkTests
         Assert.Equal("quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; [I won't.] [Too late.]", said["radio"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["after"][0]);
         Assert.Equal("quest [Fresh milk / Done!]", said["done"][0]);
+        foreach (var (name, open) in new[] { ("Esc", true), ("Esc again", false), ("Esc and Enter", false) })
+            Assert.StartsWith(open ? "open True, car stands, clock stands" : "open False, car goes on, clock goes on", said["pause, " + name][0]);
+        Assert.EndsWith("keys False", said["pause, Esc"][0]);
+        Assert.StartsWith("open True, car stands, clock stands, talk stands", said["pause, in a talk"][0]);
+        Assert.Contains("open False", said["pause, click on Resume"][0]);
+        Assert.Contains("talk goes on", said["pause, click on Resume"][0]);
         Assert.Equal("0", said["bytes of 200 frames"][0]);
     }
 

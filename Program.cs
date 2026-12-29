@@ -9,7 +9,7 @@ if (Array.IndexOf(args, "--damage") is >= 0 and var at)      // pictures of dama
     Hidden.Run(damage, () => damage.Done);
     return;
 }
-bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow");
+bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--night-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow");
 if (hidden) Hidden.Prepare();
 using Game game = pair ? new CelGame(args) : new CityGame(args);
 if (hidden) Hidden.Run(game, () => game is CelGame { Done: true } or CityGame { Done: true });

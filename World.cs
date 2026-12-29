@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// The solid parts of the region: carries and stops the car, and keeps buildings out from between the camera and the car. Points come and go
 /// as floats, counted from the origin that From set. It is put together from areas, and only those at a spot are asked. No graphics.
 /// </summary>
-public sealed class World : IWorld
+public sealed partial class World : IWorld
 {
     readonly WorldArea[] _areas;
     /// <summary>What it is made of. Null in one that is made of single areas or counts from another point.</summary>
