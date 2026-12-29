@@ -55,6 +55,8 @@ public sealed partial class CityGame
                 var own = turn * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, front ? c.Steer : 0) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, rolled % MathF.Tau);
                 wheels.Move(c.Number * 4 + i, Turned(hub, own, 0), _origin);
             }
+            int kind = Array.IndexOf(CarKind.All, c.Kind), lit = traffic.Lit(c) ? c.Signal : 0;
+            for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit ? Turned(at, turn, 0) : Blink.Dark, _origin);
         }
         _lights!.Follow();
     }

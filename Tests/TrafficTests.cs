@@ -55,12 +55,12 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(one.Trips > 10);
     }
 
-    static readonly string[] Names = ["kei", "sports", "van", "offroad"];
+    internal static readonly string[] Names = ["kei", "sports", "van", "offroad"];
     static CarValues Read(string car) => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", car + ".txt")));
     static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
 
     /// <summary>Drives along the lanes, no faster than top in m/s, as if nobody else were there: over red lights and into whoever is in its way.</summary>
-    static Func<Car, DriverInput> Reckless(TrafficRun run, Network net, int seed, string name, float top)
+    internal static Func<Car, DriverInput> Reckless(TrafficRun run, Network net, int seed, string name, float top)
     {
         var luck = new Random(seed);
         var links = net.Links;

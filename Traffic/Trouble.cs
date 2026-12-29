@@ -127,6 +127,8 @@ public sealed partial class Cars
             _try.Lay(c.X, c.Y, CollectionsMarshal.AsSpan(points), 4);
             if (!Free(c, _try, back + end, true) || Comes(c, _try, _try.Length / 3 + 3)) continue;
             var link = Of(c, CollectionsMarshal.AsSpan(points), c.Route[last], 4);
+            link.Aside = (Math.Sign(aside), back + backAt - 3, back + end);
+            for (int i = c.At; i <= last; i++) if (Way(c.Route[i]) is var turns && turns != 0) link.Aside = (turns, link.Length, link.Length);
             for (int i = c.At; i <= last; i++)
                 if (c.Route[i] is { Kind: LinkKind.Turn } t && !t.Crossing!.Plain && !c.Held.Contains(t))
                 {
@@ -284,6 +286,9 @@ public sealed partial class Cars
                     else cost += off * 20;
                     if (!Free(c, _try, 3 + ahead + far, false) || Comes(c, _try, 4)) { c.Why = "waits until its way back is free"; continue; }
                     (best, least) = ((l, Of(c, CollectionsMarshal.AsSpan(_points), l, 3.5f)), cost);
+                    var there = l.At(join);
+                    float left = ((float)(l.Y - c.Y) + there.Y) * c.WayX - ((float)(l.X - c.X) + there.X) * c.WayY;
+                    if (MathF.Abs(left) > .5f) best.Value.Way.Aside = (Math.Sign(left), 3 + ahead + far, 0);
                 }
             }
         if (best is not { } b)
