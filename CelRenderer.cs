@@ -151,7 +151,7 @@ public sealed class Batch
 
 /// <summary>A small picture besides the main one, drawn before it. Finish makes it from the large one, in Into. Without: what isn't in it. Reach: how far it shows the city, in meters.
 /// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.</summary>
-public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch Without, float Reach, float[] Shadows);
+public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch? Without, float Reach, float[] Shadows);
 
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
 public sealed class CelRenderer : IDisposable
@@ -544,7 +544,7 @@ public sealed class CelRenderer : IDisposable
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
             // ---- the view: which copies, and in which band
             b.Found = (all, all);
-            if (b == small?.Without || b.AtNight && !_night) continue;
+            if (small?.Without == b || b.AtNight && !_night) continue;
             for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {
                 int from = 0, to = b.Places.Length;

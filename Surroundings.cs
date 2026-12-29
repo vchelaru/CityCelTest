@@ -66,6 +66,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     IEnumerator<bool>? _steps;                                       // instead of a thread
     (Flat3 Car, Flat3 Eye)? _done;                                   // what it prepared last, or does now
     public Around? Now { get; private set; }
+    int _jobs, _finished;                                            // of the first load. A model counts 1, and an area, which takes longer, 20
+    /// <summary>How much of the first load is made, 0 to 1.</summary>
+    public float Made => _jobs == 0 ? 0 : (float)_finished / _jobs;
 
     internal static float Distance(in Rect r, Flat p) => MathF.Sqrt((float)(Math.Pow(Math.Max(Math.Max(r.X0 - p.X, p.X - r.X1), 0), 2) + Math.Pow(Math.Max(Math.Max(r.Y0 - p.Y, p.Y - r.Y1), 0), 2)));
     /// <summary>area: a hub, or after them the land between, which takes up the whole region.</summary>
@@ -78,7 +81,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     /// <summary>moving: where things still move, which need their ground.</summary>
     IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving)
     {
-        bool first = _parts.Count == 0 && !Beside.Alone;
+        bool first = _parts.Count == 0;
         // what a car stands on first, so that a jump waits for no more than that
         if (!first) foreach (bool wait in Fill(at, Solid, Solid, moving, false)) yield return wait;
         foreach (bool wait in Fill(at, Near, Far, moving, first)) yield return wait;
@@ -128,6 +131,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
     }
 
+    IEnumerable<object?> Counted(IEnumerable<object?> job, int counts)
+    {
+        foreach (var _ in job) yield return null;
+        Interlocked.Add(ref _finished, counts);
+    }
+
     /// <summary>first: nothing is there yet, and all of it is made at once.</summary>
     IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving, bool first)
     {
@@ -164,8 +173,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             if (first)
             {
                 // nobody drives yet, so all processors can work on it
-                AtOnce(copies.SelectMany(c => part.Scene.Pieces(c.Index)).Distinct().Select(_models.Load));
-                AtOnce(copies.Concat(own).Select(w => w.Item2).Append(Map(part)));
+                IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
+                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).ToArray();
+                _jobs += models.Length + 20 * rest.Length;
+                foreach (var jobs in new[] { models, rest })
+                    if (!Beside.Alone) AtOnce(jobs);
+                    else foreach (var _ in jobs.SelectMany(j => j)) yield return false;
                 yield return false;
             }
             else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : [])) yield return false;
@@ -253,6 +266,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         while (all || Now?.Has(new(car.X, car.Y), Solid) != true)
             if (Go((car, eye), double.MaxValue, 0)) return;
             else _thread?.Wait(1);
+    }
+
+    /// <summary>The same as Need for everything, in turns of so many milliseconds. After each, how much is made.</summary>
+    public IEnumerable<float> Load(Flat3 at, double ms)
+    {
+        while (!Go((at, at), ms, 0)) yield return Made;
     }
 
     /// <summary>Until it goes on, no other thread works for it.</summary>
