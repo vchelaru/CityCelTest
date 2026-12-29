@@ -8,8 +8,12 @@ This is the current thinking, and any of it can change.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
 - New things are always introduced through story, and with care, before they become routine.
+- Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
+- Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
+- At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
 - People will still play in a silly way, and the game can't be too strict about that.
-- 90s style: no cell phones and no Google Maps. Open: how players find their way, since they expect a route drawn on a map or in the world.
+- 90s style: no cell phones and no Google Maps.
+- Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
 
 ## Build order
@@ -42,6 +46,9 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 - The money the player earns is always connected to the community.
 - A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
+- The delivery van is always bought, never given, because it's a goal to work toward.
+- Money buys lots of small improvements along the way, so the player doesn't play for a long time getting nothing. The big things, like the house, may be bought in steps. Open: what the small things are.
+- The player can paint their car. A look costs money once, and is free to return to later. Looks matter to the car club, for magazine photo shoots, and for jobs that need the car in the brand's color, like a blue car for pizza deliveries.
 - The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
