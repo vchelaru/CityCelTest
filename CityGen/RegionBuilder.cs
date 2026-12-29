@@ -89,6 +89,7 @@ public sealed class RegionBuilder
         foreach (var f in _plan.Freeways) { Lay(f); yield return null; }
         foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
+        for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
         foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
         if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
@@ -304,6 +305,21 @@ public sealed class RegionBuilder
         }
         bool Along(Piece p, double far) => _region.Freeways.Exists(f => f.Line.Distance(p.X, p.Y, far) < far);
         bool Elsewhere(Piece p, int home, double far) => _plan.Seas.Exists(s => s.Grow(far).Contains(p.X, p.Y)) || _region.Hubs.Where((h, i) => i != home).Any(h => h.Bounds.Grow(far + 10).Contains(p.X, p.Y));
+    }
+
+    /// <summary>Puts railings into the gaps where a car could leave the town, and takes away the trees that stand in them.</summary>
+    void Close(int hub)
+    {
+        var layout = _region.Hubs[hub];
+        var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _mouths).ToList();
+        layout.Fences.AddRange(railings);
+        foreach (var s in layout.Sections)
+            s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) is "tree" or "crown" && railings.Exists(r =>
+            {
+                double dx = r.X1 - r.X0, dy = r.Y1 - r.Y0, t = Math.Clamp(((p.X - r.X0) * dx + (p.Y - r.Y0) * dy) / (dx * dx + dy * dy), 0, 1);
+                double x = p.X - r.X0 - dx * t, y = p.Y - r.Y0 - dy * t;
+                return x * x + y * y < .5 * .5;
+            }));
     }
 
     /// <summary>What is left of a when b is cut out of it.</summary>

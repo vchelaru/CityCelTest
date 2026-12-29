@@ -64,6 +64,11 @@ public static class CityMap
             Text(kind is "zakkyo" or "office" ? "x" + p.Name.Split('x')[1].TrimEnd('a', 'b', 'c') : kind == "townhouse" ? "town" : kind == "apartment" ? "flats" : kind,
                 At((body.X0 + body.X1) / 2, (body.Y0 + body.Y1) / 2), kind is "kura" or "ramen" ? Color.Black : Color.White, 0, .8f);
         }
+        foreach (var r in layout.Fences)
+        {
+            Vector2 a = At(r.X0, r.Y0), b = At(r.X1, r.Y1);
+            sprites.Draw(dot, a, null, new Color(150, 30, 160), MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(0, .5f), new Vector2(Vector2.Distance(a, b), 4), SpriteEffects.None, 0);
+        }
         foreach (var x in layout.Wires) Box(Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05), Color.Black);
         if (layout.Relief is { } ground)
         {
@@ -100,7 +105,7 @@ public static class CityMap
             }
         }
         sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
-        sprites.DrawString(font, lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks.", new Vector2(10, 10), Color.White);
+        sprites.DrawString(font, lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks. Purple line: railing.", new Vector2(10, 10), Color.White);
         sprites.End();
         device.SetRenderTarget(null);
         using var f = File.Create(path);

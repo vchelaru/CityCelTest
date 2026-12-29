@@ -108,7 +108,7 @@ sealed class SceneRegion
         }
         foreach (var m in _city.Ground(_graphics, layout)) yield return Fixed(m, false);
         if (layout.Wires.Any()) yield return Fixed(CityMesh.Wires(_graphics, layout), false);
-        if (layout.Relief != null)
+        if (Works.Has(layout))
         {
             Works works = null!;
             foreach (var step in Works.Steps(layout))
