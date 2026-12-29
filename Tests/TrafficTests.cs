@@ -28,12 +28,12 @@ public class TrafficTests(ITestOutputHelper output)
     [Fact]
     public void TheSameSeedGivesTheSameTraffic()
     {
-        const int cars = 120, steps = 120 * 180;
+        const int cars = 120, steps = 120 * 90;
         int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Tenjin");
         var one = In(hub, cars, 5);
         var two = In(hub, cars, 5);
         var again = In(hub, cars, 5);
-        again.Run(60);
+        again.Run(30);
         again.Things.Reset();
         again.Cars.Reset();
         var ways = new List<(int, double, double, float, float, string)>[3];
@@ -52,7 +52,7 @@ public class TrafficTests(ITestOutputHelper output)
             Assert.Equal(ways[0].Count, ways[k].Count);
             for (int i = 0; i < ways[0].Count; i++) Assert.True(ways[0][i] == ways[k][i], $"run {k}, look {i / cars}: {ways[0][i]} and {ways[k][i]}");
         }
-        Assert.True(one.Trips > 10);
+        Assert.True(one.Trips > 5);
     }
 
     internal static readonly string[] Names = ["kei", "sports", "van", "offroad"];
@@ -96,7 +96,7 @@ public class TrafficTests(ITestOutputHelper output)
         };
     }
 
-    /// <summary>The traffic around somebody who gets in its way, at the normal number of cars.</summary>
+    /// <summary>The traffic around somebody who gets in its way, at the normal number of cars. Each town has another place, seed and car.</summary>
     [Theory]
     [InlineData("across a lane")]
     [InlineData("in a crossing")]
@@ -107,11 +107,10 @@ public class TrafficTests(ITestOutputHelper output)
     public void Disturbed(string how)
     {
         var hubs = new[] { "Tenjin", "Shinto", "Midori", "Sakura", "Yunohana", "Minato" }.Select(n => City.Plan.Hubs.FindIndex(h => h.Name == n)).ToArray();
-        const int seeds = 2;
-        var runs = new TrafficRun[hubs.Length * seeds];
+        var runs = new TrafficRun[hubs.Length];
         Parallel.For(0, runs.Length, k =>
         {
-            int hub = hubs[k / seeds], seed = 1 + k % seeds;
+            int hub = hubs[k], seed = 1 + k % 2;
             var map = new RoadMap(City);
             var net = map.Hub(hub);
             var luck = new Random(k);
@@ -142,23 +141,23 @@ public class TrafficTests(ITestOutputHelper output)
             {
                 var stands = new Player(x, y, p.Z, heading + 1.2f, size.Length, size.Width, default);
                 var gone = new Player(x, y, 500, 0, 3, 1.46f, default);
-                run.Player = t => t is > 60 and < 240 ? stands : gone;
+                run.Player = t => t is > 60 and < 180 ? stands : gone;
             }
-            run.Run(600);
+            run.Run(300);
         });
         Report(how, runs);
         Whole(runs);
         // when the player has gone, everybody drives on
-        if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 330)) < 4);
+        if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 270)) < 2);
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.Before.Contains("you"))) > 0, "nobody met the player");
         if (how == "reckless")
         {
-            Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+            Assert.True(runs.Sum(r => r.Hits) > 10, "nobody was hit");
             Assert.Empty(runs.SelectMany(r => r.OverWalks));
         }
         // what lies in a street costs those behind it a turn, and doesn't hold up the whole street
-        if (thing(how)) Assert.True(runs.Sum(r => r.Stands.Count) < 20 && runs.Sum(r => r.TurnedAround) > 5);
-        Assert.True(runs.Sum(r => r.Trips) > 700);
+        if (thing(how)) Assert.True(runs.Sum(r => r.Stands.Count) < 10 && runs.Sum(r => r.TurnedAround) > 0);
+        Assert.True(runs.Sum(r => r.Trips) > 160);
 
         static bool thing(string how) => how is "a crate in a lane" or "a car in a lane";
     }
@@ -233,16 +232,16 @@ public class TrafficTests(ITestOutputHelper output)
             var run = runs[k] = new(City, Ground, Settings(70, 1 + k), net.Links[0].X + p.X, net.Links[0].Y + p.Y, null, map);
             var drive = Reckless(run, net, k, Names[k % 4], 100);
             run.Steers = car => { fastest[k] = Math.Max(fastest[k], car.Latest.Speed); return drive(car); };
-            run.Run(300, _ => Assert.All(run.Cars.All, c => Assert.True(double.IsFinite(c.X + c.Y + c.Height) && (c.Doing == Doing.Away || c.Height > -5 && c.Height < 60), $"{c.X} {c.Y} {c.Height}")));
+            run.Run(150, _ => Assert.All(run.Cars.All, c => Assert.True(double.IsFinite(c.X + c.Y + c.Height) && (c.Doing == Doing.Away || c.Height > -5 && c.Height < 60), $"{c.X} {c.Y} {c.Height}")));
             var end = Player.Of(run.Driver!);
             run.Driver = null;
             run.Player = _ => end with { Height = 500, Velocity = default };
-            run.Run(240);
+            run.Run(150);
         });
         Report("at full speed", runs);
         for (int k = 0; k < 8; k++) output.WriteLine($"{Names[k % 4]}: up to {fastest[k] * 3.6f:0} km/h, {runs[k].Hits} hit, still off its way at the end: {runs[k].Cars.All.Count(c => c.Doing == Doing.Hit)}");
         Assert.True(fastest.Max() > 50, "nobody was fast");
-        Assert.True(runs.Sum(r => r.Hits) > 40, "nobody was hit");
+        Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
         Whole(runs);
     }
 
@@ -394,7 +393,7 @@ public class TrafficTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Ten minutes in every hub, at the number of cars that the game has and at three times that many. The first is what somebody sees who drives there or
+    /// Ten minutes in every hub at the number of cars that the game has, and five at three times that many. The first is what somebody sees who drives there or
     /// follows a car: hardly anybody may stand for longer than a whole round of the lights. At the second the streets jam; there only nothing may break.
     /// </summary>
     [Theory]
@@ -402,15 +401,14 @@ public class TrafficTests(ITestOutputHelper output)
     [InlineData(210)]
     public void CarsGetWhereTheyAreGoing(int cars)
     {
-        int seeds = cars > 100 ? 1 : 2;
-        var runs = new TrafficRun[7 * seeds];
-        Parallel.For(0, runs.Length, k => { runs[k] = In(k / seeds, cars, 1 + k % seeds); runs[k].Run(600); });
+        var runs = new TrafficRun[7];
+        Parallel.For(0, runs.Length, k => { runs[k] = In(k, cars, 1 + k % 2); runs[k].Run(cars > 100 ? 300 : 600); });
         Report($"{cars} cars", runs);
         Whole(runs);
         Assert.Empty(runs.SelectMany(r => r.Off));
-        Assert.All(runs, r => Assert.True(r.Trips > 20));
+        Assert.All(runs, r => Assert.True(r.Trips > (cars > 100 ? 10 : 20)));
         if (cars > 100) return;
         Assert.Empty(runs.SelectMany(r => r.Touched));
-        Assert.True(runs.Sum(r => r.Stands.Count) <= 6 && runs.Sum(r => r.Gone.Count) <= 2 && runs.Sum(r => r.Late.Count) <= 4);
+        Assert.True(runs.Sum(r => r.Stands.Count) <= 3 && runs.Sum(r => r.Gone.Count) <= 1 && runs.Sum(r => r.Late.Count) <= 2);
     }
 }

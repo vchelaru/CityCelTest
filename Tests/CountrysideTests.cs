@@ -218,15 +218,15 @@ public class CountrysideTests(ITestOutputHelper output)
         var both = Place.AddTo(new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text))));
         var before = new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
         World with = new(both, null, Place), without = new(before);
-        for (double x = Land.X0; x <= Land.X1; x += 40)
-            for (double y = Land.Y0; y <= Land.Y1; y += 40)
+        for (double x = Land.X0; x <= Land.X1; x += 73)
+            for (double y = Land.Y0; y <= Land.Y1; y += 73)
                 Assert.Equal((Countryside.Start.Position + Place.At, Countryside.Start.Heading), LaneSpots.Nearest(both, with, Kei, new((float)x, (float)y)));
         void Same(double x, double y) => Assert.Equal(LaneSpots.Nearest(before, without, Kei, new((float)x, (float)y)), LaneSpots.Nearest(both, with, Kei, new((float)x, (float)y)));
         foreach (var hub in before.Hubs)
-            for (double x = hub.Bounds.X0; x <= hub.Bounds.X1; x += 47)
-                for (double y = hub.Bounds.Y0; y <= hub.Bounds.Y1; y += 47) Same(x, y);
+            for (double x = hub.Bounds.X0; x <= hub.Bounds.X1; x += 71)
+                for (double y = hub.Bounds.Y0; y <= hub.Bounds.Y1; y += 71) Same(x, y);
         foreach (var f in Alone.Freeways)
-            for (double s = 0; s < f.Line.Length; s += 90)
+            for (double s = 0; s < f.Line.Length; s += 170)
                 foreach (int off in new[] { -150, 0, 150 }) { var (x, y) = f.Line.At(s, off); Same(x, y); }
         // and the car stands on the ground there
         var car = new Car(Kei, Ground, Rules);

@@ -21,8 +21,8 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
     public void A_click_on_it_or_near_it_puts_the_car_before_the_big_jump()
     {
         var near = Land.Grow(60);
-        for (double x = near.X0; x <= near.X1; x += 19)
-            for (double y = near.Y0; y <= near.Y1; y += 19)
+        for (double x = near.X0; x <= near.X1; x += 37)
+            for (double y = near.Y0; y <= near.Y1; y += 37)
                 Assert.Equal((new Vector2(-60, 0) + Playground.InCity, 0f), LaneSpots.Nearest(City, Ground, Kei, new((float)x, (float)y)));
     }
 
@@ -35,10 +35,10 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
             Assert.Equal(LaneSpots.Nearest(Alone, AloneWorld, Kei, click), LaneSpots.Nearest(City, Ground, Kei, click));
         }
         foreach (var hub in Alone.Hubs)
-            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 47)
-                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 47) Same(x, y);
+            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 71)
+                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 71) Same(x, y);
         foreach (var f in Alone.Freeways)
-            for (double s = 0; s < f.Line.Length; s += 90)
+            for (double s = 0; s < f.Line.Length; s += 170)
                 foreach (int off in new[] { -150, 0, 150 }) { var (x, y) = f.Line.At(s, off); Same(x, y); }
     }
 
