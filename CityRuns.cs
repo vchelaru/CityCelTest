@@ -27,7 +27,7 @@ public sealed class CityRuns
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false);
 
     static readonly Shot[] Places =
     {
@@ -83,6 +83,7 @@ public sealed class CityRuns
         new("car_side", "side", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(0, -7, 1.1f)),
         new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
         new("cars", "the cars that G shows", 100, -3, 180, 1.2f, 1, Cars: true),
+        new("pause", "paused", 100, -3, 180, 1.2f, 1, Paused: true),
         new("change_van", "changed to the van, one side on the sidewalk", 57.9f, 40, 90, .3f, .3f, To: "van"),
         new("change_sports", "changed to the sports car", 100, -3, 180, 1.2f, 1, To: "sports"),
         new("change_offroad", "changed to the off-road car", 100, -3, 180, 1.2f, 1, To: "offroad"),
@@ -441,6 +442,7 @@ public sealed class CityRuns
         var s = _shots[_shot];
         game.ShowMap(s.Map || s.Click != null);
         game.ShowCars(s.Cars);
+        game.Pause.Show(s.Paused);
         if (s.Click is { } click) game.ClickMap(game.OnMap(click));
         else if (s.Map) { }
         else if (s.On is { } on)
