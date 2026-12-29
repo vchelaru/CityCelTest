@@ -35,6 +35,12 @@ Core systems, then gameplay modes, then a story built around the modes.
 - A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
 
+## Rags to riches
+
+- The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
+- Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
+- A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
+
 ## Story (an idea so far)
 
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
@@ -42,3 +48,4 @@ Core systems, then gameplay modes, then a story built around the modes.
 - A relative in the city may help, which starts the introductions.
 - The car was secretly a big sacrifice, revealed later in the game.
 - The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.
+- The player keeps the first car forever and can't sell it.
