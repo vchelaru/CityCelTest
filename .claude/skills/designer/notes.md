@@ -6,6 +6,7 @@ This is the current thinking, and any of it can change.
 
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
+- Heavy things need balance. Too much: driving a critically injured friend to the hospital, who dies if the player is late. Wanted: a Ghibli-like feel, where real-world things make it seem like an actual world instead of a Disney fairy tale.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
 - New things are always introduced through story, and with care, before they become routine.
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
