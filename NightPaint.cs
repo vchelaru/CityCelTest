@@ -8,7 +8,9 @@ namespace CityCelTest;
 /// </summary>
 static class NightPaint
 {
-    const byte Window = 240, Wide = 236, Glass = 232, Shop = 224, Sign = 216, Plate = 210, Tail = 208, Head = 200;
+    const byte Window = 240, Wide = 236, Glass = 232, Shop = 224, Plate = 210, Tail = 208, Head = 200;
+    /// <summary>It shines in its own color.</summary>
+    public const byte Sign = 216;
     static readonly Color Dark = new(0x4C, 0x7C, 0x8C), Bright = new(0xD4, 0xF4, 0xEC), Red = new(0xFF, 0x5A, 0x4C), White = new(0xFF, 0xFF, 0xFF), Paint = new(0xF8, 0xFC, 0xF4), Vermilion = new(0xFF, 0x74, 0x48);
     /// <summary>Red, teal, yellow, orange, pink, blue, green, indigo, vermilion: of signs.</summary>
     static readonly HashSet<uint> Signs = new[] { "FF7468", "54DCC4", "FFDC5C", "FFAC54", "FFB8D0", "5CA0F4", "5CCC6C", "4C64B0", "FF7448" }

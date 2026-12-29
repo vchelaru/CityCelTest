@@ -69,6 +69,7 @@ public sealed partial class CityMesh
     void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, string material, float lift)
     {
         var (light, mid, shade) = _palette[material];
+        if (material == "lamplight") shade.A = NightPaint.Sign;             // it shines at night
         int o = _v.Count;
         foreach (var p in new[] { a, b, c, d })
             _v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade });
