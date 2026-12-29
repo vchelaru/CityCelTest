@@ -157,6 +157,25 @@ public partial class FourCarsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_off_road_car_loses_the_least_grip_on_grass()
+    {
+        // how far it turns in a second at 50 km/h, compared with the road
+        static float Share(CarValues v)
+        {
+            float Turns(Surface on)
+            {
+                var car = At(v, 50, new Land(on));
+                float from = car.Latest.Heading;
+                for (int i = 0; i < 120; i++) car.Advance(new(0, 1), Car.Step);
+                return car.Latest.Heading - from;
+            }
+            return Turns(Surface.Grass) / Turns(Surface.Road);
+        }
+        output.WriteLine(string.Join(", ", All.Select(v => $"{v.Name} {Share(v):0.00}")));
+        foreach (var v in new[] { Kei, Sports, Van }) Assert.True(Share(Offroad) > Share(v) + .08f, $"{v.Name} {Share(v):0.00}, the off-road car {Share(Offroad):0.00}");
+    }
+
+    [Fact]
     public void The_van_is_the_slowest_to_go_and_to_stop()
     {
         foreach (var v in new[] { Kei, Sports, Offroad })

@@ -80,6 +80,21 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(spot.Position.Y, -3, -Read("sports").Width / 2 + .1f);
     }
 
+    /// <summary>Between two walls that are too close for a wide car.</summary>
+    sealed class Alley : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => new[] { Wall(c, r, .81f), Wall(c, r, -.81f) }.MaxBy(p => p.Length());
+        static Vector2 Wall(Vector2 c, float r, float y) => c.Y + r > y - .1f && c.Y - r < y + .1f ? new(0, c.Y < y ? y - .1f - r - c.Y : y + .1f + r - c.Y) : default;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+    }
+
+    [Fact]
+    public void It_does_not_get_through_a_wall()
+    {
+        var car = On("kei", new(200, 0), 0, world: new Alley());
+        Assert.Null(CarSwap.Spot(car, Read("van")));
+    }
+
     [Fact]
     public void A_longer_one_does_not_stand_in_a_crate()
     {
