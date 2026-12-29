@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -30,6 +30,9 @@ public sealed class CarEffects
     const float Slow = 2, Fast = 8;                         // m/s between which braking begins to smoke
     const float Town = 15, Open = 21;                       // and turning
 
+    const float HitFrom = 3, HitFull = 10;                 // m/s that a hit takes or gives, from which it smokes and at which it smokes most. Head-on into a parked car: 19 and 65 km/h
+    const float HitLasts = .9f;                             // seconds until the smoke of the hardest hit has ended
+
     public EffectSettings Settings;
     const int Most = 4;                                     // cars that were hit and leave marks and smoke at the same time
     const float Shoved = 2;                                 // m/s sideways from which they do: slower is a nudge while parking
@@ -41,6 +44,7 @@ public sealed class CarEffects
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
+    readonly float[] _hit = new float[1 + Most];            // what is left of a hit, 0 to 1, of the driven car and then of those others
     float _exhaust;
     int _gear;
     long _steps;
@@ -74,6 +78,18 @@ public sealed class CarEffects
 
     static float Share(float x, float from, float full) => Math.Clamp((x - from) / (full - from), 0, 1);
 
+    /// <summary>0 to 1: how hard a hit was, by the speed that it took or gave. The bodywork takes it, and the tires roll on as before, so their slip doesn't show it.</summary>
+    public static float HitStrength(float knocked) => Share(knocked, HitFrom, HitFull);
+
+    /// <summary>One step of what is left of a hit. place: in _hit. The first puffs come at once.</summary>
+    float Hit(int place, float knocked)
+    {
+        ref float hit = ref _hit[place];
+        float now = Math.Min(HitStrength(knocked) * Settings.HitSmoke, 1);
+        if (now > hit) Array.Fill(_smoke, 1, place * 4, 4);
+        return hit = Math.Max(now, hit - (float)Car.Step / HitLasts);
+    }
+
     static float Over(float rub, float from) => rub <= from ? 0 : 1 - MathF.Exp((from - rub) / Soft);
 
     public void Clear()
@@ -83,6 +99,7 @@ public sealed class CarEffects
         Array.Clear(_smoke);
         Array.Clear(_heat);
         Array.Clear(_shoved);
+        Array.Clear(_hit);
         _exhaust = _steps = 0;
     }
 
@@ -99,7 +116,8 @@ public sealed class CarEffects
     /// <param name="late">How much harder than usual it must slide.</param>
     /// <param name="big">Size of the puffs.</param>
     /// <param name="grips">What its braking and turning come to, from 0 to 1.</param>
-    public void Smoke(int wheel, in WheelContact w, float late = 1, float big = 1, float grips = 0)
+    /// <param name="hit">What is left of a hit, from 0 to 1. It heats the tire at once.</param>
+    public void Smoke(int wheel, in WheelContact w, float late = 1, float big = 1, float grips = 0, float hit = 0)
     {
         const float dt = (float)Car.Step;
         float slides = SmokeStrength(w, Settings.SmokeFrom * late);
@@ -107,6 +125,7 @@ public sealed class CarEffects
         float most = Math.Max(slides, Math.Min(grips * GripHeat, 1));
         float pace = heat < slides ? 1 : GripPace;
         heat = heat < most ? Math.Min(heat + pace * dt / Settings.SmokeBuildup, most) : Math.Max(heat - dt / Cooling, most);
+        heat = Math.Max(heat, hit);
         if (heat == 0) _smoke[wheel] = 0;                   // short taps don't add up
         if (!w.Touches || w.Surface == Surface.Grass) return;
         _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
@@ -123,7 +142,7 @@ public sealed class CarEffects
             puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, (.08f + .27f * heat) * big, Time);
     }
 
-    /// <summary>Marks and smoke of the cars that were hit, parked ones and those of the traffic, while they slide sideways.</summary>
+    /// <summary>Marks and smoke of the cars that were hit, parked ones and those of the traffic: right after a hard hit, and while they slide sideways.</summary>
     void Shove(Movables things)
     {
         for (int place = 0; place < Most; place++)
@@ -139,6 +158,7 @@ public sealed class CarEffects
     void End(int place)
     {
         _shoved[place] = 0;
+        _hit[1 + place] = 0;
         for (int i = 4 + place * 4; i < 8 + place * 4; i++)
         {
             Marks.Add(i, default, UsualTire, 0, Time);
@@ -146,15 +166,16 @@ public sealed class CarEffects
         }
     }
 
-    /// <summary>One step of the tires of one. A short slide has to show, so it smokes at once and doesn't have to heat up. False, and nothing happens: it doesn't slide.</summary>
+    /// <summary>One step of the tires of one. A short slide has to show, so it smokes at once and doesn't have to heat up. False, and nothing happens: it doesn't slide, and no hit is left.</summary>
     bool Slides(Movables things, int body, int place)
     {
         if (!things.IsAwake(body)) return false;
         var (velocity, spin) = things.Motion(body);
-        if (velocity.Length() + spin.Length() * things.Kind(body).Solid.Radius < Shoved) return false;
+        float hit = Hit(1 + place, things.Knocked(body));
+        if (hit == 0 && velocity.Length() + spin.Length() * things.Kind(body).Solid.Radius < Shoved) return false;
         Span<WheelContact> tires = stackalloc WheelContact[4];
         if (!things.Tires(body, _origin, tires)) return false;
-        bool slides = false;
+        bool slides = hit > 0;
         foreach (ref readonly var w in tires) slides |= w.Touches && w.Slide >= Shoved;
         if (!slides) return false;
         const float dt = (float)Car.Step;
@@ -167,8 +188,8 @@ public sealed class CarEffects
             float smokes = rubs ? SmokeStrength(w, Settings.SmokeFrom * ShovedSmoke) : 0;
             ref float heat = ref _heat[wheel];
             if (heat == 0 && smokes > 0) _smoke[wheel] = 1;
-            heat = Math.Max(smokes, heat - dt / Cooling);
-            if (smokes == 0) continue;
+            heat = Math.Max(Math.Max(smokes, hit), heat - dt / Cooling);
+            if (smokes == 0 && (hit == 0 || !w.Touches || w.Surface == Surface.Grass)) continue;
             _smoke[wheel] += SmokeRate * Settings.SmokeAmount * heat * dt;
             if (_smoke[wheel] < 1) continue;
             _smoke[wheel] = 0;
@@ -185,12 +206,13 @@ public sealed class CarEffects
         const float dt = (float)Car.Step;
         var wheels = car.Contacts;
         float late = car.Values.SmokeLate, big = MathF.Sqrt(car.Values.TireWidth / UsualTire);
+        float hit = Hit(0, car.Knocked);
         for (int i = 0; i < wheels.Length; i++)
         {
             ref readonly var w = ref wheels[i];
             Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity / late), Time);
             float speed = car.Latest.Speed;
-            Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke));
+            Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke), hit);
         }
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);

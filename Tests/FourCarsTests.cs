@@ -212,7 +212,9 @@ public partial class FourCarsTests(ITestOutputHelper output)
                     tilt = Math.Max(tilt, Math.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll)));
                 }
                 // for a moment the nose is in it by less than what it drives in a step
-                Assert.True(most < v.TopSpeed / 3.6f * Step / 2 + .05f && tilt < .5f, $"{degrees} degrees, {more}: {most:0.00} m into the wall, tilted {tilt:0.00}");
+                Assert.True(most < v.TopSpeed / 3.6f * Step / 2 + .05f && tilt < 1, $"{degrees} degrees, {more}: {most:0.00} m into the wall, tilted {tilt:0.00}");
+                // it leans over the wheels on one side, and comes back down
+                Assert.True(Math.Max(MathF.Abs(hit.Latest.Pitch), MathF.Abs(hit.Latest.Roll)) < .25f, $"{degrees} degrees, {more}: still tilted, {hit.Latest.Pitch:0.00} and {hit.Latest.Roll:0.00}");
             }
     }
 

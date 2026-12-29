@@ -4,8 +4,8 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>
-/// The parked cars that were hit. Until then each is a copy among all others of its area, and from then on it is drawn here, with the same
-/// model, where Movables has it. Its old copy goes below the ground, again whenever the areas around the car change.
+/// The parked cars that were hit. Until then each is a copy among all others of its area, and from then on it is drawn here, where
+/// Movables has it: its body, and below that the wheels it leans over. Its old copy goes below the ground, again whenever the areas around the car change.
 /// </summary>
 sealed class PushedCars
 {
@@ -17,15 +17,27 @@ sealed class PushedCars
     }
 
     readonly Kind[] _kinds;
+    Batch _wheels;                                                   // four for each, in the order in which they were hit
     readonly List<(Batch Batch, int At, Copy Copy)> _hidden = new();
     int _shown;                                                      // how many of the pushed ones have their copy here
 
-    public PushedCars(ToGraphics graphics) => _kinds = Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(n))));
+    public PushedCars(ToGraphics graphics) => (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n))))),
+        Of(new CelModel(graphics, CityFiles.Model("wheel")), 128, .6f));
 
-    public IEnumerable<Batch> Batches => _kinds.Select(k => k.Batch);
+    public IEnumerable<Batch> Batches => _kinds.Select(k => k.Batch).Append(_wheels);
 
     static readonly Copy Below = SceneRegion.Below(new(Vector4.Zero));
-    static Batch Of(CelModel model, int room) => new(model, Enumerable.Repeat(Below, room).ToArray(), true, moves: true) { GlintStrength = 1 };
+    static Batch Of(CelModel model, int room, float glint = 1) => new(model, Enumerable.Repeat(Below, room).ToArray(), true, moves: true) { GlintStrength = glint };
+
+    /// <summary>The same with twice the room.</summary>
+    static Batch Larger(Batch old)
+    {
+        var larger = Of(old.Model, old.Places.Length * 2, old.GlintStrength);
+        Array.Copy(old.Places, larger.Places, old.Places.Length);
+        Array.Copy(old.Centers, larger.Centers, old.Places.Length);
+        larger.From = old.From;
+        return larger;
+    }
 
     /// <summary>Takes those that were hit since the last time. True: one of the batches is another one now, with more room.</summary>
     public bool Take(Movables things, Batch[] areas)
@@ -36,13 +48,8 @@ sealed class PushedCars
             var stood = things.Stood(_shown);
             var kind = Array.Find(_kinds, k => k.Name == stood.Kind)!;
             kind.Cars.Add(things.Pushed(_shown));
-            if (kind.Cars.Count > kind.Batch.Places.Length)
-            {
-                var larger = Of(kind.Batch.Model, kind.Batch.Places.Length * 2);
-                Array.Copy(kind.Batch.Places, larger.Places, kind.Batch.Places.Length);
-                Array.Copy(kind.Batch.Centers, larger.Centers, kind.Batch.Places.Length);
-                (larger.From, kind.Batch, grown) = (kind.Batch.From, larger, true);
-            }
+            if (kind.Cars.Count > kind.Batch.Places.Length) (kind.Batch, grown) = (Larger(kind.Batch), true);
+            if ((_shown + 1) * 4 > _wheels.Places.Length) (_wheels, grown) = (Larger(_wheels), true);
             Hide(stood, areas);
         }
         return grown;
@@ -76,11 +83,21 @@ sealed class PushedCars
     {
         Uncover();
         _shown = 0;
+        for (int i = 0; i < _wheels.Places.Length; i++) _wheels.Move(i, Below, _wheels.From);
         foreach (var k in _kinds)
         {
             for (int i = 0; i < k.Cars.Count; i++) k.Batch.Move(i, Below, k.Batch.From);
             k.Cars.Clear();
         }
+    }
+
+    /// <summary>The wheels of a car that was pushed, below its body. n: its place among the cars of this batch.</summary>
+    public static void PutWheels(Batch wheels, int n, Movables things, int car, System.Numerics.Vector2 origin, float share)
+    {
+        var (at, turn) = things.Place(car, origin, share);
+        var of = things.Kind(car).Wheels;
+        for (int i = 0; i < of.Length; i++)
+            wheels.Move(n * 4 + i, Copy.Turned(at + System.Numerics.Vector3.Transform(of[i] with { Z = Traffic.CarKind.WheelRadius }, turn), turn, 0), origin);
     }
 
     void Uncover()
@@ -90,8 +107,10 @@ sealed class PushedCars
     }
 
     /// <summary>Those that move, or all of them.</summary>
-    public void Follow(Movables things, bool all, System.Numerics.Vector2 origin, Func<int, Copy> copy)
+    public void Follow(Movables things, bool all, System.Numerics.Vector2 origin, float share, Func<int, Copy> copy)
     {
+        for (int n = 0; n < _shown; n++)
+            if (things.Moved(things.Pushed(n), false) || all) PutWheels(_wheels, n, things, things.Pushed(n), origin, share);
         foreach (var k in _kinds)
             for (int i = 0; i < k.Cars.Count; i++)
                 if (things.Moved(k.Cars[i]) || all) k.Batch.Move(i, copy(k.Cars[i]), origin);

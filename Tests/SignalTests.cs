@@ -9,35 +9,27 @@ using Xunit.Abstractions;
 /// <summary>The blinkers, judged by what the cars really do afterwards: by the way they drove, not by the route they had planned.</summary>
 public class SignalTests(ITestOutputHelper output)
 {
-    static readonly Region City = RegionTests.Region;
-    static readonly World Ground = new(City);
     const float Look = .1f;
 
     readonly record struct Seen(double X, double Y, float Heading, Doing Doing, Link? On, int Signal, bool Lit, float Speed, string Why);
 
-    static TrafficSettings Settings(int seed)
+    static List<Seen>[] Watch(TrafficRun run, int seconds)
     {
-        var s = TrafficSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "traffic.txt")));
-        (s.Cars, s.Seed) = (70, seed);
-        return s;
-    }
-
-    static List<Seen>[] Drive(string hub, int seconds, IEnumerable<Placed>? things = null, Action<TrafficRun>? first = null, int seed = 3)
-    {
-        var b = City.Hubs[City.Plan.Hubs.FindIndex(h => h.Name == hub)].Bounds;
-        var run = new TrafficRun(City, Ground, Settings(seed), (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, things);
-        run.Run(1);
-        first?.Invoke(run);
         var seen = run.Cars.All.Select(_ => new List<Seen>()).ToArray();
         for (int k = 0; k < seconds / Look; k++)
         {
             run.Run(Look - 1e-6);
-            foreach (var c in run.Cars.All) seen[c.Number].Add(new(c.X, c.Y, c.Heading, c.Doing, c.On, c.Signal, run.Cars.Lit(c), c.Speed, c.Why));
+            See(run, seen);
         }
         return seen;
     }
 
-    static readonly Lazy<List<Seen>[]> Runs = new(() => new[] { "Tenjin", "Shinto", "Sakura", "Midori" }.AsParallel().AsOrdered().SelectMany(h => Drive(h, 240)).ToArray());
+    static void See(TrafficRun run, List<Seen>[] seen)
+    {
+        foreach (var c in run.Cars.All) seen[c.Number].Add(new(c.X, c.Y, c.Heading, c.Doing, c.On, c.Signal, run.Cars.Lit(c), c.Speed, c.Why));
+    }
+
+    static readonly Lazy<List<Seen>[]> Runs = new(() => Enumerable.Range(1, 4).AsParallel().AsOrdered().SelectMany(seed => Watch(TinyTown.Run(24, seed), 240)).ToArray());
 
     static float Turned(Seen from, Seen to) => MathF.IEEERemainder(to.Heading - from.Heading, MathF.Tau);
     static double Far(Seen a, Seen b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
@@ -176,26 +168,22 @@ public class SignalTests(ITestOutputHelper output)
         static int Side(Seen a, Seen b) => MathF.Cos(a.Heading) * (float)(b.Y - a.Y) - MathF.Sin(a.Heading) * (float)(b.X - a.X) is var d && MathF.Abs(d) < .5f ? 0 : Math.Sign(d);
     }
 
-    static readonly string[] Hubs = ["Tenjin", "Shinto", "Midori", "Sakura", "Yunohana", "Minato"];
-    /// <summary>Two runs in each town, with two of the four cars and seeds.</summary>
-    static readonly (string Hub, int Seed)[] Many = Hubs.SelectMany((h, i) => Enumerable.Range(1, 2).Select(s => (h, s + i % 2 * 2))).ToArray();
-
-    /// <summary>With a car across a narrow street.</summary>
+    /// <summary>Behind a car that stands across one lane, and behind two that shut the street.</summary>
     [Fact]
     public void WhoDrivesAroundSomethingOrTurnsAroundSignals()
     {
         int around = 0, back = 0;
-        var runs = Many.AsParallel().AsOrdered().Select(m =>
+        var streets = new (string Road, float X, float Y, float Degrees)[] { ("Nishi", -1.6f, 85, 90), ("Naka", 63.4f, 85, 90), ("Migi", 131, 42, -90), ("Migi", 131.5f, 75, -90), ("Soto", 799, 45, 90) };
+        var runs = streets.SelectMany(s => new[] { (s, false), (s, true) }).Select(w =>
         {
-            var (hub, seed) = m;
-            var b = City.Hubs[City.Plan.Hubs.FindIndex(h => h.Name == hub)].Bounds;
-            return Drive(hub, 400, [new("car", new((float)b.X0 + 3000, (float)b.Y0), 0, 0)], run =>
-            {
-                var l = run.Cars.Map.Hub(City.Plan.Hubs.FindIndex(h => h.Name == hub)).Links.Where(l => l.Kind == LinkKind.Lane && l.Fastest > 7).OrderByDescending(l => l.Length).ElementAt(seed - 1);
-                var (p, way) = (l.At(l.Length * .6f), l.Way(l.Length * .6f));
-                var origin = Car.Near(new((float)l.X, (float)l.Y));
-                run.Things.Drive(0, origin, new((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y, p.Z), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(way.Y, way.X) + 1.2f), default);
-            }, seed);
+            var (street, shut) = w;
+            var run = TinyTown.Run(1, 1, TinyTown.Far("car", "car"));
+            var at = TinyTown.At(run.Lane(street.Road, street.X, street.Y, street.Degrees), 1.2f);
+            run.Lay(0, at);
+            var way = TinyTown.Way(street.Degrees);
+            if (shut) run.Lay(1, (at.X + way.Y * 2.8f, at.Y - way.X * 2.8f, at.Z, at.Heading));
+            run.Put(0, street.Road, street.X - way.X * 22, street.Y - way.Y * 22, street.Degrees);
+            return Watch(run, 60);
         }).ToArray();
         foreach (var seen in runs)
             foreach (var way in seen)
@@ -215,16 +203,21 @@ public class SignalTests(ITestOutputHelper output)
                     }
                 }
         output.WriteLine($"{around} around it, {back} turned around");
-        Assert.True(around > 3 && back > 1);
+        Assert.True(around >= 3 && back >= 5);
     }
 
-    /// <summary>Behind a player who rams everybody.</summary>
+    /// <summary>Four cars that were hit in each of 16 ways.</summary>
     [Fact]
     public void WhoDrivesBackToItsLaneAfterAHitSignals()
     {
         int n = 0;
-        var runs = Many.AsParallel().AsOrdered().Select(m => Drive(m.Hub, 300, null, run =>
-            run.Steers = TrafficRuns.Reckless(run, run.Cars.Map.Hub(City.Plan.Hubs.FindIndex(h => h.Name == m.Hub)), m.Seed, TrafficRuns.Names[m.Seed - 1], 12.5f), m.Seed)).ToArray();
+        var runs = Enumerable.Range(0, 16).AsParallel().AsOrdered().Select(k =>
+        {
+            var seen = Enumerable.Range(0, 4).Select(_ => new List<Seen>()).ToArray();
+            int step = 0;
+            TinyTown.Shoved(k, 40, run => { if (step++ % 12 == 0) See(run, seen); });
+            return seen;
+        }).ToArray();
         foreach (var seen in runs)
             foreach (var way in seen)
                 for (int k = 1; k + 30 < way.Count; k++)
@@ -239,7 +232,7 @@ public class SignalTests(ITestOutputHelper output)
                     n++;
                 }
         output.WriteLine($"{n} drove back");
-        Assert.True(n > 3);
+        Assert.True(n > 15);
     }
 
     [Fact]

@@ -48,7 +48,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 ## Projects
 
 - `CityGen`: turns the plan into a layout: every building, sign, tree and pole of each town (`CityBuilder`), then the freeways and the land between (`RegionBuilder`). No graphics.
-- `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
+- `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. A hit swings the body on them, by how much of the speed it takes. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.

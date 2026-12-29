@@ -565,6 +565,8 @@ public sealed partial class CityGame : Game
         }
         if (_car.Things is { } things)
         {
+            for (int k = 0; k < _scene.Parked.Of.Length; k++)
+                if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
                 for (int k = 0; k < of.Length; k++)
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
@@ -572,7 +574,7 @@ public sealed partial class CityGame : Game
             if (things.PushedCount > 0)
             {
                 if (pushed.Take(things, _scene.Areas)) Show(_around);
-                pushed.Follow(things, _drawn != _origin, _origin, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
+                pushed.Follow(things, _drawn != _origin, _origin, _car.Share, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
             }
             _drawn = _origin;
         }
@@ -589,9 +591,9 @@ public sealed partial class CityGame : Game
 
     Copy ToCopy(Movables things, int i, float share)
     {
-        var (at, turn) = things.Place(i, _origin, share);
+        var (at, turn) = things.Leaning(i, _origin, share);
         var color = things.Begins(i).Color;
-        return Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
+        return Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
