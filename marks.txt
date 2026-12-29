@@ -52,3 +52,15 @@
 13 fixed: the shadows of the wiper and the pane on what they lie on were thinner than the texels of the shadow map
   under: carbody at -1106.13,369.76,0.00 turn 127, hit -1105.026,368.836,1.112, 4.8 m away, Nishi at 377 toward Yunohana
   view: eye=-1102.4834,364.9947,2.5000 way=-0.601212,0.785200,-0.148341 wide=69.98 window=1280,720 mouse=701,493 hour=14.2322 car=-1106.131,369.759,127.441
+
+14 fixed: a truck blinked right while it moved to the left lane, as the side of a lane change was judged from the direction of the car, which is wrong in a bend
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -873.109,169.274,0.000, 7.1 m away, Nishi at 684 toward Yunohana
+  view: eye=-868.8707,164.1648,2.5018 way=-0.908879,0.389787,-0.148340 wide=69.98 window=1280,720 mouse=1085,595 hour=14.2369 car=-874.385,166.530,-203.213
+
+15 open
+  under: carbody at -699.48,1635.60,0.00 turn 180, hit -700.953,1635.888,0.608, 23.7 m away, Teramachi.Monzen at 9 south
+  view: eye=-723.5487,1642.7905,2.5018 way=0.988465,0.030515,-0.148340 wide=69.98 window=1280,720 mouse=950,301 hour=18.7850 car=-717.552,1642.976,-358.232
+
+16 open
+  under: carbody at -549.83,1638.40,0.00 turn 180, hit -551.379,1638.314,0.338, 87.2 m away, Teramachi.Monzen at 159 south
+  view: eye=-638.5100,1635.2971,2.5018 way=0.988877,-0.010838,-0.148341 wide=69.98 window=1280,720 mouse=598,246 hour=18.9281 car=-632.510,1635.231,-360.628
