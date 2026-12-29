@@ -36,7 +36,7 @@ kit.PALETTE.update({
     "h_steel": ("#7C84A0",) * 2 + ("#5C6480",), "eyewhite": ("#FCFCFC", "#FCFCFC", "#D0D2E8"),
 })
 kit.GLOW.update({
-    "line": "#2A1C28", "lip": "#8C3C3C", "mouth": "#8E2434", "tongue": "#F47C7C", "teeth": "#FCFCF8", "spark": "#FEFEFC",
+    "wrinkle": "#A45C4C", "line": "#2A1C28", "lip": "#8C3C3C", "mouth": "#8E2434", "tongue": "#F47C7C", "teeth": "#FCFCF8", "spark": "#FEFEFC",
     "iris_brown": "#A8582C", "iris_brown_d": "#4C2420", "iris_blue": "#3C90D8", "iris_blue_d": "#1C3468", "iris_green": "#4CA868", "iris_green_d": "#1C4838",
     "iris_gray": "#74809C", "iris_gray_d": "#2C3048", "sweat": "#9CDCF8", "lens": "#D8F0F8",
 })
@@ -89,7 +89,7 @@ class Person:
         self.chest = self.root @ turn(*p["lean"], to=hips)                    # its 0 is the crotch, its top the neck
         T = self.torso
         neck = put(self.chest, (0, .005 * H, T))
-        x, y, z = p["head"]
+        x, y, z = np.add(p["head"], {"angry": (9, -4, 4), "yell": (0, 0, 0), "sad": (13, 9, 2), "surprised": (-6, 0, 0), "laugh": (-7, 5, 0), "shy": (8, -8, 0)}.get(mood, (0, 0, 0)) if p.get("act") else (0, 0, 0))
         look = turn(x + p["lean"][0] * .35, y + p["lean"][1] * .4, z + p["lean"][2] * .7)
         self.top = self.root @ look
         up = self.top[:3, :3] @ V(0, -.01 * H, self.neck)
@@ -169,31 +169,33 @@ class Person:
         M = np.eye(4)
         M[:3, 0], M[:3, 1], M[:3, 2] = np.cross(n, d) * side, n, d
         M[:3, 3] = at - d * r * .2
-        s, add = self.hand, lambda p: self.F.add(p, self.skin, M)
+        s, add = self.hand * 1.16, lambda p: self.F.add(p, self.skin, M)
         M[:3, :3] *= s
         self.hands = getattr(self, "hands", {})
         self.hands[k] = M
-        wide = 1.12 if self.style == "A" else 1
-        fr = .088 * wide
+
+        def lines(part, rows):                   # between the fingers, on both sides
+            for back in (False, True):
+                self.F.paint(part, [(stroke(q, .030, 5, (.6, .3)), "line", None) for q in rows], M, .06, back, .006)
         if kind in ("fist", "hold"):
-            add(tube([(0, .02, .02), (0, .03, .30), (0, .04, .48)], [.17, .235, .20], 5, 18, .62))
-            for i, x in enumerate((-.19, -.065, .06, .18)):
-                z = .50 + (.02 if i in (1, 2) else -.02)
-                add(tube([(x, -.02, z - .12), (x, .05, z + .03), (x, .20, z - .01), (x, .23, z - .16), (x, .14, z - .24)], [fr * .95] * 5, 3, 10))
-            add(tube([(.20, .06, .16), (.25, .19, .28), (.10, .32, .36), (-.02, .33, .36)], [fr * 1.1, fr * 1.1, fr, fr * .9], 3, 10))
+            p = add(loft([(.0, .15, .13, .13, .02), (.12, .19, .16, .16, .03), (.28, .27, .21, .22, .06), (.44, .30, .22, .25, .07), (.58, .26, .19, .22, .06), (.66, .14, .10, .12, .05)], 4, 28, 2.5))
+            lines(p, [[(x, .60), (x * 1.05, .40)] for x in (-.085, .085)])
+            add(tube([(.20, .10, .16), (.27, .23, .30), (.12, .33, .38), (-.01, .33, .37)], [.09, .10, .095, .08], 4, 12))
             return
-        curl, spread = {"relax": (.32, .1), "open": (.02, .55), "flat": (0, .12), "point": (.32, .1)}[kind]
-        add(tube([(0, 0, .0), (0, .01, .25), (0, .01, .47)], [.165, .225, .20], 5, 18, .55))
-        for i, x in enumerate((-.165, -.055, .055, .165)):
-            long = (.36, .43, .45, .39)[i] * (.86 if self.style == "A" else 1)
-            out = x * spread * 1.4
-            if kind == "point" and i < 3:
-                add(tube([(x, -.01, .40), (x, .05, .58), (x, .20, .55), (x, .20, .38)], [fr] * 4, 3, 10))
-                continue
-            cu = 0 if kind == "point" else curl
-            add(tube([(x * .9, 0, .33), (x + out * .5, cu * .25 * long, .47 + long * .5), (x + out, cu * long, .47 + long * (1 - cu * .35))], [fr * .35, fr, fr * .82], 4, 10))
-        t = {"open": (.42, .02, .42), "flat": (.33, .05, .44)}.get(kind, (.27, .15, .47))
-        add(tube([(.13, .03, .10), ((.13 + t[0]) / 2 + .07, t[1] * .6, .26), t], [fr * .5, fr * 1.15, fr * .9], 4, 10))
+        if kind == "point":
+            p = add(loft([(.0, .15, .13, .13, .02), (.12, .19, .15, .16, .03), (.30, .26, .18, .22, .05), (.46, .26, .17, .22, .06), (.56, .15, .10, .14, .05)], 4, 28, 2.5))
+            add(tube([(.15, 0, .36), (.16, -.01, .62), (.15, -.01, .90)], [.085, .085, .07], 4, 12))
+            add(tube([(.20, .10, .16), (.27, .23, .30), (.10, .32, .38)], [.09, .10, .08], 4, 12))
+            return
+        curl = {"relax": .34, "open": -.02, "flat": .04}[kind]
+        wide = {"relax": .90, "open": 1.12, "flat": 1.0}[kind]
+        rows = []
+        for z, w, t in ((0, .15, .12), (.14, .19, .125), (.32, .255, .13), (.50, .265, .12), (.68, .255, .105), (.83, .215, .085), (.92, .13, .055)):
+            rows.append((z * (1 - curl * .25 * z), w * wide, t, t, curl * max(0, z - .3) ** 1.5))
+        p = add(loft(rows, 4, 28, 2.4))
+        lines(p, [[(x * wide * 1.05, rows[5][0] + .02), (x * wide, rows[3][0] - .02)] for x in (-.085, .085)])
+        t = {"open": (.44, .02, .46), "flat": (.33, .05, .46)}.get(kind, (.25, .17, .46))
+        add(tube([(.11, .03, .10), ((.13 + t[0]) / 2 + .06, t[1] * .6, .26), t], [.06, .105, .075], 4, 12))
 
     def feet(self):
         for k, side in (("L", 1), ("R", -1)):
@@ -332,15 +334,17 @@ class Person:
             w, f, b = [np.interp(z, [q[0] for q in r], [q[k] for q in r]) for k in (1, 2, 3)]
             self.F.add(loft([(z - .007 * H, w, f * .96, b), (z + .007 * H, w, f * .96, b)], 1, 40, 2.35), tie, self.chest)
 
-    def wear_collar(self, color, open=.16, high=.05):
-        """Two points of a shirt collar around the neck."""
+    def wear_collar(self, color, open=.16, high=.05, inner=None):
+        """Two points of a shirt collar around the neck. inner: of what closes below it."""
         T, H, r = self.torso, self.H, self.rn
+        if inner:
+            self.F.add(loft([(.950 * T, r * 2.0, r * 1.75, r * 1.6), (.985 * T, r * 1.70, r * 1.62, r * 1.5), (1.012 * T, r * 1.42, r * 1.42, r * 1.4), (1.030 * T, r * 1.18, r * 1.18, r * 1.18)], 2, 32, 2.1), inner, self.chest)
         for side in (1, -1):
             a = np.radians(np.linspace(8, 176, 14))
             top = np.stack([side * np.sin(a) * r * 1.32, -np.cos(a) * r * 1.38, .998 * T + high * H * (.45 + .22 * (1 - np.cos(a)) / 2)], 1)
             drop = np.interp(np.degrees(a), [8, 45, 90, 176], [open * .55, .42 * open, .2 * open, .2 * open]) * T * 1.0
             wide = np.interp(np.degrees(a), [8, 45, 90, 176], [2.0, 2.2, 2.0, 1.9])
-            low = np.stack([side * np.sin(a + .25 * np.cos(a)) * r * wide, -np.cos(a) * r * (wide * .86 + .28), top[:, 2] - .030 * H - drop], 1)
+            low = np.stack([side * np.sin(a + .25 * np.cos(a)) * r * wide, -np.cos(a) * r * (wide * .86 + .28), top[:, 2] - .026 * H - drop], 1)
             rows = [top + (low - top) * u for u in (0, .25, .5, .75, 1)]
             tree = self.trunk.tree() if self.trunk else None
             from mathutils import Vector
@@ -377,13 +381,15 @@ class Person:
         self.make_face(brow or hair[1])
 
     def make_face(self, brow):
+        from mathutils import Vector
         f, L, m = self.face, [], self.mood
+        self.brow_solid = "h_gray"
         t, side_of = self.tone, (1, -1)
         ex, ez, ew, eh = f["ex"], f["ez"], f["ew"], f["eh"]
         A = self.style == "A"
         iris, dark = f"iris_{self.eyes}", f"iris_{self.eyes}_d"
         lash = {"A": .030, "B": .032, "C": .026}[self.style] * (1 if self.lash else .8)
-        gaze = self.pose.get("gaze", (0, 0))
+        gaze = self.pose.get("gaze", (0, -.55) if m == "sad" else (0, 0))
         ey = f.get("eye", 1)
         blush = {"shy": 1.25, "happy": 1.1, "laugh": 1.1}.get(m, f.get("blush", 1 if A or self.lash else 0))
         if blush:
@@ -397,8 +403,11 @@ class Person:
             if m == "sleepy":
                 L.append((stroke(at([(-1.0, .15), (-.4, -.25), (.2, -.32), (1.05, .05)]), lash * 1.2, 6, (.3, .3)), "line", None))
                 continue
-            open, slant = {"angry": (.82, -.30), "sad": (.80, .22), "surprised": (1.14, 0), "wry": (.62 if s > 0 else .9, 0)}.get(m, (f.get("open", 1), f.get("slant", 0)))
+            open, slant = {"angry": (1, 0), "sad": (.94, 0), "surprised": (1.14, 0), "wry": (.62 if s > 0 else .9, 0)}.get(m, (f.get("open", 1), f.get("slant", 0)))
             lid = lambda x, y: (x, y * open - (1 - open) * .15 + (slant * -x * .9 if y > 0 else 0))
+            if m in ("angry", "yell", "sad"):            # the lid is a slanted line across the eye
+                high, rise = (.50, .40) if m != "sad" else (.58, -.40)
+                lid = lambda x, y, plain=lid: (x, min(plain(x, y)[1], high + rise * x))
             upper = [(-1, .02), (-.72, .66), (-.15, 1), (.45, .93), (.88, .52), (1, .12)]
             lower = [(1, .12), (.72, -.70), (.1, -1), (-.52, -.86), (-.92, -.45), (-1, .02)]
             U = curve(at([lid(*p) for p in upper]), 6)
@@ -428,12 +437,17 @@ class Person:
                 if self.style == "C" or self.old:
                     L.append((stroke(at([(-.5, 1.42), (.2, 1.62), (.85, 1.22)]), lash * .34, 5), f"fold{t}", None))
         # ---- brows
-        lift, tilt = {"calm": (.012, .16), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.035, -.55), "sad": (.02, .5), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35)}.get(m, (0, f.get("tilt", 0)))
+        lift, tilt = {"calm": (.012, .16), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.085, -1.15), "yell": (-.07, -1.0), "sad": (-.035, 1.05), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35)}.get(m, (0, f.get("tilt", 0)))
         bz = ez + eh * 1.0 + {"A": .085, "B": .075, "C": .072}[self.style] + f.get("brow_up", 0) + lift
-        bw = {"A": .024, "B": .021, "C": .019}[self.style] * f.get("brow", 1)
+        bw = {"A": .024, "B": .021, "C": .019}[self.style] * f.get("brow", 1) * (1.45 if m == "angry" and not self.old else 1)
         for s in side_of:
             up = .05 if m == "wry" and s < 0 else 0
             pts = [(s * (ex - ew * .95), bz - .012 + tilt * .05 + up), (s * (ex - ew * .1), bz + .018 + up), (s * (ex + ew * 1.05), bz - .012 - tilt * .05 + up)]
+            if self.old:                         # bushy, and as solid as a mustache
+                tree = self.head.tree()
+                q = [V(x, tree.ray_cast(Vector((x, -9, z)), Vector((0, 1, 0)))[0].y - .012, z) for x, z in pts]
+                self.lock(q, [bw * .95, bw * 1.05, bw * .35], self.brow_solid, .8)
+                continue
             L.append((stroke(pts, bw, 8, (.75, .3)), brow, None))
         # ---- nose
         nz = f["nose"]
@@ -446,9 +460,9 @@ class Person:
         w = {"A": .060, "B": .068, "C": .070}[self.style] * f.get("mouth_wide", 1)
         thick = .016 if A else .013
         line = lambda pts, k=1.0: L.append((stroke(pts, thick * k, 8, (.45, .45)), "lip" if self.lash else "line", None))
-        if m in ("laugh", "happy", "shout"):
-            k = {"laugh": 1.35, "happy": 1.0, "shout": 1.25}[m]
-            top = [(-w * k, z + .022 * k), (0, z + .008 * k), (w * k, z + .022 * k)] if m != "shout" else [(-w * .8, z + .02), (0, z + .042), (w * .8, z + .02)]
+        if m in ("laugh", "happy", "shout", "yell"):
+            k = {"laugh": 1.35, "happy": 1.0, "shout": 1.25, "yell": 1.5}[m]
+            top = [(-w * k, z + .022 * k), (0, z + .008 * k), (w * k, z + .022 * k)] if m not in ("shout", "yell") else [(-w * .8, z + .02), (0, z + .042), (w * .8, z + .02)]
             low = [(w * .72 * k, z - .045 * k), (0, z - .080 * k), (-w * .72 * k, z - .045 * k)]
             M = np.concatenate([curve(top, 8), curve([top[-1], *low, top[0]], 6)[1:-1]])
             grow = np.array([0, z - .02]) + (M - [0, z - .02]) * 1.13
@@ -458,9 +472,9 @@ class Person:
         elif m == "surprised":
             L += [(oval(0, z - .015, .036, .046), "line", None), (oval(0, z - .017, .026, .036), "mouth", None), (oval(0, z - .042, .02, .014), "tongue", oval(0, z - .017, .026, .036))]
         elif m == "angry":
-            line([(-w * .8, z - .022), (-w * .1, z + .012), (w * .85, z - .018)], 1.2)
+            line([(-w * 1.0, z - .034), (-w * .1, z + .014), (w * 1.05, z - .028)], 1.35)
         elif m == "sad":
-            line([(-w * .6, z - .012), (0, z + .008), (w * .6, z - .012)])
+            line([(-w * .62, z - .016), (-w * .2, z + .006), (w * .2, z - .004), (w * .62, z - .020)])
         elif m == "wry":
             line([(-w * .7, z - .012), (0, z - .012), (w * .85, z + .022)], 1.1)
         elif m == "shy":
@@ -471,11 +485,9 @@ class Person:
             line([(-w * .85, z + .010), (0, z - .012), (w * .85, z + .010)])
         if self.old:
             for s in side_of:
-                L.append((stroke([(s * .085, nz - .005), (s * .135, nz - .055), (s * .145, nz - .10)], .010, 6), f"fold{t}", None))
-                L.append((stroke([(s * (ex + ew * 1.25), ez + .02), (s * (ex + ew * 1.62), ez + .045)], .009, 4), f"fold{t}", None))
-                L.append((stroke([(s * (ex + ew * 1.25), ez - .02), (s * (ex + ew * 1.62), ez - .03)], .009, 4), f"fold{t}", None))
+                L.append((stroke([(s * (ex - ew * .85), ez - eh * 1.45), (s * (ex + ew * .05), ez - eh * 1.95), (s * (ex + ew * .95), ez - eh * 1.55)], .014, 6), "wrinkle", None))
                 if self.old > 1:
-                    L.append((stroke([(s * (ex - ew * .7), ez - eh * 1.35), (s * ex, ez - eh * 1.62), (s * (ex + ew * .7), ez - eh * 1.35)], .009, 5), f"fold{t}", None))
+                    L.append((stroke([(s * .095, nz - .005), (s * .145, nz - .055), (s * .15, nz - .105)], .013, 6), "wrinkle", None))
         if f.get("freckles"):
             for s in side_of:
                 for x, y in ((0, 0), (.045, .012), (.022, -.028)):
@@ -722,6 +734,9 @@ class Person:
         """Held in both arms."""
         m = kit.Mesh()
         w, d, h = size
+        at = self.pose.get("box", at)
+        if at is None:
+            return
         x, y, z = at[0] * self.H, at[1] * self.H, at[2] * self.torso
         m.box((x, y, z), size, color)
         m.box((x, y, z), (.05, d + .004, h + .004), "straw")
