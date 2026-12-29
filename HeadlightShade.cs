@@ -22,6 +22,9 @@ public sealed class HeadlightShade
         Array.Fill(Free, 1000);
     }
 
+    /// <summary>One of the traffic. at: its place, which is not its middle. The tail of its kind is below 0.</summary>
+    public void Car(Vector2 at, Vector2 ahead, Traffic.CarKind kind) => Box(at + ahead * (kind.Nose + kind.Tail) / 2, ahead, kind.Length / 2, kind.Half);
+
     public void Box(Vector2 middle, Vector2 ahead, float half, float wide)
     {
         Vector2 a = ahead * half, b = new Vector2(-ahead.Y, ahead.X) * wide;

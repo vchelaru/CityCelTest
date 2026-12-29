@@ -155,7 +155,7 @@ public sealed class CityRuns
         new("night_traffic2", "Tenjin, in traffic", 5.3f, 90f, 270, Talk: InTraffic, In: "Tenjin"),
         new("night_traffic3", "Shinto, in traffic", 140f, -3.4f, 180, Talk: InTraffic, In: "Shinto"),
         new("night_traffic4", "Tenjin, in traffic", 148.2f, 40f, 90, Talk: InTraffic, In: "Tenjin"),
-        new("night_freeway", "freeway to Tenjin", 0, 0, 0, On: ("Aozora", .78, false)),
+        new("night_freeway", "freeway to Tenjin", 0, 0, 0, On: ("Aozora", .9, false)),
         new("night_far", "Tenjin, from above the pass", 0, 0, 0, Eye: new(-220, -2700, 430), Target: new(0, 0, 0), In: "Tenjin"),
         new("night_far1", "Shinto, 3 km away, from above Teramachi", 0, 0, 0, Eye: new(-1900, -2700, 190), Target: new(100, 0, 20), In: "Shinto"),
         new("night_far3", "Sakura, 5 km away, over the plain", 0, 0, 0, Eye: new(-4900, 100, 260), Target: new(0, 0, 0), In: "Sakura"),
@@ -291,7 +291,8 @@ public sealed class CityRuns
     readonly string[]? _only;
     readonly Shot[] _shots;
     /// <summary>Cars drive around. The pictures of citycli stay without, so that they show the city alone and come out the same again.</summary>
-    public bool Traffic => !Ordered && !_alone;
+    public bool Traffic { get => _withTraffic ?? !Ordered && !_alone; init => _withTraffic = value; }
+    readonly bool? _withTraffic;
     readonly bool _alone;
     readonly string? _follow;                // --follow: pictures of one car of the traffic, for a whole trip
     TrafficCar? _followed;
@@ -567,6 +568,7 @@ public sealed class CityRuns
         do _shot++; while (_shot < _shots.Length && _only != null && !_only.Contains(_shots[_shot].Name));
         if (_shot >= _shots.Length) return false;
         var (s, rise) = OnLand(_shots[_shot], game.Region);
+        Stage.Now?.Take(s.Name);
         game.ShowMap(s.Map || s.Click != null);
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);

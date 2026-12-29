@@ -23,6 +23,21 @@ public class NightTests
     }
 
     [Fact]
+    public void Light_ends_at_the_tail_of_a_car_ahead_and_at_the_nose_of_one_that_comes()
+    {
+        foreach (var kind in Traffic.CarKind.All)
+        {
+            var shade = new HeadlightShade();
+            shade.Begin(Vector2.Zero, 0);
+            shade.Car(new(12, 0), new(1, 0), kind);
+            Assert.InRange(Free(shade, 0), 12 + kind.Tail - .01f, 12 + kind.Tail + .01f);
+            shade.Begin(Vector2.Zero, 0);
+            shade.Car(new(12, 0), new(-1, 0), kind);
+            Assert.InRange(Free(shade, 0), 12 - kind.Nose - .01f, 12 - kind.Nose + .01f);
+        }
+    }
+
+    [Fact]
     public void What_is_behind_or_farther_away_shades_nothing_more()
     {
         var shade = new HeadlightShade();

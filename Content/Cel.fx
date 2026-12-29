@@ -740,8 +740,8 @@ float4 PoolPS(PoolOut i) : COLOR0
     float2 a = i.Info.xy;
     // 0: round. 1: the beam of a car, a.x from its nose. 2: before a shop, a.x from its front
     float ahead = a.x * .5 + .5;
-    float side = max(abs(a.y) * 4 - .5, 0) / (.27 * max(ahead * 15, .05));          // a drop, as our own light
-    float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? 1 - ahead / max(1 - side * side, .001) : min(1 - ahead, (1 - abs(a.y)) * 5);
+    float side = max(abs(a.y) * 4 - .5, 0) / (.27 * max(ahead * 15, .05));          // a drop, as our own light. It begins farther ahead than the car itself looks up its light (.9 m and a texel), or its front flickers
+    float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? min(1 - ahead / max(1 - side * side, .001), (ahead * 15 - 1.5) / .6) : min(1 - ahead, (1 - abs(a.y)) * 5);
     f = saturate(f * i.Info.w);
     return float4(i.Color.rgb * f, i.Color.a);
 }

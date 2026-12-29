@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -101,7 +101,7 @@ public sealed partial class CityGame : Game
     {
         var tour = new Tour(Beside.Wait(_source.Ask(0)).Region, true, 1);
         var leg = tour.Legs.First(l => l.Freeway.Plan.Name == "Aozora");
-        tour.Begin(leg.From + (int)((leg.To - leg.From) * .45));
+        tour.Begin(leg.From + (int)((leg.To - leg.From) * .9));
         return (tour.Path[tour.At], tour.Heading(tour.At));
     }
 
@@ -231,8 +231,10 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
+        LoadPeople();
         foreach (var step in Show(source, things, Start.Position, palette, around)) yield return step;
         NewTraffic();
+        NewPeople();
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
@@ -313,7 +315,7 @@ public sealed partial class CityGame : Game
                     {
                         var (x, y) = road.At(u + (side > 0 ? 17 : 0), side * (road.Half + .5));
                         x += hub.First.X; y += hub.First.Y;
-                        lamps.Add(new(new Vector4((float)(x - _origin.X), (float)(y - _origin.Y), (float)(hub.Second.Relief?.At(x, y) ?? 0), road.Vertical ? MathF.PI / 2 : 0)));
+                        lamps.Add(new(new Vector4((float)(x - _origin.X), (float)(y - _origin.Y), (float)(hub.Second.Rise + (hub.Second.Relief?.At(x, y) ?? 0)), road.Vertical ? MathF.PI / 2 : 0)));
                     }
         var from = _origin;
         IEnumerable<Batch> all = around.Batches;
@@ -324,7 +326,7 @@ public sealed partial class CityGame : Game
         }
         var shown = all.ToArray();
         _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null);
-        return shown.Concat(_nightLights.FarBoxes(_car.State.InWorld)).ToArray();
+        return shown.Concat(_nightLights.FarBoxes(around)).ToArray();
     }
 
     /// <summary>What Blender makes the missing models from.</summary>
@@ -355,16 +357,16 @@ public sealed partial class CityGame : Game
             there = true;
         }
         finally { if (!there) next.Dispose(); }
-        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, _onLand = source.Regions[0].Plan.Land != null);
+        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
         if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
-        (_traffic, _lights) = (null, null);                                   // of the world before
+        (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _lost = things == null ? null : new(GraphicsDevice, things, scene);
         _hitCars = things == null ? null : new(GraphicsDevice, things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
-        yield return 40;
+        yield return 110;                                                    // 70 of it for the people
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();
@@ -387,6 +389,7 @@ public sealed partial class CityGame : Game
         _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
+        if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
         _lights = new TrafficLights(_scene, _traffic);
@@ -451,10 +454,12 @@ public sealed partial class CityGame : Game
             var region = Beside.Wait(built).Region;
             WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
+            LoadPeople();
             var (things, palette) = (NewThings(), ReadPalette());
             Finish(Show(source, things, _car.State.InWorld, palette, Surround(source, palette, things)));
             Session?.Uses("city", texts);
             NewTraffic();
+            NewPeople();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
         }
         catch (Exception e) when (e is PlanException or FormatException or InvalidDataException or IOException)
@@ -646,6 +651,7 @@ public sealed partial class CityGame : Game
     void Stepped(Car car)
     {
         _traffic?.Move(Traffic.Player.Of(car));
+        MovePeople(Traffic.Player.Of(car));
         _effects.Step(car);
         Fume(car);
         Session?.Step(car);
@@ -743,6 +749,7 @@ public sealed partial class CityGame : Game
             _drawn = _origin;
         }
         DrawTraffic();
+        DrawPeople();
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
@@ -799,7 +806,7 @@ public sealed partial class CityGame : Game
         if (!_free) _miniMap.Prepare(_car.State);
         var (eye, target) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
-        const float halfWidth = .70f;                                                 // 70 degrees from left to right
+        float halfWidth = Stage.Now?.Lens ?? .70f;                                    // 70 degrees from left to right
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, _onLand ? 20000 : 8000);
@@ -817,16 +824,18 @@ public sealed partial class CityGame : Game
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
+        if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(_story.Shown, _world, _runs.Active);
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
-        if (!_free)
+        if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
-        if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
+        if (Stage.Now != null) { }
+        else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else if (_loading == null) DrawHud(time);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
         if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds);

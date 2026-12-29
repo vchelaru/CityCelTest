@@ -9,12 +9,14 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>What there is of the world at one moment. It never changes: another one takes its place, between two frames.</summary>
-sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam)
+sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns)
 {
     public Batch[] Batches => batches;
     public World World => world;
     public MiniMapLand[] Maps => maps;
     public SteamOutlet[] Steam => steam;
+    /// <summary>The hubs whose buildings are among the batches.</summary>
+    public IReadOnlySet<Layout> Towns => towns;
     /// <summary>Those that at least the copies are drawn of.</summary>
     public IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> Regions => regions;
 
@@ -222,7 +224,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
         yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
-            new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray());
+            new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
+            _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet());
         yield return false;
         _work.Enqueue(_ => show(Now = next));
         foreach (var b in gone) _work.Enqueue(_ => b.Model.Dispose());
