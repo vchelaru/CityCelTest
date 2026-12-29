@@ -32,3 +32,11 @@
 8 closed: marked by accident
   under: light_blue_36 at 1093.40,849.20,0.14 turn 0, hit 1096.355,849.020,6.007, 26.5 m away, Minato.Kaigan at 49 west
   view: eye=1096.2581,822.7819,2.5000 way=-0.069521,0.986490,-0.148341 wide=69.98 window=1280,720 mouse=710,95 hour=6.6553 car=1095.836,828.767,94.031
+
+9 fixed: flat faces of a crown that the sun only grazed, but that were shaded as round, shadowed themselves in stripes
+  under: crown_zelkova_1_12 at 528.00,2411.00,0.23 turn 270, hit 529.656,2406.717,6.439, 34.1 m away, Tenjin.Tenjin-dori at -193 west
+  view: eye=538.8724,2374.0999,2.5000 way=-0.036337,0.988269,-0.148340 wide=69.98 window=1280,720 mouse=411,109 hour=11.8424 car=538.652,2380.096,92.106
+
+10 fixed: flat faces of a crown that the sun only grazed, but that were shaded as round, shadowed themselves in stripes
+  under: crown_zelkova_1_12 at 528.00,2411.00,0.23 turn 270, hit 530.434,2407.419,8.750, 34.9 m away, Tenjin.Tenjin-dori at -193 west
+  view: eye=538.8724,2374.0999,2.5000 way=-0.036337,0.988269,-0.148340 wide=69.98 window=1280,720 mouse=436,44 hour=11.8985 car=538.652,2380.096,92.106

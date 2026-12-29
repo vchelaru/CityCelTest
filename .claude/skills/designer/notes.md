@@ -1,18 +1,85 @@
 # Design notes
 
+This is the current thinking, and any of it can change.
+
 ## Direction
 
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
+- Heavy things need balance. Too much: driving a critically injured friend to the hospital, who dies if the player is late. Wanted: a Ghibli-like feel, where real-world things make it seem like an actual world instead of a Disney fairy tale.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- New things are always introduced through story, and with care, before they become routine.
+- Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
+- Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
+- At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
+- People will still play in a silly way, and the game can't be too strict about that.
+- 90s style: no cell phones and no Google Maps.
+- Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
 
-## Build order (proposed by the user, under discussion)
+## Build order
 
-Core systems, then gameplay modes, then a story built around the modes.
+Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
-- The player loses money for damage to themselves and to the surroundings.
-- The player earns money for time. Open: how this works without rushing the player, since the game is meant to be slow.
+- Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
+- The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+
+## Damage and repairs
+
+- Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
+- Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
+- Some quests require a clean car.
+
+## Reputation and progress
+
+- Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
+- Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
+- One visit per person per day counts, and visits should have something new in them.
+- Start with one neighborhood and a small cast with real stories.
+- Maybe: gifts, and favors done by driving for people. People hint at what they want.
+- A body shop that gets to know the player gradually charges less.
+- This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
+
+## Rags to riches
+
+- The money the player earns is always connected to the community.
+- A house stores the player's cars, and is also where they host events with people they've met and have good relationships with.
+- The delivery van is always bought, never given, because it's a goal to work toward.
+- Money buys lots of small improvements along the way, so the player doesn't play for a long time getting nothing. The big things, like the house, may be bought in steps. Open: what the small things are.
+- The player can paint their car. A look costs money once, and is free to return to later. Looks matter to the car club, for magazine photo shoots, and for jobs that need the car in the brand's color, like a blue car for pizza deliveries.
+- Some quests are free to start, and others are unlocked by paying for something, like a paint job. The player earns their way to the next set of quests and keeps what they bought.
+- The test for everything the player can buy: who does this bring them closer to? If there's no answer, it doesn't go in the game.
+- Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
+- Events are held outdoors, in a yard or on the street, to keep them cheap to build.
+- The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
+- Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
+- A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
+
+## Day, night and sleep
+
+- A day lasts 48 minutes (`daylight.txt`), so set times like a 9:00 job or a dinner invitation work. The aim is 2 real minutes for every game hour, day and night.
+- The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
+- The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
+- There is day and night. Night graphics still have to be worked out.
+- Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
+- Lost sleep may add up until the player catches up.
+- Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
+- Street racing stays for now, but the user may change it. It has to have no intent to hurt anyone and a story reason that makes it okay, like "Let's race to X, the streets are empty at this time of night". The alternative discussed is a car meet with racing only on a closed track.
+
+## Characters
+
+- Everyone the player talks to has their own personality, speech patterns and phrases, so each of them feels a certain way. This is important, and worth a lot of work by a writer agent. The characters themselves get worked out later.
+- Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
+- When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
+
+## Story (an idea so far)
+
+- Sentimental and nostalgic, the way the user might look back on their own childhood.
+- The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder.
+- A relative in the city may help, which starts the introductions.
+- The car was secretly a big sacrifice, revealed later in the game.
+- The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.
+- The player keeps the first car forever and can't sell it.
