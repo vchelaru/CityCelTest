@@ -101,6 +101,27 @@ public class LargeWorldTests
     }
 
     [Fact]
+    public async Task What_all_processors_make_at_once_is_what_one_makes_in_steps()
+    {
+        CityFiles.FindRoot();
+        string[] Made()
+        {
+            var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+            using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
+            around.Need(new(-600, 150, 0), new(-600, 150, 0), true);
+            Assert.Equal(9, around.Now!.Regions[0].Complete.Count(c => c));          // all but Tenjin, which is far away
+            return around.Now.Batches.Select(b =>
+            {
+                var hash = new HashCode();
+                hash.AddBytes(System.Runtime.InteropServices.MemoryMarshal.AsBytes(b.Places.AsSpan()));
+                hash.AddBytes(System.Runtime.InteropServices.MemoryMarshal.AsBytes(b.Model.Corners.AsSpan()));
+                return $"{b.Model.Name}, {b.Places.Length} of {b.Model.Triangles} triangles, {b.From}, {hash.ToHashCode()}";
+            }).ToArray();
+        }
+        Assert.Equal(await Alone.Run(Made), Made());
+    }
+
+    [Fact]
     public void The_camera_finds_every_building_in_its_way()
     {
         using var f = new Folder();

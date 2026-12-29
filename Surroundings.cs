@@ -78,12 +78,58 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     /// <summary>moving: where things still move, which need their ground.</summary>
     IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving)
     {
+        bool first = _parts.Count == 0 && !Beside.Alone;
         // what a car stands on first, so that a jump waits for no more than that
-        foreach (bool wait in Fill(at, Solid, Solid, moving)) yield return wait;
-        foreach (bool wait in Fill(at, Near, Far, moving)) yield return wait;
+        if (!first) foreach (bool wait in Fill(at, Solid, Solid, moving, false)) yield return wait;
+        foreach (bool wait in Fill(at, Near, Far, moving, first)) yield return wait;
     }
 
-    IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving)
+    /// <summary>Does all of it, each part on a thread of its own.</summary>
+    static void AtOnce(IEnumerable<IEnumerable<object?>> work) => Task.WhenAll(work.Select(w => Task.Run(() => { foreach (var _ in w) { } }))).GetAwaiter().GetResult();
+
+    // Of a part, in short steps. Those of different areas can go on at the same time
+    static IEnumerable<object?> Copies(Part part, int i)
+    {
+        var copies = new List<(string, Batch)>();
+        foreach (var step in part.Scene.Copies(i))
+        {
+            if (step is { } c) copies.Add(c);
+            yield return null;
+        }
+        part.Areas[i].Copies = copies.ToArray();
+    }
+
+    static IEnumerable<object?> Own(Part part, int i)
+    {
+        var area = part.Areas[i];
+        var own = new List<Batch>();
+        foreach (var b in part.Scene.Own(i))
+        {
+            if (b != null) own.Add(b);
+            yield return null;
+        }
+        foreach (var step in WorldArea.Steps(part.Task.Result, i))
+        {
+            area.World = step;
+            yield return null;
+        }
+        area.Steam = part.Scene.Steam(i);
+        area.Own = own.ToArray();
+        yield return null;
+    }
+
+    static IEnumerable<object?> Map(Part part)
+    {
+        if (part.Map != null) yield break;
+        foreach (var step in MiniMapLand.Steps(part.Task.Result.Region))
+        {
+            part.Map = step;
+            yield return null;
+        }
+    }
+
+    /// <summary>first: nothing is there yet, and all of it is made at once.</summary>
+    IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving, bool first)
     {
         ToGraphics? graphics = device == null ? null : _work.Enqueue;
         _models ??= new PieceModels(graphics);
@@ -111,42 +157,18 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 changed = true;
                 yield return false;
             }
-            for (int i = 0; i < part.Areas.Length; i++)
+            var missing = part.Areas.Select((area, i) => (Index: i, Area: area, Far: Distance(Land(part.Task.Result, i, land), at)));
+            var copies = missing.Where(m => m.Far <= far && m.Area.Copies == null).Select(m => (m.Index, Copies(part, m.Index))).ToArray();
+            var own = missing.Where(m => m.Far <= near && m.Area.Own == null).Select(m => (m.Index, Own(part, m.Index))).ToArray();
+            changed |= copies.Length + own.Length > 0;
+            if (first)
             {
-                var area = part.Areas[i];
-                float distance = Distance(Land(part.Task.Result, i, land), at);
-                if (distance <= far && area.Copies == null)
-                {
-                    var copies = new List<(string, Batch)>();
-                    foreach (var step in part.Scene.Copies(i))
-                    {
-                        if (step is { } c) copies.Add(c);
-                        yield return false;
-                    }
-                    (area.Copies, changed) = (copies.ToArray(), true);
-                }
-                if (distance > near || area.Own != null) continue;
-                var own = new List<Batch>();
-                foreach (var b in part.Scene.Own(i))
-                {
-                    if (b != null) own.Add(b);
-                    yield return false;
-                }
-                foreach (var step in WorldArea.Steps(part.Task.Result, i))
-                {
-                    area.World = step;
-                    yield return false;
-                }
-                area.Steam = part.Scene.Steam(i);
-                (area.Own, changed) = (own.ToArray(), true);
+                // nobody drives yet, so all processors can work on it
+                AtOnce(copies.SelectMany(c => part.Scene.Pieces(c.Index)).Distinct().Select(_models.Load));
+                AtOnce(copies.Concat(own).Select(w => w.Item2).Append(Map(part)));
                 yield return false;
-                if (part.Map != null) continue;
-                foreach (var step in MiniMapLand.Steps(part.Task.Result.Region))
-                {
-                    part.Map = step;
-                    yield return false;
-                }
             }
+            else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : [])) yield return false;
         }
         if (far == Far)
             foreach (var (index, part) in _parts.ToArray())
