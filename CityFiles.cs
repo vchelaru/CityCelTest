@@ -33,7 +33,7 @@ public static class CityFiles
         .SelectMany(n => HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
-    public static string[] Cars() => Directory.GetFiles(Path.Combine(Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
+    public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)

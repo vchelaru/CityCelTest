@@ -94,6 +94,20 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
         Assert.False(van.InThings());
     }
 
+    /// <summary>What hangs over the roof of one is inside the next.</summary>
+    [Theory]
+    [InlineData("sports", 1.3f, false)]
+    [InlineData("kei", 1.3f, true)]
+    [InlineData("kei", 1.7f, false)]
+    [InlineData("van", 1.7f, true)]
+    [InlineData("offroad", 1.7f, true)]
+    public void Each_is_solid_up_to_its_own_roof(string name, float height, bool inside)
+    {
+        var car = new Car(Read(name), new Wall(), Rules) { Things = new([new Placed("crate", new(199.6f, -20), height, 0)], Things.Kinds) };
+        car.Place(new(200, -20), 0);
+        Assert.Equal(inside, car.InThings());
+    }
+
     /// <summary>From one car to another on a deck, 10 m up.</summary>
     [Fact]
     public void A_recording_says_which_car_was_driven_and_repeats_exactly()

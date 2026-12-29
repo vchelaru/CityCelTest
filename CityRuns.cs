@@ -20,12 +20,12 @@ public sealed class CityRuns
     /// Drive from a place for some seconds, then with other inputs for some more, then take the picture: from the driving camera,
     /// from Eye (with the car at X, Y if they are given), or from Beside the car (meters ahead, left and up).
     /// Arrows: the arrow keys held for the driving camera, right and ahead from -1 to 1.
-    /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen.
+    /// Height: of the deck that the car stands on. Cars: with the screen open where a car is chosen. To: after a change to this car on the spot.
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null);
 
     static readonly Shot[] Places =
     {
@@ -81,6 +81,9 @@ public sealed class CityRuns
         new("car_side", "side", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(0, -7, 1.1f)),
         new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
         new("cars", "the cars that G shows", 100, -3, 180, 1.2f, 1, Cars: true),
+        new("change_van", "changed to the van, one side on the sidewalk", 57.9f, 40, 90, .3f, .3f, To: "van"),
+        new("change_sports", "changed to the sports car", 100, -3, 180, 1.2f, 1, To: "sports"),
+        new("change_offroad", "changed to the off-road car", 100, -3, 180, 1.2f, 1, To: "offroad"),
         new("to_sun", "main road, toward the evening sun", 40, 1, 180),
         new("from_sun", "main road, toward the morning sun", 150, 1, 0),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
@@ -148,6 +151,7 @@ public sealed class CityRuns
         new("air", "in the air", -60, 0, 0, 7.75f, 1, Beside: new(1.5f, -8, .8f)),
         new("air_follow", "in the air, from the driving camera", -60, 0, 0, 7.75f, 1),
         new("landing", "landing", -60, 0, 0, 8.25f, 1, Beside: new(1.5f, -8, 1.2f)),
+        new("big_jump_follow", "in the air after the big jump, from the driving camera", -60, -145, 0, 6.0f, 1),
         new("small_jump", "small jump, landing on level ground", -60, -16, 0, 5.75f, 1, Beside: new(1.5f, -8, 1.2f)),
         new("over", "on the overpass", -68, -45, 0, 4.4f, .6f, Beside: new(-6, -10, 3)),
         new("over_follow", "on the overpass, from the driving camera", -68, -45, 0, 4.4f, .6f),
@@ -337,6 +341,7 @@ public sealed class CityRuns
             if (s.X != 0 || s.Y != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Wait(s.Seconds);
         }
+        if (s.To != null) game.ChangeTo(s.To);
         game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
         game.Drive(default, 0);
         var eye = s.Eye;

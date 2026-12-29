@@ -60,6 +60,8 @@ public sealed partial class CityGame
         Put(position, heading, "car", spot?.Height ?? 0);
     }
 
+    internal void ChangeTo(string name) => Change(_cars.FindIndex(c => c.File == $"cars/{name}.txt"));
+
     void Take(int to)
     {
         _scene.PutAway(_driven);

@@ -129,7 +129,7 @@ static string PlaygroundH()
     return string.Join('\n', lines);
 }
 
-// Plays with the recording on: from the start, after a click on the map, and after changes to the car's file and city.txt that H loads. Says which file it is in.
+// Plays with the recording on: from the start, after a click on the map, after changes to the car's file and city.txt that H loads, and with another car. Says which file it is in.
 static string Play()
 {
     City.Open();
@@ -144,6 +144,8 @@ static string Play()
     File.AppendAllText("city.txt", "\n# changed\n");
     game.LoadFiles();
     Drive(3, -1, -1);
+    game.ChangeTo("van");
+    Drive(3, 1, .1f);
     game.Session!.Dispose();
     var path = game.Session.Path;
     game.Session = null;
