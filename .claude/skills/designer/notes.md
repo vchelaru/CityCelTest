@@ -59,7 +59,9 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 ## Day, night and sleep
 
-- Days should get longer than the 10 minutes in `daylight.txt`, so set times like a 9:00 job or a dinner invitation work. Open: how long.
+- A day lasts 48 minutes (`daylight.txt`), so set times like a 9:00 job or a dinner invitation work. The aim is 2 real minutes for every game hour, day and night.
+- The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
+- The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
 - There is day and night. Night graphics still have to be worked out.
 - Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
 - Lost sleep may add up until the player catches up.
