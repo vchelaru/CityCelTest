@@ -203,11 +203,17 @@ public sealed partial class CityGame : Game
             yield return 20;
             foreach (var step in Dress(palette, values)) yield return step;
         }
+        // nobody knows how many steps it has: each gives a little of what is left
+        const float all = 300;
+        float given = 0;
         while (!built.IsCompleted)
         {
             if (!Beside.Step()) yield return null;
-            yield return 0;
+            float some = (all - given) * .0008f;
+            given += some;
+            yield return some;
         }
+        yield return all - given;
         region = built.GetAwaiter().GetResult().Region;
         yield return 20;
         if (_map != null)
