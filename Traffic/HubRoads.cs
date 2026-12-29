@@ -1,0 +1,358 @@
+using System.Numerics;
+using CityGen;
+
+namespace Traffic;
+
+/// <summary>
+/// Makes the network of a hub from the roads and decks of its plan: lanes on the left side of every road, turns at every crossing, and spaces
+/// at the curb where the city has parked no car. Alleys are left out: two cars can't pass there.
+/// </summary>
+static class HubRoads
+{
+    const double Zebra = 4.9, Line = 1.2;                       // m from the edge of a crossing to where a car waits
+    const double Parked = 2.55, Shy = .9, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
+    const double Between = 28;                                  // m from one space to the next
+
+    /// <summary>A road or a deck. U runs along it, and off is to the left of that.</summary>
+    sealed class Way
+    {
+        public required string Name;
+        public required double Half, A, B;
+        public required double[] Lanes;                          // the middle of each, from the middle of the road outward
+        public required int Rank;
+        public required float Speed;
+        public required Func<double, double, (double X, double Y)> At;
+        public (double X, double Y) Along(double u)
+        {
+            var (p, q) = (At(u + .5, 0), At(u - .5, 0));
+            double l = Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Y - q.Y) * (p.Y - q.Y));
+            return ((p.X - q.X) / l, (p.Y - q.Y) / l);
+        }
+        public Func<double, double>? Height;                     // of a deck
+        public Road? Road;
+        public bool Vertical;
+        public Gate[]? Out, In;                                  // of the short piece where a freeway begins
+        public readonly List<(double U, int Way, Node Node)> Ends = new();        // Way: 1 where the road goes on toward +u from the node
+        public List<(double U, int Side)> Curb = new();          // parked cars and spaces; side 1 is the left
+        public List<(double U, int Side)> Free = new();
+    }
+
+    sealed class Node(double x, double y)
+    {
+        public double X = x, Y = y;
+        public readonly List<(Way Way, double U)> Ways = new();
+        public readonly List<Arm> Arms = new();
+    }
+    /// <summary>A road that leaves a crossing. In: the last links of its lanes toward the crossing. Out: the first ones away from it.</summary>
+    sealed class Arm { public required Way Way; public required int Dir; public required double Pad; public required double From; public Link?[] In = [], Out = []; }
+
+    static float Kmh(double v) => (float)(v / 3.6);
+
+    public static Network Build(int index, Plan plan, Layout layout, IReadOnlyList<Freeway> freeways)
+    {
+        var net = new Network(plan.Name, index, -1);
+        double Ground(double x, double y) => layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0;
+        var ways = plan.Roads.Where(r => r.Class != "alley").Select(r => Of(r, plan, layout)).ToList();
+        var nodes = new List<Node>();
+        Node NodeAt(double x, double y)
+        {
+            var n = nodes.Find(n => Math.Abs(n.X - x) <= 1 && Math.Abs(n.Y - y) <= 1);
+            if (n == null) nodes.Add(n = new(x, y));
+            return n;
+        }
+        void Join(Node n, Way w, double u) { if (!n.Ways.Exists(o => o.Way == w)) n.Ways.Add((w, u)); }
+
+        foreach (var v in ways.Where(w => w.Vertical))
+            foreach (var h in ways.Where(w => !w.Vertical))
+                if (v.Road!.C >= h.A - 1 && v.Road.C <= h.B + 1 && h.Road!.C >= v.A - 1 && h.Road.C <= v.B + 1)
+                {
+                    var n = NodeAt(v.Road.C, h.Road.C);
+                    Join(n, v, h.Road.C);
+                    Join(n, h, v.Road.C);
+                }
+        foreach (var d in plan.Decks)
+        {
+            // the deck of the layout, moved back to the coordinates of the plan
+            var deck = layout.Decks.First(o => o.Name == d.Name).Moved(-plan.X, -plan.Y);
+            var way = new Way
+            {
+                Name = d.Name, Half = d.Half, A = 0, B = deck.Line.Length, Lanes = [d.Half > 3.9 ? d.Half / 2 : 1.6], Rank = 1, Speed = Kmh(d.Half > 3.9 ? 50 : 30),
+                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z,
+            };
+            ways.Add(way);
+            foreach (double s in new[] { 0, deck.Line.Length })
+            {
+                var p = deck.Line.At(s);
+                foreach (var r in ways.Where(w => w.Road != null))
+                {
+                    double u = r.Vertical ? p.Y : p.X, off = r.Vertical ? p.X - r.Road!.C : p.Y - r.Road!.C;
+                    if (u < r.A - 1 || u > r.B + 1 || Math.Abs(off) > r.Half + 1) continue;
+                    var (x, y) = r.Road.At(u, 0);
+                    var n = NodeAt(x, y);
+                    Join(n, r, u);
+                    Join(n, way, s);
+                    break;
+                }
+            }
+        }
+        foreach (var (f, i) in freeways.Select((f, i) => (f, i)))
+            foreach (bool from in new[] { true, false })
+            {
+                var e = from ? f.Plan.From : f.Plan.To;
+                if (e.Hub != plan) continue;
+                // the freeway's line begins at the end of its straight mouth
+                var (mx, my) = f.Line.At(from ? 0 : f.Line.Length);
+                double end = (e.Road.Vertical ? my - plan.Y : mx - plan.X) - e.Side * FreewayShape.Mouth, road = e.Side > 0 ? e.Road.B : e.Road.A;
+                var main = ways.First(w => w.Road == e.Road);
+                var stub = new Way
+                {
+                    Name = main.Name, Half = main.Half, A = e.Side > 0 ? end : end - FreewayShape.Mouth, B = e.Side > 0 ? end + FreewayShape.Mouth : end, Lanes = [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)],
+                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
+                };
+                ways.Add(stub);
+                var (x, y) = e.Road.At(road, 0);
+                var n = nodes.Find(n => n.Ways.Exists(w => w.Way == main && Math.Abs(w.U - road) <= 1)) ?? NodeAt(x, y);
+                Join(n, main, road);
+                Join(n, stub, end);
+            }
+
+        // ---- the roads that leave each crossing, and where on them a car waits
+        foreach (var n in nodes)
+        {
+            foreach (var (w, u) in n.Ways)
+            {
+                bool Across(Way o, double v) => w.Along(u) is var a && o.Along(v) is var b && Math.Abs(a.X * b.X + a.Y * b.Y) < .5;
+                var across = n.Ways.Where(o => Across(o.Way, o.U)).Select(o => o.Way).ToList();
+                foreach (int dir in new[] { 1, -1 })
+                {
+                    if (dir > 0 ? w.B < u + 6 : w.A > u - 6) continue;
+                    // a deck and a freeway begin at the edge of the crossing already
+                    double edge = w.Road == null || across.Count == 0 ? 0 : across.Max(o => o.Half);
+                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : w.Rank < 2 && across.Exists(o => o.Road != null && o.Rank < 2) ? Zebra : Line;
+                    n.Arms.Add(new() { Way = w, Dir = dir, Pad = pad, From = u + dir * edge });
+                    w.Ends.Add((u + dir * (edge + pad), dir, n));
+                }
+            }
+        }
+
+        // ---- lanes
+        foreach (var w in ways)
+            foreach (int dir in new[] { 1, -1 })
+                for (int lane = 0; lane < w.Lanes.Length; lane++)
+                    foreach (var (first, start, last, stop) in Runs(w, dir))
+                        Lay(net, plan, w, dir, lane, first, start, last, stop, Ground);
+
+        // ---- turns
+        foreach (var n in nodes)
+        {
+            bool lights = n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Rank < 2 && h.Rank < 2 && (v.Rank == 0 || h.Rank == 0)));
+            var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
+            net.Crossings.Add(c);
+            foreach (var a in n.Arms) Turns(net, plan, c, n, a, Ground);
+        }
+        net.Finish();
+        return net;
+    }
+
+    static Way Of(Road r, Plan plan, Layout layout)
+    {
+        var w = new Way
+        {
+            Name = r.Name, Half = r.Half, A = r.A, B = r.B, Rank = r.Rank, Road = r, Vertical = r.Vertical,
+            Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], _ => [.95] },
+            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, _ => 20 }),
+            At = (u, off) => r.At(u, r.Vertical ? -off : off),
+        };
+        if (r.Rank != 1) return w;
+        int left = r.Vertical ? -1 : 1;                          // the side of the plan's coordinates that is left of +u
+        foreach (var p in layout.Sections.Where(s => s.Title == $"road {r.Name}").SelectMany(s => s.Pieces).Where(p => p.Name is "car" or "truck"))
+        {
+            double x = p.X - plan.X, y = p.Y - plan.Y;
+            w.Curb.Add((r.Vertical ? y : x, Math.Sign(r.Vertical ? x - r.C : y - r.C) * left));
+        }
+        var across = plan.Roads.Where(o => o.Vertical != r.Vertical && o.C >= r.A - 1 && o.C <= r.B + 1 && r.C >= o.A - 1 && r.C <= o.B + 1).ToList();
+        foreach (int side in new[] { 1, -1 })
+        {
+            double last = double.MinValue;
+            for (double u = Math.Ceiling(r.A / 14) * 14 + 7; u <= r.B; u += 14)          // where the city parks its cars too
+            {
+                if (u - last < Between || u < r.A + 16 || u > r.B - 16 || across.Exists(o => Math.Abs(u - o.C) < o.Half + 16)) continue;
+                if (w.Curb.Exists(c => c.Side == side && Math.Abs(c.U - u) < 12) || plan.Landmarks.Exists(l => l.Road == r && Math.Abs(l.At - u) < 10)) continue;
+                w.Free.Add((u, side));
+                last = u;
+            }
+        }
+        w.Curb.AddRange(w.Free);
+        return w;
+    }
+
+    /// <summary>The stretches of a road between two crossings, in one direction. A freeway's lanes go on at the end where no crossing is.</summary>
+    static IEnumerable<(Node? First, double Start, Node? Last, double Stop)> Runs(Way w, int dir)
+    {
+        if (w.Out != null)
+        {
+            var (u, way, node) = w.Ends[0];
+            double far = way > 0 ? w.B : w.A;
+            yield return dir == way ? (node, u, null, far) : (null, far, node, u);
+            yield break;
+        }
+        foreach (var (start, way, node) in w.Ends.Where(e => e.Way == dir))
+        {
+            var next = w.Ends.Where(e => e.Way == -dir && (e.U - start) * dir > 0).OrderBy(e => Math.Abs(e.U - start)).ToList();
+            if (next.Count > 0) yield return (node, start, next[0].Node, next[0].U);
+        }
+    }
+
+    static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+    static void Lay(Network net, Plan plan, Way w, int dir, int lane, Node? first, double start, Node? last, double stop, Func<double, double, double> ground)
+    {
+        // closer to the middle beside parked cars
+        double Off(double u)
+        {
+            double off = w.Lanes[lane];
+            if (w.Curb.Count == 0) return dir * off;
+            double near = w.Curb.Where(c => c.Side == dir).Select(c => Math.Abs(c.U - u)).DefaultIfEmpty(99).Min();
+            return dir * (Shy + (off - Shy) * Smooth((near - Swing) / 8));
+        }
+        Vector3 Point(double u, double off)
+        {
+            var (x, y) = w.At(u, off);
+            return new((float)x, (float)y, (float)(w.Height?.Invoke(u) ?? ground(x, y)));
+        }
+        Vector3[] Points(double a, double b, Func<double, double> off, double step)
+        {
+            int n = Math.Max((int)Math.Ceiling(Math.Abs(b - a) / step), 1);
+            return Enumerable.Range(0, n + 1).Select(i => a + (b - a) * i / n).Select(u => Point(u, off(u))).ToArray();
+        }
+        Link New(LinkKind kind, Vector3[] points, Gate? leaves = null)
+        {
+            var l = new Link(kind, w.Name, kind == LinkKind.Lane ? w.Speed : Kmh(15), plan.X, plan.Y, points) { Leaves = leaves, Rank = w.Rank, Vertical = w.Vertical };
+            net.Links.Add(l);
+            return l;
+        }
+
+        var free = w.Free.Where(f => f.Side == dir && (f.U - start) * dir > Swing && (stop - f.U) * dir > Swing).Select(f => f.U).OrderBy(u => u * dir).ToList();
+        var cuts = new List<double> { start };
+        foreach (double u in free) { cuts.Add(u - dir * Swing); cuts.Add(u + dir * Swing); }
+        cuts.Add(stop);
+        var links = new List<(double A, double B, Link Link)>();
+        for (int i = 0; i + 1 < cuts.Count; i++)
+        {
+            double a = cuts[i], b = cuts[i + 1];
+            int parts = (int)Math.Ceiling(Math.Abs(b - a) / RoadMap.Longest);
+            for (int k = 0; k < parts; k++)
+            {
+                double p = a + (b - a) * k / parts, q = k + 1 == parts ? b : a + (b - a) * (k + 1) / parts;
+                var l = New(LinkKind.Lane, Points(p, q, Off, 1), q == stop && last == null ? w.Out![lane] : null);
+                if (links.Count > 0) links[^1].Link.Next.Add(l);
+                links.Add((p, q, l));
+            }
+        }
+        foreach (double u in free)
+        {
+            double a = u - dir * Swing, b = u + dir * Swing;
+            var into = New(LinkKind.In, Points(a, u, v => Off(a) + (dir * Parked - Off(a)) * Smooth((v - a) / (u - a)), .5));
+            var away = New(LinkKind.Out, Points(u, b, v => dir * Parked + (Off(b) - dir * Parked) * Smooth((v - u) / (b - u)), .5));
+            into.Next.Add(away);
+            links.First(l => l.B == a).Link.Next.Add(into);
+            away.Next.Add(links.First(l => l.A == b).Link);
+            net.Spaces.Add(new(into, away));
+        }
+
+        if (first != null) Set(first.Arms.Find(m => m.Way == w && m.Dir == dir)!, true, links[0].Link);
+        else net.Enter[w.In![lane]] = links[0].Link;
+        if (last != null) Set(last.Arms.Find(m => m.Way == w && m.Dir == -dir)!, false, links[^1].Link);
+        void Set(Arm arm, bool isOut, Link l)
+        {
+            if (arm.In.Length == 0) (arm.In, arm.Out) = (new Link?[w.Lanes.Length], new Link?[w.Lanes.Length]);
+            (isOut ? arm.Out : arm.In)[lane] = l;
+        }
+    }
+
+    /// <summary>The ways through a crossing for the cars that come in on one road: left from the outer lane, right from the inner one, straight on from all.</summary>
+    static void Turns(Network net, Plan plan, Crossing c, Node n, Arm a, Func<double, double, double> ground)
+    {
+        int count = a.In.Length;
+        for (int lane = 0; lane < count; lane++)
+        {
+            if (a.In[lane] is not { } link) continue;
+            var end = link.At(link.Length);
+            var way = link.Way(link.Length);
+            var to = new List<(Arm Arm, int Side)>();
+            foreach (var b in n.Arms)
+            {
+                if (b == a || b.Out.Length == 0 || b.Out[0] == null) continue;
+                var o = b.Out[0]!.Way(0);
+                float angle = MathF.Atan2(way.X * o.Y - way.Y * o.X, Vector2.Dot(way, o));
+                to.Add((b, MathF.Abs(angle) < .5f ? 0 : MathF.Sign(angle)));
+            }
+            var allowed = to.Where(t => t.Side == 0 || t.Side > 0 && lane == count - 1 || t.Side < 0 && lane == 0).ToList();
+            // a middle lane that can't go on straight goes wherever it can
+            if (allowed.Count == 0) allowed = to;
+            foreach (var (arm, side) in allowed)
+                for (int k = 0; k < arm.Out.Length; k++)
+                {
+                    int m = arm.Out.Length;
+                    if (side == 0 && !(k == Math.Min(lane, m - 1) || lane == count - 1 && k > lane)) continue;
+                    if (arm.Out[k] is not { } next) continue;
+                    var start = next.At(0);
+                    bool deck = a.Way.Height != null || arm.Way.Height != null;
+                    var points = Path(new(end.X, end.Y), way, new(start.X, start.Y), next.Way(0), side, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
+                    float length = 0, at = 0;
+                    for (int i = 1; i < points.Count; i++) length += Vector2.Distance(points[i], points[i - 1]);
+                    var solid = points.Select((p, i) =>
+                    {
+                        if (i > 0) at += Vector2.Distance(p, points[i - 1]);
+                        return new Vector3(p.X, p.Y, deck ? end.Z + (start.Z - end.Z) * at / length : (float)ground(p.X, p.Y));
+                    }).ToArray();
+                    var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Rank = a.Way.Rank, Vertical = a.Way.Vertical };
+                    turn.Next.Add(next);
+                    link.Next.Add(turn);
+                    net.Links.Add(turn);
+                    c.Turns.Add(turn);
+                }
+        }
+    }
+
+    /// <summary>The corner of the sidewalk between two roads, for a car that turns left from one into the other.</summary>
+    static Vector2 Corner(Node n, Arm a, Vector2 aWay, Arm b, Vector2 bWay) => new Vector2((float)n.X, (float)n.Y) - aWay * (float)b.Way.Half + bWay * (float)a.Way.Half;
+
+    static List<Vector2> Path(Vector2 p, Vector2 pWay, Vector2 q, Vector2 qWay, int side, Vector2? corner)
+    {
+        var path = new List<Vector2>();
+        float cross = pWay.X * qWay.Y - pWay.Y * qWay.X;
+        if (side == 0)
+        {
+            float l = Vector2.Distance(p, q);
+            int n = Math.Max((int)(l / .5f), 2);
+            for (int i = 0; i <= n; i++)
+            {
+                float t = (float)i / n, u = 1 - t;
+                path.Add(p * (u * u * (1 + 2 * t)) + pWay * (l * t * u * u) + q * (t * t * (3 - 2 * t)) - qWay * (l * t * t * u));
+            }
+            return path;
+        }
+        var d = q - p;
+        float a = (d.X * qWay.Y - d.Y * qWay.X) / cross, b = (d.X * pWay.Y - d.Y * pWay.X) / cross;       // from p forward and from q back to where the two lines meet
+        var meet = p + pWay * a;
+        b = Vector2.Dot(q - meet, qWay);
+        float half = MathF.Acos(Math.Clamp(Vector2.Dot(pWay, qWay), -1, 1)) / 2, tan = MathF.Tan(half);
+        float most = Math.Min(a, b) / tan, r = Math.Min(most, 12);
+        Vector2 In() => p + pWay * (a - r * tan) + new Vector2(-pWay.Y, pWay.X) * (r * side);                                        // the middle of the arc
+        if (corner is { } edge)
+            while (r > 2.5f && r - Vector2.Distance(In(), edge) < .95f) r -= .1f;
+        var middle = In();
+        path.Add(p);
+        var from = p + pWay * (a - r * tan) - middle;
+        int steps = Math.Max((int)(2 * half * r / .4f), 4);
+        for (int i = 0; i <= steps; i++)
+        {
+            var (sin, cos) = MathF.SinCos(side * 2 * half * i / steps);
+            path.Add(middle + new Vector2(from.X * cos - from.Y * sin, from.X * sin + from.Y * cos));
+        }
+        path.Add(q);
+        for (int i = path.Count - 1; i > 0; i--) if (Vector2.Distance(path[i], path[i - 1]) < .01f) path.RemoveAt(i);
+        return path;
+    }
+}

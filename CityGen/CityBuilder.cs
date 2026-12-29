@@ -825,8 +825,9 @@ public sealed class CityBuilder
                 }
                 if (zebra && (r.Rank == 0 || c.Other.Rank == 0))
                 {
-                    // on the far left corner, with its arm over the lanes
-                    var (x, y) = r.At(c.U - d * (c.Other.Half + .7), left * (r.Half + .6));
+                    // on the far left corner, with its arm over the lanes; the road may go on there as a wider one
+                    double half = _plan.Roads.Where(o => o.Vertical == r.Vertical && Math.Abs(o.C - r.C) <= 1 && o.A <= c.U + 1 && o.B >= c.U - 1).Max(o => o.Half);
+                    var (x, y) = r.At(c.U - d * (c.Other.Half + .7), left * (half + .6));
                     int turn = r.Vertical ? (d < 0 ? 0 : 180) : d < 0 ? 270 : 90;
                     s.Pieces.Add(new($"light_{(r.Vertical ? "red" : "blue")}_{(r.Rank == 0 ? 36 : 24)}", x, y, 0, turn));
                 }
@@ -863,12 +864,14 @@ public sealed class CityBuilder
         else
             foreach (int side in new[] { -1, 1 })
             {
+                // where a deck begins there is a way through
+                bool Mouth(double u) => new[] { -2.0, 0, 2 }.Any(v => r.At(u + v, side * (r.Half + .25)) is var (x, y) && _layout.Decks.Exists(d => d.Over(x, y) < (_relief?.At(x, y) ?? 0) + 1));
                 bool Shut(double u, double pad) => _open.Exists(o => o.Road == r && o.Side == side && Math.Abs(o.At - u) < pad);
                 for (double u = Math.Ceiling(r.A / 4) * 4; u <= r.B; u += 4)
-                    if (Clear(r, u, 6.6, side) && Clear(r, u, 6.6) && !Shut(u, 13) && u >= r.A + 2 && u <= r.B - 2)
+                    if (Clear(r, u, 6.6, side) && Clear(r, u, 6.6) && !Shut(u, 13) && !Mouth(u) && u >= r.A + 2 && u <= r.B - 2)
                         Put(s, r, side, u, r.Half + .25, "guardrail");
                 for (double u = Math.Ceiling(r.A / 12) * 12 + 6; u <= r.B; u += 12)
-                    if (!_plan.Trees.Exists(t => t.Road == r && u >= t.From && u <= t.To) && Clear(r, u, 7) && !Shut(u, 7))
+                    if (!_plan.Trees.Exists(t => t.Road == r && u >= t.From && u <= t.To) && Clear(r, u, 7) && !Shut(u, 7) && !Mouth(u))
                         Put(s, r, side, u, r.Half + 1.0, $"tree_{Roll($"{r.Name}/{side}/{Whole(u)}").Of("seed", 1, 2)}_7", 0, 0, 0, 0, "leaf");
             }
 

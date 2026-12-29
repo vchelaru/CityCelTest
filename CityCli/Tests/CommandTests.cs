@@ -157,6 +157,7 @@ public class CommandTests
     [InlineData("--hour needs a time such as 17:45", "shot", "Alpha from above", "--hour", "late")]
     [InlineData("unknown option --time", "shot", "Alpha from above", "--time", "9:00")]
     [InlineData("--out needs a value", "map", "--out")]
+    [InlineData("--lanes needs a hub with roads", "map", "--lanes")]
     [InlineData("only small letters", "new-building", "Bath_House")]
     [InlineData("comes with the city", "new-building", "konbini")]
     public void A_wrong_call_says_what_to_change(string says, params string[] args)
@@ -190,6 +191,10 @@ public class CommandTests
         var (text, code) = f.Draw("map", "Alpha");
         Assert.Equal((Path.Combine(f.Root, "out", "map_Alpha.png"), 0), (text, code));
         Assert.True(new FileInfo(text).Length > 5000);
+        // the lanes are drawn over the same map
+        var plain = File.ReadAllBytes(text);
+        Assert.Equal(0, f.Draw("map", "Alpha", "--lanes").Code);
+        Assert.NotEqual(plain, File.ReadAllBytes(text));
         (text, code) = f.Draw("map", "--out", "deep/all.png");
         Assert.Equal((Path.Combine(f.Root, "deep", "all.png"), 0), (text, code));
 

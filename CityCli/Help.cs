@@ -31,11 +31,12 @@ static class Help
             "citycli check Minato"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--out <file.png>]",
+            "citycli map [<hub>] [--lanes] [--out <file.png>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
             numbers that lot and landmark lines and "shot" use. Every building has its type on it.
+            --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
             --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
             """,
             "citycli map Minato"),

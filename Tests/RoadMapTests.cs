@@ -1,0 +1,139 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Traffic;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>The lanes that traffic drives on, of every hub and freeway in city.txt.</summary>
+public class RoadMapTests(ITestOutputHelper output)
+{
+    static readonly Region City = RegionTests.Region;
+    static readonly RoadMap Map = new(City);
+    static readonly Network[] Hubs = Enumerable.Range(0, Map.Hubs).Where(i => Map.Plan(i).Roads.Count > 0).Select(Map.Hub).ToArray();
+    static readonly Network[] All = Hubs.Concat(Enumerable.Range(0, Map.Freeways).Select(Map.Freeway)).ToArray();
+
+    static IEnumerable<Link> On(Link l) => l.Leaves == null ? l.Next : [Map.Over(l)];
+    static string Name(Link l) => $"{l.Network.Name}.{l.Road} {l.Kind} {l.Number} from {l.X + l.At(0).X:0.0},{l.Y + l.At(0).Y:0.0} to {l.X + l.At(l.Length).X:0.0},{l.Y + l.At(l.Length).Y:0.0}";
+
+    /// <summary>A car that ends up where nothing leads on would have to vanish or turn around.</summary>
+    [Fact]
+    public void EveryLaneLeadsToEveryOther()
+    {
+        var before = All.SelectMany(n => n.Links).ToDictionary(l => l, _ => new List<Link>());
+        foreach (var l in before.Keys) foreach (var o in On(l)) before[o].Add(l);
+        HashSet<Link> Reach(Func<Link, IEnumerable<Link>> next)
+        {
+            var first = before.Keys.First();
+            var seen = new HashSet<Link> { first };
+            var open = new Stack<Link>(seen);
+            while (open.TryPop(out var l)) foreach (var o in next(l)) if (seen.Add(o)) open.Push(o);
+            return seen;
+        }
+        var bad = before.Keys.Except(Reach(On)).Concat(before.Keys.Except(Reach(l => before[l]))).Select(Name).ToList();
+        foreach (var n in All) output.WriteLine($"{n.Name}: {n.Links.Count} links, {n.Crossings.Count} crossings, {n.Crossings.Count(c => c.Lights)} with lights, {n.Spaces.Count} spaces, {n.Lanes:0} m");
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
+    }
+
+    /// <summary>
+    /// A route inside a hub never has to leave it: a gap here would send a car over the freeway and back to get across town. Of a freeway's two
+    /// lanes one is enough, since cars take the right one before they arrive.
+    /// </summary>
+    [Fact]
+    public void EveryHubIsJoinedInItself()
+    {
+        foreach (var hub in Hubs)
+            foreach (var starts in hub.Spaces.Select(s => new[] { s.Out }).Concat(hub.Enter.GroupBy(e => e.Key.Freeway).Select(g => g.Select(e => e.Value).ToArray())))
+            {
+                var seen = starts.ToHashSet();
+                var open = new Stack<Link>(seen);
+                while (open.TryPop(out var l)) foreach (var o in l.Next) if (seen.Add(o)) open.Push(o);
+                foreach (var s in hub.Spaces) Assert.True(seen.Contains(s.In), $"from {Name(starts[0])} no way to {Name(s.In)}");
+                foreach (var g in hub.Links.Where(l => l.Leaves != null).GroupBy(l => l.Leaves!.Value.Freeway)) Assert.True(g.Any(seen.Contains), $"from {Name(starts[0])} no way to {Name(g.First())}");
+            }
+    }
+
+    /// <summary>Every road that two cars can use has its lanes: one that is left out would stand empty.</summary>
+    [Fact]
+    public void EveryRoadHasTrafficBothWays()
+    {
+        foreach (var hub in Hubs)
+            foreach (var road in Map.Plan(hub.Hub).Roads.Where(r => r.Class != "alley").Select(r => r.Name).Concat(Map.Plan(hub.Hub).Decks.Select(d => d.Name)))
+            {
+                var ways = hub.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == road).Select(l => l.Way(l.Length / 2)).ToList();
+                Assert.True(ways.Exists(w => w.X + w.Y > 0) && ways.Exists(w => w.X + w.Y < 0), $"{hub.Name}.{road} has {ways.Count} lanes");
+            }
+    }
+
+    /// <summary>A jump or a kink between two links would show as a car that twitches.</summary>
+    [Fact]
+    public void LinksJoinSmoothly()
+    {
+        var bad = new List<string>();
+        foreach (var l in All.SelectMany(n => n.Links))
+            foreach (var o in On(l))
+            {
+                Vector3 a = l.At(l.Length), b = o.At(0);
+                double gap = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)) + Math.Abs(a.Z - b.Z);
+                float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
+                if (gap > .05 || turn > 6) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
+            }
+        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
+    }
+
+    /// <summary>A car on its lane stands on the asphalt, at the height where the player's car would, with nothing solid in its way. Trucks are the widest.</summary>
+    [Fact]
+    public void LanesAreFreeAndOnTheRoad()
+    {
+        var bad = new List<string>();
+        foreach (var n in All)
+        {
+            var origin = Car.Near(new((float)n.Links[0].X, (float)n.Links[0].Y));
+            var world = new World(City).From(origin);
+            foreach (var l in n.Links)
+                for (float s = 0; s <= l.Length; s += 1)
+                {
+                    var p = l.At(s);
+                    var at = new Vector2((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y);
+                    var g = world.GroundAt(at, p.Z + .5f);
+                    if (g.Surface != Surface.Road || Math.Abs(g.Height - p.Z) > .06f) bad.Add($"{Name(l)} at {s:0}: {g.Surface} at {g.Height:0.00}, not {p.Z:0.00}");
+                    else if (world.PushOut(at, .82f, p.Z + .3f) is var push && push != Vector2.Zero) bad.Add($"{Name(l)} at {s:0}: {push.Length():0.00} m {push.X:0.00},{push.Y:0.00} into {string.Join(" ", City.All.SelectMany(q => q.Pieces).Where(q => q.Solids().Any(r => r.Grow(1).Contains(l.X + p.X, l.Y + p.Y))).Select(q => q.Name))} at {l.X + p.X:0.0},{l.Y + p.Y:0.0}");
+                    else continue;
+                    break;
+                }
+        }
+        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(30)));
+    }
+
+    /// <summary>Japan drives on the left: the middle of the road is on the right of every lane.</summary>
+    [Fact]
+    public void LanesAreOnTheLeft()
+    {
+        foreach (var hub in Hubs)
+            foreach (var l in hub.Links.Where(l => l.Kind == LinkKind.Lane))
+            {
+                var p = l.At(l.Length / 2);
+                var w = l.Way(l.Length / 2);
+                float off;
+                if (Map.Plan(hub.Hub).Roads.Find(r => r.Name == l.Road) is { } r) off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
+                else
+                {
+                    var line = City.Hubs[hub.Hub].Decks.First(d => d.Name == l.Road).Line;
+                    Assert.True(line.Locate(l.X + p.X, l.Y + p.Y, out double s, out double o));
+                    var d = line.Way(s);
+                    off = (float)o * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));
+                }
+                Assert.True(off is > .5f and < 9, $"{Name(l)} is {off:0.0} m left of the middle");
+            }
+        foreach (var f in All.Except(Hubs))
+            foreach (var l in f.Links)
+            {
+                var p = l.At(l.Length / 2);
+                var line = City.Freeways[f.Freeway].Line;
+                Assert.True(line.Locate(l.X + p.X, l.Y + p.Y, out double s, out double off));
+                var d = line.Way(s);
+                Assert.True(off * Vector2.Dot(l.Way(l.Length / 2), new((float)d.X, (float)d.Y)) > 1, Name(l));
+            }
+    }
+}

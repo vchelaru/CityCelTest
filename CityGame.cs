@@ -69,7 +69,7 @@ public sealed class CityGame : Game
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) { }
 
@@ -152,7 +152,7 @@ public sealed class CityGame : Game
         Region = _runs.City ?? CityFiles.Read(texts, Ramps, Valley);
         if (_map != null)
         {
-            Draw(_map.Hub, _map.Path);
+            Draw(_map.Hub, _map.Path, _map.Lanes);
             return;
         }
         if (_runs.City == null && !Web) WriteLayout(Region, values);
@@ -255,11 +255,11 @@ public sealed class CityGame : Game
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
     internal string? Trouble => _problem;
 
-    void Draw(string? hub, string path)
+    void Draw(string? hub, string path, bool lanes = false)
     {
         int i = Region.Plan.Hubs.FindIndex(h => h.Name == hub);
         if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, Region, path);
-        else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path);
+        else CityMap.Save(GraphicsDevice, _sprites, _font, Region.Plan.Hubs[i], Region.Hubs[i], Region.Land, path, lanes ? new Traffic.RoadMap(Region).Hub(i) : null);
     }
 
     /// <summary>Null, and the reason on screen, when the file has a mistake.</summary>

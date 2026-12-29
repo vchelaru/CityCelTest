@@ -22,6 +22,7 @@
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
+    <ProjectReference Include="../Traffic/Traffic.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The same versions as ../CityCelTest.csproj -->
@@ -38,6 +39,7 @@
     <TrimmerRootAssembly Include="CarPhysics" />
     <TrimmerRootAssembly Include="Daylight" />
     <TrimmerRootAssembly Include="Effects" />
+    <TrimmerRootAssembly Include="Traffic" />
   </ItemGroup>
   <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. -->
   <ItemGroup>
