@@ -44,13 +44,13 @@ jobs:
         run: |
           dotnet workload install wasm-tools
           dotnet publish -c Release -o "$RUNNER_TEMP/publish"
-      # Pages compresses what it knows by itself, and the page unpacks the .mesh.gz.
+      # Pages compresses the scripts by itself, and the page unpacks the .wasm.gz.
       - name: Take out what Pages has no use for
         working-directory: ${{ runner.temp }}/publish/wwwroot
         run: |
           find . -name '*.br' -delete
-          find . -name '*.gz' ! -name '*.mesh.gz' -delete
-          find . -name '*.mesh' -delete
+          find . -name '*.gz' ! -name '*.wasm.gz' ! -name Content.tar.gz -delete
+          find . -name '*.wasm' -delete
           touch .nojekyll
           du -sh .
       - name: Drive in it

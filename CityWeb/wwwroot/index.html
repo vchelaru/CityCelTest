@@ -22,8 +22,8 @@
     <main id="host"><canvas id="canvas" tabindex="0"></canvas></main>
     <div id="loading">
         <h1>City cel test</h1>
-        <div id="status">Loading</div>
-        <progress id="bar"></progress>
+        <div id="status">Loading. With the bar full, building the city takes some more seconds.</div>
+        <progress id="bar" value="0"></progress>
         <dl>
             <dt>W, S</dt><dd>gas, and brake or reverse</dd>
             <dt>A, D</dt><dd>steer</dd>
@@ -39,12 +39,38 @@
         const canvas = document.getElementById("canvas"), loading = document.getElementById("loading"), status = document.getElementById("status"), bar = document.getElementById("bar");
         const fail = text => { status.textContent = text; bar.remove(); document.body.append(loading); document.documentElement.dataset.state = "failed"; };
 
-        // The models are 50 MB, and hosts such as GitHub Pages don't compress files of a kind they don't know. So their .gz is what is downloaded.
+        // Content is one packed file: 300 separate ones took half a minute from GitHub Pages. It and the .wasm are downloaded as .gz, because hosts
+        // don't compress files of a kind they don't know, and don't tell the size of what they compress.
         const load = globalThis.fetch;
+        const unpack = async url => {
+            const packed = await load(url + ".gz");
+            if (!packed.ok) return packed;
+            bar.max = (bar.known ??= 0) + +packed.headers.get("content-length");
+            bar.known = bar.max;
+            const count = new TransformStream({ transform(part, out) { bar.value += part.length; out.enqueue(part); } });
+            return new Response(packed.body.pipeThrough(count).pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
+        };
+        const content = unpack("Content.tar").then(async r => {
+            const tar = r.ok ? new Uint8Array(await r.arrayBuffer()) : [], files = new Map();
+            const text = (at, length) => new TextDecoder().decode(tar.subarray(at, at + length)).split("\0")[0];
+            for (let at = 0; tar[at];) {
+                const size = parseInt(text(at + 124, 12), 8);
+                files.set(text(at, 100), tar.subarray(at + 512, at + 512 + size));
+                at += 512 + Math.ceil(size / 512) * 512;
+            }
+            return files;
+        });
+        content.catch(() => {});                                     // the first file that is asked for reports it
         globalThis.fetch = async (url, options) => {
-            if (!String(url).endsWith(".mesh")) return load(url, options);
-            const packed = await load(url + ".gz", options);
-            return packed.ok ? new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))) : packed;
+            const name = decodeURIComponent(new URL(url?.url ?? url, document.baseURI).pathname);
+            if (name.includes("/Content/")) {
+                const file = (await content).get(name.slice(name.indexOf("Content/")));
+                if (file) return new Response(file);
+            } else if (name.endsWith(".wasm")) {
+                const wasm = await unpack(url);
+                if (wasm.ok) return wasm;
+            }
+            return load(url, options);
         };
         // the arrow keys and space would scroll the page
         addEventListener("keydown", e => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); });
@@ -58,12 +84,6 @@
             canvas.focus();
             start({
                 root: document.getElementById("host"), canvas,
-                onStatus: s => {
-                    const files = s.message.match(/(\d+)\/(\d+) files/);
-                    if (!files) return;
-                    [bar.value, bar.max] = [+files[1], +files[2]];
-                    status.textContent = "Loading the city. With the bar full, building it takes some more seconds.";
-                },
                 onFirstFrame: () => {
                     loading.remove();
                     document.documentElement.dataset.state = "running";

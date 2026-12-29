@@ -3,12 +3,13 @@
   <Import Project="City.props" />
   <PropertyGroup>
     <WasmBuildNative>true</WasmBuildNative>
-    <!-- Besides the usual kinds of files. 50 MB of models become 5. -->
-    <CompressionIncludePatterns>**/*.mesh;**/*.mgfx;**/*.xnb</CompressionIncludePatterns>
     <!-- Used by dotnet publish only. -->
     <RunAOTCompilation>true</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="@(SiteFile)" />
   </ItemGroup>
+  <Target Name="PackSite" AfterTargets="Publish">
+    <Exec Command="$(PackContent)" WorkingDirectory="$(PublishDir)wwwroot" EnvironmentVariables="COPYFILE_DISABLE=1" />
+  </Target>
 </Project>
