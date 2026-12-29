@@ -1,5 +1,6 @@
 <!-- What both browser builds are made of: CityWeb.csproj (Mono AOT) and ../CityWebNative/CityWebNative.csproj (NativeAOT-LLVM). -->
 <Project>
+  <Import Project="../Font/Font.targets" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -25,9 +26,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The same versions as ../CityCelTest.csproj -->
-    <PackageReference Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.14.2-preview.4" />
+    <PackageReference Include="Gum.MonoGame" Version="2026.12.26.1-preview.1" />
+    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.26.1-preview.1" />
+    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="KernSmith.Rasterizers.StbTrueType" Version="0.31.0" />
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
     <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" Version="3.8.7-preview.1" GeneratePathProperty="true" />
@@ -44,6 +45,7 @@
   <ItemGroup>
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
+    <SiteFile Include="$(JapaneseFontCut)" Link="wwwroot/Content/NotoSansJP-Bold.otf" />
     <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />

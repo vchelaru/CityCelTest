@@ -1,7 +1,7 @@
 # The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go an hour back or on.
 
 start     14:00     # when the app starts
-minutes   10        # of real time for a whole day; 0 stops the clock
+minutes   48        # of real time for a whole day; 0 stops the clock
 
 # The colors at a few times, blended in between. The sun rises in the east at 5:23, is south at 12:00 and sets in the west at 18:37.
 #   sky        from the horizon up, 2 to 8 colors; always drawn as 8 flat bands

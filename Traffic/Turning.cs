@@ -145,7 +145,7 @@ public sealed partial class Cars
             for (; gone < longest; gone += step)
             {
                 float turned = (p.Heading - c.Heading) * side;
-                if (turned >= least && _swings.Count % 3 == 0 && _swings.Count > 0 && (!backward || back && leg == 0) && CanJoin(c, p, lane)) return Begin(c, lane);
+                if (turned >= least && _swings.Count % 3 == 0 && _swings.Count > 0 && (!backward || back && leg == 0) && CanJoin(c, p, lane)) return Begin(c, lane, side);
                 if (backward && gone > 3.5f || turned > MathF.PI) break;
                 // the rear axle goes straight along the car, and the front one swings it around
                 float way = backward ? -step : step, heading = p.Heading + side * step / tight, rear = c.Kind.Rear;
@@ -174,7 +174,7 @@ public sealed partial class Cars
         {
             if (_swings.Count % 4 == 3)
                 foreach (var other in turn.From.Next)
-                    if (other != turn && other.Kind == LinkKind.Turn && other.Next.Count > 0 && other.Next[0] is { Kind: LinkKind.Lane, Shut: false } lane && CanJoin(c, p, lane)) return Begin(c, lane);
+                    if (other != turn && other.Kind == LinkKind.Turn && other.Next.Count > 0 && other.Next[0] is { Kind: LinkKind.Lane, Shut: false } lane && CanJoin(c, p, lane)) return Begin(c, lane, other.Side);
             double x = p.X - step * c.WayX, y = p.Y - step * c.WayY;
             var next = new Swing(x, y, world?.GroundAt(new((float)(x - origin.X), (float)(y - origin.Y)), p.Z + .5f).Height ?? p.Z, c.Heading, 0, true);
             if (Hits(c, next, world, origin, .3f)) return false;
@@ -183,6 +183,7 @@ public sealed partial class Cars
         return false;
     }
 
+    float _joined;                                        // m of the way that CanJoin found last until it is in the lane
     /// <summary>Can it drive from this pose into a lane now?</summary>
     bool CanJoin(TrafficCar c, in Swing p, Link lane)
     {
@@ -191,15 +192,16 @@ public sealed partial class Cars
         foreach (float ahead in Ahead)
         {
             if (s + ahead > lane.Length - .5f) return false;
-            if (Curve(p.X, p.Y, p.Z, way, lane, s + ahead) && Free(c, _try, 3 + ahead + far, true, .3f)) return !Comes(c, _try, 7);
+            if (Curve(p.X, p.Y, p.Z, way, lane, s + ahead) && Free(c, _try, _joined = 3 + ahead + far, true, .3f)) return !Comes(c, _try, 7);
         }
         return false;
     }
 
-    bool Begin(TrafficCar c, Link lane)
+    /// <summary>side: to which it turns, 1 for the left.</summary>
+    bool Begin(TrafficCar c, Link lane, int side)
     {
         var last = _swings[^1];
-        var link = new Link(LinkKind.Lane, lane.Road, 3.5f, last.X, last.Y, CollectionsMarshal.AsSpan(_points)) { Leaves = lane.Leaves, Rank = lane.Rank, Vertical = lane.Vertical, Network = lane.Network, Number = lane.Number };
+        var link = new Link(LinkKind.Lane, lane.Road, 3.5f, last.X, last.Y, CollectionsMarshal.AsSpan(_points)) { Leaves = lane.Leaves, Rank = lane.Rank, Vertical = lane.Vertical, Network = lane.Network, Number = lane.Number, Aside = (side, _joined, 0) };
         link.Next.AddRange(lane.Next);
         _rest.Clear();
         _rest.AddRange(c.Route);

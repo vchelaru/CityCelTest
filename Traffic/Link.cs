@@ -40,6 +40,8 @@ public sealed class Link
     /// <summary>Of a turn: it comes from the north or the south.</summary>
     public bool Vertical { get; init; }
     public int Number { get; internal set; }            // in its network
+    /// <summary>Of a line that one car made for itself: to which side it goes first, from where on it goes back, and where it is in its lane again.</summary>
+    internal (int Side, float Back, float End) Aside;
     internal bool Shut;                                 // something lies there that cars couldn't get around
     internal int Load;                                  // cars on it now, looked at twice a second
 

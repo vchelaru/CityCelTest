@@ -17,6 +17,8 @@ sealed class Scene : IDisposable
     public readonly (Batch Batch, int[] Of)[] Things;
     /// <summary>Four for each car of the traffic, in their order. Null without traffic.</summary>
     public readonly Batch? TrafficWheels;
+    /// <summary>The models of Blink, each with a copy for every car of the traffic.</summary>
+    public readonly Batch[] Blinkers = [];
     public Batch[] Batches { get; private set; }
 
     /// <summary>home: a hub, whose size says how far away the mountain is.</summary>
@@ -37,8 +39,12 @@ sealed class Scene : IDisposable
             .Select(g => (Batch: new Batch(new CelModel(graphics, CityFiles.Model(g.Key)), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
         Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body)), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel)), new Copy[4], true)));
         for (int i = 0; i < cars.Length; i++) PutAway(i);
-        if (Traffic(things) is > 0 and var count) TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
-        Batches = _always = Things.Select(t => t.Batch).Concat(TrafficWheels is { } wheels ? [wheels] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels })).ToArray();
+        if (Traffic(things) is > 0 and var count)
+        {
+            TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
+            Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
+        }
+        Batches = _always = Things.Select(t => t.Batch).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels })).ToArray();
     }
 
     /// <summary>How many of the things are cars of the traffic.</summary>
