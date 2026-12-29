@@ -683,7 +683,7 @@ struct NightOut
     float3 Mid : TEXCOORD3;
     float3 Shade : TEXCOORD4;
     float4 Painted : TEXCOORD5;     // without the colors of the hour. w: number of the window in its building
-    float4 Cell : TEXCOORD6;        // along the wall and up, in the model; number of the building; -
+    float4 Cell : TEXCOORD6;        // along the wall and up, in the model; number of the building; 1: the driven car, -1: rock whose faces only look turned
 };
 
 float Chance(float2 p)
@@ -715,7 +715,7 @@ NightOut NightVS(SolidIn i)
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
-    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, OwnCar);
+    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : OwnCar);
     return o;
 }
 
@@ -786,7 +786,7 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
         float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x);
         float f = 1 - x / max(1 - y * y, .001) / BeamReach;
-        f = min(f, (.35 + ahead * .055 - up) * 2) * step(dot(n, d), 0) * step(.02, ahead);
+        f = min(f, (.35 + ahead * .055 - up) * 2) * max(step(dot(n, d), 0), step(i.Cell.w, -.5)) * step(.02, ahead);
         // nothing gets past the first thing in the way, see HeadlightShade.cs
         float way = side / (max(ahead, 0) + 1);
         f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);

@@ -30,6 +30,9 @@ public sealed class WorldArea
     float[] _feet = [];
     /// <summary>Whether something at this height passes over or under a solid: a tree on a hill does not stop a car in the tunnel below. The height counts from Rise; the lowest number is any height.</summary>
     internal bool Misses(int solid, float height) => Tops[solid] <= height || _feet.Length > 0 && height < _feet[solid] && height > float.MinValue;
+    int _low = int.MaxValue;
+    /// <summary>Boats and stones are about as high as a lamp. Their boxes are no more than near their shape, and the light would end in the middle of their sides.</summary>
+    internal bool LightPasses(int solid) => solid >= _low;
     internal readonly Rect[] Water;                                  // except where a road or a sidewalk leads across
     internal Wall[] Walls { get; private set; }                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
@@ -206,6 +209,7 @@ public sealed class WorldArea
         Walls = tile.Things.Select(LandThings.Rail).OfType<(double X0, double Y0, double X1, double Y1)>().Select(r => new Wall(new(r.X0, r.Y0), new(r.X1, r.Y1), (float)LandThings.Post)).ToArray();
         (Solids, Tops) = (trunks.ToArray(), tops.ToArray());
         ParkedAs = Array.ConvertAll(Solids, _ => -1);
+        _low = count;
         _feet = Tops.Select((t, i) => i < count ? t - high - low : t - low).ToArray();
         foreach (var _ in Enter()) yield return null;
     }

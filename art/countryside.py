@@ -338,23 +338,24 @@ def pampas(name, far=0):
 
 
 def flowers(name, mat, heart, far=0):
-    """Wildflowers in a clump of low grass: flat heads of five petals, large enough to be seen from a car."""
+    """Wildflowers in a clump of low grass: many small heads that look to all sides, so that a clump is a spot of color from a car."""
     random.seed(12)
     m = Mesh()
-    for i in range(8 if far else 19):
-        a, r = i * 2.4, (.44 if far else .3) * math.sqrt(i)
-        x, y, h = r * math.cos(a), r * math.sin(a), random.uniform(.28, .55)
+    for i in range(12 if far else 40):
+        a, r = i * 2.4, (.38 if far else .21) * math.sqrt(i)
+        x, y, h = r * math.cos(a), r * math.sin(a), random.uniform(.26, .5)
         d, c = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
-        bent(m, x, y, d, h * .95, .24, .12 if far else .06, "rice" if i % 2 else "bamboo", 2)
-        top, k = Vector((x, y, h + .03)) + d * .12, random.uniform(.17, .24)
-        lean = Vector((d.x * .5, d.y * .5, 1)).normalized()
+        if i % (2 if far else 3) == 0:
+            bent(m, x, y, d, h * .95, .24, .12 if far else .055, "rice" if i % 2 else "bamboo", 2)
+        top, k = Vector((x, y, h + .03)) + d * .1, .2 if far else random.uniform(.085, .125)
+        lean = Vector((d.x * .9, d.y * .9, 1)).normalized()
         u = lean.cross(c).normalized()
-        at = lambda b, w: top + (u * math.cos(b) + c * math.sin(b)) * w
-        head = [at(q * math.pi / 2, k * 1.2) for q in range(4)] if far else [at(q * math.pi / 5, k if q % 2 else k * .55) for q in range(10)]
+        n = 4 if far else 5
+        head = [top + (u * math.cos(q * math.tau / n) + c * math.sin(q * math.tau / n)) * k for q in range(n)]
         m.face(head, mat)
         m.face(head[::-1], mat)
         if not far:
-            m.face([p + lean * .02 for p in (at(q * math.pi * .4, k * .32) for q in range(5))], heart)
+            m.face([top + lean * .015 + (p - top) * .36 for p in head], heart)
     m.build(name, "grass")
 
 

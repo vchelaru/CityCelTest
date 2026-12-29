@@ -24,4 +24,15 @@ public class NightPictureTests
         Assert.True(n[1] == 0, text);
         Assert.True(n[3] < 250, text);                    // up to 110, and 520 to 710 with half a meter to a pixel
     }
+
+    /// <summary>The faces of the rock beside a road only look turned. Each of them was lit or dark as if it were, in cut-off pieces.</summary>
+    [Fact]
+    public void Headlights_lie_on_broken_rock_as_on_a_flat_wall()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")]);
+        var (text, code) = f.Draw("rock-light");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[0] == 0 && n[1] > 5000, text);
+    }
 }

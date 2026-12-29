@@ -62,7 +62,7 @@ public static class LandThings
             var (i, j) = Square(x, y);
             int n = 0;
             for (int a = -wide; a <= wide; a++) for (int b = -wide; b <= wide; b++) if (standing.TryGetValue((i + a, j + b), out var l)) foreach (var s in l) if (s.Tree) n++;
-            return Math.Min(n / (wide == 0 ? 2.0 : 6), 1) * .8 + (ground.InTown(x, y, 90) ? .5 : 0);
+            return Math.Min(n / 6.0, 1) * .8 + (ground.InTown(x, y, 90) ? .5 : 0);
         }
 
         // Beside a tight bend nothing high stands on its inner side, where one looks across it
@@ -78,19 +78,21 @@ public static class LandThings
             return false;
         }
 
-        // Turn, or null where nothing may stand: on roads and right beside them, on cuts and fills, in water, at the mouths of tunnels and at bridges
+        // Turn, or null where nothing may stand: on roads and right beside them, on cuts, what is solid on fills either, in water, at the mouths of tunnels and at bridges
         double? Foot(string model, double x, double y, double solid)
         {
             if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8)) return null;
             var c = Near(x, y);
-            if (c.Beside < Landscape.Verge + (solid > 0 ? 1.8 + solid : 1) || c.Bank < .5 || c.High < c.Land + .2 || c.Low > c.Land - .2) return null;
+            if (c.Beside < Landscape.Verge + (solid > 0 ? 1.8 + solid : 1) || c.Bank < .5 || c.High < Math.Max(c.Land, c.Low) + .2 || solid > 0 && c.Low > c.Land - .2) return null;
             foreach (var (r, _) in ground.Mouths) if (r.Grow(12).Contains(x, y)) return null;
             foreach (var f in ground.Roads)
                 if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + 14 && (f.Over!.Kind(s) != "" || f.Over.Kind(s - 20) != "" || f.Over.Kind(s + 20) != "")) return null;
             if (kind(0, x, y) > -.2 || kind(4, x, y) > -.2 || kind(5, x, y) > -.2 || kind(6, x, y) > -.2) return null;
             if (model is not (White or Yellow or Pink or "tuft" or Stones or Wood) && Blocks(x, y)) return null;
             if (solid > 0 && !Free(x, y, solid)) return null;
-            return tile.At(x, y)?.Height;
+            // the corners are 4 m apart, and a stream can be narrower
+            var g = ground.At(x, y);
+            return g.Bank < .3 || g.High < Math.Max(g.Land, g.Low) + .05 ? null : tile.At(x, y)?.Height;
         }
         void Put(string model, double x, double y, int turn, int size = 0)
         {
@@ -109,6 +111,7 @@ public static class LandThings
         void Cluster(int i, int j, double x, double y, string[] models, int count, double length, double width, double way)
         {
             var (sin, cos) = Math.SinCos(way);
+            if (models[0].StartsWith("flowers")) count = count * 3 / 2;                             // so close that they are one field of color
             for (int k = 0; k < count; k++)
             {
                 var (s, c) = Math.SinCos(Hash(i * 7 + k, j) * Math.Tau);
@@ -160,7 +163,7 @@ public static class LandThings
         // ---- beside the roads, where the car passes them
         foreach (var f in ground.Roads)
         {
-            const double part = 42;
+            const double part = 34;
             int seed = f.Plan.Name.Sum(c => c);
             for (int i = 0; (i + 1) * part < f.Line.Length; i++)
             {
@@ -171,7 +174,7 @@ public static class LandThings
                 {
                     double s = (i + Hash(i + seed, side)) * part, edge = f.HalfAt(s) + Landscape.Verge, h = Hash(side + 5, i + seed);
                     var (x, y) = f.Line.At(s, side * (edge + 3 + 12 * h * h));
-                    if (!land.Contains(x, y) || Hash(i + 3, seed + side) > .8 * (1 - Busy(x, y, 0)) || kind(LandLook.Woods, x, y) > .2) continue;
+                    if (!land.Contains(x, y) || Hash(i + 3, seed + side) > .85 * (1 - Busy(x, y, 0)) || kind(LandLook.Woods, x, y) > .2) continue;
                     var way = f.Line.Way(s);
                     double along = Math.Atan2(way.Y, way.X);
                     bool sand = kind(1, x, y) > 0;

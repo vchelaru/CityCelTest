@@ -297,6 +297,128 @@ public class LandGroundTests
     }
 
     /// <summary>
+    /// The small things stand on the ground that is drawn, and never on or right beside a road, in a town, in water, on a cut or at the mouth of a tunnel. Those of stone and wood stop a car, also far from 0,0,
+    /// but not one that is over them, and a car fits between any two of them. The plants stop none.
+    /// </summary>
+    [Fact]
+    public void ThingsStandWhereTheyMayAndNoCarGetsStuck()
+    {
+        var region = Real.Value;
+        var tiles = Tiles.Value;
+        var ground = tiles.Look.Ground;
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var sorts = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
+        var areas = WorldArea.In(region).Skip(region.Hubs.Count + 1).ToArray();
+        Parallel.For(0, tiles.Count, k =>
+        {
+            var trees = tiles[k].Trees;
+            var things = tiles[k].Things;
+            if (things.Length == 0) return;
+            World? world = null;
+            var hard = new List<(int Thing, double X, double Y, double Half)>();
+            for (int n = 0; n < things.Length; n++)
+            {
+                var t = things[n];
+                sorts.AddOrUpdate(t.Model, 1, (_, c) => c + 1);
+                string at = $"{t.Model} at {t.X:0},{t.Y:0}";
+                var solids = LandThings.Solids(t).ToArray();
+                bool rail = LandThings.Rail(t) != null, solid = rail || solids.Length > 0;
+                // of what is soft every tenth will do
+                if (!solid && n % 10 != 0) continue;
+                if (region.Hubs.Any(h => h.Bounds.Contains(t.X, t.Y))) wrong.Add($"{at} is in a town");
+                if (tiles[k].At(t.X, t.Y)?.Height is not { } z || Math.Abs(z - t.Z) > .15) wrong.Add($"{at} is not on the ground");
+                var g = ground.At(t.X, t.Y);
+                if (g.Bank < 0) wrong.Add($"{at} is in water");
+                if (g.High < Math.Max(g.Land, g.Low)) wrong.Add($"{at} is on a cut");
+                if (ground.Mouths.Any(m => m.Item1.Grow(8).Contains(t.X, t.Y))) wrong.Add($"{at} is at a tunnel");
+                foreach (var f in region.Freeways)
+                    if (f.Line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + (solid ? 1.5 : 0)) wrong.Add($"{at} is on {f.Plan.Name}");
+                foreach (var r in solids) hard.Add((n, (r.At.X0 + r.At.X1) / 2, (r.At.Y0 + r.At.Y1) / 2, (r.At.X1 - r.At.X0) / 2));
+                world ??= new World([areas[k]]);
+                var middle = new System.Numerics.Vector2((float)t.X + .05f, (float)t.Y + .03f);
+                bool stops = world.PushOut(middle, .85f, (float)t.Z + .1f) != default;
+                if (stops != solid && (solid || trees.Concat(things.Where(o => LandThings.Rail(o) != null || LandThings.Solids(o).Any())).All(o => Math.Abs(o.X - t.X) + Math.Abs(o.Y - t.Y) > 16))) wrong.Add($"{at} {(solid ? "does not stop" : "stops")} a car");
+                if (solids.Length > 0 && world.PushOut(middle, .85f, (float)t.Z + 3) != default) wrong.Add($"{at} stops one 3 m over it");
+            }
+            const double car = 2;
+            foreach (var a in hard)
+            {
+                foreach (var b in hard) if (b.Thing > a.Thing && Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)) - a.Half - b.Half < car) wrong.Add($"no way between {things[a.Thing]} and {things[b.Thing]}");
+                foreach (var t in trees)
+                    if (Math.Abs(t.X - a.X) < 12 && Math.Abs(t.Y - a.Y) < 12)
+                        foreach (var r in LandTrees.Trunks(t)) if (Math.Max(Math.Max(r.X0 - a.X, a.X - r.X1), Math.Max(r.Y0 - a.Y, a.Y - r.Y1)) - a.Half < car) wrong.Add($"no way between {things[a.Thing]} and a tree");
+            }
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count}: " + string.Join("\n", wrong.Take(8)));
+        Assert.Equal(LandThings.Models.Order(), sorts.Keys.Order());
+    }
+
+    /// <summary>A player found long stretches of ground with nothing on it. Beside a road without trees there is always something before one gets bored, but calm ground between; and through a bend one sees the road ahead.</summary>
+    [Fact]
+    public void OpenRoadsHaveThingsBesideThemAndClearBends()
+    {
+        var tiles = Tiles.Value;
+        var ground = tiles.Look.Ground;
+        var near = Enumerable.Range(0, tiles.Count).AsParallel().SelectMany(k => { _ = tiles[k].Trees; return tiles[k].Things; }).ToLookup(t => ((int)Math.Floor(t.X / 32), (int)Math.Floor(t.Y / 32)));
+        IEnumerable<LandTrees.Tree> Around(double x, double y) => Enumerable.Range(0, 9).SelectMany(k => near[((int)Math.Floor(x / 32) + k % 3 - 1, (int)Math.Floor(y / 32) + k / 3 - 1)]);
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int open = 0, some = 0;
+        Parallel.ForEach(Real.Value.Freeways, f =>
+        {
+            double empty = 0;
+            for (double s = 60; s < f.Line.Length - 60; s += 10)
+            {
+                var (x, y) = f.Line.At(s);
+                var g = ground.At(x + f.Line.Way(s).Y * -(f.HalfAt(s) + 8), y + f.Line.Way(s).X * (f.HalfAt(s) + 8));
+                var h = ground.At(x - f.Line.Way(s).Y * -(f.HalfAt(s) + 8), y - f.Line.Way(s).X * (f.HalfAt(s) + 8));
+                bool plain = f.Over!.Kind(s) == "" && !ground.InTown(x, y, 100) && new[] { g, h }.All(c => c.Bank > 5 && Math.Abs(c.Z - f.Z(s)) < 2);
+                if (plain)
+                {
+                    Interlocked.Increment(ref open);
+                    bool any = Around(x, y).Any(t => Math.Sqrt((t.X - x) * (t.X - x) + (t.Y - y) * (t.Y - y)) < f.HalfAt(s) + 20);
+                    if (any) Interlocked.Increment(ref some);
+                    empty = any ? 0 : empty + 10;
+                    if (empty == 300) wrong.Add($"300 m of nothing beside {f.Plan.Name} at {s:0}");
+                }
+                else empty = 0;
+                // from the lane at the inner side of a bend to the same lane 50 m on
+                if (f.Over.Kind(s) != "") continue;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var (ax, ay) = f.Line.At(s, side * (f.HalfAt(s) - 2));
+                    var (bx, by) = f.Line.At(s + 50, side * (f.HalfAt(s + 50) - 2));
+                    double l = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), ux = (bx - ax) / l, uy = (by - ay) / l;
+                    foreach (var t in Around((ax + bx) / 2, (ay + by) / 2).Where(t => t.Model is "pampas" or "shrub" or "reeds" or "fence" or "rowboat"))
+                        if ((t.X - ax) * ux + (t.Y - ay) * uy is > 0 and var on && on < l && Math.Abs((t.X - ax) * uy - (t.Y - ay) * ux) < .5) wrong.Add($"{t.Model} at {t.X:0},{t.Y:0} hides the bend of {f.Plan.Name} at {s:0}");
+                }
+            }
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count}, {some} of {open}: " + string.Join("\n", wrong.Take(12)));
+        Assert.True(open > 300 && some > open * .4 && some < open * .95, $"{some} of {open}");
+    }
+
+    /// <summary>A boat in the headlights had dark stripes: its boxes are not its shape, and the light ended at each of them.</summary>
+    [Fact]
+    public void LightEndsAtATrunkButNotAtABoat()
+    {
+        var tiles = Tiles.Value;
+        var areas = WorldArea.In(Real.Value).Skip(Real.Value.Hubs.Count + 1).ToArray();
+        int k = Enumerable.Range(0, tiles.Count).First(k => tiles[k].Trees.Length > 0 && tiles[k].Things.Any(t => t.Model == "rowboat"));
+        float Lit(double x, double y, double z)
+        {
+            var shade = new HeadlightShade();
+            var lamp = new System.Numerics.Vector2((float)(x - 8), (float)y);
+            shade.Begin(lamp, 0);
+            new World([areas[k]]).Shade(shade, lamp, (float)z + .66f, System.Numerics.Vector2.UnitX, 20);
+            return shade.Free[HeadlightShade.Columns / 2];
+        }
+        var boat = tiles[k].Things.First(t => t.Model == "rowboat");
+        var trunk = LandTrees.Trunks(tiles[k].Trees[0]).First();
+        Assert.InRange(Lit((trunk.X0 + trunk.X1) / 2, (trunk.Y0 + trunk.Y1) / 2, tiles[k].Trees[0].Z), 1, 10);
+        Assert.True(Lit(boat.X, boat.Y, boat.Z) > 11);
+    }
+
+    /// <summary>
     /// A player saw trees that floated: a piece of five on a slope stood even, so its lower trunks ended in the air. Of every model of a tree, also the light ones for the distance, the
     /// lowest corners are in the ground that is drawn, and its trunks still come out of it.
     /// </summary>

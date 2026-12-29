@@ -80,7 +80,7 @@ public sealed partial class World
                     var (solids, walls) = area.Near(wx, wy);
                     foreach (int i in solids)
                     {
-                        if (area.Misses(i, height) || !_asked.Add((area, i)) || area.ParkedAs[i] is >= 0 and var car && _gone != null && _gone.Contains(area.Parked[car].Key)) continue;
+                        if (area.Misses(i, height) || area.LightPasses(i) || !_asked.Add((area, i)) || area.ParkedAs[i] is >= 0 and var car && _gone != null && _gone.Contains(area.Parked[car].Key)) continue;
                         var b = Near(area.Solids[i]);
                         to.Box((b.Min + b.Max) / 2, Vector2.UnitX, (b.Max.X - b.Min.X) / 2, (b.Max.Y - b.Min.Y) / 2);
                     }

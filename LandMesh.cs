@@ -147,8 +147,8 @@ public sealed partial class CityMesh
     /// <summary>Makes the ground of a triangle from its three sheets, cut where they meet, each part with its own kinds of ground.</summary>
     sealed class Sheets(CityMesh mesh, LandCut cut, LandGround ground)
     {
-        /// <summary>Up to this height over the road a cut has a wall; and a lower one has none.</summary>
-        const float Wall = 3.2f, Low = .9f;
+        /// <summary>A cut that is lower over the road than this has no rock.</summary>
+        const float Low = .9f;
         readonly float[] _d = new float[24];
         readonly Dictionary<Vector3, Vector3> _away = new();
         readonly float[] _up = new float[24];
@@ -186,6 +186,7 @@ public sealed partial class CityMesh
             if (!filled && !dug) { cut.Kinds(all, _put); cut.Give(all); return; }
             // the land, or a fill below the road
             Plane3 one = new(all, of);
+            if (dug) Lay(a.At, b.At, c.At);
             for (int i = 0; i < 3; i++) _d[i] = of[i].Low - of[i].Land;
             var (fill, land) = Halves(all);
             Lift(fill, one, c => c.Low, -1); Lift(land, one, c => c.Land, 0);
@@ -203,11 +204,11 @@ public sealed partial class CityMesh
                         Lift(under, one, c => c.High, 0);
                         var (high, low) = Halves(under);
                         if (low.Count > 2) cut.Kinds(low, _put);
-                        for (int i = 0; i < high.Count; i++) _d[i] = one.At(high, i).Beside - (float)Landscape.Verge - Wall / 1.5f;
+                        for (int i = 0; i < high.Count; i++) _d[i] = one.At(high, i).Beside - (float)Landscape.Verge - Rock(high.At(i)).Z / 1.5f;
                         var (over, wall) = Halves(high);
                         // only the wall has light and shade of its own: green ground looks as if it went on as the land does
                         Lift(wall, one, c => c.High, 1);
-                        if (wall.Count > 2) Place(wall, "rock");
+                        if (wall.Count > 2) Facets(wall);
                         if (over.Count > 2) Place(over, "leaf_dark");
                         cut.Give(high); cut.Give(low); cut.Give(over); cut.Give(wall);
                     }
@@ -216,6 +217,99 @@ public sealed partial class CityMesh
                 cut.Give(p);
             }
             cut.Give(all);
+        }
+
+        readonly Dictionary<Vector2, (double S, double Side, double Up, double High)> _rocks = new();
+
+        Vector3 _rock0, _rockX, _rockY, _at0;
+        /// <summary>Over the triangle at hand: the two families of lines of the rock, and how high it reaches. Flat over it, so that every face of the rock has a simple outline.</summary>
+        Vector3 Rock(Vector3 at) => _rock0 + _rockX * (at.X - _at0.X) + _rockY * (at.Y - _at0.Y);
+
+        void Lay(Vector3 a, Vector3 b, Vector3 c)
+        {
+            var (p, q, r) = (Along(a), Along(b), Along(c));
+            // between two roads, or two turns of one: what is said of one corner counts for all
+            if (p.Side != q.Side || p.Side != r.Side || Math.Max(Math.Abs(p.S - q.S), Math.Abs(p.S - r.S)) > 40) q = r = p;
+            static Vector3 Of((double S, double Side, double Up, double High) v) => new((float)(v.S / 5.5 + v.Up * .2 + v.Side * 77.3), (float)(v.S / 9 - v.Up * .28 + v.Side * 41.7), (float)v.High);
+            (_at0, _rock0) = (a, Of(p));
+            Vector3 u = Of(q) - _rock0, w = Of(r) - _rock0;
+            float bx = b.X - a.X, by = b.Y - a.Y, cx = c.X - a.X, cy = c.Y - a.Y, all = bx * cy - by * cx;
+            (_rockX, _rockY) = ((u * cy - w * by) / all, (w * bx - u * cx) / all);
+        }
+
+        /// <summary>Of a cut beside the closest road: how far along the road, on which side, how far up from it, and how high its rock reaches over the road: now higher, now lower, and highest around a tunnel.</summary>
+        (double S, double Side, double Up, double High) Along(Vector3 at)
+        {
+            if (_rocks.TryGetValue(new(at.X, at.Y), out var known)) return known;
+            var (up, f, s, off) = ground.Road(at.X, at.Y);
+            double side = off < 0 ? -1 : 1, high = 3, mouth = 1e3;
+            if (f != null)
+            {
+                double t = s / 47 + side * 9, i = Math.Floor(t), a = LandLook.Hash(i, 5), b = LandLook.Hash(i + 1, 5);
+                high += 6 * Smooth((a + (b - a) * Smooth(t - i) - .35) / .3);
+                foreach (var (p, _) in f.Over!.Portals()) mouth = Math.Min(mouth, Math.Abs(s - p));
+                high += (Landscape.Mouth + 2.5 - high) * Smooth((45 - mouth) / 30);
+            }
+            return _rocks[new(at.X, at.Y)] = (s, side, up, high);
+            static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+        }
+
+        /// <summary>Broken rock: a few large faces, each turned a little on its own, along two families of slanted lines. Some of the lines have ink.</summary>
+        void Facets(LandCut.Piece wall)
+        {
+            Lines(wall, 0, (p, a) => Lines(p, 1, (q, b) =>
+            {
+                double sort = LandLook.Hash(a * 3 + 5, b);
+                string color = sort < .55 ? "rock" : "stone";                  // in the shade a face has one color, so they differ in it
+                if (sort is < .4 or > .8) { Face(q, a, b, color); return; }
+                // the darkest only in a corner of a face
+                for (int i = 0; i < q.Count; i++) { var at = Rock(q.At(i)); _d[i] = at.X - a + (at.Y - b) - .75f; }
+                var (rest, corner) = Halves(q);
+                if (rest.Count > 2) Face(rest, a, b, color);
+                if (corner.Count > 2) Face(corner, a, b + 50, "ballast");
+                cut.Give(rest); cut.Give(corner);
+            }));
+        }
+
+        void Face(LandCut.Piece q, int a, int b, string color)
+        {
+            float turn = (float)(LandLook.Hash(a, b * 7 + 1) - .5) * 1.5f, lean = (float)(LandLook.Hash(b, a * 5 + 2) - .5) * .8f;
+            for (int i = 0; i < q.Count; i++)
+            {
+                var n = q.Facing(i);
+                n = Vector3.Normalize(n + new Vector3(-n.Y, n.X, 0) * turn + Vector3.UnitZ * lean);
+                var v = q[i];
+                (v[3], v[4], v[5]) = (n.X, n.Y, n.Z);
+            }
+            int first = mesh._v.Count;
+            Place(q, color);
+            foreach (ref var v in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(mesh._v)[first..]) v.Shade.A = NightPaint.Flat;
+        }
+
+        void Lines(LandCut.Piece p, int family, Action<LandCut.Piece, int> then, int below = int.MaxValue)
+        {
+            float least = float.MaxValue, most = float.MinValue;
+            for (int i = 0; i < p.Count; i++)
+            {
+                var at = Rock(p.At(i));
+                _d[i] = family == 0 ? at.X : at.Y;
+                (least, most) = (Math.Min(least, _d[i]), Math.Max(most, _d[i]));
+            }
+            int line = Math.Min((int)MathF.Ceiling(most), below) - 1;         // each line only once, whatever the rounding
+            if (line <= least) { then(p, line); return; }
+            for (int i = 0; i < p.Count; i++) _d[i] -= line;
+            var (after, before) = Halves(p);
+            if (after.Count > 2 && LandLook.Hash(line, family + 3) < .45)
+            {
+                // the line between them: the two corners that both have. Fades away between 30 and 100 m, before many of them close together begin to crawl
+                Vector3? from = null;
+                for (int i = 0; i < after.Count; i++)
+                    for (int k = 0; k < before.Count; k++)
+                        if (after.At(i) == before.At(k)) { if (from is { } f && f != after.At(i) && !(Math.Min(f.Z, after.At(i).Z) < From)) mesh.Ink(f, after.At(i), 1.1f, .8f); else from = after.At(i); break; }
+            }
+            if (after.Count > 2) then(after, line);
+            if (before.Count > 2) Lines(before, family, then, line);
+            cut.Give(after); cut.Give(before);
         }
 
         void Add(LandCut.Piece p, in Grid g)
