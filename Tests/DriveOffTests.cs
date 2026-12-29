@@ -39,8 +39,8 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         return t;
     }
 
-    /// <summary>How far the car gets with two seconds of gas from where it stopped.</summary>
-    static float Drive(Case c, bool things, bool on)
+    /// <summary>How far the car gets with some seconds of gas from where it stopped.</summary>
+    static float Drive(Case c, bool things, bool on, int seconds = 2)
     {
         var world = new Ground(c.Ground);
         var car = new Car(Cars.First(k => k.Name == c.Car).Values, world, Rules);
@@ -54,7 +54,7 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && MathF.Abs(car.Latest.Speed) > .05f; i++) car.Advance(new(-MathF.Sign(car.Latest.Speed), 0), Frame);
         for (int i = 0; i < 60; i++) car.Advance(default, Frame);
         var from = car.Latest.Position;
-        for (int i = 0; i < 240; i++) car.Advance(new(on ? way : -way, 0), Frame);
+        for (int i = 0; i < seconds * 120; i++) car.Advance(new(on ? way : -way, 0), Frame);
         return Vector2.Distance(from, car.Latest.Position);
     }
 
@@ -78,9 +78,10 @@ public sealed class DriveOffTests(ITestOutputHelper output)
     }
 
     static readonly string[] Small = ["cone", "carton", "crate", "barrel"];
+    static readonly string[] Parked = ["car", "taxi", "truck"];
 
-    static IEnumerable<Case> Every(float[] speeds, float[] angles, float[] stops, int[] counts, float[] sides) =>
-        from car in Cars from ground in new[] { "level", "curb", "wall", "deck" } from thing in Small from count in counts from lying in new[] { false, true }
+    static IEnumerable<Case> Every(float[] speeds, float[] angles, float[] stops, int[] counts, float[] sides, string[]? things = null) =>
+        from car in Cars from ground in new[] { "level", "curb", "wall", "deck" } from thing in things ?? Small from count in counts from lying in new[] { false, true }
         from speed in ground == "deck" ? new[] { .7f, 2 } : speeds from angle in angles from back in new[] { false, true } from stop in stops from side in sides
         select new Case(car.Name, ground, thing, count, lying, speed, angle, back, stop, side);
 
@@ -97,4 +98,26 @@ public sealed class DriveOffTests(ITestOutputHelper output)
         Assert.Empty(Stuck(Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
             ? Every([1, 4, 12], [0, 20], [0, 1.5f], [1, 2, 4], [.2f])
             : Every([1.5f, 7], [0, 20], [0, 1.2f], [1, 4], [.2f])));
+
+    /// <summary>
+    /// Into a parked car at speed, or off a deck down against it. It's as heavy as the car, which may hang between it and the deck's end for
+    /// some seconds until it has pushed it away: so it has ten, and must get 3 m away on or back. Not with a row of them right below a deck's end,
+    /// between which it can hang for good (28 of 48384 drives of the long version): nowhere do they stand so.
+    /// </summary>
+    [Fact]
+    public void It_gets_away_from_every_parked_car_that_it_hits_or_falls_onto()
+    {
+        var cases = (Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
+            ? Every([1, 4, 12, 25], [0, 20, 60, 90], [0, 1.5f, 3], [1, 2, 4], [.2f, .8f], Parked)
+            : Every([4, 15], [0, 20, 90], [0, 1.2f], [1, 2], [.2f], Parked)).Where(c => c.Ground != "deck" || c.Count == 1).ToArray();
+        var stuck = new ConcurrentBag<string>();
+        Parallel.ForEach(cases, c =>
+        {
+            float on = Drive(c, true, true, 10), back = on > 3 ? 0 : Drive(c, true, false, 10);
+            if (on < 3 && back < 3) stuck.Add($"{c}: {on:0.00} m on and {back:0.00} m back");
+        });
+        output.WriteLine($"{cases.Length} drives, {stuck.Count} stuck");
+        foreach (var s in stuck.Take(40)) output.WriteLine(s);
+        Assert.Empty(stuck);
+    }
 }

@@ -232,11 +232,13 @@ public sealed partial class CityGame : Game
     void Show(Around around)
     {
         _around = around;
+        if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
         _scene.Areas = around.Batches;
         _miniMap.Lands = around.Maps;
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
-        _car.World = _world = around.World;
+        _car.World = around.World;
+        _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
         if (_traffic == null) return;
@@ -349,6 +351,7 @@ public sealed partial class CityGame : Game
         if (_car.Things == null) return;
         Session?.Note("back");
         _car.Things.Reset();
+        _scene.Pushed!.Back();
         _traffic?.Reset();
     }
 
@@ -550,6 +553,12 @@ public sealed partial class CityGame : Game
             foreach (var (batch, of) in _scene.Things)
                 for (int k = 0; k < of.Length; k++)
                     if (things.Moved(of[k]) || _drawn != _origin) batch.Move(k, ToCopy(things, of[k], _car.Share), _origin);
+            var pushed = _scene.Pushed!;
+            if (things.PushedCount > 0)
+            {
+                if (pushed.Take(things, _scene.Areas)) Show(_around);
+                pushed.Follow(things, _drawn != _origin, _origin, _toCopy ??= i => ToCopy(_car.Things!, i, _car.Share));
+            }
             _drawn = _origin;
         }
         DrawTraffic();
@@ -560,6 +569,8 @@ public sealed partial class CityGame : Game
         _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
+
+    Func<int, Copy>? _toCopy;                // made once
 
     Copy ToCopy(Movables things, int i, float share)
     {

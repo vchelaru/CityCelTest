@@ -120,6 +120,12 @@ public sealed class CityRuns
         new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(205, -75, 55), Target: new(265, 5, 0)),
         new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(38, -22, 34), Target: new(66, 40, 0)),
         new("over_old", "old town from above", 0, 0, 0, Eye: new(150, 52, 26), Target: new(122, 100, 0)),
+        new("parked", "a parked car, before a hit", 70, 53.45f, 180, .3f),
+        new("parked_hit", "a parked car, just hit", 70, 53.45f, 180, 3.1f, 1),
+        new("parked_after", "a parked car, after a hit", 70, 53.45f, 180, 3.1f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("parked_truck", "a parked truck in Tenjin, before a hit", 687.45f, 2450, 90, .3f),
+        new("parked_truck_hit", "a parked truck in Tenjin, just hit", 687.45f, 2450, 90, 2.9f, 1),
+        new("parked_truck_after", "a parked truck in Tenjin, after a hit", 687.45f, 2450, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };

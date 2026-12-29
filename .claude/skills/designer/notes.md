@@ -13,6 +13,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
 - At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
 - People will still play in a silly way, and the game can't be too strict about that.
+- Set in an invented place that looks Japanese. Nobody calls it Japan, and its customs, history and map are made up.
 - 90s style: no cell phones and no Google Maps.
 - Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
@@ -21,19 +22,25 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
+- The first neighborhood is an old one at the edge of the big city.
 
 ## Build order
 
 Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
+Right now (December 2026) the base systems are being built. Designing the real world comes after them, so systems are tried out in the existing towns.
+
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
 - Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
-- The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+- Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+- Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
 
 ## Damage and repairs
 
+- Only hitting things hard damages the car. Small scrapes cost nothing.
+- Rough driving matters for what's inside: some jobs carry something delicate, like a cake or a carsick passenger, that reacts to hard braking, sharp turns and bumps.
 - Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
 - Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
 - Some quests require a clean car.
@@ -51,6 +58,11 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Maybe: gifts, and favors done by driving for people. People hint at what they want.
 - A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
+
+## Out of the car
+
+- Likely: when the player parks at a place, the view changes to a small scene, like a yard, a shop counter or a dinner table, where they talk and choose. They don't walk around the city.
+- Mocks of what characters look like are needed first. That comes later.
 
 ## Rags to riches
 

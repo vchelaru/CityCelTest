@@ -366,12 +366,43 @@ public sealed partial class Cars
             var (at, turn) = _bodies.Place(i, Car.Near(begins.Position));
             var from = begins.Position - Car.Near(begins.Position);
             if (MathF.Abs(at.X - from.X) + MathF.Abs(at.Y - from.Y) < .3f) continue;
-            var ahead = Vector3.Transform(Vector3.UnitX, turn);
-            var solid = _bodies.Kind(i).Solid;
             var o = Car.Near(begins.Position);
-            float length = MathF.Max(MathF.Sqrt(ahead.X * ahead.X + ahead.Y * ahead.Y), .01f);
-            var v = _bodies.Motion(i).Velocity;
-            _shapes[_shapeCount++] = new() { X = (double)o.X + at.X, Y = (double)o.Y + at.Y, Z = at.Z, WayX = ahead.X / length, WayY = ahead.Y / length, Radius = solid.Wide, Reach = Math.Max(solid.Long - solid.Wide, 0), Vx = v.X, Vy = v.Y, Here = true, Corners = true };
+            _shapes[_shapeCount++] = Lies(i, (double)o.X + at.X, (double)o.Y + at.Y, at.Z, turn);
         }
+        LookForPushed();
+    }
+
+    /// <summary>The parked cars that were pushed away from their places, near the player, where the traffic is. The world doesn't have them any more.</summary>
+    void LookForPushed()
+    {
+        for (int k = 0; k < _bodies.PushedCount; k++)
+        {
+            int i = _bodies.Pushed(k);
+            var o = Car.Near(_bodies.Begins(i).Position);
+            var (at, turn) = _bodies.Place(i, o);
+            double x = (double)o.X + at.X, y = (double)o.Y + at.Y;
+            if (FromPlayer(x, y) > _set.GoAt + 100) continue;
+            if (_shapeCount == _shapes.Length) Array.Resize(ref _shapes, _shapes.Length * 2);
+            _shapes[_shapeCount++] = Lies(i, x, y, at.Z, turn);
+        }
+    }
+
+    Shape Lies(int i, double x, double y, float z, Quaternion turn)
+    {
+        var ahead = Vector3.Transform(Vector3.UnitX, turn);
+        var solid = _bodies.Kind(i).Solid;
+        float length = MathF.Max(MathF.Sqrt(ahead.X * ahead.X + ahead.Y * ahead.Y), .01f);
+        var v = _bodies.Motion(i).Velocity;
+        return new() { X = x, Y = y, Z = z, WayX = ahead.X / length, WayY = ahead.Y / length, Radius = solid.Wide, Reach = Math.Max(solid.Long - solid.Wide, 0), Vx = v.X, Vy = v.Y, Here = true, Corners = true };
+    }
+
+    /// <summary>Does something lie in this parking space?</summary>
+    bool Filled(Space s)
+    {
+        if (_shapeCount == _cars.Length + 1) return false;
+        var p = s.In.At(s.In.Length);
+        for (int j = _cars.Length + 1; j < _shapeCount; j++)
+            if (Math.Abs(_shapes[j].X - s.In.X - p.X) < 3 && Math.Abs(_shapes[j].Y - s.In.Y - p.Y) < 3 && MathF.Abs(_shapes[j].Z - p.Z) < 2) return true;
+        return false;
     }
 }
