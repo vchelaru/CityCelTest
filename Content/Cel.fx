@@ -658,24 +658,25 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     {
         float3 d = i.World.xyz - BeamAt;
         float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
-        // two lamps, each with ovals inside each other that all begin at it, the smallest one the brightest. They end in a line on what stands ahead
-        float x = max(ahead, 0) + .6, y = max(abs(side) - .55 - ahead * .045, 0) + .02 * ahead * saturate(1 - abs(side) / (.55 + ahead * .045));
-        float f = 1 - (x + 20 * y * y / x) / BeamReach;
+        // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
+        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x);
+        float f = 1 - x / max(1 - y * y, .001) / BeamReach;
         f = min(f, (.35 + ahead * .055 - up) * 2) * step(dot(n, d), 0) * step(.02, ahead);
         // nothing gets past the first thing in the way, see HeadlightShade.cs
         float way = side / (max(ahead, 0) + 1);
         f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);
-        float3 shine = (paint * float3(1.04, .98, .66) * (Hard(f, .05) * .15 + Hard(f, .36) * .23 + Hard(f, .66) * .32) + color * .42) * BeamWay.w * step(.001, f);
+        float3 shine = (paint * float3(1.04, .98, .66) * (Hard(f, .02) * .14 + Hard(f, .32) * .21 + Hard(f, .60) * .33) + color * .42) * BeamWay.w * step(.001, f);
         lamp = dot(shine, grey) > dot(lamp, grey) ? shine : lamp;
     }
     color = lerp(color, lamp, saturate((dot(lamp, grey) - dot(color, grey)) / .03 + .5));      // the brighter one, so that their colors don't mix
     if (i.Cell.w > .5 && i.World.w < .5)
     {
-        // the driven car can always be read: a dark color of its own, and moonlight on what the eye only grazes, which are its roof and its edges
+        // the driven car can always be read: a dark color of its own, and a little moonlight on what the eye only grazes, which are its roof and its edges
         float3 way = normalize(Eye - i.World.xyz);
         float rim = Hard(1 - dot(n, way), .72) * step(-.1, n.z);
-        color = max(color, i.Painted.rgb * lerp(float3(.20, .25, .44), float3(.50, .36, .52), saturate((i.Painted.r - i.Painted.g) * 3)) * (n.z > .3 ? 1.15 : .92));
-        color = lerp(color, max(color, float3(.40, .46, .86) * (.5 + .5 * dot(i.Painted.rgb, grey))), rim * .8);
+        float3 own = i.Painted.rgb * lerp(float3(.20, .25, .44), float3(.50, .36, .52), saturate((i.Painted.r - i.Painted.g) * 3)) * (n.z > .3 ? 1.12 : .92);
+        color = lerp(color, own, saturate((dot(own, grey) * 1.12 - dot(color, grey)) / .03 + .5));      // not the larger of each channel: moonlight on red would be pink
+        color = lerp(color, color * 1.18 + float3(.02, .02, .04), rim);
     }
     if (windows)
     {
@@ -755,17 +756,19 @@ DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : T
     DotOut o;
     float3 p = position + LightShift - Eye;
     float dist = length(p), halo = step(1.5, info.w);
-    float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? 1.0 : .8) * LineScale;
+    float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? lerp(1, 1.5, saturate(dist / 3000 - .4)) : lerp(.9, 1.35, saturate(dist / 2500 - .4))) * LineScale;
     float shown = LampsOn;
     if (halo < .5)
     {
         // each window has its own number: the lower, the farther away it is still seen
-        float keep = saturate(pow(700 / dist, 1.1)) + .06;
-        shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), LitShare * 1.3);
+        float keep = saturate(pow(950 / dist, 1.05)) + .08;
+        shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), LitShare * lerp(1.3, 2, saturate(dist / 2500 - .4)));
     }
-    shown *= saturate(.7 + .3 * size / least);
+    float turn = color.a * 255 / 250 * 6.2831853;                                 // the way that a lamp of a car shines, above 1: all around
+    if (color.a < .99) shown *= saturate(dot(float2(cos(turn), sin(turn)), -p.xy / dist) * 4);
+    shown *= saturate(.8 + .2 * size / least);
     float r = max(size, least) * (halo > .5 ? 3.2 : 1);
-    o.Clip = ToClip(p - p / dist * min(.5, dist * .1));
+    o.Clip = ToClip(p - p / dist * (dist < 3000 ? min(.5, dist * .1) : 25));          // far away the buildings are boxes around their real shape
     o.Clip.xy += info.xy * r / HalfViewport * o.Clip.w;
     if (shown < .02) o.Clip = float4(0, 0, -2, 1);
     o.Color = float4(color.rgb, shown);
@@ -800,14 +803,14 @@ float4 NightSkyPS(SkyOut i) : COLOR0
     float glow = 0;
     for (int k = 0; k < 4; k++)
     {
-        float2 off = float2(acos(clamp(dot(way, CityGlow[k].xy), -1, 1)), max(ray.z, 0) * 3.2) / max(CityGlow[k].z, .01);
+        float2 off = float2(acos(clamp(dot(way, CityGlow[k].xy), -1, 1)), max(ray.z, 0) * 3.8) / max(CityGlow[k].z, .01);
         glow = max(glow, CityGlow[k].w * saturate(1 - length(off)));
     }
     float4 steps = saturate((glow - float4(.04, .22, .42, .64)) / max(fwidth(glow), .0005) + .5) * step(.001, glow);
-    c.rgb = lerp(c.rgb, float3(.36, .22, .52), steps.x * .30);
-    c.rgb = lerp(c.rgb, float3(.50, .27, .54), steps.y * .34);
-    c.rgb = lerp(c.rgb, float3(.62, .33, .54), steps.z * .34);
-    c.rgb = lerp(c.rgb, float3(.80, .46, .50), steps.w * .34);
+    c.rgb = lerp(c.rgb, float3(.36, .22, .52), steps.x * .26);
+    c.rgb = lerp(c.rgb, float3(.50, .27, .54), steps.y * .26);
+    c.rgb = lerp(c.rgb, float3(.62, .33, .54), steps.z * .22);
+    c.rgb = lerp(c.rgb, float3(.80, .46, .50), steps.w * .18);
     return c;
 }
 

@@ -221,7 +221,7 @@ sealed class NightLights : IDisposable
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
-    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach)
+    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, bool braking)
     {
         int n = 0;
         var beams = new List<LightVertex>();
@@ -236,11 +236,12 @@ sealed class NightLights : IDisposable
                 var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
                 float front = c.Kind.Nose;
                 Pool(beams, p + new Vector3(ahead * (front + 7.5f), 0), ahead * 7.5f, aside * 3.4f, Beam, 1, 1.2f);
-                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.8f, 0), new(0, 1.8f), Red, 0, .5f);
+                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.3f, 0), new(0, 1.3f), Red, 0, .4f);
+                Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
                 foreach (int side in stackalloc[] { -1, 1 })
                 {
-                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Beam, .16f, 2);
-                    Quad(lamps, p + new Vector3(ahead * -(c.Kind.Tail + .04f) + aside * side * (c.Kind.Half - .28f), .72f), Red, .12f, 2);
+                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Toward(Beam, c.Heading), .16f, 2);
+                    Quad(lamps, p + new Vector3(ahead * -(c.Kind.Tail + .04f) + aside * side * (c.Kind.Half - .28f), .72f), Toward(Red, c.Heading + MathF.PI), .12f, 2);
                 }
             }
         _reach.SetValue(reach);
@@ -265,10 +266,10 @@ sealed class NightLights : IDisposable
             _columns.SetData(_columnsNow, 0, _columnsNow.Length, SetDataOptions.Discard);
             _shaded = true;
         }
-        if (strength > 0)
+        if (braking && strength > 0)
         {
             var (sin, cos) = MathF.SinCos(heading);
-            Pool(beams, at - new Vector3(cos, sin, 0) * (nose - .1f), new(1.7f, 0), new(0, 1.7f), Red, 0, .5f);
+            Pool(beams, at - new Vector3(cos, sin, 0) * (nose + .1f), new(1.5f, 0), new(0, 1.5f), Red, 0, .4f);
         }
         (_beams, _tails) = (beams.Count, lamps.Count);
         foreach (var v in beams.Concat(lamps)) if (n < _movingNow.Length) _movingNow[n++] = v;
@@ -430,16 +431,13 @@ static class FarTowns
             {
                 var (a, b) = (c[i], c[(i + 1) % 4]);
                 Quad(At(a.X, a.Y, -ground), At(b.X, b.Y, -ground), At(b.X, b.Y, top), At(a.X, a.Y, top), new(150, 160, 190), new(110, 120, 160));
-                float wide = Math.Abs(b.X - a.X) + Math.Abs(b.Y - a.Y);
-                Vector2 way = new((b.X - a.X) / wide, (b.Y - a.Y) / wide), outward = new(way.Y, -way.X);
-                for (float z = 2.2f; z < top - 1; z += 3.4f)
-                    for (float s = 1.6f; s < wide - 1; s += 3)
-                    {
-                        if (luck.NextDouble() > .3) continue;
-                        double hue = luck.NextDouble();
-                        var color = hue < .55 ? new Color(255, 214, 128) : hue < .72 ? new Color(255, 172, 92) : hue < .92 ? new Color(206, 246, 232) : new Color(255, 130, 170);
-                        Point(At(a.X + way.X * s + outward.X * .4f, a.Y + way.Y * s + outward.Y * .4f, z), color, .62f, (float)luck.NextDouble() * .98f);
-                    }
+            }
+            foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
+            {
+                if (luck.NextDouble() > .45) continue;
+                double hue = luck.NextDouble();
+                var color = hue < .58 ? new Color(255, 214, 128) : hue < .78 ? new Color(255, 172, 92) : hue < .93 ? new Color(206, 246, 232) : new Color(255, 130, 170);
+                Point(At(room.X, room.Y, room.Z), color, .62f, (float)luck.NextDouble() * .98f);
             }
             Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top), new(150, 160, 190), new(110, 120, 160));
             if (tallest.Contains(p)) Point(At((x0 + x1) / 2, (y0 + y1) / 2, top + 1.5f), new(255, 56, 60), .5f, 2);       // the red lamp on a high roof

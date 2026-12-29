@@ -15,6 +15,9 @@ static class NightPaint
         .Select(h => new Color(Convert.ToInt32(h[..2], 16), Convert.ToInt32(h[2..4], 16), Convert.ToInt32(h[4..], 16)).PackedValue).ToHashSet();
     static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "ryokan", "trade"];
 
+    /// <summary>For each model where its windows are, one point for each room behind them. For the points of faraway towns.</summary>
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Vector3[]> Rooms = new();
+
     static bool Is(SolidVertex v, Color c) => v.Light.R == c.R && v.Light.G == c.G && v.Light.B == c.B;
 
     public static void Tag(string name, SolidVertex[] v, int[] ix)
@@ -61,5 +64,31 @@ static class NightPaint
             else if (flat && c.Light.R + c.Light.G + c.Light.B > 380 && c.Light != Color.White && kind is "light" or "radiotower") c.Shade.A = Sign;
             else if (shop && n.Y < -.9f && c.Position.Z > 1.8f && Signs.Contains(c.Light.PackedValue)) c.Shade.A = Sign;
         }
+        if (car) return;
+        // each side of each pane
+        var panes = new Dictionary<(int, int, int), (Vector3 Min, Vector3 Max, Vector3 Out)>();
+        for (int i = 0; i < v.Length; i++)
+        {
+            if (v[i].Shade.A is not (Window or Wide or Glass)) continue;
+            var n = v[i].Normal.ToVector4();
+            if (MathF.Abs(n.Z) > .3f) continue;
+            var key = (Find(i), (int)MathF.Round(n.X * 2), (int)MathF.Round(n.Y * 2));
+            var p = v[i].Position;
+            panes[key] = panes.TryGetValue(key, out var b) ? (Vector3.Min(b.Min, p), Vector3.Max(b.Max, p), b.Out) : (p, p, new(n.X, n.Y, 0));
+        }
+        var rooms = new List<Vector3>();
+        foreach (var (min, max, way) in panes.Values)
+        {
+            int along = Math.Max((int)(new Vector2(max.X - min.X, max.Y - min.Y).Length() / 3), 1), up = Math.Max((int)((max.Z - min.Z) / 3.4f), 1);
+            // the pane's diagonal from above: up or down in y, by the way that it faces
+            bool falls = way.X * way.Y > 0;
+            for (int a = 0; a < along; a++)
+                for (int b = 0; b < up; b++)
+                {
+                    float s = (a + .5f) / along;
+                    rooms.Add(new Vector3(MathHelper.Lerp(min.X, max.X, s), MathHelper.Lerp(min.Y, max.Y, falls ? 1 - s : s), MathHelper.Lerp(min.Z, max.Z, (b + .5f) / up)) + way * .3f);
+                }
+        }
+        Rooms[name] = rooms.ToArray();
     }
 }

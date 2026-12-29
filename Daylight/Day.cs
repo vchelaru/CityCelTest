@@ -21,7 +21,7 @@ public sealed class Day
     public float LampLight { get; private set; } = 1;
     /// <summary>Strength of the headlights, and how many meters they reach.</summary>
     public float Headlights { get; private set; } = 1;
-    public float Reach { get; private set; } = 42;
+    public float Reach { get; private set; } = 54;
     /// <summary>The clock stands still from now on.</summary>
     public void Hold() => Minutes = 0;
     /// <summary>The colors now.</summary>
