@@ -358,13 +358,15 @@ def piece(name):
     elif kind == "gantry":                       # name of the next town, in Japanese and in Latin letters, and how far it is
         hubs.gantry(name, *a)
     elif kind == "woods":
-        countryside.woods(name, int(a[0]))
+        countryside.woods(name, int(a[0]), bigcity.FAR)
         return {"leaf": 1}
     elif kind == "stubs":
         countryside.rows(name, "straw", .13, .035)
     elif kind == "young":
         countryside.rows(name, "rice", .42, .10)
-    elif kind in ("cedars", "bamboo", "hasa", "ripe", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench"):
+    elif kind == "cedars":
+        countryside.cedars(name, bigcity.FAR)
+    elif kind in ("bamboo", "hasa", "ripe", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench"):
         getattr(countryside, kind)(name)
     elif kind == "grove":
         hubs.grove(name, int(a[0]))

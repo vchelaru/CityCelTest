@@ -17,32 +17,52 @@ def trunks(seed):
         yield r * math.cos(a), r * math.sin(a)
 
 
-def woods(name, seed):
-    """Broad round trees that grow into each other."""
+def blob(m, x, y, z, r, mat, turn):
+    """A ball of 20 triangles."""
+    n = len(m.v)
+    m.v += [(x, y, z + r), (x, y, z - r)]
+    for i in range(5):
+        a = i * 2 * math.pi / 5 + turn
+        m.v += [(x + .87 * r * math.cos(a), y + .87 * r * math.sin(a), z + .5 * r), (x + .87 * r * math.cos(a), y + .87 * r * math.sin(a), z - .5 * r)]
+    for i in range(5):
+        p, q = n + 2 + 2 * i, n + 2 + 2 * ((i + 1) % 5)
+        m._f((n, p, q), mat, True)
+        m._f((p, p + 1, q + 1, q), mat, True)
+        m._f((p + 1, n + 1, q + 1), mat, True)
+
+
+def woods(name, seed, far=False):
+    """Broad round trees that grow into each other. far: thousands of them stand on a hill, so each is one ball without an outline."""
     random.seed(seed * 17)
     m = Mesh()
     for i, (x, y) in enumerate(trunks(seed)):
         k = random.uniform(2.3, 3.1)
+        if far:
+            blob(m, x, y, 2.75 * k, 1.25 * k, "leaf", i)
+            continue
         m.cyl((x, y, -.6), (x, y, 2.0 * k), .22, "trunk", seg=6, r1=.14)
         for j in range(3):
             b, o = j * 2.1 + i, .62 * k if j else 0
             m.ball((x + o * math.cos(b), y + o * math.sin(b), (2.35 - .25 * j if j else 2.95) * k), (.82 if j else .9) * k, "leaf", .85, 6, 9)
-    m.build(name, "trees")
+    m.build(name, "distance" if far else "trees")
 
 
-def cedars(name):
-    """Planted cedars: dark, narrow, straight."""
+def cedars(name, far=False):
+    """Planted cedars: dark, narrow, straight. far: as woods."""
     random.seed(5)
     m = Mesh()
     for x, y in trunks(3):
         h = random.uniform(11, 14.5)
+        if far:
+            m.cyl((x, y, h * .1), (x, y, h), 2.0, "cedar", seg=5, r1=.12)
+            continue
         m.cyl((x, y, -.6), (x, y, h * .5), .2, "trunk", seg=6, r1=.12)
         z = h * .2
         for i in range(4):
             r, top = 2.05 - .4 * i, z + h * .36
             m.cyl((x, y, z), (x, y, min(top, h)), r, "cedar", seg=9, r1=.12 if i == 3 else r * .38)
             z += h * .19
-    m.build(name, "trees")
+    m.build(name, "distance" if far else "trees")
 
 
 def bamboo(name):

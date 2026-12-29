@@ -30,6 +30,7 @@
 #   bridge and tunnel before a point: straight on to it, over or through whatever is there.
 #   hairpins before a point: up or down to it in switchbacks, which stay within `turn` meters of the straight way.
 #   within=<m> before a point: no farther than that from the straight way, from here on.
+# trees <road> <zelkova|ginkgo|camphor|cherry|cedars>       rows of them along a road above this line, with gaps
 # view <name> <name on signs> <x,y> <looks to x,y>
 # peak <name> <name on signs> <x,y>       pass <name> <name on signs> <x,y>       place <name> <name on signs> <x,y>      names on the map. A peak keeps its height
 # onward <name> <x,y> <degrees>       where the world can go on
@@ -123,6 +124,14 @@ road Yamate   山手線   country  8   -1250,-1000 within=700 -1980,-2700 bridge
 road Nishi    西線     country  6   -610,-4130 within=700 -1400,-3890 -1960,-3650 -1900,-2960 within=130 -2600,-3040 -3250,-2650 -3600,-1960 within=500 -> -4480,-1290
 road Tatsumi  竜見峠   mountain 9   -4650,-1290 within=600 -4215,120 hairpins -4150,550 hairpins -4165,1150 within=200 -4180,1980 within=900 -> -4240,3355
 road Kojima   小島道   country  6   3490,-1000 4300,-1650 bridge 5330,-1800 -> 5480,-1840
+trees Wangan camphor
+trees Asahi camphor
+trees Yunagi zelkova
+trees Aozora zelkova
+trees Kita cherry
+trees Yamate zelkova
+trees Nishi ginkgo
+trees Tatsumi cedars
 
 view TatsumiPass 竜見峠  -4140,600    -4000,3560
 view Bridge      大橋     4380,700     3300,-1000

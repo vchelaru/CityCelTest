@@ -221,6 +221,64 @@ public class LandGroundTests
         Assert.True(wrong.IsEmpty, $"{wrong.Count}: " + string.Join("\n", wrong.Take(5)));
     }
 
+    /// <summary>
+    /// Of the trees around the roads, with every trunk of a piece of woods: beside the roads with their verge or well below a bridge, outside of the towns, and not in water. Each stops a car: it is
+    /// pushed out where a trunk is drawn, up to its top and no higher.
+    /// </summary>
+    [Fact]
+    public void TreesStandBesideRoadsAndWaterAndAreSolid()
+    {
+        var region = Real.Value;
+        var tiles = Tiles.Value;
+        var ground = tiles.Look.Ground;
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        // the roads, where they lie on the ground, in squares of 32 m
+        var roads = new Dictionary<(int, int), List<(double X, double Y, double Half, double Z, string Name)>>();
+        foreach (var f in region.Freeways)
+            for (double s = 0; s < f.Line.Length; s += 1)
+                if (f.Over!.Kind(s) != "tunnel" && f.Line.At(s) is var (x, y))
+                {
+                    var key = ((int)Math.Floor(x / 32), (int)Math.Floor(y / 32));
+                    if (!roads.TryGetValue(key, out var list)) roads[key] = list = new();
+                    list.Add((x, y, f.HalfAt(s) + Landscape.Verge, f.Over.Kind(s) == "bridge" ? f.Z(s) - Landscape.Beam : 1e3, f.Plan.Name));
+                }
+        var areas = WorldArea.In(region).Skip(region.Hubs.Count + 1);
+        int all = 0;
+        var sorts = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
+        // the squares that a road leads through
+        var crossed = roads.Keys.Select(k => Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(k.Item1 * 32 + 16, k.Item2 * 32 + 16))).ToHashSet();
+        Parallel.ForEach(areas.Select((a, i) => (Area: a, Index: i)).Where(a => crossed.Contains(a.Index)).Select(a => (a.Area, Tile: tiles[a.Index])), p =>
+        {
+            var world = new World([p.Area]);
+            int count = 0;
+            foreach (var t in p.Tile.Trees)
+            {
+                Interlocked.Increment(ref all);
+                sorts.AddOrUpdate(t.Model, 1, (_, n) => n + 1);
+                bool some = count++ % 10 == 0;                              // these take longer
+                foreach (var r in new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids())
+                {
+                    double x = (r.X0 + r.X1) / 2, y = (r.Y0 + r.Y1) / 2;
+                    string at = $"{t.Model} at {x:0},{y:0}";
+                    if (region.Hubs.Any(h => h.Bounds.Contains(x, y))) wrong.Add($"{at} is in a town");
+                    int i = (int)Math.Floor(x / 32), j = (int)Math.Floor(y / 32);
+                    for (int k = 0; k < 9; k++)
+                        if (roads.TryGetValue((i + k % 3 - 1, j + k / 3 - 1), out var near) && near.Exists(n => Math.Sqrt((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y)) < n.Half && t.Z + LandTrees.Tall > n.Z)) wrong.Add($"{at} is on {near[0].Name}");
+                    if (!some) continue;
+                    if (ground.At(x, y).Bank < 0) wrong.Add($"{at} is in water");
+                    var flat = new System.Numerics.Vector2((float)x + .1f, (float)y);
+                    // two trunks can push against each other, but not from every side
+                    if (world.PushOut(flat, .2f, (float)t.Z + 1) == default && world.PushOut(flat + new System.Numerics.Vector2(-.1f, .1f), .2f, (float)t.Z + 1) == default) wrong.Add($"{at} does not stop a car");
+                    if (world.PushOut(flat, .85f, (float)t.Z + 40) != default) wrong.Add($"{at} stops one 40 m over it");
+                    if (world.PushOut(flat, .85f, (float)t.Z - 14) != default) wrong.Add($"{at} stops one in a tunnel below it");
+                }
+            }
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count} of {all}: " + string.Join("\n", wrong.Take(8)));
+        Assert.Superset(LandTrees.Models(region.Plan.Land!.Land).ToHashSet(), sorts.Keys.ToHashSet());
+        Assert.InRange(all, 100000, 1000000);
+    }
+
     /// <summary>The height of the rough land.</summary>
     static readonly Lazy<Func<double, double, double>> Rough = new(() =>
     {

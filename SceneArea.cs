@@ -108,6 +108,22 @@ sealed class SceneRegion
     /// <summary>The heights of the whole land, for the shade of its mountains.</summary>
     public HillShade? Hills { get; private set; }
 
+    public IEnumerable<string> TreeModels => _built.Region.Plan.Land is { } land ? LandTrees.Models(land.Land) : [];
+
+    /// <summary>The trees of a square of the land, by model: copies of shared models, as in Copies, but only where the ground is complete.</summary>
+    public IEnumerable<(string, Batch)?> Trees(int area)
+    {
+        if (area < _areas.Length) yield break;
+        // a quarter of the square at a time
+        foreach (var g in _built.Tiles![area - _areas.Length].Trees.GroupBy(t => (t.Model, Math.Floor(t.X / LandTile.Size * 2), Math.Floor(t.Y / LandTile.Size * 2))))
+        {
+            foreach (var _ in _models.Load(g.Key.Model)) yield return null;
+            var (model, far) = _models[g.Key.Model];
+            var from = _built.Tiles.At(area - _areas.Length) is var r ? CarPhysics.Car.Near(new((float)(r.X0 + r.X1) / 2, (float)(r.Y0 + r.Y1) / 2)) : default;
+            yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)))).ToArray(), true, part: true, cell: 50) { From = from, Far = far });
+        }
+    }
+
     /// <summary>What only this area has: its ground, wires, rails, ramps and walls. In short steps, with null for those that have no result.</summary>
     public IEnumerable<Batch?> Own(int area)
     {
