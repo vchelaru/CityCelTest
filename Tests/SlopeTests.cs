@@ -60,6 +60,129 @@ public class SlopeTests(ITestOutputHelper output)
         Assert.InRange(Vector2.Distance(from, car.Latest.InWorld), 0, .02f);
     }
 
+    static readonly (string Name, CarValues Values)[] Cars = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "cars"), "*.txt").Order(StringComparer.Ordinal)
+        .Select(f => (Path.GetFileNameWithoutExtension(f), CarValues.Parse(File.ReadAllText(f)))).ToArray();
+
+    /// <summary>Brakes with the pedal that also drives back, and lets go when it stands.</summary>
+    static void Brake(Car car)
+    {
+        for (int i = 0; i < 1200 && car.Latest.Speed > .05f; i++) car.Advance(new(-1, 0), Frame);
+    }
+
+    /// <summary>A car of the traffic comes down the hill into its nose, and is gone when it has hit.</summary>
+    static void Hit(Car car, float degrees, float speed)
+    {
+        var things = new Movables([new("car", new(9, 0), 9 * Tan(degrees), MathF.PI)], CityCelTest.Things.Kinds);
+        car.Things = things;
+        var down = new Vector3(-MathF.Cos(degrees * MathF.PI / 180), 0, -Sin(degrees));
+        var at = new Vector3(9, 0, 9 * Tan(degrees));
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, degrees * MathF.PI / 180);
+        for (int i = 0; i < 1200 && car.Knocked == 0; i++)
+        {
+            things.Drive(0, default, at += down * speed * Frame, turn, down * speed);
+            car.Advance(default, Frame);
+        }
+        Run(car, .1f);
+        car.Things = null;
+    }
+
+    /// <summary>Up, down, across and at an angle. Across, the tires give way a little before they hold.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(180)]
+    [InlineData(90)]
+    [InlineData(35)]
+    public void Every_car_that_stops_on_a_hill_stays_there(float heading)
+    {
+        foreach (var (name, values) in Cars)
+            foreach (float degrees in new[] { 2, 5.1f, 10, 20, 25 })
+            {
+                var car = On(Slope(degrees), heading: heading * MathF.PI / 180, values: values);
+                Run(car, 1, new(1, 0));
+                Brake(car);
+                Run(car, .5f);
+                var before = car.Latest;
+                Run(car, 5);
+                Assert.True(Vector2.Distance(before.Position, car.Latest.Position) < .01f, $"{name}, {degrees} degrees: moved {Vector2.Distance(before.Position, car.Latest.Position):0.000} m");
+                Assert.Equal(before.Heading, car.Latest.Heading, .002f);
+            }
+    }
+
+    [Fact]
+    public void It_coasts_up_a_hill_until_it_stands_and_stays_there()
+    {
+        var car = On(Slope(5));
+        Run(car, 1.5f, new(1, 0));
+        float speed = car.Latest.Speed, x = car.Latest.Position.X;
+        for (int i = 0; i < 1200 && car.Latest.Speed > .05f; i++) car.Advance(default, Frame);
+        float expected = speed * speed / 2 / (Gravity * Sin(5) + Kei.Coasting);
+        Assert.InRange(car.Latest.Position.X - x, expected * .85f, expected * 1.02f);         // the air takes some
+        x = car.Latest.Position.X;
+        Run(car, 5);
+        Assert.Equal(x, car.Latest.Position.X, .01f);
+    }
+
+    /// <summary>gas: also as little as the hill is stronger than. It then stays where it is.</summary>
+    [Theory]
+    [InlineData(5.1f, 1)]
+    [InlineData(14, 1)]
+    [InlineData(14, .15f)]
+    [InlineData(20, .3f)]
+    public void It_drives_off_uphill_without_rolling_back(float degrees, float gas)
+    {
+        foreach (var (name, values) in Cars)
+            foreach (int way in new[] { 1, -1 })                                 // or tail first, in reverse
+            {
+                var car = On(Slope(degrees), heading: way > 0 ? 0 : MathF.PI, values: values);
+                Run(car, 1);
+                float x = car.Latest.Position.X, lowest = x, speed = car.Latest.Speed, jerk = 0;
+                for (int i = 0; i < 240; i++)
+                {
+                    car.Advance(new(gas * way, 0), Frame);
+                    lowest = Math.Min(lowest, car.Latest.Position.X);
+                    jerk = Math.Max(jerk, MathF.Abs(car.Latest.Speed - speed));
+                    speed = car.Latest.Speed;
+                }
+                Assert.True(lowest > x - .005f, $"{name}, {way}: {x - lowest:0.000} m back");
+                Assert.True(jerk <= values.Acceleration * gas * Frame + .01f, $"{name}, {way}: {jerk:0.000} m/s in one step");
+                if (gas == 1) Assert.True(car.Latest.Position.X > x + 1, $"{name}, {way}: only {car.Latest.Position.X - x:0.0} m");
+            }
+    }
+
+    [Theory]
+    [InlineData(14)]
+    [InlineData(-14)]
+    public void The_brake_pedal_still_drives_back_when_it_is_held(float degrees)
+    {
+        var car = On(Slope(degrees));
+        Run(car, 1, new(1, 0));
+        Brake(car);
+        Run(car, 1.5f, new(-1, 0));
+        Assert.InRange(car.Latest.Speed, -7, -1.5f);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void A_parked_car_that_is_hit_moves(float speed)
+    {
+        var car = On(Slope(5));
+        Run(car, 1);
+        float x = car.Latest.Position.X;
+        Hit(car, 5, speed);
+        Run(car, 1);
+        output.WriteLine($"{x - car.Latest.Position.X:0.00} m");
+        Assert.True(car.Latest.Position.X < x - .02f * speed);
+    }
+
+    [Fact]
+    public void A_hill_that_is_too_steep_for_the_tires_carries_a_parked_car_away()
+    {
+        var car = On(Slope(-50));
+        Run(car, 3);
+        Assert.True(car.Latest.Speed > 3);
+    }
+
     [Theory]
     [InlineData(8)]
     [InlineData(14)]
@@ -67,9 +190,11 @@ public class SlopeTests(ITestOutputHelper output)
     public void It_rolls_back_as_gravity_says(float degrees)
     {
         var car = On(Slope(degrees));
+        Hit(car, degrees, 5);                                                    // it's parked, and in gear it would hold back
+        float from = car.Latest.Speed;
         Run(car, 2);
         float expected = -2 * (Gravity * Sin(degrees) - .15f);
-        Assert.InRange(car.Latest.Speed, expected * 1.03f, expected * .95f);
+        Assert.InRange(car.Latest.Speed - from, expected * 1.03f, expected * .9f);
         Assert.Equal(degrees, car.Latest.Pitch * -57.29578f, .8f);
         Assert.InRange(Off(car, p => p.X * Tan(degrees)), -.03f, .03f);
     }

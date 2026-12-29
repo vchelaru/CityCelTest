@@ -222,6 +222,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public const double Step = 1 / 120.0;
     const float Kmh = 1 / 3.6f, Degrees = MathF.PI / 180, Gravity = 9.81f;
     const float Rolling = .15f;                         // m/s2 that the tires take when nothing else holds the car
+    const float Parks = .5f;                            // m/s below which a car without gas parks on a hill
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
     const float Bounce = 3;                             // m/s at which a part of the car may leave the ground in the step that stops it
@@ -449,6 +450,12 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             if (_shifting <= 0) drive = Pull(_gear, speed) * throttle;
         }
         if (input.Stop) brake = h.Braking * .7f;
+        // On a hill, a car that has all but stopped parks until the engine pulls more than the hill does. The brakes hold what is left of the hill,
+        // and each axle brakes for the weight on it, as each holds its share
+        bool weak = throttle == 0 || drive * hill.X < 0 && MathF.Abs(drive) < MathF.Abs(hill.X);
+        bool parks = weak && MathF.Abs(hill.X) > Rolling && Moving().Length() < Parks;
+        if (parks) (hill.X, brake) = (hill.X + drive, h.Braking);
+        float toFront = parks ? h.FrontWeight : h.BrakeFront;
         _gas = drive != 0 ? MathF.Abs(throttle) : 0;
         Shift(speed, dt);
         float air = free ? -MathF.Sign(speed) * Air(MathF.Abs(speed)) : -Air(speed);        // in reverse gear Air is the engine's limit too
@@ -468,9 +475,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // ---- tires
         _shifted += (-_pull.X * h.MassHeight / Values.Wheelbase - _shifted) * (1 - MathF.Exp(-dt / .06f));
         var front = Axle(0, Gravity * h.FrontWeight + _shifted, new Vector2(speed, sideways + ToFront * _turning), _steer,
-            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * h.BrakeFront + engineBrake, 1, hill, brake > 0 ? h.FrontWeight : 1, dt);
+            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, hill, brake > 0 ? h.FrontWeight : 1, dt);
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
-            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - h.BrakeFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
+            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
         _pull = front + rear;
         var push = _along * (_pull.X + air) + _across * _pull.Y;
         _velocity += (ahead * push.X + left * push.Y) * dt;

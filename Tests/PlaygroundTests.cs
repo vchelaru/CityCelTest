@@ -88,7 +88,7 @@ public class PlaygroundTests(ITestOutputHelper output)
             ["climb_8"] = Drive(-45, 16, 0, 9, _ => new(1, 0)),
             ["climb_14"] = Drive(-30, 27, 0, 10, _ => new(.6f, 0)),
             ["climb_20"] = Drive(-30, 38, 0, 10, _ => new(.7f, 0)),
-            ["roll_back"] = Drive(-26, 38, 0, 9, t => new(t < 1.7f ? 1 : 0, 0)),
+            ["park_on_climb"] = Drive(-26, 38, 0, 9, t => new(t < 1.7f ? 1 : 0, 0)),
             ["bridge"] = Drive(-68, -45, 0, 12, _ => new(.6f, 0)),
             ["hill"] = Drive(75, -50, 0, 9, _ => new(.7f, 0)),
             ["hill_side"] = Drive(80, -60, 0, 9, _ => new(.6f, .1f)),
