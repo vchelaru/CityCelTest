@@ -7,6 +7,7 @@ This is the current thinking, and any of it can change.
 - An open-city game in the vein of GTA, without its emphasis on violence and crime.
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- New things are always introduced through story, and with care, before they become routine.
 - People will still play in a silly way, and the game can't be too strict about that.
 - Any Japanese text in the game has to be checked for correctness.
 
