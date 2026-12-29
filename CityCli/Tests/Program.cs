@@ -203,8 +203,11 @@ static string Story(string[] folder)
     void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(3); }
 
     Put("Alpha.Side at 10", MathF.PI / 2);
-    See("marker");
+    See("away");
     Put("Alpha.Side at 40", MathF.PI / 2);
+    See("hint");
+    lines.Add($"keys taken: {Key(Microsoft.Xna.Framework.Input.Keys.Enter)}");
+    Frames(1);
     See("typing");
     Key(Microsoft.Xna.Framework.Input.Keys.G);
     lines.Add($"screens: cars {game.CarsOpen}");
@@ -244,7 +247,7 @@ static string Story(string[] folder)
     Put("Beta.Gate at 60", 0);
     See("done");
     long before = GC.GetAllocatedBytesForCurrentThread();
-    for (int i = 0; i < 200; i++) game.StoryView.Show(.001f, Microsoft.Xna.Framework.Matrix.Identity, default, null!, default);
+    for (int i = 0; i < 200; i++) game.StoryView.Show(.001f);
     lines.Add($"bytes of 200 frames: {GC.GetAllocatedBytesForCurrentThread() - before}");
     return string.Join('\n', lines);
 }

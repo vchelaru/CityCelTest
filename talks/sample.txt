@@ -14,17 +14,21 @@
 #
 # quest <name>: <title>
 #   step <name>: <what to do>        one after the other
-# spot <name>                        a place that starts a talk
-#   place <hub> <x,y>                or <hub>.<road> at <position>, or <x,y> of the whole land. Can stand below a step too, as all of these but "if":
+# spot <name>                        a circle on the ground. A talk starts there when the driver stops in it and presses Enter
+#   place <hub> <x,y>                or <hub>.<road> at <position>, or <x,y> of the whole land. Can stand below a step too, as all of these but "if".
+#                                    A step starts by itself, without Enter: it is enough to roll slowly past the circle
+#   deck                             on the highest bridge there, and not on the road below it
 #   radius <meters>                  8 without this line
-#   starts <talk or radio>           a step without it goes on to the next step when the car stops there
-#   driving                          no need to stop
+#   starts <talk or radio>           a step without it goes on to the next step
+#   action <what to do>              for the hint, beginning with a verb. Without this line it is "Talk to" whoever speaks first
+#   driving                          starts whenever a car comes through, at any speed, and shows no circle
 #   if ...
 
 quest parcel: A parcel for Tenjin
 step carry: Take it to the bridge in Tenjin
   place Tenjin.Ohashi at -235
   radius 12
+  action Deliver the parcel
   starts delivered
 
 spot genzo

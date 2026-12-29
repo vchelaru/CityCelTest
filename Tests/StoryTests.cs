@@ -161,28 +161,69 @@ public class StoryTests
         """;
 
     [Fact]
-    public void A_spot_starts_its_talk_when_the_car_stops_in_it_once_for_each_visit()
+    public void A_talk_at_a_spot_starts_only_with_Enter_in_the_circle()
     {
         var story = new Story(Book(Stops));
         story.Drive(new(5, 0), 3);
-        Assert.Null(story.Talk);
-        Assert.Equal("a", story.Near!.Name);
+        Assert.Null(story.Enter());                           // too fast
+        Assert.Equal(("a", false), (story.Inside!.Name, story.SlowEnough));
         story.Drive(new(7, 0), 0);
+        Assert.Null(story.Inside);
+        Assert.Null(story.Enter());                           // outside
+        Assert.Equal("a", Assert.Single(story.Shown).Name);
+        for (int i = 0; i < 100; i++) story.Drive(new(5, 0), 0);
         Assert.Null(story.Talk);
-        story.Drive(new(5, 0), 0);
+        Assert.Equal("a", story.Enter()!.Name);
         Assert.Equal("hello", story.Talk!.Name);
-        Play(story);
-        story.Drive(new(4, 0), 0);
-        Assert.Null(story.Talk);                              // still the same visit
-        story.Drive(new(20, 0), 5);
-        story.Drive(new(-5, 0), 0);
-        Assert.Equal("hello", story.Talk!.Name);
+        Assert.Null(story.Enter());
         Play(story);
         story.Start("never");
         Play(story);
-        story.Drive(new(20, 0), 5);
         story.Drive(new(0, 0), 0);
-        Assert.Null(story.Talk);                              // its if doesn't hold any more
+        Assert.Null(story.Enter());                           // its if doesn't hold any more
+        Assert.Empty(story.Shown);
+    }
+
+    [Fact]
+    public void A_spot_on_another_level_starts_nothing()
+    {
+        var story = new Story(Book(Stops)) { Reaches = _ => false };
+        story.Drive(new(0, 0), 0);
+        Assert.Null(story.Enter());
+        Assert.NotEmpty(story.Shown);
+    }
+
+    [Theory]
+    [InlineData(13, 15, true)]                                // 3 m outside of the circle
+    [InlineData(-9, 0, true)]
+    [InlineData(0, 60, false)]
+    [InlineData(16, 15, false)]
+    public void A_step_goes_on_by_itself_when_the_car_is_slow_and_about_there(float away, float kmh, bool done)
+    {
+        var story = new Story(Book(Errand + "\ntalk on\nadvance milk\nA: On"));
+        story.Start("begin");
+        Play(story, 0);
+        story.Start("on");
+        Play(story);
+        story.Drive(new(1000 + away, 5000), kmh / 3.6f);
+        Assert.Equal(done ? QuestState.Done : QuestState.Active, story.State("milk"));
+        Assert.Null(story.Enter());
+    }
+
+    [Fact]
+    public void The_talk_of_a_step_runs_once_for_each_visit_and_a_driver_who_is_too_fast_hears_of_it_early()
+    {
+        var story = new Story(Book(Errand.Replace("  place there", "  place there\n  starts drop\n  action Drop it").Replace("step buy: Buy the milk\n", "") + "\ntalk drop\nA: One\nA: Two"));
+        story.Start("begin");
+        Play(story, 0);
+        story.Drive(new(1030, 5000), 60 / 3.6f);
+        Assert.Equal(("Drop it", false), (story.Inside!.Action, story.SlowEnough));
+        story.Drive(new(1013, 5000), 4);
+        Assert.Null(story.Enter());
+        Assert.Equal("One", story.Text);
+        Play(story);
+        for (int x = 13; x > -17; x--) story.Drive(new(1000 + x, 5000), 4);
+        Assert.Null(story.Talk);
     }
 
     [Fact]
@@ -204,12 +245,12 @@ public class StoryTests
         {
             var story = new Story(Book(Stops.Replace("radius 6", "radius 60")));
             story.Drive(way * 59, 0);
-            Assert.Equal("hello", story.Talk?.Name);
+            Assert.Equal("a", story.Inside?.Name);
         }
     }
 
     [Fact]
-    public void Stopping_at_the_place_of_a_step_without_a_talk_goes_on()
+    public void The_place_of_a_step_does_nothing_before_the_step()
     {
         var story = new Story(Book(Errand + "\ntalk on\nadvance milk\nA: On"));
         story.Drive(new(1000, 5000), 0);

@@ -31,11 +31,22 @@ public sealed record Quest(string Name, string Title)
 /// <summary>What to do now, in a few words, and where, if it is somewhere.</summary>
 public sealed record Step(string Name, string Text, Vector2? Place);
 
-/// <summary>Where a talk begins when the car stops there, or drives through. Without a talk it is a place of a quest, whose next step begins there.</summary>
+/// <summary>
+/// Where a talk begins: when the driver asks for it there, or, at the place of a quest's step, as soon as the car is slow, or when it drives through.
+/// Without a talk it is a place of a quest, whose next step begins there.
+/// </summary>
 public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving, Talk? Talk)
 {
     internal Term[] If = [];
     internal Quest? Advances;                            // when it has no talk
+    internal bool OfStep;
+    /// <summary>On the highest deck there, and not on the road below it.</summary>
+    public bool Deck { get; internal set; }
+    /// <summary>What to do there, in a few words that begin with a verb, or null.</summary>
+    public string? Action => _action ??= OfStep ? null : Talk!.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "") is { } first ? $"Talk to {first.Speaker}" : "Start";
+    internal string? _action;
+    /// <summary>It waits for Enter. Nothing new begins by itself, but a quest goes on by itself.</summary>
+    public bool Asks => !Driving && !OfStep;
 }
 
 // ---- what a talk is made of. To: the number of a line, and the number of lines means the end

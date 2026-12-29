@@ -41,10 +41,11 @@ public class TalkTests
         var told = f.Draw("story");
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.Select(l => l[1]).ToArray());
-        Assert.Equal("marker", said["marker"][0]);
+        Assert.Equal("", said["away"][0]);
+        Assert.Equal("hint [Enter] Talk to Mika", said["hint"][0]);
         Assert.EndsWith("...", said["typing"][0]);
         Assert.True(said["typing"][0].Length < 40, said["typing"][0]);
-        Assert.Equal(["True", "False"], said["keys taken"]);                                      // a talk takes the keys, and a call doesn't
+        Assert.Equal(["True", "True", "False"], said["keys taken"]);                                      // a talk takes the keys, and a call doesn't
         Assert.Equal(["cars False", "cars False", "cars True, list False, answered False"], said["screens"]);      // one at a time, and only that one has the keys
         // the long text comes in pages, without a word lost, and the choices only after the last one
         var pages = said.Where(s => s.Key == "hurried" || s.Key.StartsWith("page")).Select(s => s.Value[0].Split(';')[0].Replace("talk Mika: ", "").Replace(" (more)", "")).ToArray();

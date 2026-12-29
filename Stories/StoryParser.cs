@@ -7,7 +7,7 @@ namespace Stories;
 sealed class StoryParser(Func<string, Vector2?> place)
 {
     // so that nothing runs out of its box; longer lines of a talk go on by themselves on the next page
-    const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, MostChoices = 4;
+    const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, MostChoices = 4;
     const float Widest = 60;                                                    // meters; see Story.Cell
     static readonly string[] Blocks = ["talk", "radio", "quest", "spot"];
 
@@ -118,7 +118,8 @@ sealed class StoryParser(Func<string, Vector2?> place)
     {
         Vector2? at = null;
         float radius = 8;
-        bool driving = false;
+        bool driving = false, deck = false;
+        string? action = null;
         Talk? talk = null;
         Term[] terms = of is { } s ? [new(false, s.Quest, QuestState.Active, s.Step, null)] : [];
         var seen = new HashSet<string>();
@@ -138,17 +139,25 @@ sealed class StoryParser(Func<string, Vector2?> place)
                     driving = true;
                     if (row.Rest != "") Wrong(row, "driving stands alone");
                     break;
+                case "deck":
+                    deck = true;
+                    if (row.Rest != "") Wrong(row, "deck stands alone");
+                    break;
+                case "action":
+                    action = row.Rest;
+                    if (action.Length is 0 or > LongestAction) Wrong(row, $"an action is what to do there, in up to {LongestAction} letters");
+                    break;
                 case "starts":
                     if (!_book.Talks.TryGetValue(row.Rest, out talk)) Wrong(row, $"there is no talk or radio '{row.Rest}'");
                     break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, radius, driving, starts{(of == null ? " or if" : "")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? " or if" : "")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
         if (of == null && !seen.Contains("starts")) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null });
+        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Deck = deck, _action = action });
         return at;
     }
 

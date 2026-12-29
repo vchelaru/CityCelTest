@@ -32,7 +32,7 @@ public readonly record struct SessionStep(int Number, DriverInput Input, Vector2
     {
         static char On(Surface s) => s switch { Surface.Road => 'r', Surface.Sidewalk => 's', _ => 'g' };
         var m = Motion;
-        if (!Utf8.TryWrite(line, CultureInfo.InvariantCulture, $"{Number} t={Number * Car.Step:F4} input={Input.Throttle},{Input.Steer},{(Input.Direct ? 1 : 0)} at={Position.X},{Position.Y},{Height} heading={Heading} pitch={Pitch} roll={Roll} velocity={m.Velocity.X},{m.Velocity.Y},{m.Rising} turning={m.Turning} pitching={m.Pitching} rolling={m.Rolling} gear={Gear} loads={Loads.X},{Loads.Y},{Loads.Z},{Loads.W} wheels={Wheels.X},{Wheels.Y},{Wheels.Z},{Wheels.W} on={On(this.On.A)}{On(this.On.B)}{On(this.On.C)}{On(this.On.D)} origin={Origin.X},{Origin.Y} stands={Stands.X},{Stands.Y} held={Held}\n", out int written))
+        if (!Utf8.TryWrite(line, CultureInfo.InvariantCulture, $"{Number} t={Number * Car.Step:F4} input={Input.Throttle},{Input.Steer},{(Input.Direct ? 1 : 0) + (Input.Stop ? 2 : 0)} at={Position.X},{Position.Y},{Height} heading={Heading} pitch={Pitch} roll={Roll} velocity={m.Velocity.X},{m.Velocity.Y},{m.Rising} turning={m.Turning} pitching={m.Pitching} rolling={m.Rolling} gear={Gear} loads={Loads.X},{Loads.Y},{Loads.Z},{Loads.W} wheels={Wheels.X},{Wheels.Y},{Wheels.Z},{Wheels.W} on={On(this.On.A)}{On(this.On.B)}{On(this.On.C)}{On(this.On.D)} origin={Origin.X},{Origin.Y} stands={Stands.X},{Stands.Y} held={Held}\n", out int written))
             throw new ArgumentException("the line is too short", nameof(line));
         return written;
     }
@@ -46,7 +46,7 @@ public sealed class SessionLog : IDisposable
 {
     const string Intro = """
         # A played session. "citycli session" reports what is in it, and repeats it.
-        # A line per step of the physics, 1/120 s: its number, t: seconds of driving, input: throttle, steer (1: left) and whether that is a stick,
+        # A line per step of the physics, 1/120 s: its number, t: seconds of driving, input: throttle, steer (1: left) and 1 for a stick, 2 for a car that is held still while somebody talks,
         # then the car after the step. at: x, y from the origin at the end of the line, height. heading, pitch (nose down), roll (left side up): radians. velocity: of the center of mass,
         # x, y and up, m/s. turning, pitching, rolling: radians per second. loads: of the wheels front left, front right, rear left, rear right, 1 at rest.
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.

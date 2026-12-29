@@ -1,0 +1,100 @@
+using System.Diagnostics;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Stories;
+
+namespace CityCelTest;
+
+/// <summary>The circles of the spots around the car. Each is made once, over some frames, and again when the ground around the car was loaded anew.</summary>
+public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) : IDisposable
+{
+    static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0));
+    const double Most = .001;                             // seconds of a frame
+
+    sealed class Circle(Spot spot)
+    {
+        public readonly Spot Spot = spot;
+        public World? World;
+        public SpotMesh? Mesh, Next;
+        public IEnumerator<bool>? Steps;
+        public VertexBuffer? Vertices;
+        public IndexBuffer? Index;
+        public void Clear() { Vertices?.Dispose(); Index?.Dispose(); }
+    }
+
+    readonly List<Circle> _all = new();
+    readonly EffectPass _pass = fx.Techniques["Spot"].Passes[0];
+    readonly EffectParameter _at = fx.Parameters["SpotAt"], _radius = fx.Parameters["SpotRadius"], _color = fx.Parameters["SpotColor"];
+
+    public void Dispose() { foreach (var c in _all) c.Clear(); }
+
+    /// <summary>Every frame. whole: whatever is missing is there right away.</summary>
+    public void Follow(List<Spot> shown, World world, bool whole)
+    {
+        for (int i = _all.Count - 1; i >= 0; i--)
+        {
+            if (Has(shown, _all[i].Spot)) continue;
+            _all[i].Clear();
+            _all.RemoveAt(i);
+        }
+        for (int i = 0; i < shown.Count; i++) if (Find(shown[i]) == null) _all.Add(new(shown[i]));
+        long start = Stopwatch.GetTimestamp();
+        for (int i = 0; i < _all.Count; i++)
+        {
+            var c = _all[i];
+            if (c.World != world) (c.World, c.Next, c.Steps) = (world, new(world, c.Spot), null);
+            if (c.Next == null) continue;
+            c.Steps ??= c.Next.Steps().GetEnumerator();
+            while (c.Steps.MoveNext()) if (!whole && Stopwatch.GetElapsedTime(start).TotalSeconds > Most) return;
+            Finish(c);
+        }
+    }
+
+    static bool Has(List<Spot> all, Spot spot)
+    {
+        for (int i = 0; i < all.Count; i++) if (ReferenceEquals(all[i], spot)) return true;
+        return false;
+    }
+
+    Circle? Find(Spot spot)
+    {
+        for (int i = 0; i < _all.Count; i++) if (ReferenceEquals(_all[i].Spot, spot)) return _all[i];
+        return null;
+    }
+
+    void Finish(Circle c)
+    {
+        c.Clear();
+        (c.Mesh, c.Next, c.Steps) = (c.Next, null, null);
+        c.Vertices = new VertexBuffer(device, Declaration, c.Mesh!.Vertices.Count, BufferUsage.WriteOnly);
+        c.Vertices.SetData(c.Mesh.Vertices.ToArray());
+        c.Index = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, c.Mesh.Index.Count, BufferUsage.WriteOnly);
+        c.Index.SetData(c.Mesh.Index.ToArray());
+    }
+
+    /// <summary>Whether a car at a place is on the same ground as the circle, and not on a deck above it or a street below.</summary>
+    public bool Holds(Spot spot, System.Numerics.Vector2 car, float height) => Find(spot)?.Mesh?.Floor(car - spot.Place) is { } z && MathF.Abs(z - height) < 1.5f;
+
+    /// <summary>After the sky and before the outlines. Returns the number of draw calls.</summary>
+    public int Draw(System.Numerics.Vector2 origin)
+    {
+        int calls = 0;
+        device.BlendState = BlendState.AlphaBlend;
+        device.DepthStencilState = DepthStencilState.DepthRead;
+        _color.SetValue(color.ToVector3());
+        for (int i = 0; i < _all.Count; i++)
+        {
+            var c = _all[i];
+            if (c.Vertices == null) continue;
+            var at = c.Spot.Place - origin;
+            _at.SetValue(new Vector3(at.X, at.Y, 0));
+            _radius.SetValue(c.Spot.Radius);
+            _pass.Apply();
+            device.SetVertexBuffer(c.Vertices);
+            device.Indices = c.Index;
+            device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, c.Index!.IndexCount / 3);
+            calls++;
+        }
+        return calls;
+    }
+}

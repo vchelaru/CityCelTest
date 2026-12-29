@@ -56,6 +56,7 @@ public sealed partial class CityGame : Game
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
+    SpotCircles _circles = null!;
     readonly SunRays _rays = new();
     Shade _shade = null!;
     float _unseen;                           // seconds of driving since the last frame
@@ -183,7 +184,8 @@ public sealed partial class CityGame : Game
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
-        (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty);
+        (_storyView ??= new StoryView(_scene.Palette)).Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Entered = s => Session?.Note($"enter spot={s.Name}");
         LoadTalks();
         _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
@@ -223,6 +225,8 @@ public sealed partial class CityGame : Game
         (_dashboard ??= new Dashboard(this)).Palette = palette;
         // the mouse of whoever works on this computer is no part of a hidden picture
         if (_runs.Active) MonoGameGum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
+        _circles?.Dispose();
+        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
         Show(next.Now!);
@@ -415,6 +419,7 @@ public sealed partial class CityGame : Game
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
             }
         }
+        if (_storyView.Talks) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
         _day.Advance(seconds);
         LookAround(lookRight, lookAhead, seconds);
         Drive(input, seconds);
@@ -617,10 +622,11 @@ public sealed partial class CityGame : Game
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays);
+        _circles.Follow(_story.Shown, _world, _runs.Active);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         if (!_free)
         {
-            _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds, view * projection, _origin, _near, _car.State.InWorld);
+            _storyView.Show(Waits ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _storyView.Talks);
         }
         if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);

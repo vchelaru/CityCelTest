@@ -40,6 +40,7 @@ public sealed class SessionTests : IDisposable
             Place(new(60, 70), .3f);
             Go(new(1, 0), 2);
             Go(new(.7f, .123f, true), 1.5f);
+            Go(new(0, 0, Stop: true), .5f);
             Place(new(-60, 0), 0);
             Go(new(1, 0), 3);
             var heavier = System.Text.RegularExpressions.Regex.Replace(CarText, @"(?m)^(grip\s+)\S+", "${1}5");
