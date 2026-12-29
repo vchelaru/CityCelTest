@@ -188,9 +188,11 @@ public sealed partial class CityGame : Game
         var handling = Load("handling.txt", Handling.Parse) ?? throw new FormatException(_problem);
         var values = LoadCars(_runs.Car ?? handling.Car);
 
-        // ---- layers 1 and 2
+        // ---- layers 1 and 2, with the land that they stand on
+        while (_begun is { IsCompleted: false }) yield return null;
         var (texts, source, built) = _begun?.GetAwaiter().GetResult() ?? BeginCity();
         _begun = null;
+        yield return 140;
         var (region, things, palette, around) = ((Region)null!, (Movables?)null, (Palette)null!, (Surroundings)null!);
         if (_map == null && !_mapOnly)
         {
