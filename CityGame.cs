@@ -636,10 +636,12 @@ public sealed partial class CityGame : Game
         var s = _car.State;
         Dress();
         var sag = Damaged?.Sag ?? default;
-        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch + sag.Y), s.Roll + sag.X), _origin);
+        var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
+        var body = pose.Drawn(_car.Values);
+        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(0, 0, 0, body.Pitch), body.Roll), _origin);
         for (int i = 0; i < 4; i++)
         {
-            var w = s.Wheel(i, _car.Values);
+            var w = pose.Wheel(i, _car.Values);
             bool bare = Damaged?.Bare[i] == true;
             float leans = (Damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
             var (on, off) = bare ? (_scene.Cars[_driven].Bare, _scene.Cars[_driven].Wheels) : (_scene.Cars[_driven].Wheels, _scene.Cars[_driven].Bare);
@@ -677,7 +679,7 @@ public sealed partial class CityGame : Game
 
     Copy ToCopy(Movables things, int i, float share)
     {
-        var (at, turn) = things.Leaning(i, _origin, share);
+        var (at, turn) = things.Leaning(i, _origin, share, _hitCars!.Sag(i));
         var color = things.Begins(i).Color;
         var copy = Copy.Turned(at, turn, color == "-" ? 0 : _scene.Palette.Number(color) + 1);
         return _hitCars!.Put(i, at, turn, copy, _origin);

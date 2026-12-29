@@ -98,7 +98,7 @@ public sealed partial class CityGame
         _bending = null;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
-        var s = _car.State;
+        var s = _car.State.Drawn(_car.Values);
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
         foreach (var part in look.Lost)
             if (_lost != null) Dropped(_lost.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed));
@@ -125,7 +125,7 @@ public sealed partial class CityGame
         _fumes += (4 + (most - 4) * bad) * (float)CarPhysics.Car.Step;
         if (_fumes < 1) return;
         _fumes = 0;
-        var s = car.Latest;
+        var s = car.Latest.Drawn(car.Values);
         var (sin, cos) = MathF.SinCos(s.Heading);
         float ahead = car.Values.Length * .40f, left = car.Values.Width * .3f;       // to one side, so that the road ahead stays in view
         _effects.Puffs.Add(new(s.Position.X + ahead * cos - left * sin, s.Position.Y + ahead * sin + left * cos, s.Height + car.Values.SideHeight + .1f), new(cos * s.Speed * .5f, sin * s.Speed * .5f, 1.6f + bad), PuffKind.Exhaust,
