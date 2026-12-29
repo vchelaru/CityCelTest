@@ -7,6 +7,7 @@ namespace Traffic;
 public sealed partial class Cars
 {
     const float Hopeless = 75, Hidden = 400, Within = 120;              // seconds until a car that nothing helps is taken away, and m from the player where nobody looks, and inside which it stays
+    const float OverWalks = 20;                           // seconds until one that was hit takes a way over a sidewalk
 
     readonly Link _try = new();
     readonly List<Vector3> _points = new(256);
@@ -259,6 +260,7 @@ public sealed partial class Cars
         c.Why = "finds no way back to a lane from here";
         (Link Lane, Link Way)? best = null;
         float least = float.MaxValue;
+        bool road = false;                                    // there is a way that stays on the road, though maybe not now
         Map.Near(c.X, c.Y, 1, _around);
         foreach (var net in _around)
             foreach (var l in net.Links)
@@ -275,16 +277,44 @@ public sealed partial class Cars
                     var way = l.Way(join);
                     float turned = MathF.Acos(Math.Clamp(way.X * c.WayX + way.Y * c.WayY, -1, 1)), cost = far + ahead + turned * 8;
                     if (cost >= least || !Curve(c.X, c.Y, c.Height, new(c.WayX, c.WayY), l, join)) continue;
+                    // over a sidewalk only when there is no other way
+                    float off = Off(_try, 3 + ahead + far);
+                    if (off == 0) road = true;
+                    else if (still < OverWalks || cost + off * 20 >= least) continue;
+                    else cost += off * 20;
                     if (!Free(c, _try, 3 + ahead + far, false) || Comes(c, _try, 4)) { c.Why = "waits until its way back is free"; continue; }
                     (best, least) = ((l, Of(c, CollectionsMarshal.AsSpan(_points), l, 3.5f)), cost);
                 }
             }
-        if (best is not { } b) return;
+        if (best is not { } b)
+        {
+            if (!road && still > 3 && TurnBack(c)) (c.Doing, c.Gas, c.Still, c.StillX, c.StillY) = (Doing.Driving, 0, _step, c.X, c.Y);
+            return;
+        }
         c.Route.Clear();
         c.Route.Add(b.Way);
         (c.At, c.S, c.Around) = (0, 3, true);
         if (!(c.GoalHub >= 0 && Extend(c, null)) && !NewTrip(c)) { c.Route.Clear(); c.Around = false; return; }
         (c.Doing, c.Gas, c.Still, c.StillX, c.StillY) = (Doing.Driving, 0, _step, c.X, c.Y);
+    }
+
+    /// <summary>How many m of a way aren't on a road. One that stands beside the road has to get there first, and that doesn't count.</summary>
+    float Off(Link way, float length)
+    {
+        const float step = .75f;
+        if (World == null) return 0;
+        var origin = Car.Near(new((float)way.X, (float)way.Y));
+        var world = World.From(origin);
+        bool been = false;
+        float off = 0;
+        for (float s = 3; s < length && s < way.Length; s += step)
+        {
+            var p = way.At(s);
+            bool on = world.GroundAt(new((float)(way.X - origin.X) + p.X, (float)(way.Y - origin.Y) + p.Y), p.Z + .5f).Surface == Surface.Road;
+            been |= on;
+            if (been && !on) off += step;
+        }
+        return off;
     }
 
     /// <summary>Lays the line to try from where it stands into a lane. False when it would have to turn tighter than it can.</summary>

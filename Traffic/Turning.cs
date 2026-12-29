@@ -85,8 +85,6 @@ public sealed partial class Cars
     /// <summary>Plans a turn into the lane that leads back, and a new way from there. False when there is no room for one, or somebody comes.</summary>
     bool TurnAround(TrafficCar c)
     {
-        const float step = .15f, tight = 3.3f, longest = 7;
-        const int legs = 7;
         var here = c.Route[c.At];
         if (_searches > 0 || here.Network.Hub < 0 || here.Kind is not (LinkKind.Lane or LinkKind.Turn)) return false;
         // one after the other
@@ -105,6 +103,36 @@ public sealed partial class Cars
         }
         if (back == null) return false;
         _searches++;
+        return Plan(c, back, -1, false, 1.2f);
+    }
+
+    /// <summary>From where it lies on the road after a hit into a lane that it can't get into in one go.</summary>
+    bool TurnBack(TrafficCar c)
+    {
+        if (_searches > 0) return false;
+        foreach (var o in _cars) if (o.Swings.Count > 0 && Math.Abs(o.X - c.X) + Math.Abs(o.Y - c.Y) < 25) return false;
+        _searches++;
+        foreach (var net in _around)
+            foreach (var l in net.Links)
+            {
+                if (l.Kind != LinkKind.Lane) continue;
+                var from = l.At(0);
+                if (Math.Abs(l.X + from.X - c.X) + Math.Abs(l.Y + from.Y - c.Y) > l.Length * 1.5f + 10) continue;
+                var (s, far) = l.Closest(c.X, c.Y);
+                if (far > 6 || MathF.Abs(l.At(s).Z - c.Height) > 1) continue;
+                // the shorter way around first
+                var way = l.Way(s);
+                int side = c.WayX * way.Y - c.WayY * way.X > 0 ? 1 : -1;
+                if (Plan(c, l, side, false, 0) || Plan(c, l, side, true, 0) || Plan(c, l, -side, false, 0) || Plan(c, l, -side, true, 0)) return true;
+            }
+        return false;
+    }
+
+    /// <summary>A turn into this lane, to the left (1) or the right (-1), that begins forward or backward. least: how far it has to turn at least.</summary>
+    bool Plan(TrafficCar c, Link lane, int side, bool back, float least)
+    {
+        const float step = .15f, tight = 3.3f, longest = 7;
+        const int legs = 7;
         var origin = Car.Near(new((float)c.X, (float)c.Y));
         var world = World?.From(origin);
         _swings.Clear();
@@ -112,18 +140,18 @@ public sealed partial class Cars
         float bend = c.Kind.Wheelbase / tight, steer = MathF.Atan(bend);
         for (int leg = 0; leg < legs; leg++)
         {
-            bool backward = (leg & 1) == 1;
+            bool backward = (leg & 1) == 1 != back;
             float gone = 0;
             for (; gone < longest; gone += step)
             {
-                float turned = p.Heading - c.Heading;               // to the right, since the lane back is there: below 0
-                if (!backward && turned < -1.2f && _swings.Count % 3 == 0 && CanJoin(c, p, back)) return Begin(c, back);
-                if (backward && gone > 3.5f || turned < -MathF.PI) break;
+                float turned = (p.Heading - c.Heading) * side;
+                if (turned >= least && _swings.Count % 3 == 0 && _swings.Count > 0 && (!backward || back && leg == 0) && CanJoin(c, p, lane)) return Begin(c, lane);
+                if (backward && gone > 3.5f || turned > MathF.PI) break;
                 // the rear axle goes straight along the car, and the front one swings it around
-                float way = backward ? -step : step, heading = p.Heading - step / tight, rear = c.Kind.Rear;
+                float way = backward ? -step : step, heading = p.Heading + side * step / tight, rear = c.Kind.Rear;
                 float middle = (p.Heading + heading) / 2;
                 double x = p.X + rear * MathF.Cos(p.Heading) + way * MathF.Cos(middle) - rear * MathF.Cos(heading), y = p.Y + rear * MathF.Sin(p.Heading) + way * MathF.Sin(middle) - rear * MathF.Sin(heading);
-                var next = new Swing(x, y, world?.GroundAt(new((float)(x - origin.X), (float)(y - origin.Y)), p.Z + .5f).Height ?? p.Z, heading, backward ? steer : -steer, backward);
+                var next = new Swing(x, y, world?.GroundAt(new((float)(x - origin.X), (float)(y - origin.Y)), p.Z + .5f).Height ?? p.Z, heading, backward ? -side * steer : side * steer, backward);
                 if (Hits(c, next, world, origin, .3f)) break;
                 _swings.Add(p = next);
             }

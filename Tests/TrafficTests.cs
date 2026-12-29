@@ -151,7 +151,11 @@ public class TrafficTests(ITestOutputHelper output)
         // when the player has gone, everybody drives on
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 330)) < 4);
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.Before.Contains("you"))) > 0, "nobody met the player");
-        if (how == "reckless") Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+        if (how == "reckless")
+        {
+            Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+            Assert.Empty(runs.SelectMany(r => r.OverWalks));
+        }
         // what lies in a street costs those behind it a turn, and doesn't hold up the whole street
         if (thing(how)) Assert.True(runs.Sum(r => r.Stands.Count) < 20 && runs.Sum(r => r.TurnedAround) > 5);
         Assert.True(runs.Sum(r => r.Trips) > 700);
@@ -346,7 +350,7 @@ public class TrafficTests(ITestOutputHelper output)
         var all = runs.SelectMany(r => r.Stands).ToList();
         output.WriteLine($"{name}: {runs.Length} runs, {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, stood too long {all.Count} ({string.Join("+", runs.Select(r => r.Stands.Count))}), {all.Count(s => s.Ring)} in rings, {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off the road, {runs.Sum(r => r.Red.Count)} over red, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit, {runs.Sum(r => r.TurnedAround)} turned around");
         foreach (var g in all.GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(5)) output.WriteLine($"  {g.Count()} at {g.First().Where}: {g.First().Before}");
-        foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
+        foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("over a sidewalk", runs.SelectMany(r => r.OverWalks)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
             foreach (var line in list.Take(3)) output.WriteLine($"  {what} {line}");
     }
 
