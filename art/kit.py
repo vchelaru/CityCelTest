@@ -280,22 +280,23 @@ def slash(u0, u1, v0, v1, lean):
 WHEEL_R = 0.29
 
 
-def arches(ob, name, root, paint, W, axles):
+def arches(ob, name, root, paint, W, axles, r=None, lip_out=.022, lip_wide=.055):
     """Cut the wheel wells out of a car body and give each a painted lip, so the tyre reads apart from the body."""
+    r = r or WHEEL_R
     lip = Mesh()
     for ax in axles:
         cut = Mesh()
-        cut.cyl((ax, -W - .1, WHEEL_R), (ax, W + .1, WHEEL_R), WHEEL_R + .05, "arch", seg=28)
+        cut.cyl((ax, -W - .1, r), (ax, W + .1, r), r + .05, "arch", seg=28)
         c = cut.build(name + "_cut", "cutters", 0, root)
         c.hide_render = True
         b = ob.modifiers.new("Arch", "BOOLEAN")
         b.object, b.operation = c, "DIFFERENCE"
         b.material_mode = "TRANSFER"
         for s in (-1, 1):
-            n, r0, r1 = 14, WHEEL_R + .045, WHEEL_R + .10
+            n, r0, r1 = 14, r + .045, r + .045 + lip_wide
             arc = [(math.cos(math.pi * i / n), math.sin(math.pi * i / n)) for i in range(n + 1)]
-            ring = [(ax + r1 * c, WHEEL_R + r1 * t) for c, t in arc] + [(ax + r0 * c, WHEEL_R + r0 * t) for c, t in arc[::-1]]
-            y0, y1 = sorted((s * (W - .03), s * (W + .022)))
+            ring = [(ax + r1 * c, r + r1 * t) for c, t in arc] + [(ax + r0 * c, r + r0 * t) for c, t in arc[::-1]]
+            y0, y1 = sorted((s * (W - .03), s * (W + lip_out)))
             lip.prism(ring, y0, y1, paint)
     lip.build(name + "_lips", "carparts", 0, root)
 

@@ -52,7 +52,7 @@ public sealed class SessionLog : IDisposable
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there.
-        # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere, H, or the text files it
+        # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
         """;
@@ -109,7 +109,7 @@ public sealed class SessionLog : IDisposable
     /// <summary>Something other than driving, which comes before the next step.</summary>
     public void Note(string text) => Add(new(default, $"{_steps + 1} ! {text} clock={DateTime.Now:HH:mm:ss}\n"));
 
-    public void Placed(string by, Vector2 position, float heading) => Note(string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}"));
+    public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}"));
 
     /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
     public void Uses(string what, IEnumerable<(string Name, string Text)> files)

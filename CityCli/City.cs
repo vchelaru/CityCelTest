@@ -28,7 +28,7 @@ static class City
     public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
         ? throw new CliError($"{file ?? "city.txt"} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => file == null ? $"{m}" : $"{file}:{m.Line}: {m.Message}"))) : region!;
 
-    public static string[] ToExport(Region region) => CityFiles.ToExport(CityFiles.Pieces(region, Car().Values));
+    public static string[] ToExport(Region region) => CityFiles.ToExport(CityFiles.Pieces(region, CityFiles.Cars().Select(f => CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, f)))).ToArray()));
 
     /// <summary>The car that the game drives.</summary>
     public static (CarValues Values, Handling Handling) Car()

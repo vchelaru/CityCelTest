@@ -22,6 +22,7 @@ public sealed class CarEffects
     const float MarkFrom = 1.1f, Soft = 4;   // in m/s of a tire that slides under its normal load
     const float SmokeRate = 24, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hottest, and puffs of the exhaust
     const int Cluster = 3;
+    const float UsualTire = .13f;                           // m wide: a wider one makes bigger puffs
     const float Cooling = .5f;                              // seconds from the hottest to cold
 
     public EffectSettings Settings;
@@ -69,10 +70,12 @@ public sealed class CarEffects
     }
 
     /// <summary>One step of a tire. Sliding heats it, up to how hard it slides, and it cools when it grips. The hotter, the more puffs, and the bigger.</summary>
-    public void Smoke(int wheel, in WheelContact w)
+    /// <param name="late">How much harder than usual it must slide.</param>
+    /// <param name="big">Size of the puffs.</param>
+    public void Smoke(int wheel, in WheelContact w, float late = 1, float big = 1)
     {
         const float dt = (float)Car.Step;
-        float slides = SmokeStrength(w, Settings.SmokeFrom);
+        float slides = SmokeStrength(w, Settings.SmokeFrom * late);
         ref float heat = ref _heat[wheel];
         heat = heat < slides ? Math.Min(heat + dt / Settings.SmokeBuildup, slides) : Math.Max(heat - dt / Cooling, slides);
         if (!w.Touches || w.Surface == Surface.Grass) return;
@@ -82,7 +85,7 @@ public sealed class CarEffects
         // it drifts the way the rubber throws it, and up
         var slide = w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways;
         for (int i = 0; i < Cluster; i++)
-            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, .08f + .27f * heat, Time);
+            Puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, (.08f + .27f * heat) * big, Time);
     }
 
     /// <summary>Call after every step of the physics.</summary>
@@ -92,11 +95,12 @@ public sealed class CarEffects
         _steps++;
         const float dt = (float)Car.Step;
         var wheels = car.Contacts;
+        float late = car.Values.SmokeLate, big = MathF.Sqrt(car.Values.TireWidth / UsualTire);
         for (int i = 0; i < wheels.Length; i++)
         {
             ref readonly var w = ref wheels[i];
-            Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity), Time);
-            Smoke(i, w);
+            Marks.Add(i, w, car.Values.TireWidth, MarkStrength(w, Settings.MarkSensitivity / late), Time);
+            Smoke(i, w, late, big);
         }
 
         var s = car.Latest;

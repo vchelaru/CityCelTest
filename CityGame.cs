@@ -13,10 +13,10 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, R: back to the start,
-/// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
+/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, R: back to the start,
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
-public sealed class CityGame : Game
+public sealed partial class CityGame : Game
 {
     static readonly (Flat Position, float Heading) Start = (new(-636.8f, 153.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
 
@@ -47,7 +47,6 @@ public sealed class CityGame : Game
     MiniMap _miniMap = null!;
     Car _car = null!;
     Day _day = null!;
-    string _carFile = "";
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
@@ -143,8 +142,7 @@ public sealed class CityGame : Game
     {
         // ---- the car
         var handling = Load("handling.txt", Handling.Parse) ?? throw new FormatException(_problem);
-        _carFile = Path.Combine("cars", handling.Car + ".txt");
-        var values = Load(_carFile, CarValues.Parse) ?? throw new FormatException(_problem);
+        var values = LoadCars(_runs.Car ?? handling.Car);
 
         // ---- layers 1 and 2
         var texts = CityFiles.CityTexts();
@@ -155,7 +153,7 @@ public sealed class CityGame : Game
             Draw(_map.Hub, _map.Path);
             return;
         }
-        if (_runs.City == null && !Web) WriteLayout(Region, values);
+        if (_runs.City == null && !Web) WriteLayout(Region);
         if (!_runs.Ordered && !Web)
         {
             string output = Path.Combine(_root, "out");
@@ -177,19 +175,20 @@ public sealed class CityGame : Game
             _car.Things = new Movables(things, Things.Kinds);
             Session?.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
         }
-        Show(Region, Scene.Build(GraphicsDevice, Region, values, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
+        Show(Region, Scene.Build(GraphicsDevice, Region, AllCars, _root, OnLand, _car.Things, OnLand == null ? null : Valley));
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
+        _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
     }
 
-    void WriteLayout(Region region, CarValues values)
+    void WriteLayout(Region region)
     {
         string output = Path.Combine(_root, "out");
         Directory.CreateDirectory(output);
         File.WriteAllText(Path.Combine(output, "layout.txt"), region.ToText());
-        File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, values));
+        File.WriteAllLines(Path.Combine(output, "pieces.txt"), CityFiles.Pieces(region, AllCars));
     }
 
     /// <summary>Drives on in this city, in place of the one before.</summary>
@@ -203,7 +202,7 @@ public sealed class CityGame : Game
         (Region, _scene, _drawn) = (region, scene, null);
         _renderer = new CelRenderer(GraphicsDevice, _fx, scene.Batches.Sum(b => b.Places.Length), 9);
         _renderer.SetPaints(scene.Palette.Paints);
-        _shade = new Shade(scene.Batches, scene.Body, scene.Wheels);
+        _shade = new Shade(scene.Batches, scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels }).ToArray());
         _car.World = _world = new World(region, OnLand?.Terrain, OnLand == null ? null : Valley);
         _near = (World)_world.From(_origin);
         (_dashboard ??= new Dashboard(this)).Palette = scene.Palette;
@@ -216,7 +215,7 @@ public sealed class CityGame : Game
         _problem = null;
         Session?.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"H at={_car.Latest.Position.X},{_car.Latest.Position.Y} heading={_car.Latest.Heading}"));
         _car.Handling = Load("handling.txt", Handling.Parse) ?? _car.Handling;
-        _dashboard.Build(_car.Values = Load(_carFile, CarValues.Parse) ?? _car.Values);
+        LoadCarsAgain();
         Session?.Uses("car", CarTexts);
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         if (Load("daylight.txt", Day.Parse) is { } day)
@@ -236,9 +235,9 @@ public sealed class CityGame : Game
         {
             var texts = CityFiles.CityTexts();
             var region = CityFiles.Read(texts, Ramps, Valley);
-            WriteLayout(region, _car.Values);
-            var old = CityFiles.ToExport(CityFiles.Pieces(region, _car.Values));
-            var scene = Scene.Build(GraphicsDevice, region, _car.Values, _root, OnLand, _car.Things, Valley);
+            WriteLayout(region);
+            var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
+            var scene = Scene.Build(GraphicsDevice, region, AllCars, _root, OnLand, _car.Things, Valley);
             Show(region, scene);
             Session?.Uses("city", texts);
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
@@ -291,7 +290,7 @@ public sealed class CityGame : Game
     void Restart(Flat position, float heading, string by, float height = 0)
     {
         if (by is "R" or "run") ThingsBack();
-        Session?.Placed(by, position, heading);
+        Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
         Recenter();
         _lookYaw = heading;
@@ -324,10 +323,10 @@ public sealed class CityGame : Game
             if (keys.IsKeyDown(Keys.Escape) && !Web) Exit();
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
             if (Pressed(Keys.H) && !Web) LoadFiles();
-            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
+            if (Pressed(Keys.M) && !_carMenu.Open) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
-        if (_worldMap.Open) { base.Update(time); return; }                            // everything waits, the car too
+        if (_worldMap.Open || IsActive && ChooseCar(Pressed, Pushed) || _carMenu.Open) { base.Update(time); return; }       // everything waits, the car too
         if (IsActive)
         {
             if (Pressed(Keys.Z) && !Web && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
@@ -395,7 +394,7 @@ public sealed class CityGame : Game
     }
 
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
-    IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _carFile }.Select(f => (f.Replace('\\', '/'), _texts[f]));
+    IEnumerable<(string, string)> CarTexts => new[] { "handling.txt", _cars[_driven].File }.Select(f => (f, _texts[f]));
 
     internal void Put(Flat position, float heading, string by = "run", float height = 0)
     {
@@ -442,15 +441,17 @@ public sealed class CityGame : Game
     internal CarState Car => _car.State;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
+    const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
+
     /// <summary>Moves the drawn car to where the physics has it, and swings the camera behind it.</summary>
     void Follow(float seconds)
     {
         var s = _car.State;
-        _scene.Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
+        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, s.Height, s.Heading), new Vector4(0, 0, 0, s.Pitch), s.Roll), _origin);
         for (int i = 0; i < 4; i++)
         {
             var w = s.Wheel(i, _car.Values);
-            _scene.Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
+            _scene.Cars[_driven].Wheels.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll), _origin);
         }
         if (_car.Things is { } things)
         {
@@ -463,6 +464,7 @@ public sealed class CityGame : Game
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
+        _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
 
