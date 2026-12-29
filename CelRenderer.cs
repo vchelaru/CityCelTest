@@ -52,6 +52,8 @@ public sealed class Batch
     public readonly bool CastsShadow;
     /// <summary>In how many of the shadow maps, from the closest one on.</summary>
     public int ShadowMaps = CelRenderer.CascadeCount;
+    /// <summary>The first of the shadow maps that its far model is in. Under a low sun thousands of trees throw shadows into the view.</summary>
+    public int FarShadows = CelRenderer.CascadeCount - 1;
     public Tinted Tinted;                    // which colors of the day it takes
     public bool Own;                         // the body of the driven car
     public bool AtNight;                     // it is there only while the night shaders draw
@@ -61,8 +63,8 @@ public sealed class Batch
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
     internal float Radius { get; private set; }
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
-    /// <summary>Copies that stand close together, one after the other in Places.</summary>
-    internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius);
+    /// <summary>Copies that stand close together, one after the other in Places. Half: of the box around all of them.</summary>
+    internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius, Vector3 Half);
     /// <summary>Groups of a larger square, one after the other, so that most of a large world is passed over quickly.</summary>
     internal readonly record struct Block(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
@@ -80,6 +82,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
+        FarShadows = parts.Min(p => p.FarShadows);
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -97,12 +100,12 @@ public sealed class Batch
 
     const int Few = 8;                       // copies that need no groups
 
-    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case.</summary>
-    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false)
+    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters.</summary>
+    public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100)
     {
-        const float cell = 100, block = 800;
+        const float block = 800;
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
-        static (int, int) Cell(Copy p) => Square(p, cell);
+        (int, int) Cell(Copy p) => Square(p, cell);
         moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
         (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
@@ -114,7 +117,7 @@ public sealed class Batch
             int n = i;
             var box = new BoundingBox(Centers[i], Centers[i]);
             for (; n < places.Length && Cell(places[n]) == Cell(places[i]); n++) box = BoundingBox.CreateMerged(box, new(Centers[n], Centers[n]));
-            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + Radius));
+            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + Radius, (box.Max - box.Min) / 2 + new Vector3(Radius)));
             i = n;
         }
         Groups = groups.ToArray();
@@ -369,7 +372,7 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
-                    var model = c == CascadeCount - 1 && b.Far != null ? b.Far : b.Model;
+                    var model = c >= b.FarShadows && b.Far != null ? b.Far : b.Model;
                     Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                 }
             // the last one shows places so far away that smoke is hardly seen there
@@ -651,6 +654,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Takes the copies that stand behind walls out of what was found in the view. They still throw their shadows.</summary>
     void LeaveOutHidden(Batch[] batches, in Matrix viewProjection, Vector3 eye, float pixelsPerMeter)
     {
+        const int Many = 8;
         const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
         _hidden.Begin(viewProjection, eye, (float)_size.X / _size.Y);
         foreach (var b in batches)
@@ -664,9 +668,28 @@ public sealed class CelRenderer : IDisposable
         foreach (var b in batches)
         {
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
-            int kept = b.Found.Start;
+            int kept = b.Found.Start, g = 0;
             for (int n = b.Found.Start; n < b.Found.End; n++)
+            {
+                // woods: thousands of copies, most of them behind something together
+                if (b.Groups.Length > 0 && _found[n] >= b.Groups[g].Start)
+                {
+                    while (_found[n] >= b.Groups[g].Start + b.Groups[g].Count) g++;
+                    ref readonly var group = ref b.Groups[g];
+                    int end = group.Start + group.Count, last = n;
+                    while (last < b.Found.End && _found[last] < end) last++;
+                    if (last - n > Many && _hidden.Hides(new(-group.Half, group.Half), new Copy(new Vector4(group.Center + shift, 0)))) { n = last - 1; continue; }
+                    // far away each is so few triangles that testing it takes longer than drawing it
+                    if (last - n > Many && Vector3.Distance(group.Center + shift, eye) - group.Radius > LineBands[FarBand])
+                    {
+                        for (; n < last; n++) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
+                        n--;
+                        continue;
+                    }
+                    if (++g == b.Groups.Length) g--;
+                }
                 if (!_hidden.Hides(b.Box, b.Places[_found[n]].By(shift))) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
+            }
             b.Found.End = kept;
         }
     }

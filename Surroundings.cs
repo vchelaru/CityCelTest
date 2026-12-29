@@ -52,7 +52,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
 
-    sealed class Area { public (string, Batch)[]? Copies; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = []; }
+    sealed class Area { public (string, Batch)[]? Copies; public (string, Batch)[] Trees = []; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = []; }
     sealed class Part(Task<BuiltRegion> task, SceneRegion scene)
     {
         public readonly Task<BuiltRegion> Task = task;               // so that the source keeps it too
@@ -123,6 +123,13 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             area.World = step;
             yield return null;
         }
+        var trees = new List<(string, Batch)>();
+        foreach (var step in part.Scene.Trees(i))
+        {
+            if (step is { } t) trees.Add(t);
+            yield return null;
+        }
+        area.Trees = trees.ToArray();
         area.Steam = part.Scene.Steam(i);
         area.Own = own.ToArray();
         yield return null;
@@ -180,7 +187,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             if (first)
             {
                 // nobody drives yet, so all processors can work on it
-                IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
+                IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
                     rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).ToArray();
                 _jobs += models.Length + 20 * rest.Length;
                 foreach (var jobs in new[] { models, rest })
@@ -203,7 +210,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     if (distance > Complete(part.Task.Result, i) + Keep && area.Own != null)
                     {
                         gone.AddRange(area.Own);
-                        (area.Own, area.World, area.Steam, changed) = (null, null, [], true);
+                        (area.Own, area.World, area.Steam, area.Trees, changed) = (null, null, [], [], true);
                     }
                     if (distance > Far + Keep && area.Copies != null) (area.Copies, changed) = (null, true);
                 }
@@ -214,7 +221,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
 
         var from = CarPhysics.Car.Near(new(at.Car.X, at.Car.Y));
         var batches = new List<Batch>();
-        foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => a.Copies ?? []).GroupBy(c => c.Item1, c => c.Item2))
+        foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => (a.Copies ?? []).Concat(a.Trees)).GroupBy(c => c.Item1, c => c.Item2))
         {
             batches.Add(new Batch(model.ToArray(), from));
             yield return false;

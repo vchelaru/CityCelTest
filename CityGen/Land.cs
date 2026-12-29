@@ -38,6 +38,8 @@ public sealed partial class Land
     public readonly List<Town> Towns = new();
     public readonly List<RoadPlan> Roads = new();
     public readonly List<Mark> Marks = new();
+    /// <summary>The sort of the trees along a road, by its name.</summary>
+    public readonly Dictionary<string, string> Rows = new();
     public readonly List<Spot[]> Coasts = new();                       // rings of land
     public readonly Rect Bounds = new(-9500, -6500, 7500, 8500);
     readonly double _low, _inland;
@@ -110,6 +112,11 @@ public sealed partial class Land
                             else if (p.StartsWith("within=")) within = Number(p[7..]);
                             else if (p != "->") { through.Add((At(p), how, within)); how = ""; }
                         Roads.Add(new(w[1], w[2], w[3], Number(w[4]) / 100, through.ToArray()));
+                        break;
+                    case "trees":
+                        if (!Roads.Exists(r => r.Name == w[1])) throw new FormatException($"there is no road {w[1]} above this line");
+                        if (!Plan.TreeTypes.Append("cedars").Contains(w[2])) throw new FormatException($"'{w[2]}' is not a sort of trees: there are {string.Join(", ", Plan.TreeTypes)} and cedars");
+                        Rows[w[1]] = w[2];
                         break;
                     case "view": Marks.Add(new(w[0], w[1], w[2], At(w[3]), At(w[4]))); break;
                     case "peak" or "pass" or "place": Marks.Add(new(w[0], w[1], w[2], At(w[3]), default)); break;

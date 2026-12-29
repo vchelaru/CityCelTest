@@ -38,10 +38,15 @@ public sealed class LandTile : IRough
     /// <summary>The corners of the grid.</summary>
     public Corner[] Corners { get { if (_at == null) lock (Fine) if (_at == null) foreach (var _ in Make()) { } return _at!; } }
 
+    LandTrees.Tree[]? _trees;
+    /// <summary>What stands on it, after Steps.</summary>
+    public LandTrees.Tree[] Trees { get { if (_trees == null) lock (Fine) if (_trees == null) foreach (var _ in Steps()) { } return _trees!; } }
+
     /// <summary>In short steps, see Beside. Nothing else may ask for its corners meanwhile.</summary>
     public IEnumerable<object?> Steps()
     {
         if (_at == null) foreach (var _ in Make()) yield return null;
+        if (_trees == null) foreach (var t in LandTrees.Of(this)) if (t == null) yield return null; else _trees = t;
     }
 
     /// <summary>Whether a square of the grid, anywhere on the land, is made of smaller ones.</summary>

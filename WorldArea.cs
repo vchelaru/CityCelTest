@@ -21,12 +21,15 @@ public sealed class WorldArea
     readonly GroundMap? _ground;
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
     readonly Dictionary<(int, int), Rect[]> _buildings;              // by the squares of Block meters that they reach into
-    internal readonly Rect[] Solids;
+    internal Rect[] Solids { get; private set; }
     /// <summary>The cars that are parked here. They are among the solids, and give way when they are hit.</summary>
     internal readonly Standing[] Parked;
-    internal readonly int[] ParkedAs;                                // of the solids: the number of the car that it is, or -1
+    internal int[] ParkedAs { get; private set; }                                // of the solids: the number of the car that it is, or -1
     readonly Dictionary<(int, int), int[]> _parked = new();          // by the cell that their middle is in
-    internal readonly float[] Tops;                                  // of the solids: a car above that height is past them
+    internal float[] Tops { get; private set; }                                  // of the solids: a car above that height is past them
+    float[] _feet = [];
+    /// <summary>Whether something at this height passes over or under a solid: a tree on a hill does not stop a car in the tunnel below. The height counts from Rise; the lowest number is any height.</summary>
+    internal bool Misses(int solid, float height) => Tops[solid] <= height || _feet.Length > 0 && height < _feet[solid] && height > float.MinValue;
     internal readonly Rect[] Water;                                  // except where a road or a sidewalk leads across
     internal readonly Wall[] Walls;                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
@@ -42,7 +45,7 @@ public sealed class WorldArea
     /// <summary>One for each hub of the region, in their order, and one for the land. playground and country: what a car feels of these two, if they are hubs of the region.</summary>
     public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null) => In(new BuiltRegion(region, playground, country));
     // the squares of a land are made when they are first needed
-    static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1]) : Of(built, i));
+    static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
 
     /// <summary>One of them.</summary>
     public static WorldArea Of(BuiltRegion built, int area) => Steps(built, area).Last()!;
@@ -54,7 +57,9 @@ public sealed class WorldArea
         if (built.Tiles is { } tiles && area >= region.Hubs.Count)
         {
             if (area > region.Hubs.Count) foreach (var _ in tiles[area - region.Hubs.Count - 1].Steps()) yield return null;
-            yield return new(area == region.Hubs.Count ? new LandWays(region) : tiles[area - region.Hubs.Count - 1]);
+            var land = area == region.Hubs.Count ? new WorldArea(new LandWays(region)) : new(tiles[area - region.Hubs.Count - 1]);
+            if (area > region.Hubs.Count) foreach (var _ in land.Plant(tiles[area - region.Hubs.Count - 1].Trees)) yield return null;
+            yield return land;
             yield break;
         }
         if (area == region.Hubs.Count)
@@ -132,19 +137,7 @@ public sealed class WorldArea
         }
         Walls = walls.ToArray();
 
-        var lists = new Dictionary<(int, int), (List<int> Solids, List<int> Walls)>();
-        void Enter(Rect r, int index, bool wall)
-        {
-            for (int x = Index(r.X0 - Widest); x <= Index(r.X1 + Widest); x++)
-                for (int y = Index(r.Y0 - Widest); y <= Index(r.Y1 + Widest); y++)
-                {
-                    if (!lists.TryGetValue((x, y), out var l)) lists[(x, y)] = l = (new(), new());
-                    (wall ? l.Walls : l.Solids).Add(index);
-                }
-        }
-        for (int i = 0; i < Solids.Length; i++) Enter(Solids[i], i, false);
-        for (int i = 0; i < Walls.Length; i++) Enter(Rect.Of(Walls[i].A.X, Walls[i].A.Y, Walls[i].B.X, Walls[i].B.Y), i, true);
-        foreach (var (key, l) in lists) _cells[key] = (l.Solids.ToArray(), l.Walls.ToArray());
+        foreach (var _ in Enter()) { }
 
         var reach = new List<Rect> { layout.Bounds, _ground.Reach };
         if (Rough != null) reach.Add(Rough.Land);
@@ -167,13 +160,64 @@ public sealed class WorldArea
         return push + (Rough?.PushOut((double)center.X + push.X + from.X, (double)center.Y + push.Y + from.Y, radius, height - Rise) ?? Vector2.Zero);
     }
 
-    /// <summary>One that is only uneven ground.</summary>
-    WorldArea(IRough rough)
+    /// <summary>Notes in which cells the solids and walls are. In short steps.</summary>
+    IEnumerable<object?> Enter()
     {
-        (Rough, Ground, Solids, Parked, ParkedAs, Tops, Water, Walls, _buildings) = (rough, rough.Land, [], [], [], [], [], [], new());
-        Reach = rough.Land;
+        var lists = new Dictionary<(int, int), (List<int> Solids, List<int> Walls)>();
+        void Put(Rect r, int index, bool wall)
+        {
+            for (int x = Index(r.X0 - Widest); x <= Index(r.X1 + Widest); x++)
+                for (int y = Index(r.Y0 - Widest); y <= Index(r.Y1 + Widest); y++)
+                {
+                    if (!lists.TryGetValue((x, y), out var l)) lists[(x, y)] = l = (new(), new());
+                    (wall ? l.Walls : l.Solids).Add(index);
+                }
+        }
+        for (int i = 0; i < Solids.Length; i++) { Put(Solids[i], i, false); if (i % Few == Few - 1) yield return null; }
+        for (int i = 0; i < Walls.Length; i++) Put(Rect.Of(Walls[i].A.X, Walls[i].A.Y, Walls[i].B.X, Walls[i].B.Y), i, true);
+        int n = 0;
+        foreach (var (key, l) in lists) { _cells[key] = (l.Solids.ToArray(), l.Walls.ToArray()); if (++n % Few == 0) yield return null; }
     }
-    internal (int[] Solids, int[] Walls) Near(double x, double y) => _cells.GetValueOrDefault((Index(x), Index(y)), Nothing);
+    const int Few = 3000;
+
+    /// <summary>One that is only uneven ground. later: it makes the trees of this square when somebody asks for them first.</summary>
+    WorldArea(IRough rough, LandTile? later = null)
+    {
+        (Rough, Ground, Solids, Parked, ParkedAs, Tops, Water, Walls, _buildings, _later) = (rough, rough.Land, [], [], [], [], [], [], new(), later);
+        Reach = rough.Land.Grow(Widest + 4);                         // the outer trunks of a piece of woods stand up to 4 m beside its middle
+    }
+    volatile LandTile? _later;
+
+    /// <summary>Makes the trunks of these trees solid. In short steps.</summary>
+    IEnumerable<object?> Plant(LandTrees.Tree[] trees)
+    {
+        const float high = 11, low = 5;                              // on a steep slope the trunks of one piece stand higher and lower than its middle
+        var trunks = new List<Rect>();
+        var tops = new List<float>();
+        for (int i = 0; i < trees.Length; i++)
+        {
+            var t = trees[i];
+            foreach (var r in new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids()) { trunks.Add(r); tops.Add((float)t.Z + high); }
+            if (i % 1000 == 999) yield return null;
+        }
+        (Solids, Tops) = (trunks.ToArray(), tops.ToArray());
+        ParkedAs = Array.ConvertAll(Solids, _ => -1);
+        _feet = Array.ConvertAll(Tops, t => t - high - low);
+        foreach (var _ in Enter()) yield return null;
+    }
+
+    /// <summary>What may be solid around a place. Before this, the solids of a square of the land may not be there yet.</summary>
+    internal (int[] Solids, int[] Walls) Near(double x, double y)
+    {
+        if (_later != null)
+            lock (_cells)
+                if (_later is { } tile)
+                {
+                    foreach (var _ in Plant(tile.Trees)) { }
+                    _later = null;
+                }
+        return _cells.GetValueOrDefault((Index(x), Index(y)), Nothing);
+    }
 
     /// <summary>The parked cars whose middle is no farther away than this, by their places along x and y.</summary>
     internal void Standing(double x, double y, float reach, List<Standing> to)

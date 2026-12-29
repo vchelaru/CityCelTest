@@ -8,6 +8,8 @@ public sealed class LandLook(Region region)
     readonly Land _land = region.Plan.Land!.Land;
     readonly LandGround _ground = new(region);
     public LandGround Ground => _ground;
+    /// <summary>The sort of the trees along a road, by its name.</summary>
+    public IReadOnlyDictionary<string, string> Rows => _land.Rows;
 
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
@@ -78,7 +80,7 @@ public sealed class LandLook(Region region)
 
     /// <summary>The kinds of ground, first those that lie over the others. Each is a smooth value that is above 0 where it is; elsewhere there is grass.</summary>
     public static readonly string[] Kinds = ["stone", "sand", "cedar", "leaf_dark", "snow", "ballast", "stone", "farm", "field"];
-    public const int Farm = 7, Woods = 3;
+    public const int Farm = 7, Woods = 3, Cedar = 2;
     /// <summary>The values that Lie gives: the kinds, and how the land climbs in x and y, for its light. Small bumps are not in it, so light and shade are large shapes too.</summary>
     public static readonly int Values = Kinds.Length + 2;
     /// <summary>Meters between the places where the kinds are worked out. Between them they follow a smooth curve, so that no border has corners.</summary>
