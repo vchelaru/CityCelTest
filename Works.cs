@@ -96,6 +96,7 @@ public sealed class Works
         Box(new[] { P(r.X0, r.Y0, low), P(r.X1, r.Y0, low), P(r.X1, r.Y1, low), P(r.X0, r.Y1, low) }, Enumerable.Repeat((float)high, 4).ToArray(), color, lid);
 
     // ------------------------------------------------------------ the ground's own steps
+    const float Low = .25f;                                      // a higher step stops a car, so it gets a railing: it looks like a curb without one
     /// <summary>A wall where two lines of the table lie close together: stone, a coping, and a railing above a drop that is worth one.</summary>
     void Retain(bool vertical, double from, double to)
     {
@@ -124,7 +125,7 @@ public sealed class Works
             Terrain.Side(a1, b1, Math.Min(c.Z, d.Z));
             var (x, y) = ((a.X + b.X) / 2 + At.X, (a.Y + b.Y) / 2 + At.Y);
             var off = n * -.3f;
-            if (Math.Abs(drop) > .8f && !Array.Exists(_open, r => r.Contains(x + off.X, y + off.Y)) && !_layout.Decks.Exists(k => k.Over(x + off.X, y + off.Y) != null)) Fence(a, b, true);
+            if (Math.Abs(drop) > Low && !Array.Exists(_open, r => r.Contains(x + off.X, y + off.Y)) && !_layout.Decks.Exists(k => k.Over(x + off.X, y + off.Y) != null)) Fence(a, b, true);
         }
     }
 

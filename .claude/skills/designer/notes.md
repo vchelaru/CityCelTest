@@ -12,6 +12,8 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
 - At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
+- Principle: systems are married to each other. Everything the player buys or does to a car has a use in gameplay: a blue car for pizza, a clean car for a movie scene, a van for flower deliveries. In Forza, painting or fixing up a car looks nice and is pointless.
+- Principle: there is always something to do, but not everything. Most missions are locked until the player earns their way in, by having the right car, look or condition. "Nobody is locked out" is not a rule for single events. Some jobs, and joining a friend in co-op, stay open to everyone and earn less.
 - People will still play in a silly way, and the game can't be too strict about that.
 - Set in an invented place that looks Japanese. Nobody calls it Japan, and its customs, history and map are made up.
 - 90s style: no cell phones and no Google Maps.
@@ -24,7 +26,8 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
-- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. How it works in the story gets decided later.
+- Co-op is a must, at least in free roam. Online comes first, each player on their own computer, including two laptops in the same house. A small group, more than 2 but fewer than 8, joins by invitation only. Single player and co-op are the same game: the world belongs to the player who started it, and others join and leave it whenever they want. For now, whatever a joining player earns belongs to that world's profile, and player 1 gets to spend it. How it works in the story gets decided later.
+- A joining player drives either a free basic car in a different color, which earns less money, or one of player 1's own cars, which earns the full amount. That gives buying more cars a real benefit in multiplayer.
 
 ## Build order
 
@@ -50,6 +53,9 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
 - Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
 - Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
+- Every system has a time and place, also the wild ones. Driving fast belongs to the night racing clubs. Wrecking things belongs to a movie studio, with many scenes: a fast course where hitting objects makes the chase exciting, wrecking into another car to stop it, and a cliff or a big jump as the finale.
+- Different movies need different cars, like a jeep for a dinosaur chase. Some lend the player the car and pay less. Others are only open to a player who owns the right one, even if that's a little unrealistic.
+- For movie scenes and similar jobs, the studio may fix the damage for free: "We know this will bang up your car. Don't worry, we'll fix it up." The player's own car may have to be fully repaired before the scene, so the studio isn't a free repair for old damage. The studio has an on-site shop that can do it right there, but it costs more than the player's own mechanic.
 
 ## Damage and repairs
 

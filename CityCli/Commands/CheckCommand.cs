@@ -12,6 +12,9 @@ static class CheckCommand
         var mistakes = City.Check(out var region);
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
         if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes)}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
+        var missing = City.ToExport(region!);
+        var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name)) : null).ToArray();
+        if (open.Length > 0) return (string.Join("\n", open), 1);
         var only = args.Positional.FirstOrDefault();
         if (only != null && !region!.Plan.Hubs.Exists(h => h.Name == only)) throw args.Wrong($"there is no hub '{only}'. Hubs: {string.Join(", ", region.Plan.Hubs.Select(h => h.Name))}");
 
@@ -23,7 +26,6 @@ static class CheckCommand
             lines.AddRange(lots.Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[i].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}")));
             if (only != null) lines.AddRange(Free(region.Hubs[i], lots));
         }
-        var missing = City.ToExport(region);
         lines.Add(missing.Length > 0
             ? $"city.txt has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
             : $"city.txt has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");

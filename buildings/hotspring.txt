@@ -3,11 +3,41 @@ width   47.2           # of the building, along the road
 depth   37           # away from the road
 beside  0.4          # free on each side
 front   0.3          # between the sidewalk and the front wall
-# paving  pave_stone     # the ground of the lot: pave_sidewalk, pave_stone, pave_concrete or pave_sand
+paving  pave_stone     # the ground of the lot: pave_sidewalk, pave_stone, pave_concrete or pave_sand
 
 # Colors that change from copy to copy. A lot line can set them too, with wall= and roof=. The names are in Content/Models/City/palette.txt.
 wall    wood wood_dark
 roof    roof_brown roof_gray
+
+# What stops a car, from one corner to the opposite one: x to the right and y back from the middle of the front wall. A car drives on
+# the rest, so what stands here is at least 0.6 m tall.
+solid   -19.1 4  19.1 33            # the pools
+solid   -5 1.5  -22.7 1.7         # the fences and the stone lanterns
+solid   -4.65 1.15  -3.75 2.05
+solid   5 1.5  22.7 1.7
+solid   3.75 1.15  4.65 2.05
+solid   -5 35.5  -22.7 35.7
+solid   -4.65 35.15  -3.75 36.05
+solid   5 35.5  22.7 35.7
+solid   3.75 35.15  4.65 36.05
+solid   -12.2 2.5  -6.8 2.9         # the sign
+solid   9.4 1.8  15.6 4             # the foot bath
+solid   -20.42 3.88  -20.18 4.12   # the posts of the paper lanterns
+solid   -20.42 9.68  -20.18 9.92
+solid   -20.42 15.48  -20.18 15.72
+solid   -20.42 21.28  -20.18 21.52
+solid   -20.42 27.08  -20.18 27.32
+solid   -20.42 32.88  -20.18 33.12
+solid   20.18 3.88  20.42 4.12
+solid   20.18 9.68  20.42 9.92
+solid   20.18 15.48  20.42 15.72
+solid   20.18 21.28  20.42 21.52
+solid   20.18 27.08  20.42 27.32
+solid   20.18 32.88  20.42 33.12
+solid   -21.8 2.2  -21.4 2.6     # the trees
+solid   -21.8 34.8  -21.4 35.2
+solid   21.4 2.2  21.8 2.6
+solid   21.4 34.8  21.8 35.2
 
 # Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
 # (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.

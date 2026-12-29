@@ -10,3 +10,11 @@ wall    wall_cream wall_gray wall_pink
 
 # It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.
 far
+
+# What stops a car, from one corner to the opposite one: x to the right and y back from the middle of the front wall. A car drives on
+# the rest, so what stands here is at least 0.6 m tall. 'tall': it also hides a car from the camera.
+solid   -13 3.2  13 18  tall
+solid   -9.4 1.4  9.4 19.2  tall
+solid   -5.2 0  5.2 20  tall
+solid   -6.1 -2.8  -5.3 -2           # the pillars in front of the door
+solid   5.3 -2.8  6.1 -2

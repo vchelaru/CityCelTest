@@ -6,8 +6,9 @@ mark_sensitivity  1.0     # x         0.6 to 2.    Higher: softer slides and sma
 mark_lifetime     60      # s         10 to 300.   How long a mark stays. It fades out over the last part.
 
 smoke_amount      1.0     # x         0.5 to 2.    Puffs from sliding tires.
-smoke_from        7.5     # m/s       7 to 12.     How hard a tire must slide before it smokes. Full gas with full steering reaches 6.6, a real slide 10 to 20.
-smoke_buildup     1.0     # s         0.3 to 2.    How long a hard slide takes to full smoke. Shorter: short slides smoke more.
+smoke_from        7.0     # m/s       6.7 to 12.   How hard a tire must slide before it smokes. Full gas with full steering reaches 6.6 in the small car, a real slide 10 to 20.
+smoke_buildup     0.8     # s         0.3 to 2.    How long a hard slide takes to full smoke. Shorter: short slides smoke more, and so does braking.
+brake_smoke       1.0     # x         0.5 to 1.4.  Puffs from hard braking, before the tires slide. They build up the longer it lasts, slower than in a slide.
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 

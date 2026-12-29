@@ -26,6 +26,8 @@ public sealed class Puffs(int capacity)
     int _made;
 
     public int Capacity => _all.Length;
+    /// <summary>How many there have been so far.</summary>
+    public int Made => _made;
 
     public void Clear()
     {

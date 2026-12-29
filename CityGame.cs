@@ -63,6 +63,7 @@ public sealed partial class CityGame : Game
     string? _problem;                        // what is wrong with one of the text files, shown until it loads
     bool _free;
     bool _aiming;                            // Z is down: a ring shows what letting go would mark
+    bool _letGoZ;                            // since the last frame. Also after a tap within one frame, as while a picture is saved, which the state of the keys never shows
     bool _marking;                           // Z was let go: mark what the next frame shows
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
@@ -120,6 +121,7 @@ public sealed partial class CityGame : Game
         Content.RootDirectory = "Content";
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
+        Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
     }
 
     protected override void LoadContent()
@@ -225,7 +227,7 @@ public sealed partial class CityGame : Game
         _renderer.SetPaints(palette.Paints);
         (_dashboard ??= new Dashboard(this)).Palette = palette;
         // the mouse of whoever works on this computer is no part of a hidden picture
-        if (_runs.Active) MonoGameGum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
+        if (_runs.Active) Gum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
         _circles?.Dispose();
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
@@ -378,6 +380,8 @@ public sealed partial class CityGame : Game
     {
         if (_mapOnly) { Done = true; return; }
         KeyboardState keys = Keyboard.GetState(), last = _keys;
+        bool letGoZ = _letGoZ;
+        _letGoZ = false;
         MouseState mouse = Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
         GamePadState pad = Pad(), lastPad = _pad;
@@ -406,7 +410,7 @@ public sealed partial class CityGame : Game
         if (Waits) { base.Update(time); return; }                                               // everything, the car too
         if (IsActive && !taken)
         {
-            if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), last.IsKeyDown(Keys.Z), GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);

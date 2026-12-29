@@ -54,11 +54,11 @@ sealed class Folder : IDisposable
         File.WriteAllText(Path.Combine(Root, file), text);
     }
 
-    /// <summary>Empty files in place of the models that the plan needs and the real city doesn't have.</summary>
+    /// <summary>Models without a triangle in place of the models that the plan needs and the real city doesn't have.</summary>
     public void FillModels()
     {
         City.Open();
-        foreach (var p in City.ToExport(City.Build())) File.WriteAllText(CityFiles.Model(p), "");
+        foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);
     }
 
     public bool Has(params string[] file) => File.Exists(Path.Combine(file.Prepend(Root).ToArray()));

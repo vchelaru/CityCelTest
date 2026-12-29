@@ -275,12 +275,12 @@ public class CommandTests
     [Fact]
     public void Z_marks_when_it_is_let_go_in_the_window()
     {
-        Assert.Equal((true, false), ZMark.Key(down: true, wasDown: false, inWindow: true));
-        Assert.Equal((true, false), ZMark.Key(down: true, wasDown: true, inWindow: true));
-        Assert.Equal((false, true), ZMark.Key(down: false, wasDown: true, inWindow: true));
-        Assert.Equal((false, false), ZMark.Key(down: false, wasDown: false, inWindow: true));
-        Assert.Equal((false, false), ZMark.Key(down: true, wasDown: true, inWindow: false));
-        Assert.Equal((false, false), ZMark.Key(down: false, wasDown: true, inWindow: false));
+        Assert.Equal((true, false), ZMark.Key(down: true, letGo: false, inWindow: true));
+        Assert.Equal((false, true), ZMark.Key(down: false, letGo: true, inWindow: true));
+        Assert.Equal((false, false), ZMark.Key(down: false, letGo: false, inWindow: true));
+        Assert.Equal((true, true), ZMark.Key(down: true, letGo: true, inWindow: true));               // and pressed again in the same frame
+        Assert.Equal((false, false), ZMark.Key(down: true, letGo: false, inWindow: false));
+        Assert.Equal((false, false), ZMark.Key(down: false, letGo: true, inWindow: false));
     }
 
     [Fact]
@@ -494,6 +494,19 @@ public class CommandTests
             return File.ReadAllBytes(path.Split('\n')[^1]);
         }
         Assert.NotEqual(Picture("0"), Picture("1"));
+    }
+
+    [Fact]
+    public void Low_ground_that_stops_a_car_is_a_mistake()
+    {
+        var text = File.ReadAllLines(Path.Combine(Folder.Real, "buildings", "hotspring.txt"));
+        string[] Look(IEnumerable<string> lines)
+        {
+            Catalog.Use(new[] { BuildingType.Parse("hotspring", string.Join('\n', lines)) });
+            return LowGround.LooksOpen(new[] { "hotspring" }, n => new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", n + ".mesh"))).ToArray();
+        }
+        Assert.Empty(Look(text));
+        Assert.StartsWith("hotspring stops cars on ", Assert.Single(Look(text.Where(l => !l.StartsWith("solid")))));
     }
 
     [Fact]
