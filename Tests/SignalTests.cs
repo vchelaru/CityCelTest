@@ -224,7 +224,7 @@ public class SignalTests(ITestOutputHelper output)
     {
         int n = 0;
         var runs = Many.AsParallel().AsOrdered().Select(m => Drive(m.Hub, 300, null, run =>
-            run.Steers = TrafficTests.Reckless(run, run.Cars.Map.Hub(City.Plan.Hubs.FindIndex(h => h.Name == m.Hub)), m.Seed, TrafficTests.Names[m.Seed - 1], 12.5f), m.Seed)).ToArray();
+            run.Steers = TrafficRuns.Reckless(run, run.Cars.Map.Hub(City.Plan.Hubs.FindIndex(h => h.Name == m.Hub)), m.Seed, TrafficRuns.Names[m.Seed - 1], 12.5f), m.Seed)).ToArray();
         foreach (var seen in runs)
             foreach (var way in seen)
                 for (int k = 1; k + 30 < way.Count; k++)

@@ -218,7 +218,7 @@ public class ParkedCarsTests(ITestOutputHelper output)
 
     /// <summary>
     /// Some of each town in its lanes, for five minutes. To the traffic they are what things in the same places are, to the last trip. How well it
-    /// gets around things is what TrafficTests.Disturbed is about.
+    /// gets around things is what DisturbedTrafficTests is about.
     /// </summary>
     [Fact]
     public void The_traffic_arrives_with_pushed_cars_in_its_lanes()

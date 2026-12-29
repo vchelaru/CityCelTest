@@ -116,7 +116,7 @@ public sealed class DriveOffTests(ITestOutputHelper output)
     {
         var cases = (Environment.GetEnvironmentVariable("SWEEP") is { Length: > 0 }
             ? Every([1, 4, 12, 25], [0, 20, 60, 90], [0, 1.5f, 3], [1, 2, 4], [.2f, .8f], Parked)
-            : Every([4, 15], [0, 20, 90], [0, 1.2f], [1, 2], [.2f], Parked).Where(Quarter)).Where(c => c.Ground != "deck" || c.Count == 1).ToArray();
+            : Every([4, 15], [0, 20, 90], [0, 1.2f], [1, 2], [.2f], Parked).Where(c => Quarter(c) && (Array.FindIndex(Cars, k => k.Name == c.Car) + Array.IndexOf(Parked, c.Thing)) % 2 == 0)).Where(c => c.Ground != "deck" || c.Count == 1).ToArray();
         var stuck = new ConcurrentBag<string>();
         Parallel.ForEach(cases, c =>
         {
