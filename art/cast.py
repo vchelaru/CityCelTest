@@ -8,15 +8,60 @@ dot = lambda x, z, c, r=.007, r2=None: (("dot", x, z, r, r2 or r), c, None)     
 
 POSES = {
     "stand": {},
+    "face": dict(head=(0, 6, -10), lean=(0, -2, 0)),            # for a portrait
 }
 
 shirt_front = [([(-.16, 1.0), (.16, 1.0), (.10, .74), (0, .66), (-.10, .74)], "bright", None)]
 
+V = [(-.34, 1.02), (.34, 1.02), (.17, .74), (.13, .0), (-.13, .0), (-.17, .74)]
+man = dict(ew=.082, eh=.080, ez=.395, mouth=.17, nose=.255, blush=0)
+
 CAST = {
-    # a young woman who works at the flower shop
-    "hana": dict(skin=1, hair=("bob", "h_brown"), eyes="brown", face=dict(), extras=[("clip", "mustard")],
-                 wear=[("legs", 0, "bright", 1, 1, "bright", .30, None, .28), ("shoes", "scarlet"), ("skirt", "denim", .44, 1.5, 0, .37), ("top", "mustard", .90, 1.12, .31, 0, "mustard"),
-                       ("front", [([(-.34, 1.02), (.34, 1.02), (.17, .74), (.12, .36), (-.12, .36), (-.17, .74)], "bright", None), line([(-.17, .76), (-.12, .36)]), line([(.17, .76), (.12, .36)]),
-                                  dot(-.22, .68, "cream"), dot(-.20, .56, "cream"), dot(-.19, .44, "cream"), line([(.36, .50), (.64, .505)], .006)]), ("collar", "bright")],
-                 poses={"own": dict(L=(.10, .22, -.93), Lp=(1, .5, 0), R=(-.42, -.40, .42), Rp=(-.6, .1, -1), Rh="open", Rn=(0, -1, 0), head=(-2, 7, 4), lean=(0, -3, 0), hips=(.012, 0, 0), Lf=(.0, .02, 0), Rf=(-.03, -.06, 0), Ry=-20)}),
+    # the florist
+    "hana": dict(skin=1, hair=("bob", "h_brown"), eyes="brown", waist=.86, extras=[("clip", "scarlet")],
+                 wear=[("legs", 0, "bright", 1, 1, "bright", .30, None, .28), ("shoes", "scarlet"), ("skirt", "denim", .44, 1.75, 0, .37, None, .002), ("top", "mustard", .90, 1.12, .14, .08, "mustard", .014),
+                       ("front", [(V, "bright", None), line([(-.17, .76), (-.13, .02)]), line([(.17, .76), (.13, .02)]), dot(-.22, .68, "cream"), dot(-.20, .50, "cream"), dot(-.20, .32, "cream"), line([(.38, .36), (.72, .365)], .006)]),
+                       ("collar", "bright", .24)],
+                 poses={"own": dict(L=(.10, .16, -.94), Lp=(1, .5, 0), R=(-.22, -.42, .34), Rp=(-.35, .2, -1), Rh="open", Rn=(0, -1, 0), Rd=(-.18, -.05, 1), head=(-2, 9, 5), lean=(-2, -6, 4), hips=(.028, 0, 0), Lf=(-.04, .02, 0), Rf=(-.10, -.12, 0), Ry=-28)}),
+    # keeps the shop, and thinks that everything was better before
+    "genzo": dict(skin=2, tall=.92, stout=1.15, neck=.6, sh=1.18, heads=4.1, thick=1.1, hair=("bald", "h_gray"), eyes="gray", brow="h_steel", old=1, lash=0, jaw=1.4, mood="stern",
+                  face=dict(man, wide=1.02, eh=.062, open=.70, brow=2.3, nose_size=1.9, tilt=-.35, ez=.41, mouth=.125, mouth_wide=.9), extras=[("headband", "bright"), ("mustache", "h_gray")],
+                  wear=[("legs", .97, "khaki", 1.15), ("shoes", "wood", None), ("top", "cream", .40, 1.25, -.10, 0), ("collar", "cream", .10), ("front", [line([(0, .95), (0, .70)], .003), dot(.0, .84, "wood_dark", .005)]), ("apron", "indigo", .70, .46, .92, True, "denim")],
+                  poses={"own": dict(L=(-.60, -.86, -.20), Lp=(1, -.2, -.9), R=(.52, -.98, -.32), Rp=(-1, -.2, -.9), Lh="fist", Rh="flat", Ln=(0, 1, 0), Rn=(0, 1, 0), head=(4, -5, -8), lean=(-7, 3, 0), hips=(-.01, -.01, 0), Lf=(.16, -.04, 0), Rf=(-.06, 0, 0), Ly=28, Ry=-14)}),
+    # always late for school
+    "mika": dict(skin=1, tall=.97, waist=.88, hair=("ponytail", "h_dark", "scarlet"), eyes="green", mood="laugh",
+                 wear=[("legs", 0, "bright", 1, 1, "navy", .52, None, .2), ("shoes", "leather", "wood_dark"), ("skirt", "navy", .34, 1.95, 16, .34, None, .002), ("top", "bright", .36, 1.25, .16, .16, "navy", .012), ("sailor", "navy")],
+                 extras=[("bag", "leather", -1, "wood_dark")],
+                 poses={"own": dict(lean=(11, -5, 10), head=(-12, 6, -4), L=(.22, -.66, .16), Lp=(.5, .3, -1), Lh="fist", R=(-.30, .50, -.42), Rp=(-.4, 1, -.2), Rh="fist", Lf=(-.05, .52, .20), Lt=42, Rf=(.02, -.34, .03), Rt=-8, swing=.03)}),
+    # repairs everything with an engine
+    "tetsu": dict(skin=3, tall=1.15, sh=1.36, neck=.8, heads=5.2, thick=1.22, hair=("under", "h_black"), eyes="brown", lash=0, jaw=1.45, mood="calm",
+                  face=dict(man, eh=.074, open=.86, brow=1.8, nose_size=1.4, mouth_wide=1.35, stubble=1, wide=.98), extras=[("cap", "scarlet", "scarlet", "bright"), ("held", "wrench", "R")],
+                  wear=[("legs", .97, "coveralls", 1.12, 1.05, None, 0, "denim"), ("shoes", "coal", "black", "boot"), ("top", "coveralls", .40, 1.22, 0, 0, "denim"),
+                        ("front", [([(-.30, 1.03), (.30, 1.03), (0, .74)], "bright", None), line([(-.30, 1.0), (0, .74), (.30, 1.0)]), line([(0, .74), (0, .05)], .004), ([(.34, .70), (.68, .70), (.68, .52), (.34, .52)], "denim", None), line([(.34, .70), (.68, .70)]),
+                                   (("dot", -.50, .64, .024, .012), "mustard", None), line([(-.9, .28), (-.3, .265), (.3, .265), (.9, .28)], .010, (1, 1), "denim")]), ("collar", "coveralls", .16)],
+                  poses={"own": dict(L=(-.02, -.14, -.60), Lp=(1, .45, -.1), Lh="fist", Ln=(-.3, 1, 0), R=(-.24, -.42, .16), Rp=(-.6, .2, -1), Rh="hold", Rn=(0, 1, 0), Rd=(.55, -.1, .8), head=(0, 7, 8), hips=(-.03, 0, 0), lean=(-3, 6, 0), Lf=(.22, -.06, 0), Ly=30, Rf=(.04, 0, 0), Ry=-10)}),
+    # has a train to catch
+    "sato": dict(skin=1, tall=1.20, sh=.92, heads=5.4, thick=.88, waist=.92, legs=1.06, hair=("neat", "h_black"), eyes="gray", lash=0, jaw=.95, mood="sad",
+                 face=dict(man, wide=.84), extras=[("glasses", "coal"), ("held", "case", "L")],
+                 wear=[("legs", .985, "slate", 1.02), ("shoes", "leather", "wood_dark"), ("top", "slate", .94, 1.12, -.16, 0),
+                       ("front", [([(-.36, 1.03), (.36, 1.03), (.30, .80), (0, .36), (-.30, .80)], "bright", None), ([(-.075, .96), (.075, .96), (.05, .90), (.10, .50), (0, .40), (-.10, .50), (-.05, .90)], "scarlet", None),
+                                  line([(-.40, 1.0), (-.44, .80), (-.30, .76), (0, .36)]), line([(.40, 1.0), (.44, .80), (.30, .76), (0, .36), (0, -.12)]), dot(-.06, .26, "coal", .006), dot(-.06, .10, "coal", .006), line([(.40, .66), (.66, .67)], .005)]), ("collar", "bright", .12, .02)],
+                 poses={"own": dict(lean=(12, 4, -6), head=(8, -5, -18), R=(.24, -.62, -.24), Rp=(-1, 0, -.8), Rh="fist", Rd=(1, -.2, .15), Rn=(0, 1, -.3), L=(.12, -.08, -.96), Lh="fist", Ln=(-1, 0, 0), hips=(-.015, .02, 0), Lf=(.03, -.20, 0), Rf=(0, .16, .03), Rt=18, gaze=(-.3, -.5))}),
+    # everybody's grandmother
+    "tome": dict(skin=1, tall=.80, stout=.4, neck=.35, heads=3.7, sh=1.02, hair=("bun", "h_gray"), eyes="gray", brow="h_steel", old=2, jaw=1.15,
+                 face=dict(closed=1, blush=1.1, ez=.39), extras=[("glasses", "wood", .86), ("held", "cane", "R")],
+                 wear=[("legs", 0, "bright", 1, 1, "cream", .4, None, .5), ("shoes", "plum", None), ("skirt", "slate", .74, 1.30, 0, .30), ("top", "plum", .92, 1.3, -.10, .06, None, .012),
+                       ("front", [([(-.34, 1.03), (.34, 1.03), (.14, .74), (.10, -.1), (-.10, -.1), (-.14, .74)], "cream", None), line([(-.32, 1.0), (-.14, .74), (-.10, -.1)]), line([(.32, 1.0), (.14, .74), (.10, -.1)]), (("line", [(-.10, .50), (0, .47), (.10, .50)], .008, (1, 1)), "mustard", None)])],
+                 poses={"own": dict(lean=(32, 0, 0), hips=(0, .045, 0), head=(-32, -8, 10), R=(.02, -.70, -.40), Rp=(-1, .1, -.3), Rh="fist", Rd=(.3, -1, -.35), Rn=(.6, .2, -1), L=(-.42, .42, -.62), Lp=(1, .6, 0), Lh="fist", Ln=(0, -1, 0))}),
+    # first year of school, knows every car by its sound
+    "riku": dict(skin=2, tall=.70, heads=3.2, neck=.7, sh=.96, thick=1.08, hair=("under", "h_tan"), eyes="blue", lash=0, mood="shout",
+                 face=dict(ew=.092, eh=.105, ez=.36, blush=1, wide=1.0, freckles=1), extras=[("schoolhat", "yellow", "navy")],
+                 wear=[("legs", .46, "navy", 1.18, 1.25, "bright", .25), ("shoes", "scarlet"), ("top", "sky", .36, 1.3, -.10, .22, None, .016), ("front", [([(-.95, .52), (.95, .52), (.95, .40), (-.95, .40)], "bright", None), line([(-.3, .98), (0, .90), (.3, .98)], .004)])],
+                 poses={"own": dict(up=.12, L=(.60, -.20, .62), Lp=(1, .3, 0), Lh="open", Ln=(0, -1, 0), R=(-.52, -.26, .62), Rp=(-1, .3, -.4), Rh="open", Rn=(0, -1, 0), Lf=(.20, .16, .30), Lt=24, Rf=(-.10, -.10, .06), Rt=10, head=(-14, 8, 0), lean=(-7, -9, 0))}),
+    # noodles, still hot
+    "nao": dict(skin=2, tall=1.02, waist=.88, hair=("under", "h_red"), eyes="green", lash=1, mood="happy",
+                face=dict(freckles=1, brow=1.3), extras=[("helmet", "bright", "scarlet"), ("box", (.30, .30, .26), (0, -.215, .40), "crate")],
+                wear=[("legs", .97, "bright", 1.05), ("shoes", "scarlet", "bright", "boot"), ("top", "scarlet", .93, 1.25, -.04, .16, "bright"),
+                      ("front", [line([(0, 1.0), (0, 0)], .005, (1, 1), "bright"), line([(-.95, .74), (0, .70), (.95, .74)], .012, (1, 1), "bright")]), ("collar", "scarlet", .08)],
+                poses={"own": dict(L=(-.10, -.66, -.42), Lp=(1, .3, -.7), R=(.10, -.66, -.42), Rp=(-1, .3, -.7), Lh="flat", Rh="flat", Ld=(-.5, -1, 0), Rd=(.5, -1, 0), Ln=(-.2, 0, 1), Rn=(.2, 0, 1), lean=(-9, 4, 0), head=(6, -8, 10), Lf=(.02, -.30, 0), Rf=(0, .22, .05), Rt=24)}),
 }

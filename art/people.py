@@ -32,7 +32,8 @@ kit.PALETTE.update({
     "sage": ("#A8CC9C", "#84B080", "#54785C"), "khaki": ("#D8C498", "#BCA474", "#80694C"), "slate": ("#8894AC", "#687490", "#444C68"),
     "leather": ("#B4704C", "#905438", "#5C3428"), "coal": ("#4C5064", "#343848", "#20222E"), "sky": ("#A4DCF8", "#78C0EC", "#4C88BC"),
     "scarlet": ("#F86058", "#DC3840", "#981C34"), "bright": ("#FFFFFF", "#F2F4F8", "#ACB6D0"), "coveralls": ("#6CA0D8", "#4C80BC", "#30547C"),
-    "eyewhite": ("#FCFCFC", "#FCFCFC", "#D0D2E8"),
+    "stub1": ("#E8C4B4", "#E8C4B4", "#CC9088"), "stub2": ("#E0B090", "#E0B090", "#BC7C68"), "stub3": ("#C48C68", "#C48C68", "#945C4C"),
+    "h_steel": ("#7C84A0",) * 2 + ("#5C6480",), "eyewhite": ("#FCFCFC", "#FCFCFC", "#D0D2E8"),
 })
 kit.GLOW.update({
     "line": "#2A1C28", "lip": "#8C3C3C", "mouth": "#8E2434", "tongue": "#F47C7C", "teeth": "#FCFCF8", "spark": "#FEFEFC",
@@ -40,7 +41,7 @@ kit.GLOW.update({
     "iris_gray": "#74809C", "iris_gray_d": "#2C3048", "sweat": "#9CDCF8", "lens": "#D8F0F8",
 })
 
-CLOTH = ("cream", "mustard", "denim", "navy", "plum", "rose", "sage", "khaki", "slate", "leather", "coal", "sky", "scarlet", "bright", "coveralls")
+CLOTH = ("cream", "mustard", "denim", "navy", "plum", "rose", "sage", "khaki", "slate", "leather", "coal", "sky", "scarlet", "bright", "coveralls", "indigo")
 
 # heads tall, height in meters, and shares of the height: half the shoulders, arm, radius of arm and leg, length of a hand, share of leg
 STYLES = {
@@ -67,10 +68,10 @@ def skull(wide, jaw, long=1):
 
 class Person:
     def __init__(self, style="B", tall=1.0, skin=1, stout=0, sh=1.0, heads=None, face=None, hair=("bob", "h_brown"), eyes="brown", iris=None, brow=None, wear=(), extras=(), old=0, lash=1, jaw=1.0,
-                 pose=None, mood="calm", legs=1.0):
+                 pose=None, mood="calm", legs=1.0, thick=1.0, waist=1.0, neck=1.0):
         s = dict(STYLES[style])
         self.style, self.F, self.skin, self.old, self.lash, self.mood, self.eyes = style, Figure(), f"skin{skin}", old, lash, mood, eyes
-        self.tone, self.stout = skin, stout
+        self.tone, self.stout, self.waist = skin, stout, waist
         self.H = H = s["tall"] * tall
         self.h = H / (heads or s["heads"])
         self.face = dict(FACES[style], **(face or {}))
@@ -78,13 +79,13 @@ class Person:
         p = self.pose = dict(dict(lean=(0, 0, 0), head=(0, 0, 0), hips=(0, 0, 0), L=(.17, -.05, -.97), R=(-.17, -.05, -.97), Lp=(.6, .8, 0), Rp=(-.6, .8, 0), Lh="relax", Rh="relax",
                                   Lf=(.0, 0, 0), Rf=(.0, 0, 0), Ly=8, Ry=-8, up=0, turn=0, Lk=(0, -1, 0), Rk=(0, -1, 0)), **(pose or {}))
         self.leg = s["leg"] * H * legs
-        self.neck = s["neck"] * H
+        self.neck = s["neck"] * H * neck
         self.torso = H - self.h * .97 - self.neck - self.leg
-        self.sh, self.ra, self.rl, self.arm, self.hand, self.foot, self.rn = s["sh"] * H * sh, s["ra"] * H, s["rl"] * H, s["arm"] * H, s["hand"] * H, s["foot"] * H, s["rn"] * H
+        self.sh, self.ra, self.rl, self.arm, self.hand, self.foot, self.rn = s["sh"] * H * sh, s["ra"] * H * thick, s["rl"] * H * thick, s["arm"] * H, s["hand"] * H, s["foot"] * H, s["rn"] * H
         self.root = turn(z=p["turn"], to=(0, 0, p["up"] * H))
         zc = self.leg
         hips = V(*p["hips"]) * H + V(0, 0, zc)
-        self.pelvis = self.root @ turn(x=p["lean"][0] * .25, z=p["lean"][2] * .4, to=hips)
+        self.pelvis = self.root @ turn(x=p["lean"][0] * .25, y=p.get("tilt", -p["lean"][1] * .9), z=p["lean"][2] * .4, to=hips)
         self.chest = self.root @ turn(*p["lean"], to=hips)                    # its 0 is the crotch, its top the neck
         T = self.torso
         neck = put(self.chest, (0, .005 * H, T))
@@ -110,7 +111,7 @@ class Person:
         T, s, H = self.torso, self.sh, self.H
         st = self.stout
         r = [(-.01 * H, .70 * s, .50 * s, .55 * s), (.06 * T, .86 * s * (1 + .35 * st), .62 * s * (1 + .5 * st), .66 * s * (1 + .2 * st)), (.20 * T, .90 * s * (1 + .4 * st), .64 * s * (1 + .8 * st), .66 * s * (1 + .2 * st)),
-             (.42 * T, .80 * s * (1 + .5 * st), .60 * s * (1 + 1.0 * st), .56 * s * (1 + .2 * st)), (.62 * T, .86 * s * (1 + .3 * st), .64 * s * (1 + .5 * st), .58 * s * (1 + .15 * st)), (.80 * T, .93 * s, .58 * s, .56 * s), (.905 * T, .82 * s, .46 * s, .48 * s),
+             (.42 * T, .80 * s * self.waist * (1 + .5 * st), .60 * s * self.waist ** .5 * (1 + 1.0 * st), .56 * s * (1 + .2 * st)), (.62 * T, .86 * s * (1 + .3 * st), .64 * s * (1 + .5 * st), .58 * s * (1 + .15 * st)), (.80 * T, .93 * s, .58 * s, .56 * s), (.905 * T, .82 * s, .46 * s, .48 * s),
              (.965 * T, .56 * s, .36 * s, .40 * s), (1.0 * T, self.rn * 1.25, self.rn * 1.2, self.rn * 1.25), (1.012 * T, self.rn * 1.0, self.rn * .9, self.rn)]
         if low > 0:                              # it ends higher up
             r = [(low * T, *(np.interp(low * T, [q[0] for q in r], [q[i] for q in r]) for i in (1, 2, 3)))] + [q for q in r if q[0] > low * T + .02 * T]
@@ -135,20 +136,26 @@ class Person:
         c = a + V(*p[k]) * self.arm
         e, c = bend(a, c, self.arm * .5, self.arm * .5, p[k + "p"])
         a, e, c = (put(self.chest, q) for q in (a, e, c))
-        path = curve([a, a + (e - a) * .5, e + (a - e) * .11, e + ((a - e) + (c - e)) * .025, e + (c - e) * .11, e + (c - e) * .5, c], 5)
+        path = curve([a, a + (e - a) * .5, e + (a - e) * .07, e + ((a - e) + (c - e)) * .008, e + (c - e) * .07, e + (c - e) * .5, c], 5)
         n = len(path)
-        cut = max(2, round(sleeve * (n - 1)))
+        far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        cut = max(2, int(np.argmin(abs(far / far[-1] - sleeve))))
         up = unit(np.cross(e - a, c - e)) if np.linalg.norm(np.cross(unit(e - a), unit(c - e))) > .05 else V(0, 1, 0)
         def limbs(i0, i1, radii, color, ends):
             q = path[i0:i1 + 1]
             return self.F.add(tube(q, radii, 1, 18, 1, ends, up), color)
         if sleeve < .97:
-            u0 = cut / (n - 1)
             limbs(max(cut - 3, 0), n - 1, [r * .86, r * .8, r * .66], self.skin, (True, True))
         if sleeve > 0:
             rr = r * 1.12 * loose
             end = rr * (1.0 if sleeve < .6 else .92) * (1.12 if sleeve < .6 else 1)
-            calm(limbs(0, cut, [rr * 1.08, rr, (rr + end) / 2, end], color, (True, False)), cut + 5, 18, 14)
+            along = np.linspace(0, 1, cut + 1)
+            rad = np.interp(along, [0, .33, .66, 1], [rr * .98, rr, (rr + end) / 2, end])
+            fold = (1 - (unit(a - e) @ unit(c - e) * -1)) / 2                 # 0: straight, 1: folded together
+            mid = 15
+            for i in range(len(rad)):
+                rad[i] *= 1 + min(1, fold * 2.2) * (.10 * math.exp(-((i - mid) / 3.0) ** 2) + .02 * math.cos((i - mid) * 1.7) * math.exp(-((i - mid) / 5.0) ** 2))
+            calm(limbs(0, cut, rad, color, (True, False)), cut + 5, 18, 8)
             if cuff:
                 d = unit(path[cut] - path[cut - 1])
                 self.F.add(tube([path[cut] - d * r * .7, path[cut] + d * r * .12], [end * 1.10, end * 1.10], 1, 18, 1, (False, False), up), cuff)
@@ -184,9 +191,9 @@ class Person:
                 add(tube([(x, -.01, .40), (x, .05, .58), (x, .20, .55), (x, .20, .38)], [fr] * 4, 3, 10))
                 continue
             cu = 0 if kind == "point" else curl
-            add(tube([(x * .9, 0, .33), (x + out * .5, cu * .25 * long, .47 + long * .5), (x + out, cu * long, .47 + long * (1 - cu * .35))], [fr, fr * .98, fr * .82], 4, 10))
+            add(tube([(x * .9, 0, .33), (x + out * .5, cu * .25 * long, .47 + long * .5), (x + out, cu * long, .47 + long * (1 - cu * .35))], [fr * .35, fr, fr * .82], 4, 10))
         t = {"open": (.42, .02, .42), "flat": (.33, .05, .44)}.get(kind, (.27, .15, .47))
-        add(tube([(.13, .03, .10), ((.13 + t[0]) / 2 + .07, t[1] * .6, .26), t], [fr * 1.25, fr * 1.15, fr * .9], 4, 10))
+        add(tube([(.13, .03, .10), ((.13 + t[0]) / 2 + .07, t[1] * .6, .26), t], [fr * .5, fr * 1.15, fr * .9], 4, 10))
 
     def feet(self):
         for k, side in (("L", 1), ("R", -1)):
@@ -256,13 +263,13 @@ class Person:
             elif isinstance(a, tuple) and a[0] == "dot":
                 a = oval(a[1] * s, a[2] * T, a[3] * H, a[4] * H, 14)
             else:
-                a = scale(a)
+                a = scale(np.minimum(np.array(a, float), (9, 1.006)))      # above it there is nothing to paint on
             layers.append((a, c, scale(b)))
         self.F.paint(self.trunk, layers, self.chest, .03, back, .0015)
 
-    def wear_skirt(self, color, long=.45, flare=1.5, pleats=0, waist=.30, band=None):
+    def wear_skirt(self, color, long=.45, flare=1.5, pleats=0, waist=.30, band=None, off=.014):
         T, s, H = self.torso, self.sh, self.H
-        r = self.body_rows(.014 * H)
+        r = self.body_rows(off * H)
         w0, f0, b0 = [np.interp(waist * T, [q[0] for q in r], [q[i] for q in r]) for i in (1, 2, 3)]
         z1 = -long * self.leg
         swing = self.pose.get("swing", 0)
@@ -277,11 +284,25 @@ class Person:
                 p[:, :2] *= (1 + .13 * (abs(np.sin(a * 4.5 + .5)) ** .65 - .72) * u ** 1.4)[:, None]
             p[:, 1] += swing * H * u * u
             return p
-        rows = [(waist * T, w0, f0, b0), (waist * T * .45, w0 * 1.16, f0 * 1.18, b0 * 1.18), (z1 * .35, w0 * (1 + (flare - 1) * .6), f0 * (1 + (flare - 1) * .95), b0 * (1 + (flare - 1) * .85)), (z1, w0 * flare, f0 * flare * 1.25, b0 * flare * 1.2)]
+        rows = [(waist * T, w0, f0, b0), (waist * T * .45, w0 * 1.07, f0 * 1.10, b0 * 1.10), (z1 * .35, w0 * (1 + (flare - 1) * .6), f0 * (1 + (flare - 1) * .95), b0 * (1 + (flare - 1) * .85)), (z1, w0 * flare, f0 * flare * 1.25, b0 * flare * 1.2)]
         seg = pleats * 8 if pleats else 90
         self.F.add(loft(rows, 7, seg, 2.2, shape), color, self.pelvis)
         if band:
             self.F.add(loft([(waist * T - .02 * H, w0 * 1.05, f0 * 1.05, b0 * 1.05), (waist * T + .008 * H, w0 * 1.03, f0 * 1.03, b0 * 1.03)], 1, 40, 2.3), band, self.chest)
+
+    def wear_sailor(self, color, stripe="bright", scarf="scarlet"):
+        """The collar of a school uniform."""
+        L = [([(-.42, 1.03), (.42, 1.03), (.62, .90), (.50, .80), (0, .52), (-.50, .80), (-.62, .90)], color, None), ([(-.24, 1.03), (.24, 1.03), (0, .60)], "bright", None),
+             (("line", [(-.55, .86), (-.44, .80), (0, .555)], .0045, (1, 1)), stripe, None), (("line", [(.55, .86), (.44, .80), (0, .555)], .0045, (1, 1)), stripe, None),
+             (("line", [(-.62, .90), (-.50, .80), (0, .52), (.50, .80), (.62, .90)], .003, (1, 1)), "line", None)]
+        self.wear_front(L)
+        B = [([(-.62, 1.02), (.62, 1.02), (.66, .66), (-.66, .66)], color, None), (("line", [(-.58, .95), (-.60, .70), (.60, .70), (.58, .95)], .0045, (1, 1)), stripe, None)]
+        self.wear_front(B, True)
+        T, H = self.torso, self.H
+        y = -np.interp(.52 * T, [q[0] for q in self.rows], [q[2] for q in self.rows]) - .010 * H
+        self.F.add(ball((0, y, .535 * T), .014 * H, .011 * H, .013 * H, 14, 8), scarf, self.chest)
+        for k in (1, -1):
+            self.F.add(tube([(0, y, .53 * T), (k * .022 * H, y - .004 * H, .48 * T), (k * .032 * H, y + .001 * H, .36 * T)], [.007 * H, .014 * H, .004 * H], 4, 12, .4), scarf, self.chest)
 
     def wear_apron(self, color, top=.72, long=.42, wide=1.0, strap=True, pocket=None, tie=None):
         """In front, from the chest to the knees, standing off a little."""
@@ -293,7 +314,7 @@ class Person:
             zz = max(z, .1 * T)
             w, f, b = [np.interp(zz, [q[0] for q in r], [q[k] for q in r]) for k in (1, 2, 3)]
             low = max(0, .1 * T - z) / self.leg
-            w, f = w * (1 + low * .5), f * (1 + low * .9)
+            w, f = w * (1 + low * .22), f * (1 + low * .55)
             half = (.50 if z > .45 * T else .50 + .42 * min(1, (.45 * T - z) / (.10 * T))) * 90 * wide
             a = np.radians(np.linspace(-half, half, 25))
             si, co = np.sin(a), np.cos(a)
@@ -309,7 +330,7 @@ class Person:
         if tie:
             z = .43 * T
             w, f, b = [np.interp(z, [q[0] for q in r], [q[k] for q in r]) for k in (1, 2, 3)]
-            self.F.add(loft([(z - .012 * H, w, f * .98, b), (z + .012 * H, w, f * .98, b)], 1, 40, 2.35), tie, self.chest)
+            self.F.add(loft([(z - .007 * H, w, f * .96, b), (z + .007 * H, w, f * .96, b)], 1, 40, 2.35), tie, self.chest)
 
     def wear_collar(self, color, open=.16, high=.05):
         """Two points of a shirt collar around the neck."""
@@ -320,7 +341,16 @@ class Person:
             drop = np.interp(np.degrees(a), [8, 45, 90, 176], [open * .55, .42 * open, .2 * open, .2 * open]) * T * 1.0
             wide = np.interp(np.degrees(a), [8, 45, 90, 176], [2.0, 2.2, 2.0, 1.9])
             low = np.stack([side * np.sin(a + .25 * np.cos(a)) * r * wide, -np.cos(a) * r * (wide * .86 + .28), top[:, 2] - .030 * H - drop], 1)
-            self.F.add(sheet([top, (top + low) / 2 + V(0, 0, .002 * H), low] if side > 0 else [top[::-1], ((top + low) / 2 + V(0, 0, .002 * H))[::-1], low[::-1]], .003 * H), color, self.chest)
+            rows = [top + (low - top) * u for u in (0, .25, .5, .75, 1)]
+            tree = self.trunk.tree() if self.trunk else None
+            from mathutils import Vector
+            for i, r_ in enumerate(rows[1:]):     # it lies on what is below it
+                for q in r_ if tree else ():
+                    way = -1 if q[1] < 0 else 1
+                    hit = tree.ray_cast(Vector((q[0], way * 9, q[2])), Vector((0, -way, 0)))[0]
+                    if hit is not None and (hit.y * way) + .007 * H > q[1] * way:
+                        q[1] = hit.y + way * .007 * H
+            self.F.add(sheet(rows if side > 0 else [q[::-1] for q in rows], .003 * H), color, self.chest)
 
     # ------------------------------------------------------------ head
     def make_head(self, hair, brow):
@@ -335,8 +365,8 @@ class Person:
         head = Part(v, base.f, base.n)
         # light on a face is simple: the front looks a little up and forward
         n = base.n.copy()
-        n[:, 0] *= .72
-        n[:, 2] = n[:, 2] * .55 + .10
+        n[:, 2] = n[:, 2] * .5
+        n = n * .42 + V(0, -.62, .10)
         n /= np.linalg.norm(n, axis=1)[:, None]
         head.n = n
         self.head = self.F.add(head, self.skin, self.headM)
@@ -398,7 +428,7 @@ class Person:
                 if self.style == "C" or self.old:
                     L.append((stroke(at([(-.5, 1.42), (.2, 1.62), (.85, 1.22)]), lash * .34, 5), f"fold{t}", None))
         # ---- brows
-        lift, tilt = {"calm": (.012, .28), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.035, -.55), "sad": (.02, .5), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35)}.get(m, (0, f.get("tilt", 0)))
+        lift, tilt = {"calm": (.012, .16), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.035, -.55), "sad": (.02, .5), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35)}.get(m, (0, f.get("tilt", 0)))
         bz = ez + eh * 1.0 + {"A": .085, "B": .075, "C": .072}[self.style] + f.get("brow_up", 0) + lift
         bw = {"A": .024, "B": .021, "C": .019}[self.style] * f.get("brow", 1)
         for s in side_of:
@@ -514,11 +544,41 @@ class Person:
         """A tail or a single lock. In heads."""
         self.F.add(tube(points, radii, n, 18, flat, (True, True), up), color, self.headM)
 
+    def shine(self, part, color, z=.87, wide=.31, bow=1.0, high=.05):
+        """The jagged band of light on the hair."""
+        name = color + "_shine"
+        a, b = kit.PALETTE[color][:2]
+        mix = "#" + "".join(f"{min(255, int(int(a[i:i + 2], 16) * .72 + 255 * .28)):02X}" for i in (1, 3, 5))
+        kit.PALETTE[name] = (mix, mix, b)
+        x = np.linspace(-wide, wide, 15)
+        arc = z - bow * (x + .04) ** 2
+        env = np.sqrt(np.maximum(1 - (x / wide) ** 2, 0))
+        top = np.stack([x, arc + high * env * (.55 + .45 * (np.arange(15) % 2))], 1)
+        low = np.stack([x, arc - high * env * (.35 + .65 * ((np.arange(15) + 1) % 2))], 1)
+        self.F.paint(part, [(np.concatenate([top, low[::-1][1:-1]]), name, None)], self.headM, .03, False, .003)
+
+    def strand(self, a, e, out, color, r=.035, droop=.10):
+        """A few hairs that leave the outline: from a place on the head (degrees around and up), out by a few directions."""
+        a, e = math.radians(a), math.radians(e)
+        d = V(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
+        p = V(0, .03, .52) + d * .47
+        o = V(*out)
+        self.lock([p - o * .3, p + d * .05 + o * .45, p + d * .04 + o + V(0, 0, -droop)], [r, r * .8, r * .12], color, .6)
+
     def make_hair(self, kind, color, *more):
-        lock, shell = self.lock, self.shell
+        lock = self.lock
+
+        def shell(locks, *a):
+            p = self.hair = self.shell(locks, *a)
+            if kind not in ("under", "bald", "neat"):
+                self.shine(p, color)
+            return p
+        if kind in ("bob", "ponytail", "long", "pigtails"):
+            self.strand(-12, 82, (-.17, -.06, .13), color, .034, .05)
+            self.strand(20, 84, (.15, .02, .10), color, .028, .06)
         back = lambda tip, notch, n=6, a=105, b=255: [(a + (b - a) * i / n, a + (b - a) * (i + .5) / n, tip, notch) for i in range(n)]
         if kind == "bob":                        # to the chin, with a parted fringe
-            shell([(-58, -50, 0, 18), (-40, -20, 7, 15), (-8, 8, 10, 17), (20, 41, 4, 19), (54, 72, -40, 14), (92, 118, -47, -34), (140, 160, -46, -41), (180, 200, -46, -41), (220, 242, -47, -41), (268, 288, -40, -34)],
+            shell([(-58, -52, -6, 20), (-46, -34, 3, 17), (-24, 2, 5, 21), (12, 21, 12, 22), (28, 48, 0, 23), (56, 70, -41, 16), (90, 122, -48, -30), (142, 156, -45, -41), (178, 204, -47, -41), (222, 236, -46, -42), (252, 278, -49, -40), (294, 298, -38, -20)],
                   color, .066, .024, 1, .95, 1.2, 34, 0, .12)
         elif kind == "short":                    # a boy's or a man's, a little wild
             shell([(-66, -56, 4, 26), (-44, -26, 10, 24), (-14, 4, 6, 25), (18, 32, 12, 26), (44, 58, 4, 26), (68, 80, -16, 16), (92, 100, -14, -2), (112, 128, -34, -16), (142, 156, -38, -26), (168, 180, -40, -28), (192, 204, -38, -28),
@@ -529,8 +589,8 @@ class Person:
             shell([(-68, -60, 12, 30), (-50, -20, 24, 36), (34, 52, 14, 40), (68, 80, -14, 18), (94, 104, -10, 0), (114, 180, -34, -14), (246, 256, -10, -14), (266, 280, -14, 0)], color, .055, .018, .2, .7, 1.45, 24)
         elif kind == "ponytail":
             shell([(-64, -56, -8, 30), (-46, -36, 6, 20), (-28, -10, 10, 24), (4, 18, 8, 28), (30, 40, 6, 22), (50, 58, -8, 22), (66, 82, -12, 10), (100, 140, -30, -10), (180, 220, -30, -28), (260, 278, -12, -10)], color, .05, .016, .1, .8, 1.15, 26)
-            lock([(0, .42, .80), (0, .60, .86), (.02, .74, .66), (.02, .72, .34), (.0, .64, .02), (.02, .62, -.12)], [.07, .12, .16, .155, .10, .01], color, .8)
-            self.F.add(ball((0, .50, .83), .085, .06, .085), more[0] if more else "scarlet", self.headM)
+            lock([(.24, .34, .88), (.38, .42, .98), (.58, .46, .84), (.66, .44, .52), (.62, .38, .18), (.68, .36, .02)], [.07, .12, .16, .155, .10, .01], color, .8)
+            self.F.add(ball((.30, .38, .93), .075, .075, .085), more[0] if more else "scarlet", self.headM)
         elif kind == "pigtails":
             shell([(-60, -52, -4, 28), (-42, -30, 6, 20), (-20, -10, 8, 22), (0, 10, 8, 22), (20, 30, 6, 22), (42, 52, -4, 20), (60, 80, -14, 8), (100, 140, -32, -12), (180, 220, -32, -30), (260, 280, -14, -12)], color, .05, .016, .1, .8, 1.1, 26)
             for s in (1, -1):
@@ -544,7 +604,6 @@ class Person:
             self.F.add(ball((0, .30, 1.06), .175, .165, .145), color, self.headM)
             self.F.add(tube([(-.26, .30, 1.02), (.26, .28, 1.13)], [.014, .014], 2, 8), "scarlet", self.headM)
         elif kind == "bald":                     # only around the sides and the back
-            shell([(68, 84, -20, 4), (100, 118, -28, -6), (135, 150, -34, -6), (165, 180, -34, -6), (195, 210, -34, -6), (225, 242, -28, -6), (260, 276, -20, -6)] , color, .05, .02, .1, .8, 1, 10) if False else None
             for s in (1, -1):
                 for a, z, r in ((82, .50, .085), (100, .44, .10), (122, .40, .11), (146, .38, .115), (170, .37, .115)):
                     q = math.radians(a)
@@ -561,21 +620,21 @@ class Person:
 
     def brim(self, color, long=.30, z=.70, tip=-.05, wide=62, start=.44):
         a = np.radians(np.linspace(-wide, wide, 25))
-        k = np.cos(a / math.radians(wide) * math.pi / 2) ** .6
+        k = np.maximum(np.cos(a / math.radians(wide) * math.pi / 2), 0) ** .6
         w = self.face["wide"]
-        rows = [np.stack([np.sin(a) * (start + .06 + 0 * k) * w * 1.03, .02 - np.cos(a) * (start + .06) - long * k * u, z + tip * u * k - .05 * u * (np.sin(a) ** 2)], 1) for u in np.linspace(0, 1, 7)]
-        self.F.add(sheet(rows, -.022), color, self.headM)
+        rows = [np.stack([np.sin(a) * (start + .06 + 0 * k) * w * 1.03, .02 - np.cos(a) * (start + .06) - long * k * u, z + tip * u * k - .10 * (np.sin(a) ** 2)], 1) for u in np.linspace(0, 1, 7)]
+        self.F.add(sheet(rows, .034), color, self.headM)
 
     def with_cap(self, color, bill=None, badge=None):
         d = self.dome(color, (18, 14, 4), .105, 1.12)
-        self.brim(bill or color, .27, .685, -.05)
+        self.brim(bill or color, .30, .70, -.17)
         self.F.add(ball((0, .03, 1.10), .035, .035, .02), bill or color, self.headM)
         if badge:
             self.F.paint(d, [(oval(0, .86, .085, .07), badge, None)], self.headM, .03, False, .004)
 
     def with_helmet(self, color, stripe=None):
         d = self.dome(color, (22, 2, -12), .15, 1.05)
-        self.brim("coal", .13, .735, .02, 66, .50)
+        self.brim("coal", .17, .745, -.10, 66, .50)
         if stripe:
             self.F.paint(d, [(np.array([(-.07, .72), (.07, .72), (.07, 1.3), (-.07, 1.3)]), stripe, None)], self.headM, .03, False, .004)
         for s in (1, -1):
@@ -626,7 +685,13 @@ class Person:
             self.lock([(0, y - .005, z + .008), (s * .07, y - .008, z), (s * .15, y + .05, z - .035)], [.036, .042, .012], color, .7)
 
     def with_clip(self, color):
-        self.F.add(tube([(-.33, -.27, .80), (-.24, -.36, .84)], [.024, .024], 2, 10), color, self.headM)
+        from mathutils import Vector
+        t, c = self.hair.tree(), V(0, .03, .52)
+        def on(a, e):
+            a, e = math.radians(a), math.radians(e)
+            d = V(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
+            return np.array(t.ray_cast(Vector(c + d * 2), Vector(-d))[0]) + d * .012
+        self.F.add(tube([on(-44, 27), on(-37, 25), on(-30, 24)], [.021, .026, .021], 3, 10), color, self.headM)
 
     # ------------------------------------------------------------ things
     def with_bag(self, color, side=-1, flap=None):
