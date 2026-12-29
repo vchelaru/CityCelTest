@@ -1,0 +1,368 @@
+using System.Numerics;
+using CityCelTest;
+using CityGen;
+using Stories;
+using Xunit;
+
+public class StoryTests
+{
+    static Vector2? Place(string text) => text switch { "here" => new(0, 0), "there" => new(1000, 5000), _ => null };
+    static StoryBook Book(string text) => StoryBook.Parse([("talks/test.txt", text)], Place);
+    static string Mistakes(string text) => Assert.Throws<FormatException>(() => Book(text)).Message;
+
+    const string Errand = """
+        quest milk: Fresh milk
+        step buy: Buy the milk
+        step bring: Bring it home
+          place there
+          radius 10
+        quest cat: The lost cat
+        step find: Find the cat
+        talk begin
+        A: Milk, please.
+        ? Sure -> yes
+        ? Never -> end
+        ? As always -> yes if helped
+        part yes
+        start milk
+        set helped
+        A: Thanks!
+        """;
+
+    /// <summary>Everything that is said until the talk ends, with these choices.</summary>
+    static string Play(Story story, params int[] picks)
+    {
+        var said = new List<string>();
+        int pick = 0;
+        for (int i = 0; story.Talk != null; i++)
+        {
+            Assert.True(i < 1000, "it doesn't end");
+            said.Add((story.Speaker + " " + story.Text).Trim());
+            if (story.Choices.Count == 0) story.Next();
+            else if (pick < picks.Length) story.Pick(picks[pick++]);
+            else break;
+        }
+        return string.Join(" | ", said);
+    }
+
+    [Fact]
+    public void A_choice_leads_to_its_part_and_the_part_ends_the_talk()
+    {
+        var story = new Story(Book("talk t\nA: One\n? Left -> left\n? On -> next\nA: Two\npart left\nA: Three\npart other\nA: Never"));
+        story.Start("t");
+        Assert.Equal(["Left", "On"], story.Choices);
+        story.Next();                                         // a question is not passed over
+        Assert.Equal("One", story.Text);
+        Assert.Equal("A One | A Three", Play(story, 0));
+        story.Start("t");
+        Assert.Equal("A One | A Two", Play(story, 1));
+    }
+
+    [Fact]
+    public void A_choice_with_an_if_is_only_there_when_it_holds_and_leads_where_it_says()
+    {
+        var story = new Story(Book(Errand));
+        story.Start("begin");
+        Assert.Equal(["Sure", "Never"], story.Choices);
+        Play(story, 0);
+        story.Start("begin");
+        Assert.Equal(["Sure", "Never", "As always"], story.Choices);
+        Assert.Equal("A Milk, please. | A Thanks!", Play(story, 2));
+    }
+
+    [Theory]
+    [InlineData("milk new", "new")]
+    [InlineData("milk offered", "offered")]
+    [InlineData("milk active", "active bring")]
+    [InlineData("milk at buy", "active")]
+    [InlineData("milk at bring", "bring")]
+    [InlineData("milk done", "done")]
+    [InlineData("milk failed", "failed")]
+    [InlineData("not milk active", "new offered done failed")]
+    [InlineData("milk active and helped", "")]
+    [InlineData("milk active and not helped", "active bring")]
+    public void A_condition_holds_in_these_states_only(string condition, string states)
+    {
+        foreach (var (state, how) in new[] { ("new", ""), ("offered", "offer milk"), ("active", "start milk"), ("bring", "start milk\nadvance milk"), ("done", "start milk\nfinish milk"), ("failed", "start milk\nfail milk") })
+        {
+            var story = new Story(Book($"{Errand}\ntalk do\n{how}\nA: Hm\ntalk ask\ngo yes if {condition}\nA: No\npart yes\nA: Yes"));
+            story.Start("do");
+            Play(story);
+            story.Start("ask");
+            Assert.Equal(states.Split(' ').Contains(state) ? "A Yes" : "A No", Play(story));
+        }
+    }
+
+    [Fact]
+    public void A_quest_goes_through_its_steps_and_is_done_after_the_last()
+    {
+        var story = new Story(Book(Errand + "\ntalk on\nadvance milk\nA: On"));
+        var milk = story.Book.Quests[0];
+        void Say(string talk) { story.Start(talk); Play(story, 0); }
+        Say("on");
+        Assert.Equal(QuestState.None, story.State("milk"));                    // it hasn't begun
+        Say("begin");
+        Assert.Equal(("Buy the milk", milk), (story.Active(milk)!.Text, story.Current));
+        Say("on");
+        Assert.Equal(("Bring it home", new Vector2(1000, 5000)), (story.Active(milk)!.Text, story.Active(milk)!.Place!.Value));
+        Say("on");
+        Assert.Equal((QuestState.Done, null, milk), (story.State("milk"), story.Current, story.Over));
+        Say("begin");
+        Assert.Equal(QuestState.Done, story.State("milk"));                    // what is done stays done
+    }
+
+    [Fact]
+    public void A_quest_that_failed_can_begin_again_from_its_first_step()
+    {
+        var story = new Story(Book(Errand + "\ntalk lose\nadvance milk\nfail milk\nA: Oh"));
+        story.Start("begin");
+        Play(story, 0);
+        story.Start("lose");
+        Assert.Equal(QuestState.Failed, story.State("milk"));
+        Play(story);
+        story.Start("begin");
+        Play(story, 0);
+        Assert.Equal("buy", story.Active(story.Book.Quests[0])!.Name);
+    }
+
+    [Fact]
+    public void The_quest_that_changed_last_shows_until_another_is_chosen_or_it_is_over()
+    {
+        var story = new Story(Book(Errand + "\ntalk both\nstart milk\nstart cat\nA: Two\ntalk found\nfinish cat\nA: Miau"));
+        var (milk, cat) = (story.Book.Quests[0], story.Book.Quests[1]);
+        story.Start("both");
+        Assert.Equal(cat, story.Current);
+        story.Follow(milk);
+        Assert.Equal(milk, story.Current);
+        story.Follow(cat);
+        Play(story);
+        story.Start("found");
+        Assert.Equal(milk, story.Current);
+    }
+
+    const string Stops = """
+        talk hello
+        A: Hello
+        spot a
+          place here
+          radius 6
+          starts hello
+          if not later
+        radio call
+        B: Drive on
+        spot b
+          place there
+          radius 20
+          driving
+          starts call
+        talk never
+        set later
+        A: Bye
+        """;
+
+    [Fact]
+    public void A_spot_starts_its_talk_when_the_car_stops_in_it_once_for_each_visit()
+    {
+        var story = new Story(Book(Stops));
+        story.Drive(new(5, 0), 3);
+        Assert.Null(story.Talk);
+        Assert.Equal("a", story.Near!.Name);
+        story.Drive(new(7, 0), 0);
+        Assert.Null(story.Talk);
+        story.Drive(new(5, 0), 0);
+        Assert.Equal("hello", story.Talk!.Name);
+        Play(story);
+        story.Drive(new(4, 0), 0);
+        Assert.Null(story.Talk);                              // still the same visit
+        story.Drive(new(20, 0), 5);
+        story.Drive(new(-5, 0), 0);
+        Assert.Equal("hello", story.Talk!.Name);
+        Play(story);
+        story.Start("never");
+        Play(story);
+        story.Drive(new(20, 0), 5);
+        story.Drive(new(0, 0), 0);
+        Assert.Null(story.Talk);                              // its if doesn't hold any more
+    }
+
+    [Fact]
+    public void A_radio_starts_while_driving_past_and_waits_while_a_talk_runs()
+    {
+        var story = new Story(Book(Stops));
+        story.Drive(new(1015, 5000), 30);
+        Assert.True(story.Talk!.Radio);
+        story.Start("hello");
+        Assert.Equal("call", story.Talk.Name);
+        story.Next();
+        Assert.Equal("hello", story.Talk!.Name);
+    }
+
+    [Fact]
+    public void A_spot_across_the_edge_of_its_square_is_found()
+    {
+        foreach (var way in new Vector2[] { new(1, 0), new(-1, 0), new(0, 1), new(0, -1), new(.7f, .7f), new(-.7f, -.7f) })
+        {
+            var story = new Story(Book(Stops.Replace("radius 6", "radius 60")));
+            story.Drive(way * 59, 0);
+            Assert.Equal("hello", story.Talk?.Name);
+        }
+    }
+
+    [Fact]
+    public void Stopping_at_the_place_of_a_step_without_a_talk_goes_on()
+    {
+        var story = new Story(Book(Errand + "\ntalk on\nadvance milk\nA: On"));
+        story.Drive(new(1000, 5000), 0);
+        Assert.Equal(QuestState.None, story.State("milk"));
+        story.Start("begin");
+        Play(story, 0);
+        story.Start("on");
+        Play(story);
+        story.Drive(new(1000, 5009), 0);
+        Assert.Equal(QuestState.Done, story.State("milk"));
+    }
+
+    [Fact]
+    public void Code_can_ask_a_question_of_its_own()
+    {
+        var story = new Story(StoryBook.Empty);
+        int picked = -1;
+        Assert.True(story.Ask("Garage", "Which one?", ["Slow", "Fast", "Van"], i => { picked = i; Assert.Null(story.Talk); }));
+        Assert.False(story.Ask("Garage", "Again?", ["Yes", "No"], _ => { }));
+        Assert.Equal(["Slow", "Fast", "Van"], story.Choices);
+        story.Pick(1);
+        Assert.Equal((1, null), (picked, story.Talk));
+    }
+
+    [Fact]
+    public void New_files_keep_the_quests_and_begin_the_talk_that_runs_again()
+    {
+        var story = new Story(Book(Errand + "\ntalk long\nA: One\nA: Two"));
+        story.Start("begin");
+        Play(story, 0);
+        story.Start("long");
+        story.Next();
+        story.Book = Book(Errand.Replace("Buy the milk", "Buy two bottles") + "\ntalk long\nA: Uno\nA: Two");
+        Assert.Equal("Uno", story.Text);
+        Assert.Equal("Buy two bottles", story.Active(story.Current!)!.Text);
+    }
+
+    [Fact]
+    public void Driving_makes_no_garbage()
+    {
+        var story = new Story(Book(Stops));
+        story.Drive(new(30, 0), 9);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) story.Drive(new(30, i % 9), 9);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    // ------------------------------------------------------------ mistakes in the files
+    [Theory]
+    [InlineData("A: Hi", 1, "belongs to nothing yet")]
+    [InlineData("talk\nA: Hi", 1, "needs a name")]
+    [InlineData("talk two words\nA: Hi", 1, "is no name")]
+    [InlineData("talk t\nA: Hi\ntalk t\nA: Hi", 3, "another talk")]
+    [InlineData("talk t", 1, "nobody says anything")]
+    [InlineData("talk t\nA:", 2, "A says nothing")]
+    [InlineData("talk t\nA name that is much too long: Hi", 2, "at most 24 fit")]
+    [InlineData("talk t\npart a\nA: Hi", 2, "before its first part")]
+    [InlineData("talk t\nA: Hi\npart a\nA: Ho\npart a\nA: Ha", 5, "another part a")]
+    [InlineData("talk t\nA: Hi\npart end\nA: Ho", 3, "no part can have the name end")]
+    [InlineData("talk t\nA: Hi\nshout loud", 3, "'shout' is unknown")]
+    [InlineData("talk t\nA: Hi\ngo away", 3, "no part 'away'")]
+    [InlineData("talk t\nA: Hi\n? One -> end", 2, "has 1 choice:")]
+    [InlineData("talk t\nA: Hi\n? 1 -> end\n? 2 -> end\n? 3 -> end\n? 4 -> end\n? 5 -> end", 2, "has 5 choices")]
+    [InlineData("talk t\n? One -> end\nA: Hi", 2, "right below what somebody says")]
+    [InlineData("talk t\nA: Hi\n? One\n? Two -> end", 3, "say where this choice leads")]
+    [InlineData("talk t\nA: Hi\n? One -> on\n? Two -> end", 3, "no part 'on'")]
+    [InlineData("talk t\nA: Hi\n? One -> end if x\n? Two -> end if x\nset x", 2, "every choice of this line has an if")]
+    [InlineData("talk t\nA: Hi\ngo end if happy", 3, "no talk ever sets 'happy'")]
+    [InlineData("talk t\nA: Hi\nclear happy", 3, "no talk ever sets 'happy'")]
+    [InlineData("talk t\nA: Hi\ngo end if milk active", 3, "no quest 'milk'")]
+    [InlineData("talk t\nA: Hi\nstart milk", 3, "no quest 'milk'")]
+    [InlineData("talk t\nA: Hi\ngo end if q\nquest q: Q\nstep s: S", 3, "say in which state")]
+    [InlineData("talk t\nA: Hi\ngo end if q open\nquest q: Q\nstep s: S", 3, "is no state of a quest")]
+    [InlineData("talk t\nA: Hi\ngo end if q at x\nquest q: Q\nstep s: S", 3, "has no step 'x'")]
+    [InlineData("talk t\nA: Hi\nadvance q x\nquest q: Q\nstep s: S", 3, "has no step 'x'")]
+    [InlineData("quest q\nstep s: S", 1, "write quest <name>: <text>")]
+    [InlineData("quest q: Q", 1, "has no step")]
+    [InlineData("quest q: Q\nstep s: S\nstep s: S", 3, "another step s")]
+    [InlineData("quest q: Q\nstep s: S\nquest q: Q\nstep s: S", 3, "another quest q")]
+    [InlineData("quest q: Q\nstep s: This is a very long thing to do, which would never fit into its box", 2, "at most 60 fit")]
+    [InlineData("quest q: Q\nstep s: S\n  place nowhere", 3, "no place 'nowhere'")]
+    [InlineData("quest q: Q\nstep s: S\n  radius 9", 2, "step s has no place")]
+    [InlineData("spot s\n  place here", 1, "starts nothing")]
+    [InlineData("spot s\n  place here\n  starts t", 3, "no talk or radio 't'")]
+    [InlineData("spot s\n  place here\n  radius 500\n  starts t\ntalk t\nA: Hi", 3, "from 3 to 60")]
+    [InlineData("spot s\n  place here\n  driving\n  starts t\ntalk t\nA: Hi", 1, "only a radio can start while driving")]
+    [InlineData("spot s\n  place here\n  place here\n  starts t\ntalk t\nA: Hi", 3, "place is there twice")]
+    [InlineData("talk t\nA: Hi\npart a\nA: Ho\n? On -> a\n? Back -> a\npart b\ngo a", 0, "")]                       // never reached: fine
+    [InlineData("talk t\nA: Hi\ngo a\npart a\nA: Ho\n? On -> a\n? Back -> a", 5, "can never end")]
+    [InlineData("talk t\nA: Hi\nset x\ngo a\npart a\ngo a if x\nA: Ho", 6, "in a circle")]
+    public void A_mistake_is_named_with_its_line(string text, int line, string message)
+    {
+        if (line == 0) { Book(text); return; }
+        var said = Mistakes(text);
+        Assert.StartsWith($"talks/test.txt, line {line}: ", said);
+        Assert.Contains(message, said);
+        Assert.Single(said.Split('\n'));
+    }
+
+    [Fact]
+    public void All_mistakes_come_at_once_with_their_files()
+    {
+        var said = Assert.Throws<FormatException>(() => StoryBook.Parse([("a.txt", "talk t\nA: Hi\ngo x"), ("b.txt", "\ntalk u\nA: Hi\ngo y")], Place)).Message;
+        Assert.Equal("a.txt, line 3: this talk has no part 'x'\nb.txt, line 4: this talk has no part 'y'", said);
+    }
+
+    [Fact]
+    public void Texts_can_have_any_letters_and_marks()
+    {
+        var story = new Story(Book("talk t\n源造: 天神まで、10:30 に。 # Café -> \u00e0 plus: go\n: Nobody speaks"));
+        story.Start("t");
+        Assert.Equal("源造 天神まで、10:30 に。 # Café -> à plus: go | Nobody speaks", Play(story));
+    }
+
+    // ------------------------------------------------------------ the files of the game
+    static (Region Region, StoryBook Book) Real()
+    {
+        var folder = AppContext.BaseDirectory;
+        Catalog.Use(BuildingType.Load(Path.Combine(folder, "buildings")));
+        Assert.Empty(PlanCheck.Run(File.ReadAllText(Path.Combine(folder, "city.txt")), null, out var region));
+        CityFiles.Root = folder;
+        return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!, p)));
+    }
+
+    [Fact]
+    public void Every_talk_in_the_files_can_be_played_to_its_end()
+    {
+        var (_, book) = Real();
+        foreach (var talk in book.Talks.Keys)
+        {
+            var open = new Queue<int[]>([[]]);
+            for (int tries = 0; ; tries++)
+            {
+                Assert.True(tries < 2000 && open.Count > 0, $"{talk} doesn't end");
+                var picks = open.Dequeue();
+                var story = new Story(book);
+                story.Start(talk);
+                Play(story, picks);
+                if (story.Talk == null) break;
+                for (int i = 0; i < story.Choices.Count; i++) open.Enqueue([.. picks, i]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Places_are_found_by_hub_and_by_road()
+    {
+        var (region, _) = Real();
+        var hub = region.Plan.Hubs.Find(h => h.Name == "Yunohana")!;
+        Assert.Equal(new((float)hub.X + 85, (float)hub.Y + 36), StoryPlaces.Find(region, "Yunohana.Yumoto at 36"));
+        Assert.Equal(new((float)hub.X + 36, (float)hub.Y), StoryPlaces.Find(region, "Yunohana.Yukemuri at 36"));
+        Assert.Equal(new((float)hub.X + 5, (float)hub.Y - 7.5f), StoryPlaces.Find(region, "Yunohana 5,-7.5"));
+        Assert.Equal(new(5, -7.5f), StoryPlaces.Find(region, "5,-7.5"));
+        foreach (var wrong in new[] { "Yunohana", "Nowhere 1,2", "Yunohana.Yumoto at 999", "Yunohana.Nope at 5", "1;2", "" }) Assert.Null(StoryPlaces.Find(region, wrong));
+    }
+}

@@ -22,6 +22,7 @@
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
+    <ProjectReference Include="../Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The same versions as ../CityCelTest.csproj -->
@@ -46,6 +47,7 @@
     <Content Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <Content Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <Content Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />
+    <Content Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
     <Content Include="../Content/Models/clouds.mesh" Link="wwwroot/Content/City/Content/Models/clouds.mesh" />
     <Content Include="../Content/Models/City/*" Link="wwwroot/Content/City/Content/Models/City/%(Filename)%(Extension)" />
   </ItemGroup>

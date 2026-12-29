@@ -8,12 +8,13 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Daylight/**;Effects/**;Stories/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
     <ProjectReference Include="CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="Daylight/Daylight.csproj" />
     <ProjectReference Include="Effects/Effects.csproj" />
+    <ProjectReference Include="Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
