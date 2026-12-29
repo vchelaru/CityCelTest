@@ -134,6 +134,24 @@ public sealed class CityRuns
         new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
         new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
+        new("night_avenue", "Tenjin, avenue", 534.7f, 2410, 90, 1.2f, .7f),
+        new("night_avenue2", "Tenjin, avenue, further up", 534.7f, 2530, 90, 1.2f, .7f),
+        new("night_avenue3", "Tenjin, avenue, down the hill", 545.3f, 2790, 270, 1.2f, .7f),
+        new("night_shops", "Tenjin, side street", 688.2f, 2520, 90, 1.2f, .7f),
+        new("night_cross", "Tenjin, side street to the avenue", 640, 2671.7f, 180, 1.2f, .7f),
+        new("night_kawabata", "Tenjin, river road", 440, 2392, 0, 1.2f, .7f),
+        new("night_dark", "quiet road in Yatsuda", Countryside.InCity.X - 33.5f, Countryside.InCity.Y - 88, 92, Seconds: 1.5f, Throttle: .6f),
+        new("night_moon", "Yatsuda, toward the moon", Countryside.InCity.X + 40, Countryside.InCity.Y - 60, 140),
+        new("night_brake", "Tenjin, braking", 640, 2671.7f, 180, Seconds: 3, Throttle: 1, Seconds2: .4f, Throttle2: -1),
+        new("night_traffic", "Tenjin, in traffic", 538.4f, 2341.6f, 90, Talk: InTraffic),
+        new("night_traffic2", "Tenjin, in traffic", 545.3f, 2690, 270, Talk: InTraffic),
+        new("night_traffic3", "Shinto, in traffic", 540, 1696.6f, 180, Talk: InTraffic),
+        new("night_traffic4", "Tenjin, in traffic", 688.2f, 2640, 90, Talk: InTraffic),
+        new("night_freeway", "freeway to Tenjin", 0, 0, 0, On: ("Aozora", .45, false)),
+        new("night_far", "Tenjin from 2 km south", 0, 0, 0, Eye: new(-300, 700, 130), Target: new(480, 2500, 45)),
+        new("night_far1", "Tenjin, 1.8 km away, over Teramachi", 0, 0, 0, Eye: new(-950, 1480, 110), Target: new(420, 2450, 60)),
+        new("night_far3", "Tenjin, 3 km away, from a height", 0, 0, 0, Eye: new(-1950, 850, 150), Target: new(200, 2250, 60)),
+        new("night_far4", "Tenjin, 4.5 km away: only boxes and points", -2600, -700, 60, Eye: new(-2600, -700, 190), Target: new(200, 2400, 60)),
         new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
     };
 
@@ -201,6 +219,21 @@ public sealed class CityRuns
     {
         if (game.Story.Current == null) game.Story.Start("genzo");
         while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        return true;
+    }
+
+    /// <summary>Waits until cars drive toward the car and before it.</summary>
+    static bool InTraffic(CityGame game)
+    {
+        var (sin, cos) = MathF.SinCos(game.Car.Heading);
+        for (int most = 4; most > 0; most--)
+            for (int n = 0; n < 400; n++)
+            {
+                var at = game.Car.InWorld;
+                int seen = game.Cars!.All.Count(o => o.Speed > 2 && (o.X - at.X) * cos + (o.Y - at.Y) * sin is > 7 and < 45 && Math.Abs((o.Y - at.Y) * cos - (o.X - at.X) * sin) < 9);
+                if (seen >= most) return true;
+                for (int k = 0; k < 6; k++) game.Drive(default, 1 / 60f);
+            }
         return true;
     }
 
@@ -286,7 +319,9 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);
         if (args.Contains("--large")) World = Enumerable.Range(0, 20).Select(i => new Flat(i % 5 * 4600, i / 5 * 5000)).ToArray();
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
-        Bench = args.Contains("--bench") || _driveFile != null || _cross != null;
+        if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
+        _nightBench = args.Contains("--night-bench");
+        Bench = _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Concat(Slopes.Select(s => InCity(s, Playground.InCity)).Concat(Valley.Select(s => InCity(s, Countryside.InCity)))).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -325,6 +360,81 @@ public sealed class CityRuns
         return true;
     }
 
+    // ---- --night-drive DIR: along the freeway into Tenjin and up a side street, ten pictures a second of driving
+    readonly string? _nightDrive;
+    readonly double _nightSeconds = 33;
+
+    bool NextOfNightDrive(CityGame game)
+    {
+        _n++;
+        if (_n == 0)
+        {
+            _tour = new Tour(game.Region, true, 1);
+            var leg = _tour.Legs.First(l => l.Freeway.Plan.Name == "Aozora");
+            _tour.Begin(leg.From + (int)((leg.To - leg.From) * .45));
+            // with --night the game itself has begun there
+            if (!game.BeganAtNight) { game.Put(_tour.Path[_tour.At], _tour.Heading(_tour.At)); game.At(Hour ?? 21); }
+        }
+        if (_n == 26 * 60) game.Put(new(640, 2671.7f), MathF.PI);
+        game.Drive(_n < 26 * 60 ? _tour!.Follow(game.Car, 20) : new(.5f, 0), 1 / 60f);
+        return _n < _nightSeconds * 60;
+    }
+
+    // ---- --night-bench: day and night in turns at the same places, and the night without one of its parts. The car stands still
+    readonly bool _nightBench;
+    string[] NightPlaces => _only ?? AllNightPlaces;
+    static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4" };
+    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon" };
+    const int Turns = 8, InTurn = 14, Skipped = 4;
+    readonly List<double>[] _nightMs = Enumerable.Range(0, 7 * 2).Select(_ => new List<double>()).ToArray();
+    readonly int[] _nightDraws = new int[7];
+    int _nightAt = -1;
+
+    bool NextOfNight(CityGame game)
+    {
+        _n++;
+        int one = Ways.Length * InTurn, all = one * Turns, place = _n / all, i = _n % all;
+        if (place >= NightPlaces.Length) return false;
+        if (place != _nightAt)
+        {
+            _nightAt = place;
+            var s = Array.Find(_shots, s => s.Name == NightPlaces[place])!;
+            if (s.On is { } on)
+            {
+                var tour = new Tour(game.Region, !on.Back, 1);
+                var leg = tour.Legs.First(l => l.Freeway.Plan.Name == on.Freeway);
+                tour.Begin(leg.From + (int)((leg.To - leg.From) * on.Share));
+                game.Put(tour.Path[tour.At], tour.Heading(tour.At));
+            }
+            else if (s.X != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            game.Drive(default, .02f);
+            game.Look(s.Eye, s.Target);
+        }
+        int way = i / InTurn % Ways.Length;
+        game.At(way == 0 ? 14 : 21);
+        (Night.Windows, Night.Pools, Night.Beam, Night.Far) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6));
+        return true;
+    }
+
+    void NightFrame(long start, CelRenderer renderer, CityGame game)
+    {
+        int one = Ways.Length * InTurn, all = one * Turns, i = _n % all, turn = i / one, way = i / InTurn % Ways.Length;
+        bool wait = turn % 2 == 1;
+        if (wait) FrameTimer.Finish();
+        long now = Stopwatch.GetTimestamp();
+        if (i % InTurn >= Skipped && turn > 1) _nightMs[way * 2 + (wait ? 1 : 0)].Add(Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds);
+        _nightDraws[way] = renderer.DrawCalls;
+        _began = now;
+        if (i != all - 1) return;
+        Console.WriteLine($"{NightPlaces[_nightAt]}  {game.NightCount}");
+        for (int w = 0; w < Ways.Length; w++)
+        {
+            double Median(int k) { var l = _nightMs[k]; l.Sort(); return l[l.Count / 2]; }
+            Console.WriteLine(FormattableString.Invariant($"  {Ways[w],-20} {Median(w * 2):F2} ms, with glFinish {Median(w * 2 + 1):F2} ms, {_nightDraws[w]} draws"));
+        }
+        foreach (var l in _nightMs) l.Clear();
+    }
+
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
     readonly List<(double Ms, double Moving, double Drawing, float X)> _crossed = new();
@@ -359,7 +469,7 @@ public sealed class CityRuns
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
-    public bool Active => Bench || _dir != null || _follow != null;
+    public bool Active => _nightDrive != null || Bench || _dir != null || _follow != null;
     /// <summary>What the picture shows; the hour is added.</summary>
     public string? Label => _follow != null ? _told : _driveFile == null && _dir != null && _shot >= 0 ? (Ordered ? "" : "REAL TIME - ") + _shots[Math.Min(_shot, _shots.Length - 1)].Label : null;
 
@@ -393,6 +503,8 @@ public sealed class CityRuns
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
+        if (_nightBench) return NextOfNight(game);
+        if (_nightDrive != null) return NextOfNightDrive(game);
         if (Bench)
         {
             _n++;
@@ -516,6 +628,8 @@ public sealed class CityRuns
         {
             if (_n >= 0) Capture.Save(device, Path.Combine(_follow, $"{_n:D4}.png"));
         }
+        else if (_nightDrive != null) { if (_n % 6 == 0) Capture.Save(device, Path.Combine(_nightDrive, $"{_n / 6:D4}.png")); }
+        else if (_nightBench) NightFrame(start, renderer, game);
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

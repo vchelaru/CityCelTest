@@ -219,7 +219,7 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
         }
-        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(shade));
+        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);

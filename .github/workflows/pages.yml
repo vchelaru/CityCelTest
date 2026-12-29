@@ -12,6 +12,7 @@ on:
       - "CityWebNative/**"
       - "CityGen/**"
       - "CarPhysics/**"
+      - "Damage/**"
       - "Daylight/**"
       - "Effects/**"
       - "Stories/**"

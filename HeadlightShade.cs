@@ -1,0 +1,87 @@
+using System.Numerics;
+using CarPhysics;
+using CityGen;
+
+namespace CityCelTest;
+
+/// <summary>What stands in the light of the headlights: for each direction the distance to the first thing, seen from above. The shader leaves the light away behind it. Costs no draws.</summary>
+public sealed class HeadlightShade
+{
+    public const int Columns = 512;
+    public const float Widest = 1.1f, Behind = 1;      // sideways per meter ahead at the last column; the point that the directions start from lies this far behind the lamps
+    public readonly float[] Free = new float[Columns];  // meters ahead of that point
+    Vector2 _at, _ahead;
+
+    /// <summary>at: between the lamps.</summary>
+    public void Begin(Vector2 at, float heading)
+    {
+        _ahead = new(MathF.Cos(heading), MathF.Sin(heading));
+        _at = at - _ahead * Behind;
+        Array.Fill(Free, 1000);
+    }
+
+    public void Box(Vector2 middle, Vector2 ahead, float half, float wide)
+    {
+        Vector2 a = ahead * half, b = new Vector2(-ahead.Y, ahead.X) * wide;
+        Side(middle + a + b, middle + a - b);
+        Side(middle + a - b, middle - a - b);
+        Side(middle - a - b, middle - a + b);
+        Side(middle - a + b, middle + a + b);
+    }
+
+    public void Side(Vector2 p, Vector2 q)
+    {
+        const float least = Behind + .05f;
+        p -= _at;
+        q -= _at;
+        p = new(Vector2.Dot(p, _ahead), p.Y * _ahead.X - p.X * _ahead.Y);
+        q = new(Vector2.Dot(q, _ahead), q.Y * _ahead.X - q.X * _ahead.Y);
+        if (p.X < least && q.X < least) return;
+        if (p.X < least) p = Vector2.Lerp(p, q, (least - p.X) / (q.X - p.X));
+        if (q.X < least) q = Vector2.Lerp(q, p, (least - q.X) / (p.X - q.X));
+        float t0 = p.Y / p.X, t1 = q.Y / q.X;
+        int from = Math.Max((int)MathF.Ceiling(Column(Math.Min(t0, t1))), 0), to = Math.Min((int)MathF.Floor(Column(Math.Max(t0, t1))), Columns - 1);
+        var d = q - p;
+        for (int i = from; i <= to; i++)
+        {
+            float t = ((i + .5f) / Columns * 2 - 1) * Widest, way = d.Y - t * d.X;
+            float u = MathF.Abs(way) < 1e-6f ? 0 : Math.Clamp((t * p.X - p.Y) / way, 0, 1);
+            Free[i] = Math.Min(Free[i], p.X + d.X * u);
+        }
+    }
+
+    static float Column(float t) => (t / Widest + 1) / 2 * Columns - .5f;
+}
+
+public sealed partial class World
+{
+    readonly HashSet<(WorldArea, int)> _asked = new();
+
+    /// <summary>All that stops light at the height of a lamp and lies in its reach. Fences let it through.</summary>
+    public void Shade(HeadlightShade to, Vector2 at, float height, Vector2 ahead, float reach)
+    {
+        _asked.Clear();
+        const float step = 8;
+        for (float x = 0; x <= reach; x += step)
+            for (float y = -MathF.Ceiling((x * .4f + 4) / step) * step; y <= x * .4f + 4 + step; y += step)
+            {
+                var p = at + ahead * x + new Vector2(-ahead.Y, ahead.X) * y;
+                double wx = (double)p.X + _origin.X, wy = (double)p.Y + _origin.Y;
+                foreach (var area in Near(wx, wy))
+                {
+                    var (solids, walls) = area.Near(wx, wy);
+                    foreach (int i in solids)
+                    {
+                        if (area.Tops[i] <= height || !_asked.Add((area, i)) || area.ParkedAs[i] is >= 0 and var car && _gone != null && _gone.Contains(area.Parked[car].Key)) continue;
+                        var b = Near(area.Solids[i]);
+                        to.Box((b.Min + b.Max) / 2, Vector2.UnitX, (b.Max.X - b.Min.X) / 2, (b.Max.Y - b.Min.Y) / 2);
+                    }
+                    foreach (int i in walls)
+                    {
+                        ref readonly var w = ref area.Walls[i];
+                        if (w.Half > .09f && _asked.Add((area, ~i))) to.Side(w.A.From(_origin), w.B.From(_origin));
+                    }
+                }
+            }
+    }
+}
