@@ -225,7 +225,7 @@ public sealed partial class CityGame : Game
         _renderer.SetPaints(palette.Paints);
         (_dashboard ??= new Dashboard(this)).Palette = palette;
         // the mouse of whoever works on this computer is no part of a hidden picture
-        if (_runs.Active) MonoGameGum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
+        if (_runs.Active) Gum.GumService.Default.Cursor.TransformMatrix = Matrix.CreateTranslation(-100000, 0, 0);
         _circles?.Dispose();
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
