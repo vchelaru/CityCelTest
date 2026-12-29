@@ -8,7 +8,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 | Key | Gamepad | |
 |---|---|---|
-| W, S | right and left trigger | gas, and brake or reverse |
+| W, S | right and left trigger | gas, and brake or reverse. In reverse a mirror shows what is behind |
 | A, D | left stick | steer |
 | Arrow keys | | look to the right, to the left or behind while held; two together: between them. Not in the free camera |
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
