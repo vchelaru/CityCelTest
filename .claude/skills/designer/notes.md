@@ -11,9 +11,9 @@ This is the current thinking, and any of it can change.
 - People will still play in a silly way, and the game can't be too strict about that.
 - Any Japanese text in the game has to be checked for correctness.
 
-## Build order (proposed by the user, under discussion)
+## Build order
 
-Core systems, then gameplay modes, then a story built around the modes.
+Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
 ## Quests and money
 
