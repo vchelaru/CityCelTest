@@ -298,6 +298,23 @@ public sealed class Movables
         return touched;
     }
 
+    /// <summary>Is any of them inside the car?</summary>
+    public bool Holds(in Hitter car, Vector2 origin)
+    {
+        var axes = Turned.Of(car.Turn);
+        Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
+        for (int i = 0; i < Count; i++)
+        {
+            ref readonly var b = ref _bodies[i];
+            var to = car.At - b.At - new Vector3(b.Origin - origin, 0);
+            float far = b.Kind.Solid.Radius + car.Solid.Radius;
+            if (to.LengthSquared() > far * far) continue;
+            int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, to, 0, touches);
+            for (int k = 0; k < n; k++) if (touches[k].Apart < -.01f) return true;
+        }
+        return false;
+    }
+
     /// <summary>Where the car touches things. One that sleeps wakes when the car moves into it, and not when it only stands against it.</summary>
     void Meet(in Hitter car, float dt)
     {

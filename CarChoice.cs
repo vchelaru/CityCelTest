@@ -1,12 +1,14 @@
 using CarPhysics;
+using Microsoft.Xna.Framework.Input;
 
 namespace CityCelTest;
 
-/// <summary>The cars to choose from: every file in cars/.</summary>
+/// <summary>The cars to choose from: every file in cars/, and the screen where that happens.</summary>
 public sealed partial class CityGame
 {
     readonly List<(string File, CarValues Values)> _cars = new();
     int _driven;                             // which of them
+    CarMenu _carMenu = null!;
 
     CarValues[] AllCars => _cars.Select(c => c.Values).ToArray();
 
@@ -25,5 +27,50 @@ public sealed partial class CityGame
     {
         for (int i = 0; i < _cars.Count; i++) _cars[i] = (_cars[i].File, Load(_cars[i].File, CarValues.Parse) ?? _cars[i].Values);
         _dashboard.Build(_car.Values = _cars[_driven].Values);
+    }
+
+    internal void ShowCars(bool open)
+    {
+        if (!open) { _carMenu.Close(); return; }
+        _free = false;
+        _carMenu.Show(AllCars, _car.Handling, _driven, _scene.Palette);
+    }
+
+    /// <summary>What the keys and the pad do for the screen with the cars. Whether they were for it.</summary>
+    bool ChooseCar(Func<Keys, bool> pressed, Func<Buttons, bool> pushed)
+    {
+        bool was = _carMenu.Open;
+        if (pressed(Keys.G) || pushed(Buttons.X)) ShowCars(!was);
+        else if (was && _carMenu.Keys(pressed, pushed(Buttons.DPadLeft), pushed(Buttons.DPadRight), pushed(Buttons.A)))
+        {
+            _carMenu.Close();
+            if (_carMenu.Chosen != _driven) Change(_carMenu.Chosen);
+        }
+        return was || _carMenu.Open;
+    }
+
+    /// <summary>Another car stands where this one is, or as close to it as it can.</summary>
+    internal void Change(int to)
+    {
+        var next = _cars[to].Values;
+        var spot = CarSwap.Spot(_car, next);
+        Take(to);
+        Session?.Uses("car", CarTexts);
+        var (position, heading) = spot is { } s ? (s.Position, s.Heading) : LaneSpots.Nearest(Region, _world, next, _car.Latest.InWorld);
+        Put(position, heading, "car", spot?.Height ?? 0);
+    }
+
+    void Take(int to)
+    {
+        _scene.PutAway(_driven);
+        _driven = to;
+        _dashboard.Build(_car.Values = _cars[to].Values);
+    }
+
+    /// <summary>For a recorded drive: the car of this file, if there still is one.</summary>
+    internal void DriveFile(string file)
+    {
+        int i = _cars.FindIndex(c => c.File == file);
+        if (i >= 0 && i != _driven) Take(i);
     }
 }

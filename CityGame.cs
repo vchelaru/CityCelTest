@@ -13,8 +13,8 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>
-/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, R: back to the start,
-/// H: load the car's file, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
+/// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, R: back to the start,
+/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, city.txt and buildings/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -179,6 +179,7 @@ public sealed partial class CityGame : Game
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _dashboard.Build(values);
+        _carMenu ??= new CarMenu();
         Restart(Start.Position, Start.Heading, "start");
     }
 
@@ -289,7 +290,7 @@ public sealed partial class CityGame : Game
     void Restart(Flat position, float heading, string by, float height = 0)
     {
         if (by is "R" or "run") ThingsBack();
-        Session?.Placed(by, position, heading);
+        Session?.Placed(by, position, heading, height);
         _car.Place(position, heading, height);
         Recenter();
         _lookYaw = heading;
@@ -322,10 +323,10 @@ public sealed partial class CityGame : Game
             if (keys.IsKeyDown(Keys.Escape) && !Web) Exit();
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Restart(Start.Position, Start.Heading, "R"); _worldMap.Open = false; }
             if (Pressed(Keys.H) && !Web) LoadFiles();
-            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
+            if (Pressed(Keys.M) && !_carMenu.Open) _worldMap.Open = !_worldMap.Open;
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
         }
-        if (_worldMap.Open) { base.Update(time); return; }                            // everything waits, the car too
+        if (_worldMap.Open || IsActive && ChooseCar(Pressed, Pushed) || _carMenu.Open) { base.Update(time); return; }       // everything waits, the car too
         if (IsActive)
         {
             if (Pressed(Keys.Z) && !Web && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) _marking = true;
@@ -440,6 +441,8 @@ public sealed partial class CityGame : Game
     internal CarState Car => _car.State;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
+    const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
+
     /// <summary>Moves the drawn car to where the physics has it, and swings the camera behind it.</summary>
     void Follow(float seconds)
     {
@@ -461,6 +464,7 @@ public sealed partial class CityGame : Game
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
         _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
+        _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
 

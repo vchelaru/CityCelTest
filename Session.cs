@@ -13,7 +13,7 @@ public sealed class Session
     {
         public string Kind => Text.Split(' ')[0];
         public string? Value(string name) => Text.Split(' ').FirstOrDefault(w => w.StartsWith(name + "="))?[(name.Length + 1)..];
-        public (Vector2 Position, float Heading) Place => Value("at")!.Split(',') is var at ? (new(Number(at[0]), Number(at[1])), Number(Value("heading")!)) : default;
+        public (Vector2 Position, float Heading, float Height) Place => Value("at")!.Split(',') is var at ? (new(Number(at[0]), Number(at[1])), Number(Value("heading")!), Number(Value("height") ?? "0")) : default;
     }
 
     public string Header { get; private set; } = "";
@@ -93,7 +93,7 @@ public sealed class Session
                 }
                 else if (e.Kind == "things") car!.Things = Things.Parse(e.Files[0].Text);
                 else if (e.Kind == "back") car!.Things!.Reset();
-                else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading);
+                else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
             }
             car!.Advance(step.Input, Car.Step);
             yield return SessionStep.Of(step.Number, step.Input, car);

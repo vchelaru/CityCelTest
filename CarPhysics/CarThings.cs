@@ -26,16 +26,24 @@ public sealed partial class Car
     void Hit(float dt)
     {
         if (Things == null) return;
-        if (_bodyOf != Values) (_bodyOf, _body) = (Values, Outline(Values));
-        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _roll);
-        var hitter = new Hitter
-        {
-            Solid = _body, At = new Vector3(_position + Direction(_heading) * Ahead, _rise) + Vector3.Transform(new Vector3(0, 0, Heavy), turn), Turn = turn,
-            Mass = Values.Mass, Inertia = Inertia, Velocity = new(_velocity, _riseSpeed), Turning = _turning,
-        };
+        var hitter = Hitter();
         if (!Things.Step(dt, _near, _origin, ref hitter)) return;
         (_velocity, _turning) = (new(hitter.Velocity.X, hitter.Velocity.Y), hitter.Turning);
         _heading += hitter.TurningOut * dt;
         _position += (hitter.Out - Left(Direction(_heading)) * Ahead * hitter.TurningOut) * dt;
+    }
+
+    /// <summary>Is it inside something that it can push?</summary>
+    public bool InThings() => Things != null && Things.Holds(Hitter(), _origin);
+
+    Hitter Hitter()
+    {
+        if (_bodyOf != Values) (_bodyOf, _body) = (Values, Outline(Values));
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _roll);
+        return new()
+        {
+            Solid = _body, At = new Vector3(_position + Direction(_heading) * Ahead, _rise) + Vector3.Transform(new Vector3(0, 0, Heavy), turn), Turn = turn,
+            Mass = Values.Mass, Inertia = Inertia, Velocity = new(_velocity, _riseSpeed), Turning = _turning,
+        };
     }
 }
