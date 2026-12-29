@@ -135,6 +135,66 @@ public class SignalTests(ITestOutputHelper output)
         Assert.True(n > 5);
     }
 
+    /// <summary>The freeway in bends, and a road at its end that gets a third lane at a crossing.</summary>
+    static readonly Lazy<Region> Bends = new(() => RegionBuilder.Build(RegionPlan.Parse(TinyTown.Text
+        .Replace("Machi.Omote east -> Hashi", "Machi.Omote east via 298,20 663,1 -> Hashi")
+        .Replace("road Oku   street 0,65   -> 70,65", "road Oku street 0,65 -> 140,65\nroad Kai avenue 70,0 -> 140,0\nroad Ura street 140,0 -> 140,65"))));
+
+    /// <summary>The road may bend to the left while a car goes to its right lane.</summary>
+    [Fact]
+    public void ChangesOfLaneInABendAreSignaledToTheSideOfTheLane()
+    {
+        int left = 0, right = 0;
+        foreach (var way in Drive(430, 0, 60))
+            for (int k = 1; k < way.Count; k++)
+            {
+                if (way[k].On is not { Kind: LinkKind.Shift } l || way[k - 1].On == l) continue;
+                var lane = way[k - 1].On!;
+                int end = k;
+                while (end < way.Count && way[end].On == l) end++;
+                if (lane.Kind != LinkKind.Lane || end == way.Count || way[end].Doing != Doing.Driving) continue;
+                // the lane that it left goes on beside the one that it came into
+                int side = Left(lane.Next.First(o => o.Kind == LinkKind.Lane), way[end]);
+                Assert.True(Enumerable.Range(k - 5, end - k).All(i => i < 0 || way[i].Doing != Doing.Driving || way[i].Signal == side || Rethought(way, i, k + 1)), $"at {way[k].X:0},{way[k].Y:0} to {side}: {Tell(way, k - 12, end + 4)}");
+                if (side > 0) left++; else right++;
+            }
+        output.WriteLine($"{left} to the left, {right} to the right");
+        Assert.True(left > 10 && right > 10);
+
+        static int Left(Link lane, Seen car)
+        {
+            float s = lane.Closest(car.X, car.Y).S;
+            var (at, way) = (lane.At(s), lane.Way(s));
+            return Math.Sign(way.X * (car.Y - lane.Y - at.Y) - way.Y * (car.X - lane.X - at.X));
+        }
+    }
+
+    [Fact]
+    public void ChangesOfLaneInsideACrossingAreSignaledThere()
+    {
+        var sides = new List<int>();
+        for (int k = 0; ; k++)
+        {
+            var run = new TrafficRun(Bends.Value, new World(Bends.Value), TinyTown.Settings(1, 1), 800, 0);
+            // every way from two lanes to three, and back
+            var turn = run.Cars.Map.Hub(1).Links.Where(l => l is { Side: 0, Road: "Hiro" or "Kai" } && Crossing(l)).OrderBy(l => l.Number).ElementAtOrDefault(k);
+            if (turn == null) break;
+            run.Cars.Put(run.Cars.All[0], turn.From!.Length - 12, 4, turn.From, turn, turn.Next[0]);
+            var way = Watch(run, 40)[0];
+            int first = way.FindIndex(s => s.On == turn), end = way.FindIndex(first + 1, s => s.On != turn);
+            Assert.True(first > 0 && end > first, Tell(way, 0, 400));
+            double aside = way[end].Y - way[first].Y;
+            int side = Math.Abs(aside) < 2 ? 0 : Math.Sign(aside * Math.Cos(way[first].Heading));
+            Assert.True(way.Take(first).All(s => s.Signal == 0 || Far(s, way[first]) < 3) && way[first..end].All(s => s.Signal == side), $"{turn.Road} to {side}: {Tell(way, 0, end + 12)}");
+            sides.Add(side);
+        }
+        output.WriteLine(string.Join(" ", sides));
+        Assert.True(sides.Contains(1) && sides.Contains(-1) && sides.Contains(0));
+    }
+
+    static IEnumerable<List<Seen>> Drive(double x, double y, int cars) => Enumerable.Range(1, 2).AsParallel().AsOrdered()
+        .SelectMany(seed => Watch(new TrafficRun(Bends.Value, new World(Bends.Value), TinyTown.Settings(cars, seed), x, y), 200));
+
     [Fact]
     public void ParkingSpacesAreSignaled()
     {
@@ -204,6 +264,19 @@ public class SignalTests(ITestOutputHelper output)
                 }
         output.WriteLine($"{around} around it, {back} turned around");
         Assert.True(around >= 3 && back >= 5);
+    }
+
+    /// <summary>A car stands in the left lane shortly before the crossing where it turns left.</summary>
+    [Fact]
+    public void WhoDrivesAroundSomethingBeforeItsTurnSignalsThatFirst()
+    {
+        var run = TinyTown.Run(1, 1, TinyTown.Far("car"));
+        run.Lay(0, TinyTown.At(run.Lane("Omote", 48, 4.4, 0)));
+        run.Put(0, "Omote", 30, 4.4, 0, 1);
+        var way = Watch(run, 60)[0];
+        int begins = way.FindIndex(s => s.Why == "drives around something"), turns = way.FindIndex(begins + 1, s => s.Heading > .3f);
+        Assert.True(begins > 0 && turns > begins, Tell(way, 0, 400));
+        Assert.True(way[begins].Signal == -1 && way[turns].Signal == 1 && way.Skip(begins).Take(turns - begins).All(s => s.Signal != 0), Tell(way, begins - 8, turns + 8));
     }
 
     /// <summary>Four cars that were hit in each of 16 ways.</summary>
