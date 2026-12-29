@@ -397,7 +397,7 @@ public class EffectTests
     {
         var world = new Bumpy();
         var then = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
-        (then.Spring, then.Damping, then.RollInertia, then.WheelDrop) = (2.2f, .4f, .3f, .09f);      // the suspension it had
+        (then.Spring, then.Damping, then.RollInertia, then.WheelDrop, then.Braking, then.BrakeFront) = (2.2f, .4f, .3f, .09f, 8, .78f);      // the suspension and brakes it had
         var car = new Car(then, world, World);
         car.Place(Vector2.Zero, 0);
         for (int i = 0; i < 540; i++) car.Advance(new(i < 280 ? 1 : i < 340 ? 0 : i < 400 ? -1 : .7f, i < 280 ? 0 : i < 400 ? 1 : -.6f), 1 / 60.0);

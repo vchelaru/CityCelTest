@@ -24,7 +24,7 @@ public sealed class CarEffects
     const int Cluster = 3;
     const float UsualTire = .13f;                           // m wide: a wider one makes bigger puffs
     const float Cooling = .5f;                              // seconds from the hottest to cold
-    const float BrakeFrom = .04f, BrakeFull = .1f;          // slip of a braking tire, as a share of the speed and times its load, that begins to heat it and that heats it most
+    const float BrakeFrom = .05f, BrakeFull = .1f;          // slip of a braking tire, as a share of the speed and times its load, that begins to heat it and that heats it most
     const float CornerFrom = .1f, CornerFull = .14f;        // the same for its slip sideways in a turn. Half steering reaches .1, full steering .13 to .2
     const float GripHeat = .6f, GripPace = .4f;             // how hot braking and turning get it, and how fast compared with a slide
     const float Slow = 2, Fast = 8;                         // m/s between which braking begins to smoke
