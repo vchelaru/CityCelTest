@@ -26,6 +26,14 @@ public class TreeSwitchTests
         }
     }
 
+    /// <summary>On slopes that are turned away from the sun, far trees were speckled with light and close ones were not: the tips of the light models faced up.</summary>
+    [Fact]
+    public void Far_trees_are_as_dark_on_their_shaded_side_as_close_ones()
+    {
+        foreach (var l in Lines("tree-light"))
+            for (int i = 1; i < 5; i += 2) Assert.InRange(double.Parse(l[i]) / double.Parse(l[i + 1]), .93, 1.05);         // cedars were 1.10 and 1.36, the farthest woods 1.06
+    }
+
     /// <summary>The light models throw the shadows of trees that are not close. Where they stood out of the full one it had dark patches with straight edges.</summary>
     [Fact]
     public void No_tree_is_in_the_shade_of_its_own_light_model()

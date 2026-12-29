@@ -69,6 +69,8 @@ public sealed class Batch
     const float Set = 1, SetFarthest = 2.5f;
     /// <summary>For tests: the full models throw all shadows, as it would be best.</summary>
     internal static bool FullShadows;
+    /// <summary>For tests: no tree counts as farther away than this.</summary>
+    internal static float Farthermost = float.MaxValue;
     /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
     internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
     /// <summary>The first level of detail with it.</summary>
@@ -678,7 +680,7 @@ public sealed class CelRenderer : IDisposable
                         if (d > last || !whole && _frustum.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
                         if (d < _closest * wide) _closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, _closest);
                         int k = 0;
-                        float counts = b.Trees ? d * Batch.Counts(b.Places[i]) : d;
+                        float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
                         while (counts >= LineBands[k]) k++;
                         for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
                             if (Math.Abs(counts / LineBands[FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null)) k = LineBands.Length + c;
