@@ -34,9 +34,19 @@ static class NightPaint
         bool Pane(SolidVertex c) => c.Light.A == 0 || Is(c, Dark) || Is(c, Bright);
         for (int i = 0; i < ix.Length; i += 3)
             if (Pane(v[ix[i]])) (parent[Find(ix[i])], parent[Find(ix[i + 1])]) = (Find(ix[i + 1]), Find(ix[i + 2]));
+        var same = new Dictionary<int, int>();
+        int Whole(int a) { while (same.TryGetValue(a, out int b) && b != a) a = b; return a; }
         var boxes = new Dictionary<int, (Vector3 Min, Vector3 Max)>();
         for (int i = 0; i < v.Length; i++)
             if (Pane(v[i])) { int r = Find(i); var p = v[i].Position; boxes[r] = boxes.TryGetValue(r, out var b) ? (Vector3.Min(b.Min, p), Vector3.Max(b.Max, p)) : (p, p); }
+        // panes that cut into each other are one, or the lit and the dark one flicker
+        var order = boxes.OrderBy(b => b.Value.Min.X).ToArray();
+        for (int i = 0; i < order.Length; i++)
+            for (int k = i + 1; k < order.Length && order[k].Value.Min.X < order[i].Value.Max.X; k++)
+            {
+                var (p, q) = (order[i].Value, order[k].Value);
+                if (Math.Min(p.Max.Y, q.Max.Y) - Math.Max(p.Min.Y, q.Min.Y) > .003f && Math.Min(p.Max.Z, q.Max.Z) - Math.Max(p.Min.Z, q.Min.Z) > .003f) same[Whole(order[k].Key)] = Whole(order[i].Key);
+            }
         var number = new Dictionary<int, byte>();
         for (int i = 0; i < v.Length; i++)
         {
@@ -53,7 +63,7 @@ static class NightPaint
             else if (Pane(c))
             {
                 int r = Find(i);
-                if (!number.TryGetValue(r, out byte k)) number[r] = k = (byte)(5 + number.Count * 37 % 249);
+                if (!number.TryGetValue(Whole(r), out byte k)) number[Whole(r)] = k = (byte)(5 + number.Count * 37 % 249);
                 c.Mid.A = k;
                 var size = boxes[r].Max - boxes[r].Min;
                 bool ground = boxes[r].Min.Z < 1.2f;
