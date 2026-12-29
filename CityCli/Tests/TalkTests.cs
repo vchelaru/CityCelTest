@@ -46,13 +46,13 @@ public class TalkTests
         Assert.True(said["typing"][0].Length < 40, said["typing"][0]);
         Assert.Equal(["True", "False"], said["keys taken"]);                                      // a talk takes the keys, and a call doesn't
         // the long text comes in pages, without a word lost, and the choices only after the last one
-        var pages = said.Where(s => s.Key == "hurried" || s.Key.StartsWith("page")).Select(s => s.Value[0].Split(';')[0].Replace("talk Mika: ", "")).ToArray();
+        var pages = said.Where(s => s.Key == "hurried" || s.Key.StartsWith("page")).Select(s => s.Value[0].Split(';')[0].Replace("talk Mika: ", "").Replace(" (more)", "")).ToArray();
         Assert.InRange(pages.Length, 2, 5);
         Assert.Equal(Long, string.Join(' ', pages.SelectMany(p => p.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
-        Assert.DoesNotContain("[", said["hurried"][0]);
+        Assert.EndsWith(" (more)", said["hurried"][0]);
         Assert.EndsWith("[No, thank you.] >[I'll bring the milk to Beta.]", said["chosen"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["quest"][0]);
-        Assert.EndsWith("list [Fresh milk / Bring it to Beta / ACTIVE / shown]", said["list"][0]);
+        Assert.Equal("list [Fresh milk / Bring it to Beta / ACTIVE / shown]", said["list"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; [I won't.] [Too late.]", said["radio"][0]);
         Assert.Equal("quest [Fresh milk / Bring it to Beta]", said["after"][0]);
         Assert.Equal("quest [Fresh milk / Done!]", said["done"][0]);

@@ -143,7 +143,7 @@ public sealed partial class StoryView
             stack.AddChild(back);
             var mark = Fill(back, 2, 9, Bright);
             var title = Text(23, Color.White);
-            (title.X, title.Y) = (20, 12);
+            (title.X, title.Y, title.Width, title.WidthUnits, title.MaxNumberOfLines) = (20, 12, -220, DimensionUnitType.RelativeToParent, 1);
             back.AddChild(title);
             var step = Text(18, Rim);
             (step.X, step.Y, step.Width, step.WidthUnits) = (20, 43, -160, DimensionUnitType.RelativeToParent);
@@ -279,8 +279,16 @@ public sealed partial class StoryView
 
     // ------------------------------------------------------------ letters
     const string Latin = "Arial";
+    const char Japan = '\u2E80';                                               // from here on Arial has none
     /// <summary>The first of these that the computer has, looked up when a text first needs it. A browser has none, and shows ? for each letter.</summary>
     static readonly Lazy<string> Japanese = new(() => new[] { "Hiragino Sans W6", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP" }.FirstOrDefault(Has) ?? Latin);
+
+    /// <summary>The first Japanese text takes a sixth of a second to make its font, so that happens while loading.</summary>
+    public void Prepare(IEnumerable<char> letters)
+    {
+        var text = new string(letters.Where(c => c >= Japan).Distinct().ToArray());
+        if (text != "") foreach (var t in new[] { _talk.Text, _radio.Text }) Write(t, text);
+    }
 
     static bool Has(string font)
     {
@@ -296,8 +304,12 @@ public sealed partial class StoryView
 
     static void SetFont(TextRuntime to, string text)
     {
-        var font = text.Any(c => c >= '\u2E80') ? Japanese.Value : Latin;
-        if (to.Font != font) (to.Font, to.IsBold) = (font, font == Latin);
+        var font = text.Any(c => c >= Japan) ? Japanese.Value : Latin;
+        if (to.Font == font) return;
+        to.Text = "";                                                           // the old text isn't for the new font
+        to.IsBold = false;                                                      // Gum looks for a font at each step, and the Japanese one has no bold
+        to.Font = font;
+        to.IsBold = font == Latin;
     }
 
     static void Write(TextRuntime to, string text)

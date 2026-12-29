@@ -166,7 +166,9 @@ static string Story(string[] folder)
     void See(string name)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
-        if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
+        if (folder.Length == 0) return;
+        game.RunOneFrame();                                                     // the picture is that of the frame before
+        CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
     }
     var region = game.Region;
     void Put(string place, float heading) { var at = StoryPlaces.Find(region, place)!.Value; game.Put(at, heading); Frames(3); }
@@ -200,7 +202,7 @@ static string Story(string[] folder)
     See("after");
     game.ShowMap(true);
     Frames(1);
-    if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "map.png"));
+    See("map");
     game.ShowMap(false);
     Put("Beta.Gate at 60", 0);
     See("done");

@@ -237,8 +237,10 @@ public sealed class CityGame : Game
     /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>
     void LoadTalks()
     {
-        try { _story.Book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(Region, p)); }
+        var texts = StoryPlaces.Texts().ToArray();
+        try { _story.Book = StoryBook.Parse(texts, p => StoryPlaces.Find(Region, p)); }
         catch (Exception e) when (e is FormatException or IOException) { Problem(e.Message); }
+        _storyView.Prepare(texts.SelectMany(t => t.Text));
     }
 
     internal Story Story => _story;

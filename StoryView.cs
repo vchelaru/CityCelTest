@@ -45,7 +45,7 @@ public sealed partial class StoryView
         {
             box.Dialog.LettersPerSecond = 45;
             box.Dialog.FinishedTypingPage += (_, _) => Typed(box);
-            box.Dialog.PageAdvanced += (_, _) => (_typing, _read) = (true, 0);
+            box.Dialog.PageAdvanced += (_, _) => (_typing, _read, box.More.Visible) = (true, 0, false);
             box.Dialog.FinishedShowing += (_, _) => { _story.Next(); Refresh(); };
             for (int i = 0; i < box.Rows.Length; i++)
             {
@@ -124,7 +124,7 @@ public sealed partial class StoryView
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
                 var text = box.Text.Text ?? "";
-                See((ContainerRuntime)box.Dialog.Visual, $"{name} {box.Name.Text}: {text[..Math.Min(box.Text.MaxLettersToShow ?? text.Length, text.Length)].Trim()}{(_typing ? "..." : "")}");
+                See((ContainerRuntime)box.Dialog.Visual, $"{name} {box.Name.Text}: {text[..Math.Min(box.Text.MaxLettersToShow ?? text.Length, text.Length)].Trim()}{(_typing ? "..." : "")}{(box.More.Visible ? " (more)" : "")}");
                 if (box.Answers.Visible) all.Add(string.Join(' ', box.Rows.Where(r => r.Back.Visible).Select((r, i) => (box == _talk && i == _chosen ? ">" : "") + $"[{r.Text.Text}]")));
             }
             if (Lists) all.Add("list " + string.Join(' ', _list.Rows.Where(r => r.Back.Visible).Select(r => $"[{r.Text.Text} / {r.Step.Text} / {r.State.Text}{(r.Shown.Visible ? " / shown" : "")}]")));
@@ -181,6 +181,7 @@ public sealed partial class StoryView
         SetFont(Now.Text, _story.Text);
         _typing = true;
         Now.Dialog.Show(_story.Text);
+        Now.More.Visible = false;
     }
 
     void Typed(Box box)
@@ -209,7 +210,7 @@ public sealed partial class StoryView
     void ShowQuest()
     {
         var quest = _tell > 0 ? _over : _story.Current;
-        _quest.All.Visible = quest != null;
+        _quest.All.Visible = quest != null && !Lists;
         if (quest == null) return;
         Write(_quest.Title, quest.Title);
         bool failed = _story.State(quest.Name) == QuestState.Failed;
@@ -220,6 +221,7 @@ public sealed partial class StoryView
     internal void List(bool open)
     {
         _list.All.Visible = open;
+        ShowQuest();
         if (!open) return;
         // what can be done first, and what is over last
         _list.Quests.Clear();
