@@ -17,6 +17,10 @@ This is the current thinking, and any of it can change.
 - Kids expect a "blue line" to follow, as in a real car or in Forza, so it isn't something to unlock. Maybe it's borrowed or rented in the story. Open: whether it shows only on the maps or on the road too.
 - Any Japanese text in the game has to be checked for correctness.
 
+## Scope
+
+- Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
+
 ## Build order
 
 Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
@@ -57,6 +61,7 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 - Events introduce the player's friends to each other. They include driving: picking up food, collecting guests, taking people home at night.
 - Events are held outdoors, in a yard or on the street, to keep them cheap to build.
 - The player works up to buying their own place to stay, takes care of their car, upgrades it, and buys new cars.
+- There may be more than six cars, but having them all takes a huge amount of time. Which one to get is a choice, and it costs the player.
 - Some jobs require certain vehicles. A delivery job lends its van for a "rent", and the player has to take care not to damage it. Later they can buy their own van and stop paying rent.
 - A fancy sports car opens photo shoots: driving to scenic places for magazine ads and covers.
 
