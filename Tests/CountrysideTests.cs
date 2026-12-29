@@ -13,7 +13,7 @@ public class CountrysideTests(ITestOutputHelper output)
     static readonly Region Alone = RegionTests.Region;                       // the city without it
     static readonly World AloneWorld = new(Alone);
     static readonly Countryside Place = new(Countryside.InCity);
-    static readonly Region City = Place.AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
+    static readonly Region City = Place.AddTo(RegionTests.Real());
     static readonly World Ground = new(City, null, Place);
     static Rect Land => City.Hubs[^1].Bounds;
     static Vector2 At(CarState s) => s.InWorld - Place.At;
@@ -215,8 +215,8 @@ public class CountrysideTests(ITestOutputHelper output)
     [Fact]
     public void A_click_on_it_leads_to_its_start_and_clicks_elsewhere_where_they_did()
     {
-        var both = Place.AddTo(new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text))));
-        var before = new Playground(Playground.InCity).AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text)));
+        var both = Place.AddTo(new Playground(Playground.InCity).AddTo(RegionTests.Real()));
+        var before = new Playground(Playground.InCity).AddTo(RegionTests.Real());
         World with = new(both, null, Place), without = new(before);
         for (double x = Land.X0; x <= Land.X1; x += 73)
             for (double y = Land.Y0; y <= Land.Y1; y += 73)

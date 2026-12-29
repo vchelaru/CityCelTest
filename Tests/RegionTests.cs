@@ -9,7 +9,8 @@ using Xunit.Abstractions;
 public class RegionTests(ITestOutputHelper output)
 {
     public static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"));
-    public static readonly Region Region = Build(Text);
+    public static readonly Landscape Landscape = OnFiles();
+    public static readonly Region Region = Real();
     static readonly World World = new(Region);
     /// <summary>A copy of the plan for what must not change by itself, so that editing city.txt breaks nothing here.</summary>
     public static readonly string FixedText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plan.txt"));
@@ -17,6 +18,20 @@ public class RegionTests(ITestOutputHelper output)
     public static readonly World FixedWorld = new(Fixed);
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
     static Region Build(string text) => RegionBuilder.Build(RegionPlan.Parse(text));
+
+    /// <summary>The region of city.txt on the land of land.txt, made anew.</summary>
+    public static Region Real()
+    {
+        var plan = RegionPlan.Parse(Text);
+        plan.Land = Landscape;
+        return RegionBuilder.Build(plan);
+    }
+
+    static Landscape OnFiles()
+    {
+        Kept.Folder = Path.Combine(AppContext.BaseDirectory, "Content", "Land");
+        return new(new Land(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "land.txt"))));
+    }
 
     [Fact]
     public void The_first_hub_alone_is_laid_out_as_it_was_before_there_were_more()

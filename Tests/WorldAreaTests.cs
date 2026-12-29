@@ -9,7 +9,7 @@ public class WorldAreaTests
 {
     static readonly Playground Pad = new(Playground.InCity);
     static readonly Countryside Valley = new(Countryside.InCity);
-    static readonly Region Region = Valley.AddTo(Pad.AddTo(RegionBuilder.Build(RegionPlan.Parse(RegionTests.Text))));
+    static readonly Region Region = Valley.AddTo(Pad.AddTo(RegionTests.Real()));
     static readonly WorldArea[] Areas = WorldArea.In(Region, Pad, Valley).ToArray();
 
     [Fact]

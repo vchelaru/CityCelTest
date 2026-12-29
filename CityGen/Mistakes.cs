@@ -16,10 +16,10 @@ public sealed class PlanException(IReadOnlyList<Mistake> mistakes) : Exception(s
 public static class PlanCheck
 {
     /// <summary>colors: the names of the palette, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
-    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0)
+    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null)
     {
         var mistakes = new List<Mistake>();
-        region = Steps(text, colors, mistakes, x, y).Last();
+        region = Steps(text, colors, mistakes, x, y, land).Last();
         return InOrder(mistakes);
     }
 

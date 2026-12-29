@@ -116,7 +116,7 @@ public class SteamTests
     [Fact]
     public void Every_copy_of_a_building_steams_at_the_right_place_in_its_own_rhythm()
     {
-        var region = RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"))));
+        var region = RegionTests.Real();
         var steaming = region.Hubs.SelectMany(h => h.Pieces).Where(p => Catalog.OwnType(p.Name)?.Steam.Count > 0).ToArray();
         var outlets = region.Hubs.SelectMany((h, i) => SteamOutlets.Of(region.Plan.Hubs[i].Name, h, (_, _) => .15f)).ToArray();
         Assert.NotEmpty(steaming);
