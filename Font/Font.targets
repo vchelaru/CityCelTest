@@ -1,0 +1,21 @@
+<!-- The Japanese font of the talks: Noto Sans JP Bold, under the SIL Open Font License (LICENSE.txt). The first build downloads it. The game on the computer has all of it, so that a new
+     word shows after H. A browser downloads only the letters in talks/ and those that every text may use: FontCut takes the others out each time a talk changes. -->
+<Project>
+  <PropertyGroup>
+    <JapaneseFont>$(MSBuildThisFileDirectory)obj/NotoSansJP-Bold.otf</JapaneseFont>
+    <JapaneseFontCut>$(MSBuildThisFileDirectory)obj/cut/NotoSansJP-Bold.otf</JapaneseFontCut>
+  </PropertyGroup>
+  <ItemGroup>
+    <JapaneseText Include="$(MSBuildThisFileDirectory)../talks/*.txt" />
+  </ItemGroup>
+  <Target Name="GetJapaneseFont" BeforeTargets="AssignTargetPaths;BeforeBuild">
+    <DownloadFile Condition="!Exists('$(JapaneseFont)')" DestinationFolder="$(MSBuildThisFileDirectory)obj" Retries="3"
+        SourceUrl="https://raw.githubusercontent.com/notofonts/noto-cjk/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf" />
+    <VerifyFileHash File="$(JapaneseFont)" Hash="1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f" />
+  </Target>
+  <Target Name="CutJapaneseFont" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'" DependsOnTargets="GetJapaneseFont" BeforeTargets="AssignTargetPaths;BeforeBuild"
+      Inputs="$(JapaneseFont);@(JapaneseText);$(MSBuildThisFileDirectory)FontCut.cs" Outputs="$(JapaneseFontCut)">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)obj/cut" />
+    <Exec Command="dotnet run --project &quot;$(MSBuildThisFileDirectory)FontCut.csproj&quot; -- &quot;$(JapaneseFont)&quot; &quot;$(JapaneseFontCut)&quot; @(JapaneseText->'&quot;%(FullPath)&quot;', ' ')" />
+  </Target>
+</Project>

@@ -15,6 +15,7 @@ on:
       - "Daylight/**"
       - "Effects/**"
       - "Stories/**"
+      - "Font/**"
       - "Content/**"
       - "buildings/**"
       - "cars/**"

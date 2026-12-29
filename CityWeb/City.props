@@ -1,5 +1,6 @@
 <!-- What both browser builds are made of: CityWeb.csproj (Mono AOT) and ../CityWebNative/CityWebNative.csproj (NativeAOT-LLVM). -->
 <Project>
+  <Import Project="../Font/Font.targets" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -44,6 +45,7 @@
   <ItemGroup>
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
+    <SiteFile Include="$(JapaneseFontCut)" Link="wwwroot/Content/NotoSansJP-Bold.otf" />
     <SiteFile Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt;../traffic.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />

@@ -3,7 +3,6 @@ using Gum.Forms.Controls.Games;
 using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
-using KernSmith.Gum;
 using Microsoft.Xna.Framework;
 using RenderingLibrary.Graphics;
 using Stories;
@@ -245,9 +244,6 @@ public sealed partial class StoryView
 
     // ------------------------------------------------------------ letters
     const char Japan = '\u2E80';                                               // from here on Arial has none
-    /// <summary>The first of these that the computer has, looked up when a text first needs it. A browser has none.</summary>
-    static readonly Lazy<string> Japanese = new(() => new[] { "Hiragino Sans W6", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP" }.FirstOrDefault(Has) ?? Latin);
-
     /// <summary>The first Japanese text takes a sixth of a second to make its font, so that happens while loading.</summary>
     public void Prepare(IEnumerable<char> letters)
     {
@@ -255,29 +251,19 @@ public sealed partial class StoryView
         if (text != "") foreach (var t in new[] { _talk.Text, _radio.Text }) Write(t, text);
     }
 
-    static bool Has(string font)
+    /// <summary>A text with Japanese letters has all its letters from that font, so that they fit together.</summary>
+    static void SetFont(TextRuntime to, string text)
     {
-        try { return GumFontGenerator.ResolveFamilyFont(font, false, false) != null; }
-        catch (KernSmith.FontParsingException) { return false; }
-    }
-
-    /// <summary>The text with the font that has its letters. A ? stands for what no font here has.</summary>
-    static string Fit(TextRuntime to, string text)
-    {
-        bool japanese = text.Any(c => c >= Japan);
-        var font = japanese ? Japanese.Value : Latin;
-        if (japanese && font == Latin) text = string.Concat(text.Select(c => c >= Japan ? '?' : c));
-        if (to.Font == font) return text;
+        var font = text.Any(c => c >= Japan) ? Japanese : Latin;
+        if (to.Font == font) return;
         to.Text = "";                                                           // the old text isn't for the new font
-        to.IsBold = false;                                                      // Gum looks for a font at each step, and the Japanese one has no bold
         to.Font = font;
-        to.IsBold = font == Latin;
-        return text;
+        to.LineHeightMultiplier = font == Japanese ? .8f : 1;                   // its lines are a quarter higher than Arial's, and as many have to fit
     }
 
     static void Write(TextRuntime to, string text)
     {
-        text = Fit(to, text);
+        SetFont(to, text);
         if (to.Text != text) to.Text = text;
     }
 }

@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Font/Font.targets" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -10,7 +11,7 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Stories/**;Tests/**;CityCli/**;CityWeb/**;CityWebNative/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;CityWeb/**;CityWebNative/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
@@ -30,6 +31,7 @@
   <ItemGroup>
     <Content Include="Content/Models/*.mesh" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(JapaneseFont)" Link="Content/NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The shader is compiled by ShadowDusk (dotnet-tools.json), so it builds on a Mac. -->
   <Target Name="CompileShader" BeforeTargets="BeforeBuild" Inputs="Content/Cel.fx" Outputs="Content/Cel.mgfx">

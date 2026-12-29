@@ -183,9 +183,9 @@ public sealed partial class StoryView
         Now.Name.Parent!.Visible = _story.Speaker != "";
         Write(Now.Name, _story.Speaker);
         Now.Dialog.TakingInput = true;
-        var text = Fit(Now.Text, _story.Text);
+        SetFont(Now.Text, _story.Text);
         _typing = true;
-        Now.Dialog.Show(text);
+        Now.Dialog.Show(_story.Text);
         Now.More.Visible = false;
     }
 
