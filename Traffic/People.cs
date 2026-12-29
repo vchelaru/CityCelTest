@@ -427,8 +427,8 @@ public sealed class People
         var k = p.Kind;
         switch (p.Does)
         {
-            // all of one kind are at one of two places of their walk, so that they are few models at a time
-            case Does.Walks: p.Picture = (int)((tick + (p.Number / PersonKind.All.Length & 1) * k.Walk / 2) % k.Walk); break;
+            // all of one kind walk in step, so that they are one model at a time. Each model more is up to 7 draw calls
+            case Does.Walks: p.Picture = (int)((tick + p.Number % PersonKind.All.Length) % k.Walk); break;
             case Does.Waits:
                 var across = p.Way!.At(p.Back, p.Way.Length) - p.Way.At(p.Back, 0);
                 Face(p, MathF.Atan2(across.Y, across.X), 4);

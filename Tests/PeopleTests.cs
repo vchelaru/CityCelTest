@@ -112,7 +112,7 @@ public class PeopleTests(ITestOutputHelper say)
         var on = way.At(false, 13) - way.At(false, 12);
         float heading = MathF.Atan2(-on.Y, -on.X);
         // both are to the same side of it
-        double x = people.All[1].X * 1.5 - people.All[0].X * .5 + on.X / on.Length() * 14, y = people.All[1].Y * 1.5 - people.All[0].Y * .5 + on.Y / on.Length() * 14;
+        double x = people.All[1].X * 1.1 - people.All[0].X * .1 + on.X / on.Length() * 14, y = people.All[1].Y * 1.1 - people.All[0].Y * .1 + on.Y / on.Length() * 14;
         for (int i = 0; i < 240; i++) people.Move(Car(x += 14 * Math.Cos(heading) / 120, y += 14 * Math.Sin(heading) / 120, .1f, heading, 14), 0);
         Assert.All(people.All, p => Assert.Equal(Does.Minds, p.Does));
         Assert.InRange(Vector2.Distance(new((float)people.All[0].X, (float)people.All[0].Y), new((float)people.All[1].X, (float)people.All[1].Y)), .5f, 9);
