@@ -512,6 +512,15 @@ public sealed partial class CityMesh
                 if (k == 0) Ink(P(false, 1), P(true, 1), 1, 5);
             }
         Quad(On(f, s0, r0 - 3.6, room - .1f), On(f, s1, r1 - 3.6, room - .1f), On(f, s1, -r1 + 3.6, room - .1f), On(f, s0, -r0 + 3.6, room - .1f), "concrete");
+        // The hill casts no shadow, and at the foot of a wall that wall is too close to do it, so the sun would show there. A shell around the tunnel keeps it out.
+        // It faces inward, where the walls hide it, and from outside it isn't drawn.
+        const double shell = 1;
+        foreach (int s in new[] { -1, 1 })
+        {
+            Vector3 O(bool end, float z) => On(f, end ? s1 : s0, s * ((end ? r1 : r0) + shell), z);
+            if (s < 0) Quad(O(true, -1), O(false, -1), O(false, room), O(true, room), "concrete"); else Quad(O(false, -1), O(true, -1), O(true, room), O(false, room), "concrete");
+        }
+        Quad(On(f, s0, r0 + shell, room), On(f, s1, r1 + shell, room), On(f, s1, -r1 - shell, room), On(f, s0, -r0 - shell, room), "concrete");
     }
 
     void Lamps(Freeway f, double a, double b)
