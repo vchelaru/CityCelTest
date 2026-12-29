@@ -153,11 +153,14 @@ public sealed partial class Cars
             float wide = c.Kind.Half + o.Radius + margin;
             // a car that changes lanes has a place in both of them
             if (j < _cars.Length && _cars[j].On is { Kind: LinkKind.Shift }) wide += 2;
-            for (int e = -1; e <= 1; e++)
+            // its own corners swing out where it parks
+            if (o.Corners && c.Route[c.At].Kind is LinkKind.In or LinkKind.Out) wide += .3f;
+            for (int e = 0; e < o.Circles; e++)
             {
-                float d = Meets(way, new(dx + o.WayX * o.Reach * e, dy + o.WayY * o.Reach * e, o.Z), wide, step);
+                var (x, y, r) = o.Circle(e);
+                float d = Meets(way, new(dx + x, dy + y, o.Z), wide - o.Radius + r, step);
                 if (d < 0) continue;
-                d -= c.Kind.Half + o.Radius;
+                d -= c.Kind.Half + r;
                 if (d < c.Gap) (c.Gap, c.Blocker) = (d, j < _cars.Length ? j : j == _cars.Length ? TrafficCar.Player : TrafficCar.Thing - (j - _cars.Length - 1));
             }
             // one that waits beside its lane to get into it is let in, by whoever can still stop for it

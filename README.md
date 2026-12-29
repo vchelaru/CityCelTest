@@ -10,13 +10,13 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | A, D | left stick | steer |
 | Arrow keys | | look to the right, to the left or behind while held; two together: between them. Not in the free camera |
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
-| R | Back (View) | back to the start. Crates, boxes and parked cars in the Playground that were pushed around stand where they began again, also after H |
+| R | Back (View) | back to the start. Crates, boxes and parked cars in the Playground that were pushed around stand where they began again, and the traffic starts anew, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Z | | mark what is under the mouse as flickering, in `marks.txt` |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `city.txt` and `buildings/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt` and `buildings/` again |
 | Esc | | quit |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -28,6 +28,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and the colors at each time. Press H to see a change.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
+- `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how fast, how far away they come and go, and how long they park. Press H to see a change.
 
 - `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
 
@@ -45,6 +46,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
+- `Traffic`: the roads as lanes and crossings, made from the layout one town at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `CityCli`: the command-line tool. It uses the plan, map and screenshot code of the app.
 - `Tests` and `CityCli/Tests`: run `dotnet test` in either folder. The second needs Blender.
 - The app: draws the layout and the car. The dashboard is made with Gum (`Dashboard.cs`), and the land in its round map comes from `MiniMap.cs`. Both maps draw `CityMap.Shapes`: what a new kind of place adds there shows on both.
@@ -53,7 +55,7 @@ Each run writes `out/layout.txt` `out/map.png` (everything) and `out/map_<town>.
 
 ## Recorded sessions
 
-The game records every step of the car while you play, in `out/sessions/`. After a bug, say that you just reproduced it: `citycli session` finds the moment and drives it again exactly. Recordings older than ten minutes are deleted when the game starts, except the last one.
+The game records every step of the car while you play, in `out/sessions/`. After a bug, say that you just reproduced it: `citycli session` finds the moment and drives it again exactly. The traffic is in it too. Recordings older than ten minutes are deleted when the game starts, except the last one.
 
 ## New pieces
 

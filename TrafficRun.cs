@@ -28,6 +28,7 @@ public sealed class TrafficRun
     readonly Player _nobody;
     Player _at;
     float _here;                                            // seconds since the player came down onto the road, maybe onto a car
+    readonly HashSet<int> _under = new();                   // the cars that it came down onto
     readonly Link?[] _on;
     readonly double[] _over;
     /// <summary>Or somebody who really drives, and hits what is in the way.</summary>
@@ -104,17 +105,17 @@ public sealed class TrafficRun
             _stood[i] = stands;
             bool far = Math.Abs(c.X - _at.X) + Math.Abs(c.Y - _at.Y) > 600;
             if (far && c.Stands > 90 && c.Stands < 90.3f) Forgotten.Add($"{Place(c)}: {c.Why}");
-            // ---- over a light that has been red for a while. What counts is when its nose came over the line
-            if (c.On is not { } l || l.Length - c.Along > c.Kind.Nose) _over[i] = Cars.Seconds;
+            // ---- over a light that has been red ever since its nose came over the line
             var on = c.On is { Kind: LinkKind.Turn } t ? t : null;
-            if (on != null && on != _on[i] && on.Crossing is { Lights: true } x && !x.Blue(_over[i], on.Vertical) && !x.Blue(_over[i] - 3, on.Vertical)) Red.Add($"{Place(c)} at {Cars.Seconds:0} s");
+            if (on != null && on != _on[i] && on.Crossing is { Lights: true } x && !WasBlue(x, on.Vertical, _over[i] - .5)) Red.Add($"{Place(c)} at {Cars.Seconds:0} s");
             _on[i] = on;
+            if (on == null && (c.On is not { } l || l.Length - c.Along > c.Kind.Nose)) _over[i] = Cars.Seconds;
+            // ---- into the player, unless the player came down onto it
+            bool into = Driver == null && MathF.Abs(c.Height - _at.Height) < 2 && Overlap(Outline.Of(c), new(_at.X, _at.Y, _at.Heading, _at.Length / 2, -_at.Length / 2, _at.Width / 2));
+            if (!into) _under.Remove(i);
+            else if (_here < 1) _under.Add(i);
+            else if (c.Doing == Doing.Driving && !_under.Contains(i)) IntoPlayer.Add($"{Place(c)} at {Cars.Seconds:0} s");
             if (c.Doing != Doing.Driving) continue;
-            if (Driver == null && _here > 5 && MathF.Abs(c.Height - _at.Height) < 2)
-            {
-                float dx = (float)(_at.X - c.X), dy = (float)(_at.Y - c.Y), cos = MathF.Cos(c.Heading), sin = MathF.Sin(c.Heading);
-                if (dx * cos + dy * sin is var a && a < c.Kind.Nose + .3f && a > c.Kind.Tail - .3f && MathF.Abs(dy * cos - dx * sin) < c.Kind.Half + .3f) IntoPlayer.Add($"{Place(c)} at {Cars.Seconds:0} s");
-            }
             // ---- on the road, and nothing solid in it
             var origin = Car.Near(new((float)c.X, (float)c.Y));
             var at = new Vector2((float)(c.X - origin.X), (float)(c.Y - origin.Y));
@@ -127,28 +128,39 @@ public sealed class TrafficRun
             for (int b = 0; b < a; b++)
             {
                 TrafficCar p = Cars.All[a], q = Cars.All[b];
-                bool touch = p.Doing is Doing.Driving or Doing.Parked && q.Doing is Doing.Driving or Doing.Parked && Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y) < 7 && MathF.Abs(p.Height - q.Height) < 2 && Overlap(p, q);
+                bool touch = p.Doing is Doing.Driving or Doing.Parked && q.Doing is Doing.Driving or Doing.Parked && Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y) < 7 && MathF.Abs(p.Height - q.Height) < 2 && Overlap(Outline.Of(p), Outline.Of(q));
                 if (!touch) _touching.Remove((a, b));
                 else if (_touching.Add((a, b))) Touched.Add($"{Place(p)} and {Place(q)} at {Cars.Seconds:0} s");
             }
     }
 
-    static bool Overlap(TrafficCar a, TrafficCar b)
+    readonly record struct Outline(double X, double Y, float Heading, float Nose, float Tail, float Half)
+    {
+        public static Outline Of(TrafficCar c) => new(c.X, c.Y, c.Heading, c.Kind.Nose, c.Kind.Tail, c.Kind.Half);
+    }
+
+    static bool Overlap(Outline a, Outline b)
     {
         return !Apart(a, b) && !Apart(b, a);
-        static bool Apart(TrafficCar a, TrafficCar b)
+        static bool Apart(Outline a, Outline b)
         {
             const float less = .06f;
             Vector2 x = new(MathF.Cos(a.Heading), MathF.Sin(a.Heading)), y = new(-x.Y, x.X), to = new((float)(b.X - a.X), (float)(b.Y - a.Y)), u = new(MathF.Cos(b.Heading), MathF.Sin(b.Heading)), v = new(-u.Y, u.X);
             float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
-            foreach (float e in new[] { b.Kind.Nose - less, b.Kind.Tail + less })
-                foreach (float s in new[] { b.Kind.Half - less, less - b.Kind.Half })
+            foreach (float e in new[] { b.Nose - less, b.Tail + less })
+                foreach (float s in new[] { b.Half - less, less - b.Half })
                 {
                     var p = to + u * e + v * s;
                     (x0, x1, y0, y1) = (Math.Min(x0, Vector2.Dot(p, x)), Math.Max(x1, Vector2.Dot(p, x)), Math.Min(y0, Vector2.Dot(p, y)), Math.Max(y1, Vector2.Dot(p, y)));
                 }
-            return x0 > a.Kind.Nose - less || x1 < a.Kind.Tail + less || y0 > a.Kind.Half - less || y1 < less - a.Kind.Half;
+            return x0 > a.Nose - less || x1 < a.Tail + less || y0 > a.Half - less || y1 < less - a.Half;
         }
+    }
+
+    bool WasBlue(Crossing x, bool vertical, double since)
+    {
+        for (double t = since; t <= Cars.Seconds; t += .5) if (x.Blue(t, vertical)) return true;
+        return false;
     }
 
     /// <summary>Who it waits for, whom that one waits for, and so on.</summary>

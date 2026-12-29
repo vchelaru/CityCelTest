@@ -55,31 +55,33 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.True(one.Trips > 10);
     }
 
-    static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", "kei.txt")));
+    static readonly string[] Names = ["kei", "sports", "van", "offroad"];
+    static CarValues Read(string car) => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", car + ".txt")));
     static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")));
 
-    /// <summary>Drives along the lanes at 45 km/h as if nobody else were there: over red lights and into whoever is in its way.</summary>
-    static Func<Car, DriverInput> Reckless(TrafficRun run, int hub, int seed)
+    /// <summary>Drives along the lanes, no faster than top in m/s, as if nobody else were there: over red lights and into whoever is in its way.</summary>
+    static Func<Car, DriverInput> Reckless(TrafficRun run, Network net, int seed, string name, float top)
     {
         var luck = new Random(seed);
-        var links = run.Cars.Map.Hub(hub).Links;
+        var links = net.Links;
         Link on = links[luck.Next(links.Count)];
         while (on.Kind != LinkKind.Lane) on = links[luck.Next(links.Count)];
         float s = 0;
         var from = on.At(0);
         var way = on.Way(0);
-        run.Driver = new Car(Kei, Ground, Rules);
+        run.Driver = new Car(Read(name), Ground, Rules);
         run.Driver.Place(new((float)(on.X + from.X), (float)(on.Y + from.Y)), MathF.Atan2(way.Y, way.X), from.Z);
         int still = 0, back = 0;
         return car =>
         {
             var now = car.Latest;
             double x = (double)now.Origin.X + now.Position.X, y = (double)now.Origin.Y + now.Position.Y;
-            // the place that it steers to stays 7 m ahead
-            for (int k = 0; k < 40; k++)
+            // the place that it steers to stays 7 m ahead, and farther when it is fast
+            float ahead = 7 + Math.Max(now.Speed - 12.5f, 0) * .6f;
+            for (int k = 0; k < 200; k++)
             {
                 var p = on.At(s);
-                if (Math.Sqrt((on.X + p.X - x) * (on.X + p.X - x) + (on.Y + p.Y - y) * (on.Y + p.Y - y)) > 7) break;
+                if (Math.Sqrt((on.X + p.X - x) * (on.X + p.X - x) + (on.Y + p.Y - y) * (on.Y + p.Y - y)) > ahead) break;
                 if ((s += .25f) < on.Length) continue;
                 var next = on.Next.Where(l => l.Kind is not (LinkKind.In or LinkKind.Out)).ToList();
                 (on, s) = (next.Count > 0 ? next[luck.Next(next.Count)] : links.First(l => l.Kind == LinkKind.Lane), 0);
@@ -90,7 +92,7 @@ public class TrafficTests(ITestOutputHelper output)
             still = MathF.Abs(now.Speed) < .5f ? still + 1 : 0;
             if (still > 240) (back, still) = (240, 0);
             if (back-- > 0) return new(-1, -Math.Clamp(turn * 2, -1, 1), true);
-            return new(now.Speed < 12.5f ? 1 : 0, Math.Clamp(turn * 2.5f, -1, 1), true);
+            return new(now.Speed < top ? 1 : 0, Math.Clamp(turn * 2.5f, -1, 1), true);
         };
     }
 
@@ -127,8 +129,10 @@ public class TrafficTests(ITestOutputHelper output)
             double x = spot.X + p.X, y = spot.Y + p.Y;
             float heading = MathF.Atan2(way.Y, way.X);
             string? thing = how switch { "a crate in a lane" => "crate", "a car in a lane" => "car", _ => null };
+            // each of the four cars in turn
+            var size = Read(Names[k % 4]);
             var run = runs[k] = new(City, Ground, Settings(70, seed), x, y, thing == null ? null : [new(thing, middle + new Vector2(3000, 0), 0, 0)], map);
-            if (how == "reckless") run.Steers = Reckless(run, hub, seed);
+            if (how == "reckless") run.Steers = Reckless(run, net, seed, Names[k % 4], 12.5f);
             else if (thing != null)
             {
                 var origin = Car.Near(new((float)x, (float)y));
@@ -136,7 +140,7 @@ public class TrafficTests(ITestOutputHelper output)
             }
             else
             {
-                var stands = new Player(x, y, p.Z, heading + 1.2f, 3, 1.46f, default);
+                var stands = new Player(x, y, p.Z, heading + 1.2f, size.Length, size.Width, default);
                 var gone = new Player(x, y, 500, 0, 3, 1.46f, default);
                 run.Player = t => t is > 60 and < 240 ? stands : gone;
             }
@@ -149,6 +153,124 @@ public class TrafficTests(ITestOutputHelper output)
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.Before.Contains("you"))) > 0, "nobody met the player");
         if (how == "reckless") Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
         Assert.True(runs.Sum(r => r.Trips) > 700);
+    }
+
+    /// <summary>Along a freeway with full gas, into everybody. Whom it hits flies, but nothing gets lost or stays in something, and afterwards the others drive on.</summary>
+    [Fact]
+    public void EachCarMayRamTheOthersAtFullSpeed()
+    {
+        var runs = new TrafficRun[8];
+        var fastest = new float[8];
+        Parallel.For(0, runs.Length, k =>
+        {
+            var map = new RoadMap(City);
+            var net = map.Freeway(k / 4 * 2);
+            var p = net.Links[0].At(0);
+            var run = runs[k] = new(City, Ground, Settings(70, 1 + k), net.Links[0].X + p.X, net.Links[0].Y + p.Y, null, map);
+            var drive = Reckless(run, net, k, Names[k % 4], 100);
+            run.Steers = car => { fastest[k] = Math.Max(fastest[k], car.Latest.Speed); return drive(car); };
+            run.Run(300, _ => Assert.All(run.Cars.All, c => Assert.True(double.IsFinite(c.X + c.Y + c.Height) && (c.Doing == Doing.Away || c.Height > -5 && c.Height < 60), $"{c.X} {c.Y} {c.Height}")));
+            var end = Player.Of(run.Driver!);
+            run.Driver = null;
+            run.Player = _ => end with { Height = 500, Velocity = default };
+            run.Run(240);
+        });
+        Report("at full speed", runs);
+        for (int k = 0; k < 8; k++) output.WriteLine($"{Names[k % 4]}: up to {fastest[k] * 3.6f:0} km/h, {runs[k].Hits} hit, still off its way at the end: {runs[k].Cars.All.Count(c => c.Doing == Doing.Hit)}");
+        Assert.True(fastest.Max() > 50, "nobody was fast");
+        Assert.True(runs.Sum(r => r.Hits) > 40, "nobody was hit");
+        Whole(runs);
+    }
+
+    /// <summary>A car that is chosen in the middle of the traffic comes into nobody and not just before anybody.</summary>
+    [Fact]
+    public void ASwapOfCarsAvoidsTheTraffic()
+    {
+        int moved = 0, close = 0;
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            var run = In(City.Plan.Hubs.FindIndex(h => h.Name == "Tenjin"), 210, seed);
+            run.Run(30);
+            foreach (var c in run.Cars.All.Where(c => c.Doing == Doing.Driving))
+            {
+                // right behind it, or beside it where the lane of the others may be
+                foreach (var (back, side) in new[] { (3.6f, 0f), (0, -2.3f) })
+                {
+                    var origin = Car.Near(new((float)c.X, (float)c.Y));
+                    float cos = MathF.Cos(c.Heading), sin = MathF.Sin(c.Heading);
+                    var car = new Car(Read("kei"), Ground, Rules) { Things = run.Things };
+                    car.Place(new((float)(c.X - origin.X) - back * cos - side * sin, (float)(c.Y - origin.Y) - back * sin + side * cos), c.Heading, c.Height, origin);
+                    if (car.Blocked() || car.InThings()) continue;
+                    foreach (var name in Names.Skip(1))
+                    {
+                        if (CarSwap.Spot(car, Read(name)) is not { } spot) continue;
+                        close++;
+                        var other = new Car(Read(name), Ground, Rules) { Things = run.Things };
+                        other.Place(spot.Position, spot.Heading, spot.Height);
+                        Assert.False(other.InThings());
+                        if (Vector2.Distance(spot.Position, car.Latest.InWorld) < .1f) continue;
+                        moved++;
+                        Assert.False(other.InThings(1), $"a {name} just before a car at {spot.Position}");
+                    }
+                }
+            }
+        }
+        output.WriteLine($"{close} swaps, {moved} to another place");
+        Assert.True(moved > 20);
+    }
+
+    /// <summary>Through the city and into its cars: the recording has only the seed and what the driver did, and yet every step comes out the same.</summary>
+    [Fact]
+    public void ARecordedDriveThroughTrafficRepeatsExactly()
+    {
+        var folder = Directory.CreateTempSubdirectory("traffic").FullName;
+        var steps = new List<SessionStep>();
+        string path;
+        int hits = 0;
+        var hit = new HashSet<int>();
+        // full streets, so that it hits somebody soon
+        var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "traffic.txt")), @"(?m)^(cars\s+)\S+", "${1}210");
+        var map = new RoadMap(City);
+        int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Tenjin");
+        var run = new TrafficRun(City, Ground, TrafficSettings.Parse(text), 0, 0, null, map);
+        run.Steers = Reckless(run, map.Hub(hub), 3, "sports", 12.5f);
+        var start = run.Driver!.Latest;
+        using (var log = new SessionLog(folder))
+        {
+            path = log.Path;
+            var car = new Car(Read("sports"), Ground, Rules) { Things = run.Things };
+            log.Uses("car", [("handling.txt", Recording.Read("handling.txt")), ("cars/sports.txt", Recording.Read("cars", "sports.txt"))]);
+            log.Uses("city", [("city.txt", "")]);
+            log.Uses("things", [("things.txt", Things.ToText(Enumerable.Range(0, run.Things.Count).Select(run.Things.Begins)))]);
+            log.Uses("traffic", [("traffic.txt", text)]);
+            car.Stepped = c => { run.Cars.Move(Player.Of(c)); hits += run.Cars.All.Count(o => o.Doing == Doing.Hit && hit.Add(o.Number)); log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); };
+            void Go()
+            {
+                log.Placed("test", start.InWorld, start.Heading, start.Height);
+                car.Place(start.InWorld, start.Heading, start.Height);
+                for (int i = 0; i < 120 * 60; i++)
+                {
+                    // Reckless may put the car on its way anew, which a recording doesn't know
+                    var at = car.Latest.InWorld;
+                    var input = run.Steers(car);
+                    if (Vector2.Distance(at, car.Latest.InWorld) > 1) break;
+                    log.Input = input;
+                    car.Advance(log.Input, Car.Step);
+                }
+            }
+            Go();
+            log.Note("back");
+            run.Things.Reset();
+            run.Cars.Reset();
+            Go();
+        }
+        output.WriteLine($"{steps.Count} steps, {hits} cars hit");
+        Assert.True(hits > 0);
+        var read = Session.Read(path);
+        Assert.Equal(steps, read.Replay(_ => Ground));
+        read.Events.RemoveAll(e => e.Kind == "traffic");
+        Assert.NotEqual(steps, read.Replay(_ => Ground));
+        Directory.Delete(folder, true);
     }
 
     /// <summary>What has to be so however full the streets are, and whatever stands in them.</summary>

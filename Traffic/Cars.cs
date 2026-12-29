@@ -24,12 +24,21 @@ public sealed partial class Cars
     const int ThinksEvery = 8;                            // steps
     const float Close = 40, Nowhere = -1000;               // m from the player inside which no car appears; height of those that aren't in the world
 
-    /// <summary>A car or a thing as others see it: three circles in a row.</summary>
+    /// <summary>A car or a thing as others see it: three circles in a row, and for one that may stand at an angle its corners, which are outside of those.</summary>
     struct Shape
     {
         public double X, Y;
         public float Z, WayX, WayY, Reach, Radius, Vx, Vy;
-        public bool Here;
+        public bool Here, Corners;
+        public readonly int Circles => Corners ? 7 : 3;
+        /// <summary>One of its circles: how far from its middle, and its radius.</summary>
+        public readonly (float X, float Y, float Radius) Circle(int i)
+        {
+            const float small = .1f;
+            if (i < 3) return (WayX * Reach * (i - 1), WayY * Reach * (i - 1), Radius);
+            float along = (Reach + Radius - small) * (i < 5 ? 1 : -1), left = (Radius - small) * ((i & 1) == 0 ? 1 : -1);
+            return (WayX * along - WayY * left, WayY * along + WayX * left, small);
+        }
         public readonly float Speed => MathF.Sqrt(Vx * Vx + Vy * Vy);
     }
 
@@ -130,7 +139,7 @@ public sealed partial class Cars
         bool jumped = _step == 1 || Math.Abs(player.X - _player.X) + Math.Abs(player.Y - _player.Y) > 100;
         _player = player;
         var (sin, cos) = MathF.SinCos(player.Heading);
-        _shapes[_cars.Length] = new() { X = player.X, Y = player.Y, Z = player.Height, WayX = cos, WayY = sin, Radius = player.Width / 2, Reach = (player.Length - player.Width) / 2, Vx = player.Velocity.X, Vy = player.Velocity.Y, Here = true };
+        _shapes[_cars.Length] = new() { X = player.X, Y = player.Y, Z = player.Height, WayX = cos, WayY = sin, Radius = player.Width / 2, Reach = (player.Length - player.Width) / 2, Vx = player.Velocity.X, Vy = player.Velocity.Y, Here = true, Corners = true };
         if (Math.Abs(player.X - _nearX) + Math.Abs(player.Y - _nearY) > 100)
         {
             (_nearX, _nearY) = (player.X, player.Y);

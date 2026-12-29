@@ -56,15 +56,16 @@ public sealed partial class Cars
             {
                 ref readonly var o = ref _shapes[j];
                 if (j == c.Number || !o.Here || o.Speed > .5f || j < _cars.Length && _cars[j].Doing == Doing.Parked) continue;
-                for (int e = -1; e <= 1; e++)
+                for (int e = 0; e < o.Circles; e++)
                 {
-                    var p = new Vector3((float)(o.X - c.X) + o.WayX * o.Reach * e, (float)(o.Y - c.Y) + o.WayY * o.Reach * e, o.Z);
+                    var (x, y, r) = o.Circle(e);
+                    var p = new Vector3((float)(o.X - c.X) + x, (float)(o.Y - c.Y) + y, o.Z);
                     var (s, off) = Beside(way, p, step);
-                    if (s <= 0 || MathF.Abs(off) > c.Kind.Half + o.Radius + .1f && !(s > from - 3 && s < to + 6 && MathF.Abs(off) < 2.5f)) continue;
+                    if (s <= 0 || MathF.Abs(off) > c.Kind.Half + r + .1f && !(s > from - 3 && s < to + 6 && MathF.Abs(off) < 2.5f)) continue;
                     if (pass > 0 && s > to + 9) continue;
                     if (pass == 0 && j != Index(c.Blocker)) continue;
-                    (from, to) = (Math.Min(from, s - o.Radius), Math.Max(to, s + o.Radius));
-                    (left, right) = (Math.Max(left, off + o.Radius), Math.Min(right, off - o.Radius));
+                    (from, to) = (Math.Min(from, s - r), Math.Max(to, s + r));
+                    (left, right) = (Math.Max(left, off + r), Math.Min(right, off - r));
                 }
             }
         if (from > to) return false;
@@ -171,9 +172,13 @@ public sealed partial class Cars
             {
                 ref readonly var o = ref _shapes[j];
                 if (j == c.Number || !o.Here || MathF.Abs(o.Z - p.Z) > 2) continue;
-                float dx = (float)(o.X - link.X) - p.X, dy = (float)(o.Y - link.Y) - p.Y, wide = c.Kind.Half + o.Radius + .1f;
-                for (int e = -1; e <= 1; e++)
-                    if ((dx + o.WayX * o.Reach * e) * (dx + o.WayX * o.Reach * e) + (dy + o.WayY * o.Reach * e) * (dy + o.WayY * o.Reach * e) < wide * wide) return false;
+                float dx = (float)(o.X - link.X) - p.X, dy = (float)(o.Y - link.Y) - p.Y;
+                for (int e = 0; e < o.Circles; e++)
+                {
+                    var (x, y, r) = o.Circle(e);
+                    float wide = c.Kind.Half + r + .1f;
+                    if ((dx + x) * (dx + x) + (dy + y) * (dy + y) < wide * wide) return false;
+                }
             }
         }
         return true;
@@ -185,6 +190,7 @@ public sealed partial class Cars
         Forget(c);
         (c.Doing, c.Around, c.HitAt, c.Speed, c.Why) = (Doing.Hit, false, _step, 0, "was hit");
         c.Route.Clear();
+        _shapes[c.Number].Corners = true;
     }
 
     /// <summary>Where it is now that it moves by itself.</summary>
@@ -287,7 +293,7 @@ public sealed partial class Cars
             var o = Car.Near(begins.Position);
             float length = MathF.Max(MathF.Sqrt(ahead.X * ahead.X + ahead.Y * ahead.Y), .01f);
             var v = _bodies.Motion(i).Velocity;
-            _shapes[_shapeCount++] = new() { X = (double)o.X + at.X, Y = (double)o.Y + at.Y, Z = at.Z, WayX = ahead.X / length, WayY = ahead.Y / length, Radius = solid.Wide, Reach = Math.Max(solid.Long - solid.Wide, 0), Vx = v.X, Vy = v.Y, Here = true };
+            _shapes[_shapeCount++] = new() { X = (double)o.X + at.X, Y = (double)o.Y + at.Y, Z = at.Z, WayX = ahead.X / length, WayY = ahead.Y / length, Radius = solid.Wide, Reach = Math.Max(solid.Long - solid.Wide, 0), Vx = v.X, Vy = v.Y, Here = true, Corners = true };
         }
     }
 }

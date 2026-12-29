@@ -316,8 +316,8 @@ public sealed class Movables
         return touched;
     }
 
-    /// <summary>Is any of them inside the car?</summary>
-    public bool Holds(in Hitter car, Vector2 origin)
+    /// <summary>Is any of them inside the car, or will it be within these seconds, when it moves on as it does?</summary>
+    public bool Holds(in Hitter car, Vector2 origin, float soon = 0)
     {
         var axes = Turned.Of(car.Turn);
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
@@ -326,9 +326,14 @@ public sealed class Movables
             ref readonly var b = ref _bodies[i];
             var to = car.At - b.At - new Vector3(b.Origin - origin, 0);
             float far = b.Kind.Solid.Radius + car.Solid.Radius;
-            if (to.LengthSquared() > far * far) continue;
-            int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, to, 0, touches);
-            for (int k = 0; k < n; k++) if (touches[k].Apart < -.01f) return true;
+            bool moves = soon > 0 && b.Velocity.LengthSquared() > 1;
+            for (float t = 0; t <= (moves ? soon : 0); t += .1f)
+            {
+                var then = to - b.Velocity * t;
+                if (then.LengthSquared() > far * far) continue;
+                int n = Solid.Between(b.Kind.Solid, b.Axes, car.Solid, axes, then, 0, touches);
+                for (int k = 0; k < n; k++) if (touches[k].Apart < -.01f) return true;
+            }
         }
         return false;
     }
