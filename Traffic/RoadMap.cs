@@ -148,7 +148,7 @@ public sealed class RoadMap
         int parts = (int)Math.Ceiling(length / Longest);
         foreach (bool forward in new[] { true, false })
         {
-            Link New(LinkKind kind, int part, Func<double, double> off, Gate? leaves)
+            Link New(LinkKind kind, int part, Func<double, double> off, Gate? leaves, int side = 0)
             {
                 double a = length * part / parts, b = length * (part + 1) / parts, end = Math.Min((a + b) / 2, length - (a + b) / 2);
                 int n = (int)Math.Ceiling((b - a) / 2);
@@ -160,7 +160,7 @@ public sealed class RoadMap
                     var (x, y) = f.Line.At(s, (forward ? 1 : -1) * (FreewayShape.Lane(0, e) * (1 - lane) + FreewayShape.Lane(1, e) * lane));
                     return new Vector3((float)(x - ox), (float)(y - oy), 0);
                 }).ToArray();
-                var l = new Link(kind, f.Plan.Name, (float)((end < 60 ? 45 : end < 160 ? 60 : 80) / 3.6), ox, oy, points) { Leaves = leaves };
+                var l = new Link(kind, f.Plan.Name, (float)((end < 60 ? 45 : end < 160 ? 60 : 80) / 3.6), ox, oy, points) { Leaves = leaves, Side = side };
                 net.Links.Add(l);
                 return l;
             }
@@ -176,7 +176,7 @@ public sealed class RoadMap
             for (int i = 1; i + 1 < parts; i += 3)
                 foreach (int lane in new[] { 0, 1 })
                 {
-                    var shift = New(LinkKind.Shift, i, t => lane == 0 ? t : 1 - t, null);
+                    var shift = New(LinkKind.Shift, i, t => lane == 0 ? t : 1 - t, null, lane == 0 ? 1 : -1);
                     lanes[lane][i - 1].Next.Add(shift);
                     shift.Next.Add(lanes[1 - lane][i + 1]);
                 }
