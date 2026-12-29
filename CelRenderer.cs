@@ -273,7 +273,7 @@ public sealed class CelRenderer : IDisposable
         Vector3 sun = SunPath.Light(hour), disc = SunPath.Disc(hour);
         (_hour, _night) = (hour, Night != null && CityCelTest.Night.At(hour));
         bool moon = Night != null && CityCelTest.Night.Moonlit(hour);
-        if (moon) sun = disc = CityCelTest.Night.MoonWay;
+        if (moon) (sun, disc) = (CityCelTest.Night.MoonWay, CityCelTest.Night.MoonSeen);
         _sunNow = sun;
         AimLight();
         _sun.SetValue(sun);

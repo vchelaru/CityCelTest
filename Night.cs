@@ -26,6 +26,8 @@ static class Night
     public static float MoonStrength(double hour) => Moon ? Step(Late(hour), 19, 20) * (1 - Step(Late(hour), 28, 29)) : 0;
     public static bool Moonlit(double hour) => At(hour) && (hour > SunPath.Set || hour < SunPath.Rise);
     /// <summary>It stands still for now.</summary>
+    /// <summary>Its disc is drawn lower than its light comes from, where the driver sees it.</summary>
+    public static readonly Vector3 MoonSeen = Vector3.Normalize(new(-.62f, .52f, .19f));
     public static readonly Vector3 MoonWay = Vector3.Normalize(new(-.62f, .52f, .62f));
 }
 
@@ -44,10 +46,14 @@ sealed class NightLights : IDisposable
     const int Size = 1024;                   // of the picture of the light on the ground
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
-    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 168, 84), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 192, 122), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Red = new(255, 60, 52);
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
+    readonly HeadlightShade _shade = new();
+    readonly Texture2D[] _free;
+    readonly EffectParameter _freeWay;
+    int _turn;
     readonly EffectPass _pool, _dots, _sky, _stars;
     readonly Effect _fx;
     readonly RenderTarget2D _map;
@@ -68,6 +74,8 @@ sealed class NightLights : IDisposable
     {
         (_device, _fx) = (device, fx);
         var p = fx.Parameters;
+        _free = Enumerable.Range(0, 3).Select(_ => new Texture2D(_device, HeadlightShade.Columns, 1, false, SurfaceFormat.Single)).ToArray();
+        _freeWay = _fx.Parameters["FreeWay"];
         (_view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["LampsOn"], p["LitShare"], p["Ambient"], p["CopyFrom"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
         (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
         _map = new RenderTarget2D(device, Size, Size, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
@@ -207,7 +215,7 @@ sealed class NightLights : IDisposable
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
-    public void Cars(Cars? traffic, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach)
+    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach)
     {
         int n = 0;
         var beams = new List<LightVertex>();
@@ -222,7 +230,7 @@ sealed class NightLights : IDisposable
                 var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
                 float front = c.Kind.Nose;
                 Pool(beams, p + new Vector3(ahead * (front + 7.5f), 0), ahead * 7.5f, aside * 3.4f, Beam, 1, 1.2f);
-                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(2.6f, 0), new(0, 2.6f), Red, 0, .5f);
+                Pool(beams, p - new Vector3(ahead * (c.Kind.Tail + .5f), 0), new(1.8f, 0), new(0, 1.8f), Red, 0, .5f);
                 foreach (int side in stackalloc[] { -1, 1 })
                 {
                     Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Beam, .16f, 2);
@@ -230,10 +238,28 @@ sealed class NightLights : IDisposable
                 }
             }
         _reach.SetValue(reach);
+        if (strength > 0 && Night.Beam)
+        {
+            var (sin, cos) = MathF.SinCos(heading);
+            Flat ahead = new(cos, sin), lamp = new Flat(at.X, at.Y) + ahead * nose;
+            _shade.Begin(lamp, heading);
+            world.Shade(_shade, lamp, at.Z + .66f, ahead, reach);
+            if (traffic != null)
+                foreach (var c in traffic.All)
+                {
+                    if (c.Doing == Doing.Away) continue;
+                    Flat to = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(MathF.Cos(c.Heading), MathF.Sin(c.Heading));
+                    if (Flat.DistanceSquared(to, lamp) > (reach + 4) * (reach + 4) || Math.Abs(c.Height - at.Z) > 2.5f) continue;
+                    _shade.Box(to + way * (c.Kind.Nose - c.Kind.Tail) / 2, way, (c.Kind.Nose + c.Kind.Tail) / 2, (float)c.Kind.Half);
+                }
+            var texture = _free[_turn = (_turn + 1) % _free.Length];                     // in turns, so that nothing waits for the card
+            texture.SetData(_shade.Free);
+            _freeWay.SetValue(texture);
+        }
         if (strength > 0)
         {
             var (sin, cos) = MathF.SinCos(heading);
-            Pool(beams, at - new Vector3(cos, sin, 0) * (nose + .7f), new(3.4f, 0), new(0, 3.4f), Red, 0, .5f);
+            Pool(beams, at - new Vector3(cos, sin, 0) * (nose - .1f), new(1.7f, 0), new(0, 1.7f), Red, 0, .5f);
         }
         (_beams, _tails) = (beams.Count, lamps.Count);
         foreach (var v in beams.Concat(lamps)) if (n < _movingNow.Length) _movingNow[n++] = v;

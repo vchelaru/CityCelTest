@@ -705,7 +705,7 @@ public sealed partial class CityGame : Game
         for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy((i == 0 ? aside : _scene.Backdrop[i].Place) + from), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (rays > 0) StepRays(view, projection);

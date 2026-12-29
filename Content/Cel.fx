@@ -547,6 +547,12 @@ sampler2D LightSampler = sampler_state
     Texture = <LightMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
 };
 
+texture FreeWay;
+sampler2D FreeSampler = sampler_state
+{
+    Texture = <FreeWay>; MinFilter = Point; MagFilter = Point; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
 struct NightOut
 {
     float4 Clip : POSITION0;
@@ -582,7 +588,10 @@ NightOut NightVS(SolidIn i)
     {
         // warm light on the teal of the roads would be green: it gets a color of its own there, a warm gray with some violet
         float teal = saturate((min(o.Painted.g, o.Painted.b) - o.Painted.r) * 3);
-        o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(1.36, 1.10, 1.22), teal);
+        o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(1.20, 1.13, 1.08), teal);
+        // grass and leaves are pale and dry in it
+        float green = paint > .5 ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
+        o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
     o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, OwnCar);
@@ -642,18 +651,22 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         float3 hue = l.rgb / max(f, .004);
         f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * LampsOn;
         float less = (1 - LampLight) * .34;
-        lamp = paint * hue * (Hard(f, .12 + less) * .30 + Hard(f, .52 + less) * .30) * lerp(.55, 1, min(LampLight, 1.6)) * step(.01, f);
+        // some of the night stays in it: light alone, this dim, would be brown
+        lamp = (paint * hue * float3(1.05, 1, .90) * (Hard(f, .12 + less) * .31 + Hard(f, .52 + less) * .27) + color * .34) * lerp(.65, 1, min(LampLight, 1.6)) * step(.12 + less, f + fwidth(f));
     }
     if (beam)
     {
         float3 d = i.World.xyz - BeamAt;
         float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
-        // two lamps: their light is wider on the side of the road's edge, and ends in a line on what stands ahead
-        float across = min(abs(side - .55), abs(side + .55));
-        float far = 1 - length(float2(ahead, side * 1.25)) / BeamReach;
-        float f = min(far, (1 - across / (.22 + ahead * .33)) * 1.3);
+        // two lamps, each with ovals inside each other that all begin at it, the smallest one the brightest. They end in a line on what stands ahead
+        float x = max(ahead, 0) + .6, y = max(abs(side) - .55 - ahead * .045, 0) + .02 * ahead * saturate(1 - abs(side) / (.55 + ahead * .045));
+        float f = 1 - (x + 20 * y * y / x) / BeamReach;
         f = min(f, (.35 + ahead * .055 - up) * 2) * step(dot(n, d), 0) * step(.02, ahead);
-        lamp = max(lamp, paint * float3(1, .94, .80) * (Hard(f, .03) * .20 * saturate(far * 4) + Hard(f, .32) * .22 + Hard(f, .60) * .34) * BeamWay.w * step(.001, f));     // brightest just ahead, and it fades out at its end
+        // nothing gets past the first thing in the way, see HeadlightShade.cs
+        float way = side / (max(ahead, 0) + 1);
+        f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);
+        float3 shine = (paint * float3(1.04, .98, .66) * (Hard(f, .05) * .15 + Hard(f, .36) * .23 + Hard(f, .66) * .32) + color * .42) * BeamWay.w * step(.001, f);
+        lamp = dot(shine, grey) > dot(lamp, grey) ? shine : lamp;
     }
     color = lerp(color, lamp, saturate((dot(lamp, grey) - dot(color, grey)) / .03 + .5));      // the brighter one, so that their colors don't mix
     if (i.Cell.w > .5 && i.World.w < .5)
@@ -765,6 +778,16 @@ float4 NightSkyPS(SkyOut i) : COLOR0
 {
     float4 c = SkyPS(i);
     float3 ray = normalize(i.Ray);
+    if (StarLight > .01)
+    {
+        // the moon: a ring of light, and its dark seas
+        float3 right = normalize(float3(-SunDisc.y, SunDisc.x, 0));
+        float2 m = float2(dot(ray, right), dot(ray, cross(SunDisc, right))) / sqrt(1 - SunSize * SunSize);
+        float r = length(m), front = step(0, dot(ray, SunDisc));
+        c.rgb += (Hard(-r, -1.75) * .05 + Hard(-r, -1.3) * .07) * float3(.7, .75, 1) * front * StarLight * step(1, r);
+        float seas = max(max(Hard(-length(m - float2(-.30, .28)), -.34), Hard(-length(m - float2(.22, .42)), -.20)), Hard(-length((m - float2(.28, -.22)) / float2(1.2, 1)), -.26));
+        c.rgb = lerp(c.rgb, SunColor * float3(.86, .84, .90), seas * front);
+    }
     float2 way = normalize(ray.xy);
     float glow = 0;
     for (int k = 0; k < 4; k++)
