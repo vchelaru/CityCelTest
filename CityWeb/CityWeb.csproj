@@ -1,54 +1,14 @@
 <!-- The city in a browser, on MonoGame's WebGL2 platform. Needs the wasm-tools workload; global.json picks the SDK that has it, so run dotnet from this folder. -->
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <Import Project="City.props" />
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-    <RootNamespace>CityCelTest</RootNamespace>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <WasmBuildNative>true</WasmBuildNative>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>             <!-- the thread of SessionLog, which isn't used here -->
     <!-- Besides the usual kinds of files. 50 MB of models become 5. -->
     <CompressionIncludePatterns>**/*.mesh;**/*.mgfx;**/*.xnb</CompressionIncludePatterns>
     <!-- Used by dotnet publish only. -->
     <RunAOTCompilation>true</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
-    <ProjectReference Include="../CityGen/CityGen.csproj" />
-    <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
-    <ProjectReference Include="../Daylight/Daylight.csproj" />
-    <ProjectReference Include="../Effects/Effects.csproj" />
-    <ProjectReference Include="../Traffic/Traffic.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- The same versions as ../CityCelTest.csproj -->
-    <PackageReference Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.14.2-preview.4" />
-    <PackageReference Include="KernSmith.Rasterizers.StbTrueType" Version="0.31.0" />
-    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
-    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" Version="3.8.7-preview.1" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.7-preview.1" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Their text files are read into fields by name, see TextFile. -->
-    <TrimmerRootAssembly Include="CarPhysics" />
-    <TrimmerRootAssembly Include="Daylight" />
-    <TrimmerRootAssembly Include="Effects" />
-    <TrimmerRootAssembly Include="Traffic" />
-  </ItemGroup>
-  <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. -->
-  <ItemGroup>
-    <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
-    <Content Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
-    <Content Include="../city.txt;../handling.txt;../daylight.txt;../effects.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
-    <Content Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
-    <Content Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />
-    <Content Include="../Content/Models/clouds.mesh" Link="wwwroot/Content/City/Content/Models/clouds.mesh" />
-    <Content Include="../Content/Models/City/*" Link="wwwroot/Content/City/Content/Models/City/%(Filename)%(Extension)" />
+    <Content Include="@(SiteFile)" />
   </ItemGroup>
 </Project>

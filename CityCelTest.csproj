@@ -10,7 +10,7 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Tests/**;CityCli/**;CityWeb/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Effects/**;Tests/**;CityCli/**;CityWeb/**;CityWebNative/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
     <ProjectReference Include="CarPhysics/CarPhysics.csproj" />

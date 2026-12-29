@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Numerics;
+using System.Reflection;
 
 namespace CarPhysics;
 
@@ -14,6 +16,18 @@ public sealed class CarValues
     public float Spring, Damping, WheelDrop, WheelTravel, Clearance, CurbDrag;
     public float[] Gears = Array.Empty<float>();
     public float LeastPull, ReverseGear, FinalDrive, Idle, Redline, ShiftUp, ShiftDown, ShiftTime;
+    // The first recordings have none of these. Without them a car is as all cars were then
+    [Optional] public string Name = "Car";
+    [Optional] public float Mass = 700, RearDrive = 0, LooseGrip = 1, SmokeLate = 1;
+    [Optional] public float RoofHeight = 1.5f, RoofBack = .88f, RoofAhead = .25f, RoofWidth = .86f, SideHeight = .85f;
+
+    Vector3[]? _corners;
+    /// <summary>
+    /// Of the body: ahead and left in half lengths and widths of the car, and m up. On each side the roof, rear and front, and the side below
+    /// the windows, rear and front. The underside has its bumpers.
+    /// </summary>
+    public Vector3[] Corners => _corners ??= new float[] { -1, 1 }.SelectMany(side => new Vector3[]
+        { new(-RoofBack, RoofWidth * side, RoofHeight), new(RoofAhead, RoofWidth * side, RoofHeight), new(-1, side, SideHeight), new(1, side, SideHeight) }).ToArray();
 
     public static CarValues Parse(string text) => TextFile.Parse<CarValues>(text, "car");
 }
@@ -27,10 +41,14 @@ public sealed class Handling
     public static Handling Parse(string text) => TextFile.Parse<Handling>(text, "handling");
 }
 
+/// <summary>A value that a file may leave out. It is then what the class says.</summary>
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class OptionalAttribute : Attribute;
+
 /// <summary>Reads files such as handling.txt into the public fields of a class.</summary>
 public static class TextFile
 {
-    /// <summary>Lines of "name value # comment", or several values for a list. Every name must be there once, so a typo can't pass unnoticed.</summary>
+    /// <summary>Lines of "name value # comment", or several values for a list. Every name that isn't optional must be there once, so a typo can't pass unnoticed.</summary>
     public static T Parse<T>(string text, string file) where T : new()
     {
         var h = new T();
@@ -53,6 +71,7 @@ public static class TextFile
                 : throw new FormatException($"{file}, line {line}: '{t}' is not a number of 0 or more"));
             field.SetValue(h, list ? values : values[0]);
         }
+        foreach (var (name, _) in fields.Where(f => f.Value.GetCustomAttribute<OptionalAttribute>() != null).ToArray()) fields.Remove(name);
         if (fields.Count > 0) throw new FormatException($"{file}: missing {string.Join(", ", fields.Keys)}");
         return h;
     }
