@@ -6,7 +6,8 @@ namespace Traffic;
 
 public sealed partial class Cars
 {
-    const float Hopeless = 75, Hidden = 400;              // seconds until a car that nothing helps is taken away, and m from the player where nobody sees it
+    const float Hopeless = 75, Hidden = 400, Within = 120;              // seconds until a car that nothing helps is taken away, and m from the player where nobody looks, and inside which it stays
+    const float OverWalks = 20;                           // seconds until one that was hit takes a way over a sidewalk
 
     readonly Link _try = new();
     readonly List<Vector3> _points = new(256);
@@ -37,7 +38,29 @@ public sealed partial class Cars
         if (c.Blocker != TrafficCar.Nobody && Wreck(c.Blocker) && still > (c.Blocker <= TrafficCar.Thing ? 1.5f : _set.WayAround) && _step % 32 < ThinksEvery && GetAround(c)) return;
         // another way over the crossing, for one that has waited much longer than a red light takes
         if (still > 40 && c.Wants != null && _searches == 0 && (_step + c.Number * 8) % 1200 < ThinksEvery) NewWay(c, c.Wants);
-        if (still > Hopeless && !c.Keep && FromPlayer(c.X, c.Y) > Hidden) TakeAway(c, c.Why);
+        if (c.Blocked && _step % 32 < ThinksEvery)
+        {
+            if (Wreck(c.Blocker) && still > Gives) Shut(c);
+            if (still > (c.Blocker == TrafficCar.Player ? BehindYou : Gives) && (_step / 32 + c.Number) % 8 == 0 && TurnAround(c)) return;
+        }
+        if (still > Hopeless && Unseen(c)) TakeAway(c, c.Why);
+    }
+
+    /// <summary>Can it be taken away without anybody noticing? It is far away, or not close and behind buildings from wherever the camera may be around the player.</summary>
+    bool Unseen(TrafficCar c)
+    {
+        if (c.Keep || FromPlayer(c.X, c.Y) is var far && far < Within) return false;
+        if (far > Hidden) return true;
+        // one that is much higher looks over the roofs
+        if (World == null || MathF.Abs(_player.Height - c.Height) > 3 || (_step / ThinksEvery + c.Number) % 32 != 0) return false;
+        var origin = Car.Near(new((float)_player.X, (float)_player.Y));
+        var world = World.From(origin);
+        const float camera = 8;                               // m from the car
+        Vector2 you = new((float)(_player.X - origin.X), (float)(_player.Y - origin.Y)), it = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(c.WayX, c.WayY);
+        for (int i = 0; i < 5; i++)
+            for (int k = -1; k <= 1; k++)
+                if (world.Sees(you + (i == 0 ? default : camera * new Vector2(i < 3 ? 3 - 2 * i : 0, i < 3 ? 0 : 7 - 2 * i)), it + way * (k * 2.2f))) return false;
+        return true;
     }
 
     // ------------------------------------------------------------ around something in its lane
@@ -172,7 +195,7 @@ public sealed partial class Cars
     }
 
     /// <summary>Is there road below it and nothing solid or standing beside it, up to some meters of it?</summary>
-    bool Free(TrafficCar c, Link link, float length, bool road)
+    bool Free(TrafficCar c, Link link, float length, bool road, float room = .1f)
     {
         var origin = Car.Near(new((float)link.X, (float)link.Y));
         var world = World?.From(origin);
@@ -189,7 +212,7 @@ public sealed partial class Cars
                 for (int e = 0; e < o.Circles; e++)
                 {
                     var (x, y, r) = o.Circle(e);
-                    float wide = c.Kind.Half + r + .1f;
+                    float wide = c.Kind.Half + r + room;
                     if ((dx + x) * (dx + x) + (dy + y) * (dy + y) < wide * wide) return false;
                 }
             }
@@ -203,6 +226,8 @@ public sealed partial class Cars
         Forget(c);
         (c.Doing, c.Around, c.HitAt, c.Speed, c.Why) = (Doing.Hit, false, _step, 0, "was hit");
         c.Route.Clear();
+        c.Swings.Clear();
+        (c.Blocked, c.Turned, c.SwingOn) = (false, false, 0);
         _shapes[c.Number].Corners = true;
     }
 
@@ -221,7 +246,7 @@ public sealed partial class Cars
         (s.X, s.Y, s.Z, s.WayX, s.WayY, s.Vx, s.Vy) = (c.X, c.Y, c.Height, c.WayX, c.WayY, v.X, v.Y);
     }
 
-    static readonly float[] Joins = [5, 8, 12, 17];       // m ahead
+    static readonly float[] Ahead = [5, 8, 12, 17];       // m ahead
 
     /// <summary>Back to a lane, once it stands still.</summary>
     void GetBack(TrafficCar c)
@@ -229,12 +254,13 @@ public sealed partial class Cars
         if (_bodies.IsAwake(c.Body)) { c.HitAt = _step; return; }
         float still = c.Stands = (_step - c.HitAt) * Step;
         if (still < 1.5f) return;
-        if (still > Hopeless && !c.Keep && FromPlayer(c.X, c.Y) > Hidden) { TakeAway(c, $"after a bump: {c.Why}"); return; }
+        if (still > Hopeless && Unseen(c)) { TakeAway(c, $"after a bump: {c.Why}"); return; }
         var (_, turn) = _bodies.Place(c.Body, default);
         if (Vector3.Transform(Vector3.UnitZ, turn).Z < .9f) { c.Why = "lies on its side"; return; }
         c.Why = "finds no way back to a lane from here";
         (Link Lane, Link Way)? best = null;
         float least = float.MaxValue;
+        bool road = false;                                    // there is a way that stays on the road, though maybe not now
         Map.Near(c.X, c.Y, 1, _around);
         foreach (var net in _around)
             foreach (var l in net.Links)
@@ -244,18 +270,27 @@ public sealed partial class Cars
                 if (ex * ex + ey * ey > (l.Length + 20) * (l.Length + 20)) continue;
                 var (s, far) = l.Closest(c.X, c.Y);
                 if (far > 14 || MathF.Abs(l.At(s).Z - c.Height) > 2) continue;
-                foreach (float ahead in Joins)
+                foreach (float ahead in Ahead)
                 {
                     float join = s + ahead;
                     if (join > l.Length - .5f) break;
                     var way = l.Way(join);
                     float turned = MathF.Acos(Math.Clamp(way.X * c.WayX + way.Y * c.WayY, -1, 1)), cost = far + ahead + turned * 8;
-                    if (cost >= least || !Curve(c, l, join)) continue;
+                    if (cost >= least || !Curve(c.X, c.Y, c.Height, new(c.WayX, c.WayY), l, join)) continue;
+                    // over a sidewalk only when there is no other way
+                    float off = Off(_try, 3 + ahead + far);
+                    if (off == 0) road = true;
+                    else if (still < OverWalks || cost + off * 20 >= least) continue;
+                    else cost += off * 20;
                     if (!Free(c, _try, 3 + ahead + far, false) || Comes(c, _try, 4)) { c.Why = "waits until its way back is free"; continue; }
                     (best, least) = ((l, Of(c, CollectionsMarshal.AsSpan(_points), l, 3.5f)), cost);
                 }
             }
-        if (best is not { } b) return;
+        if (best is not { } b)
+        {
+            if (!road && still > 3 && TurnBack(c)) (c.Doing, c.Gas, c.Still, c.StillX, c.StillY) = (Doing.Driving, 0, _step, c.X, c.Y);
+            return;
+        }
         c.Route.Clear();
         c.Route.Add(b.Way);
         (c.At, c.S, c.Around) = (0, 3, true);
@@ -263,15 +298,34 @@ public sealed partial class Cars
         (c.Doing, c.Gas, c.Still, c.StillX, c.StillY) = (Doing.Driving, 0, _step, c.X, c.Y);
     }
 
+    /// <summary>How many m of a way aren't on a road. One that stands beside the road has to get there first, and that doesn't count.</summary>
+    float Off(Link way, float length)
+    {
+        const float step = .75f;
+        if (World == null) return 0;
+        var origin = Car.Near(new((float)way.X, (float)way.Y));
+        var world = World.From(origin);
+        bool been = false;
+        float off = 0;
+        for (float s = 3; s < length && s < way.Length; s += step)
+        {
+            var p = way.At(s);
+            bool on = world.GroundAt(new((float)(way.X - origin.X) + p.X, (float)(way.Y - origin.Y) + p.Y), p.Z + .5f).Surface == Surface.Road;
+            been |= on;
+            if (been && !on) off += step;
+        }
+        return off;
+    }
+
     /// <summary>Lays the line to try from where it stands into a lane. False when it would have to turn tighter than it can.</summary>
-    bool Curve(TrafficCar c, Link lane, float join)
+    bool Curve(double x, double y, float z, Vector2 a, Link lane, float join)
     {
         const float tightest = 3.2f;
-        var world = World?.From(Car.Near(new((float)c.X, (float)c.Y)));
-        var origin = Car.Near(new((float)c.X, (float)c.Y));
+        var world = World?.From(Car.Near(new((float)x, (float)y)));
+        var origin = Car.Near(new((float)x, (float)y));
         var end = lane.At(join);
-        Vector2 a = new(c.WayX, c.WayY), b = lane.Way(join), q = new((float)(lane.X - c.X) + end.X, (float)(lane.Y - c.Y) + end.Y);
-        float pull = q.Length() * 1.1f, z = c.Height;
+        Vector2 b = lane.Way(join), q = new((float)(lane.X - x) + end.X, (float)(lane.Y - y) + end.Y);
+        float pull = q.Length() * 1.1f;
         var points = _points;
         points.Clear();
         points.Add(new(a.X * -3, a.Y * -3, z));
@@ -287,12 +341,12 @@ public sealed partial class Cars
                 if (MathF.Abs(MathF.Atan2(d.X * e.Y - d.Y * e.X, Vector2.Dot(d, e))) > e.Length() / tightest * 1.05f + .02f) return false;
                 (before, at) = (at, p);
             }
-            float height = world?.GroundAt(new Vector2((float)(c.X - origin.X) + p.X, (float)(c.Y - origin.Y) + p.Y), z + .5f).Height ?? z + (end.Z - z) * t;
+            float height = world?.GroundAt(new Vector2((float)(x - origin.X) + p.X, (float)(y - origin.Y) + p.Y), z + .5f).Height ?? z + (end.Z - z) * t;
             points.Add(new(p, height));
         }
-        for (float s = join + 1; s < lane.Length; s++) if (lane.At(s) is var p) points.Add(new((float)(lane.X - c.X) + p.X, (float)(lane.Y - c.Y) + p.Y, p.Z));
-        if (lane.At(lane.Length) is var l) points.Add(new((float)(lane.X - c.X) + l.X, (float)(lane.Y - c.Y) + l.Y, l.Z));
-        _try.Lay(c.X, c.Y, CollectionsMarshal.AsSpan(points), 3.5f);
+        for (float s = join + 1; s < lane.Length; s++) if (lane.At(s) is var p) points.Add(new((float)(lane.X - x) + p.X, (float)(lane.Y - y) + p.Y, p.Z));
+        if (lane.At(lane.Length) is var l) points.Add(new((float)(lane.X - x) + l.X, (float)(lane.Y - y) + l.Y, l.Z));
+        _try.Lay(x, y, CollectionsMarshal.AsSpan(points), 3.5f);
         return true;
     }
 

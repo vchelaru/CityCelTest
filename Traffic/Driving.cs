@@ -8,7 +8,7 @@ public sealed partial class Cars
     const float Brake = 2.2f, Gas = 1.9f, Hard = 7;       // m/s2: for what it sees coming, to get faster, and at most
     const float Behind = 1.6f, BehindWreck = 9.5f;        // m that it leaves to a car in a queue, and to what it may have to drive around
     const float Seen = 90;                                // m that it looks ahead at most
-    const float Patience = 12;                            // seconds after which others let it go first
+    const float Patience = 12, Round = 40;                // seconds after which others let it go first, and the same at a light, where it is once around
 
     /// <summary>A place on its way, d meters from its middle, counted from x, y.</summary>
     static Vector3 Point(TrafficCar c, float d, double x, double y)
@@ -28,6 +28,7 @@ public sealed partial class Cars
     // ------------------------------------------------------------ every step: along the way
     void Drive(TrafficCar c)
     {
+        if (c.Swings.Count > 0) { Swings(c); return; }
         c.Speed = Math.Max(c.Speed + c.Gas * Step, 0);
         c.S += c.Speed * Step;
         c.Rolled += c.Speed * Step;
@@ -36,7 +37,7 @@ public sealed partial class Cars
         {
             c.Needs += c.Route[c.At].Length / c.Route[c.At].Fastest;
             c.S -= c.Route[c.At++].Length;
-            c.Around = false;
+            c.Around = c.Turned = false;
         }
         if (c.S > c.Route[c.At].Length) (c.S, c.Speed) = (c.Route[c.At].Length, 0);
         Pose(c, false);
@@ -61,11 +62,14 @@ public sealed partial class Cars
         if (fresh) Place(c);                                // so that it isn't drawn on its way from where it was
     }
 
-    void Place(TrafficCar c)
+    void Place(TrafficCar c) => Place(c, c.Speed);
+
+    /// <summary>speed: below 0 backward.</summary>
+    void Place(TrafficCar c, float speed)
     {
         var origin = Car.Near(new((float)c.X, (float)c.Y));
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, c.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, c.Pitch);
-        _bodies.Drive(c.Body, origin, new((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height), turn, new(c.WayX * c.Speed, c.WayY * c.Speed, -MathF.Sin(c.Pitch) * c.Speed));
+        _bodies.Drive(c.Body, origin, new((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height), turn, new(c.WayX * speed, c.WayY * speed, -MathF.Sin(c.Pitch) * speed));
     }
 
     // ------------------------------------------------------------ a few times a second: how fast
@@ -127,7 +131,9 @@ public sealed partial class Cars
 
         if (Math.Abs(c.X - c.StillX) + Math.Abs(c.Y - c.StillY) > 1) (c.Still, c.StillX, c.StillY) = (_step, c.X, c.Y);
         c.Stands = (_step - c.Still) * Step;
-        if ((_step - c.Still) * Step > 1.5f) Trouble(c);
+        c.Blocked = c.Stands > 5 && c.Blocker != TrafficCar.Nobody && (Wreck(c.Blocker) || c.Blocker >= 0 && _cars[c.Blocker].Blocked);
+        if ((_step / ThinksEvery + c.Number) % 32 == 0) Avoid(c);
+        if (c.Stands > 1.5f) Trouble(c);
     }
 
     int Index(int blocker) => blocker >= 0 ? blocker : blocker == TrafficCar.Player ? _cars.Length : _cars.Length + 1 + TrafficCar.Thing - blocker;
@@ -168,6 +174,17 @@ public sealed partial class Cars
             {
                 float d = dx * c.WayX + dy * c.WayY - c.Kind.Length - (c.Speed < 4 ? 2 : 8);              // in a queue one goes in between
                 if (d > c.Speed * c.Speed / (2 * Brake) && MathF.Abs(dy * c.WayX - dx * c.WayY) < 5 && d < c.Gap) (c.Gap, c.Blocker) = (d, j);
+            }
+            // and out of the place that somebody needs to turn around
+            if (j < _cars.Length && _cars[j] is { Turned: true } u)
+            {
+                float reach = c.Kind.Half + u.Kind.Length / 2;
+                for (int i = u.SwingAt; i < u.Swings.Count; i += 4)
+                    if (Meets(way, new((float)(u.Swings[i].X - c.X), (float)(u.Swings[i].Y - c.Y), u.Swings[i].Z), reach, step) is var d) Keep(d - reach);
+                for (float s = 0; s < 9 && u.S + s < u.Route[u.At].Length; s += 1)
+                    if (Meets(way, Point(u, s, c.X, c.Y), wide, step) is var d) Keep(d - wide);
+                // one that stands there already waits, too: the turn was planned past it
+                void Keep(float d) { if (d > -reach + .01f && (d > 1 || c.Speed < .5f && !c.Turned) && d < c.Gap) (c.Gap, c.Blocker) = (Math.Max(d, 0), j); }
             }
             // it stays out of the lane that somebody uses to get around something
             if (j < _cars.Length && _cars[j] is { Around: true, Doing: Doing.Driving } a && a.WayX * c.WayX + a.WayY * c.WayY < .3f)
@@ -223,8 +240,10 @@ public sealed partial class Cars
         if (c.Wants != turn)
         {
             if (to > 45) return false;
+            // when it only takes another way over the same crossing it has still waited
+            if (c.WaitsAt != x) (c.WaitsAt, c.WantsSince) = (x, _step);
             c.Wants?.Crossing!.Wanting.Remove(c);
-            (c.Wants, c.WantsSince) = (turn, _step);
+            c.Wants = turn;
             x.Wanting.Add(c);
         }
         if (v > 1 && to > 3) c.WantsSince = _step;                              // it hasn't had to wait yet
@@ -256,7 +275,7 @@ public sealed partial class Cars
         x.Holders.Add((c, turn));
         c.Held.Add(turn);
         x.Wanting.Remove(c);
-        c.Wants = null;
+        (c.Wants, c.WaitsAt) = (null, null);
         return true;
     }
 
@@ -269,7 +288,7 @@ public sealed partial class Cars
         queues = c.Gap < to && o.Vx * c.WayX + o.Vy * c.WayY < 2;
         // the one ahead makes room as far as it can go itself
         float free = c.Blocker >= 0 && _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : o.Speed > 2.5f ? Seen : 0;
-        return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + Behind + .6f;
+        return !queues && c.Gap - to - turn.Length + free > c.Kind.Length + (Wreck(c.Blocker) ? BehindWreck : Behind + .6f);
     }
 
     static bool Holds(Crossing x, int car)
@@ -298,8 +317,8 @@ public sealed partial class Cars
     /// <summary>Who goes first: one that has waited long, then the larger road, then who doesn't turn right across the others, then who was there first.</summary>
     bool First(TrafficCar a, TrafficCar b)
     {
-        // at a light, one that turns right has its time when the green ends
-        if (a.Wants!.Crossing!.Lights && a.Wants.Side < 0 != b.Wants!.Side < 0) return b.Wants.Side < 0;
+        // at a light, one that turns right has its time when the green ends. When it got none the last time either, the others let it go
+        if (a.Wants!.Crossing!.Lights && a.Wants.Side < 0 != b.Wants!.Side < 0) return b.Wants.Side < 0 ? Waited(b) < Round : Waited(a) >= Round;
         bool p = Waited(a) > Patience, q = Waited(b) > Patience;
         if (p != q) return p;
         if (!p)

@@ -151,8 +151,54 @@ public class TrafficTests(ITestOutputHelper output)
         // when the player has gone, everybody drives on
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 330)) < 4);
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.Before.Contains("you"))) > 0, "nobody met the player");
-        if (how == "reckless") Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+        if (how == "reckless")
+        {
+            Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
+            Assert.Empty(runs.SelectMany(r => r.OverWalks));
+        }
+        // what lies in a street costs those behind it a turn, and doesn't hold up the whole street
+        if (thing(how)) Assert.True(runs.Sum(r => r.Stands.Count) < 20 && runs.Sum(r => r.TurnedAround) > 5);
         Assert.True(runs.Sum(r => r.Trips) > 700);
+
+        static bool thing(string how) => how is "a crate in a lane" or "a car in a lane";
+    }
+
+    /// <summary>One that nothing can help may go while the player is near, but only where the player can't see it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShutInCarGoesOnlyWhenThePlayerCantSeeIt(bool seen)
+    {
+        int hub = City.Plan.Hubs.FindIndex(h => h.Name == "Shinto");
+        var map = new RoadMap(City);
+        var b = City.Hubs[hub].Bounds;
+        var run = new TrafficRun(City, Ground, Settings(70, 1), (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, Enumerable.Range(0, 4).Select(i => new Placed("car", new((float)b.X0 + 3000, (float)b.Y0 + 20 * i), 0, 0)), map);
+        run.Run(30);
+        // the player stands on a sidewalk beside a lane, and one of the cars is some streets away
+        var found = (from c in run.Cars.All
+                     where c.Doing == Doing.Driving && c.On is { Kind: LinkKind.Lane, Length: > 20 }
+                     from l in map.Hub(hub).Links
+                     where l.Kind == LinkKind.Lane
+                     let p = l.At(l.Length / 2)
+                     let way = l.Way(l.Length / 2)
+                     let at = new Vector2((float)l.X + p.X + way.Y * -3.4f, (float)l.Y + p.Y + way.X * 3.4f)
+                     let car = new Vector2((float)c.X, (float)c.Y)
+                     where Vector2.Distance(at, car) is > 140 and < 300 && MathF.Abs(c.Height - p.Z) < 1
+                     let around = Enumerable.Range(0, 16).Select(k => at + 10 * new Vector2(MathF.Cos(k * MathF.Tau / 16), MathF.Sin(k * MathF.Tau / 16))).Append(at)
+                     where seen ? Ground.Sight(at, car, .5f) == 1 : around.All(q => Ground.Sight(q, car, -1.5f) < 1)
+                     select (Car: c, At: at, p.Z)).First();
+        run.Player = _ => new(found.At.X, found.At.Y, found.Z, 0, 3, 1.46f, default);
+        run.Run(1);
+        var it = found.Car;
+        var gone = new List<int>();
+        run.Cars.OnTakenAway = (o, _) => gone.Add(o.Number);
+        var origin = Car.Near(new((float)it.X, (float)it.Y));
+        Vector2 middle = new((float)(it.X - origin.X), (float)(it.Y - origin.Y)), ahead = new(MathF.Cos(it.Heading), MathF.Sin(it.Heading)), left = new(-MathF.Sin(it.Heading), MathF.Cos(it.Heading));
+        var spots = new[] { ahead * 6.5f, ahead * -6.5f, left * 2.6f, left * -2.6f };
+        for (int i = 0; i < 4; i++) run.Things.Drive(i, origin, new(middle + spots[i], it.Height), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, it.Heading), default);
+        run.Run(150);
+        output.WriteLine($"{it.Number} at {it.X:0},{it.Y:0}, player at {found.At}, still {it.Stands:0} s: {it.Why}; gone {string.Join(" ", gone)}");
+        Assert.Equal(!seen, gone.Contains(it.Number));
     }
 
     /// <summary>A car waits at the second of two things that lie in the street as it does at the first.</summary>
@@ -302,9 +348,9 @@ public class TrafficTests(ITestOutputHelper output)
     void Report(string name, TrafficRun[] runs)
     {
         var all = runs.SelectMany(r => r.Stands).ToList();
-        output.WriteLine($"{name}: {runs.Length} runs, {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, stood too long {all.Count} ({string.Join("+", runs.Select(r => r.Stands.Count))}), {all.Count(s => s.Ring)} in rings, {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off the road, {runs.Sum(r => r.Red.Count)} over red, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit");
+        output.WriteLine($"{name}: {runs.Length} runs, {runs.Sum(r => r.Hours):0} car hours, {runs.Sum(r => r.Trips)} trips, stood too long {all.Count} ({string.Join("+", runs.Select(r => r.Stands.Count))}), {all.Count(s => s.Ring)} in rings, {runs.Sum(r => r.Touched.Count)} touched, {runs.Sum(r => r.Off.Count)} off the road, {runs.Sum(r => r.Red.Count)} over red, {runs.Sum(r => r.Late.Count)} late, {runs.Sum(r => r.Gone.Count)} taken away, {runs.Sum(r => r.Hits)} hit, {runs.Sum(r => r.TurnedAround)} turned around");
         foreach (var g in all.GroupBy(s => s.Where.Split(" at ")[0]).OrderByDescending(g => g.Count()).Take(5)) output.WriteLine($"  {g.Count()} at {g.First().Where}: {g.First().Before}");
-        foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
+        foreach (var (what, list) in new[] { ("touched", runs.SelectMany(r => r.Touched)), ("off", runs.SelectMany(r => r.Off)), ("red", runs.SelectMany(r => r.Red)), ("into the player", runs.SelectMany(r => r.IntoPlayer)), ("over a sidewalk", runs.SelectMany(r => r.OverWalks)), ("gone", runs.SelectMany(r => r.Gone)), ("forgotten", runs.SelectMany(r => r.Forgotten)) })
             foreach (var line in list.Take(3)) output.WriteLine($"  {what} {line}");
     }
 

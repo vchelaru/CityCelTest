@@ -35,6 +35,11 @@ public sealed class TrafficRun
     public Car? Driver;
     public Func<Car, DriverInput>? Steers;
     public int Hits { get; private set; }
+    public int TurnedAround { get; private set; }
+    readonly HashSet<int> _turning = new();
+    /// <summary>Those that stood on the road after a hit and drove over a sidewalk to get back into a lane.</summary>
+    public readonly List<string> OverWalks = new();
+    readonly Dictionary<int, double> _back = new();         // when those that stood on the road set off after a hit
 
     public readonly List<Stuck> Stands = new();
     public readonly List<string> Touched = new(), Red = new(), Off = new(), Gone = new(), Late = new(), IntoPlayer = new();
@@ -57,6 +62,13 @@ public sealed class TrafficRun
     }
 
     static string Place(TrafficCar c) => c.On is { } l ? $"{l.Network.Name}.{l.Road}{(l.Kind == LinkKind.Lane ? "" : " " + l.Kind)} at {c.X:0},{c.Y:0}" : $"{c.X:0},{c.Y:0}";
+
+    (float Height, Surface Surface) Ground(TrafficCar c)
+    {
+        var origin = Car.Near(new((float)c.X, (float)c.Y));
+        var g = _world.From(origin).GroundAt(new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), c.Height + .5f);
+        return (g.Height, g.Surface);
+    }
 
     public void Run(double seconds, Action<double>? each = null)
     {
@@ -97,6 +109,10 @@ public sealed class TrafficRun
             }
             (_took[i], _needs[i]) = (c.Took, c.Needs);
             if (c.Doing == Doing.Hit && !_hit[i]) Hits++;
+            if (c.Doing != Doing.Driving) _back.Remove(i);
+            else if (_hit[i] && Ground(c).Surface == Surface.Road) _back[i] = Cars.Seconds;
+            if (c.Why != "turns around" && c.Why != "waits for room to turn around") _turning.Remove(i);
+            else if (_turning.Add(i)) TurnedAround++;
             _hit[i] = c.Doing == Doing.Hit;
             if (c.Stands < 1) _whys[i].Clear();
             _whys[i][c.Why] = _whys[i].GetValueOrDefault(c.Why) + 1;
@@ -120,6 +136,11 @@ public sealed class TrafficRun
             var origin = Car.Near(new((float)c.X, (float)c.Y));
             var at = new Vector2((float)(c.X - origin.X), (float)(c.Y - origin.Y));
             var near = _world.From(origin);
+            if (_back.TryGetValue(i, out double since) && Ground(c).Surface != Surface.Road)
+            {
+                if (Cars.Seconds - since < 40) OverWalks.Add($"{Place(c)} at {Cars.Seconds:0} s");
+                _back.Remove(i);
+            }
             if (near.GroundAt(at, c.Height + .5f) is var g && (g.Surface != Surface.Road || MathF.Abs(g.Height - c.Height) > .15f)) Off.Add($"{Place(c)}: {g.Surface}, {c.Height - g.Height:0.00} m above it");
             else if (near.PushOut(at, c.Kind.Half - .02f, c.Height + .3f) != Vector2.Zero) Off.Add($"{Place(c)}: inside something");
         }
