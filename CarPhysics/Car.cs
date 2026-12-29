@@ -68,6 +68,15 @@ public interface IWorld
     /// <summary>The same world with all points counted from here. A world that has details far from 0,0 answers this itself, without rounding.</summary>
     IWorld From(Vector2 origin) => origin == Vector2.Zero ? this : new Moved(this, origin);
 
+    /// <summary>The same world without what gives way when it is hit, such as parked cars: Movables takes care of those.</summary>
+    IWorld Fixed => this;
+
+    /// <summary>Adds everything that gives way when it is hit and stands no farther than this from a point, counted from the origin as all points.</summary>
+    void Standing(Vector2 at, float reach, List<Standing> to) { }
+
+    /// <summary>The same world without those that were pushed away from their places. It looks into the set at every question.</summary>
+    IWorld Without(HashSet<(double X, double Y)>? gone) => this;
+
     private sealed class Moved(IWorld world, Vector2 origin) : IWorld
     {
         public Vector2 PushOut(Vector2 center, float radius) => world.PushOut(origin + center, radius);
@@ -175,8 +184,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public CarValues Values = values;
     public Handling Handling = handling;
     /// <summary>The world, counted from 0,0.</summary>
-    public IWorld World { get => _world; set => _near = (_world = value).From(_origin); }
-    IWorld _world = world, _near = world;               // near: the same, counted from _origin
+    public IWorld World { get => _world; set { _world = value.Without(_things?.Gone); Look(); } }
+    IWorld _world = world, _near = world, _solid = world;       // near: the same, counted from _origin. solid: what of it stops the car, which is less when it has things to push
     Vector2 _origin;                                    // of the numbers below. Floats are fine close to it and coarse far away, so it follows the car
     Vector2 _position, _velocity;                       // middle of the car, from _origin; velocity of its center of mass
     float _heading, _turning, _steer, _spin;            // turning: radians per second
@@ -238,12 +247,18 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             : new(MathF.Round(position.X / kilometer) * kilometer, MathF.Round(position.Y / kilometer) * kilometer);
     }
 
+    void Look()
+    {
+        _near = _world.From(_origin);
+        _solid = _things == null ? _near : _near.Fixed;
+    }
+
     void MoveOrigin(Vector2 by)
     {
         if (by == Vector2.Zero) return;
         _origin += by;
         _position -= by;
-        _near = World.From(_origin);
+        Look();
     }
 
     /// <summary>height: of the ground to stand on, where there is more than one. origin: what the position counts from.</summary>
@@ -252,7 +267,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var whole = Near(origin);                       // the rest of the origin goes into the position
         _origin = whole;
         position += origin - whole;
-        _near = World.From(_origin);
+        Look();
         (_position, _heading, _velocity, _turning, _steer, _drawn, _held, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0, 0);
         MoveOrigin(Near(_position));
         (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
@@ -719,7 +734,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
                 {
                     if (k == 0 && side < 0) break;
                     var circle = middle + ahead * (reach * side * k / half);
-                    var push = _near.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
+                    var push = _solid.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
                     if (push == Vector2.Zero) continue;
                     free = false;
                     if (push.LengthSquared() > _aside.LengthSquared()) _aside = push;
@@ -776,7 +791,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         foreach (var c in Values.Corners)
         {
             var at = middle + along * (c.X * Values.Length / 2) + across * (c.Y * Values.Width / 2) + up * c.Z;
-            var (way, deep) = _near.Inside(at);
+            var (way, deep) = _solid.Inside(at);
             if (deep <= 0) continue;
             // hooked over an edge that the rest of the car is on the other side of: the edge only carries it there, and does not hold it, so it tips off
             var aside = new Vector2(way.X, way.Y);

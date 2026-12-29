@@ -12,7 +12,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | A, D | left stick | steer |
 | Arrow keys | | look to the right, to the left or behind while held; two together: between them. Not in the free camera |
 | C | Y | free camera. Keys: WASD, Q/E down and up, hold the right mouse button to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
-| R | Back (View) | back to the start. Crates, boxes and parked cars in the Playground that were pushed around stand where they began again, and the traffic starts anew, also after H |
+| R | Back (View) | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
@@ -94,6 +94,7 @@ The world is a list of regions (`WorldSource.cs`), and each is built when somebo
 
 - The physics and the traffic never run without the ground: when it isn't there within 1100 m, the game waits. So a recorded drive is the same on a slow computer.
 - A town stays while something in it still moves.
+- A parked car is part of its area until something hits it. Then `Movables` has it (`IWorld.Standing`, `PushedCars.cs`), until R or H.
 - The roads of the traffic are made one region at a time too (`RoadMap.cs`).
 
 Not ready yet: cities more than 4000 m away aren't drawn, and up to there they are drawn building by building.

@@ -48,7 +48,7 @@ public sealed partial class Cars
     readonly Movables _bodies;
     readonly int _first;
     readonly TrafficCar[] _cars;
-    readonly Shape[] _shapes;                              // of the cars, then of the player, then of things that lie around
+    Shape[] _shapes;                              // of the cars, then of the player, then of things that lie around
     readonly int[] _loose;                                 // the things of those last ones
     int _shapeCount;
     readonly HashSet<Space> _taken = new();
@@ -120,7 +120,7 @@ public sealed partial class Cars
     {
         int goal = Enumerable.Range(0, Map.Hubs).FirstOrDefault(i => Map.Plan(i).Name == hub && Map.Plan(i).Roads.Count > 0, -1);
         if (goal < 0 || car.Doing is not (Doing.Driving or Doing.Parked)) return false;
-        var spaces = Map.Hub(goal).Spaces.Where(s => (road == null || s.In.Road == road) && !_taken.Contains(s)).ToList();
+        var spaces = Map.Hub(goal).Spaces.Where(s => (road == null || s.In.Road == road) && !_taken.Contains(s) && !Filled(s)).ToList();
         if (spaces.Count == 0) return false;
         var space = spaces[_luck.Below(spaces.Count)];
         if (car.Doing == Doing.Parked)
@@ -149,7 +149,11 @@ public sealed partial class Cars
             (_nearX, _nearY) = (player.X, player.Y);
             Map.Near(player.X, player.Y, _set.ComeAt + 100, _near);
         }
-        if (jumped) Fill();
+        if (jumped)
+        {
+            if (_bodies.PushedCount > 0) LookForThings();                      // around the place where it is now
+            Fill();
+        }
         if (_step % 30 == 0) LookForThings();
         if (_step % 60 == 1) { Count(); Open(false); }
         foreach (var c in _cars)
@@ -257,7 +261,7 @@ public sealed partial class Cars
                 if (net.Spaces.Count == 0) continue;
                 var space = net.Spaces[_luck.Below(net.Spaces.Count)];
                 var p = space.In.At(space.In.Length);
-                if (_taken.Contains(space) || FromPlayer(space.In.X + p.X, space.In.Y + p.Y) is var d && (d < from || d > to)) continue;
+                if (_taken.Contains(space) || Filled(space) || FromPlayer(space.In.X + p.X, space.In.Y + p.Y) is var d && (d < from || d > to)) continue;
                 _taken.Add(space);
                 (c.GoalHub, c.Goal) = (net.Hub, space);
                 c.Route.Add(space.In);
@@ -435,7 +439,7 @@ public sealed partial class Cars
             for (int i = 0; i < 12; i++)
             {
                 var s = net.Spaces[_luck.Below(net.Spaces.Count)];
-                if (_taken.Contains(s)) continue;
+                if (_taken.Contains(s) || Filled(s)) continue;
                 found = s;
                 var (a, b) = (from.At(0), s.In.At(0));
                 if (Vector3.Distance(a, b) > 120 || i > 8) break;      // a trip and not a few meters

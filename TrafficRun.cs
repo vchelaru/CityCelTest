@@ -50,8 +50,8 @@ public sealed class TrafficRun
 
     public TrafficRun(Region region, World world, TrafficSettings set, double x, double y, IEnumerable<Placed>? things = null, RoadMap? map = null)
     {
-        _world = world;
         Things = new Movables((things ?? []).Concat(Cars.Bodies(set)), CityCelTest.Things.Kinds);
+        _world = world = (World)world.Without(Things.Gone);
         Cars = new Cars(map ?? new RoadMap(region), set, Things) { World = world };
         Cars.OnTakenAway = (c, why) => Gone.Add($"{Place(c)}: {why}");
         int n = Cars.All.Count;
