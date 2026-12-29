@@ -30,6 +30,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 Right now (December 2026) the base systems are being built. Designing the real world comes after them, so systems are tried out in the existing towns.
 
+Prove the big, risky systems first, the ones that may not work or may run too slowly, like night lighting and visible car damage. Money, percentages and other plain logic are certain to work, so they can wait and don't count as proving anything.
+
 ## Quests and money
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
@@ -42,6 +44,7 @@ Right now (December 2026) the base systems are being built. Designing the real w
 - Only hitting things hard damages the car. Small scrapes cost nothing.
 - Rough driving matters for what's inside: some jobs carry something delicate, like a cake or a carsick passenger, that reacts to hard braking, sharp turns and bumps.
 - Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
+- Damage shows on the car where the wreck happened, and adds up in a way that looks realistic.
 - Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
 - Some quests require a clean car.
 
