@@ -189,7 +189,7 @@ public sealed class DamageTests
         var road = new Level((_, _) => default);
         for (int i = 0; i < 480; i++) things.Step((float)Car.Step, road);
         var (at, _) = things.Place(0, default);
-        Assert.True(!things.IsAwake(0) && at.X is > 8.5f and < 11.5f && MathF.Abs(at.Z) < .4f, $"{at}");
+        Assert.True(!things.IsAwake(0) && at.X is > 9.2f and < 11.5f && MathF.Abs(at.Z) < .3f, $"{at}");
         Drive((_, _) => default, things);
         Assert.True(things.Place(0, default).At.X > at.X + 2, $"{at} {things.Place(0, default).At}");
     }
