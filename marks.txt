@@ -40,3 +40,7 @@
 10 fixed: flat faces of a crown that the sun only grazed, but that were shaded as round, shadowed themselves in stripes
   under: crown_zelkova_1_12 at 528.00,2411.00,0.23 turn 270, hit 530.434,2407.419,8.750, 34.9 m away, Tenjin.Tenjin-dori at -193 west
   view: eye=538.8724,2374.0999,2.5000 way=-0.036337,0.988269,-0.148340 wide=69.98 window=1280,720 mouse=436,44 hour=11.8985 car=538.652,2380.096,92.106
+
+11 open
+  under: ground or rail at 1024.00,3072.00,0.00 turn 0, hit 781.214,2384.769,0.140, 27.9 m away
+  view: eye=757.9105,2399.9219,2.5000 way=0.896360,-0.417772,-0.148340 wide=69.98 window=1280,720 mouse=769,302 hour=14.6031 car=763.349,2397.387,-24.989
