@@ -31,7 +31,8 @@ Core systems and gameplay modes now, the story later. In the finished game the s
 
 - Quests are deliveries, driving people somewhere, or meeting someone.
 - Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
-- The player earns money for time. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+- Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
+- Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
 
 ## Damage and repairs
 
