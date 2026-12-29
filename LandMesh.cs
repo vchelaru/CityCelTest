@@ -536,7 +536,7 @@ public sealed partial class CityMesh
     void Portal(Freeway f, double s, bool ahead)
     {
         double r = f.RailAt(s) + .05;
-        const float room = (float)Landscape.Room, high = room + 3.4f;
+        const float room = (float)Landscape.Room, high = (float)Landscape.Mouth;
         double wide = f.HalfAt(s) + LandWays.PortalWide;
         const double thick = 4;
         int way = ahead ? 1 : -1;
