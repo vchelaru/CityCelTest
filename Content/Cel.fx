@@ -241,12 +241,14 @@ struct CasterOut
     float Depth : TEXCOORD0;
 };
 
-CasterOut CasterVS(float3 position : POSITION0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
     float3 p = mul(float4(Turn(position, place.w, paint.w, lean) + place.xyz, 1), LightView).xyz;
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
-    if (IsGlint(shade)) o.Clip = float4(0, 0, -2, 1);      // it would darken the glass that shows through it
+    // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
+    // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
+    if (IsGlint(shade) || normal.w > .1) o.Clip = float4(0, 0, -2, 1);
     o.Depth = p.z;
     return o;
 }
