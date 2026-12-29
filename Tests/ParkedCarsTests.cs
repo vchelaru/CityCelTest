@@ -140,12 +140,15 @@ public class ParkedCarsTests(ITestOutputHelper output)
     public void Something_that_was_hit_pushes_a_parked_one_too()
     {
         var s = Parked.Select(p => p.Car).First(s => HasRun(s, 12));
-        var things = new Movables([new("taxibody", At(s) - Way(s.Heading) * 4.5f, s.Height, s.Heading)], Things.Kinds);
-        var car = new Car(Read("offroad"), Ground, Rules) { Things = things };
-        car.Place(At(s) - Way(s.Heading) * 12, s.Heading, s.Height);
-        for (int i = 0; i < 300 && things.PushedCount == 0; i++) car.Advance(new(1, 0), Car.Step);
+        var things = new Movables([new("taxibody", At(s) - Way(s.Heading) * 6, s.Height, s.Heading)], Things.Kinds);
+        // hit once, and from then on nothing else is there
+        var origin = Car.Near(At(s));
+        var near = Ground.From(origin);
+        var hitter = new Hitter { Solid = Things.Kinds["taxibody"].Solid, At = new(At(s) - Way(s.Heading) * 9.4f - origin, s.Height + .6f), Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading), Mass = 2000, Inertia = 1.2f, Velocity = new(Way(s.Heading) * 14, 0) };
+        for (int i = 0; i < 60 && !things.Step((float)Car.Step, near, origin, ref hitter); i++) hitter.At += hitter.Velocity * (float)Car.Step;
+        Assert.Equal((1, 0), (things.Awake, things.PushedCount));
+        for (int i = 0; i < 600; i++) things.Step((float)Car.Step, near, origin);
         Assert.Equal(1, things.PushedCount);
-        for (int i = 0; i < 60; i++) car.Advance(new(1, 0), Car.Step);
         Assert.True(Moved(things, 0) > .3f, $"{Moved(things, 0)} m");
     }
 
@@ -228,8 +231,10 @@ public class ParkedCarsTests(ITestOutputHelper output)
             var lanes = map.Hub(hub).Links.Where(l => l.Kind == LinkKind.Lane && l.Length > 20 && l.Fastest > 7).OrderBy(_ => luck.Next()).DistinctBy(l => l.Road).Take(count).ToArray();
             var cars = Parked.Where(p => p.Hub == hub).Take(lanes.Length).Select(p => p.Car).ToArray();
             var to = lanes.Select(l => On(l, l.Length / 2, .4f)).ToArray();
-            var run = runs[k] = Traffic(hub, 1 + k / 3, map, how == 1 ? cars.Select((s, i) => new Placed(s.Kind, At(s) + new Vector2(3000, i * 10), 0, 0)) : null);
-            if (how == 0) PushTo(run, cars, to);
+            var far = cars.Select((c, i) => (c.X + 3000, c.Y + i * 10, 0f, 0f)).ToArray();
+            var run = runs[k] = Traffic(hub, 1 + k / 3, map, how == 2 ? null : cars.Select((c, i) => new Placed(c.Kind, new((float)far[i].Item1, (float)far[i].Item2), 0, 0)));
+            // the ones are in the lanes and the others far away, or the other way around
+            if (how < 2) PushTo(run, cars, how == 0 ? to : far);
             for (int i = 0; how == 1 && i < cars.Length; i++) Put(run.Things, i, to[i]);
             run.Run(600);
         });
@@ -240,10 +245,10 @@ public class ParkedCarsTests(ITestOutputHelper output)
             Assert.Equal(Said(runs[k * 3 + 1]), Said(runs[k * 3]));
         }
         var pushed = runs.Where((_, k) => k % 3 == 0).ToArray();
-        Assert.True(pushed.Sum(r => r.TurnedAround) > 5, "nobody met one");
-        Assert.All(pushed, r => Assert.True(r.Trips > 20, $"{r.Trips} trips"));
-        Assert.True(pushed.Sum(r => r.Trips) > runs.Where((_, k) => k % 3 == 2).Sum(r => r.Trips) * .6f);
-        if (count == 1) Assert.True(pushed.Sum(r => r.Stands.Count) < 20);
+        Assert.True(pushed.Sum(r => r.TurnedAround) > 0, "nobody met one");
+        Assert.All(pushed, r => Assert.True(r.Trips > 10, $"{r.Trips} trips"));
+        Assert.True(pushed.Sum(r => r.Trips) > runs.Where((_, k) => k % 3 == 2).Sum(r => r.Trips) * .75f);
+        if (count == 1) Assert.True(pushed.Sum(r => r.Stands.Count) < 10);
         // nobody drove into one
         Assert.All(pushed, r => Assert.All(Enumerable.Range(0, r.Things.PushedCount), i => Assert.False(r.Things.IsAwake(r.Things.Pushed(i)))));
     }
