@@ -15,8 +15,8 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public Vector4 Place = place, Paint = paint;
     public float Lean = lean;
 
-    /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. See Stand in Cel.fx.</summary>
-    public static Vector4 Leaning(float east, float north) => new(-1, east, north, 0);
+    /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. sizes: see LandTrees.Sizes. See Stand in Cel.fx.</summary>
+    public static Vector4 Leaning(float east, float north, int sizes = 0) => new(-1, east, north, sizes);
     readonly bool Leans => Paint.X < -.5f && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>
@@ -36,7 +36,7 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     {
         get
         {
-            var turn = Matrix.CreateRotationX(Paint.X < -.5f ? 0 : Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
+            var turn = Matrix.CreateRotationX(Paint.X < -.5f ? 0 : Lean) * Matrix.CreateRotationY(Paint.X < -.5f ? 0 : Paint.W) * Matrix.CreateRotationZ(Place.W);
             return Leans ? turn * new Matrix(1, 0, Paint.Y, 0, 0, 1, Paint.Z, 0, 0, 0, 1, 0, 0, 0, 0, 1) : turn;
         }
     }
@@ -61,7 +61,7 @@ public sealed class Batch
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
-    internal const float Sooner = 1.14f;
+    internal const float Sooner = 1.18f;
     /// <summary>And while it counts as up to so much less and more than where a level begins, it changes.</summary>
     internal const float Soft = .06f;
     internal static float Counts(in Copy tree) => tree.Place.W / MathF.Tau is var share ? Sooner * (1 + Spread * (2 * (share - MathF.Floor(share)) - 1)) : 1;
@@ -138,7 +138,7 @@ public sealed class Batch
         moves |= places.Length <= Few && !part;
         if (!moves) places = places.OrderBy(p => Square(p, block)).ThenBy(Cell).ToArray();
         (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
-        Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2 * (trees ? 1.35f : 1);           // room for a slope, the same for all, because the levels of detail count from it
+        Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2 * (trees ? 1.6f : 1);           // room for a slope and for tall ones, the same for all, because the levels of detail count from it
         Trees = trees;
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();

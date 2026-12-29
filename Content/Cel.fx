@@ -1,7 +1,7 @@
 // Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
 #define CASCADES 4
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
-#define TreeInk 180.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
+#define TreeInk 173.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
 #define FarModels 250.0              // meters from which on far models are drawn, as LineBands and FarBand in CelRenderer
 
 float4x4 ViewProjection;            // as if the camera stood at 0, 0, 0: see ToClip
@@ -69,16 +69,41 @@ float3 Turn(float3 v, float a, float roll, float lean)
 
 // The same for any copy. A tree has -1 in paint.x, and in paint.yz how much higher the ground is a meter to the east and to the north: it stands on a slope, upright.
 #define IsTree(paint) ((paint).x < -.5)
-float3 Stand(float3 v, float4 place, float4 paint, float lean)
+
+// paint.w of a tree has the size of each of the up to five trees of a piece, 4 bits for each, and 4 for its color, see LandTrees.Sizes. 0: all as they were made.
+// part: what the height of a corner tells, see HandOver in CelModel. Out: how wide and high the tree is, and w: its color, -1 to 1
+float3 Grown(float part, float sizes)
+{
+    float tree = part < .5 ? 0 : floor((part - .5) / 225), size = fmod(floor(sizes * exp2(tree * -4)), 16), high = floor((size - .5) / 3);
+    float hue = floor(sizes / 1048576) / 15 * 1.5 - .75 + (frac((tree * 7 + size * 3) / 16) - .47) * .5;
+    high = .4 + .27 * high;
+    return sizes < .5 ? float3(1, 1, 0) : size < .5 ? 0 : float3((.45 + .6 * high) * (.9 + .16 * (size - 1 - 3 * floor((size - .5) / 3))), high, hue);
+}
+
+float Part(float z) { return floor((z + 8) / 32); }
+
+float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
     if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
-    // a piece of several trees has the middle of each trunk and crown in the height of its corners, in half meters, see HandOver in CelModel: each of them stays as round as it is
-    float part = floor((v.z + 8) / 32), row = floor(part / 25), s, c;
+    // a piece of several trees has the number and the middle of each one, in half meters, in the height of its corners, see HandOver in CelModel. Each stays as round as it is
+    float part = Part(v.z), s, c;
     v.z -= part * 32;
+    float at = part < .5 ? 0 : fmod(part - 1, 225), row = floor((at + .5) / 15);
+    float2 middle = part < .5 ? 0 : float2(at - row * 15, row) * .5 - 3.5;
+    v.xy = middle + (v.xy - middle) * grown.x;
+    if (v.z > 0) v.z *= grown.y;                           // what is in the ground stays as deep
+    else if (grown.y < .1) v.z = 0;
     sincos(place.w, s, c);
-    float2 middle = float2(part - row * 25, row) * .5 - 6;
     v.z += dot(float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c), paint.yz);
     return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+}
+
+// The normal of a copy
+float3 Way(float3 n, float4 place, float4 paint, float lean, float3 grown)
+{
+    if (!IsTree(paint)) return Turn(n, place.w, paint.w, lean);
+    grown = max(grown, .1);
+    return Turn(normalize(float3(n.xy / grown.x, n.z / grown.y)), place.w, 0, 0);
 }
 
 // The time of day turns a painted color c toward another one of the same brightness contrast. 0, 0, 0, 0 leaves it alone.
@@ -141,8 +166,9 @@ struct SolidOut
 SolidOut SolidVS(SolidIn i)
 {
     SolidOut o;
-    float3 n = Turn(i.Normal.xyz, i.Place.w, i.Paint.w, IsTree(i.Paint) ? 0 : i.Lean);
-    float3 turned = Stand(i.Position, i.Place, i.Paint, i.Lean);
+    float3 grown = Grown(Part(i.Position.z), i.Paint.w);
+    float3 n = Way(i.Normal.xyz, i.Place, i.Paint, i.Lean, grown);
+    float3 turned = Stand(i.Position, i.Place, i.Paint, i.Lean, grown);
     o.Clip = ToClip(turned + (i.Place.xyz - Eye));
     // Decals move toward the camera in depth only, by 6% of their lift per meter of distance, so the surface
     // below never shows through. In clip space that is a constant.
@@ -162,6 +188,14 @@ SolidOut SolidVS(SolidIn i)
         o.Light.rgb = Paints[k].rgb;
         o.Mid = Paints[k + 1].rgb;
         o.Shade = Paints[k + 2].rgb;
+    }
+    if (IsTree(i.Paint))
+    {
+        // no two trees are of quite the same green: some yellower and lighter, some bluer and darker
+        float3 hue = 1 + grown.z * (i.Mid.r > i.Mid.g ? .06 : float3(.20, .08, -.08));      // blossoms stay pink
+        o.Light.rgb *= hue;
+        o.Mid *= hue;
+        o.Shade *= hue;
     }
     o.Light.rgb = Tint(o.Light.rgb, TintLight);
     o.Mid = Tint(o.Mid, TintMid);
@@ -326,7 +360,7 @@ struct CasterOut
 CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
-    float3 p = mul(float4(Stand(position, place, paint, lean) + place.xyz, 1), LightView).xyz;
+    float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
     if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
@@ -379,8 +413,9 @@ float4 LineClip(float3 p, float bias)
 LineOut LineVS(LineIn i)
 {
     LineOut o;
-    float3 n0 = Turn(i.N0.xyz, i.Place.w, i.Paint.w, i.Lean), n1 = Turn(i.N1.xyz, i.Place.w, i.Paint.w, i.Lean);
-    float3 a = Stand(i.A, i.Place, i.Paint, i.Lean) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean) + (i.Place.xyz - Eye);     // from the eye
+    float3 grown = Grown(Part(i.A.z), i.Paint.w);                      // both ends are of the same tree
+    float3 n0 = Way(i.N0.xyz, i.Place, i.Paint, i.Lean, grown), n1 = Way(i.N1.xyz, i.Place, i.Paint, i.Lean, grown);
+    float3 a = Stand(i.A, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye);     // from the eye
     float3 v = (a + b) * -.5;
     float dist = length(v);
     float shown = max(i.N0.w > .5, dot(n0, v) * dot(n1, v) < 0);

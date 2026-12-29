@@ -197,7 +197,7 @@ public sealed class WorldArea
         for (int i = 0; i < trees.Length; i++)
         {
             var t = trees[i];
-            foreach (var r in new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids()) { trunks.Add(r); tops.Add((float)t.Z + high); }
+            foreach (var r in LandTrees.Trunks(t)) { trunks.Add(r); tops.Add((float)t.Z + high); }
             if (i % 1000 == 999) yield return null;
         }
         (Solids, Tops) = (trunks.ToArray(), tops.ToArray());

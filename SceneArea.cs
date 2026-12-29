@@ -124,7 +124,7 @@ sealed class SceneRegion
             foreach (var _ in _models.Load(g.Key.Model)) yield return null;
             var (model, far, farthest) = _models[g.Key.Model];
             var from = _built.Tiles.At(area - _areas.Length) is var r ? CarPhysics.Car.Near(new((float)(r.X0 + r.X1) / 2, (float)(r.Y0 + r.Y1) / 2)) : default;
-            yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North))).ToArray(), true, part: true, cell: 50, trees: true) { From = from, Far = far, Farthest = farthest, FarShadows = 2 });
+            yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes))).ToArray(), true, part: true, cell: 50, trees: true) { From = from, Far = far, Farthest = farthest, FarShadows = 2 });
         }
     }
 

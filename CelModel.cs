@@ -139,8 +139,16 @@ public sealed class CelModel : IDisposable
         });
         if (CityFiles.HasFarthest(Name.Replace("far_", "")))
         {
-            Middles = new Vector2[v.Length];
-            for (int i = 0; i < v.Length; i++) { var (min, max) = boxes[Find(i)]; Middles[i] = new(MathF.Round(min.X + max.X) / 2, MathF.Round(min.Y + max.Y) / 2); }
+            Middles = new Vector3[v.Length];
+            // Blender makes one tree after the other, each from its trunk on, which alone goes into the ground
+            Vector2 at = default;
+            for (int i = 0, tree = -1, last = -1; i < v.Length; i++)
+            {
+                int root = Find(i);
+                var (min, max) = boxes[root];
+                if (root != last && min.Z < 0) (at, tree) = (new(MathF.Round(min.X + max.X) / 2, MathF.Round(min.Y + max.Y) / 2), tree + 1);
+                (Middles[i], last) = (new(at.X, at.Y, tree), root);
+            }
         }
         // Clouds are white too, but larger
         for (int i = 0; i < v.Length; i++)
@@ -154,8 +162,8 @@ public sealed class CelModel : IDisposable
         sorted.CopyTo(ix, 0);
     }
 
-    /// <summary>For each corner of a piece of several trees the middle of its trunk or crown, in half meters. On a slope each of them moves up or down as a whole and keeps its shape.</summary>
-    internal Vector2[] Middles { get; private set; } = [];
+    /// <summary>For each corner of a piece of several trees the middle of its trunk, in half meters, and the number of the tree. On a slope each tree moves up or down as a whole and keeps its shape.</summary>
+    internal Vector3[] Middles { get; private set; } = [];
 
     /// <summary>The graphics card gets the middles within the height, see Stand in Cel.fx.</summary>
     void HandOver(SolidVertex[] v, Edge[] edges)
@@ -165,7 +173,7 @@ public sealed class CelModel : IDisposable
         for (int i = 0; i < v.Length; i++)
         {
             var at = v[i].Position;
-            v[i].Position.Z += 32 * (MathF.Round(Middles[i].X * 2) + 12 + 25 * (MathF.Round(Middles[i].Y * 2) + 12));
+            v[i].Position.Z += 32 * (1 + MathF.Round(Middles[i].X * 2) + 7 + 15 * (MathF.Round(Middles[i].Y * 2) + 7) + 225 * Middles[i].Z);
             up[at] = v[i].Position;
         }
         for (int i = 0; i < edges.Length; i++) edges[i] = edges[i] with { A = up[edges[i].A], B = up[edges[i].B] };

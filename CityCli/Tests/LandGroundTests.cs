@@ -273,7 +273,7 @@ public class LandGroundTests
                 Interlocked.Increment(ref all);
                 sorts.AddOrUpdate(t.Model, 1, (_, n) => n + 1);
                 bool some = count++ % 10 == 0;                              // these take longer
-                foreach (var r in new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids())
+                foreach (var r in LandTrees.Trunks(t))
                 {
                     double x = (r.X0 + r.X1) / 2, y = (r.Y0 + r.Y1) / 2;
                     string at = $"{t.Model} at {x:0},{y:0}";
@@ -337,6 +337,50 @@ public class LandGroundTests
         });
         Assert.True(wrong.IsEmpty, $"{wrong.Count} of {all}: " + string.Join("\n", wrong.OrderByDescending(w => Math.Abs(w.Up)).Take(8).Select(w => w.At)));
         Assert.True(all > 20000, all.ToString());
+    }
+
+    /// <summary>
+    /// A player saw forests of trees that were all the same size, in clumps, and one kind that ended where the other began. In the woods: small and very tall trees in any piece's neighborhood, pieces that
+    /// don't repeat, and places where both kinds stand among each other.
+    /// </summary>
+    [Fact]
+    public void WoodsAreMixed()
+    {
+        var tiles = Tiles.Value;
+        int pieces = 0, same = 0, small = 0, tall = 0, trees = 0, mixed = 0, places = 0;
+        Parallel.For(0, tiles.Count / 4, k =>
+        {
+            foreach (var place in tiles[k * 4].Trees.Where(t => CityFiles.HasFarthest(t.Model)).GroupBy(t => (Math.Floor(t.X / 100), Math.Floor(t.Y / 100))).Where(g => g.Count() > 30))
+            {
+                Interlocked.Increment(ref places);
+                double cedars = place.Count(t => t.Model == "cedars") / (double)place.Count();
+                if (cedars is > .1 and < .9) Interlocked.Increment(ref mixed);
+                Interlocked.Add(ref pieces, place.Count());
+                Interlocked.Add(ref same, place.Count() - place.Select(t => (t.Model, t.Sizes)).Distinct().Count());
+                foreach (var t in place)
+                    for (int i = 0; i < 5; i++)
+                        if (t.Sizes == 0 || (t.Sizes >> 4 * i & 15) is > 0)
+                        {
+                            int size = t.Sizes == 0 ? 7 : t.Sizes >> 4 * i & 15;           // 7: about as high as it was made
+                            Interlocked.Increment(ref trees);
+                            if (size < 7) Interlocked.Increment(ref small);
+                            if (size > 12) Interlocked.Increment(ref tall);
+                        }
+            }
+        });
+        string all = $"{places} places, {mixed} mixed; {pieces} pieces, {same} as another one beside them; {trees} trees, {small} small, {tall} tall";
+        Assert.True(places > 200 && same < pieces * .01 && small > trees * .2 && tall > trees * .02 && tall < trees * .2 && mixed > places * .1, all);
+    }
+
+    /// <summary>What LandTrees says about the size of a tree is what the graphics card makes of it.</summary>
+    [Fact]
+    public void TreesAreAsHighAsTheirNumberSays()
+    {
+        var made = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(Folder.Real, "Content", "Cel.fx")), @"high = ([.\d]+) \+ ([.\d]+) \* high;");
+        Assert.True(made.Success);
+        double least = double.Parse(made.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), step = double.Parse(made.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(LandTrees.Highest, least + 4 * step, 6);
+        for (int i = 0; i < 5; i++) Assert.Equal(2 + 3 * i, LandTrees.Size(least + step * i, .5));
     }
 
     /// <summary>The height of the rough land.</summary>
