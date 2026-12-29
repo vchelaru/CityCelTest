@@ -28,5 +28,9 @@ Core systems, then gameplay modes, then a story built around the modes.
 ## Reputation and progress
 
 - Reputation comes from visiting, not from paying. The player can visit anyone to gain it; needing a repair just forces a visit.
+- Visits to a person are unlocked. While they don't know the player, a visit is worth nothing. A quest that introduces the player starts the reputation. Open: one quest, or several.
+- One visit per person per day counts, and visits should have something new in them.
+- Start with one neighborhood and a small cast with real stories.
+- Maybe: gifts, and favors done by driving for people. People hint at what they want.
 - A body shop that gets to know the player gradually charges less.
 - This is the player's progress. Better cars cost more to repair, but rising income and falling repair prices overcome that over time.
