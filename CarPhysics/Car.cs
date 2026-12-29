@@ -431,6 +431,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // ---- the middle of the car moves with the center of mass and swings around it
         _heading += _turning * dt;
         _position += (_velocity - Left(Direction(_heading)) * Ahead * _turning) * dt;
+        _knock = default;
         Collide(dt);
         Lean(dt);
         Hit(dt);

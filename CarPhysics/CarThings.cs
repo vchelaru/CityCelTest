@@ -7,6 +7,7 @@ public sealed partial class Car
     const float Heavy = .5f;                            // m: height of the center of mass, for things
     internal const float Frame = .2f;                   // m that its frame is below that. It takes the push of a hit, wherever the bodywork touches
     const float Folds = 4;                              // radians per second that a hit never swings the body with: more and more of a harder one goes into the bodywork
+    Vector2 _knock;
     CarValues? _bodyOf;
     Solid _body = null!;
 
@@ -22,6 +23,9 @@ public sealed partial class Car
         }
     }
     Movables? _things;
+
+    /// <summary>The speed that hits took or gave in the last step, by walls and by things, in m/s. For whoever draws; nothing here depends on it.</summary>
+    public float Knocked => _knock.Length();
 
     /// <summary>How far State is between the last two steps, 0 to 1.</summary>
     public float Share => (float)(_due / Step);
@@ -54,6 +58,7 @@ public sealed partial class Car
     /// </summary>
     void Kick(Vector2 change)
     {
+        _knock += change;
         Vector3 ahead = new(Direction(_heading), 0), left = new(-ahead.Y, ahead.X, 0);
         var (along, _, up) = CarState.Axes(_pitch, _roll);
         var lever = Vector3.Cross((ahead * up.X + left * up.Y + Vector3.UnitZ * up.Z) * -Frame, new(change, 0));
