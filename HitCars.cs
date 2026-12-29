@@ -98,16 +98,19 @@ sealed class HitCars
             yield return null;
         }
         List<Action<GraphicsDevice>> upload = [];
-        var model = bent.Model(upload.Add, car, paint);
-        yield return null;
+        CelModel? model = null;
+        foreach (var m in bent.ModelSteps(upload.Add, car, paint))
+        {
+            model = m;
+            yield return null;
+        }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
+        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), LostParts.Of(bent, car, before, paint));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
     public void Follow(bool wait)
     {
-        if (Beside.Alone && _cars.Values.Any(c => c.Work != null)) Beside.Step();
         foreach (var car in _cars.Values)
         {
             if (car.Work == null && car.Hits.Count > 0)

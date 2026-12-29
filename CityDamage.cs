@@ -62,9 +62,13 @@ public sealed partial class CityGame
             yield return null;
         }
         List<Action<GraphicsDevice>> upload = [];
-        var model = bend.Model(upload.Add, car);
-        yield return null;
-        yield return new(file, model, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
+        CelModel? model = null;
+        foreach (var m in bend.ModelSteps(upload.Add, car))
+        {
+            model = m;
+            yield return null;
+        }
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
     }
 
     internal void Repair()
@@ -80,7 +84,6 @@ public sealed partial class CityGame
     void Dress()
     {
         string file = _cars[_driven].File;
-        if (_bending != null && Beside.Alone) Beside.Step();             // one short step in every frame
         if (_bending is { IsCompleted: true }) Finish();
         if (_bending == null && _hits.Count > 0)
         {

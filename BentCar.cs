@@ -297,9 +297,13 @@ public sealed class BentCar
         return (CelModel.Bent(graphics, corners, glints, edges), at.ToNumerics(), (box.Max - box.Min).ToNumerics());
     }
 
-    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
+    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null) => ModelSteps(graphics, car, paint).Last()!;
+
+    /// <summary>In short steps, see Beside. The last one gives the model.</summary>
+    public IEnumerable<CelModel?> ModelSteps(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
     {
         var (corners, glints, edges) = Draw(car, paint);
-        return CelModel.Bent(graphics, corners, glints, edges);
+        yield return null;
+        yield return CelModel.Bent(graphics, corners, glints, edges);
     }
 }
