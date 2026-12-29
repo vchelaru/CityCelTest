@@ -11,13 +11,16 @@ public enum LinkKind { Lane, Turn, Shift, In, Out }
 /// </summary>
 public sealed class Link
 {
-    readonly Vector3[] _p;
-    readonly float _step;
+    Vector3[] _p = [];
+    float[] _at = [];
+    int _last;                                          // the number of its last point
+    float _step;
     public readonly LinkKind Kind;
-    public readonly double X, Y;
-    public readonly float Length;
+    public double X { get; private set; }
+    public double Y { get; private set; }
+    public float Length { get; private set; }
     /// <summary>m/s that suit the road and its bends.</summary>
-    public readonly float Fastest;
+    public float Fastest { get; private set; }
     /// <summary>The road, for telling where a car is.</summary>
     public readonly string Road;
     /// <summary>Where it leads on, inside its network.</summary>
@@ -41,14 +44,27 @@ public sealed class Link
 
     public Link(LinkKind kind, string road, float fastest, double x, double y, Vector3[] points)
     {
-        (Kind, Road, X, Y) = (kind, road, x, y);
+        (Kind, Road) = (kind, road);
+        Lay(x, y, points, fastest);
+        _at = [];
+    }
+
+    /// <summary>A line to try, that is laid again and again.</summary>
+    internal Link() => (Kind, Road) = (LinkKind.Lane, "");
+
+    internal void Lay(double x, double y, ReadOnlySpan<Vector3> points, float fastest)
+    {
+        (X, Y) = (x, y);
         // the points evenly spaced along the line
-        var at = new float[points.Length];
+        if (_at.Length < points.Length) _at = new float[points.Length];
+        var at = _at.AsSpan(0, points.Length);
+        at[0] = 0;
         for (int i = 1; i < at.Length; i++) at[i] = at[i - 1] + Flat(points[i] - points[i - 1]);
         Length = at[^1];
-        int n = Math.Max((int)MathF.Ceiling(Length / (kind is LinkKind.Lane or LinkKind.Shift ? 2 : .5f)), 1);
+        int n = Math.Max((int)MathF.Ceiling(Length / (Kind is LinkKind.Lane or LinkKind.Shift ? 2 : .5f)), 1);
         _step = Length / n;
-        _p = new Vector3[n + 1];
+        _last = n;
+        if (_p.Length < n + 1) _p = new Vector3[n + 1];
         for (int i = 0, k = 0; i <= n; i++)
         {
             while (k < at.Length - 2 && at[k + 1] < i * _step) k++;
@@ -73,14 +89,14 @@ public sealed class Link
     public Vector3 At(float s)
     {
         float k = s / _step;
-        int i = Math.Clamp((int)k, 0, _p.Length - 2);
+        int i = Math.Clamp((int)k, 0, _last - 1);
         return _p[i] + (_p[i + 1] - _p[i]) * (k - i);
     }
 
     /// <summary>The way it runs there, as a flat unit vector.</summary>
     public Vector2 Way(float s)
     {
-        int i = Math.Clamp((int)(s / _step), 0, _p.Length - 2);
+        int i = Math.Clamp((int)(s / _step), 0, _last - 1);
         var d = _p[i + 1] - _p[i];
         return Vector2.Normalize(new(d.X, d.Y));
     }
@@ -90,7 +106,7 @@ public sealed class Link
     {
         var p = new Vector2((float)(x - X), (float)(y - Y));
         (float S, float Far) best = (0, float.MaxValue);
-        for (int i = 0; i + 1 < _p.Length; i++)
+        for (int i = 0; i < _last; i++)
         {
             Vector2 a = new(_p[i].X, _p[i].Y), d = new Vector2(_p[i + 1].X, _p[i + 1].Y) - a;
             float f = Math.Clamp(Vector2.Dot(p - a, d) / d.LengthSquared(), 0, 1), far = Vector2.Distance(p, a + d * f);
@@ -115,8 +131,8 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
     public readonly List<Link> Turns = new();
     bool[,] _meet = new bool[0, 0];
     // ---- the cars of Traffic.Cars that may drive through it now, each with its turn, and those that wait to
-    internal readonly List<(TrafficCar Car, Link Turn)> Holders = new();
-    internal readonly List<TrafficCar> Wanting = new();
+    internal readonly List<(TrafficCar Car, Link Turn)> Holders = new(16);
+    internal readonly List<TrafficCar> Wanting = new(16);
 
     const float Go = 14, Yellow = 5, AllRed = 1, Half = Go + Yellow + AllRed;
     float Phase(double seconds, bool vertical)

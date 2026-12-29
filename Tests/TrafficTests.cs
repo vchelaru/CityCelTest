@@ -290,6 +290,33 @@ public class TrafficTests(ITestOutputHelper output)
             foreach (var line in list.Take(3)) output.WriteLine($"  {what} {line}");
     }
 
+    /// <summary>What is thrown away every frame makes the game stop for a moment now and then, longest in a browser.</summary>
+    [Theory]
+    [InlineData("Tenjin")]
+    [InlineData("Sakura")]
+    public void DrivingMakesNoGarbage(string hub)
+    {
+        var b = City.Hubs[City.Plan.Hubs.FindIndex(h => h.Name == hub)].Bounds;
+        var set = Settings(70, 1);
+        var things = new Movables(Cars.Bodies(set), Things.Kinds);
+        var map = new RoadMap(City);
+        map.All();
+        var cars = new Cars(map, set, things) { World = Ground };
+        var player = new Player((b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, 500, 0, 3, 1.5f, default);
+        long Drive(int seconds)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 120 * seconds; i++) cars.Move(player);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        long first = Drive(300);
+        int trips = cars.All.Sum(c => c.Trips);
+        long bytes = Drive(300);
+        output.WriteLine($"{first} bytes in the first 5 minutes, {bytes} in the next, {cars.All.Sum(c => c.Trips) - trips} trips in those");
+        Assert.True(cars.All.Sum(c => c.Trips) - trips > 30);
+        Assert.Equal(0, bytes);
+    }
+
     /// <summary>Otherwise many seeds in the simulations are one run counted many times.</summary>
     [Fact]
     public void AnotherSeedGivesOtherTraffic()

@@ -22,6 +22,7 @@ public sealed class RoadMap
         _region = region;
         _hubs = new Network?[region.Hubs.Count];
         _freeways = new Network?[region.Freeways.Count];
+        _from = new (int, bool, int, double)[]?[region.Hubs.Count];
         _out = region.Hubs.Select(_ => new List<(int, bool)>()).ToArray();
         void Enter(double x0, double y0, double x1, double y1, (bool, int) what)
         {
@@ -53,22 +54,28 @@ public sealed class RoadMap
     public Network Hub(int i) => _hubs[i] ??= HubRoads.Build(i, _region.Plan.Hubs[i], _region.Hubs[i], _region.Freeways);
     public Network Freeway(int i) => _freeways[i] ??= Build(i);
 
-    /// <summary>The networks that reach into the surroundings of a place.</summary>
-    public IEnumerable<Network> Near(double x, double y, double reach)
+    /// <summary>Makes all of them, which otherwise happens when a car first needs one.</summary>
+    public void All()
     {
-        var seen = new HashSet<(bool, int)>();
+        for (int i = 0; i < Hubs; i++) Hub(i);
+        for (int i = 0; i < Freeways; i++) Freeway(i);
+    }
+
+    /// <summary>The networks that reach into the surroundings of a place.</summary>
+    public void Near(double x, double y, double reach, List<Network> found)
+    {
+        found.Clear();
         for (int i = Index(x - reach); i <= Index(x + reach); i++)
             for (int k = Index(y - reach); k <= Index(y + reach); k++)
                 if (_near.TryGetValue((i, k), out var list))
-                    foreach (var what in list) if (seen.Add(what)) yield return what.Hub ? Hub(what.Index) : Freeway(what.Index);
+                    foreach (var what in list)
+                        if ((what.Hub ? Hub(what.Index) : Freeway(what.Index)) is var net && !found.Contains(net)) found.Add(net);
     }
 
     /// <summary>The freeways that begin in a hub, with the hub at their other end and their length.</summary>
-    public IEnumerable<(int Freeway, bool Forward, int To, double Length)> From(int hub)
-    {
-        foreach (var (i, forward) in _out[hub])
-            yield return (i, forward, HubOf(forward ? _region.Freeways[i].Plan.To : _region.Freeways[i].Plan.From), _region.Freeways[i].Line.Length + 2 * FreewayShape.Mouth);
-    }
+    public (int Freeway, bool Forward, int To, double Length)[] From(int hub) => _from[hub] ??= _out[hub]
+        .Select(o => (o.Item1, o.Item2, HubOf(o.Item2 ? _region.Freeways[o.Item1].Plan.To : _region.Freeways[o.Item1].Plan.From), _region.Freeways[o.Item1].Line.Length + 2 * FreewayShape.Mouth)).ToArray();
+    readonly (int, bool, int, double)[]?[] _from;
 
     /// <summary>The link of another network that a link leads on to at its gate.</summary>
     public Link Over(Link l)

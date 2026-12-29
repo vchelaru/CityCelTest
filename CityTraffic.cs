@@ -34,8 +34,7 @@ public sealed partial class CityGame
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
         // the roads of a big town take 40 ms to make, which would show on the way there
         var roads = new RoadMap(Region);
-        for (int i = 0; i < roads.Hubs; i++) roads.Hub(i);
-        for (int i = 0; i < roads.Freeways; i++) roads.Freeway(i);
+        roads.All();
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
         _lights = new TrafficLights(Region, _scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
@@ -45,8 +44,9 @@ public sealed partial class CityGame
     void DrawTraffic()
     {
         if (_traffic is not { } traffic || _scene.TrafficWheels is not { } wheels) return;
-        foreach (var c in traffic.All)
+        for (int n = 0; n < traffic.All.Count; n++)
         {
+            var c = traffic.All[n];
             var (at, turn) = _car.Things!.Place(c.Body, _origin, _car.Share);
             float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / CarKind.WheelRadius;
             for (int i = 0; i < 4; i++)
@@ -98,14 +98,19 @@ sealed class TrafficLights
     readonly Dictionary<string, Batch> _batches;
     readonly Dictionary<Network, (Light[] Lights, bool[] Blue)> _known = new();
 
-    public TrafficLights(Region region, Scene scene, Cars cars) => (_region, _cars, _batches) = (region, cars, scene.Lights);
+    public TrafficLights(Region region, Scene scene, Cars cars)
+    {
+        (_region, _cars, _batches) = (region, cars, scene.Lights);
+        for (int i = 0; i < cars.Map.Hubs; i++) _known[cars.Map.Hub(i)] = Of(cars.Map.Hub(i));
+    }
 
     public void Follow()
     {
-        foreach (var net in _cars.Near)
+        for (int n = 0; n < _cars.Near.Count; n++)
         {
+            var net = _cars.Near[n];
             if (net.Hub < 0) continue;
-            if (!_known.TryGetValue(net, out var here)) _known[net] = here = Of(net);
+            var here = _known[net];
             for (int i = 0; i < here.Lights.Length; i++)
             {
                 var l = here.Lights[i];

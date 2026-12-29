@@ -61,13 +61,13 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     public int Trips { get; internal set; }
 
     // ---- its way: the links, the one that its middle is on, and how far along that one it is
-    internal readonly List<Link> Route = new(64);
+    internal readonly List<Link> Route = new(256);
     internal int At;
     internal float S;
     internal float Gas;                                  // m/s2 until it thinks again
     internal long Until, Still, HitAt;                   // steps: when a parked car leaves; since when it hasn't moved; since when it lies there
     internal double StillX, StillY;
-    internal readonly List<Link> Held = new(4);          // turns that it may drive, or is on
+    internal readonly List<Link> Held = new(16);          // turns that it may drive, or is on
     internal Link? Wants;                                // the turn that it waits for
     internal long WantsSince;
     internal float WantsIn;                              // seconds to its line
