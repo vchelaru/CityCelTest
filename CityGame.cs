@@ -331,7 +331,7 @@ public sealed partial class CityGame : Game
             all = all.Append(_avenueLamps = new Batch(model, lamps.ToArray(), true, part: true) { From = from, AtNight = true });
         }
         var shown = all.ToArray();
-        _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null);
+        _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null, around.Regions.SelectMany(r => r.Built.Region.Freeways));
         return shown.Concat(_nightLights.FarBoxes(around)).ToArray();
     }
 

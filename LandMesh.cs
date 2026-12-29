@@ -496,7 +496,7 @@ public sealed partial class CityMesh
         {
             double a = s0 + 1, b = s0 + 4;
             Vector3 L(double at, double inside) => On(f, at, s * (f.RailAt(at) - inside), 5.35f + (float)(inside - 1.6) * .55f - .06f);
-            if (s < 0) Quad(L(b, 1.6), L(a, 1.6), L(a, 2.2), L(b, 2.2), "yellow"); else Quad(L(a, 1.6), L(b, 1.6), L(b, 2.2), L(a, 2.2), "yellow");
+            if (s < 0) Quad(L(b, 1.6), L(a, 1.6), L(a, 2.2), L(b, 2.2), "lamplight"); else Quad(L(a, 1.6), L(b, 1.6), L(b, 2.2), L(a, 2.2), "lamplight");
         }
     }
 
