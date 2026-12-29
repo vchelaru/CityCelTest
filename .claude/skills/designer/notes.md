@@ -53,6 +53,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
 - Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
 - Every system has a time and place, also the wild ones. Driving fast belongs to the night racing clubs. Wrecking things belongs to a movie studio, with many scenes: a fast course where hitting objects makes the chase exciting, wrecking into another car to stop it, and a cliff or a big jump as the finale.
+- For a movie, the player brings their own car, even if that's a little unrealistic. Different movies need different cars, like a jeep for a dinosaur chase.
 
 ## Damage and repairs
 
