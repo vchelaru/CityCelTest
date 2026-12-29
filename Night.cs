@@ -51,9 +51,12 @@ sealed class NightLights : IDisposable
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
     readonly HeadlightShade _shade = new();
-    readonly Texture2D[] _free;
+    readonly RenderTarget2D _free;
+    readonly DynamicVertexBuffer _columns;
+    readonly LightVertex[] _columnsNow = new LightVertex[HeadlightShade.Columns * 4];
+    readonly EffectPass _column;
+    bool _shaded;
     readonly EffectParameter _freeWay;
-    int _turn;
     readonly EffectPass _pool, _dots, _sky, _stars;
     readonly Effect _fx;
     readonly RenderTarget2D _map;
@@ -74,8 +77,11 @@ sealed class NightLights : IDisposable
     {
         (_device, _fx) = (device, fx);
         var p = fx.Parameters;
-        _free = Enumerable.Range(0, 3).Select(_ => new Texture2D(_device, HeadlightShade.Columns, 1, false, SurfaceFormat.Single)).ToArray();
+        _free = new RenderTarget2D(device, HeadlightShade.Columns, 1, false, SurfaceFormat.Single, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
+        _columns = new DynamicVertexBuffer(device, LightVertex.Declaration, _columnsNow.Length, BufferUsage.WriteOnly);
+        _column = fx.Techniques["Column"].Passes[0];
         _freeWay = _fx.Parameters["FreeWay"];
+        _freeWay.SetValue(_free);
         (_view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["LampsOn"], p["LitShare"], p["Ambient"], p["CopyFrom"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
         (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
         _map = new RenderTarget2D(device, Size, Size, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
@@ -252,9 +258,12 @@ sealed class NightLights : IDisposable
                     if (Flat.DistanceSquared(to, lamp) > (reach + 4) * (reach + 4) || Math.Abs(c.Height - at.Z) > 2.5f) continue;
                     _shade.Box(to + way * (c.Kind.Nose - c.Kind.Tail) / 2, way, (c.Kind.Nose + c.Kind.Tail) / 2, (float)c.Kind.Half);
                 }
-            var texture = _free[_turn = (_turn + 1) % _free.Length];                     // in turns, so that nothing waits for the card
-            texture.SetData(_shade.Free);
-            _freeWay.SetValue(texture);
+            // drawn, not written into a texture: that would wait 2 ms for the card
+            for (int i = 0; i < HeadlightShade.Columns; i++)
+                for (int j = 0; j < 4; j++)
+                    _columnsNow[i * 4 + j] = new() { At = new((i + j / 2) * 2f / HeadlightShade.Columns - 1, j % 2 * 2 - 1, 0), Color = Color.White, Info = new(0, 0, _shade.Free[i], 0) };
+            _columns.SetData(_columnsNow, 0, _columnsNow.Length, SetDataOptions.Discard);
+            _shaded = true;
         }
         if (strength > 0)
         {
@@ -300,13 +309,20 @@ sealed class NightLights : IDisposable
         var mid = new Vector2(eye.X, eye.Y) + flat * Wide * .36f;
         mid = new(MathF.Floor(mid.X / texel) * texel, MathF.Floor(mid.Y / texel) * texel);
         _view.SetValue(new Vector4(mid, 1 / Wide, MathF.Floor(eye.Z / 8) * 8 - 64));
-        if (!Night.Pools) return 0;
+        int draws = 0;
+        if (_shaded)
+        {
+            _shaded = false;
+            _device.SetRenderTarget(_free);
+            (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
+            draws += Draw(_column, _columns, _columnsNow.Length);
+        }
+        if (!Night.Pools) return draws;
         _device.SetRenderTarget(_map);
         _device.Clear(Color.Transparent);
         _device.BlendState = Most;
         _device.DepthStencilState = DepthStencilState.None;
         _device.RasterizerState = RasterizerState.CullNone;
-        int draws = 0;
         _shift.SetValue(new Vector3(_from.X - origin.X, _from.Y - origin.Y, 0));
         draws += Draw(_pool, _pools, _poolList.Count);
         _shift.SetValue(Vector3.Zero);
@@ -354,7 +370,7 @@ sealed class NightLights : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource?[] { _map, _moving, _starQuads, _quads, _pools, _points }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _map, _free, _columns, _moving, _starQuads, _quads, _pools, _points }) r?.Dispose();
         foreach (var t in _towns) { t.Windows.Dispose(); t.Boxes.Model.Dispose(); }
     }
 }

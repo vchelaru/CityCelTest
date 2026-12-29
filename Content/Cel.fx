@@ -706,6 +706,14 @@ float4 NoPoolsPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, false,
 float4 NoBeamPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, false), MarkRoom); }
 float4 MoonPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, false, false), MarkRoom); }
 
+// ---- how far the headlights get in each direction
+float4 ColumnVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
+{
+    far = info.z;
+    return float4(position.xy, .5, 1);
+}
+float4 ColumnPS(float far : TEXCOORD0) : COLOR0 { return far; }
+
 // ---- the picture of the lamp light on the ground: color times strength, and the height of the ground
 struct PoolOut
 {
@@ -825,6 +833,7 @@ technique NightNoWindows { pass P { VertexShader = compile vs_3_0 NightVS(); Pix
 technique NightNoPools { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoPoolsPS(); } }
 technique NightNoBeam { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoBeamPS(); } }
 technique NightMoon { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 MoonPS(); } }
+technique Column { pass P { VertexShader = compile vs_3_0 ColumnVS(); PixelShader = compile ps_3_0 ColumnPS(); } }
 technique Pool { pass P { VertexShader = compile vs_3_0 PoolVS(); PixelShader = compile ps_3_0 PoolPS(); } }
 technique Dots { pass P { VertexShader = compile vs_3_0 DotVS(); PixelShader = compile ps_3_0 DotPS(); } }
 technique NightSky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 NightSkyPS(); } }
