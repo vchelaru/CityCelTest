@@ -35,7 +35,7 @@ Prove the big, risky systems first, the ones that may not work or may run too sl
 
 Each one gets a quick prototype that only answers whether it can work, in this order. The first two can be done side by side.
 
-1. Night lighting: can headlights, streetlights, signs and lit windows fill a street, look good in this style and still run fast, also in the browser?
+1. Night lighting: can headlights, streetlights, signs and lit windows fill a street, look good in this style and still run fast, also in the browser? Can remote roads be really dark, with the city's glow visible from far away?
 2. Car damage: do dents land where the car was hit, add up over many crashes, and still look right with flat colors and outlines?
 3. Characters: can we make people who fit this style, and many of them who don't all look alike? Waits for the mocks.
 4. A really large world: does it stay fast and look right with a huge city full of tall buildings in view?
@@ -101,6 +101,7 @@ Each one gets a quick prototype that only answers whether it can work, in this o
 - The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
 - The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
 - There is day and night. Night graphics still have to be worked out.
+- Night looks different from place to place, which makes the world feel real: a glowing city, quiet moonlit areas, and remote places so dark that only the headlights show the way. Coming to the bright city from far away in the dark is a great experience.
 - Sleep isn't required, but the player gets tired. After 24 hours awake the surroundings get harder to see. After 36 they risk falling asleep at the wheel and having an accident, and may wake up at home or in the hospital.
 - Lost sleep may add up until the player catches up.
 - Some jobs need the player at a set time, like a delivery job at 9:00 am. Others happen at night, like car clubs that meet at midnight and race in the streets for money, at some risk. The player has to choose between a late night and work the next day.
