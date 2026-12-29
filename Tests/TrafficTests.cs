@@ -300,6 +300,33 @@ public class RightOfWayTests
         Assert.True(car.X < 60 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
     }
 
+    /// <summary>The same behind a wide crossing: while it brakes it looks less far ahead, and must not forget who stands there.</summary>
+    [Theory]
+    [InlineData(75)]
+    [InlineData(77)]
+    [InlineData(80)]
+    public void ASlowCarKnowsToo(float stands)
+    {
+        var run = TinyTown.Run(1);
+        var car = run.Put(0, "Yoko", 40, 61, 0);
+        run.Player = _ => new(stands, 61, 0, 0, 3, 1.46f, default);
+        run.Run(8);
+        Assert.True(car.X < 56 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
+    }
+
+    /// <summary>One that has just turned around gets the place in front of it, but not from those that it stands behind: nobody would ever go.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void NobodyWaitsForACarThatStandsBehindIt(int cars)
+    {
+        var run = TinyTown.Run(cars);
+        for (int i = 0; i < cars; i++) run.Put(i, "Toge", 148 + 5 * i, 2.6, 0);
+        run.Cars.All[0].Turned = true;
+        run.Run(20);
+        Assert.All(run.Cars.All, c => Assert.True(c.X > 190, $"{c.Number} at {c.X:0}: {c.Why}"));
+    }
+
     /// <summary>The player drives over a crossing without looking.</summary>
     [Fact]
     public void ACarLetsAPlayerCrossWhoIsAboutTo()

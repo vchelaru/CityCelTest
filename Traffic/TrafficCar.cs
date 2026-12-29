@@ -11,21 +11,21 @@ public sealed record CarKind(string Model, float Nose, float Tail, float Half, f
     public float Length => Nose - Tail;
     public float Wheelbase => Front - Rear;
 
-    static CarKind Of(string model, float nose, float tail, float half, float front, float rear, Vector2[] side, float mass, params string[] colors) =>
+    static CarKind Of(string model, float nose, float tail, float half, float front, float rear, Vector2[] side, float mass, float spring, params string[] colors) =>
         new(model, nose, tail, half, front, rear, half - .1f, colors, new(model, mass, Solid.Profile(side, 2 * half, new((nose + tail) / 2 + .1f, 0, .48f), new(.4f, 1.1f, 1.2f)))
         {
             // as a parked car that is hit: its brakes are half on
-            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f,
+            Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = spring,
             Wheels = [new(front, half - .1f, 0), new(front, .1f - half, 0), new(rear, half - .1f, 0), new(rear, .1f - half, 0)],
         });
 
     /// <summary>Half the width, and the outline from the side, as kit.py in art/ draws them.</summary>
     public static readonly CarKind[] All =
     [
-        Of("carbody", 1.5f, -1.52f, .73f, .98f, -.95f, [new(-1.5f, .24f), new(1.45f, .24f), new(1.5f, .45f), new(1.46f, .7f), new(.4f, 1.5f), new(-1.38f, 1.5f), new(-1.52f, .6f)], 700,
+        Of("carbody", 1.5f, -1.52f, .73f, .98f, -.95f, [new(-1.5f, .24f), new(1.45f, .24f), new(1.5f, .45f), new(1.46f, .7f), new(.4f, 1.5f), new(-1.38f, 1.5f), new(-1.52f, .6f)], 700, 1.5f,
             "teal", "yellow", "gray", "white", "blue", "green", "pink"),
-        Of("taxibody", 1.95f, -2.02f, .81f, 1.28f, -1.22f, [new(-1.95f, .24f), new(1.89f, .24f), new(1.95f, .45f), new(1.91f, .7f), new(.6f, 1.5f), new(-1.1f, 1.5f), new(-2.02f, .6f)], 1100, "-"),
-        Of("truckbody", 1.65f, -1.65f, .74f, .92f, -.95f, [new(-1.62f, .3f), new(1.6f, .3f), new(1.65f, .5f), new(1.6f, 1.2f), new(1.3f, 1.72f), new(.3f, 1.72f), new(-1.65f, .9f)], 750, "-"),
+        Of("taxibody", 1.95f, -2.02f, .81f, 1.28f, -1.22f, [new(-1.95f, .24f), new(1.89f, .24f), new(1.95f, .45f), new(1.91f, .7f), new(.6f, 1.5f), new(-1.1f, 1.5f), new(-2.02f, .6f)], 1100, 1.35f, "-"),
+        Of("truckbody", 1.65f, -1.65f, .74f, .92f, -.95f, [new(-1.62f, .3f), new(1.6f, .3f), new(1.65f, .5f), new(1.6f, 1.2f), new(1.3f, 1.72f), new(.3f, 1.72f), new(-1.65f, .9f)], 750, 1.15f, "-"),
     ];
 }
 

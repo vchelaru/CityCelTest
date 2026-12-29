@@ -18,6 +18,15 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     /// <summary>The same copy, counted from another point.</summary>
     public readonly Copy By(Vector3 shift) => new(Place + new Vector4(shift, 0), Paint, Lean);
 
+    /// <summary>One that is turned in any way.</summary>
+    public static Copy Turned(System.Numerics.Vector3 at, System.Numerics.Quaternion turn, float paint)
+    {
+        System.Numerics.Vector3 x = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, turn), y = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitY, turn), z = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, turn);
+        // straight up or down, its heading and its lean are the same thing
+        var (heading, lean) = MathF.Abs(x.Z) < .9999f ? (MathF.Atan2(x.Y, x.X), MathF.Atan2(y.Z, z.Z)) : (MathF.Atan2(-y.X, y.Y), 0);
+        return new(new Vector4(at.X, at.Y, at.Z, heading), new Vector4(paint, 0, 0, MathF.Asin(Math.Clamp(-x.Z, -1, 1))), lean);
+    }
+
     /// <summary>As Turn in Cel.fx.</summary>
     public readonly Matrix Turn => Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
 }
