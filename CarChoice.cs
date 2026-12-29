@@ -66,9 +66,13 @@ public sealed partial class CityGame
 
     void Take(int to)
     {
+        Finish();
+        _hits.Clear();
+        Undress();
         _scene.PutAway(_driven);
         _driven = to;
         _dashboard.Build(_car.Values = _cars[to].Values);
+        PrepareDamage();
     }
 
     /// <summary>For a recorded drive: the car of this file, if there still is one.</summary>

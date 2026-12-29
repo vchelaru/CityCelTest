@@ -24,6 +24,9 @@ sealed class PushedCars
     public PushedCars(ToGraphics graphics) => (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n))))),
         Of(new CelModel(graphics, CityFiles.Model("wheel")), 128, .6f));
 
+    /// <summary>The body of one of the kinds, as it is before anybody hits it.</summary>
+    public CelModel Whole(string model) => Array.Find(_kinds, k => Things.Model(k.Name) == model)!.Batch.Model;
+
     public IEnumerable<Batch> Batches => _kinds.Select(k => k.Batch).Append(_wheels);
 
     static readonly Copy Below = SceneRegion.Below(new(Vector4.Zero));

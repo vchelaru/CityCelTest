@@ -18,6 +18,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
+| F | | repair the car |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt`, `buildings/` and `talks/` again |
@@ -50,6 +51,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `CityGen`: turns the plan into a layout: every building, sign, tree and pole of each town (`CityBuilder`), then the freeways and the land between (`RegionBuilder`). No graphics.
 - `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. A hit swings the body on them, by how much of the speed it takes. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
+- `Damage`: how a car bends, from the list of hits it took: dents, scratches, cracks, loose and lost parts, and repairs. The same list always gives the same car. No graphics; `Car.Struck` reports the hits, `BentCar.cs` makes the model, `CityDamage.cs` swaps it in. The other cars bend on a coarser grid (`HitCars.cs`), and what falls off lies on the road (`LostParts.cs`). `--damage DIR [car]` saves pictures of damaged cars.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.
