@@ -17,7 +17,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
-| Z | | mark what is under the mouse as flickering, in `marks.txt` |
+| Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `city.txt`, `buildings/` and `talks/` again |

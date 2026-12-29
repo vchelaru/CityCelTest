@@ -273,6 +273,17 @@ public class CommandTests
     }
 
     [Fact]
+    public void Z_marks_when_it_is_let_go_in_the_window()
+    {
+        Assert.Equal((true, false), ZMark.Key(down: true, wasDown: false, inWindow: true));
+        Assert.Equal((true, false), ZMark.Key(down: true, wasDown: true, inWindow: true));
+        Assert.Equal((false, true), ZMark.Key(down: false, wasDown: true, inWindow: true));
+        Assert.Equal((false, false), ZMark.Key(down: false, wasDown: false, inWindow: true));
+        Assert.Equal((false, false), ZMark.Key(down: true, wasDown: true, inWindow: false));
+        Assert.Equal((false, false), ZMark.Key(down: false, wasDown: true, inWindow: false));
+    }
+
+    [Fact]
     public void A_ray_finds_the_first_model_that_it_hits()
     {
         using var f = new Folder();
