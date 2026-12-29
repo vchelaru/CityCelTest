@@ -25,7 +25,12 @@ public sealed partial class Land
     public sealed record Range(string Name, string Title, double Power, Node[] Nodes);
     public sealed record Town(string Name, string Title, Spot At, double Z, Rect Level);
     /// <summary>Within: how far a road may go to either side of the straight way to that point.</summary>
-    public sealed record RoadPlan(string Name, string Title, string Kind, double Grade, (Spot At, string How, double Within)[] Through);
+    /// <summary>Lanes: each way. Wide: one of them, in meters. A freeway has a shape of its own, see FreewayShape.</summary>
+    public sealed record RoadPlan(string Name, string Title, string Kind, double Grade, (Spot At, string How, double Within)[] Through, int Lanes = 1, double Wide = 3.6)
+    {
+        /// <summary>Half the road surface.</summary>
+        public double Half => Kind == "freeway" ? FreewayShape.Half : Lanes * Wide + FreewayShape.Edge;
+    }
     /// <summary>Still water. Edge: a ring around it.</summary>
     public sealed record Lake(string Name, string Title, double Z, Spot[] Edge);
     public sealed record Mark(string Kind, string Name, string Title, Spot At, Spot To);
@@ -105,13 +110,16 @@ public sealed partial class Land
                     case "slope": Slopes.Add((At(w[3]), Number(w[4]), At(w[6]), Number(w[7]), Number(w[8]))); break;
                     case "road":
                         var through = new List<(Spot, string, double)>();
-                        double within = 900;
+                        double within = 900, lane = 3.6;
+                        int lanes = w[3] == "freeway" ? 2 : 1;
                         string how = "";
                         foreach (var p in w.Skip(5))
                             if (p is "bridge" or "tunnel" or "hairpins") how = p;
                             else if (p.StartsWith("within=")) within = Number(p[7..]);
+                            else if (p.StartsWith("lanes=")) lanes = p[6..] is "1" or "2" ? p[6] - '0' : throw new FormatException($"'{p}': a road has 1 or 2 lanes each way");
+                            else if (p.StartsWith("lane=")) lane = Number(p[5..]);
                             else if (p != "->") { through.Add((At(p), how, within)); how = ""; }
-                        Roads.Add(new(w[1], w[2], w[3], Number(w[4]) / 100, through.ToArray()));
+                        Roads.Add(new(w[1], w[2], w[3], Number(w[4]) / 100, through.ToArray(), lanes, lane));
                         break;
                     case "trees":
                         if (!Roads.Exists(r => r.Name == w[1])) throw new FormatException($"there is no road {w[1]} above this line");

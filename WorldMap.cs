@@ -103,7 +103,7 @@ sealed class WorldMap
     /// <summary>The roads between the towns, wide enough to follow from far above, and their tunnels as on a road map: pale, with broken edges, between two mouths.</summary>
     static void Roads(SpriteBatch sprites, Texture2D dot, Freeway[] roads, MapView view, float unit)
     {
-        float Wide(Freeway f) => (f.Narrow ? 2.4f : 3.6f) * unit;
+        float Wide(Freeway f) => (1.55f + (float)f.Half * .218f) * unit;         // 2.6 with one lane each way, 3.6 for a freeway
         var tunnels = roads.SelectMany(f => MapSights.Parts(f, "tunnel").Select(t => (Road: f, t.From, t.To))).ToArray();
         foreach (bool edge in new[] { true, false })
             foreach (var f in roads) Line(f, 0, f.Line.Length, Wide(f) + (edge ? 2.6f * unit : 0), edge ? Ink : f.Narrow ? Color.White : new Color(255, 214, 92));

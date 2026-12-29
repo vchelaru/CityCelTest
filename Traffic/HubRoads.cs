@@ -109,7 +109,7 @@ static class HubRoads
                 var stub = new Way
                 {
                     Name = main.Name, Half = main.Half, A = e.Side > 0 ? end : end - FreewayShape.Mouth, B = e.Side > 0 ? end + FreewayShape.Mouth : end, Lanes = [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)],
-                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), f.Narrow ? null : new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
+                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), f.Lanes == 1 ? null : new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
                 };
                 ways.Add(stub);
                 var (x, y) = e.Road.At(road, 0);
