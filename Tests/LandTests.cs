@@ -36,6 +36,25 @@ public class LandTests
         foreach (var (x, y) in new[] { (900, 1400), (1100, 1600), (1000, 1500) }) Assert.Equal(25, Small.Value.Height(x, y), 1.0);
     }
 
+    /// <summary>Its level ground goes from -100,-100 to 100,100 around its 0,0.</summary>
+    [Fact]
+    public void AStreetThatLeavesTheLevelGroundOfItsTownIsFound()
+    {
+        var plan = RegionPlan.Parse("""
+            hub Home H at 1000,1500
+            road Main main 0,0 -> 90,0
+            road Long street 50,0 -> 50,310
+            road Edge street -99,0 -> -99,50
+            road Back street 0,-100 -> 0,100
+            """);
+        plan.Land = new Landscape(Small.Value);
+        var found = CityCelTest.CityChecks.OffLevel(plan).ToList();
+        Assert.Equal([3, 4], found.Select(m => m.Line));
+        Assert.StartsWith("Long runs 210 m past the level ground of Home in the north.", found[0].Message);
+        Assert.Contains("'town Home' of land.txt", found[0].Message);
+        Assert.StartsWith("Edge runs 4.9 m past the level ground of Home in the west.", found[1].Message);
+    }
+
     [Fact]
     public void ARoadCrossesARiverOnABridge()
     {
