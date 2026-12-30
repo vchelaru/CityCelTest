@@ -13,9 +13,9 @@ sealed class Scene : IDisposable
     /// <summary>Bare: the wheels that lost their caps.</summary>
     public readonly (Batch Body, Batch Wheels, Batch Bare)[] Cars;
     /// <summary>Towering: the high clouds around a hub on a hill.</summary>
-    public readonly Batch Mountain, Clouds, Towering;
-    /// <summary>Where the mountain and the clouds are, from the camera.</summary>
-    public readonly Copy[] Backdrop;
+    public readonly Batch Mountain, Towering;
+    /// <summary>Where the mountain is, from the camera.</summary>
+    public readonly Vector4 Peak;
     public readonly (Batch Batch, int[] Of)[] Things;
     /// <summary>Those of them that are parked cars, and four wheels for each.</summary>
     public readonly (Batch Wheels, int[] Of) Parked;
@@ -37,18 +37,13 @@ sealed class Scene : IDisposable
     public readonly Batch[][] People = [];
 
     /// <summary>home: a hub, whose size says how far away the mountain is.</summary>
-    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, string root, Movables? things, int people = 0, bool land = false)
+    public Scene(ToGraphics graphics, Palette palette, Rect home, CarValues[] cars, Movables? things, int people = 0)
     {
         Palette = palette;
         // ---- the backdrop: always the same way off, so it is loaded larger and stands far behind everything else
         const float far = 7;
-        float sky = land ? 60 : far;
-        Backdrop = new Copy[]
-        {
-            new(new Vector4(10 * far, (float)(home.Y1 + 430 - (float)(home.Y0 + home.Y1) / 2) * far, 2.5f - 2.5f * far, 0)),
-        }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * sky, 260 * MathF.Cos(i * MathHelper.PiOver2) * sky, land ? -14 * sky : 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
-        Mountain = new Batch(new CelModel(graphics, CityFiles.Model("mountain"), palette, far), new[] { Backdrop[0] }, false) { Tinted = Tinted.Mountain };
-        Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), palette, sky), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
+        Peak = new Vector4(10 * far, (float)(home.Y1 + 430 - (float)(home.Y0 + home.Y1) / 2) * far, 2.5f - 2.5f * far, 0);
+        Mountain = new Batch(new CelModel(graphics, CityFiles.Model("mountain"), palette, far), new Copy[] { new(Peak) }, false) { Tinted = Tinted.Mountain };
         Towering = new Batch(new CelModel(graphics, CityFiles.Model("cumulus"), palette, far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
         // things that move: a batch for each kind, in their order, which Movables begins with
         Things = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind != CityCelTest.Things.Part).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))
@@ -71,7 +66,7 @@ sealed class Scene : IDisposable
             Blinkers = Blink.Models(graphics, palette).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
         if (people > 0) People = Folk.Batches(graphics, people / global::Traffic.PersonKind.All.Length + 1);
-        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(BareWheels is { } bare ? [bare] : []).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics, palette) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
+        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(BareWheels is { } bare ? [bare] : []).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics, palette) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
         Areas = [];
     }
 

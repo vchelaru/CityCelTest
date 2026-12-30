@@ -178,7 +178,7 @@ public sealed class CityBuilder
     }
 
     /// <summary>
-    /// The meters that lots have along one side of a road, counted from a. On a bend their backs come together or their fronts do, so there they are measured where they
+    /// The meters that lots have along one side of a road, counted from the block that a is in, so that they stay when another street joins. On a bend their backs come together or their fronts do, so there they are measured where they
     /// are closest. Beside a straight road these are the positions on it.
     /// </summary>
     sealed class Measure
@@ -186,16 +186,16 @@ public sealed class CityBuilder
         const double Step = .5;
         readonly double _a;
         readonly double[]? _t;
-        public readonly double End;
+        public readonly double Start, End;
         public Measure(Road r, int side, double a, double b, double depth)
         {
-            (_a, End) = (a, b);
+            (_a, Start, End) = (Math.Floor(a / Block) * Block, a, b);
             if (r.Course == null) return;
-            _t = new double[(int)Math.Ceiling((b - a) / Step) + 1];
-            _t[0] = a;
+            _t = new double[(int)((Math.Ceiling(b / Block) * Block - _a) / Step) + 1];
+            _t[0] = _a;
             for (int i = 1; i < _t.Length; i++)
             {
-                double u = a + (i - .5) * Step, most = Step;
+                double u = Math.Clamp(_a + (i - .5) * Step, r.A - 20, r.B + 20), most = Step;      // straight on before its beginning and after its end
                 foreach (double off in new[] { r.Front, r.Front + depth })
                 {
                     var ((ax, ay), (bx, by)) = (r.At(u - 1, side * off), r.At(u + 1, side * off));
@@ -204,7 +204,7 @@ public sealed class CityBuilder
                 }
                 _t[i] = _t[i - 1] + Math.Max(most * .985, .1);                  // buildings turn by whole degrees, so each needs a little more room
             }
-            End = T(b);
+            (Start, End) = (T(a), T(b));
         }
         public double T(double u)
         {
@@ -695,14 +695,82 @@ public sealed class CityBuilder
         return (best, 0, length - best.Sum(u => u.Width));
     }
 
+    const double Block = 60;
+
+    /// <summary>The lots of a length of road that is drawn as one, from one end of it to the other. first: their index begins there.</summary>
+    List<Lot> DrawOne(Road r, int side, double a, double b, Zone area, string id, int first = 0)
+    {
+        var (uses, drawn, left) = Fill(b - a, area, id);
+        double at = a;
+        var lots = new List<Lot>();
+        foreach (var u in uses)
+        {
+            double pad = lots.Count < drawn ? 0 : left / (uses.Count - drawn);
+            lots.Add(new Lot { Road = r, Side = side, Index = first + lots.Count, Start = at, Use = u, Width = u.Width + pad });
+            at += u.Width + pad;
+        }
+        return lots;
+    }
+
+    /// <summary>
+    /// The lots of a stretch. Those of the lengths in drawn.txt stay where they were, and elsewhere each block of a road has its own, so that a
+    /// street that joins changes only the lots at its corners. A plan without a drawn.txt has every stretch drawn as one.
+    /// </summary>
+    List<Lot> DrawStretch(Road r, int side, double a, double b, Measure along, Zone area, string row)
+    {
+        // drawn.txt is about straight streets, so one that bends now counts as new
+        var lengths = _plan.Drawn?.Along(_plan.Name, r.Name, SideName(r, side), area).Where(l => r.Course == null && l.B > a && l.A < b).ToList();
+        if (lengths == null || lengths.Exists(l => Math.Abs(l.A - a) < Eps && Math.Abs(l.B - b) < Eps)) return DrawOne(r, side, along.Start, along.End, area, $"{row}/{Whole(a)}");
+        var known = lengths.SelectMany(l => DrawOne(r, side, l.A, l.B, area, $"{row}/{Whole(l.A)}")).ToList();
+        for (double u = Math.Floor(a / Block) * Block; u < b; u += Block)
+            known.AddRange(DrawOne(r, side, along.T(u), along.T(u + Block), area, $"{row}/{Whole(u)}").Where(lot => !lengths.Exists(l => l.A < lot.Start + lot.Width - Eps && l.B > lot.Start + Eps)));
+
+        (a, b) = (along.Start, along.End);              // from here on all is in what lots are measured in
+        var lots = new List<Lot>();
+        Lot? wider = null;                               // the last one, when it got wider
+        double at = a;
+        foreach (var lot in known.Where(l => l.Start > a - Eps && l.Start + l.Width < b + Eps).OrderBy(l => l.Start))
+        {
+            Close(lot.Start);
+            wider = lot.Start - at > Eps ? lot : null;
+            if (wider != null)
+            {
+                // nothing fits before it, so it gets wider and keeps its looks
+                lot.Id = $"{row}/{Whole(along.U(lot.Start))}";
+                (lot.Width, lot.Start) = (lot.Start + lot.Width - at, at);
+            }
+            lots.Add(lot);
+            at = lot.Start + lot.Width;
+        }
+        Close(b);
+        return lots;
+
+        void Close(double to)
+        {
+            if (to - at < Eps) return;
+            var gap = DrawOne(r, side, at, to, area, $"{row}/{Whole(along.U(at))} gap", lots.Count > 0 ? lots[^1].Index + 1 : 0);
+            if (gap.Count == 0 && lots.Count == 0) return;
+            if (gap.Count == 0 && lots[^1] == wider)
+            {
+                // wider on both sides it would stand half empty, so its place is filled together with the gaps
+                at = wider.Start;
+                lots.RemoveAt(lots.Count - 1);
+                Close(to);
+                return;
+            }
+            if (gap.Count == 0) lots[^1].Width += to - at;
+            lots.AddRange(gap);
+            at = to;
+        }
+    }
+
     void PlaceLots(Road r, int side, double a, double b, Zone area, HashSet<LotPlan> orders)
     {
         string row = $"{r.Name}/{SideName(r, side)}";
         var asked = _plan.Lots.Where(o => o.Road == r && o.Side == side && o.At >= a && o.At < b).ToList();
         var along = new Measure(r, side, a, b, asked.SelectMany(o => Sizes(o.Type)).Concat(Uses(area)).Max(u => u.Depth) + 1);        // a meter for Back
-        double end = along.End;
-        var (uses, drawn, left) = Fill(end - a, area, $"{row}/{Whole(a)}");
-        if (uses.Count == 0)
+        var lots = DrawStretch(r, side, a, b, along, area, row);
+        if (lots.Count == 0)
         {
             // too short for any building: close it with a fence and a tree
             var s = _layout.Add($"gap {row}/{Whole((a + b) / 2)}");
@@ -712,20 +780,12 @@ public sealed class CityBuilder
             return;
         }
         if (r.Course != null) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
-        double at = a;
-        var lots = new List<Lot>();
-        foreach (var u in uses)
-        {
-            double pad = lots.Count < drawn ? 0 : left / (uses.Count - drawn);
-            lots.Add(new Lot { Road = r, Side = side, Index = lots.Count, Start = at, Use = u, Width = u.Width + pad });
-            at += u.Width + pad;
-        }
-        foreach (var o in asked.Where(o => o.Centered)) Center(o, lots, a, end, along, area, orders);
+        foreach (var o in asked.Where(o => o.Centered)) Center(o, lots, along.Start, along.End, along, area, orders);
         foreach (var o in asked.Where(o => !o.Centered)) Follow(o, lots, along, orders);
         // only where the two roads meet at a right angle, since the building on a corner has one
         int CornerAt(double u) => _crossings[r].Exists(c => Leaves(c, side) && Math.Abs(Math.Abs(u - c.U) - (c.Edge + c.Other.Green)) < .5 && c.Edge - c.Other.Half - c.Other.Walk < .5) ? 1 : 0;
-        if (lots[0].Start - a < Eps) lots[0].Corner = -CornerAt(a);
-        if (lots[^1].Corner == 0 && end - lots[^1].Start - lots[^1].Width < Eps) lots[^1].Corner = CornerAt(b);
+        if (lots[0].Start - along.Start < Eps) lots[0].Corner = -CornerAt(a);
+        if (lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps) lots[^1].Corner = CornerAt(b);
         foreach (var lot in lots)
         {
             lot.U = along.U;
@@ -794,7 +854,7 @@ public sealed class CityBuilder
         void Close(int place, double x0, double x1)
         {
             if (x1 - x0 < Eps) return;
-            var (uses, _, rest) = Fill(x1 - x0, area, $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(x0)} beside {Whole(o.At)}");
+            var (uses, _, rest) = Fill(x1 - x0, area, $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(U(x0))} beside {Whole(o.At)}");
             double x = x0;
             for (int i = 0; i < uses.Count; i++)
             {
@@ -805,7 +865,7 @@ public sealed class CityBuilder
             if (uses.Count > 0) return;
             var beside = place > at ? lots.ElementAtOrDefault(place) : lots.ElementAtOrDefault(place - 1);
             if (beside == null || beside.Order != null || Math.Abs(place > at ? beside.Start - x1 : beside.Start + beside.Width - x0) > Eps) return;
-            beside.Id = $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(beside.Start)}";
+            beside.Id = $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(U(beside.Start))}";
             if (place > at) beside.Start = x0;
             beside.Width += x1 - x0;
         }

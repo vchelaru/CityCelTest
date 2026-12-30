@@ -2,19 +2,31 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="360" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a>
+<a href="towns.md"><img src="2026-12-30-towns/new-side-streets-before-after.jpg" width="360" alt="Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new"></a>
+
+## [Sun and sky](sun-and-sky.md)
+
+<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/beams-turn-mock.jpg" width="360" alt="A turn past the sun: beams of today, and flat beams that keep their angle with glow rings around the sun (mock, nothing built)"></a>
 
 ## [Cars](cars.md)
 
-<a href="cars.md"><img src="2026-12-30-cars/materials-glass.jpg" width="360" alt="Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again"></a>
+<a href="cars.md"><img src="2026-12-30-cars/far-car-outlines.jpg" width="360" alt="Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)"></a>
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2026-12-30-night/red-traffic-light.jpg" width="360" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
-<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg" width="360" alt="Hills close to the car throw shade: before (left) and after (right)"></a>
+<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="360" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a>
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/clouds-mock-above.jpg" width="360" alt="Clouds of option A from above: as they were, and with varied sizes and spacing (mock)"></a>
 
 ## [Roads](roads.md)
 
@@ -35,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="360" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2026-12-29-night/light-edges-in-motion-before-after.jpg" width="360" alt="The same edges in pictures in a row: before (top) and after (bottom)"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 

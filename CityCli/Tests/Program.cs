@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -208,6 +208,21 @@ static string Oncoming(string model)
     return $"{most} {red} {off} {Change(above[..9], 532, 752, 340, 720)}";            // the last box holds the bright middle of its light, and no line of the road. In the tenth picture a lamp shines into it
 }
 
+// The red car in an empty city, from behind, 50 and 200 m away: how many pixels are as dark as an outline, and how many are red.
+static string FarCar()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityGame.Take(new CityRuns(new[] { 50, 200 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Beside: new(-d, 0, 2.4f))), "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "far_car.png") });
+    return string.Join('\n', pictures.Select(p =>
+    {
+        var near = Enumerable.Range(310, 100).SelectMany(y => p.Skip(y * 1280 + 590).Take(100)).ToArray();
+        return $"{near.Count(c => c is { R: < 70, G: < 70, B: < 100 })} {near.Count(c => c.R > c.G + 40)}";
+    }));
+}
+
 // A tree in an empty city, 35 m away. For some hours: how many of its pixels are darker than those one to three pixels to the left and to the right,
 // and how many it has. Outlines are among the first, and the stripes of a face that shadows itself.
 static string Crown()
@@ -360,7 +375,7 @@ static string Smoke()
     return Enumerable.Range(430, 130).Sum(y => Enumerable.Range(780, 220).Count(x => picture[y * 1280 + x] is var c && c.R < 45 && c.G is > 90 and < 125 && c.B is > 100 and < 140)).ToString();
 }
 
-// An empty city in the low sun, then with a mountain in the west: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
+// An empty city in the low sun, then with a mountain in the west that stands high over the sun, one that hides it up to a little over its middle, and one that just hides it: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
 static string Hill()
 {
     City.Open();
@@ -369,11 +384,44 @@ static string Hill()
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     var rays = new List<int>();
     CityGame? game = null;
-    var land = new float[101 * 101];
-    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 600 : 0;
+    // hides: so many times the disc's radius over its middle
+    CityRuns.Shot Behind(float hides)
+    {
+        var sun = Daylight.SunPath.Disc(17);
+        float high = 864 / -sun.X * MathF.Sqrt(1 - sun.Z * sun.Z) * MathF.Tan(MathF.Asin(sun.Z) + hides * Daylight.SunPath.Radius(sun.Z));
+        var land = Enumerable.Range(0, 101 * 101).Select(i => i % 101 is > 20 and < 29 ? high : 0).ToArray();
+        return new("", "", 160, 50, 180, Talk: g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; });
+    }
     var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
-    CityGame.Take(new CityRuns(new[] { shot, shot with { Talk = g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; } } }, "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
+    CityGame.Take(new CityRuns([shot, Behind(6), Behind(.5f), Behind(1.5f)], "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
     return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
+}
+
+// Grass from above with the sun on it, and with the shade of a cloud where the game says that one is, at two hours: how bright each picture is. The wind brings the clouds there.
+static string UnderClouds()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var sky = new CloudSky(1, 680, new(11, 4.5f));
+    var bright = new List<int>();
+    foreach (double hour in new[] { 14, 17.0 })
+    {
+        var light = Daylight.SunPath.Light(hour);
+        CityRuns.Shot At(bool shade) => new("", "", 160, 50, 180, Eye: new(400, 401, 40), Target: new(400, 400, 0), Talk: g =>
+        {
+            g.Sky.Begin(sky);
+            bool There()
+            {
+                (g.Renderer.Clouds!.Sky, g.Renderer.Clouds.Drifted) = (sky, g.Sky.Drifted);
+                return Enumerable.Range(0, 49).All(i => g.Renderer.Clouds.Shades(new(400 + (i % 7 - 3) * 12, 400 + (i / 7 - 3) * 12), 0, light) == shade);
+            }
+            for (int i = 0; i < 3000 && !There(); i++) g.Sky.Step(5);
+            return There() ? true : throw new InvalidOperationException("no such place");
+        });
+        CityGame.Take(new CityRuns(new[] { At(false), At(true) }, "out", hour, p => bright.Add((int)p.Average(c => c.R + c.G + c.B))) { City = region, Picture = Path.Combine("out", "clouds.png") });
+    }
+    return string.Join(' ', bright);
 }
 
 // Woods behind that mountain, at some hours: how many pixels change when the trees that stand in its shade throw no shadows, how many are in warm light, and the triangles without and with them.
@@ -426,7 +474,7 @@ static string HillTrees()
     for (int x = -500; x < 260; x += 14)
         for (int y = -120; y < 240; y += 14) pieces.Add(new((x / 14 + y / 14) % 2 == 0 ? "woods_1" : "cedars", x, y, 0, (x * 7 + y * 3) % 360));
     var land = new float[101 * 101];
-    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 280 : 0;
+    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 350 : 0;
     CityGame? game = null;
     double now = 0;
     var lines = new List<string>();
@@ -657,12 +705,12 @@ static string Materials()
     return $"{before}\n{All()}\n{game.Trouble}";
 }
 
-// Holds a key of the keyboard down for a frame. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
-static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key)
+// Holds a key of the keyboard down for a frame, or more. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
+static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, int frames = 1)
 {
     var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
     down.Add(key);
-    game.RunOneFrame();
+    for (int i = 0; i < frames; i++) game.RunOneFrame();
     down.Remove(key);
     game.RunOneFrame();
 }
@@ -693,6 +741,33 @@ static void HazeSliders(CityGame game, List<string> lines)
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
     See("V again");
+}
+
+// C, then the keys of the free camera, and C again. Where each moves it, and turns it to.
+static void Fly(CityGame game, List<string> lines, Action<string> see)
+{
+    void See(string name) => lines.Add($"fly, {name}: {game.ShowsFlyKeys}");
+    See("before C");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+    See("after C");
+    see("flying");
+    foreach (var name in new[] { "W", "S", "A", "D", "E", "Q", "Left", "Right", "Up", "Down" })
+    {
+        var (from, way) = (game.Fly.Eye, game.Fly.Forward);
+        PressKey(game, Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name), 8);
+        var (moved, now) = (game.Fly.Eye - from, game.Fly.Forward);
+        var left = new Microsoft.Xna.Framework.Vector3(-way.Y, way.X, 0);
+        float ahead = Microsoft.Xna.Framework.Vector3.Dot(moved, way), aside = Microsoft.Xna.Framework.Vector3.Dot(moved, left), turned = Microsoft.Xna.Framework.Vector3.Dot(now, left), up = now.Z - way.Z;
+        string Sign(float x, string plus, string minus) => x > 1e-4f ? plus : x < -1e-4f ? minus : "";
+        lines.Add($"fly, {name}: " + (now != way ? Sign(turned, "looks left", "looks right") + Sign(up, "looks up", "looks down") : name is "E" or "Q" ? Sign(moved.Z, "up", "down") : Sign(ahead, "ahead", "back") + Sign(aside, "left", "right")));
+    }
+    float low = game.Fly.Speed;
+    var high = game.Fly.Eye + new Microsoft.Xna.Framework.Vector3(0, 0, 500);
+    game.Fly.LookAt(high, high + game.Fly.Forward);
+    game.RunOneFrame();
+    lines.Add($"fly, speed: {low:F0} m/s, 500 m higher {game.Fly.Speed:F0}");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+    See("C again");
 }
 
 // Esc in the middle of a drive, and while the first letters of a talk are typed.
@@ -755,6 +830,7 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     HazeSliders(game, lines);
+    Fly(game, lines, See);
     See("away");
     Put("Alpha.Side at 40", MathF.PI / 2);
     See("hint");

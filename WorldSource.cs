@@ -78,7 +78,7 @@ public sealed class CitySource : IWorldSource
                     yield return null;
                 }
             }
-            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i], CityFiles.Land(texts))) yield return region == null ? null : new(region, ramps, valley);
+            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i], CityFiles.Land(texts), CityFiles.Drawn(texts))) yield return region == null ? null : new(region, ramps, valley);
         }
     }
 

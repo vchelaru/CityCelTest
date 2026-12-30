@@ -83,7 +83,7 @@ public sealed class Dashboard
         _shownGear = 1;
         MapFrame();
         yield return null;
-        _root.AddChild(_keys = KeyHints.Make(Margin + 6, Margin + Size + 10, _palette));
+        _root.AddChild(_keys = Keys(KeyHints.Driving));
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
@@ -96,6 +96,9 @@ public sealed class Dashboard
         plate.AddChild(_clock);
         _clock.Anchor(Anchor.Center);
     }
+
+    /// <summary>A column of keys at its place above the map.</summary>
+    internal ContainerRuntime Keys((string Key, string Text)[] keys) => KeyHints.Make(Margin + 6, Margin + Size + 10, _palette, keys);
 
     static readonly Color Ink = new(26, 28, 44);
     Color Color(string name) => _palette[name].Mid;

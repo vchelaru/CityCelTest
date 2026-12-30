@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="480" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a><br>
+The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)
+
 <a href="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg"><img src="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg" width="480" alt="Hills close to the car throw shade: before (left) and after (right)"></a><br>
 Hills close to the car throw shade: before (left) and after (right)
 

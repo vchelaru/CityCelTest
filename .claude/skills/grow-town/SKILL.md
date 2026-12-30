@@ -25,5 +25,3 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
-- `check` says nothing about a street that leaves the level ground of its town. Compare with the `town` line in `land.txt` yourself.
-- A side street redraws the buildings on the side of the street it joins. Settle the streets of a section before ordering lots on them, and run `compare` afterwards.

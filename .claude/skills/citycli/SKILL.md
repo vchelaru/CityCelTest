@@ -43,6 +43,7 @@ The tool only reports facts. These are for you to judge in the pictures:
 - `lot on <road> at` takes the lot that is at that position, so the building's middle can be some meters away; `check` prints where it is. `centered at` puts the middle there.
 - A freeway joins the end of a `main` road and clears the land there. Keep ordered lots and landmarks away from that end.
 - Where two roads of equal width meet, the one listed first gets the corner lots. Moving a road line up or down therefore changes buildings.
+- `drawn.txt` keeps the buildings of the streets as they were on 30 December 2026, so that a new side street changes only the lots at its corners. Never edit it or write it again.
 - Another `seed` draws the whole hub anew. To change one house, order that lot instead.
 - `out/` is overwritten by every run. Never edit it, and don't put pictures anywhere else in this folder.
 

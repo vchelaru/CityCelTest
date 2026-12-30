@@ -30,6 +30,17 @@ public static class SunPath
         return new((float)x, (float)y, (float)z);
     }
 
+    /// <summary>How large the disc is drawn, from its middle to its edge, in radians: larger when it is low. up: the height of its middle, as Disc has it.</summary>
+    public static float Radius(float up) => (4.2f - 2 * Math.Clamp(up * 2, 0, 1)) * MathF.PI / 180;
+
+    /// <summary>Toward the topmost point of the disc, which is the last of it that goes behind a mountain.</summary>
+    public static Vector3 Top(double hour)
+    {
+        var disc = Disc(hour);
+        float height = MathF.Asin(disc.Z) + Radius(disc.Z), flat = MathF.Cos(height) / MathF.Sqrt(disc.X * disc.X + disc.Y * disc.Y);
+        return new(disc.X * flat, disc.Y * flat, MathF.Sin(height));
+    }
+
     /// <summary>Toward the light: with the disc, but never lower than 10 degrees, and in small steps.</summary>
     public static Vector3 Light(double hour)
     {

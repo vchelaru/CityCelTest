@@ -36,16 +36,16 @@ public static class CityFiles
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>The text files that the city is made of: city.txt, and those of our own buildings.</summary>
+    /// <summary>The text files that the city is made of: city.txt, those of our own buildings, land.txt and drawn.txt.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)
         .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(Path.Combine(Root, "city.txt"))))
-        .Concat(new[] { "land.txt" }.Where(f => File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
+        .Concat(new[] { "land.txt", "drawn.txt" }.Where(f => File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
 
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
     public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
     {
         Use(texts);
-        return Steps(texts[0].Text, playground, country, default, Land(texts)).Last()!;
+        return Steps(texts[0].Text, playground, country, default, Land(texts), Drawn(texts)).Last()!;
     }
 
     /// <summary>The building types in these texts are the ones from now on.</summary>
@@ -64,15 +64,18 @@ public static class CityFiles
         return made;
     }
 
+    /// <summary>What these texts say about how the streets were drawn, or null when they don't.</summary>
+    public static Drawn? Drawn((string Name, string Text)[] texts) => texts.FirstOrDefault(t => t.Name == "drawn.txt").Text is { } text ? CityGen.Drawn.Parse(text) : null;
+
     /// <summary>With the building types that there are. at: where the 0,0 of the plan goes.</summary>
     public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default) => Steps(plan, playground, country, at).Last()!;
 
     /// <summary>The same in short steps, see Beside.</summary>
-    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at, Landscape? land = null)
+    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at, Landscape? land = null, Drawn? drawn = null)
     {
         var mistakes = new List<Mistake>();
         Region? region = null;
-        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y, land))
+        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y, land, drawn))
         {
             region = step;
             yield return null;

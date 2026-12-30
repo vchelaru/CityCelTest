@@ -13,7 +13,8 @@ public class HillShadeTests
         Assert.True(code == 0, text);
         var lit = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(lit[0] > 50000 && lit[1] < lit[0] / 50, text);
-        Assert.True(lit[2] > 20 && lit[3] == 0, text);        // and no rays of the sun come through it
+        Assert.True(lit[4] > 20 && lit[5] == 0, text);        // and no rays of the sun come through it
+        Assert.True(lit[2] > lit[0] * .95 && lit[3] < lit[0] / 50, $"a part of the sun, then none: {text}");
     }
 
     /// <summary>In the evening most of a picture's triangles were shadows of trees that stand in the shade of a mountain. They are left out, and nobody can see it.</summary>

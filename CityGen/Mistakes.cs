@@ -16,20 +16,21 @@ public sealed class PlanException(IReadOnlyList<Mistake> mistakes) : Exception(s
 public static class PlanCheck
 {
     /// <summary>colors: the materials that walls and roofs can have, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
-    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null)
+    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null)
     {
         var mistakes = new List<Mistake>();
-        region = Steps(text, colors, mistakes, x, y, land).Last();
+        region = Steps(text, colors, mistakes, x, y, land, drawn).Last();
         return InOrder(mistakes);
     }
 
     public static IReadOnlyList<Mistake> InOrder(IEnumerable<Mistake> mistakes) => mistakes.Distinct().OrderBy(m => m.Line).ToList();
 
     /// <summary>The same in short steps, see Beside. The last one gives the region, or null when there are mistakes.</summary>
-    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0, Landscape? land = null)
+    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null)
     {
         var plan = RegionPlan.Read(text, mistakes);
         plan.Land = land;
+        plan.Drawn = drawn;
         plan.Move(x, y);
         if (colors != null)
             foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))

@@ -10,6 +10,7 @@ public class RegionTests(ITestOutputHelper output)
 {
     public static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"));
     public static readonly Landscape Landscape = OnFiles();
+    public static readonly Drawn Drawn = Drawn.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "drawn.txt")));
     public static readonly Region Region = Real();
     static readonly World World = new(Region);
     /// <summary>A copy of the plan for what must not change by itself, so that editing city.txt breaks nothing here.</summary>
@@ -27,6 +28,7 @@ public class RegionTests(ITestOutputHelper output)
     {
         var plan = RegionPlan.Parse(Text);
         plan.Land = Landscape;
+        plan.Drawn = Drawn;
         return RegionBuilder.Build(plan);
     }
 
@@ -109,6 +111,9 @@ public class RegionTests(ITestOutputHelper output)
             foreach (var r in p.Solids().Select(s => s.Around).DefaultIfEmpty(new Rect(p.X, p.Y, p.X, p.Y)))
                 Assert.True(Region.Freeways.Any(f => f.Line.Locate((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, out _, out double off) && Math.Abs(off) < .28), $"{p} does not stand on the barrier");
     }
+
+    [Fact]
+    public void Every_street_stays_on_the_level_ground_of_its_town() => Assert.Empty(CityChecks.OffLevel(Region.Plan));
 
     [Fact]
     public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));

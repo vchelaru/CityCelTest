@@ -161,6 +161,8 @@ public sealed class Plan
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
     public readonly List<FootbridgePlan> Footbridges = new();
+    /// <summary>How its streets were drawn before they changed, or null.</summary>
+    public Drawn? Drawn;
     double[]? _heightsX;                                        // the table of heights
     readonly List<(double Y, double[] Z)> _heights = new();
     internal readonly HashSet<string> Broken = new();           // roads with a mistake in their line

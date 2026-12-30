@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/new-side-streets-before-after.jpg"><img src="2026-12-30-towns/new-side-streets-before-after.jpg" width="480" alt="Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new"></a><br>
+Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new
+
 <a href="2026-12-30-towns/sakura-draft-1.jpg"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="480" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a><br>
 Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)
 

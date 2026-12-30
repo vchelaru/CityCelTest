@@ -1,0 +1,132 @@
+using System.Numerics;
+
+namespace CityCelTest;
+
+/// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north.</summary>
+public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind)
+{
+    public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share));
+}
+
+/// <summary>The clouds that the running game shows, for anything that wants others: at once, or gliding there. As HazeNow.</summary>
+public sealed class CloudSkyNow
+{
+    CloudSky _from, _to;
+    float _passed, _seconds;
+    double _east, _north;
+
+    /// <summary>How far the wind has moved all clouds, in meters. They repeat after CloudField.Tile.</summary>
+    public Vector2 Drifted => new((float)_east, (float)_north);
+
+    public CloudSky Now { get; private set; }
+
+    /// <summary>As at the start of the game.</summary>
+    public void Begin(CloudSky sky) { Set(sky); (_east, _north) = (0, 0); }
+
+    public void Set(CloudSky sky) => (Now, _to, _seconds) = (sky, sky, 0);
+
+    /// <summary>From what shows now, also in the middle of another glide.</summary>
+    public void Glide(CloudSky sky, float seconds) => (_from, _to, _passed, _seconds) = (Now, sky, 0, seconds);
+
+    /// <summary>Every step of the car.</summary>
+    public void Step(float seconds)
+    {
+        _east = (_east + Now.Wind.X * seconds) % CloudField.Tile;
+        _north = (_north + Now.Wind.Y * seconds) % CloudField.Tile;
+        if (Now == _to) return;
+        _passed += seconds;
+        float t = _passed / _seconds;
+        Now = t >= 1 ? _to : CloudSky.Between(_from, _to, t * t * (3 - 2 * t));
+    }
+}
+
+/// <summary>
+/// Where the clouds of a plan stand: a square of Tile meters that repeats. They keep to dense places, with open sky between them.
+/// Every cloud has a number, and is there when Much is above it. So more of them come, and none moves. Always the same for a plan. No graphics.
+/// </summary>
+public sealed class CloudField
+{
+    public const float Tile = 24576;
+    /// <summary>How much Much rises from the first bit of a cloud to all of it, as in Cel.fx.</summary>
+    public const float Grows = .06f;
+
+    /// <summary>At: in the square, its height counts from the foot of all. Size: half its length, half its width, and its height for a model that is 1 high, in meters. Thin: without a line and shade.</summary>
+    public readonly record struct Cloud(Vector3 At, Vector3 Size, float Turn, int Model, float Needs, bool Thin)
+    {
+        public float Reach => Math.Max(Size.X, Size.Y);
+        public float Grown(float much) { float t = Math.Clamp((much - Needs) / Grows, 0, 1); return t * t * (3 - 2 * t); }
+    }
+
+    public Cloud[] Clouds { get; }
+
+    public CloudField(CloudPlan plan)
+    {
+        var rnd = new Random(plan.Seed);
+        float R(float a, float b) => a + (b - a) * rnd.NextSingle();
+        float In((float From, float To) r) => R(r.From, r.To);
+        var wind = Vector2.Normalize(plan.Sky.Wind);
+        var clear = Clear(plan, wind, R);
+        var all = new List<Cloud>();
+        foreach (var size in plan.Sizes)
+        {
+            var parents = size.Beside > 0 ? all.Where(c => c.Reach > size.Beside && !c.Thin).ToArray() : [];
+            for (int i = 0, tries = 0; i < size.Count && tries < size.Count * 40; tries++)
+            {
+                Vector2 at;
+                float needs, half = size.Half.From * MathF.Pow(size.Half.To / size.Half.From, rnd.NextSingle());
+                if (size.Beside > 0)
+                {
+                    if (parents.Length == 0) break;
+                    var by = parents[rnd.Next(parents.Length)];
+                    var (y, x) = MathF.SinCos(R(0, MathF.Tau));
+                    // around it, and more of them down the wind
+                    at = new Vector2(by.At.X, by.At.Y) + (new Vector2(x, y) * R(1, 1.8f) + wind * .4f) * by.Reach;
+                    needs = by.Needs + R(.02f, .08f);
+                }
+                else
+                {
+                    at = new(R(0, Tile), R(0, Tile));
+                    needs = clear(at) * (1 - size.Chance) + rnd.NextSingle() * size.Chance;
+                    if (size.Room > 0 && all.Any(c => !c.Thin && new Vector2(Closest(c.At.X - at.X), Closest(c.At.Y - at.Y)).Length() < (c.Reach + half) * size.Room)) continue;
+                }
+                float turn = MathF.Atan2(wind.Y, wind.X) + (rnd.Next(2) == 0 ? MathF.PI : 0) + R(-.7f, .7f) * (size.Thin ? .3f : 1);
+                all.Add(new(new(Wrap(at.X), Wrap(at.Y), In(size.Foot)), new Vector3(half * R(.95f, 1.35f), half * R(.75f, 1.1f), half * In(size.Tall)), turn, size.Models[rnd.Next(size.Models.Length)], Math.Min(needs, 1 - Grows), size.Thin));
+                i++;
+            }
+        }
+        Clouds = all.ToArray();
+    }
+
+    /// <summary>For each place 0 where the sky is densest, to 1 where it is clearest, evenly: waves whose lengths go into the square a whole number of times.</summary>
+    static Func<Vector2, float> Clear(CloudPlan plan, Vector2 wind, Func<float, float, float> r)
+    {
+        var waves = new List<(float X, float Y, float Phase, float High)>();
+        for (int i = 0; i < 16; i++)
+        {
+            var (y, x) = MathF.SinCos(r(0, MathF.Tau));
+            float n = r(Tile / plan.Groups.To, Tile / plan.Groups.From);
+            waves.Add((MathF.Round(n * x), MathF.Round(n * y), r(0, MathF.Tau), 1));
+        }
+        for (int i = 0; i < 6; i++)
+        {
+            float n = r(Tile / plan.Rows.To, Tile / plan.Rows.From), aside = r(-.25f, .25f);
+            waves.Add((MathF.Round(n * (aside * wind.X - wind.Y)), MathF.Round(n * (aside * wind.Y + wind.X)), r(0, MathF.Tau), plan.RowsCount));
+        }
+        float Dense(Vector2 p)
+        {
+            float all = 0;
+            foreach (var w in waves) all += w.High * MathF.Sin((w.X * p.X + w.Y * p.Y) / Tile * MathF.Tau + w.Phase);
+            return all;
+        }
+        const int n1 = 96;
+        var levels = Enumerable.Range(0, n1 * n1).Select(i => Dense(new Vector2(i % n1, i / n1) * Tile / n1)).Order().ToArray();
+        return p => { int k = Array.BinarySearch(levels, Dense(p)); return 1 - (k < 0 ? ~k : k) / (float)levels.Length; };
+    }
+
+    /// <summary>Into the square.</summary>
+    public static float Wrap(float x) => x - MathF.Floor(x / Tile) * Tile;
+    /// <summary>From -Tile / 2 to Tile / 2.</summary>
+    public static float Closest(float x) => x - MathF.Round(x / Tile) * Tile;
+
+    public static Vector3 Turned(Vector3 v, float turn) { var (s, c) = MathF.SinCos(turn); return new(v.X * c - v.Y * s, v.X * s + v.Y * c, v.Z); }
+}

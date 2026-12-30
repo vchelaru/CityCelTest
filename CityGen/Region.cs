@@ -14,6 +14,8 @@ public sealed class RegionPlan
     public readonly List<Rect> Seas = new();
     /// <summary>The land that all of it lies on, or null where it is level.</summary>
     public Landscape? Land;
+    /// <summary>What drawn.txt says about its hubs.</summary>
+    public Drawn? Drawn { set { foreach (var h in Hubs) h.Drawn = value; } }
 
     readonly HashSet<string> _broken = new();                   // hubs without a usable hub line
 

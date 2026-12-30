@@ -94,11 +94,11 @@ public sealed class HazePanel
         _following = false;
     }
 
-    /// <summary>With the free camera, which shows nothing else of Gum.</summary>
-    public void DrawAlone(GameTime time, bool paused)
+    /// <summary>With the free camera, which shows nothing else of Gum but its keys.</summary>
+    public void DrawAlone(GameTime time, GraphicalUiElement keys, bool paused)
     {
-        if (!_all.Visible) return;
-        foreach (var e in GumService.Default.Root.Children.OfType<GraphicalUiElement>()) if (e != _all && e.Visible) _hidden.Add(e);
+        if (!_all.Visible && !keys.Visible) return;
+        foreach (var e in GumService.Default.Root.Children.OfType<GraphicalUiElement>()) if (e != _all && e != keys && e.Visible) _hidden.Add(e);
         foreach (var e in _hidden) e.Visible = false;
         if (!paused) GumService.Default.Update(time);
         GumService.Default.Draw();

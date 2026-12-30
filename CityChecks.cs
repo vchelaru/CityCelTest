@@ -12,7 +12,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(Blocked(region, world)).ToList();
+        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Blocked(region, world)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -40,6 +40,23 @@ public static class CityChecks
                 var (_, line, p) = g.First();
                 string why = Catalog.Own.Any(t => t.Name == g.Key) ? $". Make 'front' smaller in buildings/{g.Key}.txt" : "";
                 yield return new(line, FormattableString.Invariant($"the {g.Key} at {p.X - hub.X:0},{p.Y - hub.Y:0} in {hub.Name} has no sidewalk within 5 m of its front{(g.Count() > 1 ? $", and so have {g.Count() - 1} more" : "")}{why}"));
+            }
+        }
+    }
+
+    /// <summary>Streets that run past the ground that land.txt makes level for their town.</summary>
+    public static IEnumerable<Mistake> OffLevel(RegionPlan plan)
+    {
+        foreach (var hub in plan.Hubs)
+        {
+            if (plan.Land?.Town(hub.Name)?.Level is not { } land) continue;
+            // as the plan and the town line count
+            var level = new Rect(land.X0 - hub.X, land.Y0 - hub.Y, land.X1 - hub.X, land.Y1 - hub.Y);
+            foreach (var road in hub.Roads)
+            {
+                var needs = road.Band(road.A, road.B, -road.Half - road.Walk, road.Half + road.Walk);
+                var (far, way) = new[] { (needs.X1 - level.X1, "east"), (level.X0 - needs.X0, "west"), (needs.Y1 - level.Y1, "north"), (level.Y0 - needs.Y0, "south") }.Max();
+                if (far > .05) yield return new(road.Line, FormattableString.Invariant($"{road.Name} runs {far:0.#} m past the level ground of {hub.Name} in the {way}. Shorten it, or make that ground larger in the line 'town {hub.Name}' of land.txt: it goes from {level.X0:0.#},{level.Y0:0.#} to {level.X1:0.#},{level.Y1:0.#}, and this street needs {needs.X0:0.#},{needs.Y0:0.#} to {needs.X1:0.#},{needs.Y1:0.#}"));
             }
         }
     }

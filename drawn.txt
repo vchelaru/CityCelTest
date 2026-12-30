@@ -1,0 +1,127 @@
+# How the streets of the towns were divided into lots on 30 December 2026. It keeps today's buildings when a street changes.
+# Made once. Never edit it and never write it again, also after city.txt changed: it is about the past, so it can't go out of date.
+#
+# Each line is one side of a road, with the lengths that were drawn as one and the area each was in. When a new street joins there, all lots that
+# still fit stay as they are, and only the gaps at its corners are drawn anew.
+# A street that isn't here, as every new one, is drawn in blocks of 60 m counted from the 0,0 of its hub. So it needs no line, and it too keeps
+# its lots when another street joins it. A street that got another name in city.txt counts as new.
+
+Sakura.Ekimae south: -5.9 to 47 shopping, 77 to 195.9 shopping
+Sakura.Ekimae north: 5.9 to 56.1 shopping, 67.9 to 184.1 shopping
+Sakura.Shotengai west: 18.45 to 50.1 shopping, 61.9 to 100.1 shopping
+Sakura.Shotengai east: 18.45 to 50.1 shopping, 61.9 to 100.1 shopping
+Sakura.Miyamae west: 61.9 to 100.1 oldtown
+Sakura.Miyamae east: 61.9 to 100.1 oldtown
+Sakura.Nakasuji south: 5.9 to 47.05 houses, 76.95 to 184.1 houses
+Sakura.Nakasuji north: 5.9 to 28.1 houses, 33.9 to 47.05 shopping, 76.95 to 95 houses, 95 to 111.85 oldtown, 140.15 to 157 oldtown, 157 to 184.1 houses
+Sakura.Kita south: 5.9 to 28.1 houses, 33.9 to 47.05 shopping, 76.95 to 95 houses, 95 to 111.85 oldtown, 140.15 to 157 oldtown, 157 to 184.1 houses
+Sakura.Kita north: -5.9 to 45 houses, 45 to 80 shopping, 80 to 95 houses, 95 to 115 oldtown, 137 to 157 oldtown, 157 to 195.9 houses
+Sakura.Nishi west: -9.4 to 20 shopping, 20 to 111.9 houses
+Sakura.Nishi east: 18.45 to 41.35 houses, 70.95 to 90.15 houses
+Sakura.Higashi west: 18.45 to 40.15 houses, 71.85 to 90.15 houses
+Sakura.Higashi east: -9.4 to 20 shopping, 20 to 111.9 houses
+Sakura.Neko west: 70.95 to 91.35 houses
+Sakura.Neko east: 70.95 to 91.05 houses
+
+Minato.Kaigan west: 0 to 39.1 shopping, 50.9 to 139.1 shopping, 150.9 to 190 shopping
+Minato.Kaigan east: 0 to 39.1 harbor, 50.9 to 139.1 harbor, 150.9 to 190 harbor
+Minato.Soko south: -57.9 to -18.45 houses, 22.85 to 85.9 harbor
+Minato.Soko north: -46.1 to -18.45 houses, 22.85 to 74.1 harbor
+Minato.Uoichi south: -46.1 to -18.45 houses, 22.85 to 74.1 harbor
+Minato.Uoichi north: -57.9 to -18.45 houses, 22.85 to 85.9 harbor
+Minato.Futo west: 64.35 to 125.65 harbor
+Minato.Futo east: 39.1 to 71 harbor, 119 to 150.9 harbor
+Minato.Ura west: 39.1 to 150.9 houses
+Minato.Ura east: 60.85 to 130.35 houses
+
+Shinto.Chuo south: 0 to 36.1 downtown, 47.9 to 90.6 downtown, 109.4 to 152.1 downtown, 163.9 to 200 downtown
+Shinto.Chuo north: 0 to 36.1 downtown, 47.9 to 90.6 downtown, 109.4 to 152.1 downtown, 163.9 to 200 downtown
+Shinto.Ginza west: -69.1 to -25.95 downtown, 25.95 to 55 downtown, 55 to 79.1 shopping
+Shinto.Ginza east: -69.1 to -25.95 downtown, 25.95 to 55 downtown, 55 to 79.1 shopping
+Shinto.Hibiya west: -80.9 to -25.95 downtown, 18.45 to 90.9 downtown
+Shinto.Hibiya east: -69.1 to -25.95 downtown, 25.95 to 79.1 downtown
+Shinto.Yaesu west: -69.1 to -25.95 downtown, 25.95 to 79.1 downtown
+Shinto.Yaesu east: -80.9 to -25.95 downtown, 25.95 to 90.9 downtown
+Shinto.Sakurada south: 62.45 to 81.55 shopping, 118.45 to 135.55 shopping
+Shinto.Sakurada north: 36.1 to 50 downtown, 50 to 150 shopping, 150 to 163.9 downtown
+Shinto.Minami south: 36.1 to 80 downtown, 120 to 163.9 downtown
+Shinto.Minami north: 64.45 to 74.05 downtown, 125.95 to 135.55 downtown
+
+Teramachi.Monzen south: 0 to 39 oldtown, 61 to 180 oldtown
+Teramachi.Monzen north: 0 to 22.1 oldtown, 27.9 to 84.1 oldtown, 95.9 to 152.1 oldtown, 157.9 to 180 oldtown
+Teramachi.Sando west: 17.65 to 36.1 oldtown, 47.9 to 79.1 oldtown
+Teramachi.Sando east: 17.65 to 36.1 oldtown, 47.9 to 79.1 oldtown
+Teramachi.Oku south: 27.9 to 75.85 oldtown, 104.15 to 152.1 oldtown
+Teramachi.Oku north: 22.1 to 76 oldtown, 104 to 157.9 oldtown
+Teramachi.Kawara south: 27.9 to 75.85 oldtown, 104.15 to 152.1 oldtown
+Teramachi.Kawara north: 27.9 to 75.85 oldtown, 104.15 to 152.1 oldtown
+Teramachi.Ishi west: 17.65 to 90.9 oldtown
+Teramachi.Ishi east: 17.65 to 27.85 oldtown, 56.15 to 70.85 oldtown
+Teramachi.Take west: 17.65 to 27.85 oldtown, 56.15 to 70.85 oldtown
+Teramachi.Take east: 17.65 to 90.9 oldtown
+
+Midori.Sakurazaka west: 0 to 34.1 houses, 45.9 to 119.1 houses, 160.9 to 170 houses
+Midori.Sakurazaka east: 0 to 34.1 houses, 45.9 to 119.1 shopping, 130.9 to 170 houses
+Midori.Aoba south: -83.9 to -18.45 houses, 18.15 to 68.9 houses
+Midori.Aoba north: -72.1 to -42.9 houses, -37.1 to -18.15 houses, 18.45 to 63.1 houses
+Midori.Wakaba south: -72.1 to -42.9 houses, -37.1 to -18.15 houses, 18.45 to 63.1 houses
+Midori.Wakaba north: -83.9 to -65 houses, -11 to -9.4 houses, 19.35 to 68.9 houses
+Midori.Hidamari west: 34.1 to 130.9 houses
+Midori.Hidamari east: 54.65 to 110.35 houses
+Midori.Hinoki west: 55.85 to 109.15 houses
+Midori.Hinoki east: 55.85 to 109.15 houses
+Midori.Kaede west: 55.85 to 109.15 houses
+Midori.Kaede east: 34.1 to 130.9 houses
+
+Yunohana.Yukemuri south: 0 to 170 oldtown
+Yunohana.Yukemuri north: 0 to 9.1 oldtown, 14.9 to 79.1 oldtown, 90.9 to 155.1 oldtown, 160.9 to 170 oldtown
+Yunohana.Yumoto west: 20.25 to 42.1 oldtown
+Yunohana.Yumoto east: 20.25 to 42.1 oldtown
+Yunohana.Yubatake south: 14.9 to 68.25 oldtown, 101.75 to 135 oldtown, 135 to 155.1 houses
+Yunohana.Yubatake north: 14.9 to 55.1 oldtown, 60.9 to 109.1 oldtown, 114.9 to 135 oldtown, 135 to 155.1 houses
+Yunohana.Yunokami south: 14.9 to 55.1 oldtown, 114.9 to 135 oldtown, 135 to 155.1 houses
+Yunohana.Yunokami north: 9.1 to 135 oldtown, 135 to 160.9 houses
+Yunohana.Tsubaki west: 62.15 to 83.85 oldtown
+Yunohana.Tsubaki east: 91.55 to 92.1 oldtown
+Yunohana.Momiji west: 91.55 to 92.1 oldtown
+Yunohana.Momiji east: 62.15 to 83.85 oldtown
+Yunohana.Hotaru west: 17.65 to 103.9 oldtown
+Yunohana.Hotaru east: 17.65 to 33.85 oldtown, 62.15 to 83.85 oldtown
+Yunohana.Kajika west: 17.65 to 32.15 houses, 63.85 to 82.15 houses
+Yunohana.Kajika east: 17.65 to 103.9 houses
+
+Tenjin.Ohashi west: -300 to -277.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -266.1 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Ohashi east: -300 to -277.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -266.1 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Tenjin-dori west: -195.6 to -91.9 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, -88.1 to -25.9 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, -14.1 to 64.1 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 75.9 to 108.1 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 111.9 to 144.1 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 155.9 to 220.6 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Tenjin-dori east: -195.6 to -95.9 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, -84.1 to -25.9 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, -14.1 to 64.1 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 155.9 to 220.6 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Kawabata north: -234.1 to -125.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -114.1 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 37.75 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 141.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 142.8 to 144.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 155.9 to 157.2 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 158.1 to 234.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Ue south: -234.1 to -125.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -114.1 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 40.65 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 144.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 155.9 to 234.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Ue north: -245.9 to -32 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 32 to 245.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Tani west: -266.1 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -75.4 to -25.9 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, -14.1 to 64.1 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 75.9 to 108.1 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 111.9 to 144 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 155.9 to 204.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Tani east: -277.9 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -75.4 to -25.9 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, -14.1 to 64.1 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 75.9 to 144 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 155.9 to 206.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Nishizaka west: -214.4 to 239.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Nishizaka east: -181.05 to -25.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -14.1 to 64.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 155.9 to 204.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Tera west: -277.9 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -179.05 to -25.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -14.1 to 64.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 155.9 to 206.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Tera east: -266.1 to -246.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -227.6 to -214.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -181.45 to -91.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -88.1 to -25.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -14.1 to 64.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 75.9 to 108.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 111.9 to 144.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 155.9 to 206.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Higashizaka west: -181.05 to -95.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -75.4 to -25.9 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, -14.1 to 64.1 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 75.9 to 144 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 155.9 to 206.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Higashizaka east: -214.4 to -70 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -70 to 144 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 144 to 239.4 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Minamigishi south: -125.9 to -23.95 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 23.95 to 155.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Minamigishi north: -99.55 to -23.95 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 23.55 to 129.95 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Midai south: 49.05 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 141.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Midai-higashi south: 158.1 to 219.55 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Shitamachi south: -219.55 to -150.85 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -97.55 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -40.45 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 38.25 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 135.05 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 167.55 to 220.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Shitamachi north: -217.55 to -142.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -97.55 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 35.75 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 130.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 167.55 to 222.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Naka south: -219.55 to -142.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -99.55 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.25 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 37.75 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 135.05 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 167.55 to 222.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Naka north: -99.95 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.25 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 132.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 167.55 to 220.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Yamate south: -99.55 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 132.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4, 169.55 to 225.05 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Yamate north: -219.95 to -140.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -99.95 to -61.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -58.1 to -40.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 40.45 to 72 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 77.9 to 127.55 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 170.45 to 209.15 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Ura west: -179.05 to -109.55 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, -84.1 to -39.55 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 0.05 to 50.45 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6, 169.55 to 206.45 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Ura east: -181.05 to -112.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -75.4 to -39.55 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -0.45 to 50.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 84.95 to 108.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 111.9 to 130.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 170.45 to 204.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Neko west: -181.05 to -91.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -88.1 to -40.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 0.45 to 47.55 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 90.45 to 108.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 111.9 to 127.55 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 170.45 to 206.05 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Neko east: -183.95 to -91.9 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -88.1 to -42.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 0.05 to 52.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 87.55 to 108.1 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 111.9 to 132.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, 172.45 to 208.95 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1
+Tenjin.Kitsune south: -99.55 to -76.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -43.55 to -38.25 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Kitsune north: -97.55 to -76.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -43.95 to -37.75 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Tanuki south: -99.55 to -78.45 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -43.55 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Tanuki north: -99.95 to -79.35 downtown office=5 oldbank=0.4 pencil=1.5 terraces=2 zakkyo=1, -43.55 to -38.65 downtown adhouse=2 office=2.5 oldbank=1 pencil=2.5 terraces=1 zakkyo=0.6
+Tenjin.Itachi south: 92.45 to 132.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4
+Tenjin.Itachi north: 92.45 to 130.45 shopping adhouse=1.5 pencil=2 ramen=1 zakkyo=4

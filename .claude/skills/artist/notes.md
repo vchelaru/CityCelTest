@@ -14,3 +14,9 @@ The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`
 - **Every shadow has a crisp edge, at any distance.** Real shadows get blurry far from what casts them, but a blurry one doesn't fit the hard color steps of this style, and our large sun would make the blur huge.
 - **A shadow from far away gets a simpler outline instead.** It loses small bumps and jagged bits. If clouds throw shade one day, it is in big rounded patches with clean edges.
 - **The ground is lit while any part of the sun shows over a mountain.** Half a sun in the sky above a road in full shade looked wrong.
+
+## Sun beams
+
+- **Beams that lie nearly flat look good, and steep ones do not.** They belong to a sun at the side of the view.
+- **A beam that rotates while the camera turns looks weird**, even though the sun's angle explains it.
+- **With the sun in view, two flat glow rings around it replace the beams.** The user approved this from the mock video `beams-turn-mock.mp4` in `pictures/`.

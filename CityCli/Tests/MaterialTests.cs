@@ -19,6 +19,19 @@ public class MaterialTests
         Assert.Empty(odd);
     }
 
+    [Theory]
+    [InlineData("light_red_24", "sig_red")]
+    [InlineData("light_red_36", "sig_red")]
+    [InlineData("light_blue_24", "sig_blue")]
+    [InlineData("light_blue_36", "sig_blue")]
+    public void Of_a_traffic_light_only_the_lamp_that_is_on_shines_at_night(string model, string lamp)
+    {
+        CityFiles.FindRoot();
+        var file = new MeshFile(CityFiles.Model(model), Folder.Materials);
+        NightPaint.Tag(model, file);
+        Assert.Equal([lamp], file.Corners.Select((c, i) => (c.Shade.A, Material: file.Materials[file.Of[i]])).Where(c => c.A == NightPaint.Sign).Select(c => c.Material).Distinct());
+    }
+
     /// <summary>People have colors of their own, and so have the sets for pictures in Blender. In kit.py: ink, the sky and its reflection, which no model in the game has.</summary>
     [Fact]
     public void No_script_writes_a_color_of_its_own()
