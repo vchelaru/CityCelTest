@@ -1,0 +1,16 @@
+# The town of the tests about streets that bend: one long bent street, and every way in which another one can meet it. Written like city.txt,
+# but it never changes with it. Its lines are explained at the top of that file.
+hub Magari 曲町 at 0,0
+
+road Omote main   0,0    -> 200,0                              # straight, with lights where Magari begins
+road Magari street 50,0 -> 52,45 -> 80,95 -> 135,120 -> 150,170 -> 145,215      # bends to the right, then to the left
+road Yoko  street 0,75   -> 190,75                             # straight, and crosses it at an angle
+road Naname street 0,190 -> 60,160 -> 142,140 -> 215,150       # crosses it at an angle, and bends too
+road Eda   street 105,109 -> 150,45                            # a branch at an angle, straight, across Yoko
+road Nishi street 0,0    -> 0,190
+road Kado  street 200,0  -> 190,75 -> 215,150                  # corners where two roads end
+
+area shopping 30,10 -> 100,110
+
+lot on Magari at 40 right = konbini
+lot on Magari at 160 right = ramen

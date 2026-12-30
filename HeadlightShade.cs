@@ -81,6 +81,13 @@ public sealed partial class World
                     foreach (int i in solids)
                     {
                         if (area.Misses(i, height) || area.LightPasses(i) || !_asked.Add((area, i)) || area.ParkedAs[i] is >= 0 and var car && _gone != null && _gone.Contains(area.Parked[car].Key)) continue;
+                        if (area.IsTurned(i, out var turned))
+                        {
+                            var (x0, x1, y0, y1) = (turned.Box.X0, turned.Box.X1, turned.Box.Y0, turned.Box.Y1);
+                            var (mx, my) = turned.ToLand((x0 + x1) / 2, (y0 + y1) / 2);
+                            to.Box(new WorldArea.Point(mx, my).From(_origin), new((float)turned.Cos, (float)turned.Sin), (float)(x1 - x0) / 2, (float)(y1 - y0) / 2);
+                            continue;
+                        }
                         var b = Near(area.Solids[i]);
                         to.Box((b.Min + b.Max) / 2, Vector2.UnitX, (b.Max.X - b.Min.X) / 2, (b.Max.Y - b.Min.Y) / 2);
                     }

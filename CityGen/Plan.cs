@@ -11,20 +11,106 @@ public readonly record struct Rect(double X0, double Y0, double X1, double Y1)
     public Rect Grow(double d) => new(X0 - d, Y0 - d, X1 + d, Y1 + d);
 }
 
-/// <summary>A straight road. C is its fixed coordinate, A to B its extent along the other axis.</summary>
+/// <summary>
+/// A road, most often one straight along an axis: C is its fixed coordinate, and A to B its extent along the other one. Any other road has a Course:
+/// places on it count in meters from its first point, and offsets to the left of it. So it is built like a road to the east that turns on its way.
+/// </summary>
 public sealed class Road
 {
     public required string Name;
     public required string Class;
-    public required bool Vertical;
-    public required double C, A, B;
+    public required bool Vertical;                              // from south to north. Never set with a Course
+    public required double C, A, B;                             // C is no number with a Course
+    /// <summary>The middle of a road that bends or runs at an angle. It begins Lead before the road does, and goes on by as much behind it, for the corners at its ends.</summary>
+    public Curve? Course { get; init; }
+    /// <summary>What the plan says that it goes through. Only with a Course.</summary>
+    public IReadOnlyList<(double X, double Y)> Points { get; init; } = [];
+    public const double Lead = 30;
     public int Line;                                            // of the plan
     public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, _ => 2.4 };           // half the carriageway
     public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
     public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
     public int Rank => Class switch { "avenue" or "main" => 0, "street" => 1, _ => 2 };
-    public (double X, double Y) At(double u, double off) => Vertical ? (C + off, u) : (u, C + off);
+    public (double X, double Y) At(double u, double off) => Course is { } line ? line.At(u + Lead, off) : Vertical ? (C + off, u) : (u, C + off);
+    /// <summary>The way it runs there.</summary>
+    public (double X, double Y) Way(double u) => Course is { } line ? line.Way(u + Lead) : Vertical ? (0, 1) : (1, 0);
+    /// <summary>How far it is turned there from an axis, in whole degrees as pieces are. 0 for one that runs along an axis.</summary>
+    public int Turn(double u) => Course is { } line ? (int)Math.Round(line.Degrees(u + Lead)) : 0;
+    /// <summary>What its positions count from.</summary>
+    public bool Locate(double x, double y, out double u, out double off)
+    {
+        if (Course == null) (u, off) = Vertical ? (y, x - C) : (x, y - C);
+        else if (!Course.Locate(x, y, out u, out off)) return false;
+        else u -= Lead;
+        return u >= A && u <= B;
+    }
+    /// <summary>The words for its two sides, and for the two ways along it: those of larger offsets and positions first.</summary>
+    public (string Plus, string Minus) Sides => Course != null ? ("left", "right") : Vertical ? ("east", "west") : ("north", "south");
+    public (string Plus, string Minus) Ways => Course != null ? ("ahead", "back") : Vertical ? ("north", "south") : ("east", "west");
+
+    /// <summary>The land beside or on it, from one position to another, in as many pieces as its bends need.</summary>
+    public IEnumerable<Plot> Plots(double u0, double u1, double off0, double off1)
+    {
+        if (Course == null) return new Plot[] { Band(u0, u1, off0, off1) };
+        return new Strip("", Course, u0 + Lead, u1 + Lead, Math.Min(off0, off1), Math.Max(off0, off1), Math.Min(off0, off1), Math.Max(off0, off1)).Plots();
+    }
+
+    /// <summary>The smooth line of a road through these points.</summary>
+    public static Curve Through(IReadOnlyList<(double X, double Y)> p)
+    {
+        // it begins and ends on the circle through the three points there
+        (double, double) Begin((double X, double Y) a, (double X, double Y) b, (double X, double Y) c)
+        {
+            static double Way((double X, double Y) p, (double X, double Y) q) => Math.Atan2(q.Y - p.Y, q.X - p.X);
+            double way = Way(a, b) - Math.IEEERemainder(Way(b, c) - Way(a, c), 2 * Math.PI);
+            return (Math.Cos(way), Math.Sin(way));
+        }
+        (double X, double Y) from, to;
+        if (p.Count == 2)
+        {
+            double dx = p[1].X - p[0].X, dy = p[1].Y - p[0].Y, l = Math.Sqrt(dx * dx + dy * dy);
+            from = to = (dx / l, dy / l);
+        }
+        else
+        {
+            from = Begin(p[0], p[1], p[2]);
+            to = Begin(p[^1], p[^2], p[^3]) is var (x, y) ? (-x, -y) : default;
+        }
+        var all = Sampled(new(p, from, to));
+        for (double s = 2; s <= Lead; s += 2)
+        {
+            all.Insert(0, (p[0].X - from.X * s, p[0].Y - from.Y * s));
+            all.Add((p[^1].X + to.X * s, p[^1].Y + to.Y * s));
+        }
+        return new(all, from, to);
+    }
+
+    static List<(double X, double Y)> Sampled(Curve line)
+    {
+        int n = (int)Math.Ceiling(line.Length / 2);
+        return Enumerable.Range(0, n + 1).Select(i => line.At(line.Length * i / n)).ToList();
+    }
+
+    /// <summary>The same line somewhere else. Not a part of Curve, since the land that is kept in files is made anew whenever Curve.cs changes.</summary>
+    public static Curve Moved(Curve line, double dx, double dy) => new(Sampled(line).Select(p => (p.X + dx, p.Y + dy)).ToList(), line.Way(0), line.Way(line.Length));
+
+    /// <summary>Its tightest bend: the radius of its middle, and where that is.</summary>
+    public (double Radius, double U) Tightest()
+    {
+        (double Radius, double U) worst = (double.MaxValue, 0);
+        if (Course != null)
+            for (double u = A + 3; u <= B - 3; u++)
+            {
+                var (a, b) = (Way(u - 3), Way(u + 3));
+                double r = 6 / Math.Max(Math.Abs(Math.Atan2(a.X * b.Y - a.Y * b.X, a.X * b.X + a.Y * b.Y)), 1e-9);
+                if (r < worst.Radius) worst = (r, u);
+            }
+        return worst;
+    }
+    /// <summary>The tightest bend that it can have: some room is left on the inside of the sidewalk.</summary>
+    public double LeastRadius => Math.Ceiling(Half + Walk + 8);
+
     public Rect Band(double u0, double u1, double off0, double off1)
     {
         var (ax, ay) = At(u0, off0);
@@ -117,24 +203,34 @@ public sealed class Plan
                 if (!Broken.Contains(name)) Bad($"there is no road '{name}' above this line in {(Name == "" ? "the plan" : "the hub " + Name)}. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
                 return (null!, 0, 0);
             }
-            One(side, road.Vertical ? new[] { "east", "west" } : new[] { "north", "south" });
-            return (road, at, side is "north" or "east" ? 1 : -1);
+            One(side, road.Sides.Plus, road.Sides.Minus);
+            return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
         switch (w[0])
         {
             case "road":
                 Road? road = null;
-                if (Shape(w.Length == 5, "road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y>"))
+                if (Shape(w.Length >= 5, "road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]"))
                 {
                     One(w[2], RoadTypes);
                     if (Roads.Exists(r => r.Name == w[1])) Bad($"there are two roads named '{w[1]}' in this hub");
-                    bool points = ok;
-                    var (ax, ay) = Point(w[3]);
-                    var (bx, by) = Point(w[4]);
-                    if ((ok || !points) && (ax != bx && ay != by || ax == bx && ay == by)) Bad("a road runs straight east-west or north-south, so its two points share exactly one coordinate");
-                    bool v = ax == bx;
-                    road = new Road { Name = w[1], Class = w[2], Vertical = v, C = v ? ax : ay, A = v ? Math.Min(ay, by) : Math.Min(ax, bx), B = v ? Math.Max(ay, by) : Math.Max(ax, bx), Line = line };
+                    var p = w.Skip(3).Select(Point).ToArray();
+                    if (ok && Enumerable.Range(1, p.Length - 1).Any(i => Math.Abs(p[i].X - p[i - 1].X) + Math.Abs(p[i].Y - p[i - 1].Y) < 1)) Bad("two points of a road are the same place");
+                    if (ok && p.Length == 2 && (p[0].X == p[1].X || p[0].Y == p[1].Y))
+                    {
+                        var ((ax, ay), (bx, by)) = (p[0], p[1]);
+                        bool v = ax == bx;
+                        road = new Road { Name = w[1], Class = w[2], Vertical = v, C = v ? ax : ay, A = v ? Math.Min(ay, by) : Math.Min(ax, bx), B = v ? Math.Max(ay, by) : Math.Max(ax, bx) };
+                    }
+                    else if (ok)
+                    {
+                        var way = Road.Through(p);
+                        road = new Road { Name = w[1], Class = w[2], Vertical = false, C = double.NaN, A = 0, B = way.Length - 2 * Road.Lead, Course = way, Points = p };
+                        if (road.Tightest() is var (radius, u) && radius < road.LeastRadius && road.At(u, 0) is var (x, y))
+                            Bad(FormattableString.Invariant($"{road.Name} bends too tightly near {x:0},{y:0}: a radius of {radius:0} m, and a {road.Class} needs {road.LeastRadius:0}. Move its points there further apart"));
+                    }
+                    if (road != null) road.Line = line;
                 }
                 if (ok) Roads.Add(road!);
                 else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }

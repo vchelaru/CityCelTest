@@ -34,8 +34,9 @@ static class Changes
         return $"{hub.Roads.Count} roads, {lots} buildings{string.Concat(hub.Landmarks.Select(m => $", a {m.Type}"))}";
     }
 
-    static string Text(Road r)
+    public static string Text(Road r)
     {
+        if (r.Course != null) return $"{r.Class} {string.Join(" -> ", r.Points.Select(p => FormattableString.Invariant($"{p.X},{p.Y}")))}";
         var ((ax, ay), (bx, by)) = (r.At(r.A, 0), r.At(r.B, 0));
         return FormattableString.Invariant($"{r.Class} {ax},{ay} -> {bx},{by}");
     }

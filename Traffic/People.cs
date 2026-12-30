@@ -276,11 +276,10 @@ public sealed class People
     /// <summary>Is there time to cross this road before anybody drives through?</summary>
     bool Clear(Walkway way, double now, float takes)
     {
-        var over = way.Over!;
         if (way.Crossing is { Lights: true } x)
         {
             if (takes > 17) return false;                              // longer than it is ever red
-            for (double t = now; t < now + takes + 1; t++) if (x.Blue(t, over.Vertical)) return false;
+            for (double t = now; t < now + takes + 1; t++) if (x.Blue(t, way.NorthSouth)) return false;
         }
         Vector2 a = way.At(false, 0), b = way.At(false, way.Length);
         double ox = way.A.X, oy = way.A.Y;

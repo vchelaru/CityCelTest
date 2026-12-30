@@ -26,7 +26,7 @@ public static class CityChecks
         for (int h = 0; h < region.Hubs.Count; h++)
         {
             var hub = region.Plan.Hubs[h];
-            var walks = region.Hubs[h].Marks.Where(m => m.Kind == "walk").Select(m => m.Area).ToList();
+            var walks = region.Hubs[h].Lands("walk").ToList();
             var bad = new List<(string Type, int Line, Piece Piece)>();
             foreach (var s in region.Hubs[h].Sections)
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
@@ -63,10 +63,10 @@ public static class CityChecks
 
                 Mistake Say()
                 {
-                    var band = road.Band(from - 1, last + 1, -road.Half, road.Half);
-                    band = new(band.X0 + hub.X, band.Y0 + hub.Y, band.X1 + hub.X, band.Y1 + hub.Y);
-                    var there = region.All.SelectMany(l => l.Sections).Where(s => s.Pieces.Any(p => p.Solids().Any(r => r.Overlaps(band))))
-                        .SelectMany(s => s.Pieces.Where(p => p.Solids().Any(r => r.Overlaps(band))).Select(p => Catalog.Kind(p.Name) + (s.Order is { } o ? $" (line {o.Line})" : ""))).Distinct().ToArray();
+                    var band = road.Plots(from - 1, last + 1, -road.Half, road.Half).Select(b => b.Moved(hub.X, hub.Y)).ToArray();
+                    bool On(Piece p) => p.Solids().Any(r => band.Any(b => r.Overlaps(b)));
+                    var there = region.All.SelectMany(l => l.Sections).Where(s => s.Pieces.Any(On))
+                        .SelectMany(s => s.Pieces.Where(On).Select(p => Catalog.Kind(p.Name) + (s.Order is { } o ? $" (line {o.Line})" : ""))).Distinct().ToArray();
                     return new(road.Line, FormattableString.Invariant($"{road.Name} in {hub.Name} has no room for a car from {from:0.#} to {last:0.#}{(there.Length > 0 ? $": in the way: {string.Join(", ", there)}" : "")}"));
                 }
             }

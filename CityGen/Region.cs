@@ -78,7 +78,8 @@ public sealed class RegionPlan
                 return null;
             }
             if (road.Class != "main") Bad($"a freeway begins at a main road, and {road.Name} is a {road.Class}");
-            if (!(road.Vertical ? side is "north" or "south" : side is "east" or "west")) Bad($"{road.Name} has no {side} end, only {(road.Vertical ? "north and south" : "east and west")}");
+            if (road.Course != null) Bad($"{road.Name} bends or runs at an angle, and a freeway can only join a road straight along x or y: let the last piece be a main road of its own that is straight, from where {road.Name} ends");
+            else if (!(road.Vertical ? side is "north" or "south" : side is "east" or "west")) Bad($"{road.Name} has no {side} end, only {(road.Vertical ? "north and south" : "east and west")}");
             return new(hub, road, side is "north" or "east" ? 1 : -1);
         }
         switch (w[0])

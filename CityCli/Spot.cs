@@ -22,7 +22,7 @@ static class Spot
         }
         bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";
         if (above) w = w[..^2];
-        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above], or <freeway> at <meters> toward <hub> [from above], or <hub> from above, or <hub> eye <x,y,height> to <x,y,height>, or land <x,y> <degrees>";
+        const string shape = "write a spot as <hub>.<road> at <position> <north|south|east|west> [from above] (on a road that bends <ahead|back|left|right>, as it is written in city.txt), or <freeway> at <meters> toward <hub> [from above], or <hub> from above, or <hub> eye <x,y,height> to <x,y,height>, or land <x,y> <degrees>";
         CliError Bad(string m) => new($"'{text}': {m}");
         double Number(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : throw Bad($"'{s}' is not a number");
         if (w.Length == 0) throw Bad(shape);
@@ -69,27 +69,30 @@ static class Spot
         if (w.Length != 4 || w[1] != "at") throw Bad(shape);
         double u = Number(w[2]);
         if (u < road.A || u > road.B) throw Bad($"{road.Name} runs from {road.A:0.#} to {road.B:0.#}");
-        if (!Ways.TryGetValue(w[3], out var way)) throw Bad($"'{w[3]}' is not one of: {string.Join(", ", Ways.Keys)}");
+        var ahead = road.Way(u);
+        var ways = road.Course == null ? Ways : new() { ["ahead"] = ahead, ["back"] = (-ahead.X, -ahead.Y), ["left"] = (-ahead.Y, ahead.X), ["right"] = (ahead.Y, -ahead.X) };
+        if (!ways.TryGetValue(w[3], out var way)) throw Bad($"'{w[3]}' is not one of: {string.Join(", ", ways.Keys)}{(road.Course == null ? "" : $", since {road.Name} bends or runs at an angle")}");
         var (cx, cy) = road.At(u, 0);
         (cx, cy) = (cx + hub.X, cy + hub.Y);
+        double Along(double x, double y) => (x - cx) * ahead.X + (y - cy) * ahead.Y;
         double z = region.Hubs[h].Relief?.At(cx, cy) ?? 0;
         if (above) return Up(Above(cx, cy, way));
-        if (road.Vertical == (way.X == 0))
+        if (road.Course == null ? road.Vertical == (way.X == 0) : w[3] is "ahead" or "back")
         {
             double lane = road.Class switch { "main" => 3, "avenue" => 5.3, "street" => 1.7, _ => 0 };          // on the left
             return Drive(cx - way.Y * lane, cy + way.X * lane, way);
         }
         // across the road: from the back of one sidewalk, at the middle of the building on the other side
         double Off(Piece p) => (p.X - cx) * way.X + (p.Y - cy) * way.Y - road.Half;
-        double Beside(Piece p) => Math.Max(0, Math.Abs(road.Vertical ? p.Y - cy : p.X - cx) - Catalog.Width(p.Name) / 2);
+        double Beside(Piece p) => Math.Max(0, Math.Abs(Along(p.X, p.Y)) - Catalog.Width(p.Name) / 2);
         // the one that a lot line puts there, and otherwise the closest
         var there = region.Hubs[h].Sections.SelectMany(s => s.Pieces.Select(p => (Piece: p, Ordered: s.Order is { } o && o.Road.Name == road.Name && o.At == u)))
             .Where(b => Catalog.IsBuilding(b.Piece.Name) && Off(b.Piece) is > 0 and < 30 && (b.Ordered || Beside(b.Piece) < 4))
             .OrderBy(b => b.Ordered ? 0 : 1).ThenBy(b => Beside(b.Piece)).ThenBy(b => Off(b.Piece)).Select(b => b.Piece).FirstOrDefault();
-        if (there != null) (cx, cy) = road.Vertical ? (cx, there.Y) : (there.X, cy);
+        if (there != null && Along(there.X, there.Y) is var by) (cx, cy) = (cx + ahead.X * by, cy + ahead.Y * by);
         double back = road.Half + road.Walk - .3;
         // a tree or a pole on this sidewalk would hide everything: then from the edge of the road, in front of it
-        bool InFront(Piece p) => Off(p) + road.Half is var off && off < -road.Half && off > -back - 2.5 && Math.Abs(road.Vertical ? p.Y - cy : p.X - cx) < 2.5;
+        bool InFront(Piece p) => Off(p) + road.Half is var off && off < -road.Half && off > -back - 2.5 && Math.Abs(Along(p.X, p.Y)) < 2.5;
         if (region.Hubs[h].Pieces.Any(p => Catalog.Kind(p.Name) is "tree" or "pole" or "light" or "vending" or "lantern" or "arch" && InFront(p))) back = road.Half - .4;
         return Up(From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2));
 
@@ -110,7 +113,10 @@ static class Spot
             return $"{words[0]} at {words[2]} toward {(d.X * cos + d.Y * sin > 0 ? freeway.Plan.To : freeway.Plan.From).Hub.Name}";
         }
         var names = words[0].Split('.');
-        bool vertical = region.Plan.Hubs.Find(h => h.Name == names[0])!.Roads.Find(r => r.Name == names[1])!.Vertical;
+        var hub = region.Plan.Hubs.Find(h => h.Name == names[0])!;
+        var road = hub.Roads.Find(r => r.Name == names[1])!;
+        if (road.Course != null && road.Locate(at.X - hub.X, at.Y - hub.Y, out double u, out _) && road.Way(u) is var (wx, wy)) return $"{words[0]} at {words[2]} {(wx * cos + wy * sin > 0 ? "ahead" : "back")}";
+        bool vertical = road.Vertical;
         return $"{words[0]} at {words[2]} {Ways.MaxBy(w => vertical == (w.Value.X == 0) ? w.Value.X * cos + w.Value.Y * sin : -2).Key}";
     }
 
