@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="360" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a>
+<a href="towns.md"><img src="2026-12-30-towns/station-and-crossing.jpg" width="360" alt="The station of the grown Sakura, and a street that crosses its rails"></a>
 
 ## [Roads](roads.md)
 

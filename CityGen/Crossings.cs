@@ -46,8 +46,17 @@ public sealed class Crossings
 
     void Find(Road r, Road o)
     {
+        foreach (var (u, v) in Places(r, o))
+            if (!Apart(r, o)) Meet(r, u, o, v);
+            else if (r.At(u, 0) is var (x, y) && !Across(r, u, o, v))
+                Wrong.Add((o, FormattableString.Invariant($"{o.Name} meets {r.Name} of {r.Section} at {x:0},{y:0}. Streets of two sections meet only from both sides of a street that they share: end it before, or write one of the two in city.txt")));
+    }
+
+    /// <summary>Every place where two roads touch, by the positions on both.</summary>
+    internal static List<(double U, double V)> Places(Road r, Road o)
+    {
         const double step = 2;
-        if (!Around(r).Overlaps(Around(o))) return;
+        if (!Around(r).Overlaps(Around(o))) return [];
         var found = new List<(double U, double V)>();
         // an end that lies on the other road joins it, though nobody can write the exact place on a bend
         foreach (var (a, b, turned) in new[] { (r, o, false), (o, r, true) })
@@ -69,10 +78,7 @@ public sealed class Crossings
                 if (f is >= 0 and <= 1 && g is >= 0 and <= 1) Add(u0 + (u1 - u0) * f, o.A + (o.B - o.A) * (k + g) / m);
             }
         }
-        foreach (var (u, v) in found)
-            if (!Apart(r, o)) Meet(r, u, o, v);
-            else if (r.At(u, 0) is var (x, y) && !Across(r, u, o, v))
-                Wrong.Add((o, FormattableString.Invariant($"{o.Name} meets {r.Name} of {r.Section} at {x:0},{y:0}. Streets of two sections meet only from both sides of a street that they share: end it before, or write one of the two in city.txt")));
+        return found;
 
         void Add(double u, double v)
         {
