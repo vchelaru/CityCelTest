@@ -155,7 +155,8 @@ public sealed partial class World : IWorld
             var close = a + along * Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
             var d = at - close;
             float length = d.Length(), reach = radius + w.Half;
-            if (length < reach && length > 1e-5f) at = close + d / length * reach;
+            // right on the middle of a wall either side is as good
+            if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
         }
         return at - center;
 
