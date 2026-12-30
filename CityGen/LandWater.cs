@@ -53,12 +53,23 @@ public sealed partial class Land
             if (n - first < 60) continue;
             var points = Enumerable.Range(first, n - first).Select(i => (line[i], even[i], Math.Max(r.From + (r.To - r.From) * i / (n - 1), 5) / 2)).ToArray();
             Streams.Add(new(r.Name, points));
+        }
+        Reaches();
+    }
+
+    /// <summary>Which piece of which river is near each place.</summary>
+    void Reaches()
+    {
+        _reaches.Clear();
+        for (int stream = 0; stream < Streams.Count; stream++)
+        {
+            var points = Streams[stream].Points;
             double from = 0;
             for (int i = 0; i + 1 < points.Length; i++)
             {
                 var (a, b) = (points[i], points[i + 1]);
                 var way = b.Item1 - a.Item1;
-                var reach = new Reach(a.Item1, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Item2, b.Item2 - a.Item2, a.Item3, b.Item3 - a.Item3, Streams.Count - 1, from, way.Length);
+                var reach = new Reach(a.Item1, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Item2, b.Item2 - a.Item2, a.Item3, b.Item3 - a.Item3, stream, from, way.Length);
                 from += way.Length;
                 double far = Banks + Math.Max(a.Item3, b.Item3) + 1;
                 for (int x = (int)Math.Floor((Math.Min(a.Item1.X, b.Item1.X) - far) / Cell); x <= (int)Math.Floor((Math.Max(a.Item1.X, b.Item1.X) + far) / Cell); x++)
@@ -69,6 +80,27 @@ public sealed partial class Land
                     }
             }
         }
+    }
+
+    /// <summary>
+    /// Leads a river lower where a bridge leaves it no room. least: the highest that its water can be at a place on it. It falls sooner before there, a bit steeper than it did,
+    /// and goes on level after it until its bed is as low, so it still only runs down. The rest of it stays as it was.
+    /// </summary>
+    public void Lower(Func<Spot, double> least)
+    {
+        const double steeper = .08;
+        bool lower = false;
+        for (int r = 0; r < Streams.Count; r++)
+        {
+            var points = Streams[r].Points;
+            var level = points.Select(p => Math.Min(p.Level, least(p.At))).ToArray();
+            if (level.Zip(points, (l, p) => l < p.Level).All(l => !l)) continue;
+            for (int i = 1; i < level.Length; i++) level[i] = Math.Min(level[i], level[i - 1]);
+            for (int i = level.Length - 2; i >= 0; i--) level[i] = Math.Min(level[i], points[i].Level - (points[i + 1].Level - level[i + 1]) + steeper * (points[i + 1].At - points[i].At).Length);
+            Streams[r] = Streams[r] with { Points = points.Select((p, i) => p with { Level = level[i] }).ToArray() };
+            lower = true;
+        }
+        if (lower) Reaches();
     }
 
     static List<Spot> Even(List<Spot> line, double step)
@@ -127,9 +159,12 @@ public sealed partial class Land
     }
 
     /// <summary>The river whose water is at a place, by its number in Streams, or -1.</summary>
-    public int StreamAt(double x, double y)
+    public int StreamAt(double x, double y) => StreamBy(x, y, 0);
+
+    /// <summary>The closest river, by its number, or -1. most: no farther from its edge than this.</summary>
+    public int StreamBy(double x, double y, double most = Banks)
     {
-        double best = 0;
+        double best = most;
         int stream = -1;
         if (_reaches.TryGetValue(((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var near))
             foreach (var r in near)

@@ -57,6 +57,8 @@ public sealed class Landscape(Land land)
     public readonly Land Land = land;
     /// <summary>What the ground keeps free below a bridge; how much room there is in a tunnel; half its width beside the road.</summary>
     public const double Beam = 2.2, Room = 6.5, Aside = 1.2;
+    /// <summary>How high a road is at least over the water of a river that it crosses.</summary>
+    public const double Clear = Beam + .6;
     /// <summary>How high the wall around the mouth of a tunnel is.</summary>
     public const double Mouth = Room + 3.4;
     /// <summary>The strip beside a road that still belongs to it.</summary>
@@ -104,6 +106,15 @@ public sealed class Landscape(Land land)
         }
         return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half };
     }
+
+    /// <summary>Leads the rivers under the bridges of these roads that stay too low for them.</summary>
+    public void Pass(IReadOnlyList<Freeway> roads) => Land.Lower(p =>
+    {
+        double least = 1e9;
+        foreach (var f in roads)
+            if (f.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Verge + 6 && f.Over!.Kind(s) == "bridge") least = Math.Min(least, f.Z(s) - Clear);
+        return least;
+    });
 }
 
 /// <summary>The ground between the towns of a region that lies on a land.</summary>
@@ -155,8 +166,8 @@ public sealed class LandGround(Region region)
         return new(land, low, high, water, Dry(bank, water, high), beside);
     }
 
-    /// <summary>A road that is cut lower than a river leads over it: there the water runs through a pipe.</summary>
-    public static double Dry(double bank, double water, double high) => Math.Max(bank, water - high + .3);
+    /// <summary>A road that is cut lower than a river leads over it: there the water runs through a pipe. Below a bridge with a little room it is as deep as beside it, no shallows.</summary>
+    public static double Dry(double bank, double water, double high) => Math.Max(bank, water - high + .3 is var over && over < 0 ? over * 20 : over);
 
     /// <summary>The land with the towns on it, without roads.</summary>
     public Land.Shape Natural(double x, double y, bool streams = true)

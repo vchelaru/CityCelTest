@@ -141,7 +141,7 @@ public sealed partial class Land
         Index();
         Lift();
         if (most < 2) return;
-        Made = string.Join('\0', new[] { "Land.cs", "LandRoads.cs", "Landscape.cs", "Curve.cs" }.Select(f => Kept.Source(typeof(Land).Assembly, f)).Prepend(text));
+        Made = string.Join('\0', new[] { "Land.cs", "LandWater.cs", "LandRoads.cs", "Landscape.cs", "Curve.cs" }.Select(f => Kept.Source(typeof(Land).Assembly, f)).Prepend(text));
         int known = Rivers.Count, cuts = _cuts.Count;
         var ravines = Kept.Get("ravines", [Made, most.ToString()], () =>
         {

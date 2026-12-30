@@ -29,14 +29,41 @@ public class LandGroundTests
                 Assert.True(level <= before + 1e-6, $"{s.Name} climbs from {before} to {level} at {at}");
                 before = level;
                 var g = ground.At(at.X, at.Y);
-                // or it runs through a pipe under a road
-                Assert.True(g.Bank < 0 && g.Z < g.Water || g.High < g.Water + .5, $"{s.Name} is dry at {at}: {g}");
+                Assert.True(g.Bank < 0 && g.Z < g.Water, $"{s.Name} is dry at {at}: {g}");
             }
             var (end, _, half) = s.Points[^1];
             bool sea = land.Shore(end.X, end.Y) < half + 30, edge = !land.Bounds.Grow(-40).Contains(end.X, end.Y);
             bool river = land.Streams.Exists(o => o != s && o.Points.Any(p => (p.At - end).Length < p.Half + 30));
             Assert.True(sea || edge || river, $"{s.Name} ends at {end}, in nothing");
         }
+    }
+
+    /// <summary>At 12 of 17 bridges a river ended at the road with a straight edge, because the road was too low over it.</summary>
+    [Fact]
+    public void EveryRiverPassesUnderEveryRoad()
+    {
+        var region = Real.Value;
+        var ground = Tiles.Value.Look.Ground;
+        var wrong = new List<string>();
+        int bridges = 0;
+        foreach (var f in region.Freeways)
+            foreach (var river in region.Plan.Land!.Land.Streams)
+                for (int i = 1; i < river.Points.Length; i++)
+                {
+                    var (a, b) = (river.Points[i - 1], river.Points[i]);
+                    if (!f.Line.Locate(a.At.X, a.At.Y, out double s, out double from) || !f.Line.Locate(b.At.X, b.At.Y, out _, out double to) || from * to > 0) continue;
+                    var at = $"{f.Plan.Name} at {s:0} over {river.Name}";
+                    bridges++;
+                    if (f.Over!.Kind(s) != "bridge") wrong.Add($"{at}: no bridge");
+                    if (f.Z(s) - a.Level < Landscape.Beam + .3) wrong.Add($"{at}: {f.Z(s) - a.Level:0.0} m over the water");
+                    // along the river, from one side of the road to the other
+                    for (int k = Math.Max(i - 5, 0); k < Math.Min(i + 5, river.Points.Length); k++)
+                        if (river.Points[k].At is var p && ground.At(p.X, p.Y) is var g && (g.Bank >= 0 || g.Z >= g.Water)) wrong.Add($"{at}: dry at {p}");
+                    // and as deep there as beside it: no shallows across the river
+                    if (ground.At((a.At.X + b.At.X) / 2, (a.At.Y + b.At.Y) / 2).Bank > -2) wrong.Add($"{at}: shallow below the bridge");
+                }
+        Assert.True(bridges > 12, $"{bridges} bridges");
+        Assert.Empty(wrong);
     }
 
     /// <summary>A player saw pointed pieces of ground on the road and on the strip beside it. The same triangles carry the cars.</summary>

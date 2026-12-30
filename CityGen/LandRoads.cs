@@ -83,7 +83,7 @@ public static class LandRoads
                 }
         }
         // over a river on a bridge, however low
-        bool River(Spot p) => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0;
+        bool River(Spot p) => land.Shore(p.X, p.Y) > 0 && (land.Ground(p.X, p.Y, true) is var (g, water) && water > g || land.ToStream(p.X, p.Y).Bank < 0);
         var wet = at.Select(River).ToArray();
         // a river that crosses at a slant is under one side of the road before it is under the middle
         var beside = at.Select((p, i) =>
@@ -94,6 +94,7 @@ public static class LandRoads
         }).ToArray();
         for (int i = 1; i < wet.Length; i++) wet[i] |= beside[i] && wet[i - 1];
         for (int i = wet.Length - 2; i >= 0; i--) wet[i] |= beside[i] && wet[i + 1];
+        z = Over(land, at, wet, z, plan);
         var kinds = at.Select((p, i) =>
         {
             for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return "bridge";
@@ -105,6 +106,53 @@ public static class LandRoads
             if (kinds[i] == "" && kinds[i - 1] == "bridge" && Array.IndexOf(kinds, "bridge", i, Math.Min(3, kinds.Length - i)) is var next and > 0) Array.Fill(kinds, "bridge", i, next - i);
         return new(plan, at.Select((p, i) => (p, z[i], kinds[i])).ToArray());
     }
+
+    /// <summary>
+    /// The heights of a road that leaves room for the water below its bridges: where one is too low, the road climbs to it and goes down again, no steeper than it may, over a long rounded top.
+    /// Otherwise the ground kept free below the bridge lies under the water, and the river ends at the road. A road that already climbs as steeply as it may would lie higher for kilometers:
+    /// it stays, and the river goes lower, see Landscape.Pass.
+    /// </summary>
+    static double[] Over(Land land, Spot[] at, bool[] wet, double[] z, Land.RoadPlan plan)
+    {
+        const double round = 3000, soft = 3, far = 300;              // the radius of the top; how gently the climb begins; how far from a bridge it can begin
+        double bend = plan.Grade * round;
+        var s = new double[at.Length];
+        for (int i = 1; i < s.Length; i++) s[i] = s[i - 1] + (at[i] - at[i - 1]).Length;
+        double Least((double S, double Z) l, int i) => Math.Abs(l.S - s[i]) is var d && d < bend ? l.Z - d * d / (2 * round) : l.Z - plan.Grade * (d - bend / 2);
+        var under = Enumerable.Range(0, z.Length).Where(i => wet[i]).Select(i => (I: i, To: land.ToStream(at[i].X, at[i].Y)))
+            .Where(o => o.To.Bank <= plan.Half + Landscape.Verge && z[o.I] < o.To.Level + Landscape.Clear).ToArray();
+        if (under.Length == 0) return z;
+        z = Rounded(s, z, under.Select(o => s[o.I]).ToArray());
+        var low = new List<(double S, double Z)>();
+        foreach (var (i, (_, level)) in under)
+        {
+            var over = (S: s[i], Z: level + Landscape.Clear);
+            bool away = Enumerable.Range(0, z.Length).Any(k => Math.Abs(s[k] - s[i]) > far && Least(over, k) > z[k]);
+            if (!away || land.Streams[land.StreamBy(at[i].X, at[i].Y)].Points[^1].Level > z[i] - Landscape.Clear - .5) low.Add(over);
+        }
+        if (low.Count == 0) return z;
+        return z.Select((now, i) =>
+        {
+            double least = low.Max(l => Least(l, i)), h = Math.Max(soft - Math.Abs(now - least), 0);
+            return Math.Max(now, least) + h * h / soft / 4;
+        }).ToArray();
+    }
+
+    /// <summary>Near these places the tops of a road are cut so round that a fast car keeps its wheels on the road.</summary>
+    static double[] Rounded(double[] s, double[] z, double[] near)
+    {
+        const double round = 900, reach = 300;
+        // an arc pushed up from below until it touches the road, at every place; the road is what all these arcs reach
+        double[] Arcs(double[] of, int sign) => s.Select(c =>
+        {
+            double best = -1e9;
+            for (int k = 0; k < s.Length; k++) if (Math.Abs(s[k] - c) < reach) best = Math.Max(best, sign * of[k] - (s[k] - c) * (s[k] - c) / (2 * round));
+            return sign * best;
+        }).ToArray();
+        var cut = Arcs(Arcs(z, -1), 1);
+        return z.Select((now, i) => now + (cut[i] - now) * (1 - Smooth((near.Min(n => Math.Abs(n - s[i])) - 150) / 100))).ToArray();
+    }
+    static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
     /// <summary>From the straight out of a town, the way turns toward its further course with a bend of this radius.</summary>
     static void Leave(List<(Spot At, string Kind)> line, double radius)

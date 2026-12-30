@@ -92,6 +92,7 @@ public sealed class RegionBuilder
         CheckLand();
         if (_mistakes.Count > 0 && _plan.Land != null) yield break;
         foreach (var f in _plan.Freeways) { Lay(f); yield return null; }
+        _plan.Land?.Pass(_region.Freeways);
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
