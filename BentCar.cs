@@ -142,8 +142,6 @@ public sealed class BentCar
             if (off) e = e with { Left = e.Right, Right = -1 };
             if (offRight) e = e with { Right = -1 };
             off |= offRight;                                                // it broke off here
-            bool moved = car.Touched(e.A) || car.Touched(e.B);
-            if (e.Line < 0 && !moved && !off) continue;
             var n0 = car.Faces[e.Left];
             var n1 = e.Right < 0 ? n0 : car.Faces[e.Right];
             float bend = Flat3.Dot(n0, n1);
@@ -151,7 +149,7 @@ public sealed class BentCar
             bool rim = off || car.Open && e.Right < 0 && b.PartOf[e.A] == Damage.Part.Hood && b.Lift[e.Left] == 0;
             if (e.Line < 0 && !rim)
             {
-                if (e.Right < 0 || b.StuffOf[e.Left] is Stuff.Glint or Stuff.Dark || bend > .9994f) continue;
+                if (e.Right < 0 || b.StuffOf[e.Left] is Stuff.Glint or Stuff.Dark) continue;
             }
             bool always = e.Line >= 0 && line.Always || creases[at] || rim;
             if (!always)

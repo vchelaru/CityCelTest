@@ -346,7 +346,7 @@ def wheel():
         for i in range(5):                       # slots in the rim, so it can be seen turning
             a = i * math.tau / 5
             c = Vector((math.cos(a), 0, math.sin(a))) * kit.WHEEL_R * .42
-            m.cyl(c + Vector((0, s * .117, 0)), c + Vector((0, s * .121, 0)), .024, "black", seg=8)
+            m.cyl(c + Vector((0, s * .117, 0)), c + Vector((0, s * .121, 0)), .024, "black", seg=12)
     m.build("wheel", "cars")
 
 

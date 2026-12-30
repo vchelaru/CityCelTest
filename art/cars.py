@@ -200,7 +200,7 @@ def offroad(name):
     for i in range(6):
         a = i * math.tau / 6
         c = Vector((-1.79, y + math.cos(a) * .15, 1.10 + math.sin(a) * .15))
-        spare.cyl(c, c + Vector((-.006, 0, 0)), .045, "black", seg=8)
+        spare.cyl(c, c + Vector((-.006, 0, 0)), .045, "black", seg=12)
     spare.build(name + "_spare", "cars")
     tail = [(-1.55, W, .60), (-1.55, -W, .60), (-1.55, -W, 1.12), (-1.55, W, 1.12)]
     for u in (.03, .84):

@@ -360,7 +360,8 @@ def shoulder(m, x, s, W, z0, belt, bevel, paint):
 def pillar(m, quad, s, u, paint):
     """The same up a cabin's side, to the roof. u: along the side, from the tail."""
     u = u if s < 0 else 1 - u
-    groove(m, lay(quad, [(u, 0), (u, .97)]), (0, s, 0), (1, 0, 0), paint)
+    low, high, end = lay(quad, [(u, 0), (u, .88), (u, .94)])
+    groove(m, [low, high, end + Vector((0, s * .02, 0))], (0, s, 0), (1, 0, 0), paint)        # it gets shallower and ends below the roof
 
 
 def arches(ob, name, root, paint, W, axles, r=None, lip_out=.022, lip_wide=.055):
