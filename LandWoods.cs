@@ -88,7 +88,7 @@ static class LandWoods
             {
                 double turn = LandLook.Hash(i + 23, j + 29);
                 if (turn >= share || LandTrees.Grows(i, j, rough.Kind) is not { } g || !at.Contains(g.X, g.Y)) continue;
-                if (rough.Water(g.X, g.Y) < 12 || ground.InTown(g.X, g.Y, 14) || OnRoad(g.X, g.Y)) continue;
+                if (rough.Water(g.X, g.Y) < 12 || ground.InTown(g.X, g.Y, 14) || Playground.Near(g.X, g.Y) || OnRoad(g.X, g.Y)) continue;
                 var (z, east, north) = rough.At(g.X, g.Y);
                 var t = LandTrees.Piece(g, rough.Kind);
                 found.Add((turn, t with { Z = z - LandFar.Raised * Math.Clamp(rough.Kind(LandLook.Woods, g.X, g.Y) * 1.5f, 0, 1) - .3, East = (float)east, North = (float)north }));

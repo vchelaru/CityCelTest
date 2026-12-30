@@ -101,7 +101,7 @@ public static class LandThings
         // Turn, or null where nothing may stand: on roads and right beside them, on cuts, what is solid on fills either, in water, at the mouths of tunnels and at bridges
         double? Foot(string model, double x, double y, double solid)
         {
-            if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8)) return null;
+            if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8) || solid > 0 && Playground.Near(x, y)) return null;
             var c = Near(x, y);
             if (c.Beside < Landscape.Verge + (solid > 0 ? 1.8 + solid : 1) || c.Bank < .5 || c.High < Math.Max(c.Land, c.Low) + .2 || solid > 0 && c.Low > c.Land - .2) return null;
             foreach (var (r, _) in ground.Mouths) if (r.Grow(12).Contains(x, y)) return null;

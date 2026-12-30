@@ -20,6 +20,10 @@ public sealed class Playground
     /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
     static readonly Rect Pad = new(-75, -250, 185, 225);
+    /// <summary>m. Cars leave it fast, off the ramps and over its edge: around it nothing stands that stops one.</summary>
+    public const double Free = 100;
+    /// <summary>Is a place of the land on it or that close to it?</summary>
+    public static bool Near(double x, double y) => Pad.Grow(Rim + Free).Contains(x - InCity.X, y - InCity.Y);
     const double Rim = 3;                                        // width of the slope from the grass down to the asphalt
 
     public readonly Vector2 At;

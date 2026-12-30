@@ -564,6 +564,29 @@ public class LandGroundTests
         for (float far = 1250; far < LandWoods.Reach; far += 50) Assert.InRange(LandWoods.Share(far) - LandWoods.Share(far + 50), 0, .06f);
     }
 
+    /// <summary>Cars come off the ramps and over the edge of the playground at full speed. And a piece of several trees stands as far from a road as its trunks need, also where it is a lone one.</summary>
+    [Fact]
+    public void NothingStopsACarAroundThePlaygroundOrRightBesideARoad()
+    {
+        var region = Real.Value;
+        var tiles = Tiles.Value;
+        var ground = tiles.Look.Ground;
+        var pad = region.Hubs.Select(h => h.Bounds).First(b => b.Contains(Playground.InCity.X, Playground.InCity.Y));
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(0, tiles.Count, k =>
+        {
+            void Check(string model, Rect r)
+            {
+                double x = (r.X0 + r.X1) / 2, y = (r.Y0 + r.Y1) / 2;
+                if (pad.Grow(Playground.Free - 5).Contains(x, y)) wrong.Add($"{model} at {x:0},{y:0} is too close to the playground");
+                if (ground.At(x, y).Beside < Landscape.Verge) wrong.Add($"{model} at {x:0},{y:0} is on the strip of a road");
+            }
+            foreach (var t in tiles[k].Trees) foreach (var r in LandTrees.Trunks(t)) Check(t.Model, r);
+            foreach (var t in tiles[k].Things) foreach (var (r, _) in LandThings.Solids(t)) Check(t.Model, r);
+        });
+        Assert.True(wrong.IsEmpty, $"{wrong.Count}: {string.Join("; ", wrong.Order().Take(8))}");
+    }
+
     /// <summary>A square of far trees that is left out stands behind a hill with all of them.</summary>
     [Fact]
     public void NoTreeInViewIsLeftOut()

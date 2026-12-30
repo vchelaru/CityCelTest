@@ -144,7 +144,7 @@ public static class LandTrees
         // free: from the edge of the strip beside a road, and from water. It stands where the land is as it was, neither cut nor filled
         double? Foot(double x, double y, double free)
         {
-            if (!land.Contains(x, y) || ground.InTown(x, y, 14)) return null;
+            if (!land.Contains(x, y) || ground.InTown(x, y, 14) || Playground.Near(x, y)) return null;
             var g = ground.At(x, y);
             if (g.Beside < Landscape.Verge + free || g.Bank < free + 3 || g.Land > g.High - .2 || g.Low > g.Land + .2) return null;
             if (tile.At(x, y)?.Height is not { } z) return null;
@@ -160,10 +160,10 @@ public static class LandTrees
             {
                 if (Grows(i, j, Kind) is not { } g || Foot(g.X, g.Y, g.Alone ? 2 : 6) is not { } z) continue;
                 var t = Piece(g, Kind);
-                // on a ridge or in a gully the trunks of a piece have no even ground: a single tree has
+                // on a ridge or in a gully the trunks of a piece have no even ground, and right beside a road they would stand too close to it: a single tree doesn't
                 if (Catalog.Kind(t.Model) is "woods" or "cedars")
                 {
-                    if (Seat(tile, t.Model, t.X, t.Y, t.Turn, t.Sizes) is { } seated) { trees.Add(seated); continue; }
+                    if ((!g.Alone || Foot(g.X, g.Y, 6) != null) && Seat(tile, t.Model, t.X, t.Y, t.Turn, t.Sizes) is { } seated) { trees.Add(seated); continue; }
                     t = t with { Model = Lone(i, j), Sizes = t.Sizes & ~0xffff0 };
                 }
                 trees.Add(t with { Z = Low(tile, t.X, t.Y, z) - .3 });
