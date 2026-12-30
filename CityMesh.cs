@@ -563,10 +563,20 @@ public sealed partial class CityMesh
         if (Edge(c.X1 - .05, cy, c.X1 + .05, cy)) Side(c.X1, c.Y0, c.X1, c.Y1, Vector3.UnitX, new(c.X1 - t, c.Y0, c.X1, c.Y1));
     }
 
+    /// <summary>The colors of a field and of the rows in it.</summary>
+    static (string Ground, string Rows) Field(string kind) => kind switch { "field_rice" => ("rice", "field"), "field_green" => ("field", "rice"), "field_wheat" => ("wheat", "sand"), _ => ("soil", "roof_brown") };
+
     void Paint(Mark m)
     {
         if (m.Turned is { } land)
         {
+            if (m.Kind.StartsWith("field_"))
+            {
+                var (crop, rows) = Field(m.Kind);
+                Level(land.Corners, Curb, crop, .02f);
+                for (double u = land.Box.X0 + 1.2; u + .5 <= land.Box.X1; u += 3) Level((land with { Box = land.Box with { X0 = u, X1 = u + .5 } }).Corners, Curb + .005f, rows, .035f);
+                return;
+            }
             var paving = m.Kind switch { "pave_sidewalk" => "sidewalk", "pave_concrete" => "concrete", "pave_sand" => "sand", _ => "stone" };
             Level((m.Kind is "pave_sidewalk" or "pave_stone" ? land.Grow(.1) : land).Corners, Curb, paving, .02f);
             return;
@@ -593,9 +603,9 @@ public sealed partial class CityMesh
             case "pave_sand": Flat(a, Curb, "sand", .02f); break;
             case "wave": Flat(a, Water + .02f, "wall_blue", .035f); break;
             case "field_rice" or "field_wheat" or "field_soil" or "field_green":
-                string crop = m.Kind[6..] == "green" ? "field" : m.Kind[6..];
-                Flat(a, Curb, crop, .02f);
-                foreach (var r in Pieces(true, .5, 3, 1.2)) Flat(r, Curb + .005f, crop == "rice" ? "field" : crop == "field" ? "rice" : crop == "wheat" ? "sand" : "roof_brown", .035f);      // rows
+                var (soil, planted) = Field(m.Kind);
+                Flat(a, Curb, soil, .02f);
+                foreach (var r in Pieces(true, .5, 3, 1.2)) Flat(r, Curb + .005f, planted, .035f);
                 break;
             case "pave_stone":
                 float ground = _ground.IsRoad((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2) ? 0 : Curb;
