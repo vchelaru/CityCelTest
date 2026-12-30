@@ -1,9 +1,19 @@
 namespace CityGen;
 
-/// <summary>Something wrong in the plan. Message says what to change. Line 0: not about one line.</summary>
-public sealed record Mistake(int Line, string Message)
+/// <summary>A line of the plan. File: that of a section, such as towns/Sakura/center.txt, and "" for the plan itself.</summary>
+public readonly record struct Written(int Line, string File = "") : IComparable<Written>
 {
-    public override string ToString() => Line > 0 ? $"city.txt:{Line}: {Message}" : $"city.txt: {Message}";
+    public static implicit operator Written(int line) => new(line);
+    /// <summary>The section it is in, by the name of its file, or "" for what belongs to the whole town.</summary>
+    public string Section => Path.GetFileNameWithoutExtension(File);
+    public int CompareTo(Written o) => string.CompareOrdinal(File, o.File) is not 0 and var by ? by : Line.CompareTo(o.Line);
+    public override string ToString() => File == "" ? $"{Line}" : $"{Line} of {File}";
+}
+
+/// <summary>Something wrong in the plan. Message says what to change. Line 0: not about one line.</summary>
+public sealed record Mistake(Written Line, string Message)
+{
+    public override string ToString() => $"{(Line.File == "" ? "city.txt" : Line.File)}{(Line.Line > 0 ? $":{Line.Line}" : "")}: {Message}";
 }
 
 /// <summary>Everything that is wrong in the plan, in one message.</summary>
@@ -16,19 +26,19 @@ public sealed class PlanException(IReadOnlyList<Mistake> mistakes) : Exception(s
 public static class PlanCheck
 {
     /// <summary>colors: the materials that walls and roofs can have, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
-    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null)
+    public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var mistakes = new List<Mistake>();
-        region = Steps(text, colors, mistakes, x, y, land, drawn).Last();
+        region = Steps(text, colors, mistakes, x, y, land, drawn, sections).Last();
         return InOrder(mistakes);
     }
 
     public static IReadOnlyList<Mistake> InOrder(IEnumerable<Mistake> mistakes) => mistakes.Distinct().OrderBy(m => m.Line).ToList();
 
     /// <summary>The same in short steps, see Beside. The last one gives the region, or null when there are mistakes.</summary>
-    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null)
+    public static IEnumerable<Region?> Steps(string text, IReadOnlySet<string>? colors, List<Mistake> mistakes, double x = 0, double y = 0, Landscape? land = null, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null)
     {
-        var plan = RegionPlan.Read(text, mistakes);
+        var plan = RegionPlan.Read(text, mistakes, sections);
         plan.Land = land;
         plan.Drawn = drawn;
         plan.Move(x, y);

@@ -1,0 +1,6 @@
+# Workshops, the garage and the sawmill, with homes between them.
+road South_road street -120,5 -> -130,-110 -> -210,-230 -> -300,-380 -> -400,-520 -> -520,-690
+road South_arc  street -130,-110 -> -10,-130 -> 140,-100 -> 260,-90 -> 340,-10 -> 300,65
+road Kajiya     lane   -10,-130 -> 10,-240 -> 100,-290 -> 210,-210
+
+area harbor -220,-200 -> 370,-40 house=3 townhouse=2

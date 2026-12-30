@@ -10,10 +10,10 @@ public static class CityMap
 {
     public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path, Network? lanes = null)
     {
-        const float scale = 7;
         var land = layout.Bounds.Grow(4);
         foreach (var r in Reach(layout))
             land = new(Math.Min(land.X0, r.X0 - 4), Math.Min(land.Y0, r.Y0 - 4), Math.Max(land.X1, r.X1 + 4), Math.Max(land.Y1, r.Y1 + 4));
+        float scale = Math.Min(7, 8000 / (float)Math.Max(land.X1 - land.X0, land.Y1 - land.Y0));      // no graphics card takes a much larger picture
         int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale) + 40;
         using var target = new RenderTarget2D(device, w, h);
         using var dot = new Texture2D(device, 1, 1);
@@ -39,8 +39,14 @@ public static class CityMap
         device.Clear(new Color(112, 184, 100));
         sprites.Begin();
         foreach (var kind in new[] { "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y" })
+        {
             foreach (var m in layout.Lands(kind))
                 Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
+            // the streets of each section in its color, and over their ends those that all share
+            if (kind == "road" && plan.Sections.Count > 0)
+                foreach (var r in plan.Roads.OrderBy(r => r.Section == ""))
+                    foreach (var p in r.Plots(r.A, r.B, -r.Half, r.Half)) Lie(p.Moved(plan.X, plan.Y), r.Section == "" ? new(46, 156, 156) : SectionColor(plan.Sections.IndexOf(r.Section)));
+        }
         foreach (var m in layout.Marks) if (Ramp(m) is { } ramp) Box(m.Area, ramp);
         foreach (var m in around.Marks.Where(m => m.Kind == "road")) Box(m.Area, new(46, 156, 156));
         Strips(sprites, dot, around.Strips, At, scale, land.Grow(40));
@@ -115,6 +121,19 @@ public static class CityMap
                 Text($"{at:0}", spot, Color.Yellow, 0, .8f);
             }
         }
+        foreach (var (name, i) in plan.Sections.Select((s, i) => (s, i)))
+        {
+            // on the middle one of its streets
+            var middles = plan.Roads.Where(r => r.Section == name).Select(r => r.At((r.A + r.B) / 2, 0)).ToArray();
+            if (middles.Length == 0) middles = plan.Areas.Where(a => a.Line.Section == name).Select(a => ((a.Land.X0 + a.Land.X1) / 2, (a.Land.Y0 + a.Land.Y1) / 2)).ToArray();      // all of its streets are shared
+            if (middles.Length == 0) continue;
+            var (mx, my) = middles.MinBy(p => middles.Sum(q => Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Y - q.Y) * (p.Y - q.Y))));
+            var spot = At(mx + plan.X, my + plan.Y);
+            float size = Math.Max(w / 1100f, 2);
+            var half = font.MeasureString(name) * size / 2 + new Vector2(12, 4);
+            sprites.Draw(dot, new Rectangle((int)(spot.X - half.X), (int)(spot.Y - half.Y), (int)half.X * 2, (int)half.Y * 2), SectionColor(i));
+            Text(name, spot, Color.White, 0, size);
+        }
         sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
         sprites.DrawString(font, lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks. Purple line: railing.", new Vector2(10, 10), Color.White);
         sprites.End();
@@ -122,6 +141,8 @@ public static class CityMap
         using var f = File.Create(path);
         target.SaveAsPng(f, w, h);
     }
+
+    static Color SectionColor(int i) => new[] { new Color(196, 60, 110), new(200, 110, 20), new(110, 80, 200), new(60, 120, 40), new(30, 90, 170), new(140, 90, 50), new(170, 50, 170), new(110, 110, 20) }[i % 8];
 
     /// <summary>What may stand further back than the lots of the usual depth: landmarks, and buildings of our own.</summary>
     public static IEnumerable<Rect> Reach(Layout layout) => layout.Sections.Where(s => s.Title.StartsWith("landmark ") || s.Title.StartsWith("lot "))

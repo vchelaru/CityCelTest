@@ -52,7 +52,7 @@ public sealed class CitySource : IWorldSource
         if (at.Length == 0) at = [Vector2.Zero];
         Regions = at.Select(a =>
         {
-            var plan = RegionPlan.Read(texts[0].Text, new());
+            var plan = RegionPlan.Read(texts[0].Text, new(), CityFiles.Sections(texts));
             plan.Land = CityFiles.Land(texts);
             plan.Move(a.X, a.Y);
             plan.Hubs.Add(Playground.Plan(playground.At + a));
@@ -78,7 +78,7 @@ public sealed class CitySource : IWorldSource
                     yield return null;
                 }
             }
-            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i], CityFiles.Land(texts), CityFiles.Drawn(texts))) yield return region == null ? null : new(region, ramps, valley);
+            foreach (var region in CityFiles.Steps(texts[0].Text, ramps, valley, at[i], CityFiles.Land(texts), CityFiles.Drawn(texts), CityFiles.Sections(texts))) yield return region == null ? null : new(region, ramps, valley);
         }
     }
 

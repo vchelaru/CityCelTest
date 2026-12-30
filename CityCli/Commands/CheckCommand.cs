@@ -7,37 +7,43 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1);
-        City.Open();
+        var args = new Arguments("check", argv, 0, 1, "plan");
+        City.Open(args.Get("plan"));
+        var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
+        if (wrong != null) throw args.Wrong(wrong);
+        string plan = CityFiles.OtherPlan ?? "city.txt";
         var mistakes = City.Check(out var region);
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
-        if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes)}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
+        if (mistakes.Count > 0)
+        {
+            string Count(int n) => n == 1 ? "1 mistake" : $"{n} mistakes";
+            var here = mistakes.Where(m => section == null || m.Line.File == $"{RegionPlan.Towns}{only}/{section}.txt").ToList();
+            return (string.Join("\n", here.Select(m => City.Text(m)).Append(section == null ? Count(here.Count) : $"{Count(here.Count)} in {only}/{section}, {mistakes.Count - here.Count} outside of it")), 1);
+        }
         var missing = City.ToExport(region!);
         var materials = new Palette(CityFiles.Materials);
         var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
         if (open.Length > 0) return (string.Join("\n", open), 1);
-        var only = args.Positional.FirstOrDefault();
-        if (only != null && !region!.Plan.Hubs.Exists(h => h.Name == only)) throw args.Wrong($"there is no hub '{only}'. Hubs: {string.Join(", ", region.Plan.Hubs.Select(h => h.Name))}");
 
         var lines = new List<string>();
         for (int i = 0; i < region!.Hubs.Count; i++)
         {
             if (only != null && region.Plan.Hubs[i].Name != only) continue;
-            var lots = region.Hubs[i].Sections.Where(s => s.Order != null).OrderBy(s => s.Order!.Line).ToList();
+            var lots = region.Hubs[i].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line).ToList();
             lines.AddRange(lots.Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[i].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}")));
-            if (only != null) lines.AddRange(Free(region.Hubs[i], lots));
+            if (only != null) lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
         }
         lines.Add(missing.Length > 0
-            ? $"city.txt has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
-            : $"city.txt has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
+            ? $"{plan} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
+            : $"{plan} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
         return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
     }
 
     /// <summary>The lengths where buildings stand that no lot line asked for.</summary>
-    static IEnumerable<string> Free(Layout layout, List<Layout.Section> lots)
+    static IEnumerable<string> Free(Layout layout, List<Layout.Section> lots, string? section)
     {
         yield return "free for lot lines, by road and side:";
-        foreach (var side in layout.Stretches.GroupBy(t => (t.Road, t.Side)))
+        foreach (var side in layout.Stretches.Where(t => section == null || t.Road.Section == section).GroupBy(t => (t.Road, t.Side)))
         {
             var free = new List<string>();
             foreach (var t in side.OrderBy(t => t.A))

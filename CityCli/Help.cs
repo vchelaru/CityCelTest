@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>]",
+            "citycli check [<hub>[/<section>]] [--plan <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -28,23 +28,27 @@ static class Help
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
               AREAMIXES
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
+            With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
+            --plan <file>       Another plan than city.txt, on level land, with the towns/ folder beside it. For trying out a town.
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--lanes] [--out <file.png>]",
+            "citycli map [<hub>] [--lanes] [--out <file.png>] [--plan <file>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
             numbers that lot and landmark lines and "shot" use. Every building has its type on it.
+            In a town with sections, each one has a color for its streets and its name on it. Streets that they share are as ever.
+            --plan <file>       As for "check".
             --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
             --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
             """,
             "citycli map Minato"),
         new("shot",
             "Take screenshots of places named as in the plan, and print their paths",
-            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>]",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--plan <file>]",
             """
             A spot is one of:
               <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
@@ -64,6 +68,7 @@ static class Help
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
             --hour <h:mm>       Default: the start time in daylight.txt.
+            --plan <file>       As for "check".
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
@@ -92,7 +97,7 @@ static class Help
             "citycli talk genzo --pick 2,1 --hour 17:45"),
         new("drive",
             "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
-            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van]",
+            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
             A place is <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land.
@@ -107,19 +112,23 @@ static class Help
             --every <seconds>     Between two pictures. Default: nine, evenly over the drive.
             --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.
             --car <name>          A file in cars/. Default: the one in handling.txt.
+            --plan <file>         As for "check".
             Each drive has a folder of its own, out/drives/<number>. "session" takes the recording in it.
             """,
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),
         new("compare",
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
-            "citycli compare <earlier plan> [\"<spot>\" ...] [--out <file.png>]",
+            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
             """
             The earlier plan is a copy of city.txt from before the edit, such as out/before.txt. It is built with buildings/ as it is now.
+            Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
+            With a section, as Sakura/center: only what changed along its streets, and how many changes are elsewhere.
             One line for every building, road, landmark, hub and freeway that was added, removed or moved, or is another one now. A line
             for a building begins with a spot that "shot" and this command take. Buildings that only changed their color, floors or
             signs are listed too. Trees and parked cars are not.
             With spots, written as for "shot": also one picture with BEFORE on the left and AFTER on the right, a row for each.
             --out <file.png>    Default: out/compare.png. An older file is replaced.
+            --plan <file>       What to compare with, instead of city.txt. As for "check".
             """,
             "citycli compare out/before.txt \"Yunohana.Yunokami at 88 north\""),
         new("show",

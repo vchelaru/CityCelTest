@@ -1,0 +1,6 @@
+# The school and family homes.
+road Sakura_lane lane -100,220 -> -170,140 -> -190,-5
+
+area houses -420,-40 -> -80,470
+
+landmark school on West_side at 200 left
