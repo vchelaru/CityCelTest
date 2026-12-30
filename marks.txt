@@ -156,3 +156,23 @@
 39 fixed: woods reach the horizon, and thin out toward the tops with clearings and rock
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -207.728,3951.921,184.604, 2046.2 m away
   view: eye=993.3562,2302.8435,26.5023 way=-0.379187,0.913278,-0.148795 wide=69.98 window=1280,720 mouse=415,147 hour=15.0570 car=991.055,2308.385,112.548
+
+40 fixed: no lanes and no straight lines through the green
+  under: ground or rail at 4096.00,0.00,0.00 turn 0, hit 4256.519,-52.695,0.740, 35.4 m away, Wangan at 1274 toward Minato
+  view: eye=4255.1602,-87.8581,5.0200 way=0.391504,0.908246,-0.147692 wide=69.98 window=1280,720 mouse=290,343 hour=14.1750 car=4257.535,-82.348,66.681
+
+41 ignored: woods are drawn up to 5 km, farther away only their ground shows
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -602.421,5987.670,503.313, 6721.9 m away
+  view: eye=4419.8003,1547.4033,8.5774 way=-0.690092,0.707060,-0.154399 wide=69.98 window=1280,720 mouse=571,147 hour=14.6556 car=4415.609,1551.697,89.304
+
+42 fixed: fences stand only along wheat and stubble
+  under: ground or rail at 4096.00,2048.00,0.00 turn 0, hit 4757.336,2650.059,11.868, 17.0 m away, Wangan at 4052 toward Minato
+  view: eye=4762.1660,2633.8730,13.9407 way=0.128568,0.981021,-0.145149 wide=69.98 window=1280,720 mouse=235,349 hour=15.0464 car=4762.945,2639.822,79.606
+
+43 ignored: a buoy, on purpose
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit 5242.266,3933.053,0.000, 99.8 m away
+  view: eye=5157.8447,3985.8232,7.5018 way=0.928081,-0.341557,-0.148341 wide=69.98 window=1280,720 mouse=831,294 hour=15.5983 car=5163.476,3983.751,24.795
+
+44 open
+  under: distant_woods_1 at -522.09,3351.19,214.61 turn 293, hit -524.061,3350.526,224.932, 2502.9 m away
+  view: eye=1877.9834,2679.7539,13.5878 way=-0.952568,0.256201,-0.164240 wide=69.98 window=1280,720 mouse=649,127 hour=17.2686 car=1872.189,2681.312,164.946
