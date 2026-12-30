@@ -69,10 +69,11 @@ public class TalkTests
         Assert.StartsWith("open True, car stands, clock stands, talk stands", said["pause, in a talk"][0]);
         Assert.Contains("open False", said["pause, click on Resume"][0]);
         Assert.Contains("talk goes on", said["pause, click on Resume"][0]);
-        // the sliders of the haze, over a running game
-        Assert.Equal($"100 %, 0 m, 550 m, 45 % | {Haze.Default}", said["haze, open"][0]);
-        Assert.Equal($"200 %, 0 m, 300 m, 95 % | {Haze.At(2)}", said["haze, dragged"][0]);
+        // V opens the sliders of the haze over the running game, and V closes them
+        Assert.Equal($"open True, 100 %, 0 m, 550 m, 45 % | {Haze.Default}", said["haze, open"][0]);
+        Assert.Equal($"open True, 200 %, 0 m, 300 m, 95 % | {Haze.At(2)}", said["haze, dragged"][0]);
         Assert.Equal(said["haze, open"][0], said["haze, reset"][0]);
+        Assert.StartsWith("open False", said["haze, V again"][0]);
         Assert.Equal("0", said["bytes of 200 frames"][0]);
     }
 

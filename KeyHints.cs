@@ -19,6 +19,7 @@ static class KeyHints
         ("R", "Restart"),
         ("T", "Time"),
         ("C", "Camera"),
+        ("V", "Haze"),
     };
 
     const int Outline = 3;

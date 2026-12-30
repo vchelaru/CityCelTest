@@ -544,7 +544,17 @@ static string LoadingRing()
     return $"{string.Join(' ', shown)}\n{CityGame.Counted:F2} of {CityGame.All:F2}";
 }
 
-// The panel of the haze: its first thumb dragged to the end, then a click on Reset.
+// Holds a key of the keyboard down for a frame. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
+static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key)
+{
+    var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+    down.Add(key);
+    game.RunOneFrame();
+    down.Remove(key);
+    game.RunOneFrame();
+}
+
+// The panel of the haze: V, its first thumb dragged to the end, a click on Reset, and V again.
 static void HazeSliders(CityGame game, List<string> lines)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
@@ -554,8 +564,8 @@ static void HazeSliders(CityGame game, List<string> lines)
         ((Mouse)(object)mouse).At = new(x, y);
         foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
     }
-    void See(string name) { game.RunOneFrame(); lines.Add($"haze, {name}: {game.HazePanel.Numbers} | {game.Haze.Now}"); }
-    game.HazePanel.Open = true;
+    void See(string name) { game.RunOneFrame(); lines.Add($"haze, {name}: open {game.HazePanel.Open}, {game.HazePanel.Numbers} | {game.Haze.Now}"); }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
     try
     {
         Gum.Forms.FormsUtilities.SetCursor(mouse);
@@ -567,7 +577,9 @@ static void HazeSliders(CityGame game, List<string> lines)
         At(1019, 396, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
     }
-    finally { Gum.Forms.FormsUtilities.SetCursor(real!); game.HazePanel.Open = false; }
+    finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
+    See("V again");
 }
 
 // Esc in the middle of a drive, and while the first letters of a talk are typed.
