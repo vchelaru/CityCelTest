@@ -122,9 +122,11 @@ public class RoadMapTests(ITestOutputHelper output)
                 {
                     if (r.Course != null)
                     {
-                        Assert.True(r.Locate(l.X + p.X - Map.Plan(hub.Hub).X, l.Y + p.Y - Map.Plan(hub.Hub).Y, out double u, out double o));
-                        var d = r.Way(u);
-                        off = (float)o * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));
+                        double x = l.X + p.X - Map.Plan(hub.Hub).X, y = l.Y + p.Y - Map.Plan(hub.Hub).Y;
+                        if (!r.Locate(x, y, out double u, out _)) u = new[] { r.A, r.B }.MinBy(e => Math.Pow(r.At(e, 0).X - x, 2) + Math.Pow(r.At(e, 0).Y - y, 2));    // it goes on straight past the end, up to a freeway
+                        var (c, d) = (r.At(u, 0), r.Way(u));
+                        Assert.True(Math.Abs((x - c.X) * d.X + (y - c.Y) * d.Y) < 15, $"{Name(l)} is not beside its road");
+                        off = (float)((y - c.Y) * d.X - (x - c.X) * d.Y) * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));
                     }
                     else off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
                 }

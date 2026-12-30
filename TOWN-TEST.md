@@ -40,7 +40,7 @@ So every section gets one place that people recognize from the road and that sho
 
 ## Streets of draft 1
 
-Written out as a town in `Tests/sakura/`, with its six sections. No point had to move. `--plan Tests/sakura/city.txt` shows it, on level ground and without its freeways. Coordinates of the whole land; a smooth line runs through the points.
+The sketch, in coordinates of the whole land. The streets as they are now stand in `city.txt` and `towns/Sakura/`; a smooth line runs through the points.
 
 ```
 main   Ekimae      2900,-1003 3050,-1012 3180,-995 3300,-985 3400,-990 3490,-975 3600,-935 3700,-905 3800,-860
