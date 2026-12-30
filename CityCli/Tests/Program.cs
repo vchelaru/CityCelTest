@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -285,6 +285,7 @@ static string TreeSwitch()
     var lines = new List<string>();
     float[] steps = [.125f, .375f, .5f, .625f, .875f];
     CityGame? game = null;
+    FarMaps.AllAtOnce = true;                                            // so that the triangles are those of every map
     foreach (var sort in TreeSorts())
     {
         var model = new CelModel(null, CityFiles.Model(sort), new Palette(CityFiles.Materials));
@@ -317,6 +318,7 @@ static string TreeSwitch()
             }
         }
     }
+    FarMaps.AllAtOnce = false;
     return string.Join('\n', lines);
 }
 
@@ -545,6 +547,29 @@ static string UnderClouds()
 }
 
 // Woods behind that mountain, at some hours: how many pixels change when the trees that stand in its shade throw no shadows, how many are in warm light, and the triangles without and with them.
+// Trees up to 400 m away with the far shadow maps in turns and all at once: how many pixels differ, how many of the picture without shadows do, and the triangles of the three.
+static string FarTurns()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    for (int x = -200; x < 240; x += 24)
+        for (int y = -120; y < 240; y += 24) pieces.Add(new((x / 24 + y / 24) % 2 == 0 ? "woods_1" : "cedars", x, y, 0, (x * 7 + y * 3) % 360));
+    CityGame? game = null;
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var triangles = new List<int>();
+    // the first picture draws every map, the second one keeps one of them
+    CityRuns.Shot At(float north) => new("", "", 160, 50, 180, Eye: new(260, 50 + north, 40), Target: new(60, 50 + north, 0), Talk: g => { game = g; g.At(15); return true; });
+    foreach (bool all in new[] { false, true })
+    {
+        FarMaps.AllAtOnce = all;
+        CityGame.Take(new CityRuns([At(0), At(.5f), At(1)], "out", 15, p => { pictures.Add(p); triangles.Add(game!.Renderer.Triangles); }) { City = region, Picture = Path.Combine("out", "turns.png") });
+    }
+    FarMaps.AllAtOnce = false;
+    return string.Join('\n', Enumerable.Range(0, 3).Select(i => $"{pictures[i].Zip(pictures[i + 3]).Count(p => p.First != p.Second)} {triangles[i]} {triangles[i + 3]}"));
+}
+
 // A car at night beside a wall of rock whose faces look turned, and beside the same one with even faces: how many pixels differ, and how many the headlights light on it.
 static string RockLight()
 {
@@ -607,9 +632,10 @@ static string HillTrees()
         foreach (bool all in new[] { false, true })
         {
             CelRenderer.AllShadows = all;
+            FarMaps.AllAtOnce = true;                                    // so that the triangles are those of every map
             CityGame.Take(new CityRuns([shot], "out", hour, p => { pictures.Add(p); triangles.Add(game!.Renderer.Triangles); }) { City = region, Picture = Path.Combine("out", "hill.png") });
         }
-        CelRenderer.AllShadows = false;
+        CelRenderer.AllShadows = FarMaps.AllAtOnce = false;
         lines.Add($"{hour} {pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.G > 120 && c.G > c.B + 40)} {string.Join(' ', triangles)}");
     }
     return string.Join('\n', lines);

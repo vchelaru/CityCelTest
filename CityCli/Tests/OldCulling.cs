@@ -211,7 +211,7 @@ sealed class PlainCulling
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
                 if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) continue;
-                b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, Sides);
+                b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, Sides, 0);
                 Places[at - 1] = Places[at - 1].By(-_now.Sun * Batch.SetLand);
             }
         }

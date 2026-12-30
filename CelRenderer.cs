@@ -254,12 +254,12 @@ public sealed class Batch
     }
 
     /// <summary>Finds the runs that can throw a shadow in map c, see CelRenderer.Casts.</summary>
-    internal void FindShadowRuns(int c, Vector3 shift, in Matrix light, Vector4[] cascades, List<Vector4> sides)
+    internal void FindShadowRuns(int c, Vector3 shift, in Matrix light, Vector4[] cascades, List<Vector4> sides, float moves)
     {
         ShadowRuns[c].Clear();
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
         foreach (ref readonly var p in Model.Sections.AsSpan())
-            if (CelRenderer.Casts(Vector3.Transform(p.Center + shift, light), p.Radius, cascades, c, sides)) Add(ShadowRuns[c], p);
+            if (CelRenderer.Casts(Vector3.Transform(p.Center + shift, light), p.Radius, cascades, c, sides, moves)) Add(ShadowRuns[c], p);
     }
 
     /// <summary>Its copies look like this from now on. For a batch that moves.</summary>
@@ -290,9 +290,12 @@ public sealed class CelRenderer : IDisposable
     readonly Effect _fx;
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
+    readonly Texture2D _white;
     RenderTarget2D? _big, _bigSmall;         // of the main picture, and of the small one
     readonly float[] _mainSplits;
     int _maps = CascadeCount;                // shadow maps of this picture
+    readonly FarMaps _far = new();
+    readonly bool[] _old = new bool[CascadeCount];                             // the maps that are not drawn in this picture, but read as they are
     Point _size;                             // of this picture
     bool _more;                              // the small picture was just drawn, and the counts go on from it
     DynamicVertexBuffer _instances;
@@ -327,6 +330,7 @@ public sealed class CelRenderer : IDisposable
     static readonly RasterizerState AllFaces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
     /// <summary>Solids write into the stencil where the picture shows a car, so that the lines around cars know what is behind them.</summary>
+    static readonly DepthStencilState Emptied = new() { DepthBufferFunction = CompareFunction.Always };
     static readonly DepthStencilState Cars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 1 };
     static readonly DepthStencilState NoCars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 0 };
     static readonly DepthStencilState AroundCars = new() { DepthBufferWriteEnable = false, StencilEnable = true, StencilFunction = CompareFunction.NotEqual, ReferenceStencil = 1 };
@@ -360,8 +364,9 @@ public sealed class CelRenderer : IDisposable
     {
         _splits = _mainSplits = new[] { Near, sharp, 42, 130, 420 };
         (_device, _fx) = (device, fx);
-        _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24);
+        _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24, 0, RenderTargetUsage.PreserveContents);
         _sprites = new SpriteBatch(device);
+        (_white = new Texture2D(device, 1, 1)).SetData(new[] { Color.White });
         MakeRoom(maxCopies);
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
@@ -394,7 +399,7 @@ public sealed class CelRenderer : IDisposable
         _streaks.Dispose();
         Hills.Dispose();
         Clouds?.Dispose();
-        foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
 
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
@@ -473,8 +478,10 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         FitCascades(view, projection);
+        Array.Clear(_old);
+        if (small == null) _far.Choose(new(_lightView, _origin, batches, Hills.Shown, _night), _culling.Ends(viewProjection, eye), _cascades, _old);
         _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves
-        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night), Hills, small);
+        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old), Hills, small);
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
@@ -488,13 +495,16 @@ public sealed class CelRenderer : IDisposable
 
         // ---- shadows: every cascade side by side in one texture
         _device.SetRenderTarget(_shadow);
-        _device.Clear(Color.White);
-        _device.BlendState = BlendState.Opaque;
-        _device.DepthStencilState = DepthStencilState.Default;
-        _device.RasterizerState = BothSides;
+        bool some = Array.IndexOf(_old, true) >= 0 || small != null;          // the others stay
+        if (!some) _device.Clear(Color.White);
         for (int c = 0; c < _maps; c++)
         {
+            if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
+            if (some) Empty();
+            _device.BlendState = BlendState.Opaque;
+            _device.DepthStencilState = DepthStencilState.Default;
+            _device.RasterizerState = BothSides;
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
             foreach (var b in batches)
@@ -505,7 +515,7 @@ public sealed class CelRenderer : IDisposable
                     else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
                 }
             // the last one shows places so far away that smoke is hardly seen there
-            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.Sides)) DrawCalls += effects!.DrawSmokeShadow();
+            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
         }
 
         // ---- the scene
@@ -722,6 +732,14 @@ public sealed class CelRenderer : IDisposable
         Triangles += triangles * count;
     }
 
+    /// <summary>Empties the shadow map that is drawn next, and only that one. Clear empties all of the texture.</summary>
+    void Empty()
+    {
+        _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, Emptied, BothSides);
+        _sprites.Draw(_white, new Rectangle(0, 0, ShadowSize, ShadowSize), null, Color.White, 0, Vector2.Zero, SpriteEffects.None, .99999f);
+        _sprites.End();
+    }
+
     /// <summary>Each cascade is a square around a sphere, so its size never changes, and moves in whole texels, so edges don't crawl.</summary>
     void FitCascades(in Matrix view, in Matrix projection)
     {
@@ -763,8 +781,9 @@ public sealed class CelRenderer : IDisposable
     /// <summary>
     /// Can a ball throw a shadow on something in the view that takes its shadows from cascade c? at: as the sun sees it. Pixels take the sharpest cascade
     /// they are in, but far ones never the third (FarModels in Cel.fx), so what is well inside a sharper one isn't needed in this one.
+    /// moves: how far that one can move until this one is drawn again.
     /// </summary>
-    internal static bool Casts(Vector3 at, float radius, Vector4[] cascades, int c, List<Vector4> sides)
+    internal static bool Casts(Vector3 at, float radius, Vector4[] cascades, int c, List<Vector4> sides, float moves = 0)
     {
         var own = cascades[c];
         radius += 4 * own.W;                                            // the filter reaches a few texels
@@ -773,7 +792,7 @@ public sealed class CelRenderer : IDisposable
         if (c > 0)
         {
             var sharper = cascades[c == CascadeCount - 1 ? c - 2 : c - 1];
-            float inside = .49f / sharper.Z - radius;
+            float inside = .49f / sharper.Z - radius - moves;
             if (Math.Abs(at.X - sharper.X) < inside && Math.Abs(at.Y - sharper.Y) < inside) return false;
         }
         foreach (var side in sides) if (side.X * at.X + side.Y * at.Y + side.Z * (at.Z * DepthRange - Deeper * own.W) > side.W + radius) return false;

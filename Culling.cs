@@ -10,8 +10,8 @@ using Four = System.Runtime.Intrinsics.Vector128<float>;
 
 namespace CityCelTest;
 
-/// <summary>What culling has to know about a picture. Light: the world as the sun sees it. Cascades: see CelRenderer.FitCascades. Maps: how many of them are in use. Origin: the point of the world that all of it counts from.</summary>
-readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night);
+/// <summary>What culling has to know about a picture. Light: the world as the sun sees it. Cascades: see CelRenderer.FitCascades. Maps: how many of them are in use. Old: those that are not drawn now, see FarMaps; null: every map is drawn in every frame. Origin: the point of the world that all of it counts from.</summary>
+readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null);
 
 /// <summary>Picks what is drawn: in the picture, and in each of the shadow maps. It needs no graphics card.</summary>
 sealed class Culling
@@ -24,12 +24,24 @@ sealed class Culling
     public readonly BoundingFrustum View = new(Matrix.Identity);
     /// <summary>What limits the things whose shadow can be in view, see CelRenderer.Outline.</summary>
     public readonly List<Vector4> Sides = new();
+    readonly List<Vector4> _wideSides = new();                      // the same for the maps that take turns
+    public List<Vector4> SidesOf(int c) => Late(c) ? _wideSides : Sides;
+    bool Late(int c) => _now.Old != null && FarMaps.Has(c);
     const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
     Sights _now;
     int[] _found = [];                       // the copies in view, batch by batch, and their level of detail
     byte[] _band = [];
     readonly Occlusion _hidden = new();
-    readonly Vector3[] _ends = new Vector3[8];
+    readonly Vector3[] _ends = new Vector3[8], _wide = new Vector3[5];
+
+    /// <summary>The eye and the four far corners of a view.</summary>
+    public ReadOnlySpan<Vector3> Ends(in Matrix viewProjection, Vector3 eye)
+    {
+        View.Matrix = viewProjection;
+        View.GetCorners(_ends);
+        _ends[3] = eye;                                                 // and the far corners come after it
+        return _ends.AsSpan(3);
+    }
 
     /// <summary>For so many copies in all batches together. False: there was enough.</summary>
     public bool MakeRoom(int copies)
@@ -108,9 +120,13 @@ sealed class Culling
             }
         }
         LeaveOutHidden(batches, eye);
-        View.GetCorners(_ends);
-        _ends[3] = eye;                                                 // and the far corners come after it
-        CelRenderer.Outline(_ends.AsSpan(3), _now.Light, Sides);
+        var ends = Ends(viewProjection, eye);
+        CelRenderer.Outline(ends, _now.Light, Sides);
+        if (_now.Old != null)
+        {
+            FarMaps.Widen(ends, _wide);
+            CelRenderer.Outline(_wide, _now.Light, _wideSides);
+        }
 
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
         FindBeams();
@@ -159,6 +175,7 @@ sealed class Culling
     int TakeShadow(Batch b, int c, Vector3 shift, HillMap? hills, int at)
     {
         b.ShadowStart[c] = at;
+        if (_now.Old?[c] == true) { b.ShadowCount[c] = 0; return at; }
         float down = b.Caster(c).Down;
         ref readonly var beam = ref _beams[c];
         if (b.Groups.Length == 0) at = Take(beam, 0, b.Count, false, at);
@@ -175,7 +192,7 @@ sealed class Culling
         }
         b.ShadowCount[c] = at - b.ShadowStart[c];
         if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) return at;
-        b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, Sides);
+        b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, SidesOf(c), Late(c) ? FarMaps.Moves : 0);
         Places[at - 1] = Places[at - 1].By(-_now.Sun * Batch.SetLand);
         return at;
 
@@ -194,25 +211,31 @@ sealed class Culling
 
     void FindBeams()
     {
-        int fours = (Sides.Count + 3) / 4;
-        if (fours != _sides.Length) _sides = new (Four, Four, Four, Four)[fours];
-        Array.Fill(_sides, (Four.Zero, Four.Zero, Four.Zero, Vector128.Create(float.PositiveInfinity)));
-        for (int i = 0; i < Sides.Count; i++)
+        ByFour(Sides, ref _sides);
+        ByFour(_wideSides, ref _wideFour);
+        for (int c = 0; c < _now.Maps; c++) _beams[c] = new Beam(_now.Light, _now.Cascades, c, Late(c) ? _wideFour : _sides, Late(c) ? FarMaps.Moves : 0);
+
+        static void ByFour(List<Vector4> sides, ref (Four X, Four Y, Four Z, Four Far)[] into)
         {
-            ref var s = ref _sides[i / 4];
-            s = (s.X.WithElement(i % 4, Sides[i].X), s.Y.WithElement(i % 4, Sides[i].Y), s.Z.WithElement(i % 4, Sides[i].Z), s.Far.WithElement(i % 4, Sides[i].W));
+            int fours = (sides.Count + 3) / 4;
+            if (fours != into.Length) into = new (Four, Four, Four, Four)[fours];
+            Array.Fill(into, (Four.Zero, Four.Zero, Four.Zero, Vector128.Create(float.PositiveInfinity)));
+            for (int i = 0; i < sides.Count; i++)
+            {
+                ref var s = ref into[i / 4];
+                s = (s.X.WithElement(i % 4, sides[i].X), s.Y.WithElement(i % 4, sides[i].Y), s.Z.WithElement(i % 4, sides[i].Z), s.Far.WithElement(i % 4, sides[i].W));
+            }
         }
-        for (int c = 0; c < _now.Maps; c++) _beams[c] = new Beam(_now.Light, _now.Cascades, c, _sides);
     }
     readonly Beam[] _beams = new Beam[CelRenderer.CascadeCount];
-    (Four X, Four Y, Four Z, Four Far)[] _sides = [];                // as Sides, four at a time
+    (Four X, Four Y, Four Z, Four Far)[] _sides = [], _wideFour = [];                // as Sides, four at a time
 
     /// <summary>What CelRenderer.Casts says about one of the shadow maps, for many balls.</summary>
-    readonly struct Beam(in Matrix light, Vector4[] cascades, int c, (Four X, Four Y, Four Z, Four Far)[] sides)
+    readonly struct Beam(in Matrix light, Vector4[] cascades, int c, (Four X, Four Y, Four Z, Four Far)[] sides, float moves)
     {
         readonly Four _a = Vector128.Create(light.M11, light.M12, light.M13, 0), _b = Vector128.Create(light.M21, light.M22, light.M23, 0), _c = Vector128.Create(light.M31, light.M32, light.M33, 0), _d = Vector128.Create(light.M41, light.M42, light.M43, 0);
         readonly Vector4 _own = cascades[c], _sharper = c == 0 ? default : cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1];
-        readonly float _half = .5f / cascades[c].Z, _inside = c == 0 ? float.NegativeInfinity : .49f / cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1].Z;
+        readonly float _half = .5f / cascades[c].Z, _inside = c == 0 ? float.NegativeInfinity : .49f / cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1].Z - moves;
         readonly (Four X, Four Y, Four Z, Four Far)[] _sides = sides;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
