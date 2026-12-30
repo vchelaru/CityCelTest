@@ -17,7 +17,7 @@ static class LandWoods
     /// <summary>All are drawn up to here. A square gets its own trees as a whole, the back of it too: with fewer there, the wood would close up at that moment.</summary>
     const float All = 2400;
     /// <summary>Which share of the trees is drawn so far away. Always the same ones first, so that they come one by one.</summary>
-    public static float Share(float far) => MathF.Pow(All / Math.Max(far, All), 3.2f) * Math.Clamp((Reach - far) / 900, 0, 1);
+    public static float Share(float far) => MathF.Pow(All / Math.Max(far, All), 2.8f) * Math.Clamp((Reach - far) / 900, 0, 1);
 
     const string Cedars = "distant_cedars", Leaves = "distant_woods_1", Leaves2 = "distant_woods_2", One = "distant_tree", Pink = "distant_cherry";
     public static readonly string[] Models = [Cedars, Leaves, Leaves2, One, Pink];
