@@ -27,6 +27,6 @@ A phase isn't done until what got in the way is written down where the next agen
 
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
-- **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty.
-- **Trying a plan without touching `city.txt`:** `citycli` only reads the `city.txt` in its own folder. Write the plan as a test town like `Tests/bent_town.txt`, and copy it over `city.txt` in a worktree while you look at it.
+- **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty until issue 8 is done.
+- **Trying a plan without touching `city.txt`:** `citycli` only reads the `city.txt` in its own folder. In a worktree, `cp Tests/bent_town.txt city.txt && rm land.txt`, look at it, then `git checkout city.txt land.txt`. With `land.txt` there, `check` wants the town in it. Issue 9 would make this one option.
 

@@ -71,8 +71,8 @@ lane   -           3320,-905 3300,-985
 
 ### What doesn't
 
-- Freeways, slopes, decks and canals need streets straight along x or y. `check` says so. Sakura's main road bends and carries two freeways, so this comes before the center.
-- A street that ends in the open gets no traffic.
+- Freeways, slopes, decks and canals need streets straight along x or y. `check` says so. Sakura's main road bends and carries two freeways, so this comes before the center (issue 10).
+- A street that ends in the open gets no traffic (issue 8).
 - Positions along a bent street shift when an earlier point of it changes.
 - Nothing thins out: an area has one mix of buildings, and lots fill a street to its end.
 - Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
