@@ -108,7 +108,7 @@ lane   -           3320,-905 3300,-985
 ### Density and the insides of blocks
 
 - One line thins out the whole town: `center 45,110 dense=130 reach=820`. The hamlet in the north and the shrine side have a small one of their own. 1627 buildings became 1061.
-- Gaps, fields, farms, yards and the end of the sidewalk come from code (`CityGen/Density.cs`). The ten lanes with a second row are written in the sections.
+- Gaps, fields, farms, yards and the end of the sidewalk come from code (`CityGen/Density.cs`). The eight lanes with a second row are written in the sections.
 - Single missing houses looked like mistakes. A side of a street is now built or left open in lengths of about 34 m.
 - Fields in a grid looked laid out. Groups of them now lie at different angles, in uneven rows.
 - Large lawns remain inside the blocks south-west of the station and in the east. They hardly show from the car.
