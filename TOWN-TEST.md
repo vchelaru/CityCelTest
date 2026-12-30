@@ -72,7 +72,6 @@ lane   -           3320,-905 3300,-985
 ### What doesn't
 
 - Slopes, decks and canals need streets straight along x or y. `check` says so.
-- A street that ends in the open gets no traffic (issue 8).
 - Two crossings on a main road about 25 m apart leave part of the town without traffic, and `check` doesn't say so (issue 13). Look at `map <hub> --lanes`.
 - Positions along a bent street shift when an earlier point of it changes.
 - Where streets meet at an angle, the houses at the corner show large blank side walls. Only right-angled corners get a corner building.

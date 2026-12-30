@@ -100,6 +100,14 @@ public sealed partial class Cars
         for (int i = c.At + 1; i < c.Route.Count && to < seen; to += c.Route[i++].Length)
         {
             var l = c.Route[i];
+            if (l.Around)
+            {
+                // it stops, and then goes forward and back as the road has room
+                if (to < 1 && v < .3f && TurnAround(c, l.Next[0])) return;
+                (limit, free) = (Math.Min(limit, Limit(0, to - .3f)), Math.Min(free, Math.Max(to, 0)));
+                if (v < .3f && to < 1) why = "waits for room to turn around";
+                break;
+            }
             limit = Math.Min(limit, Limit(l.Fastest * mood, to));
             if (l.Kind != LinkKind.Turn || l.Crossing!.Plain) continue;
             if (to > 0) free = Math.Min(free, to);          // its light may still change
@@ -124,7 +132,7 @@ public sealed partial class Cars
         {
             ref readonly var o = ref _shapes[Index(c.Blocker)];
             free = Math.Min(free, Math.Max(c.Gap - Behind - Closes, 0) + (c.Blocker < 0 ? 0 : _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : 0));
-            float along = Math.Max(o.Vx * c.WayX + o.Vy * c.WayY, 0), room = Wreck(c.Blocker) ? BehindWreck : Behind;
+            float along = Math.Max(o.Vx * c.WayX + o.Vy * c.WayY, 0), room = Wreck(c.Blocker) || c.Blocker >= 0 && AtEnd(_cars[c.Blocker]) ? BehindWreck : Behind;
             float wish = room + v * .8f + v * Math.Max(v - along, -v) / (2 * MathF.Sqrt(Gas * Brake)), gap = Math.Max(c.Gap, .05f);
             gas = Math.Min(gas, c.Gap < room && along < .3f ? -Hard : Math.Max(Gas * (1 - wish * Math.Abs(wish) / (gap * gap)), -Hard));
             // no harder than it takes, unless it must
@@ -138,6 +146,15 @@ public sealed partial class Cars
         c.Blocked = c.Stands > 5 && c.Blocker != TrafficCar.Nobody && (Wreck(c.Blocker) || c.Blocker >= 0 && _cars[c.Blocker].Blocked);
         if ((_step / ThinksEvery + c.Number) % 32 == 0) Avoid(c);
         if (c.Stands > 1.5f) Trouble(c);
+    }
+
+    /// <summary>Does it turn around at the end of its road soon? That takes room behind it.</summary>
+    static bool AtEnd(TrafficCar c)
+    {
+        if (c.Doing != Doing.Driving) return false;
+        float to = -c.S;
+        for (int i = c.At; i + 1 < c.Route.Count && (to += c.Route[i].Length) < 12; i++) if (c.Route[i + 1].Around) return true;
+        return false;
     }
 
     int Index(int blocker) => blocker >= 0 ? blocker : blocker == TrafficCar.Player ? _cars.Length : _cars.Length + 1 + TrafficCar.Thing - blocker;

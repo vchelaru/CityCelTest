@@ -130,9 +130,9 @@ public class BentTownTests
                     if (Ground.GroundAt(At(l.X + p.X - w.Y * side, l.Y + p.Y + w.X * side)).Surface != Surface.Road) { bad.Add($"{l.Road} {l.Kind} at {l.X + p.X:0.0},{l.Y + p.Y:0.0}"); break; }
                 if (Ground.PushOut(At(l.X + p.X, l.Y + p.Y), .82f, .3f) != Vector2.Zero) bad.Add($"{l.Road} {l.Kind} hits something at {l.X + p.X:0.0},{l.Y + p.Y:0.0}");
             }
-        // and one goes on where the last ended, the same way. A line has a point every 2 m, which is up to 8 degrees in a bend
+        // and one goes on where the last ended, the same way. A line has a point every 2 m, which is up to 8 degrees in a bend. Nobody drives along the line at an open end, see Link.Around
         foreach (var (l, o) in Lanes.Links.SelectMany(l => l.Next.Select(o => (l, o))))
-            if (Vector3.Distance(l.At(l.Length), o.At(0)) > .05f || Vector2.Dot(l.Way(l.Length), o.Way(0)) < MathF.Cos(9 * MathF.PI / 180)) bad.Add($"{Vector3.Distance(l.At(l.Length), o.At(0)):0.00} m, {MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI:0} degrees between {l.Road} {l.Kind} and {o.Road} {o.Kind} at {o.X + o.At(0).X:0.0},{o.Y + o.At(0).Y:0.0}");
+            if (Vector3.Distance(l.At(l.Length), o.At(0)) > .05f || !l.Around && !o.Around && Vector2.Dot(l.Way(l.Length), o.Way(0)) < MathF.Cos(9 * MathF.PI / 180)) bad.Add($"{Vector3.Distance(l.At(l.Length), o.At(0)):0.00} m, {MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI:0} degrees between {l.Road} {l.Kind} and {o.Road} {o.Kind} at {o.X + o.At(0).X:0.0},{o.Y + o.At(0).Y:0.0}");
         Assert.True(bad.Count == 0, string.Join("\n", bad.Take(20)));
     }
 
@@ -141,7 +141,7 @@ public class BentTownTests
     [InlineData("Magari", "Yoko", 12)]                       // a bent street over a straight one
     [InlineData("Magari", "Eda", 6)]                         // a branch at an angle
     [InlineData("Magari", "Omote", 6)]                       // out of the main road
-    [InlineData("Magari", "Naname", 6)]                      // two bent ones. The fourth way out is a dead end, which no lane goes into
+    [InlineData("Magari", "Naname", 12)]                     // two bent ones, one of which ends in the open behind it
     public void Turns_at_an_angle(string a, string b, int ways)
     {
         var c = Lanes.Crossings.Single(c => c.Turns.Select(t => t.Road).ToHashSet().SetEquals([a, b]));
@@ -160,6 +160,38 @@ public class BentTownTests
         Assert.Empty(run.Touched);
         Assert.Empty(run.Stands);
         Assert.True(run.Trips > 10, $"{run.Trips} trips");
+    }
+
+    /// <summary>Eda ends south of Yoko and Magari north of Naname, with no crossing there.</summary>
+    [Theory]
+    [InlineData("Eda")]
+    [InlineData("Magari")]
+    public void Cars_turn_around_where_a_street_ends_in_the_open(string street)
+    {
+        var turn = Lanes.Links.Single(l => l.Around && l.Road == street);
+        Link into = turn.From!, back = turn.Next[0];
+        Assert.All(new[] { into, back }, l => Assert.True(l.Kind == LinkKind.Lane && l.Road == street && l.Length > 20));
+
+        var run = new TrafficRun(Region, Ground, TinyTown.Settings(1, 1), 100, 90, map: new(Region));
+        var car = run.Cars.All[0];
+        var (there, on) = (run.Cars.Map.Hub(0).Links.Single(l => l.Around && l.Road == street), new HashSet<string>());
+        run.Cars.Put(car, there.From!.Length - 15, 5, there.From, there, there.Next[0]);
+        run.Run(40, _ => { if (car.Why == "turns around") on.Add("turned"); else if (on.Contains("turned") && car.On is { } l && l.Road != street) on.Add("left"); });
+        Assert.Equal(["turned", "left"], on);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Gone);
+    }
+
+    /// <summary>Also with others behind them: ten minutes in which nobody gets stuck.</summary>
+    [Fact]
+    public void Nobody_gets_stuck_at_the_open_ends()
+    {
+        var run = new TrafficRun(Region, Ground, TinyTown.Settings(30, 2), 100, 90);
+        run.Run(600);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Stands);
+        Assert.True(run.TurnedAround > 5, $"{run.TurnedAround} turned around");
     }
 
     [Fact]
