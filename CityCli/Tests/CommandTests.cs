@@ -160,6 +160,37 @@ public class CommandTests
         Assert.True(s.Eye!.Value.Y < hub.Y0 + 20 && s.Eye.Value.Z > 60);
     }
 
+    /// <summary>For the plan of these tests: Alpha at 20 m, Beta at 32 m, and a road over the land between them.</summary>
+    const string OnHills = """
+        coast 3000,-3000 3000,4000
+        plain 3 30
+        ravines 3000 1500 1500
+        range Ridge x -2500,-2000,300,1500 -2500,3000,300,1500
+        town Alpha x 100,50 20 -80,-80 230,200
+        town Beta x 900,50 32 -80,-80 230,200
+        road Link x freeway 5 100,50 -> 900,50
+        """;
+
+    [Fact]
+    public void From_above_is_as_far_above_a_place_on_a_hill()
+    {
+        using var f = new Folder();
+        f.Write("try/land.txt", OnHills);
+        CityRuns.Shot[] Shots(string? land)
+        {
+            City.Open(null, land);
+            return new[] { "Link at 330 toward Beta from above", "Beta.Gate at 60 east from above", "Beta.Gate at 60 north", "Beta from above" }.Select(At).ToArray();
+        }
+        var (level, high) = (Shots(null), Shots("try/land.txt"));
+        double[] up = [City.Build().Freeways[0].Z(330), 32, 32, 32];
+        Assert.True(up[0] > 10);
+        for (int i = 0; i < up.Length; i++)
+        {
+            Assert.Equal(up[i], high[i].Target.Z - level[i].Target.Z, .01);
+            Assert.Equal(up[i], high[i].Eye!.Value.Z - level[i].Eye!.Value.Z, .01);
+        }
+    }
+
     [Theory]
     [InlineData("Gamma.Main at 3 north", "Hubs: Alpha, Beta. Freeways: Link")]
     [InlineData("Alpha.Foo at 3 north", "Its roads: Main, Side, Back")]
@@ -734,15 +765,7 @@ public class CommandTests
         using var f = new Folder();
         f.Write("land.txt", "no land");                          // a mistake, if it read this one
         f.Write("try/city.txt", Folder.Plan);
-        f.Write("try/land.txt", """
-            coast 3000,-3000 3000,4000
-            plain 3 30
-            ravines 3000 1500 1500
-            range Ridge x -2500,-2000,300,1500 -2500,3000,300,1500
-            town Alpha x 100,50 20 -80,-80 230,200
-            town Beta x 900,50 32 -80,-80 230,200
-            road Link x freeway 5 100,50 -> 900,50
-            """);
+        f.Write("try/land.txt", OnHills);
         Assert.Contains("try/city.txt has no mistakes", f.Run("check", "--plan", "try/city.txt", "--land", "try/land.txt").Text);
         Assert.Equal(20, CityFiles.Land(CityFiles.CityTexts())!.Town("Alpha")!.Z);
         Assert.Contains("city.txt has no mistakes", f.Run("check", "--land", "try/land.txt").Text);

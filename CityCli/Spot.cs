@@ -47,7 +47,7 @@ static class Spot
             if (!on) d = (-d.X, -d.Y);
             double off = f.Lane(1, s);
             var (x, y) = f.Line.At(s, on ? off : -off);
-            return above ? Above(x, y, d) : Drive(x, y, d);
+            return above ? Up(Above(x, y, d), f.Z(s)) : Drive(x, y, d);
         }
         if (h >= 0 && w.Length == 5 && w[1] == "eye" && w[3] == "to")
         {
@@ -63,7 +63,7 @@ static class Spot
             if (!above || w.Length != 1) throw Bad($"name a road too, as in {hub.Name}.{hub.Roads[0].Name}, or write '{hub.Name} from above'");
             var b = region.Hubs[h].Bounds;
             double x = (b.X0 + b.X1) / 2, y = (b.Y0 + b.Y1) / 2, far = Math.Max(b.X1 - b.X0, (b.Y1 - b.Y0) * 1.4) * .7;
-            return From(x, y - far * .75, far * .75, x, y, 0);
+            return Up(From(x, y - far * .75, far * .75, x, y, 0), hub.Rise);
         }
         var road = hub.Roads.Find(r => r.Name == names[1]) ?? throw Bad($"{hub.Name} has no road '{names[1]}'. Its roads: {string.Join(", ", hub.Roads.Select(r => r.Name))}");
         if (w.Length != 4 || w[1] != "at") throw Bad(shape);
@@ -75,8 +75,8 @@ static class Spot
         var (cx, cy) = road.At(u, 0);
         (cx, cy) = (cx + hub.X, cy + hub.Y);
         double Along(double x, double y) => (x - cx) * ahead.X + (y - cy) * ahead.Y;
-        double z = region.Hubs[h].Relief?.At(cx, cy) ?? 0;
-        if (above) return Up(Above(cx, cy, way));
+        double z = hub.Rise + (region.Hubs[h].Relief?.At(cx, cy) ?? 0);
+        if (above) return Up(Above(cx, cy, way), z);
         if (road.Course == null ? road.Vertical == (way.X == 0) : w[3] is "ahead" or "back")
         {
             double lane = road.Class switch { "main" => 3, "avenue" => 5.3, "street" => 1.7, _ => 0 };          // on the left
@@ -94,9 +94,9 @@ static class Spot
         // a tree or a pole on this sidewalk would hide everything: then from the edge of the road, in front of it
         bool InFront(Piece p) => Off(p) + road.Half is var off && off < -road.Half && off > -back - 2.5 && Math.Abs(Along(p.X, p.Y)) < 2.5;
         if (region.Hubs[h].Pieces.Any(p => Catalog.Kind(p.Name) is "tree" or "pole" or "light" or "vending" or "lantern" or "arch" && InFront(p))) back = road.Half - .4;
-        return Up(From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2));
+        return Up(From(cx - way.X * back, cy - way.Y * back, 1.7, cx + way.X * back, cy + way.Y * back, 4.2), z);
 
-        CityRuns.Shot Up(CityRuns.Shot s) => s with { Eye = s.Eye + new Vector3(0, 0, (float)z), Target = s.Target + new Vector3(0, 0, (float)z) };
+        static CityRuns.Shot Up(CityRuns.Shot s, double z) => s with { Eye = s.Eye + new Vector3(0, 0, (float)z), Target = s.Target + new Vector3(0, 0, (float)z) };
     }
 
     /// <summary>Where a car is and which way it drives, as Read takes it.</summary>
