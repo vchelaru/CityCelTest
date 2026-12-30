@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/materials-glass.jpg" width="360" alt="Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg" width="360" alt="Hills close to the car throw shade: before (left) and after (right)"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/cars-before-after.jpg" width="360" alt="Every car before and after: a thicker line around it, fine ones on it, and windows, doors, lamps and plates as real parts"></a>
 
 ## [Roads](roads.md)
 

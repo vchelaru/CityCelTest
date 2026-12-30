@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-cars/materials-glass.jpg"><img src="2026-12-30-cars/materials-glass.jpg" width="480" alt="Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again"></a><br>
+Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again
+
 <a href="2026-12-30-cars/cars-before-after.jpg"><img src="2026-12-30-cars/cars-before-after.jpg" width="480" alt="Every car before and after: a thicker line around it, fine ones on it, and windows, doors, lamps and plates as real parts"></a><br>
 Every car before and after: a thicker line around it, fine ones on it, and windows, doors, lamps and plates as real parts
 

@@ -22,7 +22,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | F | | repair the car |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `effects.txt`, `traffic.txt`, `people.txt`, `city.txt`, `buildings/` and `talks/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `traffic.txt`, `people.txt`, `city.txt`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -33,6 +33,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
+- `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
@@ -81,7 +82,7 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
 
 1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with bars that come from its values.
 2. For a new look, add a function for the body to `art/cars.py`, as `van`, and its wheel to `WHEELS`. The function's name is the end of the pieces' names: `carbody_van`, `wheel_van`. Put `carbody_<name>` and `wheel_<name>` in a text file, a line each, and build them with the command above and that file behind `--pieces`.
-   Make its parts with the helpers in `art/kit.py`: `window` for glass in a hole, `groove` for the seam of a door, `solid` for lamps, plates and handles, each in its own color of `PALETTE`. Damage and the lights at night find `taillamp`, `headlamp`, `amber`, `plate`, `glass` and `glassdark` by their colors. Paint no lines: `Content/Cel.fx` draws them, `CarContour` wide around the car and `CarInside` on it.
+   Make its parts with the helpers in `art/kit.py`: `window` for glass in a hole, `groove` for the seam of a door, `solid` for lamps, plates and handles, each in its own material of `materials.txt`. Damage and the lights at night find `taillamp`, `headlamp`, `amber`, `plate`, `glass` and `glassdark` by these names. Paint no lines: `Content/Cel.fx` draws them, `CarContour` wide around the car and `CarInside` on it.
 3. Set `body`, `wheel` and the sizes in the car's file to what the model has.
 4. Add its name to `Names` in `Tests/FourCarsTests.cs`: every car there drives into walls and over curbs, ramps and decks at top speed. Add its lamps and panes to `CityCli/Tests/CarLookTests.cs`.
 
