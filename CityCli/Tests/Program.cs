@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -456,6 +456,63 @@ static string CloudMist()
         return Microsoft.Xna.Framework.Vector3.Dot(b - a, way) / Math.Max(way.LengthSquared(), 1);
     }).Order().ElementAt((bottom - top) * 190);
     return FormattableString.Invariant($"{Share(600, 700):F3} {Share(212, 225):F3} {Share(20, 80):F3} {much:F3}");
+}
+
+// With the eye 5 m inside of a cloud, looking to four sides: how many pixels differ from a picture without that cloud, with the mist laid over it here. And how many the mist changes.
+static string CloudInside()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var sky = new CloudSky(1, 40, new(11, 4.5f));
+    var eye = new Microsoft.Xna.Framework.Vector3(160, 50, 60);
+    float shadow = 0, much = 0;
+    var color = new Microsoft.Xna.Framework.Vector3();
+    int within = -1;
+    CloudField.Cloud cloud = default;
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityRuns.Shot To(int side) => new("", "", 160, 50, 0, Eye: eye, Target: eye + new Microsoft.Xna.Framework.Vector3(MathF.Cos(side * MathF.PI / 2), MathF.Sin(side * MathF.PI / 2), .1f) * 100, Talk: g =>
+    {
+        var clouds = g.Renderer.Clouds!;
+        g.Sky.Begin(sky);
+        clouds.Land = null;
+        float From() => clouds.Outside(eye, sky, g.Sky.Drifted);
+        for (int i = 0; i < 100000 && From() is not (> -6 and < -4); i++) g.Sky.Step(.25f);
+        if (within < 0)
+        {
+            // the one that the eye is in: without it the eye is outside
+            shadow = clouds.Plan.Shadow;
+            for (int i = 0; i < clouds.Field.Length && within < 0; i++)
+            {
+                (cloud, clouds.Field[i]) = (clouds.Field[i], clouds.Field[i] with { Needs = 2 });
+                if (From() >= clouds.Plan.MistFrom) within = i;
+                clouds.Field[i] = cloud;
+            }
+            if (within < 0) throw new InvalidOperationException("no such place");
+        }
+        clouds.Plan.Shadow = 0;
+        if (pictures.Count >= 4) clouds.Field[within] = cloud with { Needs = 2 };
+        return true;
+    });
+    foreach (bool with in new[] { true, false })
+        for (int side = 0; side < 4; side++)
+        {
+            var clouds = CityGame.Take(new CityRuns([To(side)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "inside.png") }).Renderer.Clouds!;
+            if (with) (much, color) = (clouds.Mist, clouds.MistColor * 255);
+            if (within >= 0) clouds.Field[within] = cloud;
+            clouds.Plan.Shadow = shadow;
+        }
+    int differ = 0, changed = 0;
+    for (int side = 0; side < 4; side++)
+        for (int y = 40; y < 700; y++)
+            for (int x = 400; x < 900; x++)
+            {
+                Microsoft.Xna.Framework.Color a = pictures[side][y * 1280 + x], b = pictures[side + 4][y * 1280 + x];
+                var wanted = Microsoft.Xna.Framework.Vector3.Lerp(new(b.R, b.G, b.B), color, much);
+                if (Math.Abs(a.R - wanted.X) + Math.Abs(a.G - wanted.Y) + Math.Abs(a.B - wanted.Z) > 9) differ++;
+                if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 9) changed++;
+            }
+    return $"{differ} {changed}";
 }
 
 static string UnderClouds()

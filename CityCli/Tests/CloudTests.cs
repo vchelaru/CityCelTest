@@ -186,6 +186,21 @@ public class CloudTests
         for (int i = 1; i < mist.Length; i++) Assert.True(MathF.Abs(mist[i].Of - mist[i - 1].Of) < .03f, $"{i - 900} m: {mist[i - 1]} to {mist[i]}");
     }
 
+    /// <summary>A cloud that the eye comes close to goes as a whole. What is behind it comes out up to the surface and not farther, and what is beside it only gets mistier.</summary>
+    [Fact]
+    public void Nothing_gets_clearer_at_the_surface_of_a_cloud()
+    {
+        float behind = 0, beside = 1;
+        for (float d = Plan.MistFrom; d > -Plan.MistFull; d -= .5f)
+        {
+            float clear = 1 - Clouds.MistAt(Plan, d), through = (1 - Clouds.Left(Plan, d)) * clear;
+            Assert.True(clear <= beside, $"{d} m");
+            Assert.True(d > 0 ? through >= behind - 1e-4f && through <= 1 - Clouds.MistAt(Plan, 0) + 1e-4f : through == clear, $"{d} m: {behind} to {through}");
+            Assert.True(MathF.Abs(through - behind) < .03f, $"{d} m: {behind} to {through}");
+            (behind, beside) = (through, clear);
+        }
+    }
+
     /// <summary>What the artist asked for: scraps are the most, giants stand alone and far apart, and a cloudy day has banks instead of more of the same.</summary>
     [Fact]
     public void Clouds_come_in_groups_of_every_size()
@@ -216,6 +231,17 @@ public class CloudTests
 [Collection("pictures")]
 public class CloudPictureTests
 {
+    /// <summary>The user saw shreds of the cloud that the eye was in.</summary>
+    [Fact]
+    public void Inside_of_a_cloud_there_is_only_mist()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("cloud-inside");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();        // of 1320000
+        Assert.True(n[0] < 1000 && n[1] > 500000, text);
+    }
+
     /// <summary>The user: the haze of a cloud must not be stronger on what is far away.</summary>
     [Fact]
     public void The_mist_is_as_strong_near_as_far()

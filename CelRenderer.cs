@@ -669,6 +669,8 @@ public sealed class CelRenderer : IDisposable
 
         if (Clouds is { Mist: > 0 })
         {
+            DrawCalls += Clouds.DrawClose();
+            _device.RasterizerState = AllFaces;
             // evenly over everything, near or far
             _device.DepthStencilState = DepthStencilState.None;
             _device.BlendState = BlendState.NonPremultiplied;

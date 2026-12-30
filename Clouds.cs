@@ -16,7 +16,7 @@ public sealed class Clouds : IDisposable
     const float Middle = 90;                                        // meters over the foot, about the middle of most clouds: there the picture of the shade is always right, see CloudShadeVS
     const float Least = .1f;                                        // balls that are smaller, for half a cloud, throw no shade: they stand on larger ones
 
-    /// <summary>w of the size: how far the eye is outside of the cloud, 1 for half of MistFrom, from -1 to 2.</summary>
+    /// <summary>w of the size: how much of it is left, see Left.</summary>
     struct Place { public Vector4 At, Size; }
     static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector4, VertexElementUsage.Normal, 0));
     static readonly VertexDeclaration PlaceLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
@@ -26,6 +26,7 @@ public sealed class Clouds : IDisposable
     readonly GraphicsDevice _device;
     readonly CloudPlan _plan;
     readonly CloudShape[] _shapes;
+    internal CloudField.Cloud[] Field => _field;
     readonly CloudField.Cloud[] _field;
     readonly VertexBuffer[] _corners;                               // of a model and a level
     readonly IndexBuffer[] _indices;
@@ -35,10 +36,14 @@ public sealed class Clouds : IDisposable
     readonly RenderTarget2D _shade;
     readonly DynamicVertexBuffer _places;
     readonly Place[] _all, _sorted;
+    readonly List<(Place Place, int Kind)> _close = new();           // clouds that the eye is about to enter, the closest last
+    int _closeFrom;                                                 // where they are in _places
+    bool _small;
+    static readonly BlendState Nothing = new() { ColorWriteChannels = ColorWriteChannels.None };
     readonly int[] _kinds, _counts;                                 // model and level of each place, and how many there are of each
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine;
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _near;
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist;
     readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
@@ -97,7 +102,7 @@ public sealed class Clouds : IDisposable
         (_solid, _line, _map, _nearSolid, _nearLine) = (Pass("Cloud"), Pass("CloudLine"), Pass("CloudShade"), Pass("CloudNear"), Pass("CloudLineNear"));
         var p = fx.Parameters;
         (_from, _way, _light, _mid, _dark, _rim, _steps, _air) = (p["CloudFrom"], p["CloudWay"], p["CloudLight"], p["CloudMid"], p["CloudDark"], p["CloudRim"], p["CloudSteps"], p["CloudAir"]);
-        (_beam, _shift, _mist, _near) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"], p["CloudGone"]);
+        (_beam, _shift, _mist) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"]);
         p["CloudMap"].SetValue(_shade);
     }
 
@@ -180,7 +185,14 @@ public sealed class Clouds : IDisposable
     /// <summary>How much of the picture is mist for an eye this far from the closest cloud, less than 0 inside: none until so many meters before it, half at its surface, and all of it so many meters inside.</summary>
     internal static float MistAt(CloudPlan plan, float outside) => MathHelper.SmoothStep(0, 1, MathHelper.Clamp((plan.MistFrom - outside) / (plan.MistFrom + plan.MistFull), 0, 1));
 
-    /// <summary>The same for the closest cloud to a place in the world.</summary>
+    /// <summary>How much is left of a cloud that the eye is close to: it goes as a whole, and nothing of it is there from its surface on. What is behind it comes out little by little up to there, and at no point clearer than at the surface, where only the mist is over it.</summary>
+    internal static float Left(CloudPlan plan, float outside)
+    {
+        float clear = (1 - MistAt(plan, 0)) * MathHelper.SmoothStep(1, 0, MathHelper.Clamp(outside * 2 / plan.MistFrom, 0, 1));
+        return outside <= 0 ? 0 : 1 - clear / (1 - MistAt(plan, outside));
+    }
+
+    /// <summary>Meters to the surface of the closest cloud to a place in the world.</summary>
     internal float Outside(Vector3 at, CloudSky sky, Flat drifted) => _field.Min(c => Stands(c, 0, _shapes[c.Model].Wide, sky, Land, new(at.X, at.Y), drifted, at.Z, 1e6f, out var off) is > 0 and var size ? Outside(c, _shapes[c.Model], _plan, size, off) : _plan.MistFrom);
 
     /// <summary>Meters from an eye to the surface of a cloud, less than 0 inside, and no more than MistFrom. size, off: see Stands.</summary>
@@ -257,7 +269,8 @@ public sealed class Clouds : IDisposable
         _air.SetValue(new Vector4(1500, 1 / 8000f, .75f, gone));
         Array.Clear(_counts);
         int n = 0;
-        float outside = _plan.MistFrom, begins = _plan.MistFrom / 2;
+        float outside = _plan.MistFrom;
+        _close.Clear();
         foreach (var c in _field)
         {
             if (c.Needs >= Sky.Much) continue;
@@ -268,31 +281,57 @@ public sealed class Clouds : IDisposable
                 if (pixels < 1) continue;
                 float to = Outside(c, _shapes[c.Model], _plan, size, off);
                 outside = Math.Min(outside, to);
+                if (to <= 0) continue;
                 var at = eye + off;
                 float high = _shapes[c.Model].High * c.Size.Z * size / 2;
                 if (view.Contains(new BoundingSphere(at + new Vector3(0, 0, high), MathF.Sqrt(high * high + c.Reach * c.Reach * size * size * 1.4f))) == ContainmentType.Disjoint) continue;
                 int level = small ? 2 : pixels > 170 ? 0 : pixels > 55 ? 1 : 2;
-                _all[n] = new() { At = new(at, c.Turn), Size = new(c.Size.X * size, c.Size.Y * size, c.Size.Z * size, MathHelper.Clamp(to / begins, -1, 2)) };
-                _counts[_kinds[n++] = c.Model * CloudShape.Count + level]++;
+                var place = new Place { At = new(at, c.Turn), Size = new(c.Size.X * size, c.Size.Y * size, c.Size.Z * size, Left(_plan, to)) };
+                int kind = c.Model * CloudShape.Count + level;
+                if (place.Size.W < 1) { _close.Add((place, kind)); continue; }
+                _all[n] = place;
+                _counts[_kinds[n++] = kind]++;
             }
         }
         Mist = MistAt(_plan, outside);
         _mist.SetValue(new Vector4(MistColor, Mist));
-        _near.SetValue(1 / begins);
-        if (n == 0) return 0;
+        if (n + _close.Count == 0) return 0;
         for (int i = 0, all = 0; i < _counts.Length; i++) (_counts[i], all) = (all, all + _counts[i]);         // where each kind begins
         for (int i = 0; i < n; i++) _sorted[_counts[_kinds[i]]++] = _all[i];                                   // and then where it ends
-        _places.SetData(_sorted, 0, n, SetDataOptions.Discard);
+        _close.Sort((a, b) => b.Place.Size.W.CompareTo(a.Place.Size.W));
+        for (int i = 0; i < _close.Count; i++) _sorted[n + i] = _close[i].Place;
+        (_closeFrom, _small) = (n, small);
+        _places.SetData(_sorted, 0, n + _close.Count, SetDataOptions.Discard);
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
         _device.RasterizerState = Front;
-        Kinds(Mist > 0 ? _nearSolid : _solid, false);
+        Kinds(_solid, false);
         if (!small)
         {
             _device.RasterizerState = Back;
-            Kinds(Mist > 0 ? _nearLine : _line, true);
+            Kinds(_line, true);
         }
         return Draws;
+    }
+
+    /// <summary>The clouds that the eye is about to enter, over the finished picture. Each first only as depth, so that of its faces only the closest is mixed in. Returns the number of draw calls.</summary>
+    public int DrawClose()
+    {
+        int before = Draws;
+        for (int i = 0; i < _close.Count; i++)
+            foreach (bool depth in new[] { true, false })
+            {
+                _device.BlendState = depth ? Nothing : BlendState.NonPremultiplied;
+                _device.DepthStencilState = depth ? DepthStencilState.Default : DepthStencilState.DepthRead;
+                foreach (bool line in new[] { false, true })
+                {
+                    if (line && (_small || _close[i].Kind % CloudShape.Count == 2)) continue;
+                    _device.RasterizerState = line ? Back : Front;
+                    (line ? _nearLine : _nearSolid).Apply();
+                    One(_close[i].Kind, _closeFrom + i, 1);
+                }
+            }
+        return Draws - before;
     }
 
     /// <summary>How large one of the four closest copies of a cloud is, and where it is from an eye at a place in the world. 0: too far away. At their end they shrink to nothing, so that none is gone at once.</summary>
@@ -312,14 +351,19 @@ public sealed class Clouds : IDisposable
         pass.Apply();
         for (int i = 0, from = 0; i < _counts.Length; from = _counts[i++])
         {
-            int count = _counts[i] - from, triangles = _indices[i].IndexCount / 3;
-            if (count == 0 || lines && i % CloudShape.Count == 2) continue;
-            (_bind[0], _bind[1]) = (new(_corners[i]), new(_places, from, 1));
-            _device.SetVertexBuffers(_bind);
-            _device.Indices = _indices[i];
-            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, triangles, count);
-            Draws++;
-            Triangles += triangles * count;
+            int count = _counts[i] - from;
+            if (count > 0 && !(lines && i % CloudShape.Count == 2)) One(i, from, count);
         }
+    }
+
+    void One(int kind, int from, int count)
+    {
+        int triangles = _indices[kind].IndexCount / 3;
+        (_bind[0], _bind[1]) = (new(_corners[kind]), new(_places, from, 1));
+        _device.SetVertexBuffers(_bind);
+        _device.Indices = _indices[kind];
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, triangles, count);
+        Draws++;
+        Triangles += triangles * count;
     }
 }
