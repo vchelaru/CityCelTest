@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-roads/road-above-river.jpg"><img src="2026-12-30-roads/road-above-river.jpg" width="480" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a><br>
+Mark 51, before and after: the road Nishi no longer runs lower than the river beside it
+
 <a href="2026-12-30-roads/divider-openings-before-after.jpg"><img src="2026-12-30-roads/divider-openings-before-after.jpg" width="480" alt="Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)"></a><br>
 Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)
 

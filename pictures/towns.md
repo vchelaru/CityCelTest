@@ -10,6 +10,12 @@ A freeway that begins at the end of a main road that runs at an angle, behind th
 <a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
 A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
 
+<a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
+A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
+
+<a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
+A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
+
 <a href="2026-12-30-towns/cars-turn-at-open-ends.jpg"><img src="2026-12-30-towns/cars-turn-at-open-ends.jpg" width="480" alt="Streets that end in the open have traffic: cars turn around at the end and drive back"></a><br>
 Streets that end in the open have traffic: cars turn around at the end and drive back
 
