@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Sun and sky](sun-and-sky.md)
+
+<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/sun-in-view-mock.jpg" width="360" alt="Sun in view: beams of today, A flat glow rings, B wedges in the sky (mock, nothing built)"></a>
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/clouds-mock-above.jpg" width="360" alt="Clouds of option A from above: as they were, and with varied sizes and spacing (mock)"></a>
 
 ## [Towns](towns.md)
 
