@@ -4,9 +4,12 @@
 # hub <name> <name on road signs> at <x,y> [seed=n] [skyline=towers|hills]
 #   A town of its own. All lines below it, up to the next hub, belong to it, and their 0,0 lies at <x,y>: change that to move the
 #   whole hub. Another seed draws all its choices anew.
-# road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y>          (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
-#   Straight east-west or north-south. Where two roads cross or touch, there is an intersection. On equal widths, the road listed
-#   first gets the corner lots.
+# road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
+#   Where two roads cross or touch, there is an intersection. On equal widths, the road listed first gets the corner lots.
+#   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
+#   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
+#   are left and right, seen from the first point toward the last: lot on Magari at 40 right = konbini
+#   Such a road can't have a freeway, slopes, decks or canals yet. Tests/bent_town.txt is an example of a whole town.
 # area <shopping|houses|oldtown|downtown|harbor|park|plaza> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
 #   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
 # landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west>
