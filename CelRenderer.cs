@@ -392,7 +392,7 @@ public sealed class CelRenderer : IDisposable
         _discColor.SetValue(look.Sun);
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
-        _airColor.SetValue(FarAir.Color(look));
+        _airColor.SetValue(FarAir.Color(look, hour));
         _airLow.SetValue(FarAir.Low);
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);

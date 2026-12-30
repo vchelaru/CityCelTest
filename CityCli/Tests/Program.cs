@@ -416,7 +416,7 @@ static string FarAirs()
     var region = City.Build();
     var day = Daylight.Day.Parse(File.ReadAllText("daylight.txt"));
     day.Set(14);
-    var air = FarAir.Color(day.Look) * 255;
+    var air = FarAir.Color(day.Look, 14) * 255;
     Microsoft.Xna.Framework.Color[][] Both(double hour, Microsoft.Xna.Framework.Vector3 eye) => new[] { true, false }.Select(off =>
     {
         Microsoft.Xna.Framework.Color[] picture = [];

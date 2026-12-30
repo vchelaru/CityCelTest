@@ -12,7 +12,7 @@ public class FarAirTests
     public void Its_color_changes_slowly_all_day()
     {
         var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt")));
-        Vector3 At(double hour) { day.Set(hour % 24); return FarAir.Color(day.Look); }
+        Vector3 At(double hour) { day.Set(hour % 24); return FarAir.Color(day.Look, hour % 24); }
         for (double hour = 0; hour < 24; hour += 1 / 60.0) Assert.True(Vector3.Distance(At(hour), At(hour + 1 / 60.0)) < .04f, $"{hour:F2}");
     }
 }

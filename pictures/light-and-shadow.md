@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-light-and-shadow/light-atmosphere-before-after.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-before-after.jpg" width="480" alt="Light atmosphere in the distance: before (left) and after (right)"></a><br>
+Light atmosphere in the distance: before (left) and after (right)
+
 ## 2026-12-29
 
 <a href="2026-12-29-light-and-shadow/car-shadow-before-after.jpg"><img src="2026-12-29-light-and-shadow/car-shadow-before-after.jpg" width="480" alt="The car&#x27;s shadow at sunset has a smooth edge: before and after"></a><br>

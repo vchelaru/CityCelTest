@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/light-atmosphere-before-after.jpg" width="360" alt="Light atmosphere in the distance: before (left) and after (right)"></a>
 
 ## [Roads](roads.md)
 
@@ -27,10 +31,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-29-cars/camera-in-a-tunnel-before-after.jpg" width="360" alt="The camera stays inside the tunnel: before (top) and after (bottom)"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-29-light-and-shadow/car-shadow-before-after.jpg" width="360" alt="The car&#x27;s shadow at sunset has a smooth edge: before and after"></a>
 
 ## [Night](night.md)
 

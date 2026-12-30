@@ -18,11 +18,11 @@ static class FarAir
     /// <summary>How much more of it there is at height 0, and 1 / meters up to where that is mostly gone.</summary>
     public static readonly Vector2 Low = new(.2f, 1 / 120f);
 
-    public static Vector3 Color(Look look)
+    public static Vector3 Color(Look look, double hour)
     {
         var low = Vector3.Lerp(look.Sky[0], look.Sky[2], .35f);
-        // Yellow over the dark green of the evening would be gray. A little higher the sky is rose and violet, which stay clear on it
-        float warm = MathHelper.Clamp((low.X - low.Z) * 2, 0, 1);
-        return Vector3.Lerp(low, Vector3.Lerp(look.Sky[3], look.Sky[4], .8f), warm);
+        // Yellow over the dark green of the evening would be gray. A little higher the sky is rose and violet, which stay clear on it. In the morning the violet is higher up
+        float morning = hour < 12 ? MathHelper.Clamp((float)hour / 3 - .7f, 0, 1) : 0, warm = MathHelper.Clamp((low.X - low.Z) * (2 + 4 * morning), 0, 1);
+        return Vector3.Lerp(low, Vector3.Lerp(Vector3.Lerp(look.Sky[3], look.Sky[4], .8f), Vector3.Lerp(look.Sky[5], look.Sky[6], .4f), morning), warm);
     }
 }

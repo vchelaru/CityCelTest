@@ -69,6 +69,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | What and why | Next time | Guarded by |
 |---|---|---|
 | Grass, sand and water were empty for long stretches, and rock at road cuts was a flat gray face. | Plan it in layers: painted patches, clusters of things, moving water, broken rock. Keep calm ground between clusters, and room for a car between solid things. | `GroundPaintTests`, `LandGroundTests.OpenRoadsHaveThingsBesideThemAndClearBends`, `ThingsStandWhereTheyMayAndNoCarGetsStuck` |
+| Far ridges had the same colors as near ones and ran together. | Put light air between them from the start: beyond 600 m, colors turn a little toward the sky near the horizon. With a yellow sun take the violet higher up, since yellow over dark green turns gray. Lit windows and lamps keep their brightness. | `FarAirTests` |
 
 ### Towns
 
