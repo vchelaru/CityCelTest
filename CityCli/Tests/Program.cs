@@ -392,17 +392,27 @@ static string RockLight()
         {
             foreach (int n in new[] { faces * 4, faces * 6, 0 }) w.Write(n);
             foreach (float n in new[] { 0, 0, 0, faces * 2, .01f, 5 }) w.Write(n);
-            var gray = new Microsoft.Xna.Framework.Color(200, 190, 175) { A = NightPaint.Flat };
             for (int i = 0; i < faces; i++)
                 foreach (var (x, z) in new[] { (0, 0), (2, 0), (2, 5), (0, 5) })
                 {
                     foreach (float n in new[] { i * 2 + x, 0f, z }) w.Write(n);
                     w.Write(new Microsoft.Xna.Framework.Graphics.PackedVector.NormalizedShort4(new(Microsoft.Xna.Framework.Vector3.Normalize(new(i % 2 == 0 ? turn : -turn, -1, 0)), 0)).PackedValue);
-                    w.Write((gray with { A = 255 }).PackedValue); w.Write((gray with { A = 255 }).PackedValue); w.Write(gray.PackedValue);
+                    w.Write(0);
                 }
             for (int i = 0; i < faces; i++) foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) w.Write(i * 4 + k);
+            var gray = "0 #C8BEAF"u8;
+            w.Write(gray.Length);
+            w.Write(gray);
         }
-        CityGame.Take(new CityRuns([new("", "", 160, 49.5f, 0)], "out", 21, pictures.Add) { City = region, Picture = Path.Combine("out", $"rock{pictures.Count}.png") });
+        // as the rock of the land: the headlights see even faces
+        bool Flat(CityGame game)
+        {
+            var file = new MeshFile(CityFiles.Model("rockwall"), new(CityFiles.Materials));
+            foreach (ref var c in file.Corners.AsSpan()) c.Shade.A = NightPaint.Flat;
+            game.Scene.Areas.First(b => b.Model.Name == "rockwall").Become(new(work => work(game.GraphicsDevice), file.Corners, file.Index, []));
+            return true;
+        }
+        CityGame.Take(new CityRuns([new("", "", 160, 49.5f, 0, Talk: Flat)], "out", 21, pictures.Add) { City = region, Picture = Path.Combine("out", $"rock{pictures.Count}.png") });
     }
     return $"{pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.R > 60 && c.R > c.B + 10)}";
 }

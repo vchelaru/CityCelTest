@@ -5,8 +5,6 @@ namespace CityCelTest;
 /// <summary>The materials of materials.txt.</summary>
 public sealed class Palette
 {
-    /// <summary>As many can be the paint of a copy: the first ones, because Cel.fx has no room for more.</summary>
-    const int Paintable = 72;
     /// <summary>In the alpha of the shadow color: the reflections on glass. At 0 it has stripes that move, see IsGlint in Cel.fx.</summary>
     const byte Glint = 130;
     readonly Dictionary<string, int> _number = new();
@@ -44,11 +42,9 @@ public sealed class Palette
     /// <summary>As IsGlint in Cel.fx.</summary>
     internal static bool IsReflection(in SolidVertex v) => v.Shade.A <= Glint;
 
-    public Vector4[] Paints => _colors.Take(Paintable).SelectMany(c => new[] { c.Light, c.Mid, c.Shade }).Select(c => c.ToVector4()).ToArray();
-    /// <summary>What a copy can be painted with.</summary>
-    public HashSet<string> PaintNames => _number.Where(n => n.Value < Paintable).Select(n => n.Key).ToHashSet();
+    public Vector4[] Paints => _colors.Take(CityFiles.Paintable).SelectMany(c => new[] { c.Light, c.Mid, c.Shade }).Select(c => c.ToVector4()).ToArray();
     /// <summary>Of a paint of a copy.</summary>
-    public int Number(string name) => Find(name) is var n && n < Paintable ? n : throw new InvalidDataException($"'{name}' cannot be the paint of a copy: only the first {Paintable} of materials.txt can");
+    public int Number(string name) => Find(name) is var n && n < CityFiles.Paintable ? n : throw new InvalidDataException($"'{name}' cannot be the paint of a copy: only the first {CityFiles.Paintable} of materials.txt can");
     int Find(string name) => _number.TryGetValue(name, out int n) ? n : throw new InvalidDataException($"materials.txt has no material '{name}'");
     public (Color Light, Color Mid, Color Shade) this[string name] => _colors[Find(name)];
 }

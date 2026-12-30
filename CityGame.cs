@@ -451,6 +451,7 @@ public sealed partial class CityGame : Game
         _storyView.Prepare(texts.SelectMany(t => t.Text));
     }
 
+    internal Scene Scene => _scene;
     internal Story Story => _story;
     internal StoryView StoryView => _storyView;
     internal PauseMenu Pause => _pause;

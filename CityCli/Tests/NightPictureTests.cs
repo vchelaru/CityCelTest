@@ -29,7 +29,7 @@ public class NightPictureTests
     [Fact]
     public void Headlights_lie_on_broken_rock_as_on_a_flat_wall()
     {
-        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")]);
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("rock-light");
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();

@@ -23,8 +23,11 @@ public static class CityFiles
 
     public static string Materials => Path.Combine(Root, "materials.txt");
 
+    /// <summary>As many materials can be the paint of a copy: the first ones, because Cel.fx has no room for more.</summary>
+    public const int Paintable = 72;
+
     /// <summary>The materials that walls, roofs and the like can have.</summary>
-    public static HashSet<string> Colors() => new Palette(Materials).PaintNames;
+    public static HashSet<string> Colors() => File.ReadLines(Materials).Select(l => l.Split(' ')[0]).Where(w => w is not ("" or "#")).Take(Paintable).ToHashSet();
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).Distinct()
