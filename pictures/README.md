@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/road-above-river.jpg" width="360" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a>
+[Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="360" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a>
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-30-roads/road-above-river.jpg" width="360" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
