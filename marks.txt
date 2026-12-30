@@ -161,7 +161,7 @@
   under: ground or rail at 4096.00,0.00,0.00 turn 0, hit 4256.519,-52.695,0.740, 35.4 m away, Wangan at 1274 toward Minato
   view: eye=4255.1602,-87.8581,5.0200 way=0.391504,0.908246,-0.147692 wide=69.98 window=1280,720 mouse=290,343 hour=14.1750 car=4257.535,-82.348,66.681
 
-41 ignored: woods are drawn up to 5 km, farther away only their ground shows
+41 closed: woods are drawn up to 5 km, farther away only their ground shows
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit -602.421,5987.670,503.313, 6721.9 m away
   view: eye=4419.8003,1547.4033,8.5774 way=-0.690092,0.707060,-0.154399 wide=69.98 window=1280,720 mouse=571,147 hour=14.6556 car=4415.609,1551.697,89.304
 
@@ -169,10 +169,18 @@
   under: ground or rail at 4096.00,2048.00,0.00 turn 0, hit 4757.336,2650.059,11.868, 17.0 m away, Wangan at 4052 toward Minato
   view: eye=4762.1660,2633.8730,13.9407 way=0.128568,0.981021,-0.145149 wide=69.98 window=1280,720 mouse=235,349 hour=15.0464 car=4762.945,2639.822,79.606
 
-43 ignored: a buoy, on purpose
+43 closed: a buoy, on purpose
   under: ground or rail at 0.00,0.00,0.00 turn 0, hit 5242.266,3933.053,0.000, 99.8 m away
   view: eye=5157.8447,3985.8232,7.5018 way=0.928081,-0.341557,-0.148341 wide=69.98 window=1280,720 mouse=831,294 hour=15.5983 car=5163.476,3983.751,24.795
 
-44 open
+44 fixed: light haze in the distance
   under: distant_woods_1 at -522.09,3351.19,214.61 turn 293, hit -524.061,3350.526,224.932, 2502.9 m away
   view: eye=1877.9834,2679.7539,13.5878 way=-0.952568,0.256201,-0.164240 wide=69.98 window=1280,720 mouse=649,127 hour=17.2686 car=1872.189,2681.312,164.946
+
+45 fixed: the divider of the freeways has openings to turn around in
+  under: ground or rail at 4096.00,1024.00,0.00 turn 0, hit 4403.638,1141.658,14.685, 50.3 m away, Wangan at 2486 toward Minato
+  view: eye=4412.7168,1191.1389,16.0474 way=-0.060680,-0.989739,-0.129362 wide=69.98 window=1280,720 mouse=751,266 hour=14.1621 car=4412.350,1185.150,-93.508
+
+46 open
+  under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 5929.519,5150.593,5.570, 24.5 m away, Asahi at 2709 toward Shinto
+  view: eye=5952.1377,5141.8770,8.9765 way=-0.976117,-0.120087,-0.181036 wide=69.98 window=1280,720 mouse=1122,338 hour=17.2823 car=5946.183,5141.144,-397.986
