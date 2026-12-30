@@ -24,7 +24,7 @@ public sealed partial class CityBuilder
         public double At => U(Middle);
     }
 
-    const double Eps = .01;
+    const double Eps = .01, StationHalf = 15;
     static readonly Land[] Shopping =
     {
         new("zakkyo_48", 5.1, 9, 3), new("zakkyo_56", 5.9, 9, 4), new("zakkyo_66", 6.9, 9, 3), new("ramen", 7.0, 8, 1.2),
@@ -86,6 +86,8 @@ public sealed partial class CityBuilder
     readonly Dictionary<Road, Plot[]> _corridors;
     readonly List<Plot> _taken = new();                                           // lots and landmarks
     readonly List<(Road Road, double At, int Side)> _open = new();                // landmark fronts, kept free of rails and parked cars
+
+    readonly List<Railway> _railways = new();
 
     readonly Relief? _relief;
     readonly List<Rect> _walls = new();                                           // steps in the ground, where nothing can stand
@@ -278,7 +280,8 @@ public sealed partial class CityBuilder
 
     /// <summary>Is u clear of every intersection by pad? side 0: any side, otherwise only roads leaving on that side.</summary>
     bool Clear(Road r, double u, double pad, int side = 0) =>
-        _crossings[r].TrueForAll(c => side != 0 && !Leaves(c, side) || Math.Abs(u - c.U) >= c.Half + pad);
+        _crossings[r].TrueForAll(c => side != 0 && !Leaves(c, side) || Math.Abs(u - c.U) >= c.Half + pad) && !OnRails(r, u, pad);
+    bool OnRails(Road r, double u, double pad) => _layout.LevelCrossings.Exists(c => c.Road == r && Math.Abs(u - c.U) < c.Reach + pad);
 
     static void Put(Layout.Section s, Road r, int side, double u, double off, string name, double lx = 0, double ly = 0, double z = 0, int turn = 0, params string[] paint)
     {
@@ -292,6 +295,7 @@ public sealed partial class CityBuilder
     {
         CheckRoads();
         PlaceHeights();
+        PlaceRailways();
         foreach (var r in _plan.Roads.Where(r => r.Green > 0))
             foreach (int k in new[] { -1, 1 }) _taken.AddRange(r.Plots(r.A, r.B, k * (r.Half + r.Walk), k * r.Front));
         foreach (var f in _plan.Footbridges) foreach (int k in new[] { -1, 1 }) _open.Add((f.Road, f.At + (f.Road.Vertical ? 1 : -1) * 6.5, k));
@@ -427,6 +431,71 @@ public sealed partial class CityBuilder
         }
     }
 
+    // ------------------------------------------------------------ rails
+    const double Stop = 2;                                          // from the rails' bed to the line where cars stop
+
+    /// <summary>The bed of each railway, and what stands where a street runs over it.</summary>
+    void PlaceRailways()
+    {
+        foreach (var plan in _plan.Railways)
+        {
+            var way = Railway.Build(plan, _plan, _crossings, Behind, _mistakes);
+            if (way == null) continue;
+            _railways.Add(way);
+            var line = way.Line;
+            var bed = line.Plots(line.A, line.B, -Railway.Land, Railway.Land).ToArray();
+            if (_relief != null || Array.Exists(bed, p => _plan.Canals.Exists(c => p.Overlaps(c.Area)) || UnderDeck(p, 0))) _mistakes.Add(new(plan.Line, "so far a railway only runs on level ground, in a hub without heights, and not over a canal or under a deck"));
+            if (_plan.Areas.Find(a => a.Zone.Type == "plaza" && Array.Exists(bed, p => p.Overlaps(a.Land))) is { } plaza) _mistakes.Add(new(plan.Line, $"the railway runs over the plaza of line {plaza.Line}: move one of them"));
+            if (new[] { line.At(line.A, 0), line.At(line.B, 0) }.Any(e => !_layout.Bounds.Contains(e.X, e.Y))) _mistakes.Add(new(plan.Line, FormattableString.Invariant($"the railway leaves the town, which reaches from {_layout.Bounds.X0:0},{_layout.Bounds.Y0:0} to {_layout.Bounds.X1:0},{_layout.Bounds.Y1:0}: end it before")));
+            _taken.AddRange(bed);
+            _layout.LevelCrossings.AddRange(way.Crossings);
+            var rails = _layout.Add("railway");
+            foreach (var (kind, a, b) in way.Bed()) Paint(rails, line, kind, a, b, -Railway.Half, Railway.Half);
+            foreach (var c in way.Crossings) PlaceLevelCrossing(way, c);
+        }
+
+        (double X, double Y) Behind(LandmarkPlan m, double along, double deep)
+        {
+            var r = m.Road;
+            double off = r.Half + r.Walk + Back(r, m.Side, m.At, StationHalf);
+            var (x, y) = r.At(m.At, r.Course == null ? m.Side * off : 0);
+            var (dx, dy) = Piece.Rotate(along, r.Course == null ? deep : off + deep, Facing(r, m.Side, m.At));
+            return (x + dx, y + dy);
+        }
+    }
+
+    /// <summary>For both ways on the street: the line where cars stop, on the driver's left the sign with its lamps and a barrier, and on the right another barrier. Fences keep cars off the rails beside it.</summary>
+    void PlaceLevelCrossing(Railway way, LevelCrossing c)
+    {
+        var r = c.Road;
+        var s = _layout.Add($"level crossing {r.Name}/{Whole(c.U)}");
+        // the edge of the bed on the arm of the street that runs toward d
+        double Edge(double off, int d) => new[] { -1, 1 }.Select(e => d * Crossings.Where(r, off, way.Line, e * Railway.Half, c.U, c.V).U).Max() * d;
+        foreach (int d in new[] { -1, 1 })
+        {
+            int left = r.Vertical ? d : -d;
+            double at = c.U + d * (c.Reach + Stop - .35);
+            Paint(s, r, "line", Math.Min(at, at + d * .35), Math.Max(at, at + d * .35), left * .12, left * (r.Half - .4));
+            foreach (int side in new[] { left, -left })
+            {
+                if (side != left && r.Rank == 2) continue;          // a lane has one barrier for its whole width
+                double off = side * (r.Half + (side == left && r.Walk > 1 ? .95 : .4)), u = Edge(off, d) + d * .7;
+                var (x, y) = r.At(u, off);
+                int turn = r.Vertical ? (d < 0 ? 0 : 180) : ((d < 0 ? 270 : 90) + r.Turn(u) + 360) % 360;
+                s.Pieces.Add(new(side == left ? "railsignal" : "railgate", x, y, 0, turn));
+            }
+        }
+        foreach (int side in new[] { -1, 1 })                        // of the street
+            foreach (int e in new[] { -1, 1 })                       // of the rails
+            {
+                double v = Crossings.Where(r, side * (r.Half + r.Walk), way.Line, e * Railway.Half, c.U, c.V).V;
+                v += Math.Sign(v - c.V) * 4.7;
+                var (x, y) = way.Line.At(v, e * (Railway.Half + .25));       // on the grass, also where the rails bend
+                var fence = new Piece("railfence", x, y, 0, (way.Line.Turn(v) + 360) % 360);
+                if (v > way.Line.A + 5 && v < way.Line.B - 5 && !fence.Solids().Any(f => Corridors().Any(p => p.Overlaps(f)))) s.Pieces.Add(fence);
+            }
+    }
+
     bool UnderDeck(Plot r, double margin) => _layout.Decks.Exists(d => d.Over(r.Around, margin));
     bool UnderDeck(double x, double y, double margin) => UnderDeck(new Rect(x, y, x, y), margin);
 
@@ -471,7 +540,7 @@ public sealed partial class CityBuilder
         var s = _layout.Add($"landmark {m.Type}");
         (s.Landmark, s.On) = (m, (r, m.Side));
         var own = Catalog.OwnType(m.Type);
-        double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => 15, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
+        double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
         double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => 11.4, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
         double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half);
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
@@ -481,7 +550,7 @@ public sealed partial class CityBuilder
         string where = $"the {m.Type} needs the land from {m.At - half:0.#} to {m.At + half:0.#} along {r.Name}, {depth:0.#} m deep";
         if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
         else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .1))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
-        else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and another landmark is there: move one of them"));
+        else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them"));
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
@@ -503,10 +572,15 @@ public sealed partial class CityBuilder
             P("vending_red", 7.4, 3.9);
             P("vending_blue", 8.6, 3.9);
             P("tree_1_7", 12.2, 2.4, 0, "blossom");
+            if (_plan.Railways.Exists(w => w.Through.Contains(null)))
+            {
+                Put(s, r, m.Side, m.At, off + back, "train", -8, 13.6, Railway.Top - .24);      // its wheels stand that high in the model
+                return;
+            }
             // the line runs behind the whole side of the city
             var line = Land(m.At - 140, m.At + 140, off + 11.4, off + 16);
             if (_turned && _plan.Roads.Find(o => _corridors[o].Any(p => p.Overlaps(line))) is { } under)
-                _mistakes.Add(new(m.Line, $"the rails behind the station run straight on for 140 m both ways, and {under.Name} is in their way: put the station where {r.Name} is straight or bends away from it"));
+                _mistakes.Add(new(m.Line, $"the rails behind the station run straight on for 140 m both ways, and {under.Name} is in their way: write a line 'railway <x,y> -> station -> <x,y>', whose rails bend and which streets can cross"));
             _taken.Add(line);
             for (int i = -3; i <= 3; i++) P("track", i * 40, 13.6);
             P("train", -8, 13.6);
@@ -1092,7 +1166,10 @@ public sealed partial class CityBuilder
         // ---- the old town's stone path down the middle
         bool Old(double u) { var (x, y) = r.At(u, 0); return AreaAt(x, y, r.Section) == "oldtown"; }
         var stops = cross.Select(c => (From: c.U - c.Half, To: c.U + c.Half)).ToList();
-        IEnumerable<(double A, double B)> Runs(double pad, Func<Meeting, bool>? which = null)
+        // not over rails, where nothing is painted between the two lines at which cars stop
+        IEnumerable<(double A, double B)> Runs(double pad, Func<Meeting, bool>? which = null) => _layout.LevelCrossings.Where(c => c.Road == r).Aggregate(Painted(pad, which),
+            (runs, c) => runs.SelectMany(p => new[] { (p.A, B: Math.Min(p.B, c.U - c.Reach - Stop)), (A: Math.Max(p.A, c.U + c.Reach + Stop), p.B) }).Where(p => p.B - p.A > 1));
+        IEnumerable<(double A, double B)> Painted(double pad, Func<Meeting, bool>? which)
         {
             double a = r.A;
             foreach (var c in cross)
@@ -1215,7 +1292,7 @@ public sealed partial class CityBuilder
             foreach (int d in new[] { -1, 1 })
             {
                 double u = c.U + d * (c.Half + 8.5);
-                if (d < 0 ? r.A > u : r.B < u) continue;
+                if ((d < 0 ? r.A > u : r.B < u) || OnRails(r, u, 3)) continue;
                 var (x, y) = r.At(u, 0);
                 var (qx, qy) = r.At(u, r.Half + r.Walk + 2);
                 var (px, py) = r.At(u + d * 25, 0);

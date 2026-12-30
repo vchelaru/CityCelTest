@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="360" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a>
+<a href="towns.md"><img src="2026-12-30-towns/station-and-crossing.jpg" width="360" alt="The station of the grown Sakura, and a street that crosses its rails"></a>
 
 ## [Clouds](clouds.md)
 

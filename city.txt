@@ -35,6 +35,11 @@
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
 #   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
 # footbridge <road> at <x or y>
+# railway <x,y> -> <x,y> [-> ...]
+#   One track in a smooth line through the points. The word station in place of a point is the track behind the hub's station:
+#   railway -340,-105 -> -45,-23 -> station -> 130,-21 -> 430,-60. Every street that it meets gets a level crossing by itself.
+#   It needs level ground, bends of 100 m radius or more, and 40 degrees or more to the streets. Let its ends lie behind houses or
+#   trees, inside the town. Without this line a station has its own rails, 140 m straight to each side, which no street can cross.
 #
 # freeway <name> <name on road signs> <hub>.<main road> <side> via <x,y> <x,y> ... -> <hub>.<main road> <side>
 #   Joins the ends of two main roads in a smooth curve through the points, which are in the coordinates of the whole land.

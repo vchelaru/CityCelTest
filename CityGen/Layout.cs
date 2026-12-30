@@ -48,7 +48,7 @@ public sealed record Slab(Vector3 A, Vector3 B, Vector3 C, Vector3 D, bool Close
 }
 
 /// <summary>
-/// The same along a curve: road, walk, line, dash or pave_*. It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
+/// The same along a curve: road, walk, line, dash, pave_*, or the bed of a railway (ballast, and deck where a street runs over it). It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
 /// it ends.
 /// </summary>
 public sealed record Strip(string Kind, Curve Line, double S0, double S1, double Right0, double Left0, double Right1, double Left1)
@@ -129,6 +129,8 @@ public sealed class Layout
     public List<Pier> Piers { get; init; } = new();
     public List<Canal> Canals { get; init; } = new();
     public List<Fence> Fences { get; init; } = new();
+    /// <summary>Where streets run over rails. Positions are those of the plan.</summary>
+    public List<LevelCrossing> LevelCrossings { get; init; } = new();
     public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
     public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
     public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
@@ -145,7 +147,7 @@ public sealed class Layout
         var moved = new Layout
         {
             Bounds = Shift(Bounds), Rise = Rise, Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null, Relief = Relief?.Moved(dx, dy), Decks = Decks.Select(d => d.Moved(dx, dy)).ToList(),
-            Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
+            LevelCrossings = LevelCrossings, Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
             Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
             Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),
         };

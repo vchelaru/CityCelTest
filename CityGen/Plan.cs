@@ -29,8 +29,8 @@ public sealed class Road
     public Written Line;                                        // of the plan
     /// <summary>The section of the town that it belongs to, or "" for a street that they share.</summary>
     public string Section => Line.Section;
-    public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, _ => 2.4 };           // half the carriageway
-    public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
+    public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, "railway" => Railway.Half, _ => 2.4 };           // half the carriageway
+    public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, "railway" => 0, _ => .5 };          // sidewalk, on each side
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
     public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
     public int Rank => Class switch { "avenue" or "main" => 0, "street" => 1, _ => 2 };
@@ -169,6 +169,7 @@ public sealed class Plan
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
     public readonly List<FootbridgePlan> Footbridges = new();
+    public readonly List<RailwayPlan> Railways = new();
     /// <summary>How its streets were drawn before they changed, or null.</summary>
     public Drawn? Drawn;
     double[]? _heightsX;                                        // the table of heights
@@ -220,7 +221,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -371,8 +372,13 @@ public sealed class Plan
                 if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } under) Bad(Missing(w[1]));
                 else if (ok) Footbridges.Add(new(under, spanned, line));
                 break;
+            case "railway":
+                if (!Shape(w.Length >= 3 && w.Count(p => p == "station") <= 1, "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
+                var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
+                if (ok) Railways.Add(new(rails, line));
+                break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, railway, freeway, sea");
                 break;
         }
     }

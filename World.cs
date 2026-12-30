@@ -66,6 +66,7 @@ public sealed partial class World : IWorld
         var near = Near(x, y);
         foreach (var a in near) if (a.Rough is { } rough && rough.At(x, y, below - a.Rise) is { } g) return g with { Height = g.Height + a.Rise };
         foreach (var a in near) if (a.IsRoad(x, y)) return new(a.Rise, Surface.Road);
+        foreach (var a in near) if (a.IsBed(x, y)) return new(a.Rise, Surface.Sidewalk);          // ballast holds a little less than asphalt
         foreach (var a in near) if (a.IsWalk(x, y)) return new(a.Rise + GroundMap.Curb, Surface.Sidewalk);
         foreach (var a in near) if (a.Rise != 0 && a.Ground.Contains(x, y)) return new(a.Rise + GroundMap.Curb, Surface.Grass);
         return new(GroundMap.Curb, Surface.Grass);

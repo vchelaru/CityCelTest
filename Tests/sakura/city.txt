@@ -11,3 +11,6 @@ road Shotengai street -60,10 -> -45,100 -> 10,180 -> 90,260          # center | 
 road West_side street 10,180 -> -100,220 -> -190,300 -> -210,410 -> -180,590          # center | west | north
 road East_loop street 85,150 -> 180,170 -> 270,150 -> 300,65          # center | shrine | east
 road Farm_lane lane   210,340 -> 320,390 -> 380,470 -> 420,540          # shrine | north
+
+# past the station, over South_road, Old_road and South_arc, and out of sight behind the houses at both ends
+railway -340,-105 -> -220,-88 -> -128,-58 -> -45,-23 -> station -> 130,-21 -> 220,-34 -> 320,-40 -> 430,-60

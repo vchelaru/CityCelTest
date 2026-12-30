@@ -6,7 +6,7 @@ public sealed class GroundMap
     sealed class Block(Rect land) { public Rect Land = land; public readonly List<Rect> Roads = new(), Walks = new(); }
     public const float Curb = .14f;                                 // height of everything that is not road
     readonly List<Block> _blocks = new();
-    readonly List<(Curve Line, Strip[] Strips)> _curves, _curvedWalks;
+    readonly List<(Curve Line, Strip[] Strips)> _curves, _curvedWalks, _beds;
     /// <summary>All roads and walks lie in it.</summary>
     public readonly Rect Reach;
 
@@ -21,8 +21,8 @@ public sealed class GroundMap
             if (b.Roads.Count > 0) _blocks.Add(b);
         }
         List<(Curve, Strip[])> Along(string kind) => layouts.SelectMany(l => l.Strips).Where(s => s.Kind == kind).GroupBy(s => s.Line).Select(g => (g.Key, g.OrderBy(s => s.S0).ToArray())).ToList();
-        (_curves, _curvedWalks) = (Along("road"), Along("walk"));
-        var all = _blocks.Select(b => b.Land).Concat(_curves.Concat(_curvedWalks).Select(c => c.Line.Around)).DefaultIfEmpty(layouts[0].Bounds).ToArray();
+        (_curves, _curvedWalks, _beds) = (Along("road"), Along("walk"), Along("ballast").Concat(Along("deck")).ToList());
+        var all = _blocks.Select(b => b.Land).Concat(_curves.Concat(_curvedWalks).Concat(_beds).Select(c => c.Line.Around)).DefaultIfEmpty(layouts[0].Bounds).ToArray();
         Reach = new(all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1));
     }
 
@@ -33,6 +33,11 @@ public sealed class GroundMap
                 foreach (var r in b.Roads) if (r.Contains(x, y)) return true;
         return On(_curves, x, y);
     }
+
+    /// <summary>The bed of a railway, which lies as low as the roads.</summary>
+    public bool IsBed(double x, double y) => _beds.Count > 0 && On(_beds, x, y);
+    /// <summary>Whether the ground lies as low as a road.</summary>
+    public bool IsLow(double x, double y) => IsRoad(x, y) || IsBed(x, y);
 
     static bool On(List<(Curve Line, Strip[] Strips)> curves, double x, double y)
     {

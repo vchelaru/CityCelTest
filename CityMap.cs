@@ -38,10 +38,10 @@ public static class CityMap
         device.SetRenderTarget(target);
         device.Clear(new Color(112, 184, 100));
         sprites.Begin();
-        foreach (var kind in new[] { "field_rice", "field_green", "field_wheat", "field_soil", "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y" })
+        foreach (var kind in new[] { "field_rice", "field_green", "field_wheat", "field_soil", "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y", "ballast", "deck" })
         {
             foreach (var m in layout.Lands(kind))
-                Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
+                Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), "ballast" or "deck" => Rails, _ => Color.White });
             // the streets of each section in its color, and over their ends those that all share
             if (kind == "road" && plan.Sections.Count > 0)
                 foreach (var r in plan.Roads.OrderBy(r => r.Section == ""))
@@ -64,7 +64,7 @@ public static class CityMap
                 "zakkyo" => new(230, 150, 90), "ramen" => new(250, 200, 40), "konbini" => new(240, 110, 170), "house" => new(150, 170, 220), "townhouse" => new(110, 130, 200),
                 "apartment" => new(150, 110, 190), "machiya" => new(130, 85, 60), "kura" => new(250, 250, 250), "shed" => new(110, 80, 60), "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" => new(220, 40, 40), "office" => new(90, 150, 200), "warehouse" => new(170, 130, 110), "containers" => new(200, 90, 50), "tree" => new(40, 120, 50),
                 "car" or "truck" or "taxi" => new(30, 30, 40), "torii" or "arch" => new(220, 40, 40), "vending" => new(200, 0, 60), "pole" or "light" => Color.Black,
-                "guardrail" or "railfence" => new(90, 100, 110), "lantern" => new(110, 110, 110), _ when Catalog.OwnType(kind)?.IsLandmark == true => new(220, 40, 40), _ when Catalog.IsBuilding(p.Name) => new(200, 110, 200), _ => null,
+                "guardrail" or "railfence" => new(90, 100, 110), "railsignal" or "railgate" => new(230, 190, 0), "lantern" => new(110, 110, 110), _ when Catalog.OwnType(kind)?.IsLandmark == true => new(220, 40, 40), _ when Catalog.IsBuilding(p.Name) => new(200, 110, 200), _ => null,
             };
             if (c == null) continue;
             if (kind == "tree") Box(new(p.X - 1.1, p.Y - 1.1, p.X + 1.1, p.Y + 1.1), p.Paint is ["blossom"] ? new(250, 160, 200) : c.Value);
@@ -243,6 +243,7 @@ public static class CityMap
             return new(on, (a.X + b.X) / 2, (a.Y + b.Y) / 2, Vector2.Normalize(way), way.Length(), wide, c);
         }
     }
+    static readonly Color Rails = new(92, 70, 66);
     static readonly Color Sea = new(60, 130, 210);
 
     /// <summary>All that a map of the land shows, in the order to paint it. The map that M opens and the small one on the dashboard both draw this.</summary>
@@ -265,6 +266,7 @@ public static class CityMap
                 "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
             }, m.Top);
         foreach (var p in Bent("road")) yield return Lie(On.Road, p, Road);                  // over the sidewalks of the straight ones that it crosses
+        foreach (var p in Bent("ballast").Concat(Bent("deck"))) yield return Lie(On.Road, p.Grow(.8), Rails);      // a little wider, or the map of the whole land loses it
         IEnumerable<Plot> Bent(string kind) => region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == kind).SelectMany(t => t.Plots());
         foreach (var kind in new[] { "road", "line" })
             foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))

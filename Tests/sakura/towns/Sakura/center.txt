@@ -9,3 +9,5 @@ road Kura_lane lane  42,97 -> 48,130 -> 42,168
 area houses  14,30 -> 78,82 built=.75 zakkyo=1 ramen=1
 area oldtown 20,108 -> 70,156
 area shopping -130,-40 -> 200,290
+
+landmark station on Ekimae at 464 right

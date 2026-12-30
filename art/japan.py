@@ -818,32 +818,35 @@ def train(name, x, y, cars=2, stripe="vermilion", body="wall_cream"):
         s.done()
 
 
-def crossing(name, x, y, side, boom=3.4):
-    """Railway crossing signal and barrier. side: 1 swings the boom toward +X, -1 toward -X."""
+def crossing(name, x, y, side, boom=3.4, closed=True, sign=True):
+    """Railway crossing signal and barrier. side: 1 swings the boom toward +X, -1 toward -X. closed: the boom is down and one lamp is lit."""
     s = Site(name, (x, y, 0), "props")
     m = s.m
-    for i in range(8):
+    for i in range(8 if sign else 0):
         m.cyl((0, 0, i * .42), (0, 0, (i + 1) * .42), .085, "yellow" if i % 2 else "black", seg=10)
     c = Vector((0, -.12, 3.55))
-    for d in (-1, 1):                        # X board in yellow and black
+    for d in (-1, 1) if sign else ():        # X board in yellow and black
         a, b = c + Vector((-.62 * d, 0, -.42)), c + Vector((.62 * d, 0, .42))
         for i in range(5):
             p, q = a.lerp(b, i / 5), a.lerp(b, (i + 1) / 5)
             n = Vector((-(b - a).z, 0, (b - a).x)).normalized() * .10
             quad = [p - n, q - n, q + n, p + n]
-            if d < 0:
-                quad = quad[::-1]
             m.face([v + Vector((0, -.02 * (d + 1), 0)) for v in quad], "black" if i % 2 else "yellow")
-    for a, k in ((-.34, "sig_red"), (.34, "sig_off")):
+            m.face([v + Vector((0, .02 - .02 * (d + 1), 0)) for v in quad[::-1]], "gray")
+    for a, k in ((-.34, "sig_red" if closed else "sig_off"), (.34, "sig_off")) if sign else ():
         m.cyl((a, -.06, 2.72), (a, -.14, 2.72), .24, "black", seg=16)
         m.cyl((a, -.14, 2.72), (a, -.16, 2.72), .15, "black", cap=k, seg=14)
-    m.box((0, -.05, 2.72), (.7, .08, .10), "black")
-    m.box((side * .38, 0, .55), (.45, .45, 1.1), "yellow")
+    if sign:
+        m.box((0, -.05, 2.72), (.7, .08, .10), "black")
+    at = side * .38 if sign else 0
+    m.box((at, 0, .55), (.45, .45, 1.1), "yellow")
     k = 8
+    along = Vector((side, 0, 0)) if closed else Vector((side * .05, 0, 1)).normalized()
+    foot = Vector((at + side * .02, -.1 if closed else -.28, 1.05))
     for i in range(k):
-        a, b = side * (.4 + boom * i / k), side * (.4 + boom * (i + 1) / k)
-        m.cyl((a, -.1, 1.05), (b, -.1, 1.05), .10, "yellow", seg=8)
-        m.cyl((a, -.1, 1.05), (a + side * .15, -.1, 1.05), .104, "black", seg=8)
+        a = foot + along * (boom * i / k)
+        m.cyl(a, foot + along * (boom * (i + 1) / k), .10 if closed else .06, "yellow", seg=8)
+        m.cyl(a, a + along * .15, .104 if closed else .064, "black", seg=8)
     s.done()
 
 
