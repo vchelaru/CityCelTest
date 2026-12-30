@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -248,6 +248,27 @@ static string Crown()
                 if (Enumerable.Range(1, 3).Any(k => Leaf(i - k) && Leaf(i + k) && Light(i) < Math.Min(Light(i - k), Light(i + k)) - 12)) striped++;
             }
         return $"{striped} {all}";
+    }));
+}
+
+// The camera looks right at the sun, and at night at the moon, without clouds: the colors at so many times its radius to the right of its middle.
+static string SunRings()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    return string.Join('\n', new[] { 14, 21.0 }.Select(hour =>
+    {
+        Microsoft.Xna.Framework.Color[] picture = [];
+        var disc = hour == 21 ? Night.MoonSeen : (Microsoft.Xna.Framework.Vector3)Daylight.SunPath.Disc(hour);
+        var eye = new Microsoft.Xna.Framework.Vector3(160, 50, 60);
+        var shot = new CityRuns.Shot("", "", 160, 50, 0, Eye: eye, Target: eye + disc * 100, Talk: g => { g.Sky.Begin(new(0, 680, new(11, 4.5f))); return true; });
+        CityGame.Take(new CityRuns(new[] { shot }, "out", hour, pixels => picture = pixels) { City = region, Picture = Path.Combine("out", "rings.png") });
+        return string.Join(' ', new[] { .5f, 1.3f, 1.55f, 1.75f, 2.1f, 2.45f, 2.65f, 3 }.Select(r =>
+        {
+            var c = picture[360 * 1280 + 640 + (int)(MathF.Tan(Daylight.SunPath.Radius(disc.Z) * r) / CameraAim.Lens * 640)];
+            return $"{c.R:X2}{c.G:X2}{c.B:X2}";
+        }));
     }));
 }
 

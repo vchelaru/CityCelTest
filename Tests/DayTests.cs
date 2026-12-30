@@ -22,6 +22,8 @@ public class DayTests
         var all = new List<float> { light.X, light.Y, light.Z, disc.X, disc.Y, disc.Z, SunPath.Strength(day.Hour), l.Ink.X, l.Ink.Y, l.Ink.Z, l.Sun.X, l.Sun.Y, l.Sun.Z };
         foreach (var c in l.Sky) all.AddRange(new[] { c.X, c.Y, c.Z });
         foreach (var t in new[] { l.Light, l.Mid, l.Shadow, l.Clouds, l.Mountain }) all.AddRange(new[] { t.X, t.Y, t.Z, t.W });
+        // the rings come and go with the light
+        foreach (var r in new[] { l.Outer, l.Inner }) all.AddRange(new[] { r.X, r.Y, r.Z, r.W * SunPath.Strength(day.Hour) });
         return all.ToArray();
     }
 
@@ -34,6 +36,30 @@ public class DayTests
             Assert.True(morning.X > .8f, $"at 7:00 {morning}");
             Assert.True(MathF.Abs(noon.X) < .001f && noon.Y < -.5f && noon.Z > .7f, $"at 12:00 {noon}");
             Assert.True(evening.X < -.8f, $"at 17:00 {evening}");
+        }
+    }
+
+    /// <summary>In the mock the outer ring nearly disappeared on the pink and orange bands. Of 255, in the color that differs most. The pale bands of the morning leave less room.</summary>
+    [Fact]
+    public void The_rings_stand_out_from_the_sky_at_every_hour()
+    {
+        for (double hour = 6; hour < 18.2; hour += .1)
+        {
+            var look = At(hour).Look;
+            float up = SunPath.Disc(hour).Z, reach = SunPath.Radius(up) * SunPath.Outer;
+            // the bands that it lies on, as SkyBands in Cel.fx has them
+            int Band(double angle) => (int)(Math.Clamp(Math.Sin(angle) * 600 / 210, 0, 1) * 7);
+            for (int band = Band(Math.Asin(up) - reach); band <= Band(Math.Asin(up) + reach); band++)
+            {
+                var sky = look.Sky[band];
+                var outer = Vector3.Lerp(sky, new(look.Outer.X, look.Outer.Y, look.Outer.Z), look.Outer.W);
+                var inner = Vector3.Lerp(outer, new(look.Inner.X, look.Inner.Y, look.Inner.Z), look.Inner.W);
+                foreach (var (name, a, b) in new[] { ("outer", sky, outer), ("inner", outer, inner), ("sun", inner, look.Sun) })
+                {
+                    var d = Vector3.Abs(a - b) * 255;
+                    Assert.True(Math.Max(d.X, Math.Max(d.Y, d.Z)) > (hour < 12 ? 12 : 24), $"the {name} one differs by {d} on band {band} at {hour:F1}");
+                }
+            }
         }
     }
 

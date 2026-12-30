@@ -12,6 +12,7 @@ clouds    #1A2056 0.96
 mountain  #20245C 0.94
 ink       #080A20
 sun       #FFF6D0
+rings     #C85890 0.60  #E09890 0.75
 
 time      18:35 dusk
 sky       #FF9C5C #E8607C #A44894 #643C98 #3C3088 #282474 #1A1C60 #141850
@@ -22,6 +23,7 @@ clouds    #B05C98 0.80
 mountain  #40307C 0.88
 ink       #120E30
 sun       #FFE080
+rings     #FFB890 0.60  #FFC040 0.80
 
 time      19:15 blue hour
 sky       #C06090 #80489C #503C94 #343084 #262870 #1C205C #14184C #101440
@@ -32,6 +34,7 @@ clouds    #5C4890 0.88
 mountain  #28286C 0.92
 ink       #0A0A24
 sun       #FFF6D0
+rings     #A85C98 0.60  #E09890 0.75
 
 time      20:15 night
 sky       #3C3C88 #2C307C #20266C #181E5C #12184C #0E1440 #0A1036 #080C2C
@@ -42,3 +45,4 @@ clouds    #1A2056 0.96
 mountain  #1C2058 0.95
 ink       #080A20
 sun       #FFF6D0
+rings     #A85C98 0.60  #E09890 0.75
