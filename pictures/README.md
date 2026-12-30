@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Light and shadow](light-and-shadow.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="360" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/materials-glass.jpg" width="360" alt="Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg" width="360" alt="Hills close to the car throw shade: before (left) and after (right)"></a>
 
 ## [Roads](roads.md)
 
