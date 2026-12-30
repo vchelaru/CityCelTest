@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -504,7 +504,7 @@ public sealed partial class CityGame : Game
     internal SliderPanel HazePanel => _hazePanel;
     internal SliderPanel CloudPanel => _cloudPanel;
 
-    /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
+    /// <summary>city.txt, towns/ and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
     {
         _surroundings!.Rest();                                               // both read the types of buildings

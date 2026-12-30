@@ -121,7 +121,7 @@ static class Help
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
             "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
             """
-            The earlier plan is a copy of city.txt from before the edit, such as out/before.txt. It is built with buildings/ as it is now.
+            The earlier plan is a copy of city.txt from before the edit, or the folder it is in. It is built with buildings/ as it is now.
             Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
             With a section, as Sakura/center: only what changed along its streets, and how many changes are elsewhere.
             One line for every building, road, landmark, hub and freeway that was added, removed or moved, or is another one now. A line

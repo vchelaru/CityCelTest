@@ -13,7 +13,8 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 2. Give the town a reason and an old road through it, then a sketch from above. The user agrees to it before anything is built.
 3. Give every section a purpose, one place that shows it from the road with room to stop beside it, and something it sends to and needs from the others. Deliveries follow from that.
 4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
-5. Build one section, drive it with `citycli drive`, and only then go on to the next.
+5. Write the streets that sections share in `city.txt` and each section in `towns/<hub>/<section>.txt`. The top of `city.txt` explains it, and `Tests/sakura/` is a whole town. Settle the shared streets first, since every section stands on them.
+6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next.
 
 ## Every phase improves the process
 
@@ -29,4 +30,6 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
 - **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty until issue 8 is done.
 - **Trying a plan without touching `city.txt`:** `--plan Tests/bent_town.txt` with `check`, `map`, `shot` and `drive`. It has no `land.txt` then, so its ground is level.
+- **Two sections with no shared street between them get in each other's way.** Their houses stand back to back, and the section whose name comes first gets the land. A border along a shared street avoids it.
+- **A station needs 280 m without streets along its rails**, 140 m to each side, always straight. Look for that room before the streets around it are settled (issue 16).
 
