@@ -215,10 +215,13 @@ public sealed partial class Cars
         _rest.Clear();
         _rest.AddRange(c.Route);
         var (at, s, goal, hub, around) = (c.At, c.S, c.Goal, c.GoalHub, c.Around);
+        // at the end of a road its way goes on in this lane already
+        bool goesOn = at + 2 < _rest.Count && _rest[at + 1].Around && _rest[at + 2] == lane;
         c.Route.Clear();
         c.Route.Add(link);
         (c.At, c.S, c.Around) = (0, 3, true);
-        if (hub >= 0 && Extend(c, null) && !ShutAhead(c) || Anew()) { }
+        if (goesOn) c.Route.AddRange(_rest.Skip(at + 3));
+        else if (hub >= 0 && Extend(c, null) && !ShutAhead(c) || Anew()) { }
         else
         {
             c.Route.Clear();
