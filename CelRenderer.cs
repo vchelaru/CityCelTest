@@ -526,7 +526,7 @@ public sealed class CelRenderer : IDisposable
             bool own = false, ground = false;
             foreach (var b in batches)
             {
-                _device.DepthStencilState = b.Model.Car ? Cars : NoCars;
+                _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
                 if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)

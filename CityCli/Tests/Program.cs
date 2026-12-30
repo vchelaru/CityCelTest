@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -104,6 +104,47 @@ static string Mirror()
     }
     return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
+}
+
+// A small car of the traffic with a lit blinker, close by from behind: how many pixels around the blinker are as dark as an outline.
+static string Blinker()
+{
+    City.Open();
+    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);        // the signs of the freeway, empty
+    CityRuns With(CityRuns.Shot shot, Action<Microsoft.Xna.Framework.Color[]> seen) => new([shot], "out", 14, seen) { Traffic = true, Picture = Path.Combine("out", "blinker.png") };
+    int start = 0;
+    Microsoft.Xna.Framework.Vector3 eye = default, lamp = default;
+    CityGame.Take(With(new("", "", 0, 0, 0, Eye: new(0, 0, 9), Target: new(9, 0, 0), Talk: game =>
+    {
+        game.Put(default, 0);
+        while (lamp == default && ++start < 6000)
+        {
+            game.Drive(default, 1 / 60f);
+            if (game.Cars!.All.FirstOrDefault(c => c.Signal != 0 && game.Cars.Lit(c) && c.Kind.Model == "carbody") is not { } c) continue;
+            var (sin, cos) = MathF.SinCos(c.Heading);
+            Microsoft.Xna.Framework.Vector3 From(float ahead, float aside, float up) => new((float)c.X + cos * ahead - sin * aside * c.Signal, (float)c.Y + sin * ahead + cos * aside * c.Signal, c.Height + up);
+            (eye, lamp) = (From(-4, 1.4f, 1.2f), From(-1.53f, .54f, .65f));
+        }
+        return true;
+    }), _ => { }));
+    if (lamp == default) return "no car";
+    int dark = 0, orange = 0;
+    CityGame.Take(With(new("", "", 0, 0, 0, Eye: eye, Target: lamp, Talk: game =>
+    {
+        game.Put(default, 0);
+        for (int k = start; k > 0; k--) game.Drive(default, 1 / 60f);
+        return true;
+    }), picture =>
+    {
+        for (int y = 325; y < 395; y++)
+            for (int x = 580; x < 700; x++)
+            {
+                var c = picture[y * 1280 + x];
+                if (Math.Max(c.R, Math.Max(c.G, c.B)) < 60) dark++;
+                if (c.R > 225 && c.G is > 110 and < 170 && c.B < 60) orange++;
+            }
+    }));
+    return $"{dark} {orange}";
 }
 
 // A car of the traffic at night, always seen from the same point ahead of it while it drives: how many pixels of its front change from one frame to the next, at most,
