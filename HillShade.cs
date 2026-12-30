@@ -70,7 +70,7 @@ public sealed class HillShade(double x0, double y0, double step, int nx, float[]
 
     public Reach Of(System.Numerics.Vector3 sun) => Steps(sun).Last()!;
 
-    /// <summary>In short steps, see Beside. sun: toward its disc.</summary>
+    /// <summary>In short steps, see Beside. sun: toward the topmost point of its disc: the ground is lit while any of it shows.</summary>
     public IEnumerable<Reach?> Steps(System.Numerics.Vector3 sun)
     {
         // The land is cut into lines toward the sun that are one square apart. Along each the shade sinks from one square to the next, unless the land there is higher.

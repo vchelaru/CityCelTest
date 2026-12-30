@@ -38,7 +38,7 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
 
     Task<HillShade.Reach> Ask(int n)
     {
-        if (!_known.TryGetValue(n, out var task)) _known[n] = task = Beside.Do(_hills!.Steps(SunPath.Disc(Math.Clamp(n * Every, SunPath.Rise, SunPath.Set))));
+        if (!_known.TryGetValue(n, out var task)) _known[n] = task = Beside.Do(_hills!.Steps(SunPath.Top(Math.Clamp(n * Every, SunPath.Rise, SunPath.Set))));
         return task;
     }
 
@@ -92,8 +92,8 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
     public int? Shown => _now == null ? null : _shown;
 
     /// <summary>
-    /// Whether all that stands around a place, up to a height, is in the shade of hills until Shown changes. Its own shadow then falls only where the hill's does already,
-    /// because the light is never lower than the disc of the sun.
+    /// Whether all that stands around a place, up to a height, is in the shade of hills until Shown changes. Its own shadow then falls where the hill's does already.
+    /// Just behind the border it could reach out of it, because the light comes from lower than the top of the sun's disc: by so little that nobody sees it is missing.
     /// </summary>
     public bool Covers(Flat middle, Flat half, float top)
     {
