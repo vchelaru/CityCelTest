@@ -1,0 +1,102 @@
+using System.Numerics;
+using CityGen;
+
+namespace Traffic;
+
+/// <summary>
+/// The way from the player's car along the lanes to where a quest leads, as a line that gets shorter with every meter. What takes long is done
+/// beside the game: until then there is no line. No graphics.
+/// </summary>
+public sealed class Route(RoadMap map)
+{
+    const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it
+
+    readonly List<Vector2> _way = new(4096);
+    int _region = -1;
+    Task<Lanes>? _lanes;
+    Task<WaysTo>? _ways;
+    Vector2? _goal;                                              // that _ways leads to
+    Vector2 _looked;
+    bool _new;
+    Vector2 _start;
+
+    /// <summary>Whether there is a line to show.</summary>
+    public bool Leads => _way.Count > 1;
+    /// <summary>The line: Start, and then the points from First on.</summary>
+    public IReadOnlyList<Vector2> Points => _way;
+    public int First { get; private set; } = 1;
+    /// <summary>The car itself on a road, or the closest place on one.</summary>
+    public Vector2 Start => _start;
+    /// <summary>Where the quest leads. The last point of the line is the closest place to it on a road.</summary>
+    public Vector2 Goal => _goal ?? default;
+
+    /// <summary>Every frame. goal: null when no quest leads anywhere. wait: until the line is there, for pictures.</summary>
+    public void Follow(Vector2? goal, Vector2 car, float height, float heading, bool wait = false)
+    {
+        if (goal != _goal)
+        {
+            (_goal, _ways) = (goal, null);
+            _way.Clear();
+        }
+        if (goal is not { } to) return;
+        if (_ways == null && !Begin(to, wait)) return;
+        if (wait) Beside.Wait(_ways!);
+        if (!_ways!.IsCompletedSuccessfully) return;
+        if (_way.Count > 1 && Along(car)) return;
+        if (!_new && Vector2.DistanceSquared(car, _looked) < Again * Again) return;
+        (_looked, _new, First) = (car, false, 1);
+        if (!_ways.Result.From(car, height, heading, _way) || _way.Count < 2) { _way.Clear(); return; }
+        _start = _way[0];
+        Along(car);
+    }
+
+    bool Begin(Vector2 goal, bool wait)
+    {
+        int region = map.RegionAt(goal.X, goal.Y);
+        if (region != _region) (_region, _lanes) = (region, null);
+        while (_lanes == null)
+        {
+            if (map.There(region) is { } nets) _lanes = Beside.Do(Lanes.Steps(nets, Over(nets)));
+            else if (!wait) return false;
+            else if (!Beside.Step()) Thread.Sleep(1);
+        }
+        if (wait) Beside.Wait(_lanes);
+        if (!_lanes.IsCompletedSuccessfully) return false;
+        _ways = Beside.Do(WaysTo.Steps(_lanes.Result, goal));
+        _new = true;
+        return true;
+    }
+
+    /// <summary>As RoadMap.Over, for another thread.</summary>
+    Func<Link, Link> Over(Network[] nets)
+    {
+        var hubs = nets.Where(n => n.Hub >= 0).ToDictionary(n => n.Hub);
+        var freeways = nets.Where(n => n.Freeway >= 0).ToDictionary(n => n.Freeway);
+        return l =>
+        {
+            var gate = l.Leaves!.Value;
+            var plan = map.Way(gate.Freeway);
+            return (l.Network.Hub >= 0 ? freeways[gate.Freeway] : hubs[map.HubOf(gate.Forward ? plan.To : plan.From)]).Enter[gate];
+        };
+    }
+
+    /// <summary>Moves the beginning of the line to where the car is on it. False when it isn't on it.</summary>
+    bool Along(Vector2 car)
+    {
+        float least = float.MaxValue;
+        int next = First;
+        void Look(int i)
+        {
+            Vector2 a = _way[i - 1], d = _way[i] - a;
+            float far = Vector2.DistanceSquared(car, a + d * Math.Clamp(Vector2.Dot(car - a, d) / d.LengthSquared(), 0, 1));
+            if (far < least) (least, next) = (far, i);
+        }
+        float gone = 0;
+        for (int i = First; i < _way.Count && gone < Seen; i++) { Look(i); gone += Vector2.Distance(_way[i - 1], _way[i]); }
+        gone = 0;
+        for (int i = First - 1; i > 0 && gone < Seen; i--) { Look(i); gone += Vector2.Distance(_way[i - 1], _way[i]); }
+        if (least > Off * Off) return false;
+        (First, _start) = (next, car);
+        return true;
+    }
+}

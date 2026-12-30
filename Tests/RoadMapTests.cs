@@ -10,7 +10,7 @@ using Xunit.Abstractions;
 public class RoadMapTests(ITestOutputHelper output)
 {
     static readonly Region City = RegionTests.Region;
-    static readonly RoadMap Map = new(City);
+    internal static readonly RoadMap Map = new(City);
     static readonly Network[] Hubs = Enumerable.Range(0, Map.Hubs).Where(i => Map.Plan(i).Roads.Count > 0).Select(Map.Hub).ToArray();
     static readonly Network[] All = Hubs.Concat(Enumerable.Range(0, Map.Freeways).Select(Map.Freeway)).ToArray();
 

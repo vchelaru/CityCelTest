@@ -11,6 +11,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     TrafficSettings _trafficSettings = null!;
+    Route? _route;                           // to where the quest leads
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
 
@@ -29,11 +30,12 @@ public sealed partial class CityGame
     void NewTraffic()
     {
         (_traffic, _lights) = (null, null);
+        var source = _source;
+        var roads = new RoadMap(source.Regions, source.AskRegion);
+        _route = new Route(roads);
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
-        var source = _source;
-        var roads = new RoadMap(source.Regions, source.AskRegion);
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
         _lights = new TrafficLights(_scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });

@@ -36,6 +36,7 @@ public sealed class Dashboard
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
     readonly Texture2D _arrow;
+    readonly RouteLine _route;
     ContainerRuntime _north = null!;
     float _shownNorth;
     RectangleRuntime _speed = null!, _rpm = null!;
@@ -49,6 +50,7 @@ public sealed class Dashboard
         KernSmithFontCreator.RegisterFont(Panels.Japanese, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "NotoSansJP-Bold.otf")), "Bold");
         _device = game.GraphicsDevice;
         _arrow = WorldMap.Arrow(_device);
+        _route = new RouteLine(_device);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
         _root.HasEvents = false;
@@ -116,7 +118,6 @@ public sealed class Dashboard
         Ring(Size / 2 - 4, 7, Color("chrome"));
         Ring(Size / 2 - 10, 3, Ink);
         _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Ink, StrokeWidth = 3, Visible = false };
-        frame.AddChild(_goal);
         frame.AddChild(new SpriteRuntime
         {
             Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
@@ -129,6 +130,7 @@ public sealed class Dashboard
         _north.AddChild(n);
         n.Anchor(Anchor.Center);
         North(_shownNorth);
+        frame.AddChild(_goal);                                              // over the N, when it lies in the north
 
         void Ring(float r, float width, Color color) => frame.AddChild(new CircleRuntime { X = Size / 2 - r, Y = Size / 2 - r, Width = r * 2, Height = r * 2, IsFilled = false, StrokeColor = color, StrokeWidth = width });
     }
@@ -205,8 +207,8 @@ public sealed class Dashboard
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, bool talking = false, bool keys = true, bool paused = false)
+    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -223,7 +225,12 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
         }
-        if (!talking) map.Draw(car, new(MapMiddle * unit, window.Height - MapMiddle * unit), MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
+        if (!talking)
+        {
+            var middle = new Vector2(MapMiddle * unit, window.Height - MapMiddle * unit);
+            map.Draw(car, middle, MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
+            if (route != null) _route.Draw(route, map, car, middle, MapRadius * unit, 9 * unit);
+        }
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);

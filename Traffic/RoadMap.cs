@@ -105,6 +105,23 @@ public sealed class RoadMap
 
     Task<Part> Begin(int region) => _parts[region] ??= Beside.Do(Part.Steps(_ask(region), _firstHub[region], _firstFreeway[region]));
 
+    /// <summary>The region that a place is in, or the closest one.</summary>
+    public int RegionAt(double x, double y)
+    {
+        int best = 0;
+        double least = double.MaxValue;
+        for (int r = 0; r < _regions.Count; r++)
+        {
+            var land = _regions[r].Land;
+            double dx = Math.Max(Math.Max(land.X0 - x, x - land.X1), 0), dy = Math.Max(Math.Max(land.Y0 - y, y - land.Y1), 0), far = dx * dx + dy * dy;
+            if (far < least) (best, least) = (r, far);
+        }
+        return best;
+    }
+
+    /// <summary>All networks of a region, or null while they are being made: this never waits.</summary>
+    public Network[]? There(int region) => Begin(region) is { IsCompletedSuccessfully: true } made ? [.. made.Result.Hubs, .. made.Result.Freeways] : null;
+
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)
     {
@@ -141,7 +158,7 @@ public sealed class RoadMap
 
     static Network Build(Freeway f, int index)
     {
-        var net = new Network(f.Plan.Name, -1, index);
+        var net = new Network(f.Plan.Name, -1, index) { Divided = !f.Narrow };
         double length = f.Line.Length;
         var (ox, oy) = f.Line.At(length / 2);
         (ox, oy) = (Math.Round(ox), Math.Round(oy));
