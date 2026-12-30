@@ -151,6 +151,9 @@ public sealed class MiniMap : IDisposable
     /// <summary>Where a place of the land is on the dial; see MiniMapView.</summary>
     public Flat ToDial(in CarState car, Flat land) => _middle is { } from ? View(car, from, _places).ToDial(land - from) : default;
 
+    /// <summary>Meters from the car within which everything on the dial is.</summary>
+    public float Reach(in CarState car) => _middle is { } from ? View(car, from, _places).Radius * (1 + MiniMapView.Low) : 0;
+
     /// <summary>The disc, in pixels of the window. light: what white looks like now.</summary>
     public void Draw(in CarState car, Vector2 middle, float radius, Color light)
     {
