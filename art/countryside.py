@@ -391,6 +391,58 @@ def rocks(name, far=0):
     m.build(name, "distance" if far else "props")
 
 
+def skerry(name, far=0):
+    """Rocks in the sea with a flat ring of foam around them. Solids in CityGen/Catalog.cs."""
+    m = Mesh()
+    for x, y, r, high, seed in ((0, 0, 1.9, 1.9, 3), (2.3, .8, 1.1, .9, 4)) + (() if far else ((-1.6, 1.5, .8, .5, 8),)):
+        random.seed(seed)
+        n = 7
+        rings = [[(x + r * k * random.uniform(.85, 1.1) * math.cos(i * 2 * math.pi / n + z), y + r * k * random.uniform(.85, 1.1) * math.sin(i * 2 * math.pi / n + z), z * random.uniform(.93, 1.05))
+                  for i in range(n)] for z, k in ((-.5, 1.0), (high * .45, 1.05), (high * .85, .68))]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                m.face([a[i], a[j], b[j], b[i]], "ballast")
+        for i in range(n):
+            m.face([rings[-1][i], rings[-1][(i + 1) % n], (x, y, high)], "ballast")
+    random.seed(4)
+    n = 13 if far else 26
+    m.face([(.3 + (3.0 + .5 * math.sin(3 * a) + random.uniform(-.2, .2)) * math.cos(a), .5 + (2.3 + .4 * math.cos(2 * a) + random.uniform(-.2, .2)) * math.sin(a), .1) for a in (i * 2 * math.pi / n for i in range(n))], "white")
+    m.build(name, "distance" if far else "props")
+
+
+def buoy(name, far=0):
+    m = Mesh()
+    n = 6 if far else 12
+    m.cyl((0, 0, -.5), (0, 0, .5), .75, "vermilion", seg=n)
+    m.cyl((0, 0, .5), (0, 0, 1.9), .42, "vermilion", seg=n, r1=.16)
+    if not far:
+        m.cyl((0, 0, 1.05), (0, 0, 1.35), .34, "white", seg=n, r1=.28)
+        m.ball((0, 0, 2.05), .2, "yellow", 1, 5, 8)
+    m.build(name, "distance" if far else "props")
+
+
+def floats(name, far=0):
+    """A line of fishing floats."""
+    m = Mesh()
+    for i in range(7):
+        m.ball((i * 3 - 9, .8 * math.sin(i * .9), .05), .32, "orange" if i % 3 else "white", 1, *((3, 5) if far else (5, 8)))
+    m.build(name, "distance" if far else "props")
+
+
+def trawler(name, far=0):
+    """The fishing boat of the harbor, out at sea."""
+    import hubs
+    if not far:
+        hubs.boat(name)
+        return
+    m = Mesh()
+    hubs.hull(m, 9, 2.8, 1.9, "white", "blue")
+    m.box((-1.4, 0, 2.1), (2.6, 1.7, 1.9), "white")
+    m.box((-1.4, 0, 3.15), (3.0, 2.0, .2), "vermilion")
+    m.build(name, "distance")
+
+
 def shrub(name, far=0):
     m = Mesh()
     for x, y, r in ((0, 0, .85), (.85, .3, .6), (-.6, .55, .55)):

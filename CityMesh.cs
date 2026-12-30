@@ -66,8 +66,8 @@ public sealed partial class CityMesh
         return steps;
     }
 
-    /// <summary>For GroundPaint. Sand is only that of the land: elsewhere its corners don't know the water.</summary>
-    static Color Marked(string material, Color mid) => material == "sand" ? mid : GroundPaint.Marked(material, mid);
+    /// <summary>For GroundPaint. Sand and water are only those of the land: elsewhere their corners don't know the shore.</summary>
+    static Color Marked(string material, Color mid) => material is "sand" or "water" ? mid : GroundPaint.Marked(material, mid);
 
     void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, string material, float lift)
     {
