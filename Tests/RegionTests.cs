@@ -111,6 +111,9 @@ public class RegionTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Every_street_stays_on_the_level_ground_of_its_town() => Assert.Empty(CityChecks.OffLevel(Region.Plan));
+
+    [Fact]
     public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));
 
     [Fact]
