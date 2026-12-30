@@ -105,6 +105,24 @@ public class LargeWorldTests
         }
     }
 
+    /// <summary>In a browser a camera 800 m up filled the memory, which ends at 2 GB there, and the game stopped.</summary>
+    [Fact]
+    public async Task In_a_browser_a_camera_high_up_completes_no_more_land_than_one_at_100_m()
+    {
+        CityFiles.FindRoot();
+        var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        int Complete(float height)
+        {
+            using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
+            var at = new Flat(900, 2150);
+            around.Need(new(at, 0), new(at, height + (float)source.Regions.Max(r => r.Plan.Land!.Land.Height(at.X, at.Y))), true);
+            return around.Now!.Regions.Sum(r => r.Complete.Count(c => c));
+        }
+        var (low, middle, high) = await Alone.Run(() => (Complete(2), Complete(100), Complete(400)));
+        Assert.True(low < middle && middle == high, $"{low}, {middle}, {high}");
+        Assert.True(Complete(200) > middle);
+    }
+
     /// <summary>After a jump the simple trees of land that was far away are gone at once: they could fill a tunnel that the car is in. While someone drives they fade.</summary>
     [Fact]
     public void Far_trees_fade_on_a_drive_and_are_gone_after_a_jump()
