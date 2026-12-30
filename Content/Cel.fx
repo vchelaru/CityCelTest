@@ -378,10 +378,15 @@ FadeOut FadeVS(SolidIn i)
     return o;
 }
 
-void Fades(float4 at)
+float Mixed(float3 at)
 {
     float2 p = frac(floor((at.xy / at.z * .5 + .5) * HalfViewport * 2) / 2) * 2;                 // 0 or 1
-    clip((p.x * .5 + abs(p.x - p.y) * .25 + .125 - at.w) * Keep);
+    return p.x * .5 + abs(p.x - p.y) * .25 + .125;
+}
+
+void Fades(float4 at)
+{
+    clip((Mixed(at.xyz) - at.w) * Keep);
 }
 
 float4 FadePS(FadeOut i) : COLOR0
@@ -1195,7 +1200,8 @@ technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); 
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
-float4 CloudWithin;                 // the color of the mist inside, w: 1 / meters from the eye up to which a cloud has some of it as well
+float4 CloudMist;                   // the color of the mist inside, w: how much of the picture it is
+float CloudGone;                    // 1 / meters from the eye where the surface of a cloud begins to go, so that the eye passes through none
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
 struct CloudOut
@@ -1203,9 +1209,10 @@ struct CloudOut
     float4 Clip : POSITION0;
     float3 P : TEXCOORD0;           // from the eye
     float4 N : TEXCOORD1;           // w: height in the cloud, 0 to 1
+    float4 At : TEXCOORD2;          // on the screen, w: how far the eye is outside of the cloud, 1 for the meters of CloudGone
 };
 
-// size: half its length, half its width, and its height for a model that is 1 high
+// size: half its length, half its width, and its height for a model that is 1 high, w: see At
 CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
 {
     CloudOut o;
@@ -1215,6 +1222,7 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     o.P = float3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + (place.xyz - Eye);
     o.N = float4(n.x * c - n.y * s, n.x * s + n.y * c, n.z, normal.w);
     o.Clip = ToClip(o.P);
+    o.At = float4(o.Clip.xyw, size.w);
     return o;
 }
 
@@ -1222,7 +1230,6 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(CloudWithin.rgb, c, smoothstep(0, 1, d * CloudWithin.w));
     c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
     return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
@@ -1242,6 +1249,7 @@ CloudOut CloudLineVS(float3 position : POSITION0, float4 normal : NORMAL0, float
     CloudOut o = CloudVS(position, normal, place, size);
     o.P += normalize(o.N.xyz) * min(1.5 * LineScale * length(o.P) / PixelsPerMeter, size.x * .02);
     o.Clip = ToClip(o.P);
+    o.At.xyz = o.Clip.xyw;
     return o;
 }
 
@@ -1280,14 +1288,29 @@ float4 CloudShadePS(CloudShadeOut i) : COLOR0
     return float4(inside, i.High / 2550, 0, 1);
 }
 
-// The sky, seen from inside of one
-float InMist;
-float4 MistPS(SkyOut i) : COLOR0
+// While the eye is close to one, it goes as trees do that change their model: its surface where that is close, and all of it inside, where only shreds of it face the eye.
+// Its line has gone before that: from inside it would be a hull around the eye
+float4 CloudNearPS(CloudOut i) : COLOR0
 {
-    return float4(CloudWithin.rgb, InMist);
+    clip(min(length(i.P) * CloudGone - .1, 1 + i.At.w) - Mixed(i.At.xyz));
+    return CloudPS(i);
 }
 
-technique CloudMist { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 MistPS(); } }
+float4 CloudLineNearPS(CloudOut i) : COLOR0
+{
+    clip(i.At.w - 1 - Mixed(i.At.xyz));
+    return CloudLinePS(i);
+}
+
+float4 MistPS(SkyOut i) : COLOR0
+{
+    return CloudMist;
+}
+
+technique CloudNear { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudNearPS(); } }
+technique CloudLineNear { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLineNearPS(); } }
+
+technique CloudMistLayer { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 MistPS(); } }
 technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
 technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
 technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }

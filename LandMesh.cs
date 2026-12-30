@@ -147,6 +147,30 @@ public sealed partial class CityMesh
         foreach (var made in Take(graphics, sections.ToArray())) yield return made;
     }
 
+    /// <summary>
+    /// The side of a town's ground where a road leaves it at an angle. The land is dug out under a road, and there the sky would show below the flat ground of the town.
+    /// A straight road leaves at the very edge, and the strip beside it covers that place.
+    /// </summary>
+    void TownSide(TownMouth m)
+    {
+        var b = _region.Hubs.Select(h => h.Bounds).First(b => b.Grow(1).Contains(m.Area.X, m.Area.Y));
+        void Along(double x0, double y0, double x1, double y1)                     // from outside, the first point is on the left
+        {
+            int n = (int)Math.Round((Math.Abs(x1 - x0) + Math.Abs(y1 - y0)) * 2);
+            for (int i = 0; i < n; i++)
+            {
+                (double X, double Y) p = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), q = (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n);
+                double beside = m.Area.Beside(p.X, p.Y);
+                if (m.On.Line.Locate(p.X, p.Y, out double s, out double off)) beside = Math.Min(beside, Math.Abs(off) - m.On.HalfAt(s));
+                if (beside > Landscape.Verge + 4) continue;
+                float top = (float)m.Z + (beside < 1 ? -.1f : Curb);               // under the road and its edge
+                Vector3 At((double X, double Y) o, float z) => new((float)o.X, (float)o.Y, z);
+                Quad(At(p, (float)m.Z - 2), At(q, (float)m.Z - 2), At(q, top), At(p, top), "grass", 0);
+            }
+        }
+        Along(b.X0, b.Y0, b.X1, b.Y0); Along(b.X1, b.Y0, b.X1, b.Y1); Along(b.X1, b.Y1, b.X0, b.Y1); Along(b.X0, b.Y1, b.X0, b.Y0);
+    }
+
     /// <summary>A wall below an edge of the ground, in the colors of the ground there. From outside, a is on the left.</summary>
     void WallDown(LandCut cut, Vector3 a, Vector3 b, Vector3 facesA, Vector3 facesB, ReadOnlySpan<float> kindsA, ReadOnlySpan<float> kindsB, float deep)
     {
@@ -541,18 +565,31 @@ public sealed partial class CityMesh
         }
         _over = null;
         // the short pieces at the towns
-        var mouths = new LandGround(_region).Mouths;
-        foreach (var (r, z) in mouths)
+        foreach (var m in _region.Mouths)
         {
-            Flat(r, (float)z, "road");
+            float z = (float)m.Z;
+            if (m.Line != null)
+            {
+                foreach (var t in _region.Land.Strips.Where(t => t.Line == m.Line)) Lie(t.Right0, t.Left0, t.S0, t.S1, t.Kind == "road" ? 0 : .012f, t.Kind == "road" ? "road" : "paint");
+                foreach (int side in new[] { -1, 1 }) Lie(side > 0 ? m.Area.Box.Y1 : m.Area.Box.Y0 - Landscape.Verge, side > 0 ? m.Area.Box.Y1 + Landscape.Verge : m.Area.Box.Y0, 0, m.Line.Length, 0, "concrete");
+                TownSide(m);
+                continue;
+                void Lie(double right, double left, double s0, double s1, float up, string color)
+                {
+                    Vector3 At(double s, double off) => m.Line!.At(s, off) is var (x, y) ? new((float)x, (float)y, z + up) : default;
+                    Quad(At(s0, right), At(s1, right), At(s1, left), At(s0, left), color, up > 0 ? .035f : 0);
+                }
+            }
+            var r = m.Area.Box;
+            Flat(r, z, "road");
             var g = r.Grow(Landscape.Verge);
-            foreach (var part in RegionBuilder.Without(g, r)) if (!_region.Hubs.Exists(h => h.Bounds.Overlaps(part.Grow(-.1)))) Flat(part, (float)z, "concrete");
+            foreach (var part in RegionBuilder.Without(g, r)) if (!_region.Hubs.Exists(h => h.Bounds.Overlaps(part.Grow(-.1)))) Flat(part, z, "concrete");
         }
         foreach (var m in _region.Land.Marks.Where(m => m.Kind is "line" or "dash"))
         {
             int from = _v.Count;
             Paint(m);
-            float z = (float)mouths.MinBy(o => Math.Abs(o.At.X0 + o.At.X1 - m.Area.X0 - m.Area.X1) + Math.Abs(o.At.Y0 + o.At.Y1 - m.Area.Y0 - m.Area.Y1)).Z;
+            float z = (float)_region.Mouths.MinBy(o => o.Area.Around is var r ? Math.Abs(r.X0 + r.X1 - m.Area.X0 - m.Area.X1) + Math.Abs(r.Y0 + r.Y1 - m.Area.Y0 - m.Area.Y1) : 0)!.Z;
             for (int i = from; i < _v.Count; i++) _v[i] = _v[i] with { Position = _v[i].Position + Vector3.UnitZ * z };
         }
         foreach (var step in Take(graphics)) yield return step;

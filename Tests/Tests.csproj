@@ -30,6 +30,7 @@
     <None Include="plan.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="tiny_town.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="bent_town.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="bent_freeway.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="flat_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="playground_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />

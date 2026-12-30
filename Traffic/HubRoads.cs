@@ -118,9 +118,7 @@ static class HubRoads
             {
                 var e = from ? f.Plan.From : f.Plan.To;
                 if (e.Hub != plan) continue;
-                // the freeway's line begins at the end of its straight mouth
-                var (mx, my) = f.Line.At(from ? 0 : f.Line.Length);
-                double end = (e.Road.Vertical ? my - plan.Y : mx - plan.X) - e.Side * FreewayShape.Mouth, road = e.Side > 0 ? e.Road.B : e.Road.A;
+                double end = e.Place().U, road = e.Side > 0 ? e.Road.B : e.Road.A;
                 var main = ways.First(w => w.Road == e.Road);
                 var stub = new Way
                 {
@@ -167,6 +165,17 @@ static class HubRoads
                     n.Arms.Add(new() { Way = w, Dir = dir, Pad = pad, From = u + dir * edge, Vertical = across.Select(o => With(o)?.NorthSouth).FirstOrDefault(v => v != null) ?? w.Vertical });
                     w.Ends.Add((u + dir * (edge + pad), dir, n));
                 }
+            }
+        }
+
+        foreach (var w in ways.Where(w => w.Road != null))
+        {
+            var on = nodes.SelectMany(n => n.Ways.Where(o => o.Way == w).Select(o => (Node: n, o.U))).OrderBy(o => o.U).ToList();
+            foreach (var (a, b) in on.Zip(on.Skip(1)))
+            {
+                double room = w.Ends.Find(e => e.Node == b.Node && e.Way < 0).U - w.Ends.Find(e => e.Node == a.Node && e.Way > 0).U;
+                string Others(Node n) => string.Join(" and ", n.Ways.Where(o => o.Way != w).Select(o => o.Way.Name).Distinct());
+                if (room < 1) net.TooClose.Add((w.Road!, Others(a.Node), Others(b.Node), b.U - a.U, b.U - a.U + 1 - room));
             }
         }
 

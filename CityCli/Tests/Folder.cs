@@ -145,7 +145,11 @@ sealed class Folder : IDisposable
 
     public void Dispose()
     {
-        if (_here) Directory.SetCurrentDirectory(Before);
+        if (_here)
+        {
+            Directory.SetCurrentDirectory(Before);
+            CityFiles.OtherPlan = CityFiles.OtherLand = null;        // they lie in this folder, and the next test may read the city without City.Open
+        }
         GiveBack();
         Directory.Delete(Root, true);
     }

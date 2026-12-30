@@ -9,7 +9,7 @@
 #   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
 #   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
 #   are left and right, seen from the first point toward the last: lot on Magari at 40 right = konbini
-#   Such a road can't have a freeway, slopes, decks or canals yet. Tests/bent_town.txt is an example of a whole town.
+#   Such a road can't have slopes, decks or canals yet. Tests/bent_town.txt is an example of a whole town.
 # center <x,y> dense=<m> reach=<m>
 #   Lets the town thin out: closed rows and the highest buildings within dense meters of this point, then more and more gaps, and
 #   nothing past reach. Wide roads and crossings stay built up for longer. Without a center, houses stand along every street to its end.
@@ -38,6 +38,8 @@
 #
 # freeway <name> <name on road signs> <hub>.<main road> <side> via <x,y> <x,y> ... -> <hub>.<main road> <side>
 #   Joins the ends of two main roads in a smooth curve through the points, which are in the coordinates of the whole land.
+#   side: north, south, east or west. Of a road that bends or runs at an angle: ahead, the end at its last point, or back, the one
+#   at its first, as in Sakura.Ekimae ahead. Tests/bent_freeway.txt has all of them.
 #   Below the hubs. No bend may be tighter than a radius of 250 m.
 #   With a land.txt next to this file, the road of that name in it says where it runs, and there are no via points here.
 # sea <x,y> -> <x,y>

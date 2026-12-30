@@ -71,7 +71,8 @@ lane   -           3320,-905 3300,-985
 
 ### What doesn't
 
-- Freeways, slopes, decks and canals need streets straight along x or y. `check` says so. Sakura's main road bends and carries two freeways, so this comes before the center (issue 10).
+- Slopes, decks and canals need streets straight along x or y. `check` says so.
+- Two crossings on a main road about 25 m apart leave part of the town without traffic, and `check` doesn't say so (issue 13). Look at `map <hub> --lanes`.
 - Positions along a bent street shift when an earlier point of it changes.
 - Where streets meet at an angle, the houses at the corner show large blank side walls. Only right-angled corners get a corner building.
 - Cars parked on both sides of a narrow street leave a squeeze to drive through. Towns that thin out park on one side at a time.
@@ -85,6 +86,15 @@ lane   -           3320,-905 3300,-985
 - Turns at a crossing were the hardest part: cars cut the curb until the turn began at the crossing instead of the stop line.
 - 60 random bent towns found no overlaps and no lane off the road. `check` refused 19 of them, mostly for streets that met at under 40 degrees.
 - Times: `check` 1 s, `map` 2 s, six pictures 7 s, a drive with 18 pictures 10 s, the tests of the bent town 1 s.
+
+### Phase 2, the freeway on a bent road
+
+- The end of a bent or angled road is `ahead` (its last point) or `back` (its first): `freeway Wangan 湾岸線 Sakura.Ekimae ahead -> Minato.Kaigan south`. In `land.txt` nothing changes.
+- `Tests/bent_freeway.txt` has two towns joined in a loop, with one end of a main road where a street crosses at an angle.
+- `FreewayEnd.Place` in `CityGen/Region.cs` says where a freeway begins and which way. The surface, railings, lanes and maps all follow it.
+- The freeway leaves in the direction of the road's last meters, and needs a radius of 250 m from there. Turn the end of the main road toward where the freeway goes before laying it.
+- Tried with the real town and not kept: Ekimae as `0,0 -> 60,-6 -> 130,-6 -> 190,8`, both freeways on it (`ahead` and `back`). Shotengai and Higashi have to end on the new line, and the station's side becomes `right`. `check` then writes `road_Wangan.bin` and `road_Yunagi.bin` in `Content/Land` again, which belong in the commit.
+- On a land, the sky showed through a strip up to half a meter wide around a town with bent streets. The flat pictures didn't show it, so look at a town on its land too.
 
 ### Phase 3, sections
 

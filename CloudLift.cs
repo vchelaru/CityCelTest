@@ -3,38 +3,36 @@ using System.Numerics;
 namespace CityCelTest;
 
 /// <summary>
-/// What mountains do to the clouds. Near them all clouds rise a little, neighbors alike, and one that would still touch the land gets smaller until it is gone, and larger again behind it.
-/// Made once from the rough land, for every height of the clouds. No graphics.
+/// How clouds climb over mountains: all have one level over low land, and rise as one piece, with their foot flat, where the land under any part of them would reach it.
+/// Made once from the rough land. No graphics.
 /// </summary>
 public sealed class CloudLift
 {
     const float Cell = 128;
-    /// <summary>Meters between the heights that it is made for: for the distance to higher land, and for how far clouds rise.</summary>
-    const float Step = 25, Rough = 100;
-    const float Highest = 2400;
-    /// <summary>Meters that stay free between a cloud and the land: the fine land isn't quite as the rough one.</summary>
-    const float Free = 35;
-    /// <summary>Distances are counted along the squares and their diagonals, which makes them longer by this at most.</summary>
-    const float Straight = .924f;
+    /// <summary>Clouds up to so many meters from the middle to the farthest side climb alike, so that a group stays together. Each next kind is as much wider as Wider says.</summary>
+    const float Narrow = 600, Wider = 1.5f;
+    /// <summary>So many meters below and above the point where a climb begins, it begins softly.</summary>
+    const float Soft = 40;
 
-    readonly float _x0, _y0, _most, _shrink;
+    readonly float _x0, _y0, _gap;
     readonly int _nx, _ny;
-    readonly float[][] _far, _up;
+    /// <summary>For each kind the height that its clouds clear.</summary>
+    readonly List<float[]> _over = new();
 
     /// <summary>The middle of the land.</summary>
     public Vector2 Middle { get; }
 
-    public CloudLift(HillShade land, CloudPlan plan)
+    /// <summary>widest: from the middle to the farthest side of the largest cloud.</summary>
+    public CloudLift(HillShade land, CloudPlan plan, float widest)
     {
-        float blur, step = (float)land.Step;
-        (_most, blur, _shrink) = plan.Land;
-        int each = (int)MathF.Round(Cell / step), pad = (int)MathF.Ceiling((blur + 600) / Cell);
+        float way, step = (float)land.Step;
+        (way, _gap) = plan.Land;
+        int each = (int)MathF.Round(Cell / step), pad = (int)MathF.Ceiling((widest * Wider + way) / Cell) + 2;
         (_nx, _ny) = ((land.Nx - 1) / each + 1 + 2 * pad, (land.Ny - 1) / each + 1 + 2 * pad);
         (_x0, _y0) = ((float)land.X0 - pad * Cell, (float)land.Y0 - pad * Cell);
         Middle = new((float)land.X0 + (land.Nx - 1) * step / 2, (float)land.Y0 + (land.Ny - 1) * step / 2);
-        // the highest land around each point, as far as the next one
+        // the highest land around each point, half way to the next one
         var top = new float[_nx * _ny];
-        Array.Fill(top, -1e4f);
         for (int j = 0; j < land.Ny; j++)
             for (int i = 0; i < land.Nx; i++)
             {
@@ -43,81 +41,75 @@ public sealed class CloudLift
                     for (int a = (i + each / 2) / each; a >= 0 && a * each >= i - each / 2; a--)
                         if (b + pad < _ny && a + pad < _nx) top[(b + pad) * _nx + a + pad] = Math.Max(top[(b + pad) * _nx + a + pad], z);
             }
-        _far = new float[(int)(Highest / Step) + 1][];
-        _up = new float[(int)(Highest / Rough) + 1][];
-        for (int k = 0; k < _far.Length; k++) _far[k] = Far(top, (k - 1) * Step - Free);                // of the height below, so that a height between two is never too far
-        int wide = Math.Max((int)(blur / 4 / Cell), 1);
-        for (int k = 0; k < _up.Length; k++)
+        // mountains that the edge of the land cuts through go on down outside of it, or clouds would climb there as fast as a cliff is steep
+        for (int y = 0; y < _ny; y++)
+            for (int x = 0; x < _nx; x++)
+            {
+                int a = Math.Clamp(x, pad, _nx - 1 - pad), b = Math.Clamp(y, pad, _ny - 1 - pad);
+                if (a != x || b != y) top[y * _nx + x] = Math.Max(top[y * _nx + x], top[b * _nx + a] - Cell * MathF.Sqrt((a - x) * (a - x) + (b - y) * (b - y)));
+            }
+        // under a whole cloud, and farther by as much as the way up takes away again
+        float wide = Narrow, more = wide + way / 2 + Cell;
+        while (true)
         {
-            var up = Array.ConvertAll(top, z => Math.Clamp(z + Free + 3 * Step - k * Rough, 0, _most));
-            up = Around(up, 2 * wide + 3, true);                                                     // all of it already where the land begins, for most clouds
-            up = Around(Around(up, wide, false), wide, false);
-            _up[k] = up;
+            top = Highest(top, more);
+            _over.Add(Smooth(Smooth(top, way / 2, 1), way / 2, _nx));
+            if (wide >= widest) break;
+            more = wide * (Wider - 1);
+            wide *= Wider;
         }
     }
 
-    /// <summary>Meters from each point to land that is higher.</summary>
-    float[] Far(float[] top, float height)
+    /// <summary>The most within so many meters.</summary>
+    float[] Highest(float[] of, float around)
     {
-        var d = Array.ConvertAll(top, z => z > height ? 0 : 1e4f);
-        const float across = 1.41422f;
-        for (int turn = 0; turn < 2; turn++)
-            for (int n = 0; n < d.Length; n++)
-            {
-                int at = turn == 0 ? n : d.Length - 1 - n, back = turn == 0 ? -1 : 1, x = at % _nx, y = at / _nx + back;
-                float least = d[at];
-                bool before = x + back >= 0 && x + back < _nx, after = x - back >= 0 && x - back < _nx;
-                if (before) least = Math.Min(least, d[at + back] + 1);
-                if (y >= 0 && y < _ny)
-                {
-                    int row = at + back * _nx;
-                    least = Math.Min(least, d[row] + 1);
-                    if (before) least = Math.Min(least, d[row + back] + across);
-                    if (after) least = Math.Min(least, d[row - back] + across);
-                }
-                d[at] = least;
-            }
-        return Array.ConvertAll(d, x => Math.Clamp((x * Straight - 1) * Cell, 0, 30000));
-    }
-
-    /// <summary>The most or the mean of so many points to each side.</summary>
-    float[] Around(float[] of, int wide, bool most)
-    {
-        foreach (int next in new[] { 1, _nx })
+        int far = (int)MathF.Ceiling(around / Cell);
+        var to = new float[of.Length];
+        for (int b = -far; b <= far; b++)
         {
-            var to = new float[of.Length];
-            for (int i = 0; i < of.Length; i++)
-            {
-                int at = next == 1 ? i % _nx : i / _nx, last = (next == 1 ? _nx : _ny) - 1;
-                float all = 0;
-                for (int k = -wide; k <= wide; k++)
+            int wide = (int)MathF.Ceiling(MathF.Sqrt(Math.Max(around * around / (Cell * Cell) - b * b, 0)));
+            for (int y = Math.Max(0, -b); y < Math.Min(_ny, _ny - b); y++)
+                for (int x = 0; x < _nx; x++)
                 {
-                    float x = of[i + (Math.Clamp(at + k, 0, last) - at) * next];
-                    all = most ? Math.Max(all, x) : all + x;
+                    float most = to[y * _nx + x];
+                    for (int i = (y + b) * _nx + Math.Max(x - wide, 0), end = (y + b) * _nx + Math.Min(x + wide, _nx - 1); i <= end; i++) most = Math.Max(most, of[i]);
+                    to[y * _nx + x] = most;
                 }
-                to[i] = most ? all : all / (2 * wide + 1);
-            }
-            of = to;
         }
-        return of;
+        return to;
     }
 
-    /// <summary>most: what counts of each of the two heights around this one. So a hill that ends just below a cloud matters little by little.</summary>
-    float Read(float[][] maps, float step, Vector2 at, float height, float most)
+    /// <summary>The mean of what lies along one way within so many meters, less of what is farther.</summary>
+    float[] Smooth(float[] of, float around, int next)
     {
-        float u = (at.X - _x0) / Cell, v = (at.Y - _y0) / Cell, w = Math.Clamp(height / step, 0, maps.Length - 1.001f);
-        int i = Math.Min((int)u, _nx - 2), j = Math.Min((int)v, _ny - 2), k = (int)w;         // right at the end u can be rounded up to the last point
-        (u, v, w) = (u - i, v - j, w - k);
-        int n = j * _nx + i;
-        float One(float[] m) => Math.Min(float.Lerp(float.Lerp(m[n], m[n + 1], u), float.Lerp(m[n + _nx], m[n + _nx + 1], u), v), most);
-        return float.Lerp(One(maps[k]), One(maps[k + 1]), w);
+        int far = (int)MathF.Ceiling(around / Cell);
+        var to = new float[of.Length];
+        for (int i = 0; i < of.Length; i++)
+        {
+            int at = next == 1 ? i % _nx : i / _nx, last = (next == 1 ? _nx : _ny) - 1;
+            float all = 0, sum = 0;
+            for (int k = -far; k <= far; k++)
+            {
+                float much = k == 0 ? 1 : Math.Max(1 - Math.Abs(k) * Cell / around, 0);
+                all += of[i + (Math.Clamp(at + k, 0, last) - at) * next] * much;
+                sum += much;
+            }
+            to[i] = all / sum;
+        }
+        return to;
     }
 
-    /// <summary>How far a cloud rises at a place in the world, and how much of its size is left. foot: of all clouds. own: how much higher this one begins. wide: from its middle to its farthest side.</summary>
-    public (float Up, float Left) At(Vector2 at, float foot, float own, float wide)
+    /// <summary>How far a cloud rises at a place in the world. foot: how high its underside is elsewhere. wide: from its middle to its farthest side.</summary>
+    public float At(Vector2 at, float foot, float wide)
     {
-        if (!(at.X >= _x0 && at.Y >= _y0 && at.X < _x0 + (_nx - 1) * Cell && at.Y < _y0 + (_ny - 1) * Cell)) return (0, 1);
-        float up = Read(_up, Rough, at, foot, _most);
-        return (up, Read(_far, Step, at, foot + own + up, wide + _shrink) / (wide + _shrink));
+        if (!(at.X >= _x0 && at.Y >= _y0 && at.X < _x0 + (_nx - 1) * Cell && at.Y < _y0 + (_ny - 1) * Cell)) return 0;
+        int kind = 0;
+        for (float w = Narrow; w < wide && kind < _over.Count - 1; w *= Wider) kind++;
+        var m = _over[kind];
+        float u = (at.X - _x0) / Cell, v = (at.Y - _y0) / Cell;
+        int i = Math.Min((int)u, _nx - 2), j = Math.Min((int)v, _ny - 2), n = j * _nx + i;         // right at the end u can be rounded up to the last point
+        (u, v) = (u - i, v - j);
+        float up = float.Lerp(float.Lerp(m[n], m[n + 1], u), float.Lerp(m[n + _nx], m[n + _nx + 1], u), v) + _gap - foot;
+        return up <= -Soft ? 0 : up >= Soft ? up : (up + Soft) * (up + Soft) / (4 * Soft);
     }
 }

@@ -16,6 +16,7 @@ public sealed class Clouds : IDisposable
     const float Middle = 90;                                        // meters over the foot, about the middle of most clouds: there the picture of the shade is always right, see CloudShadeVS
     const float Least = .1f;                                        // balls that are smaller, for half a cloud, throw no shade: they stand on larger ones
 
+    /// <summary>w of the size: how far the eye is outside of the cloud, 1 for half of MistFrom, from -1 to 2.</summary>
     struct Place { public Vector4 At, Size; }
     static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector4, VertexElementUsage.Normal, 0));
     static readonly VertexDeclaration PlaceLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
@@ -36,9 +37,9 @@ public sealed class Clouds : IDisposable
     readonly Place[] _all, _sorted;
     readonly int[] _kinds, _counts;                                 // model and level of each place, and how many there are of each
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectPass _solid, _line, _map;
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _within;
-    readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it is over its usual height, and how much of its size it has
+    readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine;
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _near;
+    readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
     (CloudSky Sky, Flat Drifted, CloudLift? Land) _raisedFor = (default, new(1e9f), null);
@@ -49,16 +50,18 @@ public sealed class Clouds : IDisposable
     public CloudSky Sky { get; set; }
     /// <summary>How far the wind has moved them.</summary>
     public Flat Drifted { get; set; }
-    /// <summary>What mountains do to them. Null: level land.</summary>
+    /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
     public CloudPlan Plan => _plan;
+    /// <summary>Meters from the middle of the largest to its farthest side.</summary>
+    public float Widest => _field.Max(c => c.Reach * _shapes[c.Model].Wide);
     /// <summary>Of the last picture.</summary>
     public int Draws { get; private set; }
     public int Triangles { get; private set; }
 
-    /// <summary>What everything turns into inside of one, and after how many meters most is hidden.</summary>
+    /// <summary>How much of the last picture is mist, because its eye is close to a cloud or in it.</summary>
+    public float Mist { get; private set; }
     public Vector3 MistColor { get; private set; }
-    public float MistDeep => _plan.MistDeep;
 
     /// <summary>For no clouds.</summary>
     public static void None(Effect fx) => fx.Parameters["CloudWay"].SetValue(Vector4.Zero);
@@ -91,10 +94,10 @@ public sealed class Clouds : IDisposable
         _counts = new int[_corners.Length];
         _places = new(device, PlaceLook, _all.Length, BufferUsage.WriteOnly);
         EffectPass Pass(string name) => fx.Techniques[name].Passes[0];
-        (_solid, _line, _map) = (Pass("Cloud"), Pass("CloudLine"), Pass("CloudShade"));
+        (_solid, _line, _map, _nearSolid, _nearLine) = (Pass("Cloud"), Pass("CloudLine"), Pass("CloudShade"), Pass("CloudNear"), Pass("CloudLineNear"));
         var p = fx.Parameters;
         (_from, _way, _light, _mid, _dark, _rim, _steps, _air) = (p["CloudFrom"], p["CloudWay"], p["CloudLight"], p["CloudMid"], p["CloudDark"], p["CloudRim"], p["CloudSteps"], p["CloudAir"]);
-        (_beam, _shift, _within) = (p["CloudBeam"], p["CloudShift"], p["CloudWithin"]);
+        (_beam, _shift, _mist, _near) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"], p["CloudGone"]);
         p["CloudMap"].SetValue(_shade);
     }
 
@@ -125,7 +128,7 @@ public sealed class Clouds : IDisposable
         _way.SetValue(new Vector4(way, _plan.Shadow, 0));
         Colors(look);
         // Some hundred meters over that height the shade is off by this much at most, until it is drawn again
-        Raise();
+        Raise(way);
         if (Vector2.Distance(way, _drawn) * 300 < .6f && !_moved) return 0;
         _drawn = way;
         if (_moved)
@@ -170,41 +173,36 @@ public sealed class Clouds : IDisposable
         var dark = (Vector3)Look.Apply(cold, _plan.Colors[2]) * MathHelper.Lerp(1, _plan.Cloudy, MathHelper.Clamp((Sky.Much - _plan.CloudyFrom) / (1 - _plan.CloudyFrom), 0, 1));
         _dark.SetValue(dark);
         MistColor = Vector3.Lerp(mid, dark, .25f);
-        _within.SetValue(new Vector4(MistColor, 1 / _plan.MistFrom));
         _rim.SetValue((Vector3)Look.Apply(cold, _plan.Colors[3]));
         _steps.SetValue((Vector2)_plan.Steps);
     }
 
-    /// <summary>How much an eye is in the mist of a cloud: more than 0 some meters before it, and 1 from its surface on, so that nothing changes at once when the eye goes through.</summary>
-    public float Mist(Flat origin, Vector3 eye) => Mist(_field, _shapes, _plan, Sky, Land, origin + new Flat(eye.X, eye.Y), Drifted, eye.Z);
+    /// <summary>How much of the picture is mist for an eye this far from the closest cloud, less than 0 inside: none until so many meters before it, half at its surface, and all of it so many meters inside.</summary>
+    internal static float MistAt(CloudPlan plan, float outside) => MathHelper.SmoothStep(0, 1, MathHelper.Clamp((plan.MistFrom - outside) / (plan.MistFrom + plan.MistFull), 0, 1));
 
-    internal static float Mist(CloudField.Cloud[] field, CloudShape[] shapes, CloudPlan plan, CloudSky sky, CloudLift? land, Flat here, Flat drifted, float height)
+    /// <summary>The same for the closest cloud to a place in the world.</summary>
+    internal float Outside(Vector3 at, CloudSky sky, Flat drifted) => _field.Min(c => Stands(c, 0, _shapes[c.Model].Wide, sky, Land, new(at.X, at.Y), drifted, at.Z, 1e6f, out var off) is > 0 and var size ? Outside(c, _shapes[c.Model], _plan, size, off) : _plan.MistFrom);
+
+    /// <summary>Meters from an eye to the surface of a cloud, less than 0 inside, and no more than MistFrom. size, off: see Stands.</summary>
+    internal static float Outside(in CloudField.Cloud c, CloudShape shape, CloudPlan plan, float size, Vector3 off)
     {
-        float least = plan.MistFrom;
-        foreach (var c in field)
-        {
-            float low = height - sky.Foot - c.At.Z, reach = c.Reach * shapes[c.Model].Wide + plan.MistFrom;
-            var d = new Flat(CloudField.Closest(c.At.X + drifted.X - here.X), CloudField.Closest(c.At.Y + drifted.Y - here.Y));
-            if (d.LengthSquared() > reach * reach || low < -plan.MistFrom || low > shapes[c.Model].High * c.Size.Z + plan.Land.Most + plan.MistFrom) continue;
-            float grown = Stands(c, 0, shapes[c.Model].Wide, sky, land, here, drifted, height, 1e6f, out var off);
-            if (grown <= 0) continue;
-            var size = c.Size * grown;
-            least = Math.Min(least, CloudShape.Out(shapes[c.Model].Balls, CloudField.Turned(-off.ToNumerics(), -c.Turn) / size) * Math.Min(size.X, Math.Min(size.Y, size.Z)));
-        }
-        return Math.Min(1 - least / plan.MistFrom, 1);
+        float reach = c.Reach * shape.Wide * size + plan.MistFrom;
+        if (off.X * off.X + off.Y * off.Y > reach * reach || off.Z > plan.MistFrom || -off.Z > shape.High * c.Size.Z * size + plan.MistFrom) return plan.MistFrom;
+        var of = c.Size * size;
+        return Math.Min(CloudShape.Out(shape.Balls, CloudField.Turned(-off.ToNumerics(), -c.Turn) / of) * Math.Min(of.X, Math.Min(of.Y, of.Z)), plan.MistFrom);
     }
 
     /// <summary>Whether a cloud stands before the sun, for a place in the world. sun: toward the light. As UnderClouds in Cel.fx.</summary>
     public bool Shades(Flat at, float height, Vector3 sun)
     {
-        Raise();
+        Raise(Way(sun).Way);
         return Shades(_field, _shapes, _raised, Sky, at - Drifted, height, sun);
     }
 
-    /// <summary>Where each cloud is for its shade: again only after the wind has moved them by half a meter, which nobody sees in a shade.</summary>
-    void Raise()
+    /// <summary>Where each cloud is for its shade: again only after the wind has moved them so far that a climb could move their shade by half a meter, more often under a low sun.</summary>
+    void Raise(Vector2 way)
     {
-        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Foot, Land) && Flat.DistanceSquared(_raisedFor.Drifted, Drifted) < .25f) return;
+        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Foot, Land) && Flat.Distance(_raisedFor.Drifted, Drifted) * (1 + way.Length()) < .5f) return;
         _moved |= _raisedFor.Sky.Foot != Sky.Foot;
         _raisedFor = (Sky, Drifted, Land);
         for (int i = 0; i < _field.Length; i++)
@@ -215,8 +213,7 @@ public sealed class Clouds : IDisposable
             {
                 // the shade repeats as the field does, and the land is smaller than that
                 var at = Land.Middle + new Flat(CloudField.Closest(c.At.X + Drifted.X - Land.Middle.X), CloudField.Closest(c.At.Y + Drifted.Y - Land.Middle.Y));
-                var (up, left) = Land.At(at, Sky.Foot, c.At.Z, c.Reach * _shapes[c.Model].Wide);
-                now = (up, now.Size * left);
+                now.Up = Land.At(at, Sky.Foot + c.At.Z, c.Reach * _shapes[c.Model].Wide);
             }
             if (now == _raised[i]) continue;
             _raised[i] = now;
@@ -251,15 +248,16 @@ public sealed class Clouds : IDisposable
         return false;
     }
 
-    /// <summary>Into the scene, after its solids. far: where the picture ends. small: the simplest models and no lines. mist: see Mist. Returns the number of draw calls.</summary>
-    public int Draw(Flat origin, Vector3 eye, BoundingFrustum view, float pixelsPerMeter, float far, bool small, float mist)
+    /// <summary>Into the scene, after its solids. far: where the picture ends. small: the simplest models and no lines. Returns the number of draw calls.</summary>
+    public int Draw(Flat origin, Vector3 eye, BoundingFrustum view, float pixelsPerMeter, float far, bool small)
     {
         (Draws, Triangles) = (0, 0);
         float gone = far * .87f;
         var here = origin + new Flat(eye.X, eye.Y);
-        _air.SetValue(new Vector4(1500 * (1 - mist), MathHelper.Lerp(1 / 8000f, 1 / MistDeep, mist * mist), MathHelper.Lerp(.75f, 1, mist), gone));
+        _air.SetValue(new Vector4(1500, 1 / 8000f, .75f, gone));
         Array.Clear(_counts);
         int n = 0;
+        float outside = _plan.MistFrom, begins = _plan.MistFrom / 2;
         foreach (var c in _field)
         {
             if (c.Needs >= Sky.Much) continue;
@@ -268,14 +266,19 @@ public sealed class Clouds : IDisposable
             {
                 float size = Stands(c, k, _shapes[c.Model].Wide, Sky, Land, here, Drifted, eye.Z, gone, out var off), pixels = c.Reach * size * pixelsPerMeter / Math.Max(off.Length(), 1);
                 if (pixels < 1) continue;
+                float to = Outside(c, _shapes[c.Model], _plan, size, off);
+                outside = Math.Min(outside, to);
                 var at = eye + off;
                 float high = _shapes[c.Model].High * c.Size.Z * size / 2;
                 if (view.Contains(new BoundingSphere(at + new Vector3(0, 0, high), MathF.Sqrt(high * high + c.Reach * c.Reach * size * size * 1.4f))) == ContainmentType.Disjoint) continue;
                 int level = small ? 2 : pixels > 170 ? 0 : pixels > 55 ? 1 : 2;
-                _all[n] = new() { At = new(at, c.Turn), Size = new(c.Size.X * size, c.Size.Y * size, c.Size.Z * size, 1) };
+                _all[n] = new() { At = new(at, c.Turn), Size = new(c.Size.X * size, c.Size.Y * size, c.Size.Z * size, MathHelper.Clamp(to / begins, -1, 2)) };
                 _counts[_kinds[n++] = c.Model * CloudShape.Count + level]++;
             }
         }
+        Mist = MistAt(_plan, outside);
+        _mist.SetValue(new Vector4(MistColor, Mist));
+        _near.SetValue(1 / begins);
         if (n == 0) return 0;
         for (int i = 0, all = 0; i < _counts.Length; i++) (_counts[i], all) = (all, all + _counts[i]);         // where each kind begins
         for (int i = 0; i < n; i++) _sorted[_counts[_kinds[i]]++] = _all[i];                                   // and then where it ends
@@ -283,11 +286,11 @@ public sealed class Clouds : IDisposable
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
         _device.RasterizerState = Front;
-        Kinds(_solid, false);
+        Kinds(Mist > 0 ? _nearSolid : _solid, false);
         if (!small)
         {
             _device.RasterizerState = Back;
-            Kinds(_line, true);
+            Kinds(Mist > 0 ? _nearLine : _line, true);
         }
         return Draws;
     }
@@ -299,10 +302,8 @@ public sealed class Clouds : IDisposable
         if (copy % 2 == 1) off.X -= MathF.CopySign(CloudField.Tile, off.X);
         if (copy / 2 == 1) off.Y -= MathF.CopySign(CloudField.Tile, off.Y);
         float size = c.Grown(sky.Much) * MathHelper.Clamp((1 - off.Length() / gone) * 6, 0, 1);
-        if (land == null || size <= 0) return size;
-        var (up, left) = land.At(here + new Flat(off.X, off.Y), sky.Foot, c.At.Z, c.Reach * wide);
-        off.Z += up;
-        return size * left;
+        if (land != null && size > 0) off.Z += land.At(here + new Flat(off.X, off.Y), sky.Foot + c.At.Z, c.Reach * wide);
+        return size;
     }
 
     /// <summary>lines: only those that are close enough for one.</summary>

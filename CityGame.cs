@@ -485,7 +485,7 @@ public sealed partial class CityGame : Game
     {
         if (_cloudLand == _around?.Hills && _renderer.Clouds!.Land != null) return;
         _cloudLand = _around?.Hills;
-        _renderer.Clouds!.Land = _cloudLand == null ? null : new(_cloudLand, _renderer.Clouds.Plan);
+        _renderer.Clouds!.Land = _cloudLand == null ? null : new(_cloudLand, _renderer.Clouds.Plan, _renderer.Clouds.Widest);
     }
 
     /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>

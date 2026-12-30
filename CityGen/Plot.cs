@@ -40,6 +40,13 @@ public readonly record struct Plot(Rect Box, double X, double Y, double Cos, dou
         return Box.Contains(u, v);
     }
 
+    /// <summary>Meters outside of its edges, as they run on straight: below 0 inside.</summary>
+    public double Beside(double x, double y)
+    {
+        var (u, v) = Straight ? (x, y) : FromLand(x, y);
+        return Math.Max(Math.Max(Box.X0 - u, u - Box.X1), Math.Max(Box.Y0 - v, v - Box.Y1));
+    }
+
     /// <summary>The closest place in it.</summary>
     public (double X, double Y) Closest(double x, double y)
     {
