@@ -223,6 +223,32 @@ public sealed class CityBuilder
         }
     }
 
+    /// <summary>Plots by where they are, for places that ask what lies within some meters of them. A large town has thousands.</summary>
+    sealed class Nearby
+    {
+        const double Cell = 20;
+        static readonly List<Plot> Nothing = [];
+        readonly Dictionary<(int, int), List<Plot>> _cells = new();
+        static int Of(double v) => (int)Math.Floor(v / Cell);
+
+        public Nearby(IEnumerable<Plot> plots, double within)
+        {
+            foreach (var p in plots)
+            {
+                var a = p.Around.Grow(within);
+                for (int i = Of(a.X0); i <= Of(a.X1); i++)
+                    for (int j = Of(a.Y0); j <= Of(a.Y1); j++)
+                    {
+                        if (!_cells.TryGetValue((i, j), out var here)) _cells[(i, j)] = here = [];
+                        here.Add(p);
+                    }
+            }
+        }
+
+        /// <summary>All that are close enough, and some that aren't.</summary>
+        public List<Plot> At(double x, double y) => _cells.GetValueOrDefault((Of(x), Of(y)), Nothing);
+    }
+
     /// <summary>Paint or surface along a road.</summary>
     static void Paint(Layout.Section s, Road r, string kind, double a, double b, double off0, double off1)
     {
@@ -569,11 +595,11 @@ public sealed class CityBuilder
                 // straight across the lots, everywhere along the road
                 const double step = .25;
                 var land = r.Plots(a, b, side * off, side * (off + deepest)).Select(p => p.Around).Aggregate((p, q) => new(Math.Min(p.X0, q.X0), Math.Min(p.Y0, q.Y0), Math.Max(p.X1, q.X1), Math.Max(p.Y1, q.Y1)));
-                var near = blocks.Where(o => o.Around.Overlaps(land)).ToArray();
+                var near = new Nearby(blocks.Where(o => o.Around.Overlaps(land)), deepest + 1);
                 for (double u = a; u < b + step; u += step)
                 {
                     var (p, q) = (r.At(u, side * off), r.At(u, side * (off + deepest)));
-                    if (Array.Exists(near, n => n.Meets(p, q))) Take(u - step, u + step);
+                    if (near.At(p.X, p.Y).Exists(n => n.Meets(p, q))) Take(u - step, u + step);
                 }
             }
             return free.OrderBy(f => f.A).ToList();
@@ -1236,7 +1262,7 @@ public sealed class CityBuilder
             foreach (var _ in PlaceWoods(s)) yield return null;
             yield break;
         }
-        var keep = Corridors().Concat(_taken).ToArray();
+        var keep = new Nearby(Corridors().Concat(_taken), 2.3);
         var land = _layout.Bounds.Grow(14);
         for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
         {
@@ -1246,7 +1272,7 @@ public sealed class CityBuilder
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
-                if (!dice.Chance("here", inside ? .45 : .6) || Array.Exists(keep, k => k.Grow(2.3).Contains(x, y))) continue;
+                if (!dice.Chance("here", inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
                 s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
