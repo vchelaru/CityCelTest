@@ -1,0 +1,111 @@
+# What we learned from building this map
+
+For a possible new map. The current land is described in `land.txt`, the towns and their road links in `city.txt`. *(inferred)* marks advice that follows from the work but was never tried.
+
+## Build in this order
+
+Check each step before the next one. After every step, look from the driver's seat at noon, at sunset and at night, close up as well as from afar.
+
+1. **Size and edges.** Check: physics and drawing hold at the far corners, and the land goes on past its edge.
+2. **Coast and mountain ranges.** Check on the map: no range as straight as a ruler, no large empty plain, no odd flat shelves.
+3. **Rivers, then side valleys.** Check: every river only falls, and ends in the sea, a lake or another river.
+4. **Town sites, each for a reason.** Check: level ground, and an exit for every road that will come.
+5. **Roads, with their final width.** Check: the slowest car keeps its speed up every climb and bend, and two cars pass each other easily.
+6. **Bridges and tunnels, with the water level known.** Check: water runs under every bridge, a fast car stays on the road at every crest, and the camera stays inside every tunnel.
+7. **Ground near and far.** Check: no teeth at borders, no sky between squares, mountains throw shade.
+8. **Woods, things on the ground, moving water.** Check: no bare or solid stretch, no visible change as the car comes closer, nothing solid where cars land or leave the road.
+9. **Map, route line, traffic, quests.** Check: every town can be reached from every other, and every sign can be read.
+
+Measure frame time and browser loading after steps 7, 8 and 9, while the cause of a slowdown is still clear.
+
+## What went wrong
+
+The tests are in `Tests` and `CityCli/Tests`.
+
+### Land and water
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Borders between grass, rock and water were jagged. Each square of the ground had one color, so borders followed the grid. | Cut the triangles along the border. A finer grid alone only makes smaller teeth. | `LandCut.cs`, `LandGroundTests.BordersOfTheGroundHaveNoTeeth` |
+| Water lay in the middle of a hill, because small ravines were wet only in places. | Only named rivers carry water. | `LandGroundTests.EveryRiverRunsDownToSomething` |
+| Blue lines ran across mountains. Near and far ground differ in height, and the sky showed between them. | Give both kinds of ground a wall down at their edges. | `LandGroundTests.NoSkyBetweenTheSquaresOfTheLand` |
+| Mountains threw no shade at sunset. Shadow maps reach only about 400 m and the land wasn't in them. | Work out the shade of the land separately, from its heights. | `HillShade.cs`, `HillShadeTests` |
+| The sea turned as orange as the ground at sunset and looked like sand. | Judge water colors at sunset too. Orange belongs only in shallows and glints. | `Rippled` in `Content/Cel.fx` |
+
+### Roads
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Roads between towns were narrow and dangerous. Four later got two lanes each way and the pass got wider lanes. | Decide `lanes` and `lane` before laying a road: a change touches bridges, tunnels, traffic and the map. | `TrafficTests.CarsUseBothLanesOfARoadOverTheLand` |
+| Cars fell to about 60 km/h uphill, in bends even lower: the engines had almost no pull left. They now get help uphill (`climb` in `cars/`). | Drive every road in simulation with the slowest car, with bends, before fixing its grade. | `FourCarsTests` for the cars. No test drives the real climbs. |
+| Hairpins came out as a tangle of kinks. | Give a pass even slopes to climb on and mark its `hairpins` in `land.txt`. | `CityGen/LandRoads.cs` |
+| Cuts and fills ended in steps, and ground stuck out through roads. | Let them run out in a slope. Test the ground that is drawn, near and far. | `LandGroundTests.CutsAndFillsDoNotEndInAStep`, `NoGroundSticksThroughARoad` |
+
+### Bridges and tunnels
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| At 12 of 17 crossings the river ended at the road, which was laid without looking at the water level. Some roads were raised, some rivers lowered. | Give the road finder the water level and the room a deck needs. Measure a bridge over the full width of the road. Keep crests round enough for the fastest car. | `LandGroundTests.EveryRiverPassesUnderEveryRoad`, `BridgeTests` |
+| Tunnels had gaps at the mouths, cars could drive through the walls there, and sun leaked in at their foot. | End every piece exactly at the mouth. Make the wall around it solid and reach into the ground. Put a hidden shell around the tunnel that casts shadow, as the hill casts none. | `TunnelMouthTests` |
+| The camera jumped onto the hill above, because it knew the ceiling only near the road. | Build the camera's limits together with the tunnel. | `CameraEye.cs`, `CameraEyeTests` |
+| The bends of the ceiling are written in three places: `Tube` and `Lamps` in `LandMesh.cs`, and `CameraEye.cs`. | Keep the cross-section in one place that all three read *(inferred)*. | Nothing yet: change all three together |
+
+### Woods
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Woods looked uniform and clumped, with sharp borders between kinds. Every piece held the same five trees. | Vary size and green per tree, mix kinds where they meet, add clearings. Keep cherries to a few small groups. | `LandGroundTests.WoodsAreMixed` |
+| Slopes were packed solid from 300 to 1,100 m, then bare. | Thin woods out with height, more on ridges than in gullies, with rock and openings. | `LandGroundTests.WoodsThinOutUpTheMountains` |
+| Far slopes were bare above a hard line, which was the loading distance and not the height. | Plan the far version of the woods from the start: the same trees at the same places, only simpler. | `LandWoods.cs`, `LandGroundTests.WoodsFarAwayAreThoseCloseBy` |
+| Trees visibly changed as the car came closer. Far models had other shapes and shading, and all switched at one distance. | Match shape, color and shade. Let each tree fade at a distance of its own. | `TreeSwitchTests` |
+| Trees floated on slopes, because a 12 m piece stood at one height. | Tilt a piece with the ground, or use a single tree where the ground is uneven. | `LandGroundTests.NoTrunkEndsInTheAir` |
+| New trees stood where cars leave the playground. | Keep 100 m around such places free of anything solid. Every new kind of object follows the same rule. | `LandGroundTests.NothingStopsACarAroundThePlaygroundOrRightBesideARoad` |
+
+### Ground
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Grass, sand and water were empty for long stretches, and rock at road cuts was a flat gray face. | Plan it in layers: painted patches, clusters of things, moving water, broken rock. Keep calm ground between clusters, and room for a car between solid things. | `GroundPaintTests`, `LandGroundTests.OpenRoadsHaveThingsBesideThemAndClearBends`, `ThingsStandWhereTheyMayAndNoCarGetsStuck` |
+
+### Towns
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Moving and raising the towns broke whatever had a fixed place or height: lamps, saved spots, marks and tests. | Count every position from its town, heights included. | `RegionTests.A_moved_hub_takes_its_contents_along_and_nothing_else` |
+| Cars could leave a town over open ground. | Close every gap when a town is placed. | `RegionTests.No_car_gets_out_of_a_town` |
+| Roads weren't level where they enter a town, and two lanes ran into one without merging. | Plan each entrance as a piece of its own, with level ground and matching lanes. | `RegionTests.Every_freeway_can_be_driven_both_ways_at_full_speed` |
+| Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
+
+### Map and navigation
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Tunnels, landmarks, hills and sea were missing on the map (M), and the line with the keys covered a town. | Let the map read the same land and roads as the game, and keep a strip free for the keys. | `MapTests` |
+| The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
+
+### Performance
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| Tenjin has the least room left. Its trees were the largest cost until hidden woods were skipped by group. Now it is mostly buildings. | Group everything by place, and skip a hidden group before looking at its parts. Plan simple far buildings before a larger city *(inferred)*. | `OcclusionTests`, and `--bench` with the limits in `FrameTimer.cs` |
+| Low sun was the heaviest time of day, because far trees cast full shadows. | Measure at sunset too. Far trees cast simple shadows, and none where a mountain shades them. | `HillShadeTests` |
+| The browser loaded slowly. It interprets LINQ and generic calls over structs. | Use plain loops in code that runs for every square of the land. | No test. `CityWeb/check.mjs` prints the time. |
+
+## Keep
+
+- **The layout as a whole**, built from large to small. The user loves it: ranges in the west, sea in the east, rivers between, and a reason for every town.
+- **Variety between roads:** a pass with hairpins, a mountain tunnel, a big bridge, a coast road, a freeway.
+- **Night,** above all a lit city seen from far away.
+- **The water** as it moves now, blue-violet at sunset. The user wants another pass later.
+- **The density of the woods** as it is now.
+- **The playground and the off-road valley** as places in the world.
+- **A land described in text.** `land.txt` can be changed by hand, and everything on it follows.
+
+## Open ideas
+
+- A world perhaps 20 times as large, with places the user designs.
+- One really large city with tall buildings and streets that look grown, in place of small grids.
+- Scenic routes between cities.
+- Faraway cities on the horizon: see `TODO.md`.
+- Buildings modeled on real ones in Japan.
+- Roads to the places that have none: the shrine island (`Kojima` is only a line in `land.txt`), the off-road valley and the playground.
