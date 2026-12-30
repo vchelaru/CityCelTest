@@ -12,6 +12,7 @@ static class HubRoads
     const double Zebra = 4.9, Line = 1.2;                       // m from the edge of a crossing to where a car waits
     const double Parked = 2.6, Shy = .85, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
     const double Open = 25;                                     // m from the last crossing to the end of a street, at least, for cars to go there
+    const double Stop = 2;                                      // m from the rails to the line on the road, see CityBuilder.PlaceLevelCrossing
     const double Between = 28;                                  // m from one space to the next
 
     /// <summary>A road or a deck. U runs along it, and off is to the left of that.</summary>
@@ -37,6 +38,8 @@ static class HubRoads
         public readonly List<(double U, int Way, Node Node)> Ends = new();        // Way: 1 where the road goes on toward +u from the node
         public List<(double U, int Side, bool Space)> Curb = new();          // parked cars and spaces; side 1 is the left
         public List<(double U, int Side)> Free = new();
+        /// <summary>Where it runs over rails, and how far from there a car waits.</summary>
+        public readonly List<(double U, double Reach, Crossing Crossing)> Rails = new();
     }
 
     sealed class Node(double x, double y)
@@ -57,6 +60,15 @@ static class HubRoads
         double Ground(double x, double y) => (layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0) + layout.Rise;
         var crossings = new Crossings(plan);
         var ways = plan.Roads.Where(r => r.Class != "alley").Select(r => Of(r, plan, layout, crossings)).ToList();
+        foreach (var rails in layout.Railways)
+            foreach (var (c, i) in rails.Crossings.Select((c, i) => (c, i)))
+            {
+                if (ways.Find(w => w.Road?.Name == c.Road.Name) is not { } w) continue;
+                var (x, y) = c.Road.At(c.U, 0);
+                var crossing = new Crossing(x + plan.X, y + plan.Y, true, false, net.Crossings.Count, (rails.Times, i));
+                net.Crossings.Add(crossing);
+                w.Rails.Add((c.U, c.Reach + Stop, crossing));
+            }
         var nodes = new List<Node>();
         Node NodeAt(double x, double y)
         {
@@ -137,7 +149,7 @@ static class HubRoads
             foreach (double end in new[] { w.A, w.B })
             {
                 var met = nodes.SelectMany(n => n.Ways).Where(o => o.Way == w).ToList();
-                if (met.Count == 0 || met.Min(o => Math.Abs(o.U - end)) < Open) continue;
+                if (met.Count == 0 || met.Select(o => o.U).Concat(w.Rails.Select(o => o.U)).Min(u => Math.Abs(u - end)) < Open) continue;
                 var (x, y) = w.At(end, 0);
                 var n = new Node(x, y);
                 n.Ways.Add((w, end));
@@ -225,7 +237,7 @@ static class HubRoads
             double last = double.MinValue;
             for (double u = Math.Ceiling(r.A / 14) * 14 + 7; u <= r.B; u += 14)          // where the city parks its cars too
             {
-                if (u - last < Between || u < r.A + 16 || u > r.B - 16 || across.Exists(o => Math.Abs(u - o.U) < o.Half + 16) || layout.LevelCrossings.Exists(c => c.Road == r && Math.Abs(u - c.U) < c.Reach + 8)) continue;
+                if (u - last < Between || u < r.A + 16 || u > r.B - 16 || across.Exists(o => Math.Abs(u - o.U) < o.Half + 16) || layout.LevelCrossings.Exists(c => c.Road == r && Math.Abs(u - c.U) < c.Reach + Stop + Swing + 1)) continue;
                 if (w.Curb.Exists(c => c.Side == side && Math.Abs(c.U - u) < 12) || plan.Landmarks.Exists(l => l.Road == r && Math.Abs(l.At - u) < 10)) continue;
                 w.Free.Add((u, side));
                 last = u;
@@ -285,11 +297,25 @@ static class HubRoads
         var free = w.Free.Where(f => f.Side == dir && (f.U - start) * dir > Swing && (stop - f.U) * dir > Swing).Select(f => f.U).OrderBy(u => u * dir).ToList();
         var cuts = new List<double> { start };
         foreach (double u in free) { cuts.Add(u - dir * Swing); cuts.Add(u + dir * Swing); }
+        var rails = w.Rails.Where(r => (r.U - start) * dir > 0 && (stop - r.U) * dir > 0).ToList();
+        foreach (var r in rails) { cuts.Add(r.U - dir * r.Reach); cuts.Add(r.U + dir * r.Reach); }
         cuts.Add(stop);
+        cuts.Sort((a, b) => (a * dir).CompareTo(b * dir));
         var links = new List<(double A, double B, Link Link)>();
         for (int i = 0; i + 1 < cuts.Count; i++)
         {
             double a = cuts[i], b = cuts[i + 1];
+            if (rails.Find(r => a < r.U != b < r.U).Crossing is { } over)
+            {
+                // straight on through a crossing of its own
+                var from = links[^1].Link;
+                var turn = new Link(LinkKind.Turn, w.Name, w.Speed, plan.X, plan.Y, Points(a, b, Off, .5)) { From = from, Rank = w.Rank, Vertical = w.Vertical };
+                from.Next.Add(turn);
+                net.Links.Add(turn);
+                over.Turns.Add(turn);
+                links.Add((a, b, turn));
+                continue;
+            }
             int parts = (int)Math.Ceiling(Math.Abs(b - a) / RoadMap.Longest);
             for (int k = 0; k < parts; k++)
             {

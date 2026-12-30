@@ -197,6 +197,48 @@ public class RailwayTests
         Assert.Empty(CityChecks.Escapes(region, new(region)));
     }
 
+    /// <summary>Traffic waits for the train at the line, and nobody stops on the rails: not in a queue either, and not for the lights right behind them.</summary>
+    [Theory]
+    [InlineData("landmark station on Hon at 100 south\n" + Rails, 9, 400, 20)]
+    [InlineData("railway -60,-16.1 -> 260,-16.1", 9, 400, 20)]                       // too close to Hon for a car between them
+    [InlineData("sakura", 70, 260, 30)]
+    public void No_car_is_on_a_crossing_while_the_train_is(string rails, int cars, int seconds, int least)
+    {
+        var texts = rails == "sakura" ? CityFiles.PlanTexts(Path.Combine(AppContext.BaseDirectory, "sakura", "city.txt")) : [("", Streets + rails)];
+        Assert.Empty(PlanCheck.Run(texts[0].Item2, null, out var region, sections: rails == "sakura" ? CityFiles.Sections(texts) : null));
+        var way = region!.Hubs[0].Railways.Single();
+        var (hub, first) = (region.Plan.Hubs[0], way.Crossings[way.Crossings.Count / 2]);
+        var middle = first.Road.At(first.U, 0);
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(cars, 1), hub.X + middle.X, hub.Y + middle.Y);
+        int waited = 0, over = 0, step = 0;
+        var on = new bool[run.Cars.All.Count];
+        run.Run(seconds, now =>
+        {
+            if (step++ % 8 != 0) return;
+            foreach (var c in run.Cars.All.Where(c => c.Doing == Doing.Driving))
+            {
+                if (c.Why == "waits for a train") waited++;
+                bool was = on[c.Number];
+                on[c.Number] = false;
+                for (float d = c.Kind.Tail; d <= c.Kind.Nose; d += .3f)
+                {
+                    double x = c.X + d * MathF.Cos(c.Heading) - hub.X, y = c.Y + d * MathF.Sin(c.Heading) - hub.Y;
+                    if (!way.Line.Locate(x, y, out double v, out double off) || Math.Abs(off) > 2.9) continue;      // up to the barriers
+                    on[c.Number] = true;
+                    Assert.True(c.Speed > .3f, $"car {c.Number} stands on the rails at {x:0},{y:0} after {now:0} s: {c.Why}");
+                    for (int i = 0; i < Timetable.Cars; i++)
+                        Assert.False(way.Times.Car(i, now) is { } t && way.Line.Locate(t.X, t.Y, out double at, out _) && Math.Abs(at - v) < Timetable.Half + 1, $"car {c.Number} is where the train is, after {now:0} s");
+                }
+                if (on[c.Number] && !was) over++;
+            }
+        });
+        Assert.True(waited > 0 && over > least, $"{over} cars drove over the rails");
+        Assert.Empty(run.Red);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Stands);
+    }
+
     /// <summary>A town further out in the land has its crossings there too.</summary>
     [Fact]
     public void Rails_move_with_their_town()

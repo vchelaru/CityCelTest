@@ -216,12 +216,13 @@ public sealed class Driver
         {
             FindParked(car, s, 45);
             MakeRoom(car, s);
-            foreach (var (from, turn) in _turns)
+            for (int i = 0; i < _turns.Count; i++)
             {
+                var (from, turn) = _turns[i];
                 float to = from - _s - nose;
                 if (to < -.5f) continue;
                 if (to > v * v / (2 * Brakes) + 12) break;
-                if (Waits(turn, to, v, car.Values.Length) is not { } reason) continue;
+                if ((Waits(turn, to, v, car.Values.Length) ?? (turn.Crossing!.Rails ? NoRoom(car, s, i, to) : null)) is not { } reason) continue;
                 _limit = Math.Min(_limit, MathF.Sqrt(2 * Brakes * Math.Max(to - .8f, 0)));
                 why = reason;
                 break;
@@ -249,7 +250,7 @@ public sealed class Driver
     {
         var x = turn.Crossing!;
         double now = _traffic!.Seconds;
-        if (x.Lights && !x.Green(now, turn.Vertical) && (!x.Blue(now, turn.Vertical) || to > v * v / 6) && to > v * v / (2 * Hardest) - .5f) return "a red light";
+        if (x.Lights && !x.Green(now, turn.Vertical) && (!x.Blue(now, turn.Vertical) || to > v * v / 6) && to > v * v / (2 * Hardest) - .5f) return x.Rails ? "a train" : "a red light";
         if (to < v * v / 8 && v > 2) return null;                   // too late to stop for politeness
         foreach (var (_, other) in x.Holders) if (other.From != turn.From && x.Meet(other, turn)) return "a car that crosses";
         if (_waited > Patience) return null;
@@ -258,6 +259,15 @@ public sealed class Driver
             if (o.Wants is { } other && !o.Stuck && (o.Speed > 1 || o.WantsIn < 1) && o.WantsIn < mine && other.From != turn.From && x.Meet(other, turn)
                 && (other.Rank < turn.Rank || turn.Side < 0 && other.Side >= 0) && (!x.Lights || x.Green(now, other.Vertical))) return "a car that goes first";
         return null;
+    }
+
+    /// <summary>Why it would have to stop on the rails that are this far ahead, or null: behind another car, or at a light right behind them.</summary>
+    string? NoRoom(Car car, in CarState s, int rails, float to)
+    {
+        if (to < s.Speed * s.Speed / (2 * Hardest)) return null;
+        float needs = to + _turns[rails].Turn.Length + car.Values.Length + 2.5f;
+        if (Ahead(car, s) is var (gap, along) && gap < needs && along < 2.5f) return "room behind the rails";
+        return rails + 1 < _turns.Count && _turns[rails + 1] is var (from, turn) && from - _s - car.Values.Length / 2 < needs && turn.Crossing!.Lights && !turn.Crossing.Green(_traffic!.Seconds, turn.Vertical) ? "a red light" : null;
     }
 
     /// <summary>The parked cars within so many meters: those of the traffic, and those that the city has put there.</summary>
