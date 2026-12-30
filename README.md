@@ -86,7 +86,7 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
 
 ## Speed
 
-A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The budget is 700 draws and 10 million triangles (`FrameTimer.cs`).
+A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The budget is 700 draws and 10 million triangles (`FrameTimer.cs`). Where the time goes, what has been tried and where to look next: `PERFORMANCE.md`. How to add things so that they stay cheap:
 
 - All copies of a model are one instanced draw for each level of detail and each shadow cascade (`Batch` in `CelRenderer.cs`). So a new kind of thing costs draws, and more copies of an old one cost triangles.
 - `Cull` picks the copies in view, square by square: 800 m, then 100 m. What stands completely behind large walls is left out (`Occlusion.cs`). A building hides things only with flat walls of 6 square meters or more in its model.
