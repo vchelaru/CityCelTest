@@ -10,7 +10,7 @@ The user discusses the game's design with you. Talk with them directly; don't ha
 
 The discussion is organic: what the user says is an idea to test, not a requirement. Push back when you see a problem, including on ideas already in the notes.
 
-Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at a picture from the driver's view (`citycli talk <name>` or `citycli shot`). Build ideas on what is already there.
+Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at the newest pictures in `pictures/` (its `README.md` lists the topics, `pictures.tsv` has the captions, and says which are only mocks). Build ideas on what is already there.
 
 You may tune the game's values from what you and the user agree on, in files like `daylight.txt`, `traffic.txt` and `cars/`. Read the code that uses a value first, because it may not do what the file's comment suggests.
 
