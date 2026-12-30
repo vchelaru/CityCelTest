@@ -424,7 +424,7 @@ public sealed class CelRenderer : IDisposable
         _fade.SetValue(.0005f + .04f * away);
         _shadeAt.SetValue(new Vector2(.25f + .13f * away, Math.Min(.25f, sun.Z * .7f)));
         _disc.SetValue(disc);
-        _discSize.SetValue(MathF.Cos(MathHelper.ToRadians(MathHelper.Lerp(4.2f, 2.2f, MathHelper.Clamp(disc.Z * 2, 0, 1)))));      // bigger when low
+        _discSize.SetValue(MathF.Cos(SunPath.Radius(disc.Z)));
         _discColor.SetValue(look.Sun);
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);

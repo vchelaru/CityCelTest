@@ -360,7 +360,7 @@ static string Smoke()
     return Enumerable.Range(430, 130).Sum(y => Enumerable.Range(780, 220).Count(x => picture[y * 1280 + x] is var c && c.R < 45 && c.G is > 90 and < 125 && c.B is > 100 and < 140)).ToString();
 }
 
-// An empty city in the low sun, then with a mountain in the west: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
+// An empty city in the low sun, then with a mountain in the west that stands high over the sun, one that hides it up to a little over its middle, and one that just hides it: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
 static string Hill()
 {
     City.Open();
@@ -369,10 +369,16 @@ static string Hill()
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     var rays = new List<int>();
     CityGame? game = null;
-    var land = new float[101 * 101];
-    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 600 : 0;
+    // hides: so many times the disc's radius over its middle
+    CityRuns.Shot Behind(float hides)
+    {
+        var sun = Daylight.SunPath.Disc(17);
+        float high = 864 / -sun.X * MathF.Sqrt(1 - sun.Z * sun.Z) * MathF.Tan(MathF.Asin(sun.Z) + hides * Daylight.SunPath.Radius(sun.Z));
+        var land = Enumerable.Range(0, 101 * 101).Select(i => i % 101 is > 20 and < 29 ? high : 0).ToArray();
+        return new("", "", 160, 50, 180, Talk: g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; });
+    }
     var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
-    CityGame.Take(new CityRuns(new[] { shot, shot with { Talk = g => { g.Renderer.Hills.Hills = new(-1600, -1600, 32, 101, land); g.At(17); return true; } } }, "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
+    CityGame.Take(new CityRuns([shot, Behind(6), Behind(.5f), Behind(1.5f)], "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
     return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
 }
 
@@ -416,7 +422,7 @@ static string HillTrees()
     for (int x = -500; x < 260; x += 14)
         for (int y = -120; y < 240; y += 14) pieces.Add(new((x / 14 + y / 14) % 2 == 0 ? "woods_1" : "cedars", x, y, 0, (x * 7 + y * 3) % 360));
     var land = new float[101 * 101];
-    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 280 : 0;
+    for (int i = 0; i < land.Length; i++) land[i] = i % 101 is > 20 and < 30 ? 350 : 0;
     CityGame? game = null;
     double now = 0;
     var lines = new List<string>();
