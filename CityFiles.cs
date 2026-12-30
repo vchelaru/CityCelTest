@@ -31,7 +31,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).Distinct()
-        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Keys.Where(k => k != Things.Part)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Append("cumulus").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();

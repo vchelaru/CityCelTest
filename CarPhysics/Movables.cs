@@ -20,6 +20,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public float GripAcross { get; init; } = .5f;
     /// <summary>Of a car: how often its body swings on its springs in a second, when a hit or its sliding tires make it lean. 0: it is stiff.</summary>
     public float Spring { get; init; }
+    /// <summary>Nothing moves it: a train. It is only where Drive puts it, pushes what is in its way, and never wakes.</summary>
+    public bool Fixed { get; init; }
 }
 
 /// <summary>One thing where it begins. Position: from 0,0. Height: of what it stands on. Color: for whoever draws it.</summary>
@@ -128,6 +130,7 @@ public sealed partial class Movables
     Contact[] _contacts = new Contact[1024], _old = new Contact[1024];
     int _found, _was;
     readonly Dictionary<long, int> _first = new(1024);  // of the old contacts with each key
+    readonly int[] _fixed;                              // those that nothing moves. They are in no cell, since they are few and large
     readonly float _widestPlaced, _widestKind;
     float _widest;
     Vector2 _origin;
@@ -141,8 +144,9 @@ public sealed partial class Movables
         _awake = new int[_bodies.Length];
         _cells = new(_placed.Length + 1);
         for (int i = 0; i < _placed.Length; i++) _bodies[i].Kind = kinds[_placed[i].Kind];
-        _widestPlaced = _placed.Length == 0 ? 0 : _bodies.Take(_placed.Length).Max(b => b.Kind.Solid.Radius);
-        _widestKind = kinds.Values.Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
+        _fixed = Enumerable.Range(0, _placed.Length).Where(i => _bodies[i].Kind.Fixed).ToArray();
+        _widestPlaced = _bodies.Take(_placed.Length).Where(b => !b.Kind.Fixed).Select(b => b.Kind.Solid.Radius).DefaultIfEmpty(0).Max();
+        _widestKind = kinds.Values.Where(k => !k.Fixed).Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
         Reset();
     }
 
@@ -172,7 +176,7 @@ public sealed partial class Movables
             var p = _placed[i];
             var origin = Car.Near(p.Position);
             _bodies[i] = Asleep(_bodies[i].Kind, origin, new(p.Position - origin, p.Height), p.Heading);
-            Link(i);
+            if (!_bodies[i].Kind.Fixed) Link(i);
         }
     }
 
@@ -183,7 +187,7 @@ public sealed partial class Movables
         return new Body
         {
             Kind = kind, Origin = origin, At = at, Before = at, Turn = turn, TurnBefore = turn, Axes = Turned.Of(turn), Fresh = true,
-            Light = new(1 / kind.Mass), Loose = Vector3.One / (kind.Solid.Inertia * kind.Mass),
+            Light = kind.Fixed ? default : new(1 / kind.Mass), Loose = kind.Fixed ? default : Vector3.One / (kind.Solid.Inertia * kind.Mass),
         };
     }
 
@@ -281,7 +285,7 @@ public sealed partial class Movables
         (b.Before, b.TurnBefore, b.LeanBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn, b.Lean);
         b.Lean = b.Lean.LengthSquared() < 1e-8f ? default : b.Lean * .97f;                  // what was left of it on a slope
         (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true);
-        if (Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
+        if (b.Kind.Fixed || Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
         Unlink(i);
         Link(i);
     }
@@ -359,7 +363,7 @@ public sealed partial class Movables
     public void WakeAll(Vector2 origin = default)
     {
         MoveOrigin(origin);
-        for (int i = 0; i < _all; i++) if (i != Count && !_bodies[i].Awake) Wake(i, 0);
+        for (int i = 0; i < _all; i++) if (i != Count && !_bodies[i].Awake && !_bodies[i].Kind.Fixed) Wake(i, 0);
     }
 
     /// <summary>Sets one that is awake spinning, in radians per second.</summary>
@@ -422,8 +426,15 @@ public sealed partial class Movables
             (b.Before, b.TurnBefore, b.LeanBefore) = (b.At, b.Turn, b.Lean);
             Begin(ref b, dt);
         }
+        foreach (int i in _fixed)
+        {
+            ref var b = ref _bodies[i];
+            b.At += new Vector3(b.Origin - _origin, 0);
+            b.Origin = _origin;
+            if (b.Velocity != default) Wakes(b, dt);
+        }
         if (car.Solid != null) Meet(car, dt);
-        if (_count == 0) return false;
+        if (_count + _found == 0) return false;
 
         _first.Clear();
         for (int i = _was - 1; i >= 0; i--) _first[_old[i].Key] = i;
@@ -522,36 +533,51 @@ public sealed partial class Movables
         float reach = car.Solid.Radius + _widest + pace + .5f;
         for (int x = Index(_origin.X, car.At.X - reach); x <= Index(_origin.X, car.At.X + reach); x++)
             for (int y = Index(_origin.Y, car.At.Y - reach); y <= Index(_origin.Y, car.At.Y + reach); y++)
+                for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next) Meet(car, axes, i, pace, dt, touches);
+        foreach (int i in _fixed) Meet(car, axes, i, pace, dt, touches);
+    }
+
+    void Meet(in Hitter car, in Turned axes, int i, float pace, float dt, Span<Solid.Touch> touches)
+    {
+        ref readonly var c = ref _bodies[Count];
+        ref var b = ref _bodies[i];
+        int n = Touches(car, axes, b, pace, dt, touches, out var to, out bool moves);
+        if (n == 0) return;
+        if (!b.Awake && !b.Kind.Fixed)
+        {
+            if (!moves) return;
+            // one that somebody drives stops against the car, and doesn't shove it along
+            var was = b.Velocity;
+            for (int k = 0; k < n; k++) b.Velocity -= touches[k].Normal * Math.Min(Vector3.Dot(b.Velocity, touches[k].Normal), 0);
+            b.Stopped = b.Velocity - was;
+            Wake(i, dt);
+        }
+        bool below = false;
+        for (int k = 0; k < n; k++)
+        {
+            var t = touches[k];
+            if (t.Normal.Z < -Under)
+            {
+                below |= t.Apart < 0;
+                continue;
+            }
+            // the slanted front of a car throws light things up
+            if (b.Kind.Lift > 0 && MathF.Abs(t.Normal.Z) < .5f && Vector3.Dot(c.VelocityAt(t.Point - to) - b.VelocityAt(t.Point), t.Normal) > 2)
+                t = t with { Normal = Vector3.Normalize(t.Normal + new Vector3(0, 0, b.Kind.Lift)) };
+            Add(i, Count, Key(i, Count), t, t.Point - to, MathF.Min(b.Kind.Grip, .35f));
+        }
+        if (below) Add(i, Count, Key(i, Count), Beside(b, car.Solid, axes, to), -to, 0).Below = true;
+    }
+
+    /// <summary>What sleeps in the way of one that nothing moves wakes, and finds it itself.</summary>
+    void Wakes(in Body b, float dt)
+    {
+        Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
+        float reach = b.Kind.Solid.Radius + _widest + .5f;
+        for (int x = Index(_origin.X, b.At.X - reach); x <= Index(_origin.X, b.At.X + reach); x++)
+            for (int y = Index(_origin.Y, b.At.Y - reach); y <= Index(_origin.Y, b.At.Y + reach); y++)
                 for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next)
-                {
-                    ref var b = ref _bodies[i];
-                    int n = Touches(car, axes, b, pace, dt, touches, out var to, out bool moves);
-                    if (n == 0) continue;
-                    if (!b.Awake)
-                    {
-                        if (!moves) continue;
-                        // one that somebody drives stops against the car, and doesn't shove it along
-                        var was = b.Velocity;
-                        for (int k = 0; k < n; k++) b.Velocity -= touches[k].Normal * Math.Min(Vector3.Dot(b.Velocity, touches[k].Normal), 0);
-                        b.Stopped = b.Velocity - was;
-                        Wake(i, dt);
-                    }
-                    bool below = false;
-                    for (int k = 0; k < n; k++)
-                    {
-                        var t = touches[k];
-                        if (t.Normal.Z < -Under)
-                        {
-                            below |= t.Apart < 0;
-                            continue;
-                        }
-                        // the slanted front of a car throws light things up
-                        if (b.Kind.Lift > 0 && MathF.Abs(t.Normal.Z) < .5f && Vector3.Dot(c.VelocityAt(t.Point - to) - b.VelocityAt(t.Point), t.Normal) > 2)
-                            t = t with { Normal = Vector3.Normalize(t.Normal + new Vector3(0, 0, b.Kind.Lift)) };
-                        Add(i, Count, Key(i, Count), t, t.Point - to, MathF.Min(b.Kind.Grip, .35f));
-                    }
-                    if (below) Add(i, Count, Key(i, Count), Beside(b, car.Solid, axes, to), -to, 0).Below = true;
-                }
+                    if (!_bodies[i].Awake && Touches(b, _bodies[i], dt, touches, out _) > 0) Wake(i, dt);
     }
 
     /// <summary>Where the car touches one, or may within this step. to: from it to the car. moves: the car moves into it, and doesn't only stand against it.</summary>
@@ -638,6 +664,12 @@ public sealed partial class Movables
                     if (!o.Awake) Wake(i, dt);
                     for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
                 }
+        foreach (int i in _fixed)
+        {
+            ref readonly var o = ref _bodies[i];
+            int n = Touches(b, o, dt, touches, out var to);
+            for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
+        }
     }
 
     int Touches(in Body b, in Body o, float dt, Span<Solid.Touch> touches, out Vector3 to)
@@ -749,7 +781,8 @@ public sealed partial class Movables
     float Mass(in Contact c, Vector3 way)
     {
         float sum = Of(ref _bodies[c.A], c.ArmA, way);
-        return 1 / (c.B == Ground ? sum : sum + Of(ref _bodies[c.B], c.ArmB, way));
+        if (c.B != Ground) sum += Of(ref _bodies[c.B], c.ArmB, way);
+        return sum > 0 ? 1 / sum : 0;                   // 0: neither can move that way, as the driven car and a train upwards
         static float Of(ref Body b, Vector3 arm, Vector3 way)
         {
             var turn = Vector3.Cross(arm, way);
@@ -883,7 +916,7 @@ public sealed partial class Movables
         for (int i = 0; i < _found; i++)
         {
             ref readonly var c = ref _contacts[i];
-            if (c.B == Ground || c.B == Count) continue;
+            if (c.B == Ground || c.B == Count || _bodies[c.B].Kind.Fixed) continue;
             int x = Island(c.A), y = Island(c.B);
             if (x == y) continue;
             _bodies[y].Island = x;

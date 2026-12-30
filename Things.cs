@@ -24,7 +24,7 @@ public static class Things
             Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f, WheelRadius = Traffic.CarKind.WheelRadius,
             Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
         },
-    }.Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody")]).ToDictionary(k => k.Name);
+    }.Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody"), Traffic.TrainBodies.Car, Traffic.TrainBodies.Barrier]).ToDictionary(k => k.Name);
 
     /// <summary>The same car as one of the traffic, with its wheels in the model.</summary>
     static MovableKind Parked(string name, string body) => Array.Find(Traffic.CarKind.All, k => k.Model == body)!.Body with { Name = name };
@@ -97,9 +97,9 @@ public static class Things
     /// <summary>In the city.</summary>
     public static Placed[] InCity(Vector2 playground, float rise = 0) => InPlayground().Select(p => p with { Position = p.Position + playground, Height = p.Height + rise }).ToArray();
 
-    /// <summary>All that can be pushed in the game. traffic: null without any.</summary>
-    public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic) =>
-        InCity(playground, rise).Concat(Parts).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
+    /// <summary>All that can be pushed in the game, and what stops the car on rails. traffic: null without any. rails: some town has a railway.</summary>
+    public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic, bool rails = false) =>
+        InCity(playground, rise).Concat(Parts).Concat(rails ? Traffic.TrainBodies.Bodies : []).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
 
     /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
     public static string ToText(IEnumerable<Placed> all) =>
