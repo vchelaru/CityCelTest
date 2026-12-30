@@ -53,6 +53,9 @@ float2 HillAt, HillSize;            // its corner, and 1 / its size in points
 float HillStep;                     // meters between them
 float HillBlend;                    // 0 to 1, from the one time to the other
 float Aloft;                        // meters more over the shade
+float3 Air;                         // see Aired: meters from the eye where it begins, 1 / meters until it is thick, and the most of it
+float3 AirColor;                    // the sky at the horizon
+float2 AirLow;                      // how much thicker it is at height 0, and 1 / meters up to where that is gone
 
 // place: xyz position, w heading. paint: xyz palette number + 1 for each paint slot, or 0; w how far it has rolled (wheels)
 // or tipped forward (car body). lean: left side up.
@@ -122,6 +125,17 @@ float3 Way(float3 n, float4 place, float4 paint, float lean, float3 grown)
 float3 Tint(float3 c, float4 t)
 {
     return saturate(c * (1 - t.w) + dot(c, float3(.299, .587, .114)) * t.xyz);
+}
+
+// Far things turn a little toward the color of the sky at the horizon, more of it low in the valleys. Nothing close changes.
+float Thick(float far, float height)
+{
+    return (1 - exp(min(Air.x - far, 0) * Air.y)) * Air.z * (1 + AirLow.x * exp(-max(height, 0) * AirLow.y));
+}
+
+float3 Aired(float3 c, float3 world)
+{
+    return lerp(c, AirColor, Thick(distance(world, Eye), world.z));
 }
 
 // p: from the eye. World coordinates of a kilometer or more leave so few digits that depth 150 m away would be off by centimeters,
@@ -343,13 +357,13 @@ void Fades(float4 at)
 float4 FadePS(FadeOut i) : COLOR0
 {
     Fades(i.At);
-    return float4(Shaded(i.Of), MarkRoom);
+    return float4(Aired(Shaded(i.Of), i.Of.World.xyz), MarkRoom);
 }
 
 // Without blending, so that the graphics card colors only what is in front.
 float4 SolidPS(SolidOut i) : COLOR0
 {
-    return float4(Shaded(i), MarkRoom);
+    return float4(Aired(Shaded(i), i.World.xyz), MarkRoom);
 }
 
 // The painted reflections, which let the glass below show through.
@@ -359,7 +373,7 @@ float4 GlassPS(SolidOut i) : COLOR0
     float m = frac(i.Mirror.x), soft = max(fwidth(i.Mirror.x), .0001);
     float2 pair = saturate((m - float2(.40, .565)) / soft + .5) * saturate((float2(.515, .61) - m) / soft + .5);
     float opacity = i.Light.w * lerp(1, pair.x + pair.y, i.Mirror.y);
-    return float4(Shaded(i), opacity);          // the blend state writes MarkRoom to alpha
+    return float4(Aired(Shaded(i), i.World.xyz), opacity);          // the blend state writes MarkRoom to alpha
 }
 
 // ------------------------------------------------------------ shadow casters
@@ -415,6 +429,7 @@ struct LineOut
 {
     float4 Clip : POSITION0;
     float4 Edge : TEXCOORD0;        // signed pixels from the middle, half width, opacity, leaf ink
+    float Air : TEXCOORD1;
 };
 
 float4 LineClip(float3 p, float bias)
@@ -455,13 +470,14 @@ LineOut LineVS(LineIn i)
     float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade);
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
     o.Edge = float4(i.Info.y * half0, width * .5, fade, step(i.Info.z, 0));
+    o.Air = Thick(dist, Eye.z - v.z);
     return o;
 }
 
 float4 LinePS(LineOut i) : COLOR0
 {
     float a = saturate(i.Edge.y + .5 - abs(i.Edge.x)) * i.Edge.z;
-    return float4(lerp(Ink, LeafInk, i.Edge.w) * a, a);
+    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air) * a, a);
 }
 
 // ------------------------------------------------------------ banded sky
@@ -549,9 +565,10 @@ BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEX
 }
 
 // The rim is as wide as the outlines of buildings, and thinner around a puff that is nearly gone.
-float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2) : POSITION0
+float4 BallInkVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2, out float air : TEXCOORD0) : POSITION0
 {
     float dist = max(length(place.xyz - Eye), .1);
+    air = Thick(dist, place.z);
     float width = 1.3 * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * dist / PixelsPerMeter;
     if (info.x > 3.5) width *= .25;
     return ToClip(BallAt(n, place, info.x, place.w + min(width, place.w * .3)));
@@ -563,12 +580,12 @@ float4 BallPS(BallOut i) : COLOR0
     float nl = dot(n, Sun);
     float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
     if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
-    return float4(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), 1);
+    return float4(Aired(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), i.World.xyz), 1);
 }
 
-float4 BallInkPS() : COLOR0
+float4 BallInkPS(float air : TEXCOORD0) : COLOR0
 {
-    return float4(Ink, 1);
+    return float4(lerp(Ink, AirColor, air), 1);
 }
 
 // ------------------------------------------------------------ streaks of light from the sun, see SunRays
@@ -817,6 +834,7 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     }
     if (windows)
     {
+        color = Aired(color, i.World.xyz);                 // before the windows, whose light gets through. The ground, which has none, gets its patches first
         float kind = i.Normal.w;
         if (kind > 0)
         {
@@ -852,10 +870,10 @@ float4 NightFadePS(NightFadeOut i) : COLOR0
     return NightPS(i.Of);
 }
 // to measure what each part costs
-float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, true, true), MarkRoom); }
+float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, true, true), i.World.xyz), MarkRoom); }
 float4 NoPoolsPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, false, true), MarkRoom); }
 float4 NoBeamPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, false), MarkRoom); }
-float4 MoonPS(NightOut i) : COLOR0 { return float4(NightColor(i, false, false, false), MarkRoom); }
+float4 MoonPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, false, false), i.World.xyz), MarkRoom); }
 
 // ---- how far the headlights get in each direction
 float4 ColumnVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
@@ -1122,7 +1140,7 @@ float4 GroundPS(SolidOut i) : COLOR0
     // not a ?: which would work out both
     if (wet) c = Rippled(i.World.xyz, i.Mirror, flow, c, i.Shade, 0);
     else c = Patched(i.World.xyz, i.Mirror, c, 0);
-    return float4(c, MarkRoom);
+    return float4(Aired(c, i.World.xyz), MarkRoom);
 }
 
 float4 NightGroundPS(NightOut i) : COLOR0
@@ -1133,7 +1151,7 @@ float4 NightGroundPS(NightOut i) : COLOR0
     float3 c = NightColor(i, false, true, true);
     if (wet) c = Rippled(i.World.xyz, i.Cell.xy, flow, c, i.Shade, 1);
     else c = Patched(i.World.xyz, i.Cell.xy, c, 1);
-    return float4(c, MarkRoom);
+    return float4(Aired(c, i.World.xyz), MarkRoom);
 }
 
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }

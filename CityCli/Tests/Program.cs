@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -406,6 +406,33 @@ static string Ground()
     foreach (double hour in new[] { 14, 17.5 })
         CityGame.Take(new CityRuns([new("", "", 160, 50, 90, Eye: new(60, -150, 45), Target: new(60, -110, 0))], "out", hour, p => counts.Add(p.GroupBy(c => c).Count(g => g.Count() > p.Length * .03))) { City = region, Picture = Path.Combine("out", "ground.png") });
     return string.Join(' ', counts);
+}
+
+// A town with and without the light atmosphere: how many pixels it changes from above, then from 2.4 km away, and how many of those not toward the color of the horizon.
+// Then at night from there: how many are bright, and how many of those it changes.
+static string FarAirs()
+{
+    City.Open();
+    var region = City.Build();
+    var day = Daylight.Day.Parse(File.ReadAllText("daylight.txt"));
+    day.Set(14);
+    var air = FarAir.Color(day.Look) * 255;
+    Microsoft.Xna.Framework.Color[][] Both(double hour, Microsoft.Xna.Framework.Vector3 eye) => new[] { true, false }.Select(off =>
+    {
+        Microsoft.Xna.Framework.Color[] picture = [];
+        FarAir.Off = off;
+        try { CityGame.Take(new CityRuns([new("", "", 160, 50, 90, Eye: eye, Target: new(160, 90, 10))], "out", hour, p => picture = p) { City = region, Picture = Path.Combine("out", "air.png") }); }
+        finally { FarAir.Off = false; }
+        return picture;
+    }).ToArray();
+    static int Apart(Microsoft.Xna.Framework.Color a, Microsoft.Xna.Framework.Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+    float To(Microsoft.Xna.Framework.Color c) => Microsoft.Xna.Framework.Vector3.Distance(new(c.R, c.G, c.B), air);
+    var near = Both(14, new(100, 40, 160)).ToArray();
+    var far = Both(14, new(-2240, 90, 60));
+    var changed = far[0].Zip(far[1]).Where(p => Apart(p.First, p.Second) > 6).ToArray();
+    var night = Both(21, new(-2240, 90, 60));
+    var bright = night[0].Zip(night[1]).Where(p => p.First.R > 200).ToArray();
+    return $"{near[0].Zip(near[1]).Count(p => p.First != p.Second)} {changed.Length} {changed.Count(p => To(p.Second) > To(p.First))} {bright.Length} {bright.Count(p => Apart(p.First, p.Second) > 12)}";
 }
 
 // The shadow of the driven car in the low sun, in an empty city: how often its border on the road goes back and forth from one row of pixels to the next.
