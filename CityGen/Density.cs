@@ -6,10 +6,16 @@ namespace CityGen;
 /// </summary>
 public sealed partial class CityBuilder
 {
-    readonly bool _thins;
+    readonly HashSet<string> _thinned;                                            // the sections with streets that a center or an area thins out
+    bool Thins(Road r) => _thinned.Contains(r.Section);
+    /// <summary>One of a section is for its own streets and for shared ones, as an area is.</summary>
+    static bool Counts(CenterPlan c, string section) => section == "" || c.Line.Section == "" || c.Line.Section == section;
     sealed record Gap(Road Road, int Side, double A, double B, double Built, string Id, bool Garden = false);
     readonly List<Gap> _gaps = new();
     readonly List<(Road Road, int Side, double A, double B)> _rows = new();       // houses beside each other
+
+    /// <summary>Whether its streets have houses only around the centers. A center of one section makes shared streets denser, and never empties them.</summary>
+    bool Thinned(string section) => _plan.Centers.Exists(c => c.Line.Section == "" || c.Line.Section == section);
 
     /// <summary>A number from 0 to 1 that changes slowly over the land.</summary>
     double Lump(string what, double x, double y, double size)
@@ -23,14 +29,12 @@ public sealed partial class CityBuilder
     /// <summary>From 1, where houses stand wall to wall, to 0, where none do. stretch: a place counts as this much farther from a center than it is.</summary>
     double Density(double x, double y, string section, double stretch = 1)
     {
-        double built = 1;
-        if (_plan.Centers.Count > 0)
+        double built = Thinned(section) ? 0 : 1;
+        if (built == 0)
         {
-            built = 0;
             double uneven = 1 + .5 * (Lump("spread", x, y, 130) - .5);
-            foreach (var c in _plan.Centers)
+            foreach (var c in _plan.Centers.Where(c => Counts(c, section)))
             {
-                if (section != "" && c.Line.Section != "" && c.Line.Section != section) continue;             // as areas do
                 double far = Math.Sqrt((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) * uneven * stretch;
                 built = Math.Max(built, Math.Pow(Math.Clamp((c.Reach - far) / (c.Reach - c.Dense), 0, 1), 1.3));
             }
@@ -59,14 +63,14 @@ public sealed partial class CityBuilder
         double scale = Uses(zone).Sum(l => l.Weight) / uses.Sum(l => l.Weight);                 // so that rare means the same
         return uses.Select(l => l with { Weight = l.Weight * scale }).Where(l => l.Weight > .01).ToArray();
     }
-    double Deepest(Zone zone) => (_thins ? Uses(zone, .5).Concat(Uses(zone)) : Uses(zone)).Max(l => l.Depth);
+    double Deepest(Road r, Zone zone) => (Thins(r) ? Uses(zone, .5).Concat(Uses(zone)) : Uses(zone)).Max(l => l.Depth);
 
     /// <summary>The highest buildings stand in the middle.</summary>
     int Floors(int usual, Road r, int side, double u)
     {
-        if (_plan.Centers.Count == 0) return usual;
+        if (!Thinned(r.Section)) return usual;
         var (x, y) = r.At(u, side * r.Front);
-        double high = _plan.Centers.Where(c => r.Section == "" || c.Line.Section == "" || c.Line.Section == r.Section)
+        double high = _plan.Centers.Where(c => Counts(c, r.Section))
             .Select(c => 1.35 - .6 * Math.Sqrt((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) / Math.Max(c.Dense, 1)).Append(0).Max();
         return Math.Clamp((int)Math.Round(2 + (usual - 2) * Math.Clamp(high, 0, 1.25)), 2, 9);
     }
@@ -142,7 +146,7 @@ public sealed partial class CityBuilder
             if (half < 3) continue;
             Plot Land(double x0, double x1, double y0, double y1) => Ground(r, side, at, at + Along(r, side) * x0, at + Along(r, side) * x1, r.Front + y0, r.Front + y1, back);
             // as deep as there is room
-            double Room(params double[] deep) => deep.FirstOrDefault(d => Untouched(taken, Land(-half + .6, half - .6, 1, d), .5));
+            double Room(params double[] deep) => deep.FirstOrDefault(d => Untouched(taken, Land(-half + 1, half - 1, 1, d), .5));
             Layout.Section New(string what) => _layout.Add($"{what} {g.Id}");
             void P(Layout.Section s, string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, side, at, r.Front + back, name, lx, ly, 0, turn, paint);
 
@@ -152,12 +156,12 @@ public sealed partial class CityBuilder
                 continue;
             }
             if (!g.Garden && g.Built < .02 && roll > .55) continue;                   // open land
-            double deep = g.Garden ? Room(16, 11) : g.Built > .5 ? Room(22, 16, 11) : Room(46, 36, 27, 20, 14);
+            double deep = g.Garden ? Room(16, 11, 8) : g.Built > .5 ? Room(22, 16, 11) : Room(46, 36, 27, 20, 14);
             if (deep == 0) continue;
             if (roll < (g.Built > .5 ? .25 : .62))
             {
                 var s = New("field");
-                var land = Land(-half + .6, half - .6, 1.4, deep);
+                var land = Land(-half + 1, half - 1, 1.4, deep);
                 s.Marks.Add(Mark.On(dice.Of("crop", Crops), land));
                 Take(land);
             }
@@ -179,14 +183,14 @@ public sealed partial class CityBuilder
                 for (int i = 0; i < 1 + dice.Below("trees", 2); i++)
                     P(s, $"tree_{dice.Of($"seed {i}", 1, 2)}_7", (dice.Unit($"tx {i}") * 2 - 1) * (half - 2.5), deep - 2 - 3 * dice.Unit($"ty {i}"), 0, dice.Chance($"cherry {i}", .3) ? "blossom" : "leaf");
                 if (deep > 10 && half > 4 && dice.Chance("vegetables", .5)) s.Marks.Add(Mark.On(dice.Of("bed", "field_soil", "field_green"), Land(-half + 1.8, half - 1.8, 4, 9)));
-                Take(Land(-half + .6, half - .6, 1, deep));
+                Take(Land(-half + 1, half - 1, 1, deep));
             }
             else
             {
                 var s = New("trees");
                 for (int i = 0; i < half * .8; i++)
                     P(s, $"tree_{dice.Of($"seed {i}", 1, 2)}_{dice.Of($"size {i}", 7, 10, 10)}", (dice.Unit($"x {i}") * 2 - 1) * (half - 2), 3.5 + (deep - 6) * dice.Unit($"y {i}"), 0, "leaf");
-                Take(Land(-half + .6, half - .6, 1, deep));
+                Take(Land(-half + 1, half - 1, 1, deep));
             }
 
             // the house, a storehouse beside it and a shed, around a yard that is open to the road
@@ -265,7 +269,7 @@ public sealed partial class CityBuilder
                 taken.Add(yard);
                 void P(string name, double lx, double ly, int more = 0, params string[] paint) => s.Pieces.Add(yard.ToLand(lx, ly) is var (px, py) ? new(name, px, py, 0, (((int)turn + more) % 360 + 360) % 360, paint) : null!);
                 double what = dice.Unit("what");
-                if (what < .45) s.Marks.Add(Mark.On(dice.Of("bed", "field_soil", "field_green"), yard with { Box = new(-4.5, -3.5, what < .25 ? 4.5 : -.5, 2) }));
+                if (what < .45) s.Marks.Add(Mark.On(dice.Of("bed", "field_soil", "field_green"), yard with { Box = new(-4.5, -3.5, what <= .2 ? 4.5 : -.5, 2) }));
                 if (what is > .2 and < .7) P("shed", 2.2, -.5);
                 else if (what >= .7) P($"tree_{dice.Of("seed", 1, 2)}_7", 3, 1.5, 0, dice.Chance("cherry", .3) ? "blossom" : "leaf");
                 if (what >= .45) for (int k = 0; k < 4; k++) P(dice.Of($"plant {k}", "shrub", "shrub", "flowers_pink_white", "flowers_white_yellow", "tuft"), -4.3 + k * 1.3, -2.5 + 3 * dice.Unit($"at {k}"), dice.Below($"turn {k}", 360));
