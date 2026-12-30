@@ -19,7 +19,7 @@ static class DriveCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan");
+        var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land");
         float? Number(string option) => args.Get(option) is not { } text ? null
             : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
         float speed = (Number("speed") ?? 40) / 3.6f;
@@ -31,7 +31,7 @@ static class DriveCommand
         var hand = args.Get("hand") is { } moves ? moves.Split(',').Select(m => Move(m, args)).ToArray() : [];
         if (args.Get("after") != null && (args.Get("from") ?? args.Get("car")) != null) throw args.Wrong("--after goes on with the car and from the place of the earlier drive");
 
-        City.Open(args.Get("plan"));
+        City.Open(args.Get("plan"), args.Get("land"));
         Blender.Export(City.ToExport(City.Build()));
         var playground = new Playground(Playground.InCity);
         var country = new Countryside(Countryside.InCity);

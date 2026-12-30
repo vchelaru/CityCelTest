@@ -39,10 +39,14 @@ public static class CityFiles
     /// <summary>Another plan than city.txt, or null. It has the towns/ folder beside it, and lies on level land without a land.txt and a drawn.txt.</summary>
     public static string? OtherPlan { get; set; }
 
+    /// <summary>Another land than land.txt, or null. Nothing that is made from it is kept in Content/Land.</summary>
+    public static string? OtherLand { get; set; }
+
     /// <summary>The text files that the city is made of: city.txt, the sections of its towns, those of our own buildings, land.txt and drawn.txt.</summary>
     public static (string Name, string Text)[] CityTexts() => [.. PlanTexts(OtherPlan ?? Path.Combine(Root, "city.txt")),
         .. (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal).Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))),
-        .. new[] { "land.txt", "drawn.txt" }.Where(f => OtherPlan == null && File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))];
+        .. OtherLand is { } land ? new[] { ("land.txt", File.ReadAllText(land)) } : [],
+        .. new[] { "land.txt", "drawn.txt" }.Where(f => (f != "land.txt" || OtherLand == null) && OtherPlan == null && File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))];
 
     /// <summary>A plan, first and always by the name city.txt, and the sections of its towns: all of towns/ beside it.</summary>
     public static (string Name, string Text)[] PlanTexts(string plan)
@@ -71,8 +75,8 @@ public static class CityFiles
     public static Landscape? Land((string Name, string Text)[] texts)
     {
         if (texts.FirstOrDefault(t => t.Name == "land.txt").Text is not { } text) return null;
+        Kept.Folder = OtherLand == null ? Path.Combine(Root, "Content", "Land") : null;
         if (_land is { } last && last.Text == text) return last.Land;
-        Kept.Folder = Path.Combine(Root, "Content", "Land");
         var made = new Landscape(new Land(text));
         _land = (text, made);
         return made;
