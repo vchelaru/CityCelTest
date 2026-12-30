@@ -132,8 +132,8 @@ static class HubRoads
                 Join(n, stub, end);
             }
 
-        // a street that ends in the open: cars turn around there. A lane is too narrow for a taxi to do that, and the inner lanes of a main road leave no room beside the outer ones
-        foreach (var w in ways.Where(w => w.Road is { Rank: 1 }))
+        // a street or a main road that ends in the open: cars turn around there. A lane is too narrow for a taxi to do that, and an avenue is too wide
+        foreach (var w in ways.Where(w => w.Road is { Class: "street" or "main" }))
             foreach (double end in new[] { w.A, w.B })
             {
                 var met = nodes.SelectMany(n => n.Ways).Where(o => o.Way == w).ToList();
@@ -370,11 +370,11 @@ static class HubRoads
         }
     }
 
-    /// <summary>Back out of the end of a street.</summary>
+    /// <summary>Back out of the end of a street. On a main road only from the outer lane into the other outer one: the inner ones leave no room for that.</summary>
     static void Around(Network net, Plan plan, Crossing c, Arm a)
     {
         const int steps = 12;
-        Link link = a.In[0]!, next = a.Out[0]!;
+        Link link = a.In[^1]!, next = a.Out[^1]!;
         var (p, q, way) = (link.At(link.Length), next.At(0), link.Way(link.Length));
         Vector3 middle = (p + q) / 2, side = p - middle, ahead = new Vector3(way.X, way.Y, 0) * side.Length();
         var points = Enumerable.Range(0, steps + 1).Select(i => MathF.SinCos(MathF.PI * i / steps) is var (sin, cos) ? middle + side * cos + ahead * sin : default).ToArray();

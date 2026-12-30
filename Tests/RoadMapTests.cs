@@ -175,4 +175,66 @@ public class RoadMapTests(ITestOutputHelper output)
         Assert.Equal(found, all.Count);
         if (found > 0) Assert.Equal((2, $"West and East meet Main in A {east - 60} m apart, and traffic has no room between them: put them 18 m apart or more"), (all[0].Line, all[0].Message));
     }
+
+    /// <summary>Beta's only road is too short to turn around, so no lane leads there, over the freeway or to it. Cars drove on into lanes that had been taken away.</summary>
+    [Fact]
+    public void No_lane_leads_over_a_freeway_into_a_town_without_lanes()
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Alpha A at 100,50
+            road Main main 0,0 -> 120,0
+            road Side street 60,0 -> 60,80
+            road Loop street 60,80 -> 0,80
+            road Close street 0,0 -> 0,80
+            hub Beta B at 900,50
+            road Gate main 0,0 -> 20,0
+            freeway Link L Alpha.Main east -> Beta.Gate west
+            """));
+        var map = new RoadMap(region);
+        Assert.Equal((true, 0, 0), (map.Hub(0).Links.Count > 0, map.Hub(1).Links.Count, map.Freeway(0).Links.Count));
+        Assert.All(map.Hub(0).Links, l => Assert.Null(l.Leaves));
+
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(12, 1), 160, 90);
+        run.Run(60);
+        Assert.Contains(run.Cars.All, c => c.Doing == Doing.Driving);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Stands);
+    }
+
+    /// <summary>Two towns whose main roads end in the open: cars turn around there, and drive over the freeway from one to the other.</summary>
+    [Fact]
+    public void Cars_turn_around_where_a_main_road_ends_in_the_open()
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Alpha A at 100,50
+            road Main main 0,0 -> 120,0
+            road Side street 60,0 -> 60,80
+            road Back street 0,80 -> 120,80
+            hub Beta B at 900,50
+            road Gate main 0,0 -> 120,0
+            freeway Link L Alpha.Main east -> Beta.Gate west
+            """));
+        var world = new World(region);
+        var run = new TrafficRun(region, world, TinyTown.Settings(12, 1), 160, 90);
+        var map = run.Cars.Map;
+        Assert.True(map.Freeway(0).Enter.Count > 0);
+        foreach (var (hub, road) in new[] { (0, "Main"), (1, "Gate") })
+        {
+            var turn = map.Hub(hub).Links.Single(l => l.Around && l.Road == road);
+            foreach (var kind in CarKind.All)
+            {
+                var one = new TrafficRun(region, world, TinyTown.Settings(12, 1), turn.X + turn.At(0).X, turn.Y + turn.At(0).Y, map: map);
+                var car = one.Cars.All.First(c => c.Kind == kind);
+                one.Cars.Put(car, turn.From!.Length - 15, 5, turn.From, turn, turn.Next[0]);
+                bool turned = false, back = false;
+                one.Run(30, _ => { turned |= car.Why == "turns around"; back |= turned && car.Swings.Count == 0 && car.S > 10; });
+                Assert.True(back, $"{kind.Model} on {road}: {car.Why}");
+                Assert.Empty(one.Off);
+            }
+        }
+        run.Run(300);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Stands);
+    }
 }

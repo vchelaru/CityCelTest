@@ -158,6 +158,45 @@ public sealed partial class Land
         return (best, level);
     }
 
+    /// <summary>
+    /// The level of the highest water beside a road, or a lot below 0 when there is none: up to 60 m from its edge, as far as one sees both at once.
+    /// Not water behind a ridge, and not a stream that comes down a slope across the road: it falls more steeply than a road can climb, and runs to the bridge from above. way: along the road; half: half its width.
+    /// </summary>
+    public double Beside(Spot at, Spot way, double half)
+    {
+        const double far = 60, step = 2, across = 40 * Math.PI / 180, ridge = 2, steep = .08;
+        double level = -1e9;
+        foreach (int side in new[] { -1, 1 })
+        {
+            double top = -1e9;
+            for (double off = half; off <= half + far; off += step)
+            {
+                var p = at + new Spot(-way.Y, way.X) * (off * side);
+                var (z, water, bank) = Shaped(p.X, p.Y);
+                if (bank >= 0) { top = Math.Max(top, z); continue; }
+                if (water <= level || top > water + ridge) continue;
+                if (Along(p) is var (river, falls) && falls > steep && Math.Abs(river.X * way.X + river.Y * way.Y) < Math.Cos(across)) continue;
+                level = water;
+            }
+        }
+        return level;
+    }
+
+    /// <summary>The way a river runs at a place on its water, and how steeply it falls there. Nothing where there is none.</summary>
+    public (Spot Way, double Falls) Along(Spot p)
+    {
+        double best = 0;
+        (Spot, double) along = default;
+        if (_reaches.TryGetValue(((int)Math.Floor(p.X / Cell), (int)Math.Floor(p.Y / Cell)), out var near))
+            foreach (var r in near)
+            {
+                var (d, t) = To(p, r.A, r.Way, r.Per);
+                d -= r.Half + r.Dhalf * t;
+                if (d < best) (best, along) = (d, (r.Way.Unit, -r.Dlevel / r.Long));
+            }
+        return along;
+    }
+
     /// <summary>The river whose water is at a place, by its number in Streams, or -1.</summary>
     public int StreamAt(double x, double y) => StreamBy(x, y, 0);
 
