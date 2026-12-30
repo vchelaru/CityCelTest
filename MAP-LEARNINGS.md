@@ -88,6 +88,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | What and why | Next time | Guarded by |
 |---|---|---|
 | Tunnels, landmarks, hills and sea were missing on the map (M), and the line with the keys covered a town. | Let the map read the same land and roads as the game, and keep a strip free for the keys. | `MapTests` |
+| Sidewalks were painted over the streets of the towns on the map (M), because each road comes with its sidewalks after it. | Paint by kind: all ground first, then all roads. | `BentStreetTests.On_the_map_no_sidewalk_lies_over_a_road` |
 | The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
 | After a car turned around on a freeway, the route line still led back along the other side, 5 m away. | Being close to the line is not enough: look for a new way when the car drives against it. | `RouteTests.After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives` |
 
