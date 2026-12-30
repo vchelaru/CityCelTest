@@ -97,6 +97,8 @@ public sealed partial class Cars
         float free = seen;                                  // m that it can go on, as far as it looks
         c.WaitsFor = c.Blocker;
         if (!may) (limit, why) = (Math.Min(limit, Limit(0, c.Route[c.At].Length - c.S - 1)), v < 1 ? "waits for a gap to change lanes" : "");
+        Link? must = null;                                  // the turn that it has to take, or it would stand on rails before it
+        for (int i = Math.Max(c.At - 2, 0); i <= c.At; i++) must = Beyond(c, i, out int k, out _) ? c.Route[k] : must;
         for (int i = c.At + 1; i < c.Route.Count && to < seen; to += c.Route[i++].Length)
         {
             var l = c.Route[i];
@@ -111,14 +113,28 @@ public sealed partial class Cars
             limit = Math.Min(limit, Limit(l.Fastest * mood, to));
             if (l.Kind != LinkKind.Turn || l.Crossing!.Plain) continue;
             if (to > 0) free = Math.Min(free, to);          // its light may still change
+            if (l == must && c.Held.Contains(l)) continue;
+            bool room = !Beyond(c, i, out int beyond, out float farther);
+            var next = room ? null : c.Route[beyond];
+            bool goes = next == null || !next.Crossing!.Lights || next.Crossing.Green(Seconds, next.Vertical);
             if (c.Held.Contains(l))
             {
                 // gives the right back while it can still stop, when the light has changed or it couldn't leave the crossing any more
-                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _, out _) && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical))) continue;
+                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _, out _) && goes && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical)))
+                {
+                    must = next ?? must;
+                    continue;
+                }
                 l.Crossing.Holders.Remove((c, l));
                 c.Held.Remove(l);
+                if (next != null && c.Held.Remove(next)) next.Crossing!.Holders.Remove((c, next));
             }
-            if (Asks(c, i, to, ref why)) continue;
+            // it drives onto rails only when it can leave them: where the next crossing is too close to wait before it, it needs the right to that one, too
+            if ((next == null || goes && c.Held.Contains(next) || l.Crossing.Green(Seconds, l.Vertical) && to < v * v / (2 * Brake) + v * .8f + 5 && Asks(c, beyond, to + farther, ref why, true)) && Asks(c, i, to, ref why))
+            {
+                must = next ?? must;
+                continue;
+            }
             limit = Math.Min(limit, Limit(0, to - .3f));
             break;
         }
@@ -146,6 +162,16 @@ public sealed partial class Cars
         c.Blocked = c.Stands > 5 && c.Blocker != TrafficCar.Nobody && (Wreck(c.Blocker) || c.Blocker >= 0 && _cars[c.Blocker].Blocked);
         if ((_step / ThinksEvery + c.Number) % 32 == 0) Avoid(c);
         if (c.Stands > 1.5f) Trouble(c);
+    }
+
+    /// <summary>Is this link of its way one over rails, and the next crossing so close that the car would wait for that one with its tail on them? to: from the one line to the other.</summary>
+    static bool Beyond(TrafficCar c, int i, out int next, out float to)
+    {
+        (next, to) = (i, 0);
+        if (c.Route[i] is not { Crossing.Rails: true } rails) return false;
+        for (to = rails.Length; ++next < c.Route.Count && to - rails.Length < c.Kind.Length + 1; to += c.Route[next].Length)
+            if (c.Route[next] is { Kind: LinkKind.Turn, Crossing.Plain: false }) return true;
+        return false;
     }
 
     /// <summary>Does it turn around at the end of its road soon? That takes room behind it.</summary>
@@ -266,14 +292,15 @@ public sealed partial class Cars
     }
 
     /// <summary>May it drive over the crossing that is this far from its nose? Once it may, it keeps the right until it has left.</summary>
-    bool Asks(TrafficCar c, int i, float to, ref string why)
+    /// <param name="now">However far away it is.</param>
+    bool Asks(TrafficCar c, int i, float to, ref string why, bool now = false)
     {
         var turn = c.Route[i];
         var x = turn.Crossing!;
         float v = c.Speed;
         if (c.Wants != turn)
         {
-            if (to > 45) return false;
+            if (to > 45 && !now) return false;
             // when it only takes another way over the same crossing it has still waited
             if (c.WaitsAt != x) (c.WaitsAt, c.WantsSince) = (x, _step);
             c.Wants?.Crossing!.Wanting.Remove(c);
@@ -283,7 +310,7 @@ public sealed partial class Cars
         if (v > 1 && to > 3) c.WantsSince = _step;                              // it hasn't had to wait yet
         c.WantsIn = Math.Max(to, 0) / Math.Max(v, 3);
         c.Stuck = false;
-        if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? "waits at a red light" : ""; return false; }
+        if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? x.Rails ? "waits for a train" : "waits at a red light" : ""; return false; }
         if (!Clear(c, turn, to, out bool queues, out int by))
         {
             // the others needn't wait for it then, unless it is one of them who is in its way: that one will soon be gone
@@ -293,7 +320,7 @@ public sealed partial class Cars
             why = v >= 1 ? "" : Say(crosses ? Said.Lets : queues ? Said.Queues : Said.Room, by);
             return false;
         }
-        if (to > v * v / (2 * Brake) + v * .8f + 5) return false;              // early enough
+        if (!now && to > v * v / (2 * Brake) + v * .8f + 5) return false;              // early enough
         foreach (var (holder, other) in x.Holders)
             if (other != turn && x.Meet(other, turn)) { c.WaitsFor = holder.Number; why = v < 1 ? Say(Said.Lets, holder.Number) : ""; return false; }
         float mine = (Math.Max(to, 0) + turn.Length + c.Kind.Length) / Math.Max(Math.Min(turn.Fastest, v + 2), 2);
