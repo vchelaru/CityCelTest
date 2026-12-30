@@ -181,6 +181,10 @@
   under: ground or rail at 4096.00,1024.00,0.00 turn 0, hit 4403.638,1141.658,14.685, 50.3 m away, Wangan at 2486 toward Minato
   view: eye=4412.7168,1191.1389,16.0474 way=-0.060680,-0.989739,-0.129362 wide=69.98 window=1280,720 mouse=751,266 hour=14.1621 car=4412.350,1185.150,-93.508
 
-46 open
+46 fixed: hills close to the car throw shade
   under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 5929.519,5150.593,5.570, 24.5 m away, Asahi at 2709 toward Shinto
   view: eye=5952.1377,5141.8770,8.9765 way=-0.976117,-0.120087,-0.181036 wide=69.98 window=1280,720 mouse=1122,338 hour=17.2823 car=5946.183,5141.144,-397.986
+
+47 fixed: the haze begins at the car and builds up over 550 m, at most 45 %
+  under: distant_woods_1 at -2425.99,-1200.01,448.26 turn 288, hit -2427.450,-1201.595,456.110, 3535.2 m away
+  view: eye=-509.4170,-4151.2905,112.6400 way=-0.665486,0.731521,-0.148340 wide=69.98 window=1280,720 mouse=793,129 hour=15.1528 car=-513.455,-4146.853,132.294
