@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/railings-leave-rails-free.jpg"><img src="2026-12-30-towns/railings-leave-rails-free.jpg" width="480" alt="The railings around a town leave its railway free: they stand beside the rails and behind their ends"></a><br>
+The railings around a town leave its railway free: they stand beside the rails and behind their ends
+
 <a href="2026-12-30-towns/main-roads-turn-at-open-ends.jpg"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="480" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a><br>
 Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb
 
