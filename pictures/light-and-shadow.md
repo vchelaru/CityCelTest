@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-light-and-shadow/light-atmosphere-close.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-close.jpg" width="480" alt="The haze that the user chose, thicker and from the car on: before (left) and after (right)"></a><br>
+The haze that the user chose, thicker and from the car on: before (left) and after (right)
+
 <a href="2026-12-30-light-and-shadow/light-atmosphere-sooner.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-sooner.jpg" width="480" alt="The light atmosphere begins at 200 m: before (left) and after (right)"></a><br>
 The light atmosphere begins at 200 m: before (left) and after (right)
 

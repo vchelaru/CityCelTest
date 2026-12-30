@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Light and shadow](light-and-shadow.md)
 
-<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/light-atmosphere-sooner.jpg" width="360" alt="The light atmosphere begins at 200 m: before (left) and after (right)"></a>
+<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/light-atmosphere-close.jpg" width="360" alt="The haze that the user chose, thicker and from the car on: before (left) and after (right)"></a>
 
 ## [Roads](roads.md)
 
