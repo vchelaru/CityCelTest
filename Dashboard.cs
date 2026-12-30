@@ -225,7 +225,7 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
         }
-        if (!talking)
+        if (!talking && !Prof.Has("nomap"))
         {
             var middle = new Vector2(MapMiddle * unit, window.Height - MapMiddle * unit);
             map.Draw(car, middle, MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read

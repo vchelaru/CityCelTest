@@ -339,7 +339,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        Bench = _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        _speed = args.Contains("--speed");
+        Bench = _speed || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -520,8 +521,59 @@ public sealed class CityRuns
         return _since < 4 && _n * Between < 600;
     }
 
+    // ---- TEMPORARY --speed: stands at a few places and draws each in several ways in turns, see Prof
+    readonly bool _speed;
+    static readonly string[] SpeedPlaces = { "Sakura", "Tenjin", "freeway", "Yatsuda north" };
+    int _speedAt = -1;
+    bool _speedBegun;
+
+    bool NextOfSpeed(CityGame game)
+    {
+        while (true)
+        {
+            if (!_speedBegun)
+            {
+                do _speedAt++; while (_speedAt < SpeedPlaces.Length && Prof.Only != null && !Prof.Only.Contains(SpeedPlaces[_speedAt]));
+                if (_speedAt >= SpeedPlaces.Length) return false;
+                _speedBegun = true;
+                switch (_speedAt)
+                {
+                    case 0:
+                        _home = new((float)game.Region.Plan.Hubs[0].X, (float)game.Region.Plan.Hubs[0].Y);
+                        game.Put(Route[0] + _home, 0);
+                        break;
+                    case 1:
+                        var hub = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+                        game.Put(new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
+                        break;
+                    case 2:
+                        var tour = new Tour(game.Region, true, 1);
+                        tour.Begin(tour.Legs[0].From + 90);
+                        game.Put(tour.Path[tour.At], tour.Heading(tour.At));
+                        break;
+                    default:
+                        game.Put(Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
+                        break;
+                }
+                game.Wait(2);
+                game.Settle();
+            }
+            long t = Prof.Stamp();
+            if (Prof.Next())
+            {
+                game.Drive(default, 1 / 120f);
+                Prof.Add("update", t);
+                return true;
+            }
+            var size = game.GraphicsDevice.PresentationParameters;
+            Prof.Tell(SpeedPlaces[_speedAt], $"{size.BackBufferWidth}x{size.BackBufferHeight}");
+            _speedBegun = false;
+        }
+    }
+
     public bool Next(CityGame game)
     {
+        if (_speed) return NextOfSpeed(game);
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
@@ -635,6 +687,12 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
+        if (_speed)
+        {
+            if (Prof.Shooting) Capture.Save(device, Path.Combine(Prof.Shots!, $"{SpeedPlaces[_speedAt].Replace(' ', '_')}_{device.PresentationParameters.BackBufferWidth}_{Prof.Name.Replace(',', '+')}.png"));
+            Prof.After(start, renderer);
+            return;
+        }
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

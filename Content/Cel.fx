@@ -26,6 +26,7 @@ float ShadowSize;                   // texels along one cascade
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
 float LineScale;                    // viewport height / 720
+float Plain;                         // TEMPORARY: 1 no shadow maps, 2 no hill shade either
 float Super;                        // rendered pixels per screen pixel
 float3 Sky[8];                      // bands from the horizon up
 float3 RayRight, RayUp, RayForward;
@@ -325,7 +326,10 @@ float3 Shaded(SolidOut i)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
+    float lit = Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend);
+    if (Plain < .5) lit = min(lit, Sunlight(i.World.xyz, n, nl, bend >= .0001, false));
+    if (Plain < 1.5) lit = min(lit, OverHills(i.World.xyz));
+    lit *= SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;

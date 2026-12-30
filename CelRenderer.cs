@@ -258,10 +258,10 @@ public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish,
 public sealed class CelRenderer : IDisposable
 {
     public const int CascadeCount = 4;
-    const int ShadowSize = 2048;
+    static int ShadowSize => Prof.ShadowSize;
     public const float Near = .3f;
     const float DepthStart = 4;              // where depth begins at the latest
-    const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
+    static float Super => Prof.Super;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
     const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
@@ -269,7 +269,7 @@ public sealed class CelRenderer : IDisposable
 
     readonly GraphicsDevice _device;
     readonly Effect _fx;
-    readonly RenderTarget2D _shadow;
+    readonly RenderTarget2D _shadowBig, _shadowSmall; RenderTarget2D _shadow => ShadowSize == 1024 ? _shadowSmall : _shadowBig; readonly Dictionary<(bool, int, int, int), RenderTarget2D> _bigs = new();
     readonly SpriteBatch _sprites;
     RenderTarget2D? _big, _bigSmall;         // of the main picture, and of the small one
     readonly float[] _mainSplits;
@@ -341,7 +341,8 @@ public sealed class CelRenderer : IDisposable
     {
         _splits = _mainSplits = new[] { Near, sharp, 42, 130, 420 };
         (_device, _fx) = (device, fx);
-        _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24);
+        _shadowBig = new RenderTarget2D(device, 2048 * CascadeCount, 2048, false, SurfaceFormat.Single, DepthFormat.Depth24);
+        _shadowSmall = new RenderTarget2D(device, 1024 * CascadeCount, 1024, false, SurfaceFormat.Single, DepthFormat.Depth24);
         _sprites = new SpriteBatch(device);
         MakeRoom(maxCopies);
         _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
@@ -362,9 +363,6 @@ public sealed class CelRenderer : IDisposable
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
         (_depths, _near) = (p["Depths"], p["Near"]);
-        p["Super"].SetValue((float)Super);
-        p["ShadowSize"].SetValue((float)ShadowSize);
-        p["ShadowMap"].SetValue(_shadow);
 
         EffectPass Pass(string name) => fx.Techniques[name].Passes[0];
     }
@@ -373,7 +371,7 @@ public sealed class CelRenderer : IDisposable
     {
         _streaks.Dispose();
         Hills.Dispose();
-        foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _shadowBig, _shadowSmall, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
     }
 
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
@@ -445,9 +443,12 @@ public sealed class CelRenderer : IDisposable
             _around = new(MathF.Round(eye.X / jump) * jump, MathF.Round(eye.Y / jump) * jump, 0);
             AimLight();
         }
+        _fx.Parameters["Super"].SetValue(Super); _fx.Parameters["ShadowSize"].SetValue((float)ShadowSize); _fx.Parameters["ShadowMap"].SetValue(_shadow); _fx.Parameters["Plain"].SetValue(Prof.Plain);
         FitCascades(view, projection);
         _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves
+        Prof.Lap("prep");
         Cull(batches, viewProjection, eye, projection.M22 * _size.Y / 2, small);
+        Prof.Lap("upload");
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
 
@@ -466,7 +467,7 @@ public sealed class CelRenderer : IDisposable
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
             foreach (var b in batches)
-                if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
+                if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0 && !Prof.Skip("shadow", b) && !Prof.Has("noc" + c))
                 {
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
@@ -479,10 +480,12 @@ public sealed class CelRenderer : IDisposable
         // ---- the scene
         int w = _size.X, h = _size.Y;
         ref var big = ref small == null ? ref _big : ref _bigSmall;
-        if (big == null || big.Width != w * Super || big.Height != h * Super)
+        Prof.Lap("shadow");
         {
-            big?.Dispose();
-            big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
+            bool tiny = Prof.Has("tiny");
+            int bw = tiny ? 32 : (int)MathF.Round(w * Super), bh = tiny ? 18 : (int)MathF.Round(h * Super);
+            var key = (small != null, bw, bh, Prof.Msaa);
+            if (!_bigs.TryGetValue(key, out big)) _bigs[key] = big = new RenderTarget2D(_device, bw, bh, false, SurfaceFormat.Color, DepthFormat.Depth24, Prof.Msaa, RenderTargetUsage.DiscardContents);
         }
         _device.SetRenderTarget(big);
         var vp = _device.Viewport;
@@ -520,6 +523,7 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
             {
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
+                if (Prof.Skip(glass ? "glass" : "solid", b)) continue;
                 int t = (int)b.Tinted * 3;
                 if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)
                 {
@@ -556,7 +560,7 @@ public sealed class CelRenderer : IDisposable
         // trees that change their model: first the one that goes, then the one that comes
         void Fading()
         {
-            if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] > 0)) return;
+            if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] > 0) || Prof.Skip("fade")) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
             _tintShade.SetValue(_tints[2]);
@@ -583,7 +587,7 @@ public sealed class CelRenderer : IDisposable
         _device.DepthStencilState = DepthStencilState.DepthRead;
         (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);
-        _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+        if (!Prof.Skip("sky")) _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
         DrawCalls++;
         if (_night)
         {
@@ -603,8 +607,9 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.AlphaBlend;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _outline.Apply();
+        Prof.Lap("scene");
         foreach (var b in batches)
-            for (int k = 0; k < LineBands.Length && b.Full == 0;)
+            for (int k = 0; k < LineBands.Length && b.Full == 0 && !Prof.Skip("lines", b);)
             {
                 int n = 0, first = k;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
@@ -623,12 +628,14 @@ public sealed class CelRenderer : IDisposable
             return;
         }
 
+        Prof.Lap("lines");
         // ---- shrink to the window
         _device.SetRenderTarget(null);
         _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
         _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
         _sprites.End();
         DrawCalls++;
+        Prof.Lap("resolve");
     }
 
     /// <summary>
@@ -821,6 +828,7 @@ public sealed class CelRenderer : IDisposable
                 _places[at - 1] = _places[at - 1].By(-_sunNow * Batch.SetLand);
             }
         }
+        Prof.Lap("cull");
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
     }
 

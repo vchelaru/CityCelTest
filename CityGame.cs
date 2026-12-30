@@ -633,13 +633,17 @@ public sealed partial class CityGame : Game
     {
         _unseen += seconds;
         var at = _car.State.InWorld;
+        long t0 = Prof.Stamp();
         _surroundings!.Follow(new(at, 0), Eye(at));
         _surroundings.Need(new(at, 0), Eye(at), false);
+        Prof.Add("surround", t0); t0 = Prof.Stamp();
         if (Session != null) Session.Input = input;
         _car.Advance(input, seconds);
+        Prof.Add("advance", t0); t0 = Prof.Stamp();
         _mirror.Step(_car.State, seconds);
         Recenter();
         Follow(seconds);
+        Prof.Add("follow", t0);
     }
 
     /// <summary>Time passes, but the car is moved instead of driven.</summary>
@@ -668,8 +672,11 @@ public sealed partial class CityGame : Game
 
     void Stepped(Car car)
     {
+        long t0 = Prof.Stamp();
         _traffic?.Move(Traffic.Player.Of(car));
+        Prof.Add("traffic", t0); t0 = Prof.Stamp();
         MovePeople(Traffic.Player.Of(car));
+        Prof.Add("people", t0);
         _effects.Step(car);
         Fume(car);
         Session?.Step(car);
@@ -808,6 +815,7 @@ public sealed partial class CityGame : Game
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        Prof.Start();
         bool paused = _pause.Open;
         _route?.Follow(Goal, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
@@ -849,7 +857,8 @@ public sealed partial class CityGame : Game
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
-        if (!_free && Stage.Now?.Plain != true)
+        if (Prof.Skip("ui")) { }
+        else if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
@@ -869,6 +878,7 @@ public sealed partial class CityGame : Game
             _sprites.End();
         }
         if (paused) _pause.Draw(time);
+        Prof.Lap("ui");
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
     }
