@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -110,7 +110,7 @@ static string Mirror()
 static string Blinker()
 {
     City.Open();
-    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);        // the signs of the freeway, empty
+    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), CityCli.Tests.EmptyModel.File);        // the signs of the freeway, empty
     CityRuns With(CityRuns.Shot shot, Action<Microsoft.Xna.Framework.Color[]> seen) => new([shot], "out", 14, seen) { Traffic = true, Picture = Path.Combine("out", "blinker.png") };
     int start = 0;
     Microsoft.Xna.Framework.Vector3 eye = default, lamp = default;
@@ -153,7 +153,7 @@ static string Blinker()
 static string Oncoming(string model)
 {
     City.Open();
-    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);        // the signs of the freeway, empty
+    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), CityCli.Tests.EmptyModel.File);        // the signs of the freeway, empty
     CityRuns With(IEnumerable<CityRuns.Shot> shots, Action<Microsoft.Xna.Framework.Color[]>? seen) => new(shots, "out", 21, seen) { Traffic = true, Picture = Path.Combine("out", "oncoming.png") };
     const int frames = 12;
     int start = 0, number = -1;
@@ -601,6 +601,50 @@ static string LoadingRing()
     var shown = new List<string>();
     for (var start = System.Diagnostics.Stopwatch.StartNew(); game.RingShows is { } ring && start.Elapsed.TotalSeconds < 60; game.RunOneFrame()) shown.Add(ring.ToString("R"));
     return $"{string.Join(' ', shown)}\n{CityGame.Counted:F2} of {CityGame.All:F2}";
+}
+
+// Makes tail lamps magenta, and walls, leaves and what is white green, in materials.txt and presses H. How many pixels are so before, and after: on the driven car
+// with dents and without, on a car of the traffic, in the town, and in the town from so far away that its models are the far ones.
+static string Materials()
+{
+    City.Open();
+    foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), CityCli.Tests.EmptyModel.File);        // the signs of the freeway, empty
+    int seen = 0;
+    CityRuns Seen(CityRuns.Shot shot) => new([shot], "out", 14, p => seen = p.Count(c => shot.Name == "car" ? c.R > 100 && c.B > 100 && c.G < 60 : c.G > 200 && c.R < 60 && c.B < 60)) { Traffic = true, Picture = Path.Combine("out", "materials.png") };
+    var car = new CityRuns.Shot("car", "", 40, -2, 0, Beside: new(-4, 1, 1.4f));
+    var game = CityGame.Take(Seen(car));
+    int Count(CityRuns.Shot shot)
+    {
+        game.Runs = Seen(shot);
+        Hidden.Run(game, () => game.Done);
+        return seen;
+    }
+    void Hit() => Count(car with { Talk = g => { g.Struck(new(new(1.5f, .5f, .5f), new(-1, 0, 0), 9, .2f, 9)); return true; } });
+    string All()
+    {
+        int bent = game.Condition < 100 ? Count(car with { Stays = true }) : -1;
+        game.Repair();
+        int whole = Count(car);
+        Traffic.TrafficCar? other = null;                                            // one that waits at the lights
+        for (int i = 0; i < 3600 && other == null; i++)
+        {
+            game.Drive(default, 1 / 60f);
+            other = game.Cars!.All.FirstOrDefault(c => c.Kind.Model == "carbody" && c.Speed < .1f);
+        }
+        var (sin, cos) = MathF.SinCos(other!.Heading);
+        var at = new Microsoft.Xna.Framework.Vector3((float)other.X, (float)other.Y, other.Height + .6f);
+        int traffic = Count(new("car", "", 0, 0, 0, Eye: at + new Microsoft.Xna.Framework.Vector3(-4 * cos, -4 * sin, 1), Target: at));
+        int town = Count(new("", "", 0, 0, 0, Eye: new(65, -30, 25), Target: new(65, 60, 0)));
+        int far = Count(new("", "", 0, 0, 0, Eye: new(65, -500, 120), Target: new(65, 60, 0)));
+        return $"{bent} {whole} {traffic} {town} {far}";
+    }
+    Hit();
+    var before = All();
+    Hit();
+    File.WriteAllText("materials.txt", Regex.Replace(File.ReadAllText("materials.txt"), @"^(taillamp|wall_\w+|leaf\w*|white)(\s+)#.*", m => m.Groups[1].Value + (m.Groups[1].Value == "taillamp" ? " #FF00FF" : " #00FF00"), RegexOptions.Multiline));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.H);
+    return $"{before}\n{All()}\n{game.Trouble}";
 }
 
 // Holds a key of the keyboard down for a frame. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.

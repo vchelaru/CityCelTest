@@ -21,7 +21,7 @@ public sealed class Palette
             int comment = raw.IndexOf("# ", StringComparison.Ordinal);
             var w = (comment >= 0 ? raw[..comment] : raw.TrimEnd().EndsWith('#') ? "" : raw).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (w.Length == 0) continue;
-            Exception Bad(string what) => new FormatException($"materials, line {line}: {what}");
+            Exception Bad(string what) => new FormatException($"materials.txt, line {line}: {what}");
             if (w.Length is not (2 or 4) || !w[1..].All(IsColor)) throw Bad("write a name and one or three colors as #RRGGBB");
             if (!_number.TryAdd(w[0], _number.Count)) throw Bad($"'{w[0]}' is there twice");
             var own = Of(w[1..]);

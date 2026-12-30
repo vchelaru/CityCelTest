@@ -104,7 +104,7 @@ sealed class Folder : IDisposable
     public void FillModels()
     {
         City.Open();
-        foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), new byte[36]);
+        foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), EmptyModel.File);
     }
 
     public bool Has(params string[] file) => File.Exists(Path.Combine(file.Prepend(Root).ToArray()));
@@ -148,4 +148,10 @@ sealed class Folder : IDisposable
         GiveBack();
         Directory.Delete(Root, true);
     }
+}
+
+/// <summary>A .mesh without a triangle.</summary>
+static class EmptyModel
+{
+    public static readonly byte[] File = [.. new byte[36], 7, 0, 0, 0, .. "0 white"u8];
 }

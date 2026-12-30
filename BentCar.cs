@@ -12,8 +12,9 @@ public sealed class BentCar
 {
     public readonly CarBody Body;
     readonly SolidVertex[] _colors;                                     // of each triangle of the model
+    readonly string[] _materials;                                       // of each triangle, too
     readonly Line[] _lines;
-    readonly (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
+    (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
     /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
@@ -29,7 +30,6 @@ public sealed class BentCar
         var file = new MeshFile(mesh, palette);
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
-        (_bare, _broken, _crack, _primer) = (palette["bare_metal"], palette["black"], palette["cracked_glass"], palette["primer"]);
 
         var stuff = Array.ConvertAll(file.Materials, m => m switch
         {
@@ -44,11 +44,11 @@ public sealed class BentCar
         stuff[Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").MaxBy(m => areas[m])] = Stuff.Paint;
         static Flat3 N(in SolidVertex c) { var n = c.Normal.ToVector4(); return new(n.X, n.Y, n.Z); }
         var faces = new Face[ix.Length / 3];
-        _colors = new SolidVertex[faces.Length];
+        (_colors, _materials) = (new SolidVertex[faces.Length], new string[faces.Length]);
         for (int t = 0; t < faces.Length; t++)
         {
             SolidVertex a = v[ix[t * 3]], b = v[ix[t * 3 + 1]], c = v[ix[t * 3 + 2]];
-            _colors[t] = a;
+            (_colors[t], _materials[t]) = (a, file.Materials[file.Of[ix[t * 3]]]);
             faces[t] = new(a.Position.ToNumerics(), b.Position.ToNumerics(), c.Position.ToNumerics(), N(a), N(b), N(c), a.Normal.ToVector4().W * .05f, stuff[file.Of[ix[t * 3]]], file.Of[ix[t * 3]]);
         }
         var glints = v.Where(c => Palette.IsReflection(c)).Select(c => c.Position).ToHashSet();
@@ -58,6 +58,20 @@ public sealed class BentCar
             .Select(g => (g.Key, At: g.Aggregate(Flat3.Zero, (s, t) => s + Body.Rest[Body.Corners[t * 3]]) / g.Count())).ToArray();
         foreach (var (key, at) in middles.Where(m => m.Key.Item2 == Stuff.Glint))
             if (middles.Where(m => m.Key.Item2 == Stuff.Glass).OrderBy(m => Flat3.Distance(m.At, at)).Select(m => (int?)m.Key.Item1).FirstOrDefault() is { } pane) _paneOf[key.Item1] = pane;
+        Paint(palette);
+    }
+
+    /// <summary>In the colors that materials.txt has now.</summary>
+    internal void Paint(Palette palette)
+    {
+        (_bare, _broken, _crack, _primer) = (palette["bare_metal"], palette["black"], palette["cracked_glass"], palette["primer"]);
+        for (int t = 0; t < _colors.Length; t++)
+        {
+            ref var c = ref _colors[t];
+            var (light, mid, shade) = palette[_materials[t]];
+            (light.A, mid.A, shade.A) = (c.Light.A, c.Mid.A, c.Shade.A);          // what shines, and the paint of a copy
+            (c.Light, c.Mid, c.Shade) = (light, mid, shade);
+        }
     }
 
     static CarForm Form(CarValues c) => new(c.Length, c.Width, c.SideHeight + .04f, c.RoofHeight + .05f, c.AxlesAhead + c.Wheelbase / 2, c.AxlesAhead - c.Wheelbase / 2, c.Track / 2, c.WheelRadius, c.TireWidth + .08f,

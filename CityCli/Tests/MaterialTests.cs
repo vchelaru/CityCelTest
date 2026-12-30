@@ -1,0 +1,66 @@
+using System.Text.RegularExpressions;
+using CityCelTest;
+using Xunit;
+
+namespace CityCli.Tests;
+
+/// <summary>materials.txt is the only place with colors of materials.</summary>
+[Collection("pictures")]
+public class MaterialTests
+{
+    [Fact]
+    public void Every_model_is_made_of_materials_in_the_file()
+    {
+        var odd = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models"), "*.mesh", SearchOption.AllDirectories).SelectMany(f =>
+        {
+            try { return new MeshFile(f, Folder.Materials).Materials.Where(m => m[0] == '#').Select(m => $"{Path.GetFileName(f)} has a color of its own: {m}"); }
+            catch (InvalidDataException e) { return [$"{Path.GetFileName(f)}: {e.Message}"]; }
+        });
+        Assert.Empty(odd);
+    }
+
+    /// <summary>People have colors of their own, and so have the sets for pictures in Blender. In kit.py: ink, the sky and its reflection, which no model in the game has.</summary>
+    [Fact]
+    public void No_script_writes_a_color_of_its_own()
+    {
+        var odd = new[] { "art", "buildings" }.SelectMany(d => Directory.GetFiles(Path.Combine(Folder.Real, d), "*.py", SearchOption.AllDirectories))
+            .Where(f => Path.GetFileName(f) is not ("people.py" or "sets.py"))
+            .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, "[\"']#[0-9A-Fa-f]{6}") && !(f.EndsWith("kit.py") && Regex.IsMatch(l, "^(INK|SKY)|#A4E4EC"))).Select(l => $"{Path.GetFileName(f)}: {l.Trim()}"));
+        Assert.Empty(odd);
+    }
+
+    [Theory]
+    [InlineData("red #FF0000 #00FF00", "materials.txt, line 1: write a name and one or three colors as #RRGGBB")]
+    [InlineData("red #FF0000\nred #FF0000", "materials.txt, line 2: 'red' is there twice")]
+    public void A_mistake_in_the_file_is_named(string text, string message) => Assert.Equal(message, Assert.Throws<FormatException>(() => Of(text)).Message);
+
+    [Fact]
+    public void A_missing_material_and_a_paint_after_the_first_72_are_named()
+    {
+        var palette = Of(string.Join('\n', Enumerable.Range(0, 73).Select(i => $"m{i} #FF0000   # one")));
+        Assert.Equal("materials.txt has no material 'gold'", Assert.Throws<InvalidDataException>(() => palette["gold"]).Message);
+        Assert.Equal(71, palette.Number("m71"));
+        Assert.Contains("only the first 72", Assert.Throws<InvalidDataException>(() => palette.Number("m72")).Message);
+        Assert.Equal(216, palette.Paints.Length);
+    }
+
+    static Palette Of(string text)
+    {
+        var file = Path.GetTempFileName();
+        File.WriteAllText(file, text);
+        try { return new(file); }
+        finally { File.Delete(file); }
+    }
+
+    /// <summary>The key H, as on the keyboard. Tail lamps become magenta, and walls, leaves and what is white green, as nothing is before.</summary>
+    [Fact]
+    public void H_changes_a_material_everywhere()
+    {
+        using var f = new Folder(File.ReadAllText(Path.Combine(Folder.Real, "Tests", "tiny_town.txt")), here: false);
+        var (text, code) = f.Draw("materials");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n').Select(l => l.Split(' ').Select(int.Parse).ToArray()).ToArray();
+        Assert.All(lines[0], n => Assert.True(n == 0, text));
+        Assert.All(lines[1], n => Assert.True(n > 100, text));          // bent, whole, traffic, town, far
+    }
+}

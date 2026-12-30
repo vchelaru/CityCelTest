@@ -373,9 +373,7 @@ public sealed partial class CityGame : Game
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
         _nightLights?.Forget();
-        _avenueLamps?.Model.Dispose();
-        _avenueLamps = null;
-        if (_scene != null) Undress();
+        Repaint(palette);
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
@@ -687,7 +685,7 @@ public sealed partial class CityGame : Game
     }
 
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
-    internal CityRuns Runs { set => _runs = value; }
+    internal CityRuns Runs { set => (_runs, Done) = (value, false); }
 
     internal void ShowMap(bool open) => _worldMap.Open = open;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);

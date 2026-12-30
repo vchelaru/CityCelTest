@@ -52,6 +52,9 @@ sealed class HitCars
 
     static readonly Dictionary<string, Task<BentCar>> Made = [];         // they stay the same when the world is another one
 
+    /// <summary>Those that are made already get the colors that materials.txt has now.</summary>
+    internal static void Paint(Palette palette) { foreach (var made in Made.Values) Beside.Wait(made).Paint(palette); }
+
     /// <summary>Made ahead, because that takes a while, and tried once, so that the first hit is as fast as the others.</summary>
     static Task<BentCar> Kind(CarKind kind, Palette palette)
     {

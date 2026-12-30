@@ -43,6 +43,23 @@ public sealed partial class CityGame
         }
     }
 
+    /// <summary>All cars that are damaged, and those that can be, get the colors that materials.txt has now.</summary>
+    void Repaint(Palette palette)
+    {
+        Finish();
+        Undress();
+        HitCars.Paint(palette);
+        foreach (var bend in _bends.Values) Beside.Wait(bend).Paint(palette);
+        foreach (var (file, car) in _damage)
+        {
+            var look = Bend(file, _bends[file].Result, car, []).Last()!;
+            foreach (var work in look.Upload) work(GraphicsDevice);
+            look.Upload.Clear();
+            _looks[file].Model.Dispose();
+            _looks[file] = look;
+        }
+    }
+
     LostParts? _lost;
 
     /// <summary>Called when the car shows a hit, with its condition.</summary>
