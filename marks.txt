@@ -200,3 +200,19 @@
 50 fixed: clouds kept their height over mountains; now they rise over them, and shrink away before those that are too high
   under: ground or rail at -6144.00,0.00,0.00 turn 0, hit -5650.034,223.633,902.040, 1406.0 m away
   view: eye=-4903.8369,-823.6652,1470.6398 way=-0.529725,0.686631,-0.497925 wide=69.98 window=1280,720 mouse=672,264 hour=14.6206 car=-4165.323,-1715.292,7.554
+
+51 fixed: only crossings looked at the water level, and the river falls more steeply than the road may, so the road sank below it. Roads now stay 1.5 m above all water beside them
+  under: ground or rail at -4096.00,-2048.00,0.00 turn 0, hit -3544.789,-2169.889,256.698, 48.8 m away, Nishi at 4690 toward Yunohana
+  view: eye=-3554.4688,-2122.2520,260.6403 way=0.046127,-0.975757,-0.213943 wide=69.98 window=1280,720 mouse=498,237 hour=14.4094 car=-3554.185,-2128.245,-87.301
+
+52 fixed: in a cloud far things were more hazy than near ones; now its mist lies evenly over the picture
+  under: sky
+  view: eye=-2425.5991,-1935.3843,1007.6616 way=0.996626,0.044680,-0.068851 wide=69.98 window=1280,720 mouse=843,348 hour=14.2634 car=-4566.089,-1273.518,78.159
+
+53 fixed: no clouds over the mountain; now they climb over it at full size
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -7209.916,-3707.488,808.031, 3753.6 m away
+  view: eye=-4566.7998,-1282.5000,1913.9766 way=-0.880379,-0.316581,-0.353141 wide=69.98 window=1280,720 mouse=276,325 hour=14.1616 car=-4566.800,-1276.500,90.000
+
+54 fixed: scraps of the surface showed from inside of a cloud; now nothing of it is drawn there
+  under: sky
+  view: eye=-3136.7795,-1613.9337,899.2236 way=0.979438,0.144837,-0.140443 wide=69.98 window=1280,720 mouse=940,53 hour=14.3588 car=-4566.800,-1273.568,90.000
