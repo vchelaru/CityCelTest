@@ -4,6 +4,12 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/town-thins-out-map.jpg"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="480" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a><br>
+The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks
+
+<a href="2026-12-30-towns/town-thins-out.jpg"><img src="2026-12-30-towns/town-thins-out.jpg" width="480" alt="The Old road of the test town, before and after: houses thin out into fields and farms"></a><br>
+The Old road of the test town, before and after: houses thin out into fields and farms
+
 <a href="2026-12-30-towns/main-roads-turn-at-open-ends.jpg"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="480" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a><br>
 Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb
 

@@ -10,7 +10,15 @@
 #   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
 #   are left and right, seen from the first point toward the last: lot on Magari at 40 right = konbini
 #   Such a road can't have slopes, decks or canals yet. Tests/bent_town.txt is an example of a whole town.
+# center <x,y> dense=<m> reach=<m>
+#   Lets the town thin out: closed rows and the highest buildings within dense meters of this point, then more and more gaps, and
+#   nothing past reach. Wide roads and crossings stay built up for longer. Without a center, houses stand along every street to its end.
+#   The gaps get fields, gardens, trees, parking lots and farms by themselves, and the sidewalk ends where the houses do. Behind dense
+#   rows lie vegetable beds and sheds. A second row of houses needs a lane, which you write yourself.
+#   With several, the densest counts. One in a section is for its own streets and makes shared ones denser: a hamlet far out.
+#   Example: center 45,110 dense=130 reach=820
 # area <shopping|houses|oldtown|downtown|harbor|park|plaza> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
+#   built=<0 to 1> at its end: that much of what would stand there, with or without a center. built=.7 leaves gaps for gardens.
 #   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
 # landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west>
 # lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind]

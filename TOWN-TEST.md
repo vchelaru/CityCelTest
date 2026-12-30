@@ -75,8 +75,7 @@ lane   -           3320,-905 3300,-985
 - Two crossings on a main road about 25 m apart leave part of the town without traffic, and `check` doesn't say so (issue 13). Look at `map <hub> --lanes`.
 - Positions along a bent street shift when an earlier point of it changes.
 - Where streets meet at an angle, the houses at the corner show large blank side walls. Only right-angled corners get a corner building.
-- Cars parked on both sides of a narrow street leave a squeeze to drive through.
-- Nothing thins out: an area has one mix of buildings, and lots fill a street to its end.
+- Cars parked on both sides of a narrow street leave a squeeze to drive through. Towns that thin out park on one side at a time.
 - Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
 
 ### Phase 2, the bent street
@@ -100,19 +99,28 @@ lane   -           3320,-905 3300,-985
 ### Phase 3, sections
 
 - A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
-- The center has only three lanes of its own. Most of its shops stand on shared streets, so work on the center also changes those.
-- The east has no street of its own, only an area along shared ones.
+- Most shops of the center stand on shared streets, so work on the center also changes those.
 - `land.txt` levels the ground for the old Sakura only, a small part of the draft.
 - `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
 - Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
 
 ### The station
 
-- It stands on Ekimae at 464, just east of Old_road. One line, `railway`, leads its rails over South_road, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
+- It stands on Ekimae at 464, just east of Old_road. One line, `railway`, leads its rails over South_road, Ekiminami, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
 - The rails run on behind houses and trees at both ends. No end can be seen from the outer crossings, so there are no buffer stops.
 - The rails lie as low as the road, so a car feels nothing: 0.6 cm on its springs at 40 km/h.
 - Slow: the points of the railway took several tries, because the first ones bent too tightly beside the station.
 - Old_road's crossing is 27 m from the middle of Ekimae, so cars that wait at the light can stand on the rails.
+
+### Density and the insides of blocks
+
+- One line thins out the whole town: `center 45,110 dense=130 reach=820`. The hamlet in the north and the shrine side have a small one of their own. 1627 buildings became 1046, the station included.
+- Gaps, fields, farms, yards and the end of the sidewalk come from code (`CityGen/Density.cs`). The eight lanes with a second row are written in the sections.
+- Single missing houses looked like mistakes. A side of a street is now built or left open in lengths of about 34 m.
+- Fields in a grid looked laid out. Groups of them now lie at different angles, in uneven rows.
+- Large lawns remain inside the blocks south-west of the station and in the east. They hardly show from the car.
+- People still walk beside the road where the sidewalk has ended (issue 20).
+- Times: `check` 4.3 s of processor time, 3.6 s before; `map` 7 s, as before; a drive with 25 pictures about 25 s.
 
 ### Can be reused
 

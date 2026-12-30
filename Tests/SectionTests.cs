@@ -43,6 +43,8 @@ public class SectionTests
         West.Replace("-60,75", "-70,50"),                                                                        // a bent street that runs elsewhere
         West.Replace("road Yoko street -130,130 -> 0,130", "road Yoko main -130,130 -> -60,120 -> 0,130"),       // wider and bent, across from Kita
         West + "\nroad Shin street -70,0 -> -70,130\nlandmark shrine on Yoko at -40 north\nlot on Nishi at 90 west = office\ntrees Nishi zelkova",
+        West + "\ncenter -130,60 dense=10 reach=90",                                                              // its streets thin out, and the others don't
+        West.Replace("100\nlot", "100 built=.3\nlot"),
     };
 
     [Theory]
@@ -53,7 +55,7 @@ public class SectionTests
         Assert.NotEqual(On(was, "west"), On(now, "west"));
         Assert.Equal(On(was, "east"), On(now, "east"));
         Assert.True(On(was, "east").Count > 40);
-        Assert.Equal(On(was, "", -1), On(now, "", -1));                    // and the side of the shared street that lies there
+        if (!west.Contains("built=")) Assert.Equal(On(was, "", -1), On(now, "", -1));                    // and the side of the shared street that lies there
     }
 
     /// <summary>The same the other way around: the section whose streets are built first.</summary>

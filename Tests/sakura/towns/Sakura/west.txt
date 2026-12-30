@@ -1,6 +1,9 @@
 # The school and family homes.
 road Sakura_lane lane -100,220 -> -170,140 -> -190,-5
+road Nishi_ura   lane -54,62 -> -115,72 -> -193,60
+road Yaoya       lane -115,72 -> -108,40 -> -92,8
 
-area houses -420,-40 -> -80,470
+area houses -178,30 -> -72,170 built=.7
+area houses -420,-40 -> -80,470 built=.8
 
 landmark school on West_side at 200 left

@@ -129,7 +129,10 @@ public sealed record DeckPlan(string Name, double Half, double Walk, (double X, 
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
 public sealed record FootbridgePlan(Road Road, double At, Written Line);
-public sealed record AreaPlan(Zone Zone, Rect Land, Written Line);
+/// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
+public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
+/// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
+public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
@@ -158,6 +161,7 @@ public sealed class Plan
     public readonly List<string> Sections = new();
     public readonly List<Road> Roads = new();
     public readonly List<AreaPlan> Areas = new();
+    public readonly List<CenterPlan> Centers = new();
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
@@ -251,23 +255,35 @@ public sealed class Plan
                 else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }
                 break;
             case "area":
-                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [type=how often]"))
+                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [type=how often]"))
                 {
                     One(w[1], AreaTypes);
                     var (p, q) = (Point(w[2]), Point(w[3]));
                     var often = new SortedDictionary<string, double>(StringComparer.Ordinal);
+                    double built = 1;
                     foreach (var o in w.Skip(4))
                     {
                         var kv = o.Split('=');
+                        if (kv[0] == "built")
+                        {
+                            if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out built) || !(built >= 0 && built <= 1)) Bad($"'{o}' is not built=number, from 0 to 1");
+                            continue;
+                        }
                         if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n) || n < 0) { Bad($"'{o}' is not type=number, without spaces. 0 leaves the type out"); continue; }
                         One(kv[0], LotTypes.Select(t => t.Name).ToArray());
                         if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
                     if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
-                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line));
+                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built));
                 }
                 Incomplete |= !ok;
+                break;
+            case "center":
+                if (!Shape(w.Length == 4 && w[2].StartsWith("dense=") && w[3].StartsWith("reach="), "center <x,y> dense=<m> reach=<m>")) break;
+                var (middle, dense, reach) = (Point(w[1]), Number(w[2][6..]), Number(w[3][6..]));
+                if (ok && !(dense >= 0 && reach > dense)) Bad("dense is 0 or more, and reach is more than dense");
+                if (ok) Centers.Add(new(middle.X, middle.Y, dense, reach, line));
                 break;
             case "landmark":
                 if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>")) break;
@@ -362,7 +378,7 @@ public sealed class Plan
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, railway, freeway, sea");
                 break;
         }
     }

@@ -6,7 +6,7 @@ namespace CityGen;
 /// Turns the plan into the layout. Order: landmarks, then lots along each road (wide roads first, so they get the corners),
 /// then what belongs to a road (paint, lights, poles, rails, parked cars), then green and the horizon.
 /// </summary>
-public sealed class CityBuilder
+public sealed partial class CityBuilder
 {
     sealed record Land(string Type, double Width, double Depth, double Weight);   // a way to use a lot
     sealed class Lot
@@ -113,7 +113,8 @@ public sealed class CityBuilder
         _crossings = new(plan);
         _turned = plan.Roads.Exists(r => r.Course != null);
         _corridors = plan.Roads.ToDictionary(r => r, r => r.Plots(r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk).ToArray());
-        _deepest = plan.Areas.Select(a => a.Zone).Append(Usual).SelectMany(Uses).Max(l => l.Depth);
+        _thinned = plan.Sections.Append("").Distinct().Where(s => Thinned(s) || plan.Areas.Exists(a => a.Built < 1 && (s == "" || a.Line.Section == "" || a.Line.Section == s))).ToHashSet();
+        _deepest = plan.Areas.Select(a => a.Zone).Append(Usual).Max(z => plan.Roads.Max(r => Deepest(r, z)));
         // An area of a section goes before those that all share. A street that they share has the areas of all of them
         _areas = plan.Sections.Append("").Distinct().ToDictionary(s => s, s => plan.Areas.Where(a => s == "" || a.Line.Section == "" || a.Line.Section == s).OrderBy(a => a.Line.Section == "").ToList());
         var all = Corridors().Select(r => r.Around.Grow(11)).ToArray();
@@ -235,16 +236,28 @@ public sealed class CityBuilder
 
         public Nearby(IEnumerable<Plot> plots, double within)
         {
-            foreach (var p in plots)
-            {
-                var a = p.Around.Grow(within);
-                for (int i = Of(a.X0); i <= Of(a.X1); i++)
-                    for (int j = Of(a.Y0); j <= Of(a.Y1); j++)
-                    {
-                        if (!_cells.TryGetValue((i, j), out var here)) _cells[(i, j)] = here = [];
-                        here.Add(p);
-                    }
-            }
+            foreach (var p in plots) Add(p, within);
+        }
+
+        public void Add(Plot p, double within = 0)
+        {
+            var a = p.Around.Grow(within);
+            for (int i = Of(a.X0); i <= Of(a.X1); i++)
+                for (int j = Of(a.Y0); j <= Of(a.Y1); j++)
+                {
+                    if (!_cells.TryGetValue((i, j), out var here)) _cells[(i, j)] = here = [];
+                    here.Add(p);
+                }
+        }
+
+        /// <summary>All that may touch this box, some more than once.</summary>
+        public List<Plot> Over(Rect a)
+        {
+            var found = new List<Plot>();
+            for (int i = Of(a.X0); i <= Of(a.X1); i++)
+                for (int j = Of(a.Y0); j <= Of(a.Y1); j++)
+                    if (_cells.TryGetValue((i, j), out var here)) found.AddRange(here);
+            return found;
         }
 
         /// <summary>All that are close enough, and some that aren't.</summary>
@@ -302,6 +315,7 @@ public sealed class CityBuilder
             PlaceRoad(r);
             yield return null;
         }
+        foreach (var _ in FillGaps()) yield return null;
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
                 : $"there is no building lot at {o.At:0.#} on the {SideName(o.Road, o.Side)} side of {o.Road.Name}: a crossing, a landmark or the back of another road's lots is there. Pick a spot in front of a building on the map"));
@@ -684,7 +698,7 @@ public sealed class CityBuilder
             foreach (var f in Free(_deepest)) rows.Add(parts.Where(p => p.A < f.B - .5 && p.B > f.A + .5).Select(p => (A: Math.Max(p.A, f.A), B: Math.Min(p.B, f.B), p.Zone)).ToList());
         else
             foreach (var p in parts)
-                foreach (var f in Free(Uses(p.Zone).Max(l => l.Depth)).Where(f => p.A < f.B - .5 && p.B > f.A + .5))
+                foreach (var f in Free(Deepest(r, p.Zone)).Where(f => p.A < f.B - .5 && p.B > f.A + .5))
                 {
                     var part = (A: Math.Max(p.A, f.A), B: Math.Min(p.B, f.B), p.Zone);
                     if (rows.Count > 0 && rows[^1][^1].B == part.A) rows[^1].Add(part);
@@ -697,7 +711,7 @@ public sealed class CityBuilder
             {
                 if (inside[i].B - inside[i].A >= 2 * Uses(inside[i].Zone).Min(l => l.Width)) continue;
                 int to = i > 0 ? i - 1 : 1;
-                if (_plan.Sections.Count > 0 && Uses(inside[to].Zone).Max(l => l.Depth) > Uses(inside[i].Zone).Max(l => l.Depth)) continue;      // it may not be free as deep
+                if (_plan.Sections.Count > 0 && Deepest(r, inside[to].Zone) > Deepest(r, inside[i].Zone)) continue;      // it may not be free as deep
                 inside[to] = (Math.Min(inside[i].A, inside[to].A), Math.Max(inside[i].B, inside[to].B), inside[to].Zone);
                 inside.RemoveAt(i--);
             }
@@ -759,9 +773,9 @@ public sealed class CityBuilder
     /// Lot uses from one end to the other. The last few (after Drawn) are picked to fit, so no hole is left. Only those depend on
     /// where the stretch ends, so a new road doesn't reshuffle the whole street.
     /// </summary>
-    (List<Land> Uses, int Drawn, double Left) Fill(double length, Zone zone, string id)
+    (List<Land> Uses, int Drawn, double Left) Fill(double length, Zone zone, string id, double built = 1)
     {
-        var uses = Uses(zone);
+        var uses = Uses(zone, built);
         if (zone.Often != "") return Mixed(length, uses, id);
         var list = new List<Land>();
         double max = uses.Max(u => u.Width);
@@ -818,9 +832,9 @@ public sealed class CityBuilder
     const double Block = 60;
 
     /// <summary>The lots of a length of road that is drawn as one, from one end of it to the other. first: their index begins there.</summary>
-    List<Lot> DrawOne(Road r, int side, double a, double b, Zone area, string id, int first = 0)
+    List<Lot> DrawOne(Road r, int side, double a, double b, Zone area, string id, double built, int first = 0)
     {
-        var (uses, drawn, left) = Fill(b - a, area, id);
+        var (uses, drawn, left) = Fill(b - a, area, id, built);
         double at = a;
         var lots = new List<Lot>();
         foreach (var u in uses)
@@ -839,11 +853,12 @@ public sealed class CityBuilder
     List<Lot> DrawStretch(Road r, int side, double a, double b, Measure along, Zone area, string row)
     {
         // drawn.txt is about straight streets, so one that bends now counts as new
-        var lengths = _plan.Drawn?.Along(_plan.Name, r.Name, SideName(r, side), area).Where(l => r.Course == null && l.B > a && l.A < b).ToList() ?? (_plan.Sections.Count > 0 ? [] : null);
-        if (lengths == null || lengths.Exists(l => Math.Abs(l.A - a) < Eps && Math.Abs(l.B - b) < Eps)) return DrawOne(r, side, along.Start, along.End, area, $"{row}/{Whole(a)}");
-        var known = lengths.SelectMany(l => DrawOne(r, side, l.A, l.B, area, $"{row}/{Whole(l.A)}")).ToList();
+        var lengths = _plan.Drawn?.Along(_plan.Name, r.Name, SideName(r, side), area).Where(l => r.Course == null && l.B > a && l.A < b && !Thins(r)).ToList() ?? (_plan.Sections.Count > 0 || Thins(r) ? [] : null);
+        double Built(double from, double to) => Thins(r) ? Density(r, side, (from + to) / 2, false) : 1;
+        if (lengths == null || lengths.Exists(l => Math.Abs(l.A - a) < Eps && Math.Abs(l.B - b) < Eps)) return DrawOne(r, side, along.Start, along.End, area, $"{row}/{Whole(a)}", 1);
+        var known = lengths.SelectMany(l => DrawOne(r, side, l.A, l.B, area, $"{row}/{Whole(l.A)}", 1)).ToList();
         for (double u = Math.Floor(a / Block) * Block; u < b; u += Block)
-            known.AddRange(DrawOne(r, side, along.T(u), along.T(u + Block), area, $"{row}/{Whole(u)}").Where(lot => !lengths.Exists(l => l.A < lot.Start + lot.Width - Eps && l.B > lot.Start + Eps)));
+            known.AddRange(DrawOne(r, side, along.T(u), along.T(u + Block), area, $"{row}/{Whole(u)}", Built(u, u + Block)).Where(lot => !lengths.Exists(l => l.A < lot.Start + lot.Width - Eps && l.B > lot.Start + Eps)));
 
         (a, b) = (along.Start, along.End);              // from here on all is in what lots are measured in
         var lots = new List<Lot>();
@@ -868,7 +883,7 @@ public sealed class CityBuilder
         void Close(double to)
         {
             if (to - at < Eps) return;
-            var gap = DrawOne(r, side, at, to, area, $"{row}/{Whole(along.U(at))} gap", lots.Count > 0 ? lots[^1].Index + 1 : 0);
+            var gap = DrawOne(r, side, at, to, area, $"{row}/{Whole(along.U(at))} gap", Built(along.U(at), along.U(to)), lots.Count > 0 ? lots[^1].Index + 1 : 0);
             if (gap.Count == 0 && lots.Count == 0) return;
             if (gap.Count == 0 && lots[^1] == wider)
             {
@@ -888,7 +903,7 @@ public sealed class CityBuilder
     {
         string row = $"{r.Name}/{SideName(r, side)}";
         var asked = _plan.Lots.Where(o => o.Road == r && o.Side == side && o.At >= a && o.At < b).ToList();
-        var along = new Measure(r, side, a, b, asked.SelectMany(o => Sizes(o.Type)).Concat(Uses(area)).Max(u => u.Depth) + 1);        // a meter for Back
+        var along = new Measure(r, side, a, b, asked.SelectMany(o => Sizes(o.Type)).Select(u => u.Depth).Append(Deepest(r, area)).Max() + 1);        // a meter for Back
         var lots = DrawStretch(r, side, a, b, along, area, row);
         if (lots.Count == 0)
         {
@@ -899,13 +914,14 @@ public sealed class CityBuilder
                 Put(s, r, side, u, r.Half + r.Walk + .5, dice.Chance($"kind {Whole(u * 10)}", .5) ? "vending_red" : "vending_blue");
             return;
         }
-        if (r.Course != null) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
+        if (r.Course != null && !Thins(r)) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
         foreach (var o in asked.Where(o => o.Centered)) Center(o, lots, along.Start, along.End, along, area, orders);
         foreach (var o in asked.Where(o => !o.Centered)) Follow(o, lots, along, orders);
         // only where the two roads meet at a right angle, since the building on a corner has one
         int CornerAt(double u) => _crossings[r].Exists(c => Leaves(c, side) && Math.Abs(Math.Abs(u - c.U) - (c.Edge + c.Other.Green)) < .5 && c.Edge - c.Other.Half - c.Other.Walk < .5) ? 1 : 0;
         if (lots[0].Start - along.Start < Eps) lots[0].Corner = -CornerAt(a);
         if (lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps) lots[^1].Corner = CornerAt(b);
+        if (Thins(r)) lots = Thinned(r, side, lots, along, row);
         foreach (var lot in lots)
         {
             lot.U = along.U;
@@ -974,7 +990,7 @@ public sealed class CityBuilder
         void Close(int place, double x0, double x1)
         {
             if (x1 - x0 < Eps) return;
-            var (uses, _, rest) = Fill(x1 - x0, area, $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(U(x0))} beside {Whole(o.At)}");
+            var (uses, _, rest) = Fill(x1 - x0, area, $"{o.Road.Name}/{SideName(o.Road, o.Side)}/{Whole(U(x0))} beside {Whole(o.At)}", Thins(o.Road) ? Density(o.Road, o.Side, o.At, false) : 1);
             double x = x0;
             for (int i = 0; i < uses.Count; i++)
             {
@@ -1076,6 +1092,7 @@ public sealed class CityBuilder
                 int floors = side < 0 ? dice.Alternate("floors", k, 3, 2, 4, 3, 5, 2) : r.Rank == 0 ? dice.Alternate("floors", k, 5, 7, 6, 4, 8, 9) : dice.Alternate("floors", k, 4, 3, 6, 5, 2, 7);
                 if (_relief != null) floors = dice.Alternate("few floors", k, 5, 3, 7);
                 if (Option("floors") is { } f) floors = int.Parse(f);
+                else if (Thins(r)) floors = Floors(floors, r, side, lot.At);
                 string shop = Option("shop") ?? dice.Alternate("shop", k, _relief != null ? Plan.ShopKinds[..4] : Plan.ShopKinds);
                 P($"{lot.Use.Type}x{floors}", 0, 0, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", 0, 0);
@@ -1141,7 +1158,8 @@ public sealed class CityBuilder
         var dice = Roll($"road {r.Name}");
         void Lay(string kind, double a, double b, double off0, double off1) => Paint(s, r, kind, a, b, off0, off1);
         Lay("road", r.A - Reach(r, r.A, false), r.B + Reach(r, r.B, false), -r.Half, r.Half);
-        Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
+        if (!Thins(r)) Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
+        else foreach (int side in new[] { -1, 1 }) foreach (var (a, b) in Sidewalks(r, side)) Lay("walk", a, b, 0, side * (r.Half + r.Walk));
         var cross = _crossings[r];
         bool Paved(Road o) => o.Rank < 2;
 
@@ -1261,7 +1279,8 @@ public sealed class CityBuilder
                 {
                     var car = Roll($"parked {r.Name}/{side}/{Whole(u)}");
                     bool old = Old(u);
-                    if (!Clear(r, u, 8) || _open.Exists(o => o.Road == r && Math.Abs(o.At - u) < 8) || !car.Chance("here", old ? .15 : .22)) continue;
+                    if (Thins(r) && Roll($"parked {r.Name}/{Whole(u)}").Chance("left", .5) != side > 0) continue;       // two across from each other would leave no room for two cars
+                    if (!Clear(r, u, 8) || _open.Exists(o => o.Road == r && Math.Abs(o.At - u) < 8) || !car.Chance("here", (old ? .15 : .22) * (Thins(r) ? Density(r, side, u) : 1))) continue;
                     int nose = r.Vertical ? (side < 0 ? 90 : 270) : ((side < 0 ? 180 : 0) + r.Turn(u) + 360) % 360;      // the curb is on the driver's left
                     var (x, y) = r.At(u, side * (r.Half - .95));
                     string kind = old ? "truck" : car.Of("kind", "car", "car", "car", "truck");
@@ -1339,6 +1358,7 @@ public sealed class CityBuilder
             foreach (var _ in PlaceWoods(s)) yield return null;
             yield break;
         }
+        if (_thinned.Count > 0) foreach (var _ in PlaceFields()) yield return null;
         var keep = new Nearby(Corridors().Concat(_taken), 2.3);
         var land = _layout.Bounds.Grow(14);
         for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
@@ -1349,7 +1369,7 @@ public sealed class CityBuilder
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
-                if (!dice.Chance("here", inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
+                if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
                 s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
