@@ -66,6 +66,27 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>A player drove below the water of the river beside the road. A road lies over all water that one sees beside it: rivers, lakes and the sea.</summary>
+    [Fact]
+    public void NoRoadLiesLowerThanTheWaterBesideIt()
+    {
+        var land = Real.Value.Plan.Land!.Land;
+        var wrong = new List<string>();
+        int beside = 0;
+        foreach (var f in Real.Value.Freeways)
+            for (double s = 10; s < f.Line.Length; s += 10)
+            {
+                if (f.Over!.Kind(s) == "tunnel") continue;
+                var (at, way) = (f.Line.At(s), f.Line.Way(s));
+                double water = land.Beside(new(at.X, at.Y), new(way.X, way.Y), f.HalfAt(s)), over = f.Z(s) - water;
+                if (water > -1) beside++;
+                // at both ends it is as high as the town
+                if (over < (Math.Min(s, f.Line.Length - s) < 160 ? .5 : Landscape.Above - .25)) wrong.Add($"{f.Plan.Name} at {s:0}: {over:0.0} m over the water beside it");
+            }
+        Assert.True(beside > 400, $"water beside {beside * 10} m of road");
+        Assert.Empty(wrong);
+    }
+
     /// <summary>A player saw pointed pieces of ground on the road and on the strip beside it. The same triangles carry the cars.</summary>
     [Fact]
     public void NoGroundSticksThroughARoad()

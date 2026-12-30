@@ -1,6 +1,7 @@
 using System.Numerics;
 using CarPhysics;
 using CityGen;
+using Traffic;
 
 namespace CityCelTest;
 
@@ -12,7 +13,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Blocked(region, world)).ToList();
+        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -59,6 +60,15 @@ public static class CityChecks
                 if (far > .05) yield return new(road.Line, FormattableString.Invariant($"{road.Name} runs {far:0.#} m past the level ground of {hub.Name} in the {way}. Shorten it, or make that ground larger in the line 'town {hub.Name}' of land.txt: it goes from {level.X0:0.#},{level.Y0:0.#} to {level.X1:0.#},{level.Y1:0.#}, and this street needs {needs.X0:0.#},{needs.Y0:0.#} to {needs.X1:0.#},{needs.Y1:0.#}"));
             }
         }
+    }
+
+    /// <summary>Crossings so close together that traffic has no lanes between them.</summary>
+    public static IEnumerable<Mistake> CloseCrossings(Region region)
+    {
+        var map = new RoadMap(region);
+        for (int h = 0; h < map.Hubs; h++)
+            foreach (var (road, first, second, apart, least) in map.Hub(h).TooClose)
+                yield return new(road.Line, FormattableString.Invariant($"{first} and {second} meet {road.Name} in {region.Plan.Hubs[h].Name} {apart:0.#} m apart, and traffic has no room between them: put them {Math.Ceiling(least):0} m apart or more"));
     }
 
     /// <summary>Lengths of road with no room for a car. Cars may be parked on one side.</summary>

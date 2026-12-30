@@ -59,6 +59,8 @@ public sealed class Landscape(Land land)
     public const double Beam = 2.2, Room = 6.5, Aside = 1.2;
     /// <summary>How high a road is at least over the water of a river that it crosses.</summary>
     public const double Clear = Beam + .6;
+    /// <summary>How high a road is at least over the water beside it.</summary>
+    public const double Above = 1.5;
     /// <summary>How high the wall around the mouth of a tunnel is.</summary>
     public const double Mouth = Room + 3.4;
     /// <summary>The strip beside a road that still belongs to it.</summary>

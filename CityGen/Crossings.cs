@@ -31,7 +31,16 @@ public sealed class Crossings
             _on[r] = plan.Roads.Where(o => !Apart(r, o) && r.Course == null && o.Course == null && o.Vertical != r.Vertical && o.C >= r.A - 1 && o.C <= r.B + 1 && r.C >= o.A - 1 && r.C <= o.B + 1)
                 .Select(o => new Meeting(o.C, o, r.C, o.B > r.C + 1, o.A < r.C - 1, o.Half, o.Half + o.Walk, r.Vertical)).ToList();
         for (int i = 0; i < plan.Roads.Count; i++)
-            for (int k = 0; k < i; k++) if (plan.Roads[i].Course != null || plan.Roads[k].Course != null || Apart(plan.Roads[i], plan.Roads[k])) Find(plan.Roads[k], plan.Roads[i]);
+            for (int k = 0; k < i; k++)
+            {
+                var (r, o) = (plan.Roads[k], plan.Roads[i]);
+                if (r.Course != null || o.Course != null || Apart(r, o)) Find(r, o);
+                else if (r.Vertical == o.Vertical && Math.Abs(r.C - o.C) <= 1)
+                {
+                    if (Math.Abs(r.B - o.A) <= 1) Joints.Add(new(r, r.B, o, o.A));
+                    else if (Math.Abs(r.A - o.B) <= 1) Joints.Add(new(r, r.A, o, o.B));
+                }
+            }
         foreach (var r in plan.Roads) _on[r] = _on[r].OrderBy(c => c.U).ToList();
     }
 

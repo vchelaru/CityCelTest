@@ -168,6 +168,17 @@ static class HubRoads
             }
         }
 
+        foreach (var w in ways.Where(w => w.Road != null))
+        {
+            var on = nodes.SelectMany(n => n.Ways.Where(o => o.Way == w).Select(o => (Node: n, o.U))).OrderBy(o => o.U).ToList();
+            foreach (var (a, b) in on.Zip(on.Skip(1)))
+            {
+                double room = w.Ends.Find(e => e.Node == b.Node && e.Way < 0).U - w.Ends.Find(e => e.Node == a.Node && e.Way > 0).U;
+                string Others(Node n) => string.Join(" and ", n.Ways.Where(o => o.Way != w).Select(o => o.Way.Name).Distinct());
+                if (room < 1) net.TooClose.Add((w.Road!, Others(a.Node), Others(b.Node), b.U - a.U, b.U - a.U + 1 - room));
+            }
+        }
+
         // ---- lanes
         foreach (var w in ways)
             foreach (int dir in new[] { 1, -1 })
