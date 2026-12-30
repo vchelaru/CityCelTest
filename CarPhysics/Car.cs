@@ -247,6 +247,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     readonly float[] _wheels = new float[4], _loads = new float[4], _grips = new float[4];
     readonly (Vector2 At, float Climbs)[] _stops = new (Vector2, float)[8];                  // places that the ground pushes in this step, and how fast its slope lifts them
     Vector2 _pull;                                      // acceleration from the tires in the last step: ahead, left
+    float _climbs;                                      // what gravity does along the road, following it over two seconds: a ramp is over before
     float _shifted;                                     // weight moved to the front axle, following _pull with a short delay
     readonly float[] _under = new float[4], _slips = new float[2];         // ground height below each wheel; lengthwise slip of each axle
     readonly Surface[] _surfaces = new Surface[4];
@@ -323,7 +324,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Look();
         (_position, _heading, _velocity, _turning, _steer, _drawn, _held, _due) = (position, heading, Vector2.Zero, 0, 0, 0, 0, 0);
         MoveOrigin(Near(_position));
-        (_gear, _rpm, _shifting, _pull, _shifted) = (1, Values.Idle, 0, Vector2.Zero, 0);
+        (_gear, _rpm, _shifting, _pull, _shifted, _climbs) = (1, Values.Idle, 0, Vector2.Zero, 0, 0);
         (_gas, _walled) = (0, false);
         (_blow, _blowStep, _blowBy, _blowSteps) = (default, default, default, 0);
         (_rise, _riseSpeed, _pitch, _pitchSpeed, _roll, _rollSpeed) = (0, 0, 0, 0, 0, 0);
@@ -439,6 +440,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         float throttle = input.Stop ? 0 : Math.Clamp(input.Throttle, -1, 1);
 
         // ---- pedals
+        _climbs += (hill.X - _climbs) * (1 - MathF.Exp(-dt / 2));
         float drive = 0, brake = 0, engineBrake = 0;
         // a hill that pushes the car against its gear turns no engine: the clutch is open then
         bool free = throttle == 0 && hill.X * _gear < -Rolling && speed * _gear < .05f;
@@ -479,7 +481,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
             h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
         _pull = front + rear;
-        var push = _along * (_pull.X + air) + _across * _pull.Y;
+        float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
+        var push = _along * (_pull.X + air + uphill) + _across * _pull.Y;
         _velocity += (ahead * push.X + left * push.Y) * dt;
         _riseSpeed += push.Z * dt;
         _turning += (front.Y * ToFront - rear.Y * ToRear) / Inertia * dt;
@@ -747,6 +750,19 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     {
         float x = Rpm(gear, speed) / Values.Redline - .55f;
         return Values.Acceleration * Math.Max(Ratio(gear) / Ratio(1), Values.LeastPull) * (1 - .9f * x * x);
+    }
+
+    /// <summary>
+    /// What a hill takes less at full throttle: the share Climb of it, and nothing in first gear, so that pulling away is the same everywhere.
+    /// It pushes the car itself. The front tires share their grip between pulling and steering, so through them it would go missing in every bend.
+    /// It comes with the first seconds of a climb and fades out beyond the steepest roads: ramps and open hillsides are as hard as they look.
+    /// </summary>
+    float Uphill(float hill)
+    {
+        if (hill >= 0 || _gear < 2) return 0;
+        const float steepest = .12f * Gravity;
+        float stands = Math.Min(_loads.Sum() / Gravity, 1);
+        return -Math.Clamp(_climbs, hill, 0) * Values.Climb * stands * Math.Clamp(3 + 2 * hill / steepest, 0, 1);
     }
 
     /// <summary>
