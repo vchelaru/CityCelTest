@@ -16,8 +16,8 @@ static class Blink
     // in the order of CarKind.All. At the back of the car and the taxi it's the orange part, elsewhere the outer half of the lamp
     static readonly (Lens Front, Lens Rear)[] Lenses =
     [
-        (new(.475f, .619f, .517f, .68f, 1.501f, 1.478f, .029f, .023f, false), new(.454f, .626f, .622f, .692f, -1.534f, -1.526f, .014f, .011f, true)),
-        (new(.528f, .688f, .517f, .68f, 1.951f, 1.928f, .032f, .023f, false), new(.504f, .696f, .622f, .692f, -2.034f, -2.026f, .016f, .01f, true)),
+        (new(.475f, .619f, .515f, .678f, 1.510f, 1.487f, .022f, .017f, false), new(.432f, .648f, .606f, .692f, -1.534f, -1.524f, .022f, .018f, true)),
+        (new(.528f, .688f, .515f, .678f, 1.960f, 1.937f, .024f, .017f, false), new(.480f, .720f, .606f, .692f, -2.034f, -2.024f, .024f, .018f, true)),
         (new(.504f, .634f, .511f, .691f, 1.649f, 1.637f, .029f, .024f, false), new(.533f, .634f, .408f, .552f, -1.635f, -1.635f, .015f, .012f, false)),
     ];
 

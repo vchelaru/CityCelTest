@@ -21,7 +21,8 @@ public sealed class Palette
         }
     }
 
-    public Vector4[] Paints => _colors.Select(c => c.ToVector4()).ToArray();
+    /// <summary>As many as Cel.fx has room for. The materials after them, at the end of the palette, are never the paint of a copy.</summary>
+    public Vector4[] Paints => _colors.Take(216).Select(c => c.ToVector4()).ToArray();
     public int Number(string name) => _number.TryGetValue(name, out int n) ? n : throw new InvalidDataException($"the palette has no color '{name}'");
     public (Color Light, Color Mid, Color Shade) this[string name] => (_colors[Number(name) * 3], _colors[Number(name) * 3 + 1], _colors[Number(name) * 3 + 2]);
 }

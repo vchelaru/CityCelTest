@@ -404,9 +404,12 @@ public sealed class CarDamage
             foreach (var (piece, g) in _body.Lamps)
             {
                 if (_car.Lamps.GetValueOrDefault(piece) < 1 || !_car._shattered.Add(piece)) continue;
-                var (side, up) = Plane(g[0]);
+                // its front, without the sides that it stands out by
+                var out1 = Vector3.Normalize(g.Aggregate(Vector3.Zero, (s, t) => s + _body.FaceNormals[t] * Vector3.Cross(_body.Rest[_body.Corners[t * 3 + 1]] - _body.Rest[_body.Corners[t * 3]], _body.Rest[_body.Corners[t * 3 + 2]] - _body.Rest[_body.Corners[t * 3]]).Length()));
+                var front = g.Where(t => Vector3.Dot(_body.FaceNormals[t], out1) > .8f).ToArray();
+                var (side, up) = Plane(front[0]);
                 Vector2 lo = new(9), hi = new(-9);
-                foreach (int t in g)
+                foreach (int t in front)
                     for (int k = 0; k < 3; k++)
                     {
                         var p = _body.Rest[_body.Corners[t * 3 + k]];
@@ -416,7 +419,7 @@ public sealed class CarDamage
                 Vector2 Spot(float x, float y) => lo + (hi - lo) * new Vector2(x, y);
                 float r = Random(_seed, piece + 500) * .25f;
                 Vector2[][] shards = [[Spot(0, 0), Spot(.45f + r, 0), Spot(.12f, .55f)], [Spot(1, 0), Spot(1, .5f + r), Spot(.72f, .12f)], [Spot(0, 1), Spot(.1f, .72f), Spot(.5f - r, 1)], [Spot(1, 1), Spot(.62f + r, 1), Spot(.9f, .7f)]];
-                foreach (var shard in shards) foreach (int t in g) OnPlane(t, side, up, shard, Tone.Own, _body.Lift[t] + .004f, .99f);
+                foreach (var shard in shards) foreach (int t in front) OnPlane(t, side, up, shard, Tone.Own, _body.Lift[t] + .004f, .99f);
             }
         }
 

@@ -41,7 +41,7 @@ public sealed class BentCar
 
         static uint Rgb(Color c) => c.PackedValue & 0xffffff;
         var names = new Dictionary<uint, string>();
-        foreach (var n in new[] { "bumper", "chrome", "taillight", "amber", "glass", "glassdark", "black", "tire", "arch", "yellow" }) names[Rgb(palette[n].Mid)] = n;
+        foreach (var n in new[] { "bumper", "chrome", "headlamp", "taillamp", "amber", "glass", "glassdark", "black", "tire", "arch", "yellow" }) names[Rgb(palette[n].Mid)] = n;
         var areas = new Dictionary<uint, float>();
         for (int i = 0; i < indices; i += 3)
         {
@@ -55,7 +55,7 @@ public sealed class BentCar
             if (Rgb(c.Mid) == paint) return Stuff.Paint;
             return names.GetValueOrDefault(Rgb(c.Mid)) switch
             {
-                "bumper" => Stuff.Bumper, "chrome" => c.Normal.ToVector4().W > .1f ? Stuff.Lamp : Stuff.Metal, "taillight" or "amber" => Stuff.Lamp, "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
+                "bumper" => Stuff.Bumper, "chrome" => Stuff.Metal, "headlamp" or "taillamp" or "amber" => Stuff.Lamp, "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
                 "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
             };
         }

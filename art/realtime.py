@@ -257,6 +257,8 @@ def export(path, objects, slots={}):
             if t.polygon_index in no_faces:
                 continue
             name = names[t.material_index].split(".")[0]
+            if name == kit.OPEN:
+                continue
             c = colors(name)
             if name in slots:
                 c[1] = (*c[1][:3], slots[name])
@@ -270,7 +272,11 @@ def export(path, objects, slots={}):
         if coll in OUTLINE:
             width, inner = OUTLINE[coll]
             faces = {}
+            opened = set()                       # edges of what is left out: the part in the hole has its own
             for p in me.polygons:
+                if names[p.material_index].split(".")[0] == kit.OPEN:
+                    opened.update(p.edge_keys)
+                    continue
                 for e in p.edge_keys:
                     faces.setdefault(e, []).append(p.index)
             # island size: a feature's lines disappear once the feature is only a few pixels
@@ -298,7 +304,7 @@ def export(path, objects, slots={}):
                 if len(same) == 2:
                     faces[same[0]] += faces.pop(same[1])
             for (a, b), fs in faces.items():
-                if (a, b) in no_edges or all(f in no_faces for f in fs):
+                if (a, b) in no_edges or (a, b) in opened or all(f in no_faces for f in fs):
                     continue
                 n0 = me.polygons[fs[0]].normal
                 n1 = me.polygons[fs[1]].normal if len(fs) > 1 else n0

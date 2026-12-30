@@ -86,8 +86,12 @@ PALETTE = {
     "cardboard": ("#ECCCA0", "#D4A874", "#946C50"),
     "rock":      ("#C9C7BD", "#C0BEB5", "#BFB5A2"),
     "lamplight": ("#FFF4C8", "#FFF4C8", "#FFF4C8"),
+    "trim":      ("#565A68", "#383C48", "#20222C"),          # of cars, as those below. The game finds lamps and plates by these colors
+    "plate":     ("#FFFFFA", "#ECEEE4", "#A8B0BC"),
+    "headlamp":  ("#FFFFF4", "#E8ECE8", "#A8B0B8"),
+    "taillamp":  ("#E8283C", "#C41430", "#8A0C26"),          # deeper than the red of a red car
 }
-GLOW = {"glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
+GLOW = {"open": "#000000", "glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
         "sig_off": "#5C2430", "beacon": "#FF3040", "wire": "#2A3448", "ink": "#1A1C2C", "cloud": "#FFFFFF", "cloud_low": "#BCDCF8"}
 INK, INK_LEAF, INK_TOWER = "#161826", "#0E4838", "#4C5C78"
 SKY_TOP, SKY_LOW = "#0C48D0", "#58B8FF"
@@ -239,6 +243,20 @@ class Mesh:
         n = (b - a).cross(d - a).normalized() * lift
         self.face([(a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v + n for u, v in uv], mat)
 
+    def solid(self, quad, uv, mat, out, base=0.0, floor=None):
+        """A panel as a solid part that stands out of the face by out meters. base: where it begins, below 0 inside of what it stands on, for a face that
+        bends away at its ends. floor: also closes it there, with this material."""
+        floor = floor or (OPEN if base < 0 else None)          # no line where it begins inside
+        lower, upper = lay(quad, uv, base), lay(quad, uv, out)
+        i, k = len(self.v), len(uv)
+        self.v += [tuple(p) for p in lower + upper]
+        self._f(range(i + k, i + 2 * k), mat)
+        for a in range(k):
+            c = (a + 1) % k
+            self._f((i + a, i + c, i + k + c, i + k + a), mat)
+        if floor:
+            self._f(range(i + k - 1, i - 1, -1), floor)
+
     def build(self, name, coll, bevel=0, parent=None, seg=3, loc=(0, 0, 0), rot=0):
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.v, [], self.f)
@@ -268,10 +286,25 @@ def collection(name):
     return c
 
 
+def lay(quad, uv, out=0.0):
+    """Points of a panel, out meters off the face."""
+    a, b, c, d = (Vector(p) for p in quad)
+    n = (b - a).cross(d - a).normalized() * out
+    return [(a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v + n for u, v in uv]
+
+
 def rr(u0, v0, u1, v1, r=0.08, rv=None):
     """Rectangle in panel space with cut corners."""
     q = rv if rv is not None else r
     return [(u0 + r, v0), (u1 - r, v0), (u1, v0 + q), (u1, v1 - q), (u1 - r, v1), (u0 + r, v1), (u0, v1 - q), (u0, v0 + q)]
+
+
+def rounded(u0, v0, u1, v1, r=0.02, rv=None):
+    """The same with round corners. For parts that stand out: each bend is so small that no line runs along it into the car."""
+    q = rv if rv is not None else r
+    turn = [(1 - math.cos(t), 1 - math.sin(t)) for t in (0, math.pi / 6, math.pi / 3, math.pi / 2)]
+    corner = lambda u, v, a, b, way: [(u + a * r * x, v + b * q * y) for x, y in turn[::way]]
+    return corner(u0, v0, 1, 1, 1) + corner(u1, v0, -1, 1, -1) + corner(u1, v1, -1, -1, 1) + corner(u0, v1, 1, -1, -1)
 
 
 def slash(u0, u1, v0, v1, lean):
@@ -282,24 +315,56 @@ def slash(u0, u1, v0, v1, lean):
 WHEEL_R = 0.29
 
 
+# What all cars are made with. Each part is a solid of one color: the game draws the lines, so nothing here is painted to look like one.
+# A window is a hole with glass in it, a seam is a groove, lamps, plate and handles stand out. What is only painted on, such as a sign, is of the collection "signs" and has no lines.
+OPEN = "open"            # the floor of a hole: left out of the model
+
+
+def carve(ob, name, root, *cutters):
+    """Cuts each of these out of a body. Parts of one cutter must not touch each other."""
+    for i, m in enumerate(cutters):
+        c = m.build(f"{name}_cut{i}", "cutters", 0, root)
+        c.hide_render = True
+        b = ob.modifiers.new("Cut", "BOOLEAN")
+        b.object, b.operation = c, "DIFFERENCE"
+        b.material_mode = "TRANSFER"
+
+
+def window(d, holes, quad, pane, mat, paint, stripes=(), deep=.040):
+    """Glass that sits in a hole. holes: a cutter for the body. stripes: panels of reflections on it, by their corners and material."""
+    holes.solid(quad, pane, paint, .05, -deep, OPEN)
+    middle = [sum(p[i] for p in pane) / len(pane) for i in (0, 1)]
+    d.face(lay(quad, [[m + (x - m) * 1.006 for x, m in zip(p, middle)] for p in pane], -deep - .0005), mat)        # a little larger, so that nothing shows beside it
+    for uv, of in stripes:
+        d.panel(lay(quad, [(0, 0), (1, 0), (1, 1), (0, 1)], -deep), uv, of, .012)
+
+
+def groove(m, path, out, across, paint, wide=.012, deep=.014):
+    """A cutter for the seam of a door or a lid, along points on the surface. out: away from the car, across: along the surface, square to the seam."""
+    out, side = Vector(out), Vector(across).normalized() * wide / 2
+    i, k = len(m.v), len(path)
+    for p in path:
+        p = Vector(p)
+        m.v += [tuple(q) for q in (p - side - out * deep, p + side - out * deep, p + side + out * .06, p - side + out * .06)]
+    faces = [(3, 2, 1, 0), tuple(4 * (k - 1) + c for c in range(4))] + [(4 * a + c, 4 * a + (c + 1) % 4, 4 * a + 4 + (c + 1) % 4, 4 * a + 4 + c) for a in range(k - 1) for c in range(4)]
+    turned = (Vector(path[-1]) - Vector(path[0])).dot(side.cross(out)) < 0
+    for f in faces:
+        m._f([i + c for c in (f[::-1] if turned else f)], paint)
+
+
 def arches(ob, name, root, paint, W, axles, r=None, lip_out=.022, lip_wide=.055):
     """Cut the wheel wells out of a car body and give each a painted lip, so the tyre reads apart from the body."""
     r = r or WHEEL_R
-    lip = Mesh()
+    lip, cut = Mesh(), Mesh()
     for ax in axles:
-        cut = Mesh()
         cut.cyl((ax, -W - .1, r), (ax, W + .1, r), r + .05, "arch", seg=28)
-        c = cut.build(name + "_cut", "cutters", 0, root)
-        c.hide_render = True
-        b = ob.modifiers.new("Arch", "BOOLEAN")
-        b.object, b.operation = c, "DIFFERENCE"
-        b.material_mode = "TRANSFER"
         for s in (-1, 1):
             n, r0, r1 = 14, r + .045, r + .045 + lip_wide
             arc = [(math.cos(math.pi * i / n), math.sin(math.pi * i / n)) for i in range(n + 1)]
             ring = [(ax + r1 * c, r + r1 * t) for c, t in arc] + [(ax + r0 * c, r + r0 * t) for c, t in arc[::-1]]
             y0, y1 = sorted((s * (W - .03), s * (W + lip_out)))
             lip.prism(ring, y0, y1, paint)
+    carve(ob, name, root, cut)
     lip.build(name + "_lips", "carparts", 0, root)
 
 
@@ -329,7 +394,7 @@ def car(name, loc, heading, paint, kind="hatch"):
     ob = body.build(name + "_body", "cars", .09, root, 4)
     arches(ob, name, root, paint, W, (ax0, ax1))
 
-    d = Mesh()                               # details that keep crisp edges
+    d, painted = Mesh(), Mesh()              # details that keep crisp edges, and what is only painted on
     under = Mesh()
     under.box((0, 0, .33), (L1 - L0 - .3, 1.0, .3), "black")
     under.build(name + "_under", "cars", 0, root)
@@ -343,48 +408,56 @@ def car(name, loc, heading, paint, kind="hatch"):
     # tail: lamps, plate, handle.  Quad corners run left to right as seen from behind.
     tail = [(L0 - .02, W, .55), (L0 - .02, -W, .55), (L0 + .02, -W, belt), (L0 + .02, W, belt)]
     for u in (.05, .80):
-        d.panel(tail, rr(u, .16, u + .15, .86, .02, .06), "taillight", .015)
-        d.panel(tail, rr(u + .015, .20, u + .135, .40, .01, .03), "amber", .022)
-        d.panel(tail, slash(u + .03, u + .06, .62, .78, .02), "glint", .025)
-    d.panel(tail, rr(.36, .14, .64, .56, .01, .03), "white", .015)
-    d.panel(tail, rr(.40, .70, .60, .80, .01, .03), "black", .015)
+        d.solid(tail, rounded(u, .42, u + .15, .86, .015, .05), "taillamp", .028, -.04)
+        d.solid(tail, rounded(u, .16, u + .15, .405, .015, .05), "amber", .020, -.04)
+    d.solid(tail, rounded(.36, .14, .64, .56, .008, .025), "plate", .016)
+    d.solid(tail, rounded(.40, .68, .60, .78, .01, .03), "trim", .024)
 
-    # nose: lamps, grille, plate
+    # nose: lamps, and a grille with bars in a hole
     nose = [(L1, -W, .42), (L1, W, .42), (L1 - .04, W, .70), (L1 - .04, -W, .70)]
     for u in (.07, .73):
-        d.panel(nose, rr(u, .34, u + .20, .92, .02, .08), "chrome", .015)
-    d.panel(nose, rr(.32, .48, .68, .82, .02, .08), "black", .015)
+        d.solid(nose, rounded(u, .34, u + .20, .92, .015, .06), "headlamp", .024, -.05)
+    holes = Mesh()
+    holes.solid(nose, rr(.32, .44, .68, .84, .015, .06), "black", .05, -.045, "black")
+    for v in (.54, .68):
+        d.solid(nose, [(.322, v), (.678, v), (.678, v + .06), (.322, v + .06)], "trim", -.012, -.04)
 
-    # sides: door seams, handle, rub strip.  Left to right as seen from outside.
+    # sides: the doors, by the seams around them, with handle and rub strip.  Left to right as seen from outside.
+    x, top = ((-1.45, 1.02, .42, -1.02), 1.45) if sedan else ((L0 + .05, .84, .24, L0 + .24), 1.56)      # of the cabin: rear base, front base, front roof, rear roof
+    seams, sills = Mesh(), Mesh()
+    pillar = lambda u, v: (x[0] + (x[1] - x[0]) * u) * (1 - v) + (x[3] + (x[2] - x[3]) * u) * v             # x of a place on the cabin's side
+    rear, front = (pillar(u, .0) for u in (.395, .94))
     for s in (-1, 1):
-        e = [((-.62 if s < 0 else .70), s * W, .32), ((.70 if s < 0 else -.62), s * W, .32),
-             ((.70 if s < 0 else -.62), s * W, belt - .02), ((-.62 if s < 0 else .70), s * W, belt - .02)]
-        for u in (.0, .985):
-            d.panel(e, [(u, .1), (u + .015, .1), (u + .015, 1), (u, 1)], "tire", .006)
-        d.panel(e, [(.0, .32), (1, .32), (1, .44), (.0, .44)], "black" if kind != "police" else "bumper", .010)
-        h = .06 if s < 0 else .82
-        d.panel(e, rr(h, .76, h + .12, .86, .01, .02), "black", .014)
+        for at in (rear, front):
+            groove(seams, [(at, s * y, z) for y, z in ((W, .37), (W, belt - .09), (W - .026, belt - .026), (W - .09, belt))], (0, s, 0), (1, 0, 0), paint)
+        groove(sills, [(rear, s * W, .37), (front - .06, s * W, .37)], (0, s, 0), (0, 0, 1), paint)
+        e = side(s, rear + .012, front - .012, W, .32, belt - .02)
+        d.solid(e, [(0, .32), (1, .32), (1, .44), (0, .44)], "trim", .016)
+        d.solid(e, rounded(.06 if s < 0 else .82, .76, .18 if s < 0 else .94, .85, .01, .02), "trim", .026)
+    carve(ob, name, root, holes, seams, sills)
     for s in (-1, 1):                        # mirrors
-        d.box((.57, s * (W + .06), belt + .07), (.05, .16, .04), "black")
-        d.box((.56, s * (W + .24), belt + .13), (.10, .21, .15), "black")       # far enough out to be seen from behind
+        d.box((.57, s * (W + .06), belt + .07), (.05, .16, .04), "trim")
+        d.box((.56, s * (W + .24), belt + .13), (.10, .21, .15), "trim")       # far enough out to be seen from behind
 
     if kind == "open":
         cockpit(d, name, root, W, belt)
     else:
-        cabin(d, name, root, paint, W, belt, L0, (-1.45, 1.02, .42, -1.02) if sedan else None, 1.45 if sedan else 1.56)
+        cabin(d, name, root, paint, W, belt, x, top)
     if sedan:                                # green waistband and a roof lamp
         for s in (-1, 1):
             y = s * (W + .005)
-            d.face([(-1.7, y, .72), (1.7, y, .64), (1.7, y, .70), (-1.7, y, .84)][::-s], "green")
+            painted.face([(-1.7, y, .72), (1.7, y, .64), (1.7, y, .70), (-1.7, y, .84)][::-s], "green")
         d.box((-.2, 0, 1.51), (.22, .62, .14), "chrome")
         d.box((-.2, 0, 1.51), (.23, .40, .08), "amber")
     if kind == "police":
         for s in (-1, 1):                    # black lower half on the white car
             y = s * (W + .004)
-            d.face([(-.62, y, .30), (.70, y, .30), (.70, y, .62), (-.62, y, .62)][::-s], "black")
+            painted.face([(-.62, y, .30), (.70, y, .30), (.70, y, .62), (-.62, y, .62)][::-s], "black")
         d.box((-.45, 0, 1.60), (.20, .62, .07), "bumper")
         d.cyl((-.45, 0, 1.62), (-.45, 0, 1.80), .13, "beacon", r1=.10)
     d.build(name + "_details", "cars", 0, root)
+    if painted.f:
+        painted.build(name + "_painted", "signs", 0, root)
     return root
 
 
@@ -404,39 +477,39 @@ def between(uv, v0, v1):
     return uv
 
 
-def cabin(d, name, root, paint, W, belt, L0, x=None, top=1.56):
+def side(s, x0, x1, y, z0, z1, y1=None):
+    """A flat side of the car as a quad, seen from outside. s: -1 right, 1 left."""
+    a, b = (x0, x1) if s < 0 else (x1, x0)
+    y1 = y if y1 is None else y1
+    return [(a, s * y, z0), (b, s * y, z0), (b, s * y1, z1), (a, s * y1, z1)]
+
+
+def cabin(d, name, root, paint, W, belt, x, top):
     T = W - .10                   # roof height, roof half width
     z0, w0 = belt - .03, W - .015
-    x = x or (L0 + .05, .84, .24, L0 + .24)       # rear base, front base, front roof, rear roof
     B = [(x[0], -w0, z0), (x[1], -w0, z0), (x[1], w0, z0), (x[0], w0, z0)]
     R = [(x[3], -T, top), (x[2], -T, top), (x[2], T, top), (x[3], T, top)]
-    c = Mesh()
+    c, holes, seams = Mesh(), Mesh(), Mesh()
     c.hexa(B, R, paint)
-    c.build(name + "_cabin", "cars", .09, root, 4)
+    ob = c.build(name + "_cabin", "cars", .09, root, 4)
 
-    def reflect(q, pane, v0, v1, stripes, lift):
-        for uv, mat in [(between(pane, v0, v1), "turning")] if TURNING else [(slash(u0, u1, v0, v1, lean), "glint") for u0, u1, lean in stripes]:
-            d.panel(q, uv, mat, lift)
+    def glass(q, pane, mat, v0, v1, stripes):
+        window(d, holes, q, pane, mat, paint, [(between(pane, v0, v1), "turning")] if TURNING else [(slash(u0, u1, v0, v1, lean), "glint") for u0, u1, lean in stripes])
 
     rear = [B[3], B[0], R[0], R[3]]
-    pane = rr(.09, .20, .91, .84, .05, .08)
-    d.panel(rear, pane, "glass")
-    d.panel(rear, [(.09 + .02, .70), (.91 - .02, .70), (.91 - .02, .78), (.86, .84), (.14, .84), (.11, .78)], "glassdark", .016)
-    reflect(rear, pane, .26, .66, [(.20, .30, .12), (.35, .39, .12)], .020)
-    d.panel(rear, [(.50, .20), (.53, .20), (.74, .40), (.72, .43)], "tire", .030)          # wiper
-    front = [B[1], B[2], R[2], R[1]]
-    pane = rr(.08, .10, .92, .88, .05, .08)
-    d.panel(front, pane, "glass")
-    reflect(front, pane, .16, .82, [(.18, .32, .14), (.38, .43, .14)], .020)
+    glass(rear, rr(.09, .20, .91, .84, .05, .08), "glass", .26, .76, [(.20, .30, .12), (.35, .39, .12)])
+    d.solid(rear, [(.50, .20), (.53, .20), (.74, .40), (.72, .43)], "trim", .004, -.016)          # wiper
+    glass([B[1], B[2], R[2], R[1]], rr(.08, .10, .92, .88, .05, .08), "glass", .16, .82, [(.18, .32, .14), (.38, .43, .14)])
     for s, q in ((-1, [B[0], B[1], R[1], R[0]]), (1, [B[2], B[3], R[3], R[2]])):
         f = (lambda u: u) if s < 0 else (lambda u: 1 - u)
         flip = 1 if s < 0 else -1
         small = [(f(u), v) for u, v in [(.07, .16), (.37, .16), (.37, .86), (.11, .86), (.07, .78)]][::flip]
-        large = [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.93, .24), (.90, .86), (.42, .86)]][::flip]
-        d.panel(q, small, "glassdark")
-        d.panel(q, large, "glassdark")
-        reflect(q, large, .20, .82, [(.47, .55, .10), (.60, .63, .10)], .018)
-        reflect(q, small, .20, .82, [(.13, .18, .08)], .018)
+        large = [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.92, .24), (.89, .86), (.42, .86)]][::flip]
+        glass(q, large, "glassdark", .20, .82, [(.47, .55, .10), (.60, .63, .10)])
+        glass(q, small, "glassdark", .20, .82, [(.13, .18, .08)])
+        for u in (.395, .94):                # the seam of the door goes on up to the roof
+            groove(seams, lay(q, [(f(u), 0), (f(u), .97)]), (0, s, 0), (1, 0, 0), paint)
+    carve(ob, name + "_cabin", root, holes, seams)
 
 
 def kei_truck(name, loc, heading, paint="white", load=True):

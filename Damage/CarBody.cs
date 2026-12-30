@@ -78,6 +78,8 @@ public sealed class CarBody
             foreach (var p in g) foreach (int i in p.At) (lo, hi) = (Vector3.Min(lo, rest[i]), Vector3.Max(hi, rest[i]));
             if ((hi - lo).Y > form.Width / 2) Large.Add(g.Key);
             parts[g.Key] = Recognize(faces[g.First().Of].Stuff, (lo + hi) / 2, hi - lo);
+            // what stands on the hood goes with it as a whole
+            if (parts[g.Key] == Part.Body && !Large.Contains(g.Key) && lo.X > form.HoodBack && hi.X < form.HoodFront && MathF.Max(-lo.Y, hi.Y) < form.HoodSide && lo.Z > form.Belt * .6f) parts[g.Key] = Part.Hood;
         }
 
         // ---- the cuts
@@ -134,7 +136,7 @@ public sealed class CarBody
             var middle = p.At.Aggregate(Vector3.Zero, (s, i) => s + rest[i]) / p.At.Count;
             var n = Vector3.Normalize(Vector3.Cross(faces[p.Of].B - faces[p.Of].A, faces[p.Of].C - faces[p.Of].A));
             var part = parts[piece[p.Of]];
-            bool hood = part == Part.Body && n.Z > .6f && middle.Z < form.Belt + .05f && middle.X > form.HoodBack && middle.X < form.HoodFront && MathF.Abs(middle.Y) < form.HoodSide;
+            bool hood = part == Part.Body && Large.Contains(piece[p.Of]) && n.Z > .6f && middle.Z < form.Belt + .05f && middle.X > form.HoodBack && middle.X < form.HoodFront && MathF.Abs(middle.Y) < form.HoodSide;
             if (hood)
             {
                 low = -1;
