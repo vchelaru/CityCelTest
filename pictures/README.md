@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Light and shadow](light-and-shadow.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/far-car-outlines.jpg" width="360" alt="Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)"></a>
 
 ## [Night](night.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="360" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/materials-glass.jpg" width="360" alt="Two lines changed in materials.txt: every pane of the cars and houses follows, without building a model again"></a>
 
 ## [Roads](roads.md)
 
