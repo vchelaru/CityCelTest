@@ -370,7 +370,7 @@ public class StoryTests
     {
         var folder = AppContext.BaseDirectory;
         Catalog.Use(BuildingType.Load(Path.Combine(folder, "buildings")));
-        Assert.Empty(PlanCheck.Run(File.ReadAllText(Path.Combine(folder, "city.txt")), null, out var region, land: RegionTests.Landscape, drawn: RegionTests.Drawn));
+        Assert.Empty(PlanCheck.Run(File.ReadAllText(Path.Combine(folder, "city.txt")), null, out var region, land: RegionTests.Landscape, drawn: RegionTests.Drawn, sections: RegionTests.Sections));
         CityFiles.Root = folder;
         return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!.Plan, p)));
     }

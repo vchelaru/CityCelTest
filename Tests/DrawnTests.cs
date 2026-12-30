@@ -33,7 +33,7 @@ public class DrawnTests
     public void Every_stretch_that_is_as_it_was_keeps_its_lots()
     {
         int same = 0;
-        foreach (var hub in RegionPlan.Parse(RegionTests.Text).Hubs)
+        foreach (var hub in RegionPlan.Parse(RegionTests.Text, RegionTests.Sections).Hubs)
         {
             hub.Drawn = null;
             var before = CityBuilder.Build(hub);
