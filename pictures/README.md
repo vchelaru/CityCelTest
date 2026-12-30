@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Roads](roads.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-30-roads/road-above-river.jpg" width="360" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a>
 
 ## [Towns](towns.md)
 
@@ -27,10 +31,6 @@ Click a topic to see all its pictures, newest first.
 ## [Night](night.md)
 
 <a href="night.md"><img src="2026-12-30-night/red-traffic-light.jpg" width="360" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/divider-openings-before-after.jpg" width="360" alt="Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)"></a>
 
 ## [Trees and ground](trees-and-ground.md)
 
