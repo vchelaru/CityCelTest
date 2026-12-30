@@ -16,6 +16,28 @@ Towns stop being square grids. Sakura gets larger, with streets that bend, a den
 6. **The roads out**, with houses that thin out into fields.
 7. **Judge it** with `citycli drive` at 40 km/h, by day and at night, and decide whether other towns follow.
 
+## What each section is for
+
+The user wants every section to have its own purpose, and test deliveries between them. Only deliveries for now. The purposes below are a first proposal.
+
+| Section | Purpose | Sends out | Needs |
+|---|---|---|---|
+| 1 Center | Station and shopping street | Parcels from the train, flowers | Food for the shops |
+| 2 Shrine side | Shrine, old houses, craftspeople | Handmade things | Flowers, tea |
+| 3 North side | Farms toward the river | Vegetables, rice | Tools, parts |
+| 4 West side | School and family homes | Children's forgotten things | Lunches, books |
+| 5 South side | Workshops, garage, sawmill | Repaired things, wood | Parts from the train |
+| 6 East side | Roadside shops, on the way to the coast | Fish | Vegetables, wood |
+
+First test deliveries, which together cross every section:
+
+1. Vegetables from the farms (3) to the shopping street (1), past the shrine side.
+2. Parts from the station (1) to the garage (5).
+3. Wood from the sawmill (5) to the shrine (2), past the east side.
+4. Lunches from the shopping street (1) to the school (4).
+
+So every section gets one place that people recognize from the road and that shows its purpose, with room to stop a car beside it. Phase 7 also drives these deliveries.
+
 ## Streets of draft 1
 
 Coordinates of the whole land; a smooth line runs through the points.

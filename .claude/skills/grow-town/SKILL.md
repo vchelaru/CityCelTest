@@ -11,8 +11,9 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 
 1. Read the ground first: level land, rivers, and the roads that already arrive. `citycli map` shows roads only, and `Land.Ground` in `CityGen/Land.cs` gives height and water anywhere.
 2. Give the town a reason and an old road through it, then a sketch from above. The user agrees to it before anything is built.
-3. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
-4. Build one section, drive it with `citycli drive`, and only then go on to the next.
+3. Give every section a purpose, one place that shows it from the road with room to stop beside it, and something it sends to and needs from the others. Deliveries follow from that.
+4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
+5. Build one section, drive it with `citycli drive`, and only then go on to the next.
 
 ## Every phase improves the process
 
