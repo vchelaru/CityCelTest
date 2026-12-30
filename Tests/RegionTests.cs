@@ -151,6 +151,7 @@ public class RegionTests(ITestOutputHelper output)
         for (int i = 0; i < Region.Hubs.Count; i++)
         {
             var hub = Region.Hubs[i].Moved(0, 0);
+            if (Region.Plan.Open(Region.Plan.Hubs[i])) { moved.Hubs.Add(hub); continue; }           // it has none
             hub.Fences.RemoveAll(Ring().Contains);
             var b = hub.Bounds;
             hub.Bounds = new(b.X0 - by, b.Y0 - by, b.X1 + by, b.Y1 + by);
