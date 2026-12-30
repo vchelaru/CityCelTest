@@ -74,6 +74,21 @@ public class DensityTests
         }
     }
 
+    /// <summary>Rows, yards, fields and trees keep off a railway, and the train off the streets.</summary>
+    [Fact]
+    public void Nothing_that_fills_a_town_lies_on_its_rails()
+    {
+        var town = Build("\nlandmark station on Main at 700 right\nrailway 62,-800 -> 58,-640 -> 42,-420 -> station -> 45,-60\ncenter 0,0 dense=120 reach=600");
+        var rails = town.Strips.Where(s => s.Kind is "ballast" or "deck").SelectMany(s => s.Plots()).ToList();
+        var roads = town.Lands("road").ToList();
+        Assert.NotEmpty(rails);
+        Assert.NotEmpty(town.LevelCrossings);
+        foreach (var p in town.Pieces)
+            foreach (var solid in p.Solids())
+                Assert.False((p.Name == "train" ? roads : rails).Exists(r => r.Overlaps(solid, .05)), $"{p}");
+        foreach (var m in town.Marks.Where(m => m.Kind.StartsWith("field_") || m.Kind.StartsWith("pave_"))) Assert.False(rails.Exists(r => r.Overlaps(m.Plot, .05)), $"{m}");
+    }
+
     [Fact]
     public void The_sidewalk_ends_where_the_houses_do()
     {

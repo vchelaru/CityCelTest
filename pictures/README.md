@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/station-and-crossing.jpg" width="360" alt="The station of the grown Sakura, and a street that crosses its rails"></a>
+<a href="towns.md"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="360" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a>
 
 ## [Clouds](clouds.md)
 
