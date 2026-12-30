@@ -22,10 +22,67 @@ public class RailwayTests
         Assert.Equal(["Mage", "Tate"], Town.LevelCrossings.Select(c => c.Road.Name).Order());
         foreach (var s in Town.Sections.Where(s => s.Title.StartsWith("level crossing")))
             Assert.Equal((2, 2), (s.Pieces.Count(p => p.Name == "railsignal"), s.Pieces.Count(p => p.Name == "railgate")));
-        // the train stands on the rails
-        var train = Town.Pieces.Single(p => p.Name == "train");
-        Assert.True(new GroundMap(Town).IsBed(train.X, train.Y));
-        Assert.DoesNotContain(Town.Pieces, p => p.Name == "track");
+        Assert.DoesNotContain(Town.Pieces, p => p.Name is "track" or "train");
+    }
+
+    /// <summary>It stands behind the station when the drive begins, goes away over the rails, and comes again. At the ends of the rails it is not seen to come or go in the middle of the town.</summary>
+    [Fact]
+    public void A_train_comes_stops_at_the_station_and_goes_on()
+    {
+        var way = Town.Railways.Single();
+        var bed = new GroundMap(Town);
+        var trip = way.Times;
+        Assert.True(way.Stop is { } stop && Math.Abs(way.Line.At(stop.V, 0).X - 100) < 12);
+        double stood = 0, gone = 0;
+        for (double t = 0; t < trip.Period; t += .1)
+        {
+            var cars = Enumerable.Range(0, Timetable.Cars).Select(i => trip.Car(i, t)).ToArray();
+            if (cars.All(c => c == null)) gone += .1;
+            if (cars.All(c => c?.Speed == 0)) stood += .1;
+            for (int i = 0; i < cars.Length; i++)
+                if (cars[i] is { } here)
+                {
+                    foreach (double e in new[] { -1, 1 }) Assert.True(bed.IsBed(here.X + e * here.WayX * 4.4, here.Y + e * here.WayY * 4.4));
+                    if (i > 0 && cars[i - 1] is { } before) Assert.InRange(Math.Sqrt(Math.Pow(here.X - before.X, 2) + Math.Pow(here.Y - before.Y, 2)), 14, 14.6);
+                    // it never jumps, except where the rails end
+                    if (trip.Car(i, t + .1) is { } next) Assert.InRange((next.X - here.X) * here.WayX + (next.Y - here.Y) * here.WayY, -.001, 1.41);
+                    else Assert.True(way.Line.Locate(here.X, here.Y, out double v, out _) && Math.Min(v - way.Line.A, way.Line.B - v) < Timetable.Half + 1.5);
+                }
+            if (cars[0] is { } now && trip.Car(0, t + trip.Period) is { } again) Assert.InRange(Math.Abs(now.X - again.X) + Math.Abs(now.Y - again.Y), 0, .001);
+        }
+        Assert.All(Enumerable.Range(0, Timetable.Cars), i => Assert.Equal(0, trip.Car(i, 0)?.Speed));
+        Assert.InRange(stood, 15, 25);
+        Assert.InRange(gone, 50, 70);
+    }
+
+    /// <summary>First the lamps, then the barriers, and both long before the train. They open once it has passed.</summary>
+    [Fact]
+    public void Barriers_are_down_while_the_train_is_on_a_crossing()
+    {
+        var way = Town.Railways.Single();
+        for (int i = 0; i < way.Crossings.Count; i++)
+        {
+            var c = way.Crossings[i];
+            double since = 0, open = 0;                              // s that the barrier has been down
+            bool passed = false;
+            var lamps = new HashSet<int>();
+            Assert.Equal(4, way.Posts.Count(p => p.Crossing == i));
+            // from a moment when it is open
+            double begin = Enumerable.Range(0, 1000).Select(n => n * .1).First(t => way.Times.At(i, t) == default);
+            for (double t = begin; t < begin + way.Times.Period; t += .1)
+            {
+                var now = way.Times.At(i, t);
+                since = now.Down == 1 ? since + .1 : 0;
+                if (now.Lit > 0) lamps.Add(now.Lit);
+                if (now == default) open += .1;
+                if (now.Down > 0 && !passed) Assert.Equal(2, lamps.Count);
+                bool on = Enumerable.Range(0, Timetable.Cars).Any(n => way.Times.Car(n, t) is { } car && c.Road.Locate(car.X, car.Y, out double u, out double off) && Math.Abs(off) < c.Road.Half + 7 && Math.Abs(u - c.U) < 3);
+                if (on) Assert.True(since > (passed ? 0 : 4), $"{c.Road.Name}: the barrier is down for {since:0.0} s when the train comes at {t:0.0} s");
+                passed |= on;
+            }
+            Assert.True(passed);
+            Assert.True(open > 30, $"{c.Road.Name} is open for {open:0} s");
+        }
     }
 
     [Theory]
@@ -92,7 +149,7 @@ public class RailwayTests
     public void Nothing_is_built_painted_or_parked_on_the_rails()
     {
         var rails = Town.Strips.Where(s => s.Kind is "ballast" or "deck").SelectMany(s => s.Plots()).ToArray();
-        Assert.All(Town.Pieces.Where(p => p.Name != "train"), p => Assert.DoesNotContain(p.Solids(), s => rails.Any(r => r.Overlaps(s, .05))));
+        Assert.All(Town.Pieces, p => Assert.DoesNotContain(p.Solids(), s => rails.Any(r => r.Overlaps(s, .05))));
         foreach (var kind in new[] { "line", "dash" }) Assert.DoesNotContain(Town.Lands(kind), m => rails.Any(r => r.Overlaps(m, .01)));
     }
 

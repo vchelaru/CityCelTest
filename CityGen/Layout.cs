@@ -131,6 +131,8 @@ public sealed class Layout
     public List<Fence> Fences { get; init; } = new();
     /// <summary>Where streets run over rails. Positions are those of the plan.</summary>
     public List<LevelCrossing> LevelCrossings { get; init; } = new();
+    /// <summary>The same for the rails.</summary>
+    public List<Railway> Railways { get; init; } = new();
     public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
     public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
     public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
@@ -147,7 +149,7 @@ public sealed class Layout
         var moved = new Layout
         {
             Bounds = Shift(Bounds), Rise = Rise, Start = Start is { } p ? (p.X + dx, p.Y + dy, p.Heading) : null, Relief = Relief?.Moved(dx, dy), Decks = Decks.Select(d => d.Moved(dx, dy)).ToList(),
-            LevelCrossings = LevelCrossings, Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
+            LevelCrossings = LevelCrossings, Railways = Railways, Levels = Levels, Tracks = Tracks.Select(t => t with { Points = t.Points.Select(p => (p.X + dx, p.Y + dy)).ToArray() }).ToList(),
             Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
             Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),
         };

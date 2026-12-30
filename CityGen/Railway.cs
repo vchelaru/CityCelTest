@@ -17,9 +17,22 @@ public sealed class Railway
     /// <summary>Its middle, as a road that isn't one of the town's.</summary>
     public readonly Road Line;
     public readonly List<LevelCrossing> Crossings = new();
+    /// <summary>The models of what moves: the first car of a train and the others, a barrier, and a lamp that is lit.</summary>
+    public static readonly string[] Moving = ["traincar_front", "traincar", "railboom", "raillamp"];
+    /// <summary>Where the first car of the train stands at the station, and the way it drives along the line: 1 or -1. Null without a station.</summary>
+    public (double V, int Way)? Stop { get; internal set; }
+    /// <summary>The posts of the crossings, each with the number of its crossing. All have a barrier, and those with the sign have lamps. In the plan's coordinates.</summary>
+    public readonly List<(int Crossing, Piece Piece)> Posts = new();
+    public Timetable Times => _times ??= new(this);
+    Timetable? _times;
 
     /// <summary>How high the rails stand over their bed, and on a level crossing, where they go down to: hardly over the road.</summary>
     public const double Top = .12, Flush = .02;
+
+    /// <summary>How high its cars stand: their wheels are that high in the model.</summary>
+    public const double Stands = Top - .24;
+    /// <summary>The plan leads it past the station.</summary>
+    internal bool Passes { get; private init; }
 
     Railway(Road line) => Line = line;
 
@@ -48,7 +61,7 @@ public sealed class Railway
             return null;
         }
 
-        var made = new Railway(line);
+        var made = new Railway(line) { Passes = p.Through.Contains(null) };
         foreach (var r in plan.Roads)
         {
             foreach (var (u, v) in CityGen.Crossings.Places(r, line))

@@ -20,6 +20,7 @@ namespace CityCelTest;
 public sealed partial class CityGame : Game
 {
     internal static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    (Flat Position, float Heading) _start = Start;                    // or in another plan the lane that is closest to the middle of its first town
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
     static readonly bool Web = OperatingSystem.IsBrowser();
@@ -100,7 +101,7 @@ public sealed partial class CityGame : Game
 
     void Begin(string by)
     {
-        if (!_night) { Restart(Start.Position, Start.Heading, by); return; }
+        if (!_night) { Restart(_start.Position, _start.Heading, by); return; }
         var (at, heading) = ToTenjin();
         Restart(at, heading, by);
     }
@@ -208,7 +209,8 @@ public sealed partial class CityGame : Game
             // other threads make the city, and beside it this one makes what needs no city
             things = NewThings();
             around = Surround(source, palette = ReadPalette(), things);
-            around.Follow(new(Start.Position, 0), new(Start.Position, 0));
+            if (CityFiles.OtherPlan != null && source.Regions[0].Plan.Hubs[0] is var first) _start = (new((float)first.X, (float)first.Y), 0);
+            around.Follow(new(_start.Position, 0), new(_start.Position, 0));
             yield return 20;
             foreach (var step in Dress(palette, values)) yield return step;
         }
@@ -224,6 +226,7 @@ public sealed partial class CityGame : Game
         }
         yield return all - given;
         region = built.GetAwaiter().GetResult().Region;
+        if (CityFiles.OtherPlan != null) _start = LaneSpots.Nearest(region, null, values, _start.Position);
         yield return 20;
         if (_map != null)
         {
@@ -249,7 +252,7 @@ public sealed partial class CityGame : Game
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
         LoadPeople();
-        foreach (var step in Show(source, things, Start.Position, palette, around)) yield return step;
+        foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
         NewTraffic();
         NewPeople();
         yield return 20;
@@ -393,6 +396,8 @@ public sealed partial class CityGame : Game
         _lost = things == null ? null : new(GraphicsDevice, things, scene);
         _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
+        _trains?.Dispose();
+        _trains = new(work => work(GraphicsDevice), palette);
         yield return 110;                                                    // 70 of it for the people
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
@@ -408,7 +413,7 @@ public sealed partial class CityGame : Game
     {
         _around = around;
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
-        _scene.Areas = Shine(around);
+        _scene.Areas = [.. Shine(around), .. _trains!.Show(around)];
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
         LiftClouds();
@@ -427,6 +432,7 @@ public sealed partial class CityGame : Game
     /// <summary>The region that is closest to a place, of those that are there.</summary>
     Region RegionAt(Flat place) => _around.Regions.MinBy(r => Surroundings.Distance(_source.Regions[r.Index].Land, place)).Built.Region;
     internal Region Region => RegionAt(_car.State.InWorld);
+    internal IEnumerable<string> Drawn => _scene.Batches.Select(b => b.Model.Name);
 
     /// <summary>Waits for what the physics needs around a place. In the automatic runs for everything, so that their pictures are the same every time.</summary>
     void Need(Flat place) => _surroundings!.Need(new(place, 0), Eye(place), _runs.Active);
@@ -532,7 +538,7 @@ public sealed partial class CityGame : Game
             Problem(e.Message);
             return;
         }
-        if (_car.Blocked()) Restart(Start.Position, Start.Heading, "H");
+        if (_car.Blocked()) Restart(_start.Position, _start.Heading, "H");
     }
 
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
@@ -572,6 +578,7 @@ public sealed partial class CityGame : Game
         _hitCars!.Clear();
         _lost!.Clear();
         _traffic?.Reset();
+        _stepped = 0;
     }
 
     /// <summary>by: what puts the car there, for the recording.</summary>
@@ -719,6 +726,7 @@ public sealed partial class CityGame : Game
     void Stepped(Car car)
     {
         _traffic?.Move(Traffic.Player.Of(car));
+        _stepped++;
         MovePeople(Traffic.Player.Of(car));
         _effects.Step(car);
         Fume(car);
@@ -820,6 +828,7 @@ public sealed partial class CityGame : Game
             _drawn = _origin;
         }
         DrawTraffic();
+        _trains!.Follow(Math.Max(Clock - CarPhysics.Car.Step * (1 - _car.Share), 0), _origin);
         DrawPeople();
         float? uphill = Uphill();
         _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));

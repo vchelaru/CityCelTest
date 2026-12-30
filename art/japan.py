@@ -771,7 +771,7 @@ def track(name, y, x0, x1):
     m.build(name, "buildings")
 
 
-def train(name, x, y, cars=2, stripe="vermilion", body="wall_cream"):
+def train(name, x, y, cars=2, stripe="vermilion", body="wall_cream", front=True):
     """Commuter train along X, nose toward -X, on a track centered at y."""
     L, W, z0, z1 = 14.0, 1.35, .85, 3.55
     for k in range(cars):
@@ -799,7 +799,7 @@ def train(name, x, y, cars=2, stripe="vermilion", body="wall_cream"):
             s.window(S, u, 2.4, 2.4, .95, "chrome", 2)
         for u in (-6.3, 6.3):
             s.window(S, u, 2.4, .7, .95, "chrome", 1, False)
-        if k == 0:
+        if k == 0 and front:
             N = (Vector((-L / 2, 0, 0)), Vector((-1, 0, 0)))
             s.slab(N, 0, 2.45, 2.3, 1.05, .04, "black")
             for a in (-.58, .58):
@@ -818,8 +818,19 @@ def train(name, x, y, cars=2, stripe="vermilion", body="wall_cream"):
         s.done()
 
 
-def crossing(name, x, y, side, boom=3.4, closed=True, sign=True):
-    """Railway crossing signal and barrier. side: 1 swings the boom toward +X, -1 toward -X. closed: the boom is down and one lamp is lit."""
+def boom(name, length):
+    """The barrier of a crossing by itself, open, with its hinge at the origin. It swings down toward +X."""
+    m = Mesh()
+    k, along = 8, Vector((.05, 0, 1)).normalized()
+    for i in range(k):
+        a = along * (length * i / k)
+        m.cyl(a, along * (length * (i + 1) / k), .06, "yellow", seg=8)
+        m.cyl(a, a + along * .15, .064, "black", seg=8)
+    m.build(name, "props")
+
+
+def crossing(name, x, y, side, boom=3.4, closed=True, sign=True, arm=True):
+    """Railway crossing signal and barrier. side: 1 swings the boom toward +X, -1 toward -X. closed: the boom is down and one lamp is lit. arm: with the boom."""
     s = Site(name, (x, y, 0), "props")
     m = s.m
     for i in range(8 if sign else 0):
@@ -843,7 +854,7 @@ def crossing(name, x, y, side, boom=3.4, closed=True, sign=True):
     k = 8
     along = Vector((side, 0, 0)) if closed else Vector((side * .05, 0, 1)).normalized()
     foot = Vector((at + side * .02, -.1 if closed else -.28, 1.05))
-    for i in range(k):
+    for i in range(k if arm else 0):
         a = foot + along * (boom * i / k)
         m.cyl(a, foot + along * (boom * (i + 1) / k), .10 if closed else .06, "yellow", seg=8)
         m.cyl(a, a + along * .15, .104 if closed else .064, "black", seg=8)
