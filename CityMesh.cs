@@ -412,10 +412,10 @@ public sealed partial class CityMesh
     /// <summary>As Curbs, in a town where roads that bend come out of straight ones.</summary>
     void CurbsAround(Rect c)
     {
-        CurbWhere((c.X1, c.Y0), (c.X0, c.Y0), 1);
-        CurbWhere((c.X0, c.Y1), (c.X1, c.Y1), 1);
-        CurbWhere((c.X0, c.Y0), (c.X0, c.Y1), 1);
-        CurbWhere((c.X1, c.Y1), (c.X1, c.Y0), 1);
+        CurbWhere((c.X0, c.Y0), (c.X1, c.Y0), 1);
+        CurbWhere((c.X1, c.Y1), (c.X0, c.Y1), 1);
+        CurbWhere((c.X0, c.Y1), (c.X0, c.Y0), 1);
+        CurbWhere((c.X1, c.Y0), (c.X1, c.Y1), 1);
     }
 
     /// <summary>The surface, sidewalks and paint of a road that bends. roads: the straight ones.</summary>
