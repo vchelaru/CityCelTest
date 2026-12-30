@@ -126,6 +126,24 @@ public partial class FourCarsTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The steepest roads climb about 9 %. Flat out every car keeps its pace there, slower than on the level.</summary>
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void Flat_out_it_stays_fast_up_the_steepest_road(string name)
+    {
+        var v = Read(name);
+        float Up(float slope)
+        {
+            var car = On(new Land(slope: slope), v);
+            Until(car, new(1, 0), _ => false);
+            return Kmh(car);
+        }
+        var (level, mild, steep) = (Up(0), Up(.056f), Up(.09f));
+        output.WriteLine($"{name}: {level:0} km/h on the level, {mild:0} up 5.6 %, {steep:0} up 9 %");
+        Assert.InRange(steep, 88, mild - 1);
+        Assert.InRange(mild, steep, level - 1);
+    }
+
     // ------------------------------------------------------------ what each of them is for
     [Fact]
     public void The_sports_car_is_the_fastest_and_stops_first()

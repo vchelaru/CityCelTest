@@ -68,6 +68,7 @@ curb_drag         0.25    # 1/m       share of speed lost for every meter one wh
 
 gears             3.9 2.3 1.5 1.05 0.84 # ratios  first to top gear; write as many as the car should have
 least_pull        0.36    # of first   no gear pulls less than this share of what first gear does; raise it for a car with power to spare at high speed
+climb             0.6     # 0 to 1    how much the engine helps up the slope of a road, more in taller gears. 0: hills slow the car most
 reverse_gear      3.0     # ratio     the same for reverse
 final_drive       6.6     # ratio     turns every gear: engine speed for a given road speed (bigger: shifts sooner)
 idle              750     # rpm       engine speed at a standstill
