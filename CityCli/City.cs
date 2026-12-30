@@ -7,9 +7,17 @@ namespace CityCli;
 /// <summary>The plan, read and built the way the app does it.</summary>
 static class City
 {
-    /// <summary>Finds the folder and loads its own building types. Every command starts with it.</summary>
-    public static void Open()
+    static string _name = "city.txt";
+    /// <summary>The file that the plan is read from, as it was given.</summary>
+    public static string PlanName => _name;
+    /// <summary>A mistake with its place in that file.</summary>
+    public static string Says(Mistake m) => m.Line > 0 ? $"{_name}:{m.Line}: {m.Message}" : $"{_name}: {m.Message}";
+
+    /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: a file to read in place of city.txt.</summary>
+    public static void Open(string? plan = null)
     {
+        if (plan != null && !File.Exists(plan)) throw new CliError($"there is no file {Path.GetFullPath(plan)}");
+        (_name, CityFiles.OtherPlan) = (plan ?? "city.txt", plan == null ? null : Path.GetFullPath(plan));
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
         var colors = CityFiles.Colors();
@@ -27,7 +35,7 @@ static class City
 
     /// <summary>For commands that need a plan without mistakes. file: another one than city.txt.</summary>
     public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
-        ? throw new CliError($"{file ?? "city.txt"} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => file == null ? $"{m}" : $"{file}:{m.Line}: {m.Message}"))) : region!;
+        ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => file == null ? Says(m) : $"{file}:{m.Line}: {m.Message}"))) : region!;
 
     public static string[] ToExport(Region region) => CityFiles.ToExport(CityFiles.Pieces(region, CityFiles.Cars().Select(f => CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, f)))).ToArray()));
 

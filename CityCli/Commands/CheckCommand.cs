@@ -7,11 +7,11 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1);
-        City.Open();
+        var args = new Arguments("check", argv, 0, 1, "plan");
+        City.Open(args.Get("plan"));
         var mistakes = City.Check(out var region);
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
-        if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes)}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
+        if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes.Select(City.Says))}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
         var missing = City.ToExport(region!);
         var materials = new Palette(CityFiles.Materials);
         var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
@@ -28,8 +28,8 @@ static class CheckCommand
             if (only != null) lines.AddRange(Free(region.Hubs[i], lots));
         }
         lines.Add(missing.Length > 0
-            ? $"city.txt has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
-            : $"city.txt has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
+            ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
+            : $"{City.PlanName} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
         return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
     }
 
