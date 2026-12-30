@@ -1198,6 +1198,7 @@ technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); 
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
+float4 CloudWithin;                 // the color of the mist inside, w: 1 / meters from the eye up to which a cloud has some of it as well
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
 struct CloudOut
@@ -1224,6 +1225,7 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
+    c = lerp(CloudWithin.rgb, c, smoothstep(0, 1, d * CloudWithin.w));
     c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
     return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
@@ -1281,6 +1283,14 @@ float4 CloudShadePS(CloudShadeOut i) : COLOR0
     return float4(inside, i.High / 2550, 0, 1);
 }
 
+// The sky, seen from inside of one
+float InMist;
+float4 MistPS(SkyOut i) : COLOR0
+{
+    return float4(CloudWithin.rgb, InMist);
+}
+
+technique CloudMist { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 MistPS(); } }
 technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
 technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
 technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }

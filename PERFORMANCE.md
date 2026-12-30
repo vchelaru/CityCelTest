@@ -93,6 +93,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
 | Faraway towns as boxes beyond 4 km (branch `far-towns`) | cost not measured | a prototype, not on `main` |
 | Clouds as solid models with a line around them, and their shade on everything (`Clouds.cs`) | costs, at 40 % and 100 % cloudy: 0.2 and 0.4 ms in a Tenjin street, of that 0.06 and 0.14 on the main thread; 0.14 and 0.35 on the Yunagi road, of that 0.07 and 0.2; from 1700 m above nothing that shows. 26 and 34 draws, 0.2 and 1 million triangles. Measured 2026-12-30, 1280 x 720, in turns with 0 %, where the shaders still look up the empty shade | kept |
+| Mist inside of a cloud, for the free camera (`InMist` in `CelRenderer.cs`) | costs the main thread 0.01 ms, and one draw over the sky inside of a cloud | kept |
 | Clouds of discs that face the camera | 0 to 0.5 ms *(rough, a prototype)* | dropped: the user chose the solid ones |
 | Clouds that the shader marches through, in a picture of their own | 0.5 to 1.2 ms *(rough, a prototype)* | dropped for the same reason |
 | Clouds rise over mountains and shrink before them (`CloudLift.cs`) | costs the main thread about 0.05 ms, and 0.1 more in a frame that draws the shade again *(stopwatch around both, other programs ran)*. 4 draws then | kept |
