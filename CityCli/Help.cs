@@ -62,7 +62,7 @@ static class Help
               <hub>.<road> at <position> <direction> from above
               <freeway> at <meters> toward <hub> from above
               <hub> from above                             The whole hub, seen from the south.
-              <hub> eye <x,y,height> to <x,y,height>       From any place to any other, in the hub's coordinates.
+              <hub> eye <x,y,height> to <x,y,height>       From any place to any other, in the hub's coordinates. The heights count from the sea.
               land <x,y> <degrees>                         From behind the car, anywhere on the land, in its coordinates. 0 looks east, 90 north.
               map                                          The map that M opens in the game, with the car where the spot before left it.
               map click <x,y>                              Where the car lands after a click on that map, in the coordinates of the whole land.
