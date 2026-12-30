@@ -4,7 +4,7 @@ namespace CityGen;
 
 /// <summary>One end of a freeway: the end of a hub's road that lies on the given side.</summary>
 public sealed record FreewayEnd(Plan Hub, Road Road, int Side);
-public sealed record FreewayPlan(string Name, string Title, FreewayEnd From, FreewayEnd To, IReadOnlyList<(double X, double Y)> Via, int Line);
+public sealed record FreewayPlan(string Name, string Title, FreewayEnd From, FreewayEnd To, IReadOnlyList<(double X, double Y)> Via, Written Line);
 
 /// <summary>Layer 1 of the whole file: hubs, each with its own coordinates, and the freeways between them. A file without a hub line is one hub.</summary>
 public sealed class RegionPlan
@@ -19,23 +19,22 @@ public sealed class RegionPlan
 
     readonly HashSet<string> _broken = new();                   // hubs without a usable hub line
 
-    public static RegionPlan Parse(string text)
+    public static RegionPlan Parse(string text, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var mistakes = new List<Mistake>();
-        var region = Read(text, mistakes);
+        var region = Read(text, mistakes, sections);
         return mistakes.Count == 0 ? region : throw new PlanException(mistakes);
     }
 
-    /// <summary>Reads on after a mistake, and leaves out the lines that have one.</summary>
-    public static RegionPlan Read(string text, List<Mistake> mistakes)
+    /// <summary>Where the sections of towns are: towns/Sakura/center.txt is the section center of Sakura.</summary>
+    public const string Towns = "towns/";
+
+    /// <summary>Reads on after a mistake, and leaves out the lines that have one. sections: the files in towns/, with their names.</summary>
+    public static RegionPlan Read(string text, List<Mistake> mistakes, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var region = new RegionPlan();
-        int n = 0;
-        foreach (var raw in text.Split('\n'))
+        foreach (var (w, n) in Lines(text))
         {
-            n++;
-            var w = raw.Split('#')[0].Replace("->", " -> ").Replace(" = ", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (w.Length == 0) continue;
             if (w[0] is "hub" or "freeway" or "sea") region.Read(w, n, mistakes);
             else
             {
@@ -43,8 +42,23 @@ public sealed class RegionPlan
                 region.Hubs[^1].Read(w.Where(x => x != "->").ToArray(), n, mistakes);
             }
         }
+        // after all of the hub's own lines, whose streets they join
+        foreach (var (file, lines) in (sections ?? []).OrderBy(s => s.Name, StringComparer.Ordinal))
+        {
+            var where = file.Split('/');
+            if (where.Length != 3 || region.Hubs.Find(h => h.Name == where[1]) is not { } hub)
+            {
+                mistakes.Add(new(new(0, file), $"a section is a file {Towns}<hub>/<section>.txt. Hubs: {string.Join(", ", region.Hubs.Select(h => h.Name))}"));
+                continue;
+            }
+            hub.Sections.Add(new Written(0, file).Section);
+            foreach (var (w, n) in Lines(lines)) hub.Read(w.Where(x => x != "->").ToArray(), new(n, file), mistakes);
+        }
         return region;
     }
+
+    static IEnumerable<(string[] Words, int Line)> Lines(string text) => text.Split('\n')
+        .Select((raw, i) => (raw.Split('#')[0].Replace("->", " -> ").Replace(" = ", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), i + 1)).Where(l => l.Item1.Length > 0);
 
     /// <summary>All of it somewhere else.</summary>
     public void Move(double x, double y)

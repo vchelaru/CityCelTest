@@ -23,14 +23,14 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | F | | repair the car |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `traffic.txt`, `people.txt`, `city.txt`, `buildings/` and `talks/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `traffic.txt`, `people.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
 
 A gamepad can be plugged in at any time, and the keys keep working.
 
 ## Files to edit
 
-- `city.txt`: the plan. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
+- `city.txt`: the plan. A large town can have its sections in files of their own, `towns/<hub>/<section>.txt`. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
 - `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.

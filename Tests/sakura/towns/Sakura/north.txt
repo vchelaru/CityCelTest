@@ -1,0 +1,4 @@
+# Farms toward the river. There are no farmhouses yet, so it has houses with a yard here and there.
+road River_road street -320,510 -> -180,590 -> 25,600 -> 180,630 -> 320,615 -> 420,540
+
+area houses -340,470 -> 450,980 yard=1 apartment=0

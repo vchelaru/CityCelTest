@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/sakura-in-sections.jpg"><img src="2026-12-30-towns/sakura-in-sections.jpg" width="480" alt="Draft 1 of the larger Sakura as a test town, not in the game yet. Each section is a file of its own and has a color; the teal streets are shared."></a><br>
+Draft 1 of the larger Sakura as a test town, not in the game yet. Each section is a file of its own and has a color; the teal streets are shared.
+
 <a href="2026-12-30-towns/bent-street.jpg"><img src="2026-12-30-towns/bent-street.jpg" width="480" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a><br>
 A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura
 

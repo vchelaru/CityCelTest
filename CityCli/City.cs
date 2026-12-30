@@ -10,8 +10,6 @@ static class City
     static string _name = "city.txt";
     /// <summary>The file that the plan is read from, as it was given.</summary>
     public static string PlanName => _name;
-    /// <summary>A mistake with its place in that file.</summary>
-    public static string Says(Mistake m) => m.Line > 0 ? $"{_name}:{m.Line}: {m.Message}" : $"{_name}: {m.Message}";
 
     /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: a file to read in place of city.txt.</summary>
     public static void Open(string? plan = null)
@@ -26,16 +24,37 @@ static class City
                 throw new CliError($"buildings/{t.Name}.txt: there is no color '{odd}'. The names are in {CityFiles.Materials}, and only the first 72 can be used here");
     }
 
+    /// <summary>file: an earlier plan, with its sections beside it, on the land that there is now.</summary>
     public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null)
     {
         var colors = CityFiles.Colors();
         var texts = CityFiles.CityTexts();
-        return PlanCheck.Run(file == null ? texts[0].Text : File.ReadAllText(file), colors, out region, land: CityFiles.Land(texts), drawn: CityFiles.Drawn(texts));
+        var plan = file == null ? texts : CityFiles.PlanTexts(file);
+        return PlanCheck.Run(plan[0].Text, colors, out region, land: CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
     }
 
-    /// <summary>For commands that need a plan without mistakes. file: another one than city.txt.</summary>
+    /// <summary>For commands that need a plan without mistakes. file: as for Check.</summary>
     public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
-        ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => file == null ? Says(m) : $"{file}:{m.Line}: {m.Message}"))) : region!;
+        ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => Text(m, file)))) : region!;
+
+    /// <summary>A mistake, with the path of its file when that isn't one of the city's own.</summary>
+    public static string Text(Mistake m, string? file = null)
+    {
+        string plan = file ?? _name;
+        return $"{(m.Line.File == "" ? plan : Path.Combine(Path.GetDirectoryName(plan)!, m.Line.File))}{(m.Line.Line > 0 ? $":{m.Line.Line}" : "")}: {m.Message}";
+    }
+
+    /// <summary>A hub, or one section of it as Sakura/center. Null when there is no such one, and why.</summary>
+    public static (string? Hub, string? Section, string? Wrong) Part(string? asked)
+    {
+        if (asked == null) return default;
+        var plan = RegionPlan.Read(CityFiles.CityTexts()[0].Text, [], CityFiles.Sections(CityFiles.CityTexts()));
+        var name = asked.Split('/');
+        if (plan.Hubs.Find(h => h.Name == name[0]) is not { } hub) return (null, null, $"there is no hub '{name[0]}'. Hubs: {string.Join(", ", plan.Hubs.Select(h => h.Name))}");
+        if (name.Length == 1) return (hub.Name, null, null);
+        return hub.Sections.Contains(name[1]) ? (hub.Name, name[1], null)
+            : (null, null, hub.Sections.Count == 0 ? $"{hub.Name} has no sections" : $"{hub.Name} has no section '{name[1]}'. Its sections: {string.Join(", ", hub.Sections)}");
+    }
 
     public static string[] ToExport(Region region) => CityFiles.ToExport(CityFiles.Pieces(region, CityFiles.Cars().Select(f => CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, f)))).ToArray()));
 

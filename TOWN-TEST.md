@@ -40,7 +40,7 @@ So every section gets one place that people recognize from the road and that sho
 
 ## Streets of draft 1
 
-Coordinates of the whole land; a smooth line runs through the points.
+Written out as a town in `Tests/sakura/`, with its six sections. No point had to move. `--plan Tests/sakura/city.txt` shows it, on level ground and without its freeways. Coordinates of the whole land; a smooth line runs through the points.
 
 ```
 main   Ekimae      2900,-1003 3050,-1012 3180,-995 3300,-985 3400,-990 3490,-975 3600,-935 3700,-905 3800,-860
@@ -87,6 +87,16 @@ lane   -           3320,-905 3300,-985
 - Turns at a crossing were the hardest part: cars cut the curb until the turn began at the crossing instead of the stop line.
 - 60 random bent towns found no overlaps and no lane off the road. `check` refused 19 of them, mostly for streets that met at under 40 degrees.
 - Times: `check` 1 s, `map` 2 s, six pictures 7 s, a drive with 18 pictures 10 s, the tests of the bent town 1 s.
+
+### Phase 3, sections
+
+- A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
+- The center has only three lanes of its own. Most of its shops stand on shared streets, so work on the center also changes those.
+- The east has no street of its own, only an area along shared ones.
+- No room for a station: its rails need 280 m without streets (issue 16).
+- `land.txt` levels the ground for the old Sakura only, a small part of the draft.
+- `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
+- Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
 
 ### Can be reused
 
