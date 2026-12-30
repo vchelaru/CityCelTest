@@ -129,7 +129,8 @@ public sealed class Driver
             for (; at <= all; at++) _way.Add(a + d * (at / all));
             rest = at - all;
         }
-        _way.Add(line[^1]);
+        // a way of whole meters has it already, and two points at one place have no direction
+        if (_way[^1] != line[^1]) _way.Add(line[^1]);
 
         int n = _way.Count;
         float Bend(int i, int reach)

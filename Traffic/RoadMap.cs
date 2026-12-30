@@ -38,7 +38,17 @@ public sealed class RoadMap
                 freeways.Add(RoadMap.Build(f, firstFreeway + freeways.Count));
                 yield return null;
             }
+            // a town in which nobody can turn around has no lanes, and then no freeway leads there either
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (var net in hubs) more |= net.Close(Freeway, Freeway);
+                foreach (var net in freeways) more |= net.Close(g => Town(g, g.Forward), g => Town(g, !g.Forward));
+                yield return null;
+            }
             yield return new(region, hubs.ToArray(), freeways.ToArray());
+            Network Freeway(Gate g) => freeways[g.Freeway - firstFreeway];
+            Network Town(Gate g, bool second) { var f = region.Freeways[g.Freeway - firstFreeway].Plan; return hubs[region.Plan.Hubs.IndexOf((second ? f.To : f.From).Hub)]; }
         }
 
         Part(Region region, Network[] hubs, Network[] freeways)

@@ -210,6 +210,20 @@ public sealed class Network(string name, int hub, int freeway)
     internal int Load;
     internal bool Full => Load * 30 > Lanes;
 
+    /// <summary>Takes away the lanes that lead over a gate where nothing goes on, and those that nobody comes to over one. to, from: the network that a gate leads to, and the one that cars come from. False when there are none.</summary>
+    internal bool Close(Func<Gate, Network> to, Func<Gate, Network> from)
+    {
+        var shut = Links.Where(l => l.Leaves is { } g && !to(g).Enter.ContainsKey(g)).ToHashSet();
+        var empty = Enter.Keys.Where(g => !from(g).Links.Exists(l => l.Leaves == g)).ToList();
+        foreach (var g in empty) Enter.Remove(g);
+        if (shut.Count + empty.Count == 0) return false;
+        Links.RemoveAll(shut.Contains);
+        foreach (var l in Links) l.Next.RemoveAll(shut.Contains);
+        foreach (var (gate, _) in Enter.Where(e => shut.Contains(e.Value)).ToList()) Enter.Remove(gate);
+        foreach (var _ in Finish()) { }
+        return true;
+    }
+
     /// <summary>Takes away what leads nowhere and what nobody can reach, and numbers the rest.</summary>
     internal IEnumerable<object?> Finish()
     {
@@ -222,6 +236,7 @@ public sealed class Network(string name, int hub, int freeway)
             foreach (var l in Links) l.Next.RemoveAll(gone.Contains);
             foreach (var c in Crossings) c.Turns.RemoveAll(gone.Contains);
             Spaces.RemoveAll(s => gone.Contains(s.In) || gone.Contains(s.Out));
+            foreach (var (gate, _) in Enter.Where(e => gone.Contains(e.Value)).ToList()) Enter.Remove(gate);
         }
         for (int i = 0; i < Links.Count; i++) (Links[i].Number, Links[i].Network) = (i, this);
         yield return null;
