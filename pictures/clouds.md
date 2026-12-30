@@ -4,6 +4,15 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/clouds-fair-and-cloudy.jpg"><img src="2026-12-30-clouds/clouds-fair-and-cloudy.jpg" width="480" alt="A fair day and a cloudy one, by the number sky in clouds.txt"></a><br>
+A fair day and a cloudy one, by the number sky in clouds.txt
+
+<a href="2026-12-30-clouds/clouds-varied-sunset.jpg"><img src="2026-12-30-clouds/clouds-varied-sunset.jpg" width="480" alt="Clouds before and after they got different sizes, shapes and groups, at sunset"></a><br>
+Clouds before and after they got different sizes, shapes and groups, at sunset
+
+<a href="2026-12-30-clouds/clouds-varied-day.jpg"><img src="2026-12-30-clouds/clouds-varied-day.jpg" width="480" alt="Clouds before and after they got different sizes, shapes and groups, by day"></a><br>
+Clouds before and after they got different sizes, shapes and groups, by day
+
 <a href="2026-12-30-clouds/clouds-mock-above.jpg"><img src="2026-12-30-clouds/clouds-mock-above.jpg" width="480" alt="Clouds of option A from above: as they were, and with varied sizes and spacing (mock)"></a><br>
 Clouds of option A from above: as they were, and with varied sizes and spacing (mock)
 

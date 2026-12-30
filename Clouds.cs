@@ -26,7 +26,6 @@ public sealed class Clouds : IDisposable
     readonly CloudPlan _plan;
     readonly CloudShape[] _shapes;
     readonly CloudField.Cloud[] _field;
-    readonly bool[] _lined;                                         // of each model
     readonly VertexBuffer[] _corners;                               // of a model and a level
     readonly IndexBuffer[] _indices;
     readonly VertexBuffer _square, _balls;
@@ -53,8 +52,7 @@ public sealed class Clouds : IDisposable
     public Clouds(GraphicsDevice device, Effect fx, CloudPlan plan, Palette palette)
     {
         (_device, _plan, Sky, _field) = (device, plan, plan.Sky, new CloudField(plan).Clouds);
-        _shapes = plan.Models.Select((m, i) => m.Balls is { } balls ? new CloudShape(balls, 100 + i * 7) : new CloudShape(Files(m.Name, palette))).ToArray();
-        _lined = Enumerable.Range(0, _shapes.Length).Select(i => plan.Sizes.Exists(s => !s.Thin && s.Models.Contains(i))).ToArray();
+        _shapes = plan.Models.Select((m, i) => m.Large != null ? new CloudShape(m, 100 + i * 7) : new CloudShape(Files(m.Name, palette))).ToArray();
         _corners = new VertexBuffer[_shapes.Length * CloudShape.Count];
         _indices = new IndexBuffer[_corners.Length];
         for (int i = 0; i < _corners.Length; i++)
@@ -65,11 +63,11 @@ public sealed class Clouds : IDisposable
         }
         (_square = new(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly)).SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         (_two = new(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly)).SetData(new short[] { 0, 1, 2, 2, 1, 3 });
-        var balls1 = _field.Where(c => !c.Thin).SelectMany(c => _shapes[c.Model].Balls.Where(b => b.R > Least).Select(b => new Place
+        var all = _field.Where(c => c.Shade).SelectMany(c => _shapes[c.Model].Balls.Where(b => b.R > Least).Select(b => new Place
         {
             At = new(CloudField.Turned(b.At * c.Size, c.Turn), b.R * (c.Size.X + c.Size.Y) / 2), Size = new(c.At, c.Needs),
         })).ToArray();
-        (_balls = new(device, PlaceLook, balls1.Length, BufferUsage.WriteOnly)).SetData(balls1);
+        (_balls = new(device, PlaceLook, all.Length, BufferUsage.WriteOnly)).SetData(all);
         _shade = new(device, Texels, Texels, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         _all = new Place[_field.Length * 4];
         _sorted = new Place[_all.Length];
@@ -84,7 +82,7 @@ public sealed class Clouds : IDisposable
         p["CloudMap"].SetValue(_shade);
     }
 
-    static CloudShape.Net[] Files(string name, Palette palette) => new[] { name, "far_" + name }.Select(CityFiles.Model).Where((f, i) => i == 0 || File.Exists(f)).Select(f =>
+    internal static CloudShape.Net[] Files(string name, Palette palette) => new[] { name, "far_" + name }.Select(CityFiles.Model).Where((f, i) => i == 0 || File.Exists(f)).Select(f =>
     {
         var model = new CelModel(null, f, palette);
         return new CloudShape.Net(Array.ConvertAll(model.Corners, c => new CloudShape.Corner { P = c.Position.ToNumerics(), N = c.Normal.ToVector4().ToNumerics() }), Enumerable.Range(0, model.Triangles * 3).Select(i => model.Corner(i / 3, i % 3)).ToArray());
@@ -140,7 +138,7 @@ public sealed class Clouds : IDisposable
         Vector3 light = Look.Apply(look.Clouds, _plan.Colors[0]), mid = Look.Apply(System.Numerics.Vector4.Lerp(look.Clouds, cold, .45f), _plan.Colors[1]);
         _light.SetValue(Vector3.Lerp(light, Vector3.One, .25f * MathHelper.Clamp(light.X * 2 - 1, 0, 1)));
         _mid.SetValue(mid);
-        _dark.SetValue((Vector3)Look.Apply(cold, _plan.Colors[2]));
+        _dark.SetValue((Vector3)Look.Apply(cold, _plan.Colors[2]) * MathHelper.Lerp(1, _plan.Cloudy, MathHelper.Clamp((Sky.Much - _plan.CloudyFrom) / (1 - _plan.CloudyFrom), 0, 1)));
         _rim.SetValue((Vector3)Look.Apply(cold, _plan.Colors[3]));
         _steps.SetValue((Vector2)_plan.Steps);
     }
@@ -154,7 +152,7 @@ public sealed class Clouds : IDisposable
         var along = way.LengthSquared() > 1e-6f ? Vector2.Normalize(way) : Vector2.UnitX;
         foreach (var c in field)
         {
-            if (c.Thin || c.Needs >= sky.Much) continue;
+            if (!c.Shade || c.Needs >= sky.Much) continue;
             var shape = shapes[c.Model];
             // seen along the sunbeams at the height of the place
             float up = sky.Foot + c.At.Z - height, reach = c.Reach * 1.4f * longer + way.Length() * shape.High * c.Size.Z;
@@ -231,7 +229,7 @@ public sealed class Clouds : IDisposable
         for (int i = 0, from = 0; i < _counts.Length; from = _counts[i++])
         {
             int count = _counts[i] - from, triangles = _indices[i].IndexCount / 3;
-            if (count == 0 || lines && (i % CloudShape.Count == 2 || !_lined[i / CloudShape.Count])) continue;
+            if (count == 0 || lines && i % CloudShape.Count == 2) continue;
             (_bind[0], _bind[1]) = (new(_corners[i]), new(_places, from, 1));
             _device.SetVertexBuffers(_bind);
             _device.Indices = _indices[i];

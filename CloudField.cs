@@ -50,8 +50,8 @@ public sealed class CloudField
     /// <summary>How much Much rises from the first bit of a cloud to all of it, as in Cel.fx.</summary>
     public const float Grows = .06f;
 
-    /// <summary>At: in the square, its height counts from the foot of all. Size: half its length, half its width, and its height for a model that is 1 high, in meters. Thin: without a line and shade.</summary>
-    public readonly record struct Cloud(Vector3 At, Vector3 Size, float Turn, int Model, float Needs, bool Thin)
+    /// <summary>At: in the square, its height counts from the foot of all. Size: half its length, half its width, and its height for a model that is 1 high, in meters. Shade: it throws one. Quiet: meters around it without smaller ones.</summary>
+    public readonly record struct Cloud(Vector3 At, Vector3 Size, float Turn, int Model, float Needs, bool Shade, float Quiet)
     {
         public float Reach => Math.Max(Size.X, Size.Y);
         public float Grown(float much) { float t = Math.Clamp((much - Needs) / Grows, 0, 1); return t * t * (3 - 2 * t); }
@@ -69,29 +69,38 @@ public sealed class CloudField
         var all = new List<Cloud>();
         foreach (var size in plan.Sizes)
         {
-            var parents = size.Beside > 0 ? all.Where(c => c.Reach > size.Beside && !c.Thin).ToArray() : [];
-            for (int i = 0, tries = 0; i < size.Count && tries < size.Count * 40; tries++)
+            var parents = all.Where(c => size.Beside > 0 && c.Reach * 2 > size.Beside).ToArray();
+            var sides = Array.ConvertAll(parents, _ => R(0, MathF.Tau));
+            int first = all.Count;
+            for (int tries = 0; all.Count - first < size.Count && tries < size.Count * 60; tries++)
             {
                 Vector2 at;
-                float needs, half = size.Half.From * MathF.Pow(size.Half.To / size.Half.From, rnd.NextSingle());
+                float needs, half = size.Half.From * MathF.Pow(size.Half.To / size.Half.From, rnd.NextSingle() * rnd.NextSingle());
                 if (size.Beside > 0)
                 {
-                    if (parents.Length == 0) break;
-                    var by = parents[rnd.Next(parents.Length)];
-                    var (y, x) = MathF.SinCos(R(0, MathF.Tau));
-                    // around it, and more of them down the wind
-                    at = new Vector2(by.At.X, by.At.Y) + (new Vector2(x, y) * R(1, 1.8f) + wind * .4f) * by.Reach;
-                    needs = by.Needs + R(.02f, .08f);
+                    int i = rnd.Next(parents.Length);
+                    var by = parents[i];
+                    var (y, x) = MathF.SinCos(sides[i] + R(-.8f, .8f));
+                    at = new Vector2(by.At.X, by.At.Y) + new Vector2(x, y) * (by.Reach * .7f + half + 600 * rnd.NextSingle() * rnd.NextSingle());
+                    needs = by.Needs + .02f;
                 }
                 else
                 {
                     at = new(R(0, Tile), R(0, Tile));
-                    needs = clear(at) * (1 - size.Chance) + rnd.NextSingle() * size.Chance;
-                    if (size.Room > 0 && all.Any(c => !c.Thin && new Vector2(Closest(c.At.X - at.X), Closest(c.At.Y - at.Y)).Length() < (c.Reach + half) * size.Room)) continue;
+                    float place = clear(at);
+                    if (place > size.In) continue;
+                    needs = float.Lerp(size.From.From, size.From.To - Grows, place / size.In);
                 }
-                float turn = MathF.Atan2(wind.Y, wind.X) + (rnd.Next(2) == 0 ? MathF.PI : 0) + R(-.7f, .7f) * (size.Thin ? .3f : 1);
-                all.Add(new(new(Wrap(at.X), Wrap(at.Y), In(size.Foot)), new Vector3(half * R(.95f, 1.35f), half * R(.75f, 1.1f), half * In(size.Tall)), turn, size.Models[rnd.Next(size.Models.Length)], Math.Min(needs, 1 - Grows), size.Thin));
-                i++;
+                bool Close(int from, Func<Cloud, float> room) { for (int k = from; k < all.Count; k++) if (Away(all[k], at) < room(all[k])) return true; return false; }
+                if (Close(0, c => (c.Reach + half) * size.Room) || Close(first, _ => size.Apart) || size.Beside == 0 && Close(0, c => c.Quiet)) continue;
+                int model = 0;
+                float turn = 0;
+                for (int k = 0; k < 12; k++)
+                {
+                    (model, turn) = (size.Models[rnd.Next(size.Models.Length)], MathF.Atan2(wind.Y, wind.X) + (rnd.Next(2) == 0 ? MathF.PI : 0) + R(-.7f, .7f));
+                    if (!all.Exists(c => c.Model == model && MathF.Abs(MathF.IEEERemainder(c.Turn - turn, MathF.Tau)) < .5f && Away(c, at) < 2500)) break;
+                }
+                all.Add(new(new(Wrap(at.X), Wrap(at.Y), In(size.Foot)), new Vector3(half, half * R(.8f, 1.1f), half * R(.9f, 1.15f)), turn, model, needs, half * 2 >= plan.NoShadow, size.Quiet));
             }
         }
         Clouds = all.ToArray();
@@ -122,6 +131,8 @@ public sealed class CloudField
         var levels = Enumerable.Range(0, n1 * n1).Select(i => Dense(new Vector2(i % n1, i / n1) * Tile / n1)).Order().ToArray();
         return p => { int k = Array.BinarySearch(levels, Dense(p)); return 1 - (k < 0 ? ~k : k) / (float)levels.Length; };
     }
+
+    static float Away(in Cloud c, Vector2 at) => new Vector2(Closest(c.At.X - at.X), Closest(c.At.Y - at.Y)).Length();
 
     /// <summary>Into the square.</summary>
     public static float Wrap(float x) => x - MathF.Floor(x / Tile) * Tile;
