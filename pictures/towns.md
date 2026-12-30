@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/cars-turn-at-open-ends.jpg"><img src="2026-12-30-towns/cars-turn-at-open-ends.jpg" width="480" alt="Streets that end in the open have traffic: cars turn around at the end and drive back"></a><br>
+Streets that end in the open have traffic: cars turn around at the end and drive back
+
 <a href="2026-12-30-towns/bent-street.jpg"><img src="2026-12-30-towns/bent-street.jpg" width="480" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a><br>
 A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura
 

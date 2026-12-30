@@ -107,7 +107,7 @@ public sealed partial class Cars
             int last = c.At;
             float past = c.Route[last].Length - c.S;
             while (past < end && last + 1 < c.Route.Count) past += c.Route[++last].Length;
-            if (c.Route[last].Kind is LinkKind.In or LinkKind.Shift) continue;
+            if (c.Route[last].Kind is LinkKind.In or LinkKind.Shift || c.Route.FindIndex(c.At, last + 1 - c.At, l => l.Around) >= 0) continue;
             bool may = true;
             // over a crossing when it is free
             for (int i = c.At; i <= last; i++)
