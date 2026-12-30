@@ -135,6 +135,38 @@ public class RegionTests(ITestOutputHelper output)
     [Fact]
     public void No_car_gets_out_of_a_town() => Assert.Empty(CityChecks.Escapes(Region, World));
 
+    /// <summary>Wherever the edge of a town lies, and its railings with it. A railing right on a whole meter, where the check looks, once stopped nobody.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(.25)]
+    [InlineData(.5)]
+    [InlineData(.75)]
+    public void No_car_gets_out_of_a_town_whose_edge_has_moved(double by)
+    {
+        var moved = new Region { Plan = Region.Plan, Land = Region.Land };
+        moved.Freeways.AddRange(Region.Freeways);
+        moved.Mouths.AddRange(Region.Mouths);
+        for (int i = 0; i < Region.Hubs.Count; i++)
+        {
+            var hub = Region.Hubs[i].Moved(0, 0);
+            hub.Fences.RemoveAll(Ring().Contains);
+            var b = hub.Bounds;
+            hub.Bounds = new(b.X0 - by, b.Y0 - by, b.X1 + by, b.Y1 + by);
+            hub.Fences.AddRange(Ring());
+            List<Fence> Ring() => TownEdge.Railings(Region.Plan.Hubs[i], hub, Region.Freeways, Region.Mouths.Select(m => m.Area)).ToList();
+            moved.Hubs.Add(hub);
+        }
+        Assert.Empty(CityChecks.Escapes(moved, new(moved)));
+    }
+
+    /// <summary>With its middle exactly on a railing a circle has no nearest side, and still can't stay there.</summary>
+    [Fact]
+    public void A_railing_pushes_out_what_stands_right_on_it()
+    {
+        foreach (var f in Region.Hubs.SelectMany(h => h.Fences).Where(f => f.Shut && f.X0 == f.X1 && f.X0 % .5 == 0).Take(20))
+            Assert.InRange(World.PushOut(new((float)f.X0, (float)(f.Y0 + f.Y1) / 2), .7f).Length(), .7f, 2);
+    }
+
     [Fact]
     public void Without_its_railings_a_car_gets_out_of_Tenjin_at_mark_11()
     {
