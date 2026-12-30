@@ -75,6 +75,8 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Tests against walls and of what they hide, four numbers at a time (`Occlusion.cs`) | 0.24 ms in Tenjin, 0.1 in Sakura *(rough)* | kept |
 | The view cull and the shadow lists four numbers at a time, the rows of a wall four at a time, and the levels of detail of a batch worked out only when the lens or the window changes | 0.45 ms in Tenjin, 0.55 at Yatsuda north, 0.35 on the freeway and in Sakura, together with the ground's boxes above for the closest surface *(rough)* | kept |
 | A coarse level over the picture of the walls (squares of 8 cells), for the hidden tests | nothing | dropped: most tests end after a few cells |
+| The first corner of a wall next to its direction in memory, so that most walls need no second lookup | under 0.01 ms | dropped |
+| Browser: culling with plain numbers (`PlainFour.cs`), as the NativeAOT compiler for browsers knows no vectors | not measured there. With .NET's vectors switched off on a Mac: 4.3 ms with `Vector128`, about 1 with plain numbers, in Tenjin *(rough)* | kept. `Vector128` in code for the browser needs a plain path |
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |
