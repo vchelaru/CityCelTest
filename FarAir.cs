@@ -3,20 +3,12 @@ using Microsoft.Xna.Framework;
 
 namespace CityCelTest;
 
-/// <summary>A light atmosphere: far things turn a little toward the color of the sky at the horizon, so that ridges behind each other separate. See Aired in Cel.fx.</summary>
+/// <summary>A light atmosphere: far things turn a little toward the color of the sky at the horizon, so that ridges behind each other separate. How much: Haze. See Aired in Cel.fx.</summary>
 static class FarAir
 {
-    /// <summary>Meters from the eye. Nothing closer changes.</summary>
-    public const float Begins = 200;
-    /// <summary>After so many meters more, 63% of Most is reached.</summary>
-    const float Deep = 2000;
-    /// <summary>The share of the sky's color very far away.</summary>
-    const float Most = .42f;
-    /// <summary>For tests: none of it.</summary>
-    internal static bool Off;
-    public static Vector3 Values => Off ? Vector3.Zero : new(Begins, 1 / Deep, Most);
-    /// <summary>How much more of it there is at height 0, and 1 / meters up to where that is mostly gone.</summary>
-    public static readonly Vector2 Low = new(.2f, 1 / 120f);
+    public static Vector3 Values(Haze haze) => new(haze.Begins, 1 / haze.Deep, haze.Most);
+    /// <summary>How much more of it there is at height 0, and 1 / meters up to where that is mostly gone. Never more than all.</summary>
+    public static Vector2 Low(Haze haze) => new(Math.Min(.2f, 1 / Math.Max(haze.Most, .01f) - 1), 1 / 120f);
 
     public static Vector3 Color(Look look, double hour)
     {

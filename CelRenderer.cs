@@ -281,6 +281,8 @@ public sealed class CelRenderer : IDisposable
     float _gold;                             // of the light, for the streaks
     readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround;
     readonly GroundPaint _paint;
+    /// <summary>Of the next pictures, from SetTime on.</summary>
+    public Haze Haze { get; set; } = Haze.Default;
     readonly EffectParameter _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft, _air, _airColor, _airLow;
 
@@ -393,7 +395,7 @@ public sealed class CelRenderer : IDisposable
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
         _airColor.SetValue(FarAir.Color(look, hour));
-        _airLow.SetValue(FarAir.Low);
+        _airLow.SetValue(FarAir.Low(Haze));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
@@ -505,7 +507,7 @@ public sealed class CelRenderer : IDisposable
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
                     _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
-                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values);     // they belong to the sky
+                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values(Haze));     // they belong to the sky
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
@@ -540,7 +542,7 @@ public sealed class CelRenderer : IDisposable
             _tintMid.SetValue(_tints[1]);
             _tintShade.SetValue(_tints[2]);
             _aloft.SetValue(0f);
-            _air.SetValue(FarAir.Values);
+            _air.SetValue(FarAir.Values(Haze));
             if (_night) Night!.Own(false);
             foreach (int keep in new[] { 1, -1 })
             {
@@ -572,7 +574,7 @@ public sealed class CelRenderer : IDisposable
         }
 
         _aloft.SetValue(0f);
-        _air.SetValue(FarAir.Values);
+        _air.SetValue(FarAir.Values(Haze));
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);

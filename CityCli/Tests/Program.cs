@@ -420,9 +420,8 @@ static string FarAirs()
     Microsoft.Xna.Framework.Color[][] Both(double hour, Microsoft.Xna.Framework.Vector3 eye) => new[] { true, false }.Select(off =>
     {
         Microsoft.Xna.Framework.Color[] picture = [];
-        FarAir.Off = off;
-        try { CityGame.Take(new CityRuns([new("", "", 160, 50, 90, Eye: eye, Target: new(160, 90, 10))], "out", hour, p => picture = p) { City = region, Picture = Path.Combine("out", "air.png") }); }
-        finally { FarAir.Off = false; }
+        CityRuns.Shot shot = new("", "", 160, 50, 90, Eye: eye, Target: new(160, 90, 10), Talk: game => { if (off) game.Haze.Set(Haze.At(0)); return true; });
+        CityGame.Take(new CityRuns([shot], "out", hour, p => picture = p) { City = region, Picture = Path.Combine("out", "air.png") });
         return picture;
     }).ToArray();
     static int Apart(Microsoft.Xna.Framework.Color a, Microsoft.Xna.Framework.Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
@@ -546,6 +545,32 @@ static string LoadingRing()
     return $"{string.Join(' ', shown)}\n{CityGame.Counted:F2} of {CityGame.All:F2}";
 }
 
+// The panel of the haze: its first thumb dragged to the end, then a click on Reset.
+static void HazeSliders(CityGame game, List<string> lines)
+{
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    void At(float x, float y, params string[] buttons)
+    {
+        ((Mouse)(object)mouse).At = new(x, y);
+        foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
+    }
+    void See(string name) { game.RunOneFrame(); lines.Add($"haze, {name}: {game.HazePanel.Numbers} | {game.Haze.Now}"); }
+    game.HazePanel.Open = true;
+    try
+    {
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        See("open");
+        At(1108, 207, "", "PrimaryPush");
+        At(1240, 260, "PrimaryDown");
+        See("dragged");
+        At(1240, 260, "PrimaryClick", "");
+        At(1019, 396, "", "PrimaryPush", "PrimaryClick", "");
+        See("reset");
+    }
+    finally { Gum.Forms.FormsUtilities.SetCursor(real!); game.HazePanel.Open = false; }
+}
+
 // Esc in the middle of a drive, and while the first letters of a talk are typed.
 static void Pause(CityGame game, List<string> lines)
 {
@@ -605,6 +630,7 @@ static string Story(string[] folder)
     void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(60); }          // a circle is made over some frames
 
     Put("Alpha.Side at 10", MathF.PI / 2);
+    HazeSliders(game, lines);
     See("away");
     Put("Alpha.Side at 40", MathF.PI / 2);
     See("hint");
@@ -659,19 +685,20 @@ static string Story(string[] folder)
     return string.Join('\n', lines);
 }
 
-// A mouse for Gum that is over the first row of the window of the pause.
+// A mouse for Gum, at first over the first row of the window of the pause.
 public class Mouse : System.Reflection.DispatchProxy
 {
     readonly Dictionary<string, object?> _set = new();
     public string Button = "";
+    public System.Numerics.Vector2 At = new(940, 320);
 
     protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
     {
         var name = method!.Name[(method.Name.IndexOf('_') + 1)..];
         if (method.Name.StartsWith("set_")) _set[name] = args![0];
         if (_set.TryGetValue(name, out var value)) return value;
-        if (name is "X" or "XRespectingGumZoomAndBounds") return Convert.ChangeType(940, method.ReturnType);
-        if (name is "Y" or "YRespectingGumZoomAndBounds") return Convert.ChangeType(320, method.ReturnType);
+        if (name is "X" or "XRespectingGumZoomAndBounds") return Convert.ChangeType(At.X, method.ReturnType);
+        if (name is "Y" or "YRespectingGumZoomAndBounds") return Convert.ChangeType(At.Y, method.ReturnType);
         if (method.ReturnType == typeof(bool)) return name == Button || name == "PrimaryDown" && Button == "PrimaryPush" || name == "PrimaryClickNoSlide" && Button == "PrimaryClick";
         return method.ReturnType.IsValueType && method.ReturnType != typeof(void) ? Activator.CreateInstance(method.ReturnType) : null;
     }

@@ -56,10 +56,13 @@ public sealed partial class CityGame : Game
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
+    HazePanel _hazePanel = null!;
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
+    /// <summary>The light atmosphere. Whoever wants another asks here.</summary>
+    public HazeNow Haze { get; } = new();
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
@@ -128,6 +131,7 @@ public sealed partial class CityGame : Game
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
+            game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
         }
         Hidden.Run(game, () => game.Done);
@@ -283,6 +287,7 @@ public sealed partial class CityGame : Game
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
+        _hazePanel ??= new HazePanel(palette, Haze);
         _miniMap ??= new MiniMap(GraphicsDevice);
         yield return 10;
     }
@@ -449,6 +454,7 @@ public sealed partial class CityGame : Game
     internal Story Story => _story;
     internal StoryView StoryView => _storyView;
     internal PauseMenu Pause => _pause;
+    internal HazePanel HazePanel => _hazePanel;
 
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
@@ -579,6 +585,7 @@ public sealed partial class CityGame : Game
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (Pressed(Keys.F)) Repair();
+            if (Pressed(Keys.V)) _hazePanel.Open = !_hazePanel.Open;
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
@@ -598,6 +605,7 @@ public sealed partial class CityGame : Game
         }
         if (_storyView.Talks) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
         _day.Advance(seconds);
+        Haze.Step(seconds);
         LookAround(lookRight, lookAhead, seconds);
         Drive(input, seconds);
         if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
@@ -832,6 +840,7 @@ public sealed partial class CityGame : Game
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
+        _renderer.Haze = Haze.Now;
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (Stage.Now != null) rays = 0;
@@ -839,11 +848,13 @@ public sealed partial class CityGame : Game
         _circles.Follow(_story.Shown, _world, _runs.Active);
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
+        _hazePanel.Follow(!Waits && !_storyView.Talks);
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
+        else if (_free) _hazePanel.DrawAlone(time, paused);
         if (Stage.Now != null) { }
         else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else if (_loading == null) DrawHud(time);

@@ -15,6 +15,35 @@ public class FarAirTests
         Vector3 At(double hour) { day.Set(hour % 24); return FarAir.Color(day.Look, hour % 24); }
         for (double hour = 0; hour < 24; hour += 1 / 60.0) Assert.True(Vector3.Distance(At(hour), At(hour + 1 / 60.0)) < .04f, $"{hour:F2}");
     }
+
+    /// <summary>What was agreed on, for a game that asks for nothing.</summary>
+    [Fact]
+    public void Without_a_wish_it_begins_at_200_m_builds_up_over_2_km_and_ends_at_42_percent()
+    {
+        Assert.Equal(new Haze(200, 2000, .42f), new HazeNow().Now);
+        Assert.Equal(new Haze(200, 2000, .42f), Haze.At(1));
+        Assert.Equal(0, Haze.At(0).Most);
+    }
+
+    /// <summary>To thick haze over 4 seconds, and after 2 of them to none: what a place 1.5 km away shows never jumps, and it ends where it was asked to.</summary>
+    [Fact]
+    public void A_glide_has_no_jump()
+    {
+        static float Share(Haze h) => (1 - MathF.Exp(Math.Min(h.Begins - 1500, 0) / h.Deep)) * h.Most;
+        var haze = new HazeNow();
+        float last = Share(haze.Now), most = 0;
+        for (int i = 0; i < 400; i++)
+        {
+            if (i == 0) haze.Glide(Haze.At(2), 4);
+            if (i == 120) haze.Glide(Haze.At(0), 4);
+            haze.Step(1 / 60f);
+            float now = Share(haze.Now);
+            Assert.True(MathF.Abs(now - last) < .01f, $"frame {i}: {last} to {now}");
+            (last, most) = (now, Math.Max(most, now));
+        }
+        Assert.True(most > .4f, $"{most}");
+        Assert.Equal(Haze.At(0), haze.Now);
+    }
 }
 
 [Collection("pictures")]
