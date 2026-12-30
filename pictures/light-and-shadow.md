@@ -4,6 +4,12 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.mp4"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="480" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a><br>
+Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen) (video)
+
+<a href="2026-12-30-light-and-shadow/tunnel-exit-washed-outside.mp4"><img src="2026-12-30-light-and-shadow/tunnel-exit-washed-outside.jpg" width="480" alt="Out of a tunnel into the light: today, and with only the outside washed out (mock, not chosen)"></a><br>
+Out of a tunnel into the light: today, and with only the outside washed out (mock, not chosen) (video)
+
 <a href="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="480" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a><br>
 The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)
 

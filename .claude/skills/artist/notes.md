@@ -20,3 +20,13 @@ The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`
 - **Beams that lie nearly flat look good, and steep ones do not.** They belong to a sun at the side of the view.
 - **A beam that rotates while the camera turns looks weird**, even though the sun's angle explains it.
 - **With the sun in view, two flat glow rings around it replace the beams.** The user approved this from the mock video `beams-turn-mock.mp4` in `pictures/`.
+
+## Light when leaving a tunnel
+
+Not now. The user wants an HDR look: light that is really brighter than the rest of the scene, so that eyes have to get used to it. Three mocks were turned down (videos `tunnel-exit-*` in `pictures/`):
+
+- **Only the outside washed out, the car not:** too washed out, and the car looked untouched.
+- **The whole picture mixed with white:** looks like fog, because dark lines turn gray.
+- **The whole picture brighter:** still a filter over the screen, which is not what the user wants.
+
+Before another try, find out with the user which games or pictures have the HDR look they mean. It probably needs brightness above white in the renderer, which is work for the coder, and not a mock on finished frames.
