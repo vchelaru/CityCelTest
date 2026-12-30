@@ -30,8 +30,8 @@ from japan import Site, raised, zakkyo
 from kit import GLOW, PALETTE, Mesh, camera, car, collection, look, reset, sky
 
 TOWERGLASS = ("#58B8CC", "#3C9CB8", "#28708C")
-OUTLINE = {"cars": (2.0, True), "carparts": (1.6, False), "buildings": (1.3, True), "props": (1.6, True), "rails": (.7, False),
-           "towers": (1.0, False), "trees": (-1.6, False), "people": (1.5, True), "street": (1.5, False)}     # width (negative: leaf-colored ink), creases and borders: as in kit.look
+OUTLINE = {"cars": (0, True), "carparts": (0, False), "buildings": (1.3, True), "props": (1.6, True), "rails": (.7, False),
+           "towers": (1.0, False), "trees": (-1.6, False), "people": (1.5, True), "street": (1.5, False)}     # width (negative: leaf-colored ink; 0: a car, see CarInside in Cel.fx), creases and borders: as in kit.look
 CREASE = math.radians(40)
 VIEWS = {"close": ((-5.4, -9.0, 2.2), (-.4, -4.3, .8)), "middle": ((-15, -29, 6.5), (1, -3, 6.2)), "far": ((-62, -112, 22), (0, 0, 9))}
 

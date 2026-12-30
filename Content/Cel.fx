@@ -2,6 +2,8 @@
 #define CASCADES 4
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
 #define TreeInk 173.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
+#define CarInside .8                 // width of the lines on a car, in pixels at 7 m in a picture 720 high. Those of everything else are in its model
+#define CarContour 5.6               // and of the line around it, against what is behind the car. Half of it lies outside of the car, and only that is drawn
 #define FarModels 250.0              // meters from which on far models are drawn, as LineBands and FarBand in CelRenderer
 
 float4x4 ViewProjection;            // as if the camera stood at 0, 0, 0: see ToClip
@@ -25,6 +27,8 @@ float SunSize;                      // cosine of its radius
 float ShadowSize;                   // texels along one cascade
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
+float Contour;                      // 1: only the lines around cars, 0: all others
+float Behind;                       // meters that they are drawn farther away than they are
 float LineScale;                    // viewport height / 720
 float Super;                        // rendered pixels per screen pixel
 float3 Sky[8];                      // bands from the horizon up
@@ -419,7 +423,7 @@ struct LineIn
     float3 B : POSITION1;
     float4 N0 : NORMAL0;            // w: always drawn
     float4 N1 : NORMAL1;            // w: lift / 0.05 m
-    float4 Info : TEXCOORD0;        // end (0, 1), side (-1, 1), width (below 0: leaf-colored ink), feature size in meters
+    float4 Info : TEXCOORD0;        // end (0, 1), side (-1, 1), width (below 0: leaf-colored ink, 0: a car, see CarInside), feature size in meters
     float4 Place : TEXCOORD1;
     float4 Paint : TEXCOORD2;
     float Lean : TEXCOORD3;
@@ -445,15 +449,15 @@ LineOut LineVS(LineIn i)
     float3 a = Stand(i.A, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye);     // from the eye
     float3 v = (a + b) * -.5;
     float dist = length(v);
-    float shown = max(i.N0.w > .5, dot(n0, v) * dot(n1, v) < 0);
+    float shown = max(i.N0.w > .5 && Contour < .5, dot(n0, v) * dot(n1, v) < 0);
 
     float ppm = PixelsPerMeter / dist;
     // Lines grow close up and thin out far away, but slower than the objects do.
-    float width = abs(i.Info.z) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
+    float width = (i.Info.z == 0 ? lerp(CarInside, CarContour, Contour) : abs(i.Info.z)) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
     if (IsTree(i.Paint)) fade *= saturate((TreeInk + dist * i.Paint.x) / 80);      // their far models have none
     width = max(width, 1);
-    float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06);
+    float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06) - Behind;
 
     float4 ca = LineClip(a, bias), cb = LineClip(b, bias);
     // keep both ends in front of the camera, so the direction on screen stays valid
@@ -469,7 +473,7 @@ LineOut LineVS(LineIn i)
     c.xy += px / HalfViewport * c.w;
     float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade);
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
-    o.Edge = float4(i.Info.y * half0, width * .5, fade, step(i.Info.z, 0));
+    o.Edge = float4(i.Info.y * half0, width * .5, fade, i.Info.z < 0);
     o.Air = Thick(dist, Eye.z - v.z);
     return o;
 }

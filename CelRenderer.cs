@@ -301,7 +301,7 @@ public sealed class CelRenderer : IDisposable
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
-    readonly EffectParameter _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _contour, _behind, _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -311,6 +311,12 @@ public sealed class CelRenderer : IDisposable
     static readonly RasterizerState FrontFaces = new() { CullMode = CullMode.CullClockwiseFace, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
     static readonly RasterizerState AllFaces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
+    /// <summary>Solids write into the stencil where the picture shows a car, so that the lines around cars know what is behind them.</summary>
+    static readonly DepthStencilState Cars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 1 };
+    static readonly DepthStencilState NoCars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 0 };
+    static readonly DepthStencilState AroundCars = new() { DepthBufferWriteEnable = false, StencilEnable = true, StencilFunction = CompareFunction.NotEqual, ReferenceStencil = 1 };
+    static readonly DepthStencilState OverCars = new() { DepthBufferWriteEnable = false, StencilEnable = true, StencilFunction = CompareFunction.Equal, ReferenceStencil = 1 };
+    const float CarLength = 3;               // m. A line that is drawn so much farther away is hidden by the car that it belongs to, and not by the car behind that
 
     /// <summary>Lets the glass show through the reflections on it. Alpha becomes the blend factor, whatever the opacity.</summary>
     static readonly BlendState Glass = new()
@@ -351,7 +357,7 @@ public sealed class CelRenderer : IDisposable
         _paint = new GroundPaint(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"));
         var p = fx.Parameters;
-        _keep = p["Keep"];
+        (_keep, _contour, _behind) = (p["Keep"], p["Contour"], p["Behind"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
 
@@ -482,7 +488,7 @@ public sealed class CelRenderer : IDisposable
         if (big == null || big.Width != w * Super || big.Height != h * Super)
         {
             big?.Dispose();
-            big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24, 4, RenderTargetUsage.DiscardContents);
+            big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 4, RenderTargetUsage.DiscardContents);
         }
         _device.SetRenderTarget(big);
         var vp = _device.Viewport;
@@ -503,6 +509,7 @@ public sealed class CelRenderer : IDisposable
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));
 
         _device.RasterizerState = FrontFaces;
+        _device.DepthStencilState = NoCars;
         effects?.Prepare();
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
@@ -519,6 +526,7 @@ public sealed class CelRenderer : IDisposable
             bool own = false, ground = false;
             foreach (var b in batches)
             {
+                _device.DepthStencilState = b.Model.Car ? Cars : NoCars;
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
                 if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)
@@ -556,6 +564,7 @@ public sealed class CelRenderer : IDisposable
         // trees that change their model: first the one that goes, then the one that comes
         void Fading()
         {
+            _device.DepthStencilState = NoCars;
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -579,6 +588,7 @@ public sealed class CelRenderer : IDisposable
 
         _device.RasterizerState = AllFaces;
         _device.BlendState = BlendState.Opaque;
+        _device.DepthStencilState = DepthStencilState.Default;
         DrawCalls += effects?.DrawMarks() ?? 0;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         (_night ? Night!.Sky : _sky).Apply();
@@ -601,15 +611,26 @@ public sealed class CelRenderer : IDisposable
         DrawCalls += circles?.Draw(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
-        _device.DepthStencilState = DepthStencilState.DepthRead;
-        _outline.Apply();
-        foreach (var b in batches)
-            for (int k = 0; k < LineBands.Length && b.Full == 0;)
-            {
-                int n = 0, first = k;
-                for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
-                if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
-            }
+        // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
+        _contour.SetValue(1f);
+        Outlines(true, AroundCars, 0);
+        Outlines(true, OverCars, CarLength);
+        _contour.SetValue(0f);
+        Outlines(false, DepthStencilState.DepthRead, 0);
+
+        void Outlines(bool contour, DepthStencilState where, float behind)
+        {
+            _device.DepthStencilState = where;
+            _behind.SetValue(behind);
+            _outline.Apply();
+            foreach (var b in batches)
+                for (int k = 0; k < LineBands.Length && b.Full == 0 && (b.Model.Car || !contour);)
+                {
+                    int n = 0, first = k;
+                    for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
+                    if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
+                }
+        }
 
         if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);

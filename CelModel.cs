@@ -55,6 +55,8 @@ public sealed class CelModel : IDisposable
     internal readonly record struct Section(int First, int Count, Vector3 Center, float Radius);
     internal Section[] Sections { get; private set; } = Array.Empty<Section>();
     public int Outlines => _sizes.Length;
+    /// <summary>A car, a wheel or a part of one: its lines have no width in the model, see CarInside in Cel.fx.</summary>
+    public bool Car { get; private set; }
     Vector3[] _corners = Array.Empty<Vector3>();
     int[] _index = Array.Empty<int>();
     /// <summary>With their colors, of a model that is only for its shape. Of one that is drawn, the graphics card has them, and only the places are kept.</summary>
@@ -493,6 +495,7 @@ public sealed class CelModel : IDisposable
             part = new(Vector3.Min(part.Min, v[ix[i]].Position), Vector3.Max(part.Max, v[ix[i]].Position));
         }
         _sizes = Array.ConvertAll(edges, e => e.Size);
+        Car = Array.Exists(edges, e => e.Width == 0);
         if (graphics == null) yield break;
         HandOver(v, edges);
         yield return null;

@@ -147,7 +147,7 @@ public sealed class BentCar
             var n0 = car.Faces[e.Left];
             var n1 = e.Right < 0 ? n0 : car.Faces[e.Right];
             float bend = Flat3.Dot(n0, n1);
-            var line = e.Line < 0 ? new Line(default, default, false, 2, .5f, b.Lift[e.Left]) : _lines[e.Line];
+            var line = e.Line < 0 ? new Line(default, default, false, 0, .5f, b.Lift[e.Left]) : _lines[e.Line];
             bool rim = off || car.Open && e.Right < 0 && b.PartOf[e.A] == Damage.Part.Hood && b.Lift[e.Left] == 0;
             if (e.Line < 0 && !rim)
             {
