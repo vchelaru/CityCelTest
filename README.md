@@ -18,6 +18,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
+| K | | the same for the clouds: how cloudy it is, the wind and their height. Reset: what `clouds.txt` says |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
 | F | | repair the car |
 | T | | on to the next time of day |

@@ -49,7 +49,7 @@ public sealed class CloudPlan
                 var way = w[1].Split(',');
                 var to = new Vector2(N(way[0]), N(way[1]));
                 if (to == Vector2.Zero) throw new FormatException("the wind needs a way that isn't 0,0");
-                Sky = Sky with { Wind = Vector2.Normalize(to) * Math.Max(N(w[2]), .001f) };       // it keeps its way without any wind
+                Sky = (Sky with { Wind = to }).Blowing(N(w[2]));
                 break;
             case "seed": Seed = (int)N(w[1]); break;
             case "groups": Groups = Range(w[1]); break;

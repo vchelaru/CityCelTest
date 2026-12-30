@@ -716,8 +716,8 @@ static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, doub
     game.RunOneFrame();
 }
 
-// The panel of the haze: V, its first thumb dragged to the end, a click on Reset, and V again.
-static void HazeSliders(CityGame game, List<string> lines)
+// A panel with sliders: its key, its first thumb dragged to the end, a click on Reset, and the key again.
+static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, float reset)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
@@ -726,8 +726,8 @@ static void HazeSliders(CityGame game, List<string> lines)
         ((Mouse)(object)mouse).At = new(x, y);
         foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
     }
-    void See(string name) { game.RunOneFrame(); lines.Add($"haze, {name}: open {game.HazePanel.Open}, {game.HazePanel.Numbers} | {game.Haze.Now}"); }
-    PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
+    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); }
+    PressKey(game, key);
     try
     {
         Gum.Forms.FormsUtilities.SetCursor(mouse);
@@ -736,12 +736,12 @@ static void HazeSliders(CityGame game, List<string> lines)
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
-        At(1019, 396, "", "PrimaryPush", "PrimaryClick", "");
+        At(1019, reset, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
-    PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
-    See("V again");
+    PressKey(game, key);
+    See("again");
 }
 
 // C, then the keys of the free camera, and C again. Where each moves it, and turns it to.
@@ -842,7 +842,10 @@ static string Story(string[] folder)
     void Put(string place, float heading) { var at = StoryPlaces.Find(region.Plan, place)!.Value; game.Put(at, heading); Frames(60); }          // a circle is made over some frames
 
     Put("Alpha.Side at 10", MathF.PI / 2);
-    HazeSliders(game, lines);
+    var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
+    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, 396);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, 346);
+    foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");
     Put("Alpha.Side at 40", MathF.PI / 2);

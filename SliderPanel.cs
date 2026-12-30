@@ -9,29 +9,24 @@ using static CityCelTest.Panels;
 
 namespace CityCelTest;
 
-/// <summary>The window that V opens to try other values of the haze while driving. Below the clock, beside what a talk on the radio and the dials cover.</summary>
-public sealed class HazePanel
+/// <summary>A window with sliders that a key opens, to try other values while driving. Below the clock, beside what a talk on the radio and the dials cover.</summary>
+public sealed class SliderPanel
 {
     const float Edge = 24, Each = 50;
 
     readonly ContainerRuntime _all = Bare();
-    readonly List<(Slider Slider, TextRuntime Number, Func<Haze, float> Of, Func<Haze, string> Text)> _rows = new();
+    readonly List<(Slider Slider, TextRuntime Number, Func<float> Now, Func<float, string> Text)> _rows = new();
     readonly List<GraphicalUiElement> _hidden = new();
     readonly Palette _palette;
-    readonly HazeNow _haze;
+    readonly List<float> _shown = new();
     bool _following;
-    Haze? _shown;
 
     /// <summary>After the dashboard, which starts Gum.</summary>
-    public HazePanel(Palette palette, HazeNow haze)
+    SliderPanel(Palette palette, string title, string key, int rows, Action usual)
     {
-        (_palette, _haze) = (palette, haze);
+        _palette = palette;
         Panel(_all, 14, palette);
-        Tab(_all, 18, -18, 18, palette).Text = "Haze";
-        Row("Haze", 0, 2, .01f, h => h.Level, h => $"{h.Level * 100:0} %", (_, x) => Haze.At(x));
-        Row("Begins at", 0, 2000, 10, h => h.Begins, h => $"{h.Begins:0} m", (h, x) => h with { Begins = x });
-        Row("Builds up over", 100, 6000, 50, h => h.Deep, h => $"{h.Deep:0} m", (h, x) => h with { Deep = x });
-        Row("Most", 0, .95f, .01f, h => h.Most, h => $"{h.Most * 100:0} %", (h, x) => h with { Most = x });
+        Tab(_all, 18, -18, 18, palette).Text = title;
         var reset = new Button { Text = "Reset", Width = 90 };
         var look = (ButtonVisual)reset.Visual;
         (look.HeightUnits, look.Height) = (DimensionUnitType.Absolute, 28);
@@ -39,13 +34,13 @@ public sealed class HazePanel
         (look.TextInstance.Font, look.TextInstance.IsBold, look.TextInstance.FontSize) = (Latin, true, 15);
         reset.Visual.Anchor(Anchor.BottomLeft);
         (reset.X, reset.Y) = (Edge, -20);
-        reset.Click += (_, _) => _haze.Set(Haze.Default);
+        reset.Click += (_, _) => usual();
         _all.AddChild(reset.Visual);
-        var foot = Text(15, palette["chrome"].Mid, "V: close");
+        var foot = Text(15, palette["chrome"].Mid, $"{key}: close");
         foot.Anchor(Anchor.BottomRight);
         (foot.X, foot.Y) = (-Edge, -25);
         _all.AddChild(foot);
-        (_all.Width, _all.Height) = (316, 26 + _rows.Count * Each + 52);
+        (_all.Width, _all.Height) = (316, 26 + rows * Each + 52);
         _all.Anchor(Anchor.TopRight);
         (_all.X, _all.Y) = (-14, 152);
         _all.HasEvents = true;                                                  // the mouse on it is for nothing behind it
@@ -53,13 +48,37 @@ public sealed class HazePanel
         _all.AddToRoot();
     }
 
+    /// <summary>V.</summary>
+    public static SliderPanel Of(Palette palette, HazeNow haze)
+    {
+        var panel = new SliderPanel(palette, "Haze", "V", 4, () => haze.Set(Haze.Default));
+        panel.Row("Haze", 0, 2, .01f, () => haze.Now.Level, Share, x => haze.Set(Haze.At(x)));
+        panel.Row("Begins at", 0, 2000, 10, () => haze.Now.Begins, Meters, x => haze.Set(haze.Now with { Begins = x }));
+        panel.Row("Builds up over", 100, 6000, 50, () => haze.Now.Deep, Meters, x => haze.Set(haze.Now with { Deep = x }));
+        panel.Row("Most", 0, .95f, .01f, () => haze.Now.Most, Share, x => haze.Set(haze.Now with { Most = x }));
+        return panel;
+    }
+
+    /// <summary>K. usual: what clouds.txt says.</summary>
+    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudSky> usual)
+    {
+        var panel = new SliderPanel(palette, "Clouds", "K", 3, () => sky.Set(usual()));
+        panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
+        panel.Row("Wind", 0, 100, 1, () => sky.Now.Wind.Length(), x => $"{x:0} m/s", x => sky.Set(sky.Now.Blowing(x)));
+        panel.Row("Height", 200, 2000, 10, () => sky.Now.Foot, Meters, x => sky.Set(sky.Now with { Foot = x }));
+        return panel;
+    }
+
+    static string Share(float x) => $"{x * 100:0} %";
+    static string Meters(float x) => $"{x:0} m";
+
     public bool Open { get; set; }
 
     /// <summary>For tests: as if the thumb was dragged there.</summary>
     internal void Move(int row, float to) => _rows[row].Slider.Value = to;
     internal string Numbers => string.Join(", ", _rows.Select(r => r.Number.Text));
 
-    void Row(string name, float least, float most, float step, Func<Haze, float> of, Func<Haze, string> text, Func<Haze, float, Haze> with)
+    void Row(string name, float least, float most, float step, Func<float> now, Func<float, string> text, Action<float> set)
     {
         float y = 24 + _rows.Count * Each;
         var label = Text(15, Color.White, name);
@@ -73,23 +92,26 @@ public sealed class HazePanel
         var look = (SliderVisual)slider.Visual;
         look.TrackBackgroundColor = Ink;
         look.ThumbInstance!.BackgroundColor = _palette["orange"].Mid;
-        slider.ValueChanged += (_, _) => { if (!_following) _haze.Set(with(_haze.Now, (float)slider.Value)); };
+        slider.ValueChanged += (_, _) => { if (!_following) set((float)slider.Value); };
         _all.AddChild(slider.Visual);
-        _rows.Add((slider, number, of, text));
+        _rows.Add((slider, number, now, text));
+        _shown.Add(float.NaN);
     }
 
     /// <summary>Every frame, before Gum draws. The sliders show what is there now, also when something else changed it.</summary>
     public void Follow(bool room)
     {
         if (_all.Visible != (Open && room)) _all.Visible = Open && room;
-        if (!_all.Visible || _shown == _haze.Now) return;
-        var haze = _haze.Now;
-        _shown = haze;
+        if (!_all.Visible) return;
         _following = true;
-        foreach (var r in _rows)
+        for (int i = 0; i < _rows.Count; i++)
         {
-            r.Slider.Value = r.Of(haze);
-            r.Number.Text = r.Text(haze);
+            var r = _rows[i];
+            float now = r.Now();
+            if (now == _shown[i]) continue;
+            _shown[i] = now;
+            r.Slider.Value = now;
+            r.Number.Text = r.Text(now);
         }
         _following = false;
     }

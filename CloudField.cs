@@ -5,6 +5,9 @@ namespace CityCelTest;
 /// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north.</summary>
 public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind)
 {
+    /// <summary>As fast as that, the same way. Never quite still, so that the way isn't lost.</summary>
+    public CloudSky Blowing(float speed) => this with { Wind = Vector2.Normalize(Wind) * Math.Max(speed, .001f) };
+
     public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share));
 }
 

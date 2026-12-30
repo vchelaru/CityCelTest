@@ -56,7 +56,7 @@ public sealed partial class CityGame : Game
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
-    HazePanel _hazePanel = null!;
+    SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     Gum.GueDeriving.ContainerRuntime? _flyKeys;
     Mirror _mirror = null!;
     Story _story = null!;
@@ -292,7 +292,8 @@ public sealed partial class CityGame : Game
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
-        _hazePanel ??= new HazePanel(palette, Haze);
+        _hazePanel ??= SliderPanel.Of(palette, Haze);
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!.Sky);
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -488,7 +489,8 @@ public sealed partial class CityGame : Game
     internal Story Story => _story;
     internal StoryView StoryView => _storyView;
     internal PauseMenu Pause => _pause;
-    internal HazePanel HazePanel => _hazePanel;
+    internal SliderPanel HazePanel => _hazePanel;
+    internal SliderPanel CloudPanel => _cloudPanel;
 
     /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
@@ -620,7 +622,8 @@ public sealed partial class CityGame : Game
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (Pressed(Keys.F)) Repair();
-            if (Pressed(Keys.V)) _hazePanel.Open = !_hazePanel.Open;
+            if (Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
+            if (Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
             if (Pressed(Keys.T)) _day.Next();
             if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
             if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
@@ -887,13 +890,14 @@ public sealed partial class CityGame : Game
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
+        _cloudPanel.Follow(!Waits && !_storyView.Talks);
         _flyKeys!.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
-        else if (_free) _hazePanel.DrawAlone(time, _flyKeys, paused);
+        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys, paused);
         if (Stage.Now != null) { }
         else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else if (_loading == null) DrawHud(time);
