@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/sakura-in-sections.jpg" width="360" alt="Draft 1 of the larger Sakura as a test town, not in the game yet. Each section is a file of its own and has a color; the teal streets are shared."></a>
+<a href="towns.md"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="360" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 

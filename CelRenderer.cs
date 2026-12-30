@@ -254,7 +254,7 @@ public sealed class Batch
     }
 
     /// <summary>Finds the runs that can throw a shadow in map c, see CelRenderer.Casts.</summary>
-    internal void FindShadowRuns(int c, Vector3 shift, in Matrix light, Vector4[] cascades, List<Vector3> sides)
+    internal void FindShadowRuns(int c, Vector3 shift, in Matrix light, Vector4[] cascades, List<Vector4> sides)
     {
         ShadowRuns[c].Clear();
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
@@ -281,7 +281,7 @@ public sealed class CelRenderer : IDisposable
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
     const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
-    const float DepthRange = 1200;
+    internal const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
     internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
@@ -402,7 +402,7 @@ public sealed class CelRenderer : IDisposable
     public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
 
     /// <summary>xy in meters, z 0..1 over DepthRange along the sunbeams.</summary>
-    static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
+    internal static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
 
     void AimLight()
     {
@@ -780,7 +780,7 @@ public sealed class CelRenderer : IDisposable
     /// Can a ball throw a shadow on something in the view that takes its shadows from cascade c? at: as the sun sees it. Pixels take the sharpest cascade
     /// they are in, but far ones never the third (FarModels in Cel.fx), so what is well inside a sharper one isn't needed in this one.
     /// </summary>
-    internal static bool Casts(Vector3 at, float radius, Vector4[] cascades, int c, List<Vector3> sides)
+    internal static bool Casts(Vector3 at, float radius, Vector4[] cascades, int c, List<Vector4> sides)
     {
         var own = cascades[c];
         radius += 4 * own.W;                                            // the filter reaches a few texels
@@ -792,12 +792,18 @@ public sealed class CelRenderer : IDisposable
             float inside = .49f / sharper.Z - radius;
             if (Math.Abs(at.X - sharper.X) < inside && Math.Abs(at.Y - sharper.Y) < inside) return false;
         }
-        foreach (var side in sides) if (side.X * at.X + side.Y * at.Y > side.Z + radius) return false;
+        foreach (var side in sides) if (side.X * at.X + side.Y * at.Y + side.Z * (at.Z * DepthRange - Deeper * own.W) > side.W + radius) return false;
         return true;
     }
 
-    /// <summary>The outline of the view as the sun sees it: for each side the way out, and how far out it is. ends: the eye and the four far corners.</summary>
-    internal static void Outline(ReadOnlySpan<Vector3> ends, in Matrix light, List<Vector3> sides)
+    /// <summary>A pixel compares its depth in the shadow map with what a slope has a few texels away (Sunlight in Cel.fx), so what is up to so many texels farther down the beam can still count.</summary>
+    internal const float Deeper = 32;
+
+    /// <summary>
+    /// What limits the things whose shadow can be in view: for each side the way out as the sun sees it, z in meters down the beam, and how far out it is. First the outline of the view, then
+    /// the sides of the view through which the beams leave it: what is outside of those has its shadow outside, too. ends: the eye and the four far corners, in turn.
+    /// </summary>
+    internal static void Outline(ReadOnlySpan<Vector3> ends, in Matrix light, List<Vector4> sides)
     {
         sides.Clear();
         Span<Vector2> p = stackalloc Vector2[ends.Length];
@@ -814,7 +820,15 @@ public sealed class CelRenderer : IDisposable
                 var away = Vector2.Normalize(new(along.Y, -along.X));
                 float at = Vector2.Dot(away, a), most = float.MinValue;
                 foreach (var q in p) most = Math.Max(most, Vector2.Dot(away, q));
-                if (most < at + .01f) sides.Add(new(away, most));
+                if (most < at + .01f) sides.Add(new(away, 0, most));
             }
+        Span<Vector3> space = stackalloc Vector3[ends.Length];
+        for (int i = 0; i < space.Length; i++) space[i] = Vector3.Transform(ends[i], light) * new Vector3(1, 1, DepthRange);
+        for (int i = 1; i < space.Length; i++)
+        {
+            var away = Vector3.Normalize(Vector3.Cross(space[i] - space[0], space[i % (space.Length - 1) + 1] - space[0]));
+            if (Vector3.Dot(away, space[(i + 1) % (space.Length - 1) + 1] - space[0]) > 0) away = -away;
+            if (away.Z > 0) sides.Add(new(away, Vector3.Dot(away, space[0])));
+        }
     }
 }

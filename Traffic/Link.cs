@@ -1,4 +1,5 @@
 using System.Numerics;
+using CityGen;
 
 namespace Traffic;
 
@@ -35,6 +36,8 @@ public sealed class Link
     public Link? From { get; init; }
     /// <summary>To which side a car goes on it, seen from its lane: 1 to the left, -1 to the right, 0 straight on. The road itself may bend the other way meanwhile.</summary>
     public int Side { get; init; }
+    /// <summary>Of a turn: back out of the end of a road. It is too tight to be driven as it is, see Cars.TurnAround.</summary>
+    public bool Around { get; init; }
     /// <summary>Of a turn straight on: 1 when it leads into a lane farther to the left, -1 to the right.</summary>
     public int Across { get; init; }
     /// <summary>The importance of the road that it comes from: 0 for main roads, 1 for streets, 2 for lanes.</summary>
@@ -199,6 +202,8 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly List<Space> Spaces = new();
     /// <summary>Where cars come in.</summary>
     public readonly Dictionary<Gate, Link> Enter = new();
+    /// <summary>Pairs of crossings on a road with no room for lanes between them: what meets it there, how far apart they are, and how far they have to be.</summary>
+    public readonly List<(Road Road, string First, string Second, double Apart, double Least)> TooClose = new();
     /// <summary>Meters of all its lanes.</summary>
     public float Lanes { get; private set; }
     /// <summary>Cars that are in it or on their way to it. More than one for each 30 m of its lanes would fill its streets up.</summary>

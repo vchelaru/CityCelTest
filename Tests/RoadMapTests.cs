@@ -137,4 +137,42 @@ public class RoadMapTests(ITestOutputHelper output)
                 Assert.True(off * Vector2.Dot(l.Way(l.Length / 2), new((float)d.X, (float)d.Y)) > 1, Name(l));
             }
     }
+
+    /// <summary>A straight street that goes on under another name, and two streets that meet the main road 25 m apart from opposite sides.</summary>
+    const string Close = """
+        hub A A at 0,0
+        road Main main 0,0 -> 150,0
+        road East street 85,0 -> 85,80
+        road Top street 60,80 -> 85,80
+        road West street 60,-80 -> 60,0
+        road Low street 60,-80 -> 150,-80
+        road End street 150,-80 -> 150,0
+        road Far street 60,80 -> 0,80
+        road Side street 0,0 -> 0,80
+        """;
+
+    [Fact]
+    public void Lanes_go_on_where_one_straight_street_ends_in_another()
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse(Close));
+        var net = new RoadMap(region).Hub(0);
+        foreach (var r in region.Plan.Hubs[0].Roads)
+            Assert.True(net.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == r.Name).Select(l => l.Way(l.Length / 2) is var w && w.X + w.Y > 0).Distinct().Count() == 2, $"{r.Name} has no lanes both ways");
+        Assert.DoesNotContain(net.Links, l => l.Around);
+        Assert.Equal(["Far", "Top"], net.Links.Where(l => l.Kind == LinkKind.Turn && l.Next[0].Road != l.Road && l.Road is "Far" or "Top" && l.Next[0].Road is "Far" or "Top").Select(l => l.Road).Order());
+        Assert.Empty(CityChecks.CloseCrossings(region));
+    }
+
+    /// <summary>17.8 m is what two streets need on a main road: 3.5 m to the edge of each, 4.9 m for each zebra crossing, and 1 m of lane.</summary>
+    [Theory]
+    [InlineData(75, 1)]
+    [InlineData(77, 1)]
+    [InlineData(78, 0)]
+    public void Check_names_crossings_with_no_room_for_lanes_between_them(int east, int found)
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse(Close.Replace("85,", $"{east},")));
+        var all = CityChecks.CloseCrossings(region).ToList();
+        Assert.Equal(found, all.Count);
+        if (found > 0) Assert.Equal((2, $"West and East meet Main in A {east - 60} m apart, and traffic has no room between them: put them 18 m apart or more"), (all[0].Line, all[0].Message));
+    }
 }
