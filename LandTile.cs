@@ -211,6 +211,7 @@ public sealed partial class LandWays : IRough
     readonly (Rect At, double Z)[] _mouths;
     readonly Rect[] _towns;
     readonly (double S, bool Ahead)[][] _portals;                    // of each road
+    readonly (double S0, double S1)[][] _barriers;                   // of each road
     readonly bool[][,] _guarded;                                     // of each road, by Part meters: right and left
     public Rect Land { get; }
 
@@ -221,6 +222,7 @@ public sealed partial class LandWays : IRough
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
         _portals = _roads.Select(f => f.Over!.Portals.ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
+        _barriers = _roads.Select(f => region.Land.Rails.Where(r => r.Line == f.Line && r.Kind == "barrier").Select(r => (r.S0, r.S1)).ToArray()).ToArray();
         _guarded = _roads.Select(f =>
         {
             int n = (int)Math.Ceiling(f.Line.Length / Part) + 1;
@@ -310,7 +312,16 @@ public sealed partial class LandWays : IRough
             double push = 0;
             if ((kind == "tunnel" || _guarded[k][Math.Min((int)(s / Part), _guarded[k].GetLength(0) - 1), off > 0 ? 1 : 0]) && Math.Abs(a - rail) < radius + .08)
                 push = a < rail || kind == "tunnel" ? rail - radius - .08 - a : rail + radius + .08 - a;
-            else if (!f.Narrow && a < radius + .28 && s > FreewayShape.BarrierFrom && s < f.Line.Length - FreewayShape.BarrierFrom) push = radius + .28 - a;
+            else if (!f.Narrow && a < radius + Rail.Thick)
+                foreach (var (s0, s1) in _barriers[k])
+                {
+                    double past = s < s0 ? s - s0 : s > s1 ? s - s1 : 0, d = Math.Sqrt(past * past + a * a), reach = radius + Rail.Thick;
+                    if (d >= reach) continue;
+                    if (past == 0) { push = reach - a; break; }
+                    // its end is round
+                    double on = past / d * (reach - d), beside = off / d * (reach - d);
+                    return new((float)(way.X * on - way.Y * beside), (float)(way.Y * on + way.X * beside));
+                }
             if (push == 0) continue;
             push *= off < 0 ? -1 : 1;
             return new((float)(-way.Y * push), (float)(way.X * push));

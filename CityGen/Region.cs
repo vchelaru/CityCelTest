@@ -131,6 +131,8 @@ public sealed record Freeway(FreewayPlan Plan, Curve Line)
     public int Lanes { get; init; } = 2;
     /// <summary>Half its surface, away from its ends.</summary>
     public double Half { get; init; } = FreewayShape.Half;
+    /// <summary>Where the barrier in the middle is left out, so that a car can turn around or cross. Nothing stands from the one to the other.</summary>
+    public IReadOnlyList<(double From, double To)> Openings { get; init; } = [];
     double End(double s) => Math.Min(s, Line.Length - s);
 
     public double Z(double s) => Over?.At(s).Z ?? 0;

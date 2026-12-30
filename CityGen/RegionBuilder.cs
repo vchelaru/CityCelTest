@@ -223,6 +223,7 @@ public sealed class RegionBuilder
         var (b, bOut) = EndOf(f.To);
         var on = _plan.Land?.Lay(f, (a.X + aOut.X * Mouth, a.Y + aOut.Y * Mouth), aOut, (b.X + bOut.X * Mouth, b.Y + bOut.Y * Mouth), bOut) ?? new Freeway(f, LineOf(f));
         var line = on.Line;
+        if (!on.Narrow) on = on with { Openings = Openings.Find(on) };
         _region.Freeways.Add(on);
 
         var road = _region.Land.Add($"freeway {f.Name}");
@@ -242,6 +243,7 @@ public sealed class RegionBuilder
         for (double t = 0; t < Merge; t += 5) { cuts.Add(t); cuts.Add(length - t); }
         cuts.Add(Merge);
         cuts.Add(length - Merge);
+        foreach (var (from, to) in on.Openings) { cuts.Add(from); cuts.Add(to); }
         cuts.Sort();
         for (int i = 0; i + 1 < cuts.Count; i++)
         {
@@ -251,7 +253,7 @@ public sealed class RegionBuilder
             road.Strips.Add(new("road", line, s0, s1, -HalfAt(e0), HalfAt(e0), -HalfAt(e1), HalfAt(e1)));
             foreach (int side in new[] { -1, 1 })
             {
-                Strip("line", InnerLine, side, .09);
+                if (!on.Openings.Any(o => o.From == s0)) Strip("line", InnerLine, side, .09);
                 Strip("line", OuterLine, side, .1);
                 if (on.Over == null) road.Rails.Add(new("rail", line, s0, s1, side * RailAt(e0), side * RailAt(e1)));
             }
@@ -259,7 +261,19 @@ public sealed class RegionBuilder
         foreach (int side in new[] { -1, 1 })
             for (double t = 0; t + 6 <= length; t += 14)
                 road.Strips.Add(new("line", line, t, t + 6, side * LaneLine(End(t)) - .08, side * LaneLine(End(t)) + .08, side * LaneLine(End(t + 6)) - .08, side * LaneLine(End(t + 6)) + .08));
-        road.Rails.Add(new("barrier", line, BarrierFrom, length - BarrierFrom, 0, 0));
+        double begin = BarrierFrom;
+        foreach (var (from, to) in on.Openings)
+        {
+            // its ends are round
+            road.Rails.Add(new("barrier", line, begin, from - Rail.Thick, 0, 0));
+            begin = to + Rail.Thick;
+            // short dashes beside it, which a car may cross
+            int n = (int)Math.Round((to - from) / 2);
+            for (int i = 1; i < n; i += 2)
+                foreach (int side in new[] { -1, 1 })
+                    road.Strips.Add(new("line", line, from + (to - from) * i / n, from + (to - from) * (i + 1) / n, side * InnerLine(Merge) - .09, side * InnerLine(Merge) + .09, side * InnerLine(Merge) - .09, side * InnerLine(Merge) + .09));
+        }
+        road.Rails.Add(new("barrier", line, begin, length - BarrierFrom, 0, 0));
         if (on.Over != null) Guard(on, road);
     }
 
@@ -336,13 +350,12 @@ public sealed class RegionBuilder
             s.Pieces.Add(new Piece(name, x, y, 0, (((int)Math.Round(f.Line.Degrees(at)) + turn) % 360 + 360) % 360) { Base = f.Over?.At(at).Z });
         }
         if (f.Narrow) return;
-        int lamps = (int)((f.Line.Length - 2 * BarrierFrom) / 40);
-        for (int i = 0; i <= lamps; i++) Put("lamp", BarrierFrom + (f.Line.Length - 2 * BarrierFrom) * i / lamps, 0, 0);
+        foreach (double at in Openings.Lamps(f.Line.Length)) Put("lamp", at, 0, 0);
         // over the left side of each direction, facing the traffic: what comes next, first far out and then just before it
         foreach (int way in new[] { 1, -1 })
         {
             var hub = (way > 0 ? f.Plan.To : f.Plan.From).Hub;
-            foreach (double left in new[] { Math.Round((f.Line.Length - 180) / 100) * 100, 400.0 })
+            foreach (double left in Openings.Signs(f.Line.Length))
             {
                 double at = way > 0 ? f.Line.Length - left : left;
                 Put($"gantry_{hub.Title}_{hub.Name}_{left / 1000:0.0}".Replace(',', '.'), at, way * 5.1, way > 0 ? 270 : 90);

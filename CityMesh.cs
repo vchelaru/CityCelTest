@@ -383,6 +383,9 @@ public sealed partial class CityMesh
         Face(p + up, q + up, q + up + over, p + up + over, Vector3.UnitZ, "curb", .02f);
     }
 
+    const float High = .9f;                                          // a barrier,
+    const double Top = .11;                                          // and half of it up there
+
     void Raise(Rail t, double from, double to)
     {
         if (to <= from) return;
@@ -391,11 +394,56 @@ public sealed partial class CityMesh
         for (int k = 0; k < n; k++)
         {
             double s0 = from + (to - from) * k / n, s1 = from + (to - from) * (k + 1) / n;
-            if (t.Kind == "barrier") Beam(t, s0, s1, 0, .9f, .28, .11, "concrete", k == 0 && from == t.S0, k == n - 1 && to == t.S1);
+            if (t.Kind == "barrier") Beam(t, s0, s1, 0, High, Rail.Thick, Top, "concrete", false, false);
             else
             {
                 Beam(t, s0, s1, Curb + .42f, Curb + .74f, .05, .05, "chrome", false, false);
                 Beam(t, s0, Math.Min(s0 + .12, s1), Curb, Curb + .66f, .04, .04, "gray", true, true);
+            }
+        }
+
+        if (t.Kind == "barrier" && from == t.S0) End(t, t.S0, 1);
+        if (t.Kind == "barrier" && to == t.S1) End(t, t.S1, -1);
+
+        // The end of a barrier: round, with yellow and black stripes and three orange posts on top. way: where the barrier lies from there
+        void End(Rail t, double s, int way)
+        {
+            const int parts = 8;
+            const double striped = 2.4;
+            Vector3 P(double along, double off, float z) { var (x, y) = t.Line.At(s + way * along, off); return new((float)x, (float)y, z + (float)(_over?.At(s + way * Math.Max(along, 0)).Z ?? 0)); }
+            void Turned(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 out_, string color, float lift)
+            {
+                var n = Vector3.Normalize(Vector3.Cross(c - a, d - b));
+                if (Vector3.Dot(n, out_) < 0) Face(d, c, b, a, -n, color, lift); else Face(a, b, c, d, n, color, lift);
+            }
+            // around the end
+            for (int i = 0; i < parts; i++)
+            {
+                double u = Math.PI * i / parts, v = Math.PI * (i + 1) / parts;
+                Vector3 Q(double angle, double r, float z) => P(-Math.Sin(angle) * r, Math.Cos(angle) * r, z);
+                Vector3 a = Q(u, Rail.Thick, 0), b = Q(v, Rail.Thick, 0), c = Q(v, Top, High), d = Q(u, Top, High);
+                var out_ = (a + b) / 2 - P(0, 0, 0);
+                Turned(a, b, c, d, out_, i % 4 < 2 ? "yellow" : "black", 0);
+                Turned(d, c, P(0, 0, High), P(0, 0, High), Vector3.UnitZ, "yellow", 0);
+                _e.Add(new(d, c, Vector3.UnitZ, out_, 1, 1.2f, 8, 0));
+                _e.Add(new(a, b, out_, out_, 1, 1.2f, 8, 0));
+            }
+            // the stripes lean, and lie on the barrier
+            foreach (int side in new[] { -1, 1 })
+            {
+                Vector3 S(double along, double up) => P(along, side * (Rail.Thick + .006 + (Top - Rail.Thick) * up), (float)up * High);
+                var out_ = S(0, 0) - P(0, 0, 0);
+                Turned(S(0, 0), S(striped, 0), S(striped, 1), S(0, 1), out_, "yellow", .02f);
+                for (double at = .1; at + .7 < striped; at += .6) Turned(S(at, 0), S(at + .3, 0), S(at + .7, 1), S(at + .4, 1), out_, "black", .04f);
+            }
+            foreach (double at in new[] { 0, 1.5, 3 })
+            {
+                const float tall = .62f, half = .045f;
+                Vector3 foot = P(at, 0, High), x = Vector3.Normalize(P(at + 1, 0, 0) - P(at, 0, 0)) * half, y = new(-x.Y, x.X, 0);
+                foreach (var (z0, z1, color) in new[] { (0, .3f, "orange"), (.3f, .4f, "lamplight"), (.4f, .48f, "orange"), (.48f, .56f, "lamplight"), (.56f, tall, "orange") })
+                    foreach (var (u, v) in new[] { (x, y), (y, -x), (-x, -y), (-y, x) })
+                        Turned(foot + u - v + Vector3.UnitZ * z0, foot + u + v + Vector3.UnitZ * z0, foot + u + v + Vector3.UnitZ * z1, foot + u - v + Vector3.UnitZ * z1, u, color, 0);
+                Turned(foot - x - y + Vector3.UnitZ * tall, foot + x - y + Vector3.UnitZ * tall, foot + x + y + Vector3.UnitZ * tall, foot - x + y + Vector3.UnitZ * tall, Vector3.UnitZ, "orange", 0);
             }
         }
 
@@ -408,8 +456,8 @@ public sealed partial class CityMesh
                 var normal = Vector3.Normalize(Vector3.Cross(b - a, d - a)) * -side;
                 if (side < 0) Face(a, b, c, d, normal, material, 0);
                 else Face(b, a, d, c, normal, material, 0);
-                _e.Add(new(d, c, Vector3.UnitZ, normal, 1, 1.2f, startCap && t.Kind != "barrier" ? .2f : .5f, 0));
-                _e.Add(new(a, b, normal, normal, 1, 1.2f, startCap && t.Kind != "barrier" ? .2f : .5f, 0));
+                _e.Add(new(d, c, Vector3.UnitZ, normal, 1, 1.2f, startCap ? .2f : .5f, 0));
+                _e.Add(new(a, b, normal, normal, 1, 1.2f, startCap ? .2f : .5f, 0));
             }
             Face(P(s0, -1, z1, high), P(s1, -1, z1, high), P(s1, 1, z1, high), P(s0, 1, z1, high), Vector3.UnitZ, material, 0);
             var way = t.Line.Way(s0);

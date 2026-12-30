@@ -49,7 +49,8 @@ public sealed record Strip(string Kind, Curve Line, double S0, double S1, double
 /// <summary>Something long that stands along a curve and stops a car: barrier (concrete) or rail (steel on posts).</summary>
 public sealed record Rail(string Kind, Curve Line, double S0, double S1, double Off0, double Off1)
 {
-    public double Half => Kind == "barrier" ? .28 : .08;
+    public const double Thick = .28;                             // half a barrier, at its foot
+    public double Half => Kind == "barrier" ? Thick : .08;
 }
 
 /// <summary>A dirt road, for the maps: points close together.</summary>
