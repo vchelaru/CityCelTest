@@ -39,7 +39,7 @@ public sealed class RayStreaks : IDisposable
         {
             ref readonly var r = ref rays.Rays[i];
             _froms[i] = new(r.Begins.X, r.Begins.Y, r.Along.X, r.Along.Y);
-            _shapes[i] = new(r.Inside ? -r.Length : r.Length, r.Wide, r.Widens, r.Bright * r.Wing);          // the sign: side of the soft edge
+            _shapes[i] = new(r.Length, r.Wide, r.Widens, r.Bright * r.Wing);      // the sign: side of the soft edge
             most = Math.Max(most, r.Bright);
         }
         if (most * strength < .004f) return 0;
