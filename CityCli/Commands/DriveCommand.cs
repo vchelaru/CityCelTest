@@ -57,7 +57,7 @@ static class DriveCommand
             var car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
             if (!CityFiles.Cars().Contains(car)) throw args.Wrong($"there is no {car}. There are: {string.Join(", ", CityFiles.Cars().Select(Path.GetFileNameWithoutExtension))}");
             var traffic = Read("traffic.txt");
-            var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic));
+            var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic), region.Hubs.Exists(h => h.Railways.Count > 0));
             var at = new Vector2(start!.X, start.Y);
             run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
         }

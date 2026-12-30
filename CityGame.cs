@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Stories;
+using Traffic;
 using Flat = System.Numerics.Vector2;
 using Flat3 = System.Numerics.Vector3;
 
@@ -207,7 +208,7 @@ public sealed partial class CityGame : Game
         if (_map == null && !_mapOnly)
         {
             // other threads make the city, and beside it this one makes what needs no city
-            things = NewThings();
+            things = NewThings(source);
             around = Surround(source, palette = ReadPalette(), things);
             if (CityFiles.OtherPlan != null && source.Regions[0].Plan.Hubs[0] is var first) _start = (new((float)first.X, (float)first.Y), 0);
             around.Follow(new(_start.Position, 0), new(_start.Position, 0));
@@ -397,6 +398,7 @@ public sealed partial class CityGame : Game
         _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped };
         PrepareDamage();
         _trains?.Dispose();
+        _trainBodies = things == null ? null : new(things);
         _trains = new(work => work(GraphicsDevice), palette);
         yield return 110;                                                    // 70 of it for the people
         _renderer.SetPaints(palette.Paints);
@@ -414,6 +416,7 @@ public sealed partial class CityGame : Game
         _around = around;
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
         _scene.Areas = [.. Shine(around), .. _trains!.Show(around)];
+        _trainBodies?.Use(around.Regions.SelectMany(r => TrainBodies.Of(r.Built.Region)));
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
         LiftClouds();
@@ -525,7 +528,7 @@ public sealed partial class CityGame : Game
             WritePieces(region);
             var old = CityFiles.ToExport(CityFiles.Pieces(region, AllCars));
             LoadPeople();
-            var (things, palette) = (NewThings(), ReadPalette());
+            var (things, palette) = (NewThings(source), ReadPalette());
             Finish(Show(source, things, _car.State.InWorld, palette, Surround(source, palette, things)));
             Session?.Uses("city", texts);
             NewTraffic();
@@ -727,6 +730,7 @@ public sealed partial class CityGame : Game
     {
         _traffic?.Move(Traffic.Player.Of(car));
         _stepped++;
+        _trainBodies?.Move(Clock, car.Latest.InWorld.X, car.Latest.InWorld.Y);
         MovePeople(Traffic.Player.Of(car));
         _effects.Step(car);
         Fume(car);

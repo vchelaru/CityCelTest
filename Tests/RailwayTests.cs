@@ -197,6 +197,166 @@ public class RailwayTests
         Assert.Empty(CityChecks.Escapes(region, new(region)));
     }
 
+    /// <summary>Traffic waits for the train at the line, and nobody stops on the rails: not in a queue either, and not for the lights right behind them.</summary>
+    [Theory]
+    [InlineData("landmark station on Hon at 100 south\n" + Rails, 9, 400, 20)]
+    [InlineData("railway -60,-16.1 -> 260,-16.1", 9, 400, 20)]                       // too close to Hon for a car between them
+    [InlineData("sakura", 70, 260, 30)]
+    public void No_car_is_on_a_crossing_while_the_train_is(string rails, int cars, int seconds, int least)
+    {
+        var texts = rails == "sakura" ? CityFiles.PlanTexts(Path.Combine(AppContext.BaseDirectory, "sakura", "city.txt")) : [("", Streets + rails)];
+        Assert.Empty(PlanCheck.Run(texts[0].Item2, null, out var region, sections: rails == "sakura" ? CityFiles.Sections(texts) : null));
+        var way = region!.Hubs[0].Railways.Single();
+        var (hub, first) = (region.Plan.Hubs[0], way.Crossings[way.Crossings.Count / 2]);
+        var middle = first.Road.At(first.U, 0);
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(cars, 1), hub.X + middle.X, hub.Y + middle.Y);
+        int waited = 0, over = 0, step = 0;
+        var on = new bool[run.Cars.All.Count];
+        run.Run(seconds, now =>
+        {
+            if (step++ % 8 != 0) return;
+            foreach (var c in run.Cars.All.Where(c => c.Doing == Doing.Driving))
+            {
+                if (c.Why == "waits for a train") waited++;
+                bool was = on[c.Number];
+                on[c.Number] = false;
+                for (float d = c.Kind.Tail; d <= c.Kind.Nose; d += .3f)
+                {
+                    double x = c.X + d * MathF.Cos(c.Heading) - hub.X, y = c.Y + d * MathF.Sin(c.Heading) - hub.Y;
+                    if (!way.Line.Locate(x, y, out double v, out double off) || Math.Abs(off) > 2.9) continue;      // up to the barriers
+                    on[c.Number] = true;
+                    Assert.True(c.Speed > .3f, $"car {c.Number} stands on the rails at {x:0},{y:0} after {now:0} s: {c.Why}");
+                    for (int i = 0; i < Timetable.Cars; i++)
+                        Assert.False(way.Times.Car(i, now) is { } t && way.Line.Locate(t.X, t.Y, out double at, out _) && Math.Abs(at - v) < Timetable.Half + 1, $"car {c.Number} is where the train is, after {now:0} s");
+                }
+                if (on[c.Number] && !was) over++;
+            }
+        });
+        Assert.True(waited > 0 && over > least, $"{over} cars drove over the rails");
+        Assert.Empty(run.Red);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Stands);
+    }
+
+    // ------------------------------------------------------------ the car that is driven
+    /// <summary>It stands in its lane of Tate, before the rails or on them (u: from their middle, towards the south), and may go on when `goes` says so.</summary>
+    static DriveRun Drive(string folder, double u, float seconds, Func<double, float> gas)
+    {
+        var c = Town.LevelCrossings.Single(o => o.Road.Name == "Tate");
+        var traffic = System.Text.RegularExpressions.Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^cars(\s+)\S+", "cars${1}1");
+        var run = new DriveRun(folder, _ => Ground);
+        var at = new Vector2((float)c.Road.At(c.U, 0).X - 1.6f, (float)(c.Road.At(c.U, 0).Y - u));
+        run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Streets)],
+            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic), true), traffic, at, -MathF.PI / 2, _ => 0);
+        for (int i = 0; i < seconds * 120; i++) run.Go(new(gas(i * Car.Step), 0));
+        return run;
+    }
+
+    static double When(Func<Warning, bool> so, double after = 0)
+    {
+        var way = Town.Railways.Single();
+        int tate = way.Crossings.ToList().FindIndex(c => c.Road.Name == "Tate");
+        for (double t = after; t < after + way.Times.Period; t += .05) if (so(way.Times.At(tate, t))) return t;
+        throw new InvalidOperationException("never");
+    }
+
+    [Fact]
+    public void A_closed_barrier_stops_the_car_and_an_open_one_does_not()
+    {
+        var folder = Directory.CreateTempSubdirectory("barrier").FullName;
+        double down = When(w => w.Down >= 1), up = When(w => w.Down <= 0, down);
+        double y = Town.LevelCrossings.Single(o => o.Road.Name == "Tate") is var c ? c.Road.At(c.U, 0).Y : 0;
+        using var run = Drive(Path.Combine(folder, "1"), -14, (float)up + 6, t => t > down && t < down + 5 || t > up ? 1 : 0);
+        var before = run.Steps[(int)((up - 5) * 120)];
+        Assert.InRange(before.InWorld.Y, y + 2, y + 10);                    // it drove against the barrier and is still before it
+        Assert.True(run.Steps.Skip((int)(down * 120)).Take(600).Max(s => s.Motion.Velocity.Length()) > 2);
+        Assert.True(run.Steps[^1].InWorld.Y < y - 5, $"still at {run.Steps[^1].InWorld}");
+        Assert.All(run.Steps, s => Assert.InRange(s.Height, -.1f, .1f));
+        run.Dispose();
+        Assert.Equal(run.Steps, Session.Read(run.Path).Replay(_ => Ground));
+        Directory.Delete(folder, true);
+    }
+
+    /// <summary>u: how far from the middle of the rails it stands. At 3 only its tail is on them.</summary>
+    [Theory]
+    [InlineData(-2.5)]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void The_train_pushes_a_car_that_stands_on_the_rails_out_of_its_way(double u)
+    {
+        var folder = Directory.CreateTempSubdirectory("train").FullName;
+        double up = When(w => w.Down <= 0, When(w => w.Down >= 1));
+        using var run = Drive(Path.Combine(folder, "1"), u, (float)up + 3, _ => 0);
+        var way = Town.Railways.Single();
+        float hit = run.Steps.Max(s => s.Motion.Velocity.Length());
+        Assert.InRange(hit, 2, 25);
+        for (int i = 0; i < Timetable.Cars; i++)
+            for (int n = 0; n < run.Steps.Count; n += 10)
+                if (way.Times.Car(i, n * Car.Step) is { } t)
+                {
+                    var to = run.Steps[n].InWorld - new Vector2((float)t.X, (float)t.Y);
+                    Vector2 along = new((float)t.WayX, (float)t.WayY);
+                    Assert.False(Math.Abs(Vector2.Dot(to, along)) < Timetable.Half - 1 && Math.Abs(to.X * along.Y - to.Y * along.X) < 1, $"the car is inside the train after {n * Car.Step:0.0} s");
+                }
+        Directory.Delete(folder, true);
+    }
+
+    /// <summary>The barrier in front of it is down, but it stops only those that come from outside.</summary>
+    [Fact]
+    public void A_car_between_the_barriers_gets_out()
+    {
+        var folder = Directory.CreateTempSubdirectory("between").FullName;
+        double down = When(w => w.Down >= 1);
+        using var run = Drive(Path.Combine(folder, "1"), 0, (float)down + 3, t => t > down ? 1 : 0);
+        Assert.Equal(run.Steps[0].InWorld.Y, run.Steps[(int)(down * 120) - 1].InWorld.Y, .01f);
+        Assert.True(run.Steps[0].InWorld.Y - run.Steps[^1].InWorld.Y > 6);
+        Directory.Delete(folder, true);
+    }
+
+    /// <summary>Whoever is past the line of one barrier, but came when it was down, doesn't drive through it from there. The rails cross this street aslant, so its two barriers are not beside each other.</summary>
+    [Fact]
+    public void A_closed_barrier_stays_solid_for_a_car_that_came_later()
+    {
+        var things = new Movables(TrainBodies.Bodies, Things.Kinds);
+        var trains = new TrainBodies(things);
+        trains.Use(TrainBodies.Of(Region));
+        var c = Town.LevelCrossings.Single(o => o.Road.Name == "Tate");
+        var (x, y) = c.Road.At(c.U, 0);
+        int Solid(double at, double seconds)
+        {
+            trains.Move(seconds, x, at);
+            return Enumerable.Range(0, things.Count).Count(i => things.Kind(i) == TrainBodies.Barrier && things.Place(i, default).At.Z > -1);
+        }
+        double open = When(w => w.Lit == 0 && w.Down <= 0), down = When(w => w.Down >= 1, open), up = When(w => w.Down <= 0, down);
+        Assert.Equal(0, Solid(y + 20, open));
+        Assert.Equal(2, Solid(y + 20, down));                                   // those that it comes to
+        Assert.Equal(2, Solid(y, down + .1));
+        Assert.Equal(0, Solid(y, up));
+        Assert.Equal(0, Solid(y, down + Town.Railways.Single().Times.Period));                               // the next time it stood on the rails before
+    }
+
+    /// <summary>A thing that somebody left on the rails sleeps until the train comes, and then flies away from it.</summary>
+    [Fact]
+    public void The_train_pushes_things_that_lie_on_the_rails_out_of_its_way()
+    {
+        var way = Town.Railways.Single();
+        var on = way.Crossings[0].Road.At(way.Crossings[0].U, 0);
+        var at = new Vector2((float)on.X, (float)on.Y);
+        var things = new Movables([.. TrainBodies.Bodies, new Placed("barrel", at, 0, 0)], Things.Kinds);
+        var trains = new TrainBodies(things);
+        trains.Use(TrainBodies.Of(Region));
+        var origin = Car.Near(at);
+        for (int i = 0; i < 120 * way.Times.Period; i++)
+        {
+            things.Step((float)Car.Step, Ground.From(origin), origin);
+            trains.Move(i * Car.Step, at.X, at.Y);
+        }
+        var lies = things.Place(things.Count - 1, default).At;
+        Assert.InRange(Vector2.Distance(new(lies.X, lies.Y), at), 4, 200);
+        Assert.InRange(lies.Z, -.5f, 2);
+    }
+
     /// <summary>A town further out in the land has its crossings there too.</summary>
     [Fact]
     public void Rails_move_with_their_town()

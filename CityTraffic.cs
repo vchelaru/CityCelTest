@@ -15,6 +15,7 @@ public sealed partial class CityGame
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
     Trains? _trains;
+    TrainBodies? _trainBodies;
     long _stepped;                           // without traffic: since the things began
 
     /// <summary>What the trains and the traffic lights go by, in seconds.</summary>
@@ -23,11 +24,11 @@ public sealed partial class CityGame
     internal Cars? Cars => _traffic;
 
     /// <summary>Everything that moves by itself or when it is pushed, and what it began with, for the recording.</summary>
-    Movables? NewThings()
+    Movables? NewThings(IWorldSource source)
     {
         _trafficSettings = Load("traffic.txt", TrafficSettings.Parse) ?? _trafficSettings ?? throw new FormatException(_problem);
         if (OnLand is not { } land) return null;
-        return new Movables(Things.InGame(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0), _runs.Traffic ? _trafficSettings : null), Things.Kinds);
+        return new Movables(Things.InGame(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0), _runs.Traffic ? _trafficSettings : null, source.Regions.Any(r => r.Plan.Hubs.Exists(h => h.Railways.Count > 0))), Things.Kinds);
     }
 
     /// <summary>In the region that is played now, with the things that the car has.</summary>
@@ -78,6 +79,7 @@ public sealed partial class CityGame
             Need(new((float)c.X, (float)c.Y));
             _car.Things!.Step((float)CarPhysics.Car.Step, _world.From(origin), origin);
             _traffic!.Move(new(c.X, c.Y, 500, 0, 3, 1.5f, default));
+            _trainBodies!.Move(Clock, c.X, c.Y);
         }
         _car.Place(new((float)c.X, (float)c.Y), c.Heading, 500);                 // the driven car, out of the picture; what is drawn counts from it
         Recenter();
@@ -125,7 +127,7 @@ sealed class TrafficLights
         var blue = new List<bool>();
         foreach (var p in _cars.Map.Layout(net.Hub).Pieces.Where(p => SceneRegion.IsLight(p.Name)))
         {
-            var crossing = net.Crossings.Where(c => c.Lights).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
+            var crossing = net.Crossings.Where(c => c.Lights && !c.Rails).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
             if (crossing == null) continue;
             // the builder draws those of roads from the south to the north red
             bool vertical = p.Name.StartsWith("light_red");
