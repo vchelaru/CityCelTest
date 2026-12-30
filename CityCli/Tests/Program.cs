@@ -466,7 +466,7 @@ static string UnderClouds()
     var sky = new CloudSky(1, 680, new(11, 4.5f));
     var bright = new List<int>();
     // at 17:00 with clouds that rise over high land, of which nothing is drawn
-    var high = new CloudLift(new(-6000, -6000, 32, 401, Enumerable.Repeat(780f, 401 * 401).ToArray()), CloudPlan.Parse(File.ReadAllText("clouds.txt")));
+    var high = new CloudLift(new(-6000, -6000, 32, 401, Enumerable.Repeat(780f, 401 * 401).ToArray()), CloudPlan.Parse(File.ReadAllText("clouds.txt")), 1500);
     foreach (double hour in new[] { 14, 17.0 })
     {
         var light = Daylight.SunPath.Light(hour);

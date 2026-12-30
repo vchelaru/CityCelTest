@@ -42,6 +42,6 @@ rows     2500-4000  0.8
 colors   #FFFFFF #D6EBFF #9EC7F7 #6893D9
 steps    0.42 0.02       # how much a side must face the sun to be light, and not to be dark: 1 straight at it, -1 away
 cloudy   0.86  0.5       # how bright the dark side is when the sky is 1, for a fair day's. It gets darker from the second number on, below 1
-land     200  1500  500  # near mountains all clouds rise by up to so many meters, over so many meters of their way. One that would still touch the land shrinks away over the last number, and grows again behind it
+land     600  30        # clouds climb over mountains, over so many meters of their way, and keep so many meters between their foot and the land. A shorter way hugs the mountain closer
 mist     60   60        # close to a cloud and inside of it the whole picture turns into its color, near and far alike: from so many meters before it, half at its surface, and all so many meters inside
 shadow   0.82  200       # how dark it is under them, 0 to 1. And clouds that are shorter than this, in meters, throw no shadow
