@@ -127,6 +127,8 @@ public sealed class LandGround(Region region)
         return false;
     }
 
+    public bool InRiver(double x, double y) => _land.StreamAt(x, y) >= 0;
+
     /// <summary>The closest road: meters to its edge, or a lot when there is none. s: along it.</summary>
     public (double Beside, Freeway? Road, double S, double Off) Road(double x, double y)
     {

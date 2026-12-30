@@ -12,7 +12,7 @@ public sealed partial class Land
 
     /// <summary>How far from its edge the level of a river is known.</summary>
     public const double Banks = 40;
-    readonly record struct Reach(Spot A, Spot Way, double Per, double Level, double Dlevel, double Half, double Dhalf);
+    readonly record struct Reach(Spot A, Spot Way, double Per, double Level, double Dlevel, double Half, double Dhalf, int Stream, double From, double Long);
     readonly Dictionary<(int, int), List<Reach>> _reaches = new();
     const double Steepest = .3, Away = 62;                    // as far as a town levels the ground around it, see LandGround.Natural
 
@@ -53,11 +53,13 @@ public sealed partial class Land
             if (n - first < 60) continue;
             var points = Enumerable.Range(first, n - first).Select(i => (line[i], even[i], Math.Max(r.From + (r.To - r.From) * i / (n - 1), 5) / 2)).ToArray();
             Streams.Add(new(r.Name, points));
+            double from = 0;
             for (int i = 0; i + 1 < points.Length; i++)
             {
                 var (a, b) = (points[i], points[i + 1]);
                 var way = b.Item1 - a.Item1;
-                var reach = new Reach(a.Item1, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Item2, b.Item2 - a.Item2, a.Item3, b.Item3 - a.Item3);
+                var reach = new Reach(a.Item1, way, 1 / Math.Max(way.X * way.X + way.Y * way.Y, 1e-9), a.Item2, b.Item2 - a.Item2, a.Item3, b.Item3 - a.Item3, Streams.Count - 1, from, way.Length);
+                from += way.Length;
                 double far = Banks + Math.Max(a.Item3, b.Item3) + 1;
                 for (int x = (int)Math.Floor((Math.Min(a.Item1.X, b.Item1.X) - far) / Cell); x <= (int)Math.Floor((Math.Max(a.Item1.X, b.Item1.X) + far) / Cell); x++)
                     for (int y = (int)Math.Floor((Math.Min(a.Item1.Y, b.Item1.Y) - far) / Cell); y <= (int)Math.Floor((Math.Max(a.Item1.Y, b.Item1.Y) + far) / Cell); y++)
@@ -122,6 +124,43 @@ public sealed partial class Land
                 if (d < best) (best, level) = (d, r.Level + r.Dlevel * t);
             }
         return (best, level);
+    }
+
+    /// <summary>The river whose water is at a place, by its number in Streams, or -1.</summary>
+    public int StreamAt(double x, double y)
+    {
+        double best = 0;
+        int stream = -1;
+        if (_reaches.TryGetValue(((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var near))
+            foreach (var r in near)
+            {
+                var (d, t) = To(new(x, y), r.A, r.Way, r.Per);
+                d -= r.Half + r.Dhalf * t;
+                if (d < best) (best, stream) = (d, r.Stream);
+            }
+        return stream;
+    }
+
+    /// <summary>
+    /// Where a place in a river is: meters down along it and to the left of its middle, and how much it flows there, 0 to 1. Close to where a river ends in another one, in a lake or in the
+    /// sea it is 0 for both, so that what is painted along the one goes over into the other.
+    /// </summary>
+    public (double Along, double Left, double Flows) Flow(int stream, double x, double y)
+    {
+        double best = 1e9, along = 0, left = 0;
+        var p = new Spot(x, y);
+        if (_reaches.TryGetValue(((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var near))
+            foreach (var r in near)
+            {
+                if (r.Stream != stream) continue;
+                var (d, t) = To(p, r.A, r.Way, r.Per);
+                if (d >= best) continue;
+                (best, along) = (d, r.From + t * r.Long);
+                left = (r.Way.X * (y - r.A.Y) - r.Way.Y * (x - r.A.X)) / r.Long;
+            }
+        double calm = Shaped(x, y, false).Bank;
+        foreach (var s in Streams) calm = Math.Min(calm, (s.Points[^1].At - p).Length - 25);
+        return (along, left, Math.Clamp(calm / 40, 0, 1));
     }
 
     /// <summary>The land with a shore for each water, for what is drawn and driven on. streams: also the rivers, not only the sea and the lakes.</summary>

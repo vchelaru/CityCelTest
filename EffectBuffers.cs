@@ -74,6 +74,9 @@ public sealed class EffectBuffers : IDisposable
         foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex, _disc, _discIndex }) r.Dispose();
     }
 
+    /// <summary>Seconds of driving.</summary>
+    public float Time => _effects.Time;
+
     /// <summary>In the world.</summary>
     public SteamOutlet[] Outlets { set { _outlets = value; Near(); } }
 

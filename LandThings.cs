@@ -5,16 +5,18 @@ namespace CityCelTest;
 
 /// <summary>
 /// Small things in clusters on open ground: grass, flowers, shrubs and stones in the plain, fences beside the roads, reeds on the banks, driftwood and boats on the beaches.
+/// Rocks, buoys and fishing boats in the sea.
 /// Most of them lie where nothing else is, with calm ground between them. They follow from the land and its trees, so they are the same every time. A car drives through the soft
 /// ones, and stones, driftwood, boats and fences stop it. No graphics.
 /// </summary>
 public static class LandThings
 {
-    const string White = "flowers_white_yellow", Yellow = "flowers_yellow_orange", Pink = "flowers_pink_white", Wood = "driftwood", Boat = "rowboat", Fence = "fence", Reeds = "reeds", Stones = "rocks";
+    const string White = "flowers_white_yellow", Yellow = "flowers_yellow_orange", Pink = "flowers_pink_white", Wood = "driftwood", Boat = "rowboat", Fence = "fence", Reeds = "reeds", Stones = "rocks", Skerry = "skerry", Buoy = "buoy", Floats = "floats", Trawler = "trawler";
     /// <summary>All models, and how much farther away than a tree each counts for its level of detail. Where a tree would change to its third model it is gone.</summary>
     static readonly Dictionary<string, float> Farther = new()
     {
         ["tuft"] = 3, [White] = 2.6f, [Yellow] = 2.6f, [Pink] = 2.6f, ["pampas"] = 2, [Reeds] = 2, ["shrub"] = 1.6f, [Stones] = 1.8f, [Wood] = 1.8f, [Boat] = 1.4f, [Fence] = 1.8f,
+        [Skerry] = .8f, [Buoy] = 1.1f, [Floats] = 1.6f, [Trawler] = .6f,
     };
     public static IEnumerable<string> Models => Farther.Keys;
     public static bool Is(string model) => Farther.ContainsKey(model);
@@ -26,7 +28,9 @@ public static class LandThings
     /// <summary>The side of a fence is a wall for a car, as in the towns.</summary>
     public const double Post = .08;
 
-    public static bool Stops(string model) => model is Stones or Wood or Boat or Fence;
+    public static bool Stops(string model) => model is Stones or Wood or Boat or Fence or Skerry or Buoy or Trawler;
+    /// <summary>It lies on the water and moves a little with it.</summary>
+    public static bool Floating(string model) => model is Buoy or Floats or Trawler;
     /// <summary>What stops a car, and up to which height.</summary>
     public static IEnumerable<(Rect At, float Top)> Solids(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Select(r => (r, (float)(t.Z + High)));
     /// <summary>Both ends of a fence.</summary>
@@ -261,6 +265,26 @@ public static class LandThings
                 (x, y) = (x + dx * on - dy / l * wide, y + dy * on + dx / l * wide);
                 int turn = (int)(Math.Atan2(dy, dx) * 180 / Math.PI) + 60 + (int)(60 * Hash(x, y + 5));
                 if (Foot(Reeds, x, y, 0) is { } z && z - c.Water is > -.1 and < 1.6) things.Add(new(Reeds, x, y, z - .05, turn, Sizes: LandTrees.Size(.67 + .4 * Hash(x, y), .5) | 7 << 20));
+            }
+        }
+        // ---- in the sea: rocks in groups off some shores, buoys, floats and a boat here and there farther out. None where a road or a town is close
+        const double open = 34;
+        for (int j = (int)Math.Floor(land.Y0 / open) - 1; j * open < land.Y1; j++)
+        {
+            if (j % 8 == 0) yield return null;
+            for (int i = (int)Math.Floor(land.X0 / open) - 1; i * open < land.X1; i++)
+            {
+                double x = (i + Hash(i + 21, j)) * open, y = (j + Hash(j, i + 41)) * open, h = Hash(i + 1, j + 6);
+                if (!land.Grow(-14).Contains(x, y) || Near(x, y) is not { Bank: < -7 and var bank, Water: < .2f and > -1 }) continue;
+                string? model = bank > -38 ? h < .55 && LandLook.Noise(x / 190 + 5, y / 190) > .56 ? Skerry : null
+                    : bank > -260 && h > .97 ? Buoy : bank is < -60 and > -400 && h is > .90 and < .912 ? Floats : bank < -90 && h is > .885 and < .892 ? Trawler : null;
+                if (model == null || ground.InTown(x, y, 60) || ground.InRiver(x, y)) continue;
+                double wide = model switch { Skerry => 3, Trawler => 5, Floats => 9, _ => 1 };
+                bool near = false;
+                foreach (var f in ground.Roads) near |= f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + 12 + wide;
+                if (near || model != Floats && !Free(x, y, wide)) continue;
+                things.Add(new(model, x, y, 0, (int)(Hash(j, i + 5) * 360)));
+                if (model != Floats) Stand(x, y, wide, false);
             }
         }
         yield return things.ToArray();

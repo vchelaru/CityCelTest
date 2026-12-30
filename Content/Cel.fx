@@ -82,6 +82,16 @@ float3 Grown(float part, float sizes)
 
 float Part(float z) { return floor((z + 8) / 32); }
 
+// The rhythms of the water, see GroundPaint.Tides: how far a river has moved, and three angles that only grow
+float4 Tides;
+
+// What floats goes up and down a little, and leans to and fro, each in its own time. v: from its middle, turned as it lies
+float3 Afloat(float3 v, float turn)
+{
+    float2 lean = float2(sin(Tides.y + turn * 5), sin(Tides.z + turn * 9)) * .04;
+    return float3(v.xy + lean * v.z, v.z - dot(v.xy, lean) + .07 * sin(Tides.w * 2 + turn * 7));
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
     if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
@@ -94,8 +104,10 @@ float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
     if (v.z > 0) v.z *= grown.y;                           // what is in the ground stays as deep
     else if (grown.y < .1) v.z = 0;
     sincos(place.w, s, c);
-    v.z += dot(float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c), paint.yz);
-    return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+    float3 turned = float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+    if (paint.y > 15) return Afloat(turned, place.w);
+    turned.z += dot(float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c), paint.yz);
+    return turned;
 }
 
 // The normal of a copy
@@ -991,27 +1003,37 @@ sampler2D GroundSampler = sampler_state
     Texture = <GroundMap>; MinFilter = Anisotropic; MagFilter = Linear; MipFilter = Linear; MaxAnisotropy = 8; AddressU = Wrap; AddressV = Wrap;
 };
 
-// what kind of ground it is, and for sand the meters to the water / 64
-float2 GroundKind(inout SolidIn i)
+// Water: the same for each use there, and it moves. Each shape is so many times longer than wide
+float4 WaterAt[3];
+static const float3 WaterSlim = float3(1.9, 1.4, 1.6);
+
+// What kind of ground it is, and for sand and water the meters to the shore / 64, below 0 on the water. flow: where a point of water is in a river, see GroundPaint.Flowing
+float2 GroundKind(inout SolidIn i, out float3 flow)
 {
     float2 what = float2(floor(i.Mid.a * 255 - 100 + .5), i.Normal.w);
     if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what.x = 0;
+    flow = i.Normal.xyz;
     if (what.x > 4.5) i.Normal.w = 0;
+    if (what.x > 5.5) i.Normal.xyz = float3(0, 0, 1);
     return what;
 }
 
 SolidOut GroundVS(SolidIn i)
 {
-    float2 what = GroundKind(i);
+    float3 flow;
+    float2 what = GroundKind(i, flow);
     SolidOut o = SolidVS(i);
+    if (what.x > 5.5) o.Normal = flow;
     o.Mirror = what;
     return o;
 }
 
 NightOut NightGroundVS(SolidIn i)
 {
-    float2 what = GroundKind(i);
+    float3 flow;
+    float2 what = GroundKind(i, flow);
     NightOut o = NightVS(i);
+    if (what.x > 5.5) o.Normal.xyz = flow;
     o.Cell.xy = what;
     return o;
 }
@@ -1020,6 +1042,46 @@ float4 GroundPattern(float2 p, int use)
 {
     float4 a = GroundAt[use];
     return tex2D(GroundSampler, float2(p.x * a.x + p.y * a.y, p.y * a.x - p.x * a.y) + a.zw);
+}
+
+float2 OnWater(float2 p, float4 a, float slim) { return float2(p.x * a.x + p.y * a.y, (p.y * a.x - p.x * a.y) * slim) + a.zw; }
+
+// Water: bands that drift and change, two pale steps where it is shallow, foam along the sea that comes and goes, and some flat glints. A river has long bands that move down it.
+// Small shapes are gone before they are too small to hold still.
+float3 Rippled(float3 at, float2 what, float3 flow, float3 c, float3 shade, float night)
+{
+    float away = length(at - Eye), close = saturate(2 - away / 130), shore = what.y * -64, river = flow.z, sea = step(6.5, what.x) * (1 - river);
+    float4 wide = tex2D(GroundSampler, OnWater(at.xy, WaterAt[0], WaterSlim.x)), vast = tex2D(GroundSampler, OnWater(at.xy, WaterAt[1], WaterSlim.y));
+    float4 small = .5, down = .5;
+    if (close > 0) small = lerp(.5, tex2D(GroundSampler, OnWater(at.xy, WaterAt[2], WaterSlim.z)), close);
+    if (river > 0) down = tex2D(GroundSampler, float2(flow.x * 2 - Tides.x, flow.y * 64 / 96));         // 48 m long and 6 m wide
+    float band = lerp(wide.r * .72 + vast.g * .28, down.r * .85 + small.g * .15, river);
+    float3 deep = lerp(float3(.84, .91, .965), float3(.80, .86, .92), night), pale = lerp(float3(1.30, 1.16, 1.04), float3(1.22, 1.20, 1.14), night);
+    // wide places are calm, and others have many bands
+    float calm = (vast.b - .5) * .22, light = Hard(-band + calm, -.425);
+    float3 by = lerp(1, deep, Hard(band + calm, .575)) * lerp(1, pale, light);
+    // the border of a shallow is wavy, and moves with the bands
+    float wave = (small.g - .5) * 5 + (lerp(wide.b, down.b, river) - .5) * lerp(5, 11, sea);
+    float2 steps = lerp(float2(4.2, 1.5), float2(17, 7), sea);
+    float step1 = Hard(wave - shore, -steps.x);
+    float step2 = Hard(wave * .6 - shore, -steps.y);
+    by = lerp(by, lerp(float3(1.52, 1.26, 1.05), float3(1.34, 1.30, 1.20), night), step1) * lerp(1, float3(1.24, 1.11, 1.02), step2);
+    // glints open and close as the two layers pass each other, only in some places
+    float glint = Hard(lerp(small.a, down.a, river) * close, .66) * Hard(vast.b + (wide.g - .5) * .5, .58) * close;
+    by = lerp(by, by * float3(1.38, 1.22, 1.08), glint);
+    // Under an orange sun ground and water would look alike: then it has the blue and violet that it has in the shade, and only what is pale on it has the color of the sun
+    float evening = saturate((TintLight.x - TintLight.z) * 1.6);
+    float3 cool = lerp(shade, c, .22);
+    float warm = max(max(light * .16, step1 * .34 + step2 * .3), glint * .8);
+    c = saturate(lerp(c, lerp(cool, c, warm), evening) * by);
+    // Foam: the line at the edge of the sea runs up and back, another one farther out breaks up and closes. On a lake or a river only bits of a thin one
+    float slow = vast.r * 20, line1 = lerp(.3, 1.2 + .8 * sin(Tides.y + slow), sea), line2 = 5.4 + 1.5 * sin(Tides.z + slow * .8) + (small.b - .5) * 3;
+    float white = Hard(lerp((down.b - .55) * .6, .42 + .5 * (small.r - .5), sea) - abs(shore - line1), 0);
+    white = max(white, Hard(2.2 * (small.r - .5) + .5 * sin(Tides.w + slow) - abs(shore - line2), 0) * sea);
+    // white, but in the dark as blue as all else there
+    float bright = dot(c, float3(.299, .587, .114));
+    float3 foam = lerp(saturate(bright * float3(1.55, 1.62, 1.66) + .06 * (1 - night)), c * float3(1.7, 1.65, 1.45), night * saturate(1.8 - bright * 7));
+    return lerp(c, foam, white * saturate(2.4 - away / 80));
 }
 
 // The color as it was is the main tone. Round, irregular patches of two sizes lie in it, as many lighter ones as darker ones. Far away the texture is even, and they are gone before they are too small to hold still.
@@ -1051,8 +1113,28 @@ float3 Patched(float3 at, float2 what, float3 c, float night)
     return lerp(c, saturate(c * by), step(.5, what.x));
 }
 
-float4 GroundPS(SolidOut i) : COLOR0 { return float4(Patched(i.World.xyz, i.Mirror, Shaded(i), 0), MarkRoom); }
-float4 NightGroundPS(NightOut i) : COLOR0 { return float4(Patched(i.World.xyz, i.Cell.xy, NightColor(i, false, true, true), 1), MarkRoom); }
+float4 GroundPS(SolidOut i) : COLOR0
+{
+    float3 flow = i.Normal;
+    bool wet = i.Mirror.x > 5.5;
+    if (wet) i.Normal = float3(0, 0, 1);
+    float3 c = Shaded(i);
+    // not a ?: which would work out both
+    if (wet) c = Rippled(i.World.xyz, i.Mirror, flow, c, i.Shade, 0);
+    else c = Patched(i.World.xyz, i.Mirror, c, 0);
+    return float4(c, MarkRoom);
+}
+
+float4 NightGroundPS(NightOut i) : COLOR0
+{
+    float3 flow = i.Normal.xyz;
+    bool wet = i.Cell.x > 5.5;
+    if (wet) i.Normal.xyz = float3(0, 0, 1);
+    float3 c = NightColor(i, false, true, true);
+    if (wet) c = Rippled(i.World.xyz, i.Cell.xy, flow, c, i.Shade, 1);
+    else c = Patched(i.World.xyz, i.Cell.xy, c, 1);
+    return float4(c, MarkRoom);
+}
 
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }

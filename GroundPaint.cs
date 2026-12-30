@@ -12,10 +12,15 @@ namespace CityCelTest;
 public sealed class GroundPaint
 {
     // the numbers are those in Cel.fx
-    static readonly Dictionary<string, byte> Kinds = new() { ["grass"] = 1, ["field"] = 1, ["rice"] = 2, ["wheat"] = 3, ["stubble"] = 3, ["verge"] = 4, ["sand"] = 5 };
+    static readonly Dictionary<string, byte> Kinds = new() { ["grass"] = 1, ["field"] = 1, ["rice"] = 2, ["wheat"] = 3, ["stubble"] = 3, ["verge"] = 4, ["sand"] = 5, ["water"] = 6, ["sea"] = 7 };
     const byte First = 100;
     /// <summary>The corners of sand hold how far it is to the water, up to this many meters, where others say how far a decal floats.</summary>
     public const float Shore = 64;
+    /// <summary>Along a river its picture repeats after so many meters.</summary>
+    public const double River = 768;
+
+    /// <summary>Where a corner of water is in a river, in place of its normal, see Land.Flow. along: up to a river and a bit.</summary>
+    public static Vector3 Flowing(double along, double left, double flows) => new((float)(along / River / 2), (float)Math.Clamp(left / Shore, -1, 1), (float)flows);
 
     public static Color Marked(string color, Color mid)
     {
@@ -27,13 +32,18 @@ public sealed class GroundPaint
 
     // Each use of the texture has a size and a turn of its own, so that they don't repeat together: how many meters one shape is about wide
     static readonly (double Wide, double Turn)[] Uses = [(46, .4), (17, 1.9), (13, 2.7), (5.5, .9)];
+    // The same for the water, whose picture also moves: so many meters a second to the way of its turn, and to the left of that. Slim: how much narrower than long a shape is.
+    // Two layers that move apart, so that every shape changes slowly into another
+    static readonly (double Wide, double Turn, double Slim, double Along, double Left)[] Waters = [(60, 1.25, 1.9, .8, .15), (170, .45, 1.4, -.6, .7), (11, 1.1, 1.6, .5, -.2)];
+    /// <summary>Meters that a river flows in a second.</summary>
+    const double Flows = 2.4;
     const int Size = 512, Cells = 16;
-    readonly EffectParameter _at;
-    readonly Vector4[] _uses = new Vector4[Uses.Length];
+    readonly EffectParameter _at, _waters, _tides;
+    readonly Vector4[] _uses = new Vector4[Uses.Length], _moved = new Vector4[Waters.Length];
 
     public GroundPaint(GraphicsDevice device, Effect fx)
     {
-        _at = fx.Parameters["GroundAt"];
+        (_at, _waters, _tides) = (fx.Parameters["GroundAt"], fx.Parameters["WaterAt"], fx.Parameters["Tides"]);
         var t = new Texture2D(device, Size, Size, true, SurfaceFormat.Color);
         var level = Paint();
         for (int l = 0, size = Size; size > 0; l++, size /= 2)
@@ -45,11 +55,27 @@ public sealed class GroundPaint
     }
 
     /// <summary>origin: the point of the world that the shaders count from. What it is in the texture is worked out here, where numbers are exact far from 0,0.</summary>
-    public void Apply(Flat origin)
+    /// <param name="time">Seconds of driving, see CarEffects.Time: the water stands still when they do.</param>
+    public void Apply(Flat origin, double time)
     {
         for (int i = 0; i < Uses.Length; i++) _uses[i] = At(i, origin);
         _at.SetValue(_uses);
+        for (int i = 0; i < Waters.Length; i++) _moved[i] = Moved(i, origin, time);
+        _waters.SetValue(_moved);
+        _tides.SetValue(Tides(time));
     }
+
+    // Everything that moves is a share of one turn or of one picture, so nothing jumps when it begins again
+    internal static Vector4 Moved(int use, Flat origin, double time)
+    {
+        var (wide, turn, slim, along, left) = Waters[use];
+        double c = Math.Cos(turn) / (wide * Cells), s = Math.Sin(turn) / (wide * Cells);
+        double u = origin.X * c + origin.Y * s - along * time / (wide * Cells), v = (origin.Y * c - origin.X * s - left * time / (wide * Cells)) * slim;
+        return new((float)c, (float)s, (float)(u - Math.Floor(u)), (float)(v - Math.Floor(v)));
+    }
+
+    /// <summary>How far a river has moved, as a share of River, and the three rhythms of the foam.</summary>
+    internal static Vector4 Tides(double time) => new((float)(time * Flows / River % 1), (float)(time * .95 % Math.Tau), (float)(time * .74 % Math.Tau), (float)(time * .52 % Math.Tau));
 
     internal static Vector4 At(int use, Flat origin)
     {

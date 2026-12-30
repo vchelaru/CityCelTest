@@ -297,7 +297,7 @@ public class LandGroundTests
     }
 
     /// <summary>
-    /// The small things stand on the ground that is drawn, and never on or right beside a road, in a town, in water, on a cut or at the mouth of a tunnel. Those of stone and wood stop a car, also far from 0,0,
+    /// The small things stand on the ground that is drawn, and never on or right beside a road, in a town, in water, on a cut or at the mouth of a tunnel. Those of the sea are on its water, in no river and under no bridge. Those of stone and wood stop a car, also far from 0,0,
     /// but not one that is over them, and a car fits between any two of them. The plants stop none.
     /// </summary>
     [Fact]
@@ -326,13 +326,14 @@ public class LandGroundTests
                 // of what is soft every tenth will do
                 if (!solid && n % 10 != 0) continue;
                 if (region.Hubs.Any(h => h.Bounds.Contains(t.X, t.Y))) wrong.Add($"{at} is in a town");
-                if (tiles[k].At(t.X, t.Y)?.Height is not { } z || Math.Abs(z - t.Z) > .15) wrong.Add($"{at} is not on the ground");
                 var g = ground.At(t.X, t.Y);
-                if (g.Bank < 0) wrong.Add($"{at} is in water");
+                bool sea = t.Model is "skerry" or "buoy" or "floats" or "trawler";
+                if (sea ? t.Z != g.Water : tiles[k].At(t.X, t.Y)?.Height is not { } z || Math.Abs(z - t.Z) > .15) wrong.Add($"{at} is not on the ground");
+                if (sea ? g.Bank > -4 || ground.InRiver(t.X, t.Y) : g.Bank < 0) wrong.Add($"{at} is {(sea ? "not in the sea" : "in water")}");
                 if (g.High < Math.Max(g.Land, g.Low)) wrong.Add($"{at} is on a cut");
                 if (ground.Mouths.Any(m => m.Item1.Grow(8).Contains(t.X, t.Y))) wrong.Add($"{at} is at a tunnel");
                 foreach (var f in region.Freeways)
-                    if (f.Line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + (solid ? 1.5 : 0)) wrong.Add($"{at} is on {f.Plan.Name}");
+                    if (f.Line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + (sea ? 9 : solid ? 1.5 : 0)) wrong.Add($"{at} is on {f.Plan.Name}");
                 foreach (var r in solids) hard.Add((n, (r.At.X0 + r.At.X1) / 2, (r.At.Y0 + r.At.Y1) / 2, (r.At.X1 - r.At.X0) / 2));
                 world ??= new World([areas[k]]);
                 var middle = new System.Numerics.Vector2((float)t.X + .05f, (float)t.Y + .03f);

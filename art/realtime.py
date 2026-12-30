@@ -440,7 +440,7 @@ def piece(name):
         countryside.cedars(name, bigcity.FAR)
     elif kind in ("bamboo", "hasa", "ripe", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench"):
         getattr(countryside, kind)(name)
-    elif kind in ("tuft", "pampas", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence"):
+    elif kind in ("tuft", "pampas", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler"):
         getattr(countryside, kind)(name, bigcity.FAR)
     elif kind == "flowers":                      # the color of the petals, and of their middle
         countryside.flowers(name, a[0], a[1], bigcity.FAR)

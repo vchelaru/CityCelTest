@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "cumulus" };
+        "gantry", "car", "truck", "taxi", "track", "train", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };
@@ -92,6 +92,9 @@ public static class Catalog
             case "bench": return new[] { Box(0, 0, .8, .2) };
             case "rocks": return new[] { Box(0, 0, .65, .65), Box(1.15, .4, .35, .35) };
             case "driftwood": return Enumerable.Range(-3, 7).Select(i => Box(i * .55, 0, .22, .22)).ToArray();        // along it, as it lies in any direction
+            case "skerry": return [Box(0, 0, 1.4, 1.4), Box(2.3, .8, .8, .8)];
+            case "buoy": return [Box(0, 0, .6, .6)];
+            case "trawler": return Enumerable.Range(-3, 7).Select(i => Box(i * 1.3, 0, .9, .9)).ToArray();
             case "rowboat": return Enumerable.Range(-2, 5).Select(i => Box(i * .8, 0, .6, .6)).ToArray();
             case "vending": return new[] { Box(0, .36, .53, .36) };
             case "guardrail": return new[] { Box(0, 0, 2, .06) };

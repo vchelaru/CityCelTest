@@ -13,18 +13,31 @@ public sealed partial class CityMesh
     Profile? _over;                                                  // the heights of the road that things lie along now
     static Vector3 Xna(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
+    /// <summary>What GroundPaint needs to know of a corner of water. shore: meters to its edge, below 0 on it. river: see Land.StreamAt. Along a river the first corner of a piece says how often the picture was repeated before it.</summary>
+    int Wet(Vector3 at, float shore, int river, ref double before)
+    {
+        var flow = Vector3.Zero;
+        if (river >= 0)
+        {
+            var (along, left, flows) = _region.Plan.Land!.Land.Flow(river, at.X, at.Y);
+            if (double.IsNaN(before)) before = Math.Floor(along / GroundPaint.River) * GroundPaint.River;
+            flow = GroundPaint.Flowing(along - before, left, flows);
+        }
+        return Corner("water", at, flow, Math.Clamp(shore, -GroundPaint.Shore, 0));
+    }
+
     readonly record struct CornerKey(Vector3 At, Vector3 Normal, string Color, float Shore)
     {
         public override int GetHashCode() => (BitConverter.SingleToInt32Bits(At.X) * 486187739 + BitConverter.SingleToInt32Bits(At.Y)) * 486187739 + Color.Length * 31 + Color[0];
     }
 
-    /// <summary>shore: meters to the water, for sand.</summary>
+    /// <summary>shore: meters to the water, for sand, and for water, whose normal is always up: there it is the way that it flows, see Wet.</summary>
     int Corner(string color, Vector3 at, Vector3 normal, float shore = 0)
     {
         if (_corners.TryGetValue(new(at, normal, color, shore), out int i)) return i;
         var (light, mid, shade) = _palette[color];
         if (color == "water") light = mid;
-        _v.Add(new SolidVertex { Position = at, Normal = new NormalizedShort4(new Vector4(normal, shore / GroundPaint.Shore)), Light = light, Mid = GroundPaint.Marked(color, mid), Shade = shade });
+        _v.Add(new SolidVertex { Position = at, Normal = new NormalizedShort4(new Vector4(normal, shore / GroundPaint.Shore)), Light = light, Mid = GroundPaint.Marked(color == "water" && at.Z < .25f ? "sea" : color, mid), Shade = shade });
         return _corners[new(at, normal, color, shore)] = _v.Count - 1;
     }
 
@@ -33,10 +46,18 @@ public sealed partial class CityMesh
 
     void Put(LandCut.Piece p, string color)
     {
-        int first = 0, last = 0;
+        int first = 0, last = 0, river = -1;
+        double before = double.NaN;
+        bool water = color == "water";
+        if (water)
+        {
+            var middle = Vector3.Zero;
+            for (int i = 0; i < p.Count; i++) middle += p.At(i) / p.Count;
+            river = _region.Plan.Land!.Land.StreamAt(middle.X, middle.Y);
+        }
         for (int i = 0; i < p.Count; i++)
         {
-            int c = Corner(color, p.At(i), color == "water" ? Vector3.UnitZ : p.Facing(i), color == "sand" ? Math.Clamp(p[i][LandCut.Shore], 0, GroundPaint.Shore) : 0);
+            int c = water ? Wet(p.At(i), p[i][LandCut.Shore], river, ref before) : Corner(color, p.At(i), p.Facing(i), color == "sand" ? Math.Clamp(p[i][LandCut.Shore], 0, GroundPaint.Shore) : 0);
             if (i == 0) first = c;
             else if (i > 1 && last != first && c != last && c != first) _i.AddRange([first, last, c]);
             last = c;
@@ -460,9 +481,14 @@ public sealed partial class CityMesh
                     var way = (s.Points[Math.Min(k + 1, s.Points.Length - 1)].At - s.Points[Math.Max(k - 1, 0)].At).Unit;
                     return new((float)(at.X - way.Y * half * side), (float)(at.Y + way.X * half * side), (float)level + LandFar.Over);
                 }
-                Vector3 e = On(i, -1), f = On(i + 3, -1), g = On(i + 3, 1), h = On(i, 1);
-                int E = Corner("water", e, Vector3.UnitZ), G = Corner("water", g, Vector3.UnitZ);
-                _i.AddRange([E, Corner("water", f, Vector3.UnitZ), G, E, G, Corner("water", h, Vector3.UnitZ)]);
+                int river = land.Streams.IndexOf(s);
+                double turns = double.NaN;
+                int Bank(int k, int side) => Wet(On(k, side), side == 0 ? -(float)s.Points[k].Half : 0, river, ref turns);
+                for (int side = -1; side < 1; side++)
+                {
+                    int e = Bank(i, side), g = Bank(i + 3, side + 1);
+                    _i.AddRange([e, Bank(i + 3, side), g, e, g, Bank(i, side + 1)]);
+                }
             }
             sections.Add(_i.Count / 3 - before);
             before = _i.Count / 3;

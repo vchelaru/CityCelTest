@@ -17,7 +17,9 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
 
     /// <summary>The Paint of a tree on a slope: how much higher the ground is a meter to the east, and to the north. sizes: see LandTrees.Sizes. far: it counts as so many times farther away. See Stand in Cel.fx.</summary>
     public static Vector4 Leaning(float east, float north, int sizes = 0, float far = 1) => new(-far, east, north, sizes);
-    readonly bool Leans => Paint.X < -.5f && (Paint.Y != 0 || Paint.Z != 0);
+    /// <summary>In place of east: it floats, and moves with the water, see Afloat in Cel.fx.</summary>
+    public const float Floats = 16;
+    readonly bool Leans => Paint.X < -.5f && Paint.Y != Floats && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>
     public readonly Copy By(Vector3 shift) => new(Place + new Vector4(shift, 0), Paint, Lean);
@@ -409,6 +411,7 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         FitCascades(view, projection);
+        _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves
         Cull(batches, viewProjection, eye, projection.M22 * _size.Y / 2, small);
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
@@ -466,7 +469,6 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = FrontFaces;
         effects?.Prepare();
         Hills.Apply(origin);
-        _paint.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         Solids(false);
         Fading();
