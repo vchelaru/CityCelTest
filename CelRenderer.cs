@@ -62,6 +62,9 @@ public sealed class Batch
     public bool Small;
     /// <summary>For the woods far away, see LandWoods: the share of all trees that its copies are. In each group those that are drawn first come first. 0: another batch.</summary>
     public float Full;
+    /// <summary>The square has its own trees now: these go one by one, in about 1.5 seconds, so that nobody sees all of them change at once.</summary>
+    public bool Going;
+    internal float Left = 1;
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
@@ -658,7 +661,11 @@ public sealed class CelRenderer : IDisposable
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
                 float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
-                if (b.Full > 0) last = small == null ? LandWoods.Reach : 0;
+                if (b.Full > 0)
+                {
+                    if (small == null) b.Left = b.Going ? Math.Max(b.Left - .011f, 0) : 1;
+                    last = small == null && b.Left > 0 ? LandWoods.Reach : 0;
+                }
                 var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -684,7 +691,7 @@ public sealed class CelRenderer : IDisposable
                         (from, to) = (group.Start, group.Start + group.Count);
                         if (b.Full > 0)
                         {
-                            to = from + (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1));
+                            to = from + (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1) * b.Left);
                             for (int i = from; i < to; i++) (_found[all], _band[all++]) = (i, (byte)(LineBands.Length - 1));
                             continue;
                         }

@@ -49,7 +49,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public const float Near = 1800, Far = 4000, Keep = 300;
     /// <summary>The physics waits when anything this close isn't complete. The traffic lives up to 900 m away.</summary>
     public const float Solid = 1100;
-    const float Tile = 1250;
+    internal const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
 
     sealed class Area { public (string, Batch)[]? Copies; public (string, Batch)[] Trees = []; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = [];
@@ -245,7 +245,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
-        batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Own == null && a.Woods != null).SelectMany(a => a.Woods!));
+        batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Woods != null).SelectMany(a => a.Woods!));
+        var going = areas.Where(a => a.Woods != null).SelectMany(a => a.Woods!).ToHashSet();
         foreach (var part in _parts.Values)
             if (part.Scene.Whole is { } whole && batches.IndexOf(whole) is >= 0 and var at0)
                 batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
@@ -255,7 +256,11 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet(),
             wanted.Select(r => _parts[r.Index].Scene.Hills).FirstOrDefault(h => h != null));
         yield return false;
-        _work.Enqueue(_ => show(Now = next));
+        _work.Enqueue(_ =>
+        {
+            foreach (var b in batches) if (b.Full > 0) b.Going = going.Contains(b);
+            show(Now = next);
+        });
         foreach (var b in gone) _work.Enqueue(_ => b.Model.Dispose());
     }
 

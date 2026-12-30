@@ -526,6 +526,10 @@ public class LandGroundTests
         Assert.True(Enumerable.Range(4, 5).All(b => singles[b] > slopes[b] * .03) && cliffs > 100 && painted == 0, all);
     }
 
+    /// <summary>A square gets its own trees as a whole: with fewer far ones at its back, the wood there would close up at that moment.</summary>
+    [Fact]
+    public void NoFarTreeIsMissingWhenASquareGetsItsOwn() => Assert.Equal(1, LandWoods.Share(Surroundings.Tile + (float)LandTile.Size));
+
     /// <summary>Where the ground of a square isn't there yet, few triangles stand for its trees: at the same places, or a car that comes closer sees the woods change.</summary>
     [Fact]
     public void WoodsFarAwayAreThoseCloseBy()
