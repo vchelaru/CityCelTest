@@ -67,7 +67,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Damage works like health (likely): below 0, or some other value, the quest is lost. A lost quest gives 0 reputation (tentative).
 - Damage shows on the car where the wreck happened, and adds up in a way that looks realistic.
 - A repair undoes damage, and nothing else: no tape or mismatched parts. If the player can only afford a little, it undoes a little.
-- Likely: dents, scratches and loose or hanging parts, but no crumpled, realistic wrecks.
+- How bad it looks depends on how hard the hit was, and a hard one crushes the corner. The user has tested the damage in the game and it is where it should be.
 - Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
 - Some quests require a clean car.
 
