@@ -152,7 +152,7 @@ public static class CityChecks
         for (int h = 0; h < region.Plan.Hubs.Count; h++)
         {
             var hub = region.Plan.Hubs[h];
-            if (!region.Plan.Freeways.Exists(f => f.From.Hub == hub || f.To.Hub == hub)) continue;
+            if (region.Plan.Open(hub) || !region.Plan.Freeways.Exists(f => f.From.Hub == hub || f.To.Hub == hub)) continue;
             var end = TownEdge.End(region.Hubs[h]);
             int x0 = (int)Math.Ceiling(end.X0), y0 = (int)Math.Ceiling(end.Y0), nx = (int)end.X1 - x0 + 1, ny = (int)end.Y1 - y0 + 1;
             var from = new int[nx * ny];                                                 // where a car came from, plus 2. 0: not seen, 1: a road

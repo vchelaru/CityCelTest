@@ -23,7 +23,8 @@
 # slope <name> <name on signs> <x,y> <height> -> <x,y> <height> <half its width>       an even slope, as an old landslide leaves it
 # ravines <apart> <apart> <apart>     side valleys that follow from the slopes: first a few large ones from the crests, then smaller ones that run into those
 # ---- level 3
-# town <hub> <name on signs> <x,y> <height> <x0,y0> <x1,y1>        where its 0,0 lies, and the level ground around that
+# town <hub> <name on signs> <x,y> <height> <x0,y0> <x1,y1> [slope=<m>]        where its 0,0 lies, and the level ground around that
+#   slope: how far around it the land goes up or down to that height, 170 m without it. End it before a river, or the river rises with it.
 # ---- level 4
 # road <name> <name on signs> <freeway|mountain|coast|country> <grade in %> <x,y> ... -> <x,y>
 #   Finds its own way from point to point and climbs no steeper than that.
@@ -105,7 +106,7 @@ slope Toge_minami 峠南 -4150,520 560 -> -4215,130 402 140
 ravines 1500 330 170
 
 # ================================================================ level 3: every town for a reason
-town Sakura    桜町     3300,-1000   8    -80,-90    270,190
+town Sakura    桜町     3300,-1000   6    -566,-703  836,660  slope=80
 town Minato    港町     4900,3490    3    -110,-60   112,250
 town Shinto    新都心   900,2150     24   -90,-160   290,170
 town Teramachi 寺町     -1250,-1000  92   -80,-90    260,190
@@ -116,9 +117,9 @@ town Yatsuda   谷津田   -1660,-3560  80   -200,-200  200,200
 town Playground 練習場  2450,-1850   10   -80,-255  190,230
 
 # ================================================================ level 4: only lines so far
-road Wangan   湾岸線   freeway  5   3490,-1000 3950,-750 4330,150 bridge 4430,1500 4650,2150 tunnel 4850,2950 -> 4900,3490
+road Wangan   湾岸線   freeway  5   4130,-795 4330,150 bridge 4430,1500 4650,2150 tunnel 4850,2950 -> 4900,3490
 road Asahi    朝日線   coast    7   lanes=2 4900,3680 within=260 5080,3930 5700,4040 tunnel 5990,4240 6330,4390 tunnel 6310,4880 6150,5090 5900,5170 within=400 5780,5380 4700,5310 tunnel 2950,4650 within=700 -> 1100,2150
-road Yunagi   夕凪線   freeway  3   3300,-1000 2500,-900 1650,300 -> 1000,2075
+road Yunagi   夕凪線   freeway  3   2740,-1000 2500,-900 1650,300 -> 1000,2075
 road Aozora   青空線   freeway  5   1000,2235 within=350 50,2430 tunnel -2450,2900 -3300,2960 -> -4000,3260
 road Kita     北線     country  7   lanes=2 900,2150 within=700 -> -1070,-1000
 road Yamate   山手線   country  8   lanes=2 -1250,-1000 within=700 -1980,-2700 bridge -2030,-3230 within=700 -1750,-4080 -> -500,-4350

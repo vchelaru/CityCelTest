@@ -36,6 +36,8 @@ public sealed class RegionPlan
     public readonly List<Rect> Seas = new();
     /// <summary>The land that all of it lies on, or null where it is level.</summary>
     public Landscape? Land;
+    /// <summary>A town that thins out into the land around it has no railings: a car can drive on over the fields.</summary>
+    public bool Open(Plan hub) => Land != null && hub.Centers.Count > 0;
     /// <summary>What drawn.txt says about its hubs.</summary>
     public Drawn? Drawn { set { foreach (var h in Hubs) h.Drawn = value; } }
 

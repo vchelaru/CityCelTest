@@ -130,6 +130,8 @@ public sealed partial class CityMesh
             // a wall down around the square, for where the rough land beside it is lower
             void Down(int i, int j, int p, int q)
             {
+                // a town's ground runs on over the border, and its streets lie lower than the top of this
+                if (t.Look.Ground.InTown(t.X0 + (i + p) * step / 2, t.Y0 + (j + q) * step / 2)) return;
                 int a = j * (N + 1) + i, b = q * (N + 1) + p;
                 WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall);
             }

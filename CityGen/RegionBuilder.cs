@@ -451,6 +451,7 @@ public sealed class RegionBuilder
     /// <summary>Puts railings into the gaps where a car could leave the town, and takes away the trees that stand in them.</summary>
     void Close(int hub)
     {
+        if (_plan.Open(_plan.Hubs[hub])) return;
         var layout = _region.Hubs[hub];
         var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _region.Mouths.Select(m => m.Area)).ToList();
         layout.Fences.AddRange(railings);
