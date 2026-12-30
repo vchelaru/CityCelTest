@@ -188,3 +188,7 @@
 47 fixed: the haze begins at the car and builds up over 550 m, at most 45 %
   under: distant_woods_1 at -2425.99,-1200.01,448.26 turn 288, hit -2427.450,-1201.595,456.110, 3535.2 m away
   view: eye=-509.4170,-4151.2905,112.6400 way=-0.665486,0.731521,-0.148340 wide=69.98 window=1280,720 mouse=793,129 hour=15.1528 car=-513.455,-4146.853,132.294
+
+48 open
+  under: sky
+  view: eye=1214.0446,726.0970,13.9470 way=-0.989266,-0.000490,-0.146127 wide=69.98 window=1280,720 mouse=503,37 hour=17.7243 car=1208.045,726.094,-224.972
