@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -394,6 +394,24 @@ static string HillTrees()
         lines.Add($"{hour} {pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.G > 120 && c.G > c.B + 40)} {string.Join(' ', triangles)}");
     }
     return string.Join('\n', lines);
+}
+
+// Even ground east of a tableland, from above: at two hours, how many percent of it are in the light close to its foot, and farther away. Then the dark spots on its other side.
+static string LandShade()
+{
+    City.Open();
+    var region = City.Build();
+    var lines = new List<string>();
+    foreach (double hour in new[] { 14, 15.5 })
+        CityGame.Take(new CityRuns([new("", "", 700, 0, 90, Eye: new(700, -60, 60), Target: new(700, 0, 0))], "out", hour, p =>
+        {
+            int Lit(int x, int y) => Enumerable.Range(0, 10000).Count(i => p[(y + i / 100) * 1280 + x + i % 100].G > 160) / 100;
+            lines.Add($"{Lit(430, 140)} {Lit(1160, 80)}");
+        }) { City = region, Picture = Path.Combine("out", "land.png") });
+    // its side toward the sun: dark pixels along its foot
+    CityGame.Take(new CityRuns([new("", "", 515, 0, 90, Eye: new(500, -20, 8), Target: new(560, 60, 15))], "out", 15.5, p =>
+        lines.Add($"{Enumerable.Range(0, 540 * 45).Count(i => p[(472 + i / 540) * 1280 + 710 + i % 540].G < 160)}")) { City = region, Picture = Path.Combine("out", "land.png") });
+    return string.Join(' ', lines);
 }
 
 // Grass beside a road from above, in an empty city, at two hours: how many colors cover 3% of the picture or more.

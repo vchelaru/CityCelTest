@@ -27,4 +27,25 @@ public class HillShadeTests
         Assert.All(hours, h => Assert.True(h[0] < 20 && h[1] > 50000, text));            // 3 at most; 1992 if it counted those that stand out of the shade by 40 m
         Assert.True(hours[^1][2] < hours[^1][3] * .8, text);
     }
+
+    /// <summary>The user saw stripes of light on a road below a hill that stood right beside it. The shade of far mountains begins 64 m behind them.</summary>
+    [Fact]
+    public void A_hill_shades_the_ground_right_beside_it()
+    {
+        using var f = new Folder("hub Alpha A町 at 2000,50\nroad Main main 0,0 -> 120,0\n");
+        f.Write("land.txt", """
+            coast 5000,-6600 5000,8600
+            plain 3 5
+            table Dai 台地 600,-400,40,60 600,400,40,60
+            ravines 1500 330 170
+            town Alpha A町 2000,50 4 -60,-60 180,60
+            town Yatsuda 谷津田 -1660,-3560 5 -200,-200 200,200
+            town Playground 練習場 2450,-1850 5 -80,-255 190,230
+            """);
+        var (text, code) = f.Draw("land-shade");
+        Assert.True(code == 0, text);
+        var lit = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(lit[0] > 95 && lit[1] > 90 && lit[2] < 5 && lit[3] > 90, text);
+        Assert.True(lit[4] == 0, $"its own shade on its sunny side: {text}");
+    }
 }

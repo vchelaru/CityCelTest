@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg"><img src="2026-12-30-light-and-shadow/near-hill-shade-before-after.jpg" width="480" alt="Hills close to the car throw shade: before (left) and after (right)"></a><br>
+Hills close to the car throw shade: before (left) and after (right)
+
 <a href="2026-12-30-light-and-shadow/light-atmosphere-close.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-close.jpg" width="480" alt="The haze that the user chose, thicker and from the car on: before (left) and after (right)"></a><br>
 The haze that the user chose, thicker and from the car on: before (left) and after (right)
 
