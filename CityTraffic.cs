@@ -125,7 +125,7 @@ sealed class TrafficLights
         var blue = new List<bool>();
         foreach (var p in _cars.Map.Layout(net.Hub).Pieces.Where(p => SceneRegion.IsLight(p.Name)))
         {
-            var crossing = net.Crossings.Where(c => c.Lights).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
+            var crossing = net.Crossings.Where(c => c.Lights && !c.Rails).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
             if (crossing == null) continue;
             // the builder draws those of roads from the south to the north red
             bool vertical = p.Name.StartsWith("light_red");
