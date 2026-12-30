@@ -7,12 +7,16 @@ namespace CityCli;
 /// <summary>The plan, read and built the way the app does it.</summary>
 static class City
 {
-    /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: another one than city.txt.</summary>
+    static string _name = "city.txt";
+    /// <summary>The file that the plan is read from, as it was given.</summary>
+    public static string PlanName => _name;
+
+    /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: a file to read in place of city.txt.</summary>
     public static void Open(string? plan = null)
     {
-        CityFiles.FindRoot();
         if (plan != null && !File.Exists(plan)) throw new CliError($"there is no file {Path.GetFullPath(plan)}");
-        CityFiles.OtherPlan = plan;
+        (_name, CityFiles.OtherPlan) = (plan ?? "city.txt", plan == null ? null : Path.GetFullPath(plan));
+        CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
         var colors = CityFiles.Colors();
         foreach (var t in Catalog.Own)
@@ -31,12 +35,12 @@ static class City
 
     /// <summary>For commands that need a plan without mistakes. file: as for Check.</summary>
     public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
-        ? throw new CliError($"{file ?? CityFiles.OtherPlan ?? "city.txt"} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => Text(m, file)))) : region!;
+        ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => Text(m, file)))) : region!;
 
     /// <summary>A mistake, with the path of its file when that isn't one of the city's own.</summary>
     public static string Text(Mistake m, string? file = null)
     {
-        if ((file ?? CityFiles.OtherPlan) is not { } plan) return $"{m}";
+        string plan = file ?? _name;
         return $"{(m.Line.File == "" ? plan : Path.Combine(Path.GetDirectoryName(plan)!, m.Line.File))}{(m.Line.Line > 0 ? $":{m.Line.Line}" : "")}: {m.Message}";
     }
 

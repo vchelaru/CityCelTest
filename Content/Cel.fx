@@ -24,6 +24,8 @@ float GlintStrength;                // of all reflections on the glass of a mode
 float3 Ink, LeafInk;
 float3 SunDisc, SunColor;           // where the disc stands
 float SunSize;                      // cosine of its radius
+float2 RingSize;                    // the same of the two rings around it, the outer one first
+float4 RingOuter, RingInner;        // a: how much of the sky they cover
 float ShadowSize;                   // texels along one cascade
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
@@ -536,7 +538,10 @@ float4 SkyPS(SkyOut i) : COLOR0
     float3 ray = normalize(i.Ray);
     float3 color = SkyBands(ray);
     float d = dot(ray, SunDisc);
-    return float4(lerp(color, SunColor, saturate((d - SunSize) / max(fwidth(d), .000001) + .5)), 1);
+    float3 on = saturate((d - float3(RingSize, SunSize)) / max(fwidth(d), .000001) + .5);
+    color = lerp(color, RingOuter.rgb, RingOuter.a * on.x);
+    color = lerp(color, RingInner.rgb, RingInner.a * on.y);
+    return float4(lerp(color, SunColor, on.z), 1);
 }
 
 // ------------------------------------------------------------ tire marks
@@ -1249,15 +1254,14 @@ float4 CloudLinePS(CloudOut i) : COLOR0
 // ---- the map of their shade: a disc for each ball of a cloud
 float4 CloudBeam;                   // xy: the way that the shade gets longer, z: how much
 float2 CloudShift;                  // 1 to the side for what comes in there
-float CloudMuch;                    // see CloudSky
 
 struct CloudShadeOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; float High : TEXCOORD1; };
 
-// ball: from the middle of its cloud, and its radius. of: where the cloud is in the field, over the foot of all, and from which number on it is there
+// ball: from the middle of its cloud, and its radius. of: where the cloud is in the field, over the foot of all, and how much of its size it has
 CloudShadeOut CloudShadeVS(float3 corner : POSITION0, float4 ball : TEXCOORD1, float4 of : TEXCOORD2)
 {
     CloudShadeOut o;
-    float grown = smoothstep(of.w, of.w + .06, CloudMuch), over = 90 - of.z;             // from its foot up to the height of the map, see Clouds.Middle
+    float grown = of.w, over = 90 - of.z;                                             // from its foot up to the height of the map, see Clouds.Middle
     ball *= grown;
     float2 along = CloudBeam.xy;
     float2 p = of.xy + ball.xy + CloudWay.xy * (over - ball.z) + (along * corner.x * CloudBeam.z + float2(-along.y, along.x) * corner.y) * ball.w * 1.43;

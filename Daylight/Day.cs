@@ -104,6 +104,7 @@ public sealed class Day
             Exception Bad(string what) => new FormatException($"daylight, line {line}: {what}");
             Vector3 Color(int i) => w.Length > i && w[i].Length == 7 && w[i][0] == '#' && w[i][1..].All(char.IsAsciiHexDigit) ? Look.Color(w[i]) : throw Bad("write a color as #RRGGBB");
             float Number(int i) => w.Length > i && float.TryParse(w[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v >= 0 ? v : throw Bad("a number of 0 or more is missing");
+            Vector4 Ring(int i) => Number(i + 1) <= 1 ? new(Color(i), Number(i + 1)) : throw Bad("write a number from 0 to 1 after each color");
             Vector4 Turn() => Number(2) <= 1 ? Look.Turn(Color(1), Number(2)) : throw Bad("write a number from 0 to 1 after the color");
             if (w[0] == "start") { start = Clock(w.ElementAtOrDefault(1)) ?? throw Bad("write a time as 14:00"); continue; }
             if (w[0] == "minutes") { minutes = Number(1); continue; }
@@ -116,7 +117,7 @@ public sealed class Day
                 double hour = Clock(w.ElementAtOrDefault(1)) ?? throw Bad("write a time as 14:00");
                 if (day._times.Count > 0 && hour <= day._times[^1].Hour) throw Bad("the times must go up");
                 day._times.Add((hour, string.Join(' ', w[2..]), look = new Look()));
-                missing = new() { "sky", "light", "mid", "shadow", "clouds", "mountain", "ink", "sun" };
+                missing = new() { "sky", "light", "mid", "shadow", "clouds", "mountain", "ink", "sun", "rings" };
                 continue;
             }
             if (look == null || !missing.Remove(w[0])) throw Bad($"'{w[0]}' is unknown or there twice");
@@ -133,6 +134,7 @@ public sealed class Day
                 case "mountain": look.Mountain = Turn(); break;
                 case "ink": look.Ink = Color(1); break;
                 case "sun": look.Sun = Color(1); break;
+                case "rings": (look.Outer, look.Inner) = (Ring(1), Ring(3)); break;
             }
         }
         if (start < 0 || minutes < 0 || day._times.Count < 2 || missing.Count > 0)

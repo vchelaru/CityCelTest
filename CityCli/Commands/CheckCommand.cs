@@ -11,7 +11,6 @@ static class CheckCommand
         City.Open(args.Get("plan"));
         var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
         if (wrong != null) throw args.Wrong(wrong);
-        string plan = CityFiles.OtherPlan ?? "city.txt";
         var mistakes = City.Check(out var region);
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
         if (mistakes.Count > 0)
@@ -34,8 +33,8 @@ static class CheckCommand
             if (only != null) lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
         }
         lines.Add(missing.Length > 0
-            ? $"{plan} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
-            : $"{plan} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
+            ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
+            : $"{City.PlanName} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
         return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
     }
 

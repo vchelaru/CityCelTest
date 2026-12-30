@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/clouds-over-mountains.jpg"><img src="2026-12-30-clouds/clouds-over-mountains.jpg" width="480" alt="Mark 50, before and after: clouds rise over mountains and shrink away before they touch them"></a><br>
+Mark 50, before and after: clouds rise over mountains and shrink away before they touch them
+
 <a href="2026-12-30-clouds/clouds-fair-and-cloudy.jpg"><img src="2026-12-30-clouds/clouds-fair-and-cloudy.jpg" width="480" alt="A fair day and a cloudy one, by the number sky in clouds.txt"></a><br>
 A fair day and a cloudy one, by the number sky in clouds.txt
 

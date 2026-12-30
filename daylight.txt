@@ -13,6 +13,7 @@ headlights 1.0 54   # of your car: how bright, and how many meters they reach. T
 #   clouds, mountain       the same, for all three steps together
 #   ink        the outlines
 #   sun        the disc
+#   rings      two flat rings around the disc, the outer one first: a color, and how much of the sky it covers, 0 to 1
 
 time      6:10 sunrise
 sky       #FFE4A0 #FFC49C #F4A4B8 #A89CE0 #6C8CE4
@@ -23,6 +24,7 @@ clouds    #FFB8B0 0.50
 mountain  #A880C0 0.45
 ink       #241C3C
 sun       #FFF4C0
+rings     #FF7898 0.60  #FFD890 0.75
 
 time      8:30 morning
 sky       #A4E4FF #1C64DC
@@ -33,6 +35,7 @@ clouds    #FFF0D0 0.15
 mountain  #88B0F0 0.15
 ink       #161C30
 sun       #FFFCE0
+rings     #C0F0FF 0.45  #ECFAFF 0.60
 
 time      12:00 noon
 sky       #40B0FF #063CC4
@@ -43,6 +46,7 @@ clouds    #FFFFFF 0.0
 mountain  #FFFFFF 0.0
 ink       #161826
 sun       #FFFFFF
+rings     #58C0FF 0.45  #A0E0FF 0.60
 
 time      14:00 afternoon       # everything exactly as painted
 sky       #58B8FF #0C48D0
@@ -53,6 +57,7 @@ clouds    #FFFFFF 0.0
 mountain  #FFFFFF 0.0
 ink       #161826
 sun       #FFFFFF
+rings     #6CC8FF 0.45  #B0E8FF 0.60
 
 time      16:30 late afternoon
 sky       #FFE098 #C8DCC8 #6CB4EC #2C6CD4 #1C4CBC
@@ -63,6 +68,7 @@ clouds    #FFD890 0.40
 mountain  #8C80C8 0.35
 ink       #1C1830
 sun       #FFF8B0
+rings     #A4D8FF 0.60  #FFECB0 0.70
 
 time      17:10 golden hour
 sky       #FFE088 #FFC070 #F49C88 #A48CC8 #5460B8 #30409C
@@ -73,6 +79,7 @@ clouds    #FFB890 0.50
 mountain  #8860B8 0.50
 ink       #1C1434
 sun       #FFF6A0
+rings     #FFF0B0 0.55  #FFCC54 0.80
 
 time      17:50 sunset
 sky       #FFD040 #FF9C34 #FF6C48 #E04C74 #A03C94 #6434A0 #3C2C90 #24247C
@@ -83,3 +90,4 @@ clouds    #FF8478 0.60
 mountain  #7C40A0 0.65
 ink       #1E1034
 sun       #FFF480
+rings     #FFC898 0.60  #FFCC3C 0.80

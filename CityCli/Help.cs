@@ -29,7 +29,8 @@ static class Help
               AREAMIXES
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
-            --plan <file>       Another plan than city.txt, on level land, with the towns/ folder beside it. For trying out a town.
+            --plan <file>       Another file in place of city.txt, such as Tests/bent_town.txt. It is read without land.txt and drawn.txt, which are
+                                about the real city, so all its land is level. Its sections are in the towns/ folder beside it. "map", "shot" and "drive" take it too.
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
@@ -41,9 +42,9 @@ static class Help
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
             numbers that lot and landmark lines and "shot" use. Every building has its type on it.
             In a town with sections, each one has a color for its streets and its name on it. Streets that they share are as ever.
-            --plan <file>       As for "check".
             --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
             --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
+            --plan <file>       Another file in place of city.txt, see "check".
             """,
             "citycli map Minato"),
         new("shot",
@@ -68,8 +69,8 @@ static class Help
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
             --hour <h:mm>       Default: the start time in daylight.txt.
-            --plan <file>       As for "check".
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
+            --plan <file>       Another file in place of city.txt, see "check".
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
         new("stage",
@@ -112,7 +113,7 @@ static class Help
             --every <seconds>     Between two pictures. Default: nine, evenly over the drive.
             --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.
             --car <name>          A file in cars/. Default: the one in handling.txt.
-            --plan <file>         As for "check".
+            --plan <file>         Another file in place of city.txt, see "check". A drive that goes on with --after needs it again.
             Each drive has a folder of its own, out/drives/<number>. "session" takes the recording in it.
             """,
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),

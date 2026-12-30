@@ -411,6 +411,7 @@ public sealed partial class CityGame : Game
         _scene.Areas = Shine(around);
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
+        LiftClouds();
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Full > 0 ? 0 : b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
         _car.World = around.World;
@@ -469,11 +470,22 @@ public sealed partial class CityGame : Game
             var clouds = new Clouds(GraphicsDevice, _fx, plan, ReadPalette());
             _renderer.Clouds?.Dispose();
             _renderer.Clouds = clouds;
+            LiftClouds();
         }
         catch (IOException e) { Problem(e.Message); return false; }          // a model that isn't there
         (_cloudText, _cloudPlan) = (_texts["clouds.txt"], plan);
         Sky.Set(plan.Sky);
         return true;
+    }
+
+    HillShade? _cloudLand;
+
+    /// <summary>For the land that is around now, and the clouds that are there now.</summary>
+    void LiftClouds()
+    {
+        if (_cloudLand == _around?.Hills && _renderer.Clouds!.Land != null) return;
+        _cloudLand = _around?.Hills;
+        _renderer.Clouds!.Land = _cloudLand == null ? null : new(_cloudLand, _renderer.Clouds.Plan);
     }
 
     /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>

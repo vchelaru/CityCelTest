@@ -33,6 +33,9 @@ public static class SunPath
     /// <summary>How large the disc is drawn, from its middle to its edge, in radians: larger when it is low. up: the height of its middle, as Disc has it.</summary>
     public static float Radius(float up) => (4.2f - 2 * Math.Clamp(up * 2, 0, 1)) * MathF.PI / 180;
 
+    /// <summary>How far the two flat rings around it reach, in its radius.</summary>
+    public const float Outer = 2.55f, Inner = 1.65f;
+
     /// <summary>Toward the topmost point of the disc, which is the last of it that goes behind a mountain.</summary>
     public static Vector3 Top(double hour)
     {

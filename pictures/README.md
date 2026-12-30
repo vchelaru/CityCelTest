@@ -2,19 +2,23 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Clouds](clouds.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Cars](cars.md) · [Night](night.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/clouds-fair-and-cloudy.jpg" width="360" alt="A fair day and a cloudy one, by the number sky in clouds.txt"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/clouds-over-mountains.jpg" width="360" alt="Mark 50, before and after: clouds rise over mountains and shrink away before they touch them"></a>
+
+## [Sun and sky](sun-and-sky.md)
+
+<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/sun-rings.jpg" width="360" alt="Two flat rings around the sun, with colors for each hour. Before and after"></a>
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="360" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a>
 
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/bent-street.jpg" width="360" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a>
-
-## [Sun and sky](sun-and-sky.md)
-
-<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/beams-turn-mock.jpg" width="360" alt="A turn past the sun: beams of today, and flat beams that keep their angle with glow rings around the sun (mock, nothing built)"></a>
 
 ## [Cars](cars.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Night](night.md)
 
 <a href="night.md"><img src="2026-12-30-night/red-traffic-light.jpg" width="360" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="360" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a>
 
 ## [Roads](roads.md)
 
