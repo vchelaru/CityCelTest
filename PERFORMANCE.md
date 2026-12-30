@@ -70,6 +70,9 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | A model's walls are found while loading, not in the frame where it first shows (`43fff8e`) | not recorded | kept |
 | The physics and the traffic are compiled while the city loads (`36fb8b5`), and traffic, people, talks and ground lookups make no garbage | no slow frame at the first bump; ms not recorded | kept |
 | The world around the car loads on another thread (`61a3349`) | not recorded | kept |
+| The ground of a town, 239,000 triangles, has a second level of boxes for the check for sun on the car and for the closest surface (`8dfe39d`) | 0.38 ms in Tenjin, 0.55 at Yatsuda north, 0.19 on the freeway, 0.13 in Sakura *(rough, other programs ran)* | kept |
+| That check also passes over the squares of 800 m | 0.01 to 0.02 ms | kept, it is three lines |
+| Tests against walls and of what they hide, four numbers at a time (`Occlusion.cs`) | 0.24 ms in Tenjin, 0.1 in Sakura *(rough)* | kept |
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |
@@ -87,7 +90,7 @@ In this order. Each saving is for the place named.
 
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
-| 1 | Cheaper culling in towns. The time before culling was the check for sun on the car, and `8dfe39d` took most of it: about 0.4 ms in Tenjin, 0.55 at Yatsuda north, 0.2 on the freeway, 0.15 in Sakura. Left: the tests against walls, 0.6 ms in Tenjin, and the view cull. In work on the branch `faster-culling` | another 0.2 to 0.4 ms of the main thread in Tenjin *(estimate)* | none | small to medium |
+| 1 | Cheaper culling in towns. The time before culling was the check for sun on the car, and `8dfe39d` took most of it: about 0.4 ms in Tenjin, 0.55 at Yatsuda north, 0.2 on the freeway, 0.15 in Sakura. The tests against walls went from 0.65 to 0.4 ms there. Left: the view cull, the levels of detail and the shadow lists. In work on the branch `faster-culling` | another 0.2 to 0.4 ms of the main thread in Tenjin *(estimate)* | none | small to medium |
 | 2 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
 | 3 | The two far shadow maps, 42 to 420 m, take turns: one in each frame. The first use of "Taking turns" below | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving things beyond 42 m change in every other frame | medium |
 | 4 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
@@ -141,6 +144,7 @@ Not started, and all savings are estimates.
 ## How to measure
 
 - Use a computer that does nothing else. Other programs made runs up to 50 % slower, and the game itself must not be open.
+- Culling (`Culling.cs`) needs no graphics. `CullingTests` compares what it finds, copy by copy, with the plain way in `OldCulling.cs`. Run it after every change there, and change both when something new is culled in another way.
 - Compare in turns: the same spot, each way for ten frames, 24 times round, and take the median of the differences. Even so, a difference under about 0.4 ms is noise.
 - Runs use a hidden window that does not wait for the display. Measure both ways: with a wait for the card after each frame, to see what the parts cost, and without, to see the frame as played.
 - `-- --bench`, `--cross` and `--drive` are in "Checks" in `README.md`.
