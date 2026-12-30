@@ -449,9 +449,10 @@ public sealed partial class CityBuilder
             if (new[] { line.At(line.A, 0), line.At(line.B, 0) }.Any(e => !_layout.Bounds.Contains(e.X, e.Y))) _mistakes.Add(new(plan.Line, FormattableString.Invariant($"the railway leaves the town, which reaches from {_layout.Bounds.X0:0},{_layout.Bounds.Y0:0} to {_layout.Bounds.X1:0},{_layout.Bounds.Y1:0}: end it before")));
             _taken.AddRange(bed);
             _layout.LevelCrossings.AddRange(way.Crossings);
+            _layout.Railways.Add(way);
             var rails = _layout.Add("railway");
             foreach (var (kind, a, b) in way.Bed()) Paint(rails, line, kind, a, b, -Railway.Half, Railway.Half);
-            foreach (var c in way.Crossings) PlaceLevelCrossing(way, c);
+            for (int i = 0; i < way.Crossings.Count; i++) PlaceLevelCrossing(way, i);
         }
 
         (double X, double Y) Behind(LandmarkPlan m, double along, double deep)
@@ -465,8 +466,9 @@ public sealed partial class CityBuilder
     }
 
     /// <summary>For both ways on the street: the line where cars stop, on the driver's left the sign with its lamps and a barrier, and on the right another barrier. Fences keep cars off the rails beside it.</summary>
-    void PlaceLevelCrossing(Railway way, LevelCrossing c)
+    void PlaceLevelCrossing(Railway way, int number)
     {
+        var c = way.Crossings[number];
         var r = c.Road;
         var s = _layout.Add($"level crossing {r.Name}/{Whole(c.U)}");
         // the edge of the bed on the arm of the street that runs toward d
@@ -482,7 +484,9 @@ public sealed partial class CityBuilder
                 double off = side * (r.Half + (side == left && r.Walk > 1 ? .95 : .4)), u = Edge(off, d) + d * .7;
                 var (x, y) = r.At(u, off);
                 int turn = r.Vertical ? (d < 0 ? 0 : 180) : ((d < 0 ? 270 : 90) + r.Turn(u) + 360) % 360;
-                s.Pieces.Add(new(side == left ? "railsignal" : "railgate", x, y, 0, turn));
+                var post = new Piece(side == left ? "railsignal" : "railgate", x, y, 0, turn);
+                s.Pieces.Add(post);
+                way.Posts.Add((number, post));
             }
         }
         foreach (int side in new[] { -1, 1 })                        // of the street
@@ -574,7 +578,15 @@ public sealed partial class CityBuilder
             P("tree_1_7", 12.2, 2.4, 0, "blossom");
             if (_plan.Railways.Exists(w => w.Through.Contains(null)))
             {
-                Put(s, r, m.Side, m.At, off + back, "train", -8, 13.6, Railway.Top - .24);      // its wheels stand that high in the model
+                // its nose is on the left, seen from the street
+                foreach (var way in _railways.Where(w => w.Passes))
+                {
+                    var front = Piece.Rotate(-1, 0, Facing(r, m.Side, m.At));
+                    var (x, y) = r.At(m.At, r.Course == null ? m.Side * (off + back) : 0);
+                    var (dx, dy) = Piece.Rotate(-8, r.Course == null ? 13.6 : off + back + 13.6, Facing(r, m.Side, m.At));
+                    way.Line.Locate(x + dx, y + dy, out double v, out _);
+                    way.Stop = (v, way.Line.Way(v) is var (wx, wy) && wx * front.X + wy * front.Y > 0 ? 1 : -1);
+                }
                 return;
             }
             // the line runs behind the whole side of the city
