@@ -19,3 +19,4 @@ The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`
 
 - **Beams that lie nearly flat look good, and steep ones do not.** They belong to a sun at the side of the view.
 - **A beam that rotates while the camera turns looks weird**, even though the sun's angle explains it.
+- **With the sun in view, two flat glow rings around it replace the beams.** The user approved this from the mock video `beams-turn-mock.mp4` in `pictures/`.

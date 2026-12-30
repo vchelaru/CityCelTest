@@ -10,6 +10,7 @@ public class RegionTests(ITestOutputHelper output)
 {
     public static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"));
     public static readonly Landscape Landscape = OnFiles();
+    public static readonly Drawn Drawn = Drawn.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "drawn.txt")));
     public static readonly Region Region = Real();
     static readonly World World = new(Region);
     /// <summary>A copy of the plan for what must not change by itself, so that editing city.txt breaks nothing here.</summary>
@@ -27,6 +28,7 @@ public class RegionTests(ITestOutputHelper output)
     {
         var plan = RegionPlan.Parse(Text);
         plan.Land = Landscape;
+        plan.Drawn = Drawn;
         return RegionBuilder.Build(plan);
     }
 
