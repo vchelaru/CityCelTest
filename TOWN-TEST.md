@@ -71,10 +71,22 @@ lane   -           3320,-905 3300,-985
 
 ### What doesn't
 
-- Streets run only north-south or east-west. A `Road` has one fixed coordinate, so its lots, markings, crossings and lanes build on that.
-- What stops a car fits a building only at quarter turns. At other angles it is the box around it (`Piece.ToWorld`), so cars would hit air beside a turned house.
+- Freeways, slopes, decks and canals need streets straight along x or y. `check` says so. Sakura's main road bends and carries two freeways, so this comes before the center (issue 10).
+- A street that ends in the open gets no traffic (issue 8).
+- Positions along a bent street shift when an earlier point of it changes.
+- Where streets meet at an angle, the houses at the corner show large blank side walls. Only right-angled corners get a corner building.
+- Cars parked on both sides of a narrow street leave a squeeze to drive through.
 - Nothing thins out: an area has one mix of buildings, and lots fill a street to its end.
 - Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
+
+### Phase 2, the bent street
+
+- A bent street is one line: `road Magari street 50,0 -> 52,45 -> 80,95 -> 135,120`. `Tests/bent_town.txt` has bends both ways, T crossings and full crossings at an angle.
+- `Curve` and `Strip` from the freeways carry the surface and the lines. Lots, crossings, curbs, collision, lanes and walkways each needed work, since all of them counted on straight streets.
+- On the inside of a bend the backs of the lots come together, so lots are measured where they are closest (`Measure` in `CityBuilder.cs`).
+- Turns at a crossing were the hardest part: cars cut the curb until the turn began at the crossing instead of the stop line.
+- 60 random bent towns found no overlaps and no lane off the road. `check` refused 19 of them, mostly for streets that met at under 40 degrees.
+- Times: `check` 1 s, `map` 2 s, six pictures 7 s, a drive with 18 pictures 10 s, the tests of the bent town 1 s.
 
 ### Can be reused
 

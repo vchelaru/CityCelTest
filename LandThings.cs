@@ -34,7 +34,7 @@ public static class LandThings
     /// <summary>It lies on the water and moves a little with it.</summary>
     public static bool Floating(string model) => model is Buoy or Floats or Trawler;
     /// <summary>What stops a car, and up to which height.</summary>
-    public static IEnumerable<(Rect At, float Top)> Solids(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Select(r => (r, (float)(t.Z + High)));
+    public static IEnumerable<(Rect At, float Top)> Solids(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Select(r => (r.Around, (float)(t.Z + High)));
     /// <summary>Both ends of a fence.</summary>
     public static (double X0, double Y0, double X1, double Y1)? Rail(Tree t) => t.Model != Fence ? null : Math.SinCos(t.Turn * Math.PI / 180) is var (s, c) ? (t.X - 3 * c, t.Y - 3 * s, t.X + 3 * c, t.Y + 3 * s) : null;
 

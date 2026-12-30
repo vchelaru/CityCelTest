@@ -203,6 +203,8 @@ public sealed class RegionBuilder
         double end = e.Side > 0 ? r.B : r.A;
         // a street that crosses at the very end belongs to the hub: the freeway begins behind it
         foreach (var o in e.Hub.Roads) if (o.Vertical != r.Vertical && Math.Abs(o.C - end) <= 1 && r.C >= o.A - 1 && r.C <= o.B + 1) { end = o.C + e.Side * o.Half; break; }
+        if (e.Hub.Roads.Exists(o => o.Course != null))
+            foreach (var c in new Crossings(e.Hub)[r]) if (c.Other.Course != null && Math.Abs(c.U - (e.Side > 0 ? r.B : r.A)) <= 1) end = e.Side > 0 ? Math.Max(end, c.U + c.Half) : Math.Min(end, c.U - c.Half);
         var (x, y) = r.At(end, 0);
         return ((x + e.Hub.X, y + e.Hub.Y), r.Vertical ? (0, e.Side) : (e.Side, 0));
     }
@@ -408,7 +410,7 @@ public sealed class RegionBuilder
                 for (int i = s.Marks.Count - 1; i >= 0; i--)
                 {
                     var a = s.Marks[i];
-                    if (a.Kind is "road" or "walk" || !a.Area.Overlaps(m.Grow(.5))) continue;
+                    if (a.Kind is "road" or "walk" || a.Turned != null || !a.Area.Overlaps(m.Grow(.5))) continue;
                     s.Marks.RemoveAt(i);
                     s.Marks.InsertRange(i, Without(a.Area, m.Grow(.5)).Select(r => a with { Area = r }));
                 }

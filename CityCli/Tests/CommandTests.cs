@@ -13,7 +13,7 @@ public class CommandTests
         using var f = new Folder("""
             hub Alpha A at 0,0
             road Main main 0,0 -> 120,0
-            road Bent street 10,0 -> 50,40
+            road Bent street 10,0 -> 50,40 -> 55,0
             lot on Main at 30 nort = konbini
             lot on Main at 30 north = castle
             lot on Main at 60 north = konbini wall=blurple

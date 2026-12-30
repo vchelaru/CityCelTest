@@ -107,7 +107,7 @@ public sealed class CitySource : IWorldSource
     {
         if (plan.Land is { } on) return on.Land.Bounds;
         const double beside = 480;                                   // the open land around hubs and freeways
-        var parts = plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => new[] { r.At(r.A, 0), r.At(r.B, 0) }).DefaultIfEmpty().Select(p => (X: p.Item1 + h.X, Y: p.Item2 + h.Y))).Concat(plan.Freeways.SelectMany(f => f.Via)).ToArray();
+        var parts = plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => r.Points.Append(r.At(r.A, 0)).Append(r.At(r.B, 0))).DefaultIfEmpty().Select(p => (X: p.Item1 + h.X, Y: p.Item2 + h.Y))).Concat(plan.Freeways.SelectMany(f => f.Via)).ToArray();
         return new Rect(parts.Min(p => p.X), parts.Min(p => p.Y), parts.Max(p => p.X), parts.Max(p => p.Y)).Grow(beside);
     }
 }

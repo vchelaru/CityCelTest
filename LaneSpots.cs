@@ -29,22 +29,26 @@ public static class LaneSpots
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {
         foreach (var hub in region.Plan.Hubs)
+        {
+            var crossings = new Crossings(hub);
             foreach (var road in hub.Roads)
             {
-                var crossing = hub.Roads.Where(o => o.Vertical != road.Vertical && road.C >= o.A - 1 && road.C <= o.B + 1).ToList();
+                var crossing = hub.Roads.Where(o => road.Course == null && o.Course == null && o.Vertical != road.Vertical && road.C >= o.A - 1 && road.C <= o.B + 1).Select(o => (U: o.C, o.Half))
+                    .Concat(crossings[road].Where(c => road.Course != null || c.Other.Course != null).Select(c => (c.U, c.Half))).ToList();
                 // a main road has two lanes each way, as wide as those of a freeway where it begins
                 var lanes = road.Class switch { "avenue" => new[] { 1.9, 5.3, 8.7 }, "main" => new[] { FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0) }, "street" => new[] { 1.7 }, _ => new[] { 0.0 } };
                 for (double u = road.A + length / 2; u <= road.B - length / 2; u++)
                 {
-                    if (crossing.Exists(o => Math.Abs(o.C - u) < o.Half + 4.6 + length / 2)) continue;                // with its zebra and stop line
+                    if (crossing.Exists(o => Math.Abs(o.U - u) < o.Half + 4.6 + length / 2)) continue;                // with its zebra and stop line
                     foreach (int way in new[] { 1, -1 })
                         foreach (var lane in lanes)
                         {
                             var (x, y) = road.At(u, road.Vertical ? -way * lane : way * lane);
-                            yield return (new((float)(x + hub.X), (float)(y + hub.Y)), MathF.Atan2(road.Vertical ? way : 0, road.Vertical ? 0 : way));
+                            yield return (new((float)(x + hub.X), (float)(y + hub.Y)), road.Course == null ? MathF.Atan2(road.Vertical ? way : 0, road.Vertical ? 0 : way) : road.Way(u) is var (wx, wy) ? MathF.Atan2((float)wy * way, (float)wx * way) : 0);
                         }
                 }
             }
+        }
     }
 
     static IEnumerable<(Vector2 Position, float Heading)> Freeways(Region region)

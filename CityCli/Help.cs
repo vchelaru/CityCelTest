@@ -59,7 +59,8 @@ static class Help
               map                                          The map that M opens in the game, with the car where the spot before left it.
               map click <x,y>                              Where the car lands after a click on that map, in the coordinates of the whole land.
             Direction is north, south, east or west. The position is x on a road that runs east-west and y on one that runs
-            north-south, as on "map <hub>". Each picture has its spot and the hour written on it.
+            north-south, as on "map <hub>". On a road that bends or runs at an angle, the direction is ahead, back, left or right, as its
+            points are written in city.txt, and the position is the meters from the first point. Each picture has its spot and the hour written on it.
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
             --hour <h:mm>       Default: the start time in daylight.txt.

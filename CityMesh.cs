@@ -16,6 +16,8 @@ public sealed partial class CityMesh
     readonly Palette _palette;
     readonly List<(double X, double Y)[]> _strips = new();          // the pieces of all curved roads, counterclockwise
     readonly List<Rect> _stripBoxes = new();
+    readonly List<(double X, double Y)[]> _walks = new();           // and of the bent streets of towns with their sidewalks, where no grass lies
+    readonly List<Rect> _walkBoxes = new();
     List<SolidVertex> _v = new();
     List<int> _i = new();
     List<Edge> _e = new();
@@ -27,12 +29,20 @@ public sealed partial class CityMesh
             foreach (var q in Quads(t))
             {
                 _strips.Add(q);
-                _stripBoxes.Add(new(q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y)));
+                _stripBoxes.Add(Around(q));
+            }
+        foreach (var t in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind is "road" or "walk"))
+            foreach (var q in t.Quads())
+            {
+                (t.Kind == "road" ? _strips : _walks).Add(q);
+                (t.Kind == "road" ? _stripBoxes : _walkBoxes).Add(Around(q));
             }
     }
 
+    static Rect Around((double X, double Y)[] q) => new(q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y));
+
     /// <summary>The same city. Each can make models on a thread of its own.</summary>
-    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes);
+    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes, _walks, _walkBoxes) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes, other._walks, other._walkBoxes);
 
     public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
@@ -144,15 +154,21 @@ public sealed partial class CityMesh
     /// <summary>A level rectangle without the curved roads that cross it.</summary>
     void Holed(Rect r, float z, string material)
     {
-        var parts = new List<List<(double X, double Y)>> { Corners(r).ToList() };
-        for (int k = 0; k < _strips.Count; k++)
+        var parts = Without(new() { Corners(r).ToList() }, r, _strips, _stripBoxes);
+        if (material == "grass") parts = Without(parts, r, _walks, _walkBoxes);
+        foreach (var p in parts) Level(p, z, material);
+    }
+
+    static List<List<(double X, double Y)>> Without(List<List<(double X, double Y)>> parts, Rect around, List<(double X, double Y)[]> holes, List<Rect> boxes)
+    {
+        for (int k = 0; k < holes.Count; k++)
         {
-            if (!_stripBoxes[k].Overlaps(r)) continue;
+            if (!boxes[k].Overlaps(around)) continue;
             var next = new List<List<(double X, double Y)>>();
-            foreach (var p in parts) Subtract(p, _strips[k], next);
+            foreach (var p in parts) Subtract(p, holes[k], next);
             parts = next;
         }
-        foreach (var p in parts) Level(p, z, material);
+        return parts;
     }
 
     static IEnumerable<Rect> Split(Rect r, double most)
@@ -166,7 +182,7 @@ public sealed partial class CityMesh
     void Open(Rect r, float z, string material)
     {
         foreach (var part in Split(r, 30))
-            if (_stripBoxes.Exists(b => b.Overlaps(part))) Holed(part, z, material);
+            if (_stripBoxes.Exists(b => b.Overlaps(part)) || material == "grass" && _walkBoxes.Exists(b => b.Overlaps(part))) Holed(part, z, material);
             else Flat(part, z, material);
     }
 
@@ -197,7 +213,7 @@ public sealed partial class CityMesh
                 else
                 {
                     Open(cell, Curb, walks.Any(r => r.Contains(cx, cy)) ? "sidewalk" : "grass");
-                    Curbs(cell, cx, cy);
+                    if (layout.Strips.Any()) CurbsAround(cell); else Curbs(cell, cx, cy);
                 }
             }
         }
@@ -206,6 +222,11 @@ public sealed partial class CityMesh
         {
             if (n++ % 50 == 0) yield return null;
             Paint(m);
+        }
+        foreach (var t in layout.Strips)
+        {
+            yield return null;
+            Paint(t, roads);
         }
         _on = null;
         foreach (var step in Take(graphics)) yield return step;
@@ -362,6 +383,73 @@ public sealed partial class CityMesh
         Face(p + up, q + up, q + up + over, p + up + over, Vector3.UnitZ, "curb", .02f);
     }
 
+    /// <summary>The same, only along the parts of a line where a road ends and land begins.</summary>
+    void CurbWhere((double X, double Y) a, (double X, double Y) b, int out_)
+    {
+        double l = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)), nx = -(b.Y - a.Y) / l, ny = (b.X - a.X) / l;
+        if (l < .001) return;
+        (double X, double Y) At(double f) => (a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
+        bool Ends(double f) => At(f) is var (x, y) && _ground.IsRoad(x - nx * .1, y - ny * .1) && !_ground.IsRoad(x + nx * .1, y + ny * .1);
+        int n = Math.Max((int)Math.Ceiling(l / .5), 1);
+        double from = 0;
+        bool was = Ends(.5 / n);
+        for (int i = 1; i <= n; i++)
+        {
+            bool now = i < n && Ends((i + .5) / n);
+            if (i < n && now == was) continue;
+            double at = 1;
+            if (i < n)
+            {
+                double low = (i - .5) / n, high = (i + .5) / n;
+                for (int k = 0; k < 8; k++) if (Ends((low + high) / 2) == was) low = (low + high) / 2; else high = (low + high) / 2;
+                at = (low + high) / 2;
+            }
+            if (was) CurbAlong(At(from), At(at), out_);
+            (from, was) = (at, now);
+        }
+    }
+
+    /// <summary>As Curbs, in a town where roads that bend come out of straight ones.</summary>
+    void CurbsAround(Rect c)
+    {
+        CurbWhere((c.X0, c.Y0), (c.X1, c.Y0), 1);
+        CurbWhere((c.X1, c.Y1), (c.X0, c.Y1), 1);
+        CurbWhere((c.X0, c.Y1), (c.X0, c.Y0), 1);
+        CurbWhere((c.X1, c.Y0), (c.X1, c.Y1), 1);
+    }
+
+    /// <summary>The surface, sidewalks and paint of a road that bends. roads: the straight ones.</summary>
+    void Paint(Strip t, Rect[] roads)
+    {
+        var quads = t.Quads().ToArray();
+        for (int k = 0; k < quads.Length; k++)
+        {
+            var q = quads[k];
+            switch (t.Kind)
+            {
+                case "road":
+                    Level(q, 0, "road");
+                    CurbWhere(q[1], q[0], -1);
+                    CurbWhere(q[3], q[2], -1);
+                    if (k == 0) CurbWhere(q[0], q[3], 1);
+                    if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
+                    break;
+                case "walk":
+                    var parts = Without(new() { q.ToList() }, Around(q), _strips, _stripBoxes);
+                    foreach (var r in roads.Where(r => r.Overlaps(Around(q))))
+                    {
+                        var next = new List<List<(double X, double Y)>>();
+                        foreach (var p in parts) Subtract(p, Corners(r), next);
+                        parts = next;
+                    }
+                    foreach (var p in parts) Level(p, Curb, "sidewalk");
+                    break;
+                case "pave_sidewalk": Level(q, Curb, "sidewalk", .02f); break;
+                default: Level(q, .012f, "paint", .035f); break;
+            }
+        }
+    }
+
     const float High = .9f;                                          // a barrier,
     const double Top = .11;                                          // and half of it up there
 
@@ -477,6 +565,12 @@ public sealed partial class CityMesh
 
     void Paint(Mark m)
     {
+        if (m.Turned is { } land)
+        {
+            var paving = m.Kind switch { "pave_sidewalk" => "sidewalk", "pave_concrete" => "concrete", "pave_sand" => "sand", _ => "stone" };
+            Level((m.Kind is "pave_sidewalk" or "pave_stone" ? land.Grow(.1) : land).Corners, Curb, paving, .02f);
+            return;
+        }
         var a = m.Area;
         const float z = .012f, lift = .035f;
         bool wide = a.X1 - a.X0 > a.Y1 - a.Y0;

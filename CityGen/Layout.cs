@@ -11,9 +11,12 @@ public sealed record Piece(string Name, double X, double Y, double Z, int Turn, 
     public double? Base { get; init; }
 
     /// <summary>What stops a car, in world space.</summary>
-    public IEnumerable<Rect> Solids() => Catalog.Solids(Name).Select(ToWorld);
+    public IEnumerable<Plot> Solids() => Catalog.Solids(Name).Select(ToPlot);
 
-    /// <summary>Exact for quarter turns, and otherwise the box around it.</summary>
+    /// <summary>A rectangle of the piece where it lies in the world.</summary>
+    public Plot ToPlot(Rect r) => Turn % 90 == 0 ? ToWorld(r) : Plot.At(r, X, Y, Turn);
+
+    /// <summary>The box around it: the rectangle itself for quarter turns.</summary>
     public Rect ToWorld(Rect r)
     {
         var ((ax, ay), (bx, by), (cx, cy), (dx, dy)) = (Rotate(r.X0, r.Y0, Turn), Rotate(r.X1, r.Y1, Turn), Rotate(r.X0, r.Y1, Turn), Rotate(r.X1, r.Y0, Turn));
@@ -32,6 +35,10 @@ public sealed record Mark(string Kind, Rect Area)
 {
     /// <summary>Only for a piece of something that a car drives on above the ground: Area is the land around it.</summary>
     public Slab? Top { get; init; }
+    /// <summary>Only for one that is turned: Area is the box around it.</summary>
+    public Plot? Turned { get; init; }
+    public Plot Plot => Turned ?? Area;
+    public static Mark On(string kind, Plot land) => land.Straight ? new(kind, land.Box) : new(kind, land.Around) { Turned = land };
 }
 
 /// <summary>Four corners, around it, with their heights above the ground there. Closed: it has an edge on all four sides, and otherwise only from A to B and from C to D.</summary>
@@ -41,10 +48,37 @@ public sealed record Slab(Vector3 A, Vector3 B, Vector3 C, Vector3 D, bool Close
 }
 
 /// <summary>
-/// The same along a curve: road, line or dash. It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
+/// The same along a curve: road, walk, line, dash or pave_*. It covers S0 to S1, from Right0 to Left0 where it begins and from Right1 to Left1 where
 /// it ends.
 /// </summary>
-public sealed record Strip(string Kind, Curve Line, double S0, double S1, double Right0, double Left0, double Right1, double Left1);
+public sealed record Strip(string Kind, Curve Line, double S0, double S1, double Right0, double Left0, double Right1, double Left1)
+{
+    /// <summary>The same in straight pieces of 2 m and less: right start, right end, left end, left start. All strips along a line are cut at the same places.</summary>
+    public IEnumerable<(double X, double Y)[]> Quads()
+    {
+        const double step = 2;
+        (double, double) At(double s, double from, double to) => Line.At(s, from + (to - from) * (s - S0) / (S1 - S0));
+        for (double a = S0; a < S1 - 1e-6;)
+        {
+            double b = Math.Min((Math.Floor(a / step + 1e-6) + 1) * step, S1);
+            yield return new[] { At(a, Right0, Right1), At(b, Right0, Right1), At(b, Left0, Left1), At(a, Left0, Left1) };
+            a = b;
+        }
+    }
+
+    /// <summary>Rectangles that cover it.</summary>
+    public IEnumerable<Plot> Plots()
+    {
+        foreach (var q in Quads())
+        {
+            var turned = new Plot(default, q[0].X, q[0].Y, 1, 0);
+            double dx = q[1].X + q[2].X - q[0].X - q[3].X, dy = q[1].Y + q[2].Y - q[0].Y - q[3].Y, l = Math.Sqrt(dx * dx + dy * dy);
+            turned = turned with { Cos = dx / l, Sin = dy / l };
+            var p = q.Select(c => turned.FromLand(c.X, c.Y)).ToArray();
+            yield return turned with { Box = new(p.Min(c => c.X), p.Min(c => c.Y), p.Max(c => c.X), p.Max(c => c.Y)) };
+        }
+    }
+}
 
 /// <summary>Something long that stands along a curve and stops a car: barrier (concrete) or rail (steel on posts).</summary>
 public sealed record Rail(string Kind, Curve Line, double S0, double S1, double Off0, double Off1)
@@ -101,6 +135,8 @@ public sealed class Layout
 
     public IEnumerable<Strip> Strips => Sections.SelectMany(s => s.Strips);
     public IEnumerable<Rail> Rails => Sections.SelectMany(s => s.Rails);
+    /// <summary>All ground of these kinds, whatever it is made of.</summary>
+    public IEnumerable<Plot> Lands(params string[] kinds) => Marks.Where(m => kinds.Contains(m.Kind)).Select(m => m.Plot).Concat(Strips.Where(t => kinds.Contains(t.Kind)).SelectMany(t => t.Plots()));
 
     /// <summary>The same layout somewhere else.</summary>
     public Layout Moved(double dx, double dy)
@@ -113,12 +149,15 @@ public sealed class Layout
             Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
             Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),
         };
+        var lines = new Dictionary<Curve, Curve>();
+        Curve Line(Curve c) => lines.TryGetValue(c, out var line) ? line : lines[c] = Road.Moved(c, dx, dy);
         foreach (var s in Sections)
         {
             var to = moved.Add(s.Title);
             (to.Order, to.Landmark, to.On, to.Along) = (s.Order, s.Landmark, s.On, s.Along);
             to.Pieces.AddRange(s.Pieces.Select(p => p with { X = p.X + dx, Y = p.Y + dy }));
-            to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area), Top = m.Top?.Moved(new((float)dx, (float)dy, 0)) }));
+            to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area), Top = m.Top?.Moved(new((float)dx, (float)dy, 0)), Turned = m.Turned?.Moved(dx, dy) }));
+            to.Strips.AddRange(s.Strips.Select(t => t with { Line = Line(t.Line) }));
             to.Wires.AddRange(s.Wires.Select(w => new Wire(w.X0 + dx, w.Y0 + dy, w.X1 + dx, w.Y1 + dy)));
         }
         moved.Stretches.AddRange(Stretches);
@@ -140,7 +179,7 @@ public sealed class Layout
         foreach (var s in Sections)
         {
             b.Append("\n[").Append(s.Title).Append("]\n");
-            foreach (var m in s.Marks) b.Append($"{m.Kind,-14} {N(m.Area.X0),8} {N(m.Area.Y0),8} {N(m.Area.X1),8} {N(m.Area.Y1),8}\n");
+            foreach (var m in s.Marks) b.Append($"{m.Kind,-14} {N(m.Area.X0),8} {N(m.Area.Y0),8} {N(m.Area.X1),8} {N(m.Area.Y1),8}{(m.Turned is { } t ? $"  turned {N(Math.Atan2(t.Sin, t.Cos) * 180 / Math.PI)}" : "")}\n");
             foreach (var p in s.Pieces)
             {
                 b.Append($"{p.Name,-14} {N(p.X),8} {N(p.Y),8} {p.Turn,5}");

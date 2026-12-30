@@ -24,6 +24,12 @@ public static class CityMap
             Vector2 a = At(r.X0, r.Y1), b = At(r.X1, r.Y0);
             sprites.Draw(dot, a, null, c, 0, Vector2.Zero, Vector2.Max(b - a, Vector2.One), SpriteEffects.None, 0);
         }
+        void Lie(Plot p, Color c)
+        {
+            if (p.Straight) { Box(p.Box, c); return; }
+            var (x, y) = p.ToLand((p.Box.X0 + p.Box.X1) / 2, (p.Box.Y0 + p.Box.Y1) / 2);
+            sprites.Draw(dot, At(x, y), null, c, -(float)Math.Atan2(p.Sin, p.Cos), new Vector2(.5f), Vector2.Max(new Vector2((float)(p.Box.X1 - p.Box.X0), (float)(p.Box.Y1 - p.Box.Y0)) * scale, Vector2.One), SpriteEffects.None, 0);
+        }
         void Text(string s, Vector2 at, Color c, float angle = 0, float size = 1)
         {
             var half = font.MeasureString(s) / 2;
@@ -33,8 +39,8 @@ public static class CityMap
         device.Clear(new Color(112, 184, 100));
         sprites.Begin();
         foreach (var kind in new[] { "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y" })
-            foreach (var m in layout.Marks.Where(m => m.Kind == kind))
-                Box(m.Area, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
+            foreach (var m in layout.Lands(kind))
+                Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), _ => Color.White });
         foreach (var m in layout.Marks) if (Ramp(m) is { } ramp) Box(m.Area, ramp);
         foreach (var m in around.Marks.Where(m => m.Kind == "road")) Box(m.Area, new(46, 156, 156));
         Strips(sprites, dot, around.Strips, At, scale, land.Grow(40));
@@ -45,8 +51,8 @@ public static class CityMap
         {
             string kind = Catalog.Kind(p.Name);
             if (kind is "crown") { float wide = int.Parse(p.Name.Split('_')[3]) * .3f; Box(new(p.X - wide, p.Y - wide, p.X + wide, p.Y + wide), p.Name.Contains("cherry") ? new(250, 160, 200) : new(40, 120, 50)); }
-            if (kind is "track") Box(p.ToWorld(new(-20, -1.6, 20, 1.6)), new(150, 130, 110));
-            if (kind is "train") Box(p.ToWorld(new(-7, -1.35, 36, 1.35)), new(240, 120, 60));
+            if (kind is "track") Lie(p.ToPlot(new(-20, -1.6, 20, 1.6)), new(150, 130, 110));
+            if (kind is "train") Lie(p.ToPlot(new(-7, -1.35, 36, 1.35)), new(240, 120, 60));
             Color? c = kind switch
             {
                 "zakkyo" => new(230, 150, 90), "ramen" => new(250, 200, 40), "konbini" => new(240, 110, 170), "house" => new(150, 170, 220), "townhouse" => new(110, 130, 200),
@@ -56,11 +62,11 @@ public static class CityMap
             };
             if (c == null) continue;
             if (kind == "tree") Box(new(p.X - 1.1, p.Y - 1.1, p.X + 1.1, p.Y + 1.1), p.Paint is ["blossom"] ? new(250, 160, 200) : c.Value);
-            else foreach (var r in p.Solids()) Box(kind is "pole" or "light" ? r.Grow(.2) : r, c.Value);
+            else foreach (var r in p.Solids()) Lie(kind is "pole" or "light" ? r.Grow(.2) : r, c.Value);
             if (kind is "radiotower" or "crane") Text(kind, At(p.X, p.Y), Color.Black);
             if (!Catalog.IsBuilding(p.Name)) continue;
             var body = p.ToWorld(Catalog.Walls(p.Name));
-            Box(p.ToWorld(new(-Catalog.Width(p.Name) / 2, -.05, Catalog.Width(p.Name) / 2, .6)), new Color(40, 30, 40));     // the front
+            Lie(p.ToPlot(new(-Catalog.Width(p.Name) / 2, -.05, Catalog.Width(p.Name) / 2, .6)), new Color(40, 30, 40));     // the front
             Text(kind is "zakkyo" or "office" ? "x" + p.Name.Split('x')[1].TrimEnd('a', 'b', 'c') : kind == "townhouse" ? "town" : kind == "apartment" ? "flats" : kind,
                 At((body.X0 + body.X1) / 2, (body.Y0 + body.Y1) / 2), kind is "kura" or "ramen" ? Color.Black : Color.White, 0, .8f);
         }
@@ -69,7 +75,11 @@ public static class CityMap
             Vector2 a = At(r.X0, r.Y0), b = At(r.X1, r.Y1);
             sprites.Draw(dot, a, null, new Color(150, 30, 160), MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(0, .5f), new Vector2(Vector2.Distance(a, b), 4), SpriteEffects.None, 0);
         }
-        foreach (var x in layout.Wires) Box(Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05), Color.Black);
+        foreach (var x in layout.Wires)
+        {
+            double l = Math.Sqrt((x.X1 - x.X0) * (x.X1 - x.X0) + (x.Y1 - x.Y0) * (x.Y1 - x.Y0));
+            Lie(x.X0 == x.X1 || x.Y0 == x.Y1 ? Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05) : new Plot(new(-.05, -.05, l + .05, .05), x.X0, x.Y0, (x.X1 - x.X0) / l, (x.Y1 - x.Y0) / l), Color.Black);
+        }
         if (layout.Relief is { } ground)
         {
             foreach (var (vertical, from, to) in ground.Walls())
@@ -86,14 +96,15 @@ public static class CityMap
         }
         Decks(layout, sprites, dot, At, scale);
         if (lanes != null) Lanes(lanes, sprites, dot, At, scale);
+        var crossings = new Crossings(plan);
         foreach (var r in plan.Roads)
         {
-            bool Free(double u) => plan.Roads.TrueForAll(o => o.Vertical == r.Vertical || Math.Abs(o.C - u) > o.Half + 3 || r.C < o.A - 1 || r.C > o.B + 1);
+            bool Free(double u) => crossings[r].TrueForAll(c => Math.Abs(c.U - u) > c.Half + 3);
             // between two of the numbers below, and not on a crossing
             double u = Enumerable.Range((int)Math.Floor(r.A / 20), (int)((r.B - r.A) / 20) + 2).Select(i => i * 20 + 10.0).Where(m => m > r.A && m < r.B && Free(m)).OrderBy(m => Math.Abs(m - r.A - (r.B - r.A) * .28)).FirstOrDefault((r.A + r.B) / 2);
             var (x, y) = r.At(u, 0);
             (x, y) = (x + plan.X, y + plan.Y);
-            Text($"{r.Name} ({r.Class})", At(x, y), Color.Black, r.Vertical ? -MathHelper.PiOver2 : 0, .85f);
+            Text($"{r.Name} ({r.Class})", At(x, y), Color.Black, r.Vertical ? -MathHelper.PiOver2 : r.Way(u) is var (wx, wy) ? -MathF.Atan((float)(wy / wx)) : 0, .85f);
             // the positions along it, as the plan counts them
             for (double at = Math.Ceiling(r.A / 20) * 20; at <= r.B; at += 20)
             {
@@ -114,7 +125,7 @@ public static class CityMap
 
     /// <summary>What may stand further back than the lots of the usual depth: landmarks, and buildings of our own.</summary>
     public static IEnumerable<Rect> Reach(Layout layout) => layout.Sections.Where(s => s.Title.StartsWith("landmark ") || s.Title.StartsWith("lot "))
-        .SelectMany(s => s.Marks.Select(m => m.Area).Concat(s.Pieces.SelectMany(p => Catalog.IsBuilding(p.Name) ? new[] { p.ToWorld(Catalog.Footprint(p.Name)) } : p.Solids())));
+        .SelectMany(s => s.Marks.Select(m => m.Area).Concat(s.Pieces.SelectMany(p => Catalog.IsBuilding(p.Name) ? new[] { p.ToWorld(Catalog.Footprint(p.Name)) } : p.Solids().Select(r => r.Around))));
 
     /// <summary>The shapes of the playground, in the colors of their stripes.</summary>
     static Color? Ramp(Mark m) => m.Kind switch
@@ -199,7 +210,9 @@ public static class CityMap
         foreach (var f in plan.Freeways)
             foreach (var (a, b) in f.Via.Prepend(End(f.From)).Zip(f.Via.Append(End(f.To)))) yield return Between(a, b, 19, On.Road, Road);
         foreach (var h in plan.Hubs)
-            foreach (var r in h.Roads) yield return Between(At(h, r, r.A), At(h, r, r.B), (float)r.Half * 2, On.Road, Road);
+            foreach (var r in h.Roads)
+                for (int i = 0, n = r.Course == null ? 1 : (int)Math.Ceiling((r.B - r.A) / 8); i < n; i++)
+                    yield return Between(At(h, r, r.A + (r.B - r.A) * i / n), At(h, r, i == n - 1 ? r.B : r.A + (r.B - r.A) * (i + 1) / n), (float)r.Half * 2, On.Road, Road);
 
         static (double X, double Y) At(Plan h, Road r, double u) => r.At(u, 0) is var (x, y) ? (x + h.X, y + h.Y) : default;
         static (double X, double Y) End(FreewayEnd e) => At(e.Hub, e.Road, e.Side > 0 ? e.Road.B : e.Road.A);
@@ -215,16 +228,22 @@ public static class CityMap
     public static IEnumerable<Shape> Shapes(Region region)
     {
         static Shape Box(On on, Rect r, Color c, Slab? top = null) => new(on, (r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, Vector2.UnitX, (float)(r.X1 - r.X0), (float)(r.Y1 - r.Y0), c, top);
+        static Shape Lie(On on, Plot p, Color c, Slab? top = null) => p.Straight ? Box(on, p.Box, c, top)
+            : p.ToLand((p.Box.X0 + p.Box.X1) / 2, (p.Box.Y0 + p.Box.Y1) / 2) is var (x, y) ? new(on, x, y, new((float)p.Cos, (float)p.Sin), (float)(p.Box.X1 - p.Box.X0), (float)(p.Box.Y1 - p.Box.Y0), c, top) : default;
         static Shape Square(On on, Piece p, double half, Color c) => Box(on, new(p.X - half, p.Y - half, p.X + half, p.Y + half), c);
         foreach (var s in region.Plan.Seas) yield return Box(On.Ground, s, Sea);
         foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill"))
             for (int i = 0; i < 12; i++) yield return Box(On.Ground, new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
+        foreach (var p in Bent("walk")) yield return Lie(On.Ground, p, new(217, 221, 208));
+        foreach (var p in Bent("pave_sidewalk")) yield return Lie(On.Ground, p, new(200, 204, 190));
         foreach (var m in region.All.SelectMany(l => l.Marks))
-            yield return Box(m.Kind switch { "road" => On.Road, "line" or "dash" or "zebra_x" or "zebra_y" or "wave" => On.Line, _ => On.Ground }, m.Area, m.Kind switch
+            yield return Lie(m.Kind switch { "road" => On.Road, "line" or "dash" or "zebra_x" or "zebra_y" or "wave" => On.Line, _ => On.Ground }, m.Plot, m.Kind switch
             {
                 "road" => Road, "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
                 "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
             }, m.Top);
+        foreach (var p in Bent("road")) yield return Lie(On.Road, p, Road);                  // over the sidewalks of the straight ones that it crosses
+        IEnumerable<Plot> Bent(string kind) => region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == kind).SelectMany(t => t.Plots());
         foreach (var kind in new[] { "road", "line" })
             foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))
             {
@@ -256,10 +275,10 @@ public static class CityMap
             else if (kind is "tower") yield return Square(On.Building, p, 7, new(130, 130, 150));
             else if (Catalog.OwnType(p.Name) is { Solids.Count: > 0 } open && !open.Solids.Exists(o => o.Tall))      // a square: only what stands on it
             {
-                foreach (var r in Catalog.Solids(p.Name).Where(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2)) yield return Box(On.Building, p.ToWorld(r), new(230, 150, 90));
+                foreach (var r in Catalog.Solids(p.Name).Where(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2)) yield return Lie(On.Building, p.ToPlot(r), new(230, 150, 90));
             }
             else if (Catalog.IsBuilding(p.Name) || kind is "radiotower" or "crane")
-                yield return Box(On.Building, p.ToWorld(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? Landmark : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
+                yield return Lie(On.Building, p.ToPlot(kind == "radiotower" ? new(-12, -12, 12, 12) : kind == "crane" ? new(-9, -7, 9, 7) : Catalog.Footprint(p.Name)), kind is "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" || Catalog.OwnType(kind)?.IsLandmark == true ? Landmark : kind is "office" ? new(90, 110, 200) : new(230, 150, 90));
         }
         foreach (var hub in region.Hubs)
             foreach (var d in hub.Decks)

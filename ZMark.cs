@@ -96,8 +96,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         foreach (var hub in region.Plan.Hubs)
             foreach (var r in hub.Roads)
             {
-                double x = at.X - hub.X, y = at.Y - hub.Y, u = r.Vertical ? y : x, off = (r.Vertical ? x : y) - r.C;
-                if (u < r.A || u > r.B || Math.Abs(off) >= best) continue;
+                if (!r.Locate(at.X - hub.X, at.Y - hub.Y, out double u, out double off) || Math.Abs(off) >= best) continue;
                 best = Math.Abs(off);
                 text = Text($", {hub.Name}.{r.Name} at {u:F0} {CityBuilder.SideName(r, off > 0 ? 1 : -1)}");
             }

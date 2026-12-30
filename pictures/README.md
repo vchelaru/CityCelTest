@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/new-side-streets-before-after.jpg" width="360" alt="Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new"></a>
+<a href="towns.md"><img src="2026-12-30-towns/bent-street.jpg" width="360" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 

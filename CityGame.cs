@@ -340,7 +340,7 @@ public sealed partial class CityGame : Game
                     {
                         var (x, y) = road.At(u + (side > 0 ? 17 : 0), side * (road.Half + .5));
                         x += hub.First.X; y += hub.First.Y;
-                        lamps.Add(new(new Vector4((float)(x - _origin.X), (float)(y - _origin.Y), (float)(hub.Second.Rise + (hub.Second.Relief?.At(x, y) ?? 0)), road.Vertical ? MathF.PI / 2 : 0)));
+                        lamps.Add(new(new Vector4((float)(x - _origin.X), (float)(y - _origin.Y), (float)(hub.Second.Rise + (hub.Second.Relief?.At(x, y) ?? 0)), road.Vertical ? MathF.PI / 2 : road.Way(u) is var (wx, wy) ? MathF.Atan2((float)wy, (float)wx) : 0)));
                     }
         var from = _origin;
         IEnumerable<Batch> all = around.Batches;

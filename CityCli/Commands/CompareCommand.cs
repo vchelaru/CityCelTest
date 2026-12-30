@@ -40,8 +40,8 @@ static class CompareCommand
     static bool SameRoad(string spot, Region was, Region now)
     {
         var name = spot.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0].Split('.');
-        (double, double, double, double, double, bool, string)? Place(Region r) =>
-            r.Plan.Hubs.Find(h => h.Name == name[0]) is { } h && name.Length == 2 && h.Roads.Find(o => o.Name == name[1]) is { } o ? (h.X, h.Y, o.A, o.B, o.C, o.Vertical, o.Class) : null;
+        (double, double, string)? Place(Region r) =>
+            r.Plan.Hubs.Find(h => h.Name == name[0]) is { } h && name.Length == 2 && h.Roads.Find(o => o.Name == name[1]) is { } o ? (h.X, h.Y, Changes.Text(o)) : null;
         return Place(was) is { } a && Place(now) is { } b && a == b;
     }
 }

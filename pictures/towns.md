@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/bent-street.jpg"><img src="2026-12-30-towns/bent-street.jpg" width="480" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a><br>
+A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura
+
 <a href="2026-12-30-towns/new-side-streets-before-after.jpg"><img src="2026-12-30-towns/new-side-streets-before-after.jpg" width="480" alt="Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new"></a><br>
 Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new
 

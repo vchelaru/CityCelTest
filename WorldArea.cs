@@ -20,8 +20,15 @@ public sealed class WorldArea
 
     readonly GroundMap? _ground;
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
-    readonly Dictionary<(int, int), Rect[]> _buildings;              // by the squares of Block meters that they reach into
+    readonly Dictionary<(int, int), Plot[]> _buildings;              // by the squares of Block meters that they reach into
     internal Rect[] Solids { get; private set; }
+    /// <summary>Of a solid that is turned: its real outline, and then Solids has the box around it.</summary>
+    internal bool IsTurned(int solid, out Plot outline)
+    {
+        outline = _turned.Length > 0 ? _turned[solid] : default;
+        return _turned.Length > 0 && !outline.Straight;
+    }
+    readonly Plot[] _turned = [];                                    // all solids, or none when nothing here is turned
     /// <summary>The cars that are parked here. They are among the solids, and give way when they are hit.</summary>
     internal readonly Standing[] Parked;
     internal int[] ParkedAs { get; private set; }                                // of the solids: the number of the car that it is, or -1
@@ -92,7 +99,7 @@ public sealed class WorldArea
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
-        List<Rect> solids = new();
+        List<Plot> solids = new();
         List<Standing> parked = new();
         List<int> parkedAs = new();
         foreach (var p in layout.Pieces)
@@ -107,10 +114,11 @@ public sealed class WorldArea
             }
         }
         foreach (var p in layout.Piers) { solids.Add(p.Area); parkedAs.Add(-1); }
-        (Solids, Parked, ParkedAs) = (solids.ToArray(), parked.ToArray(), parkedAs.ToArray());
+        (Solids, Parked, ParkedAs) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray());
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
+        if (solids.Exists(s => !s.Straight)) _turned = solids.ToArray();
         Tops = Solids.Select(Top).ToArray();
-        _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToWorld)).SelectMany(r => Blocks(r).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+        _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToPlot)).SelectMany(r => Blocks(r.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
         var walls = new List<Wall>();
         foreach (var t in layout.Rails)
@@ -247,7 +255,7 @@ public sealed class WorldArea
     }
 
     /// <summary>The buildings that may stand in the way, some of them more than once.</summary>
-    internal IEnumerable<Rect> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
+    internal IEnumerable<Plot> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
 
     static IEnumerable<(int, int)> Blocks(Rect r)
     {

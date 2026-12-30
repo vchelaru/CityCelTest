@@ -1,0 +1,209 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Traffic;
+using Xunit;
+
+/// <summary>Streets that bend and run at any angle, in the town of bent_town.txt.</summary>
+public class BentTownTests
+{
+    static readonly string Text = Recording.Read("bent_town.txt");
+    static readonly Region Region = RegionBuilder.Build(RegionPlan.Parse(Text));
+    static readonly Plan Plan = Region.Plan.Hubs[0];
+    static readonly Layout Town = Region.Hubs[0];
+    static readonly World Ground = new(Region);
+    static readonly Network Lanes = new RoadMap(Region).Hub(0);
+
+    static Vector2 At(double x, double y) => new((float)x, (float)y);
+    static IEnumerable<Plot> Footprints(Layout town) => town.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => Plot.At(Catalog.Footprint(p.Name), p.X, p.Y, p.Turn));
+
+    // ---- the plan
+    [Fact]
+    public void A_road_goes_through_all_its_points()
+    {
+        var road = Plan.Roads.Find(r => r.Name == "Magari")!;
+        Assert.Equal(6, road.Points.Count);
+        Assert.All(road.Points, p => Assert.True(road.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < .05, $"{off:0.00} m beside {p}"));
+        Assert.True(road.Tightest().Radius > road.LeastRadius);
+        // two points that share a coordinate are a straight road as ever, whichever comes first
+        var straight = Plan.Parse("road A street 40,0 -> 0,0").Roads[0];
+        Assert.Equal((null, false, 0, 0, 40), (straight.Course, straight.Vertical, straight.C, straight.A, straight.B));
+    }
+
+    [Theory]
+    [InlineData("road B street 0,0 -> 20,2 -> 22,20", "bends too tightly")]
+    [InlineData("road A street 0,0 -> 100,0\nroad B street 0,-20 -> 100,20", "at an angle of 22 degrees")]
+    [InlineData("road A street 0,0 -> 100,0\nroad B street 50,5.5 -> 60,60", "doesn't join it: end it at 50,0")]
+    [InlineData("road A street 0,0 -> 100,0\nroad B street 0,0 -> 50,7 -> 100,7", "too close beside")]
+    [InlineData("road A street 0,0 -> 50,20 -> 100,0\nheights x 0 100\nheights y 0 0 0\nheights y 50 2 2", "this hub has heights")]
+    [InlineData("road A street 0,0 -> 50,20 -> 100,0\ncanal 40,-20 -> 50,60 -2", "a canal lies in its way")]
+    [InlineData("road A main 0,0 -> 20,90 -> 0,180\nlandmark station on A at 90 left", "the rails behind the station")]
+    public void Check_says_plainly_what_cannot_be_built(string roads, string says)
+    {
+        var mistakes = PlanCheck.Run("hub A A at 0,0\n" + roads, null, out _);
+        Assert.Contains(mistakes, m => m.Message.Contains(says));
+    }
+
+    [Fact]
+    public void A_freeway_cannot_begin_on_a_bent_road_yet()
+    {
+        var mistakes = PlanCheck.Run("hub A A at 0,0\nroad R main 0,0 -> 50,10 -> 100,0\nhub B B at 900,0\nroad S main 0,0 -> 100,0\nfreeway F F A.R east -> B.S west", null, out _);
+        Assert.Contains(mistakes, m => m.Message.Contains("a freeway can only join a road straight along x or y"));
+    }
+
+    // ---- what stands there
+    /// <summary>In the town, and along a street that comes back beside itself, where the lots from both sides meet.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("hub A A at 0,0\nroad A street 0,0 -> 40,0 -> 60,0 -> 75.6,6.4 -> 82,22 -> 75.6,37.6 -> 60,44 -> 40,44 -> 0,44\nroad B street 0,0 -> 0,44")]
+    public void Buildings_along_a_bend_overlap_nothing(string plan)
+    {
+        var town = plan == "" ? Town : RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0];
+        var all = Footprints(town).ToArray();
+        for (int i = 0; i < all.Length; i++)
+            for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k], .02), $"two buildings at {all[i].X:0},{all[i].Y:0}");
+        var streets = town.Lands("road", "walk").ToArray();
+        Assert.True(all.Length > 20);
+        Assert.All(all, b => Assert.DoesNotContain(streets, s => s.Overlaps(b, .02)));
+    }
+
+    /// <summary>On both sides, the inside and the outside of the bend, nearly as many as along a straight street.</summary>
+    [Theory]
+    [InlineData("left")]
+    [InlineData("right")]
+    public void Both_sides_of_a_bent_street_are_full(string side)
+    {
+        double front = Town.Sections.Where(s => s.Title.StartsWith($"lot Magari/{side}/")).Sum(s => s.Along.To - s.Along.From);
+        double free = Town.Stretches.Where(t => t.Road.Name == "Magari" && CityBuilder.SideName(t.Road, t.Side) == side).Sum(t => t.B - t.A);
+        Assert.True(free > 100 && front > free * .85, $"{front:0} of {free:0} m");
+    }
+
+    [Fact]
+    public void Every_building_faces_a_street_that_a_car_gets_to()
+    {
+        Assert.Empty(CityChecks.Faceless(Region));
+        Assert.Empty(CityChecks.Blocked(Region, Ground));
+        Assert.Empty(CityChecks.Unreachable(Region, Ground));
+    }
+
+    // ---- what stops a car
+    [Fact]
+    public void A_car_hits_the_wall_of_a_turned_building_and_not_the_box_around_it()
+    {
+        int found = 0;
+        foreach (var p in Town.Pieces.Where(p => Catalog.IsBuilding(p.Name) && p.Turn % 90 is > 25 and < 65))
+            foreach (var solid in Catalog.Solids(p.Name).Select(r => Plot.At(r, p.X, p.Y, p.Turn)))
+            {
+                var (around, box) = (solid.Around, solid.Box);
+                // half a meter into each wall: out by as much, straight away from it
+                foreach (var (x, y, nx, ny) in new[] { ((box.X0 + box.X1) / 2, box.Y0, 0.0, -1.0), (box.X0, (box.Y0 + box.Y1) / 2, -1, 0) })
+                {
+                    if (Math.Min(box.X1 - box.X0, box.Y1 - box.Y0) < 3) continue;
+                    var from = solid.ToLand(x + nx * .3, y + ny * .3);
+                    if (Town.Pieces.SelectMany(q => q.Solids()).Any(q => q != solid && q.Grow(2).Contains(from.X, from.Y))) continue;
+                    var push = Ground.PushOut(At(from.X, from.Y), .8f);
+                    var way = At(nx * solid.Cos - ny * solid.Sin, nx * solid.Sin + ny * solid.Cos) * .5f;
+                    Assert.True(Vector2.Distance(push, way) < .01f, $"{p.Name}: {push}, not {way}");
+                    found++;
+                }
+                // the corner of the box around it is free
+                if (!Town.Pieces.SelectMany(q => q.Solids()).Any(q => q.Grow(.5).Contains(around.X0, around.Y0))) Assert.Equal(Vector2.Zero, Ground.PushOut(At(around.X0, around.Y0), .3f));
+            }
+        Assert.True(found > 5);
+    }
+
+    [Fact]
+    public void A_turned_building_hides_only_what_is_behind_it()
+    {
+        var p = Town.Pieces.First(p => Catalog.Kind(p.Name) == "zakkyo" && p.Turn % 90 is > 25 and < 65);
+        var b = Plot.At(Catalog.Hiding(p.Name).First(), p.X, p.Y, p.Turn);
+        double y = (b.Box.Y0 + b.Box.Y1) / 2;
+        Vector2 Land(double u, double v) => b.ToLand(u, v) is var (a, c) ? At(a, c) : default;
+        Assert.InRange(Ground.Sight(Land(b.Box.X0 - 1, b.Box.Y0 - .5), Land(b.Box.X1 + 1, b.Box.Y0 - .5), 0), .999f, 1);       // close along its front
+        Assert.InRange(Ground.Sight(Land((b.Box.X0 + b.Box.X1) / 2, b.Box.Y0 - 2), Land((b.Box.X0 + b.Box.X1) / 2, y), 0), 0, 2 / (float)(y - b.Box.Y0 + 2) + .001f);
+    }
+
+    // ---- traffic
+    [Fact]
+    public void Lanes_stay_on_the_road_through_bends_and_crossings()
+    {
+        var bad = new List<string>();
+        foreach (var l in Lanes.Links)
+            for (float s = 0; s <= l.Length; s++)
+            {
+                var (p, w) = (l.At(s), l.Way(s));
+                foreach (float side in new[] { -.8f, 0, .8f })
+                    if (Ground.GroundAt(At(l.X + p.X - w.Y * side, l.Y + p.Y + w.X * side)).Surface != Surface.Road) { bad.Add($"{l.Road} {l.Kind} at {l.X + p.X:0.0},{l.Y + p.Y:0.0}"); break; }
+                if (Ground.PushOut(At(l.X + p.X, l.Y + p.Y), .82f, .3f) != Vector2.Zero) bad.Add($"{l.Road} {l.Kind} hits something at {l.X + p.X:0.0},{l.Y + p.Y:0.0}");
+            }
+        // and one goes on where the last ended, the same way. A line has a point every 2 m, which is up to 8 degrees in a bend
+        foreach (var (l, o) in Lanes.Links.SelectMany(l => l.Next.Select(o => (l, o))))
+            if (Vector3.Distance(l.At(l.Length), o.At(0)) > .05f || Vector2.Dot(l.Way(l.Length), o.Way(0)) < MathF.Cos(9 * MathF.PI / 180)) bad.Add($"{Vector3.Distance(l.At(l.Length), o.At(0)):0.00} m, {MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI:0} degrees between {l.Road} {l.Kind} and {o.Road} {o.Kind} at {o.X + o.At(0).X:0.0},{o.Y + o.At(0).Y:0.0}");
+        Assert.True(bad.Count == 0, string.Join("\n", bad.Take(20)));
+    }
+
+    /// <summary>At a crossing at an angle one can go from every street into every other.</summary>
+    [Theory]
+    [InlineData("Magari", "Yoko", 12)]                       // a bent street over a straight one
+    [InlineData("Magari", "Eda", 6)]                         // a branch at an angle
+    [InlineData("Magari", "Omote", 6)]                       // out of the main road
+    [InlineData("Magari", "Naname", 6)]                      // two bent ones. The fourth way out is a dead end, which no lane goes into
+    public void Turns_at_an_angle(string a, string b, int ways)
+    {
+        var c = Lanes.Crossings.Single(c => c.Turns.Select(t => t.Road).ToHashSet().SetEquals([a, b]));
+        Assert.Equal(ways, c.Turns.Select(t => (t.From!, t.Next[0])).Select(t => (Out(t.Item1, 1), Out(t.Item2, -1))).Distinct().Count());
+
+        // the way out of the crossing that a lane lies on, by its road and direction
+        static (string, bool) Out(Link l, int into) => (l.Road, into * Vector2.Dot(l.Way(into > 0 ? l.Length : 0), new(.3f, 1)) > 0);
+    }
+
+    [Fact]
+    public void Traffic_drives_around_the_bends_without_trouble()
+    {
+        var run = new TrafficRun(Region, Ground, TinyTown.Settings(30, 1), 100, 90);
+        run.Run(150);
+        Assert.Empty(run.Off);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Stands);
+        Assert.True(run.Trips > 10, $"{run.Trips} trips");
+    }
+
+    [Fact]
+    public void People_walk_along_the_bends()
+    {
+        var walks = Walkways.Steps(Plan, Town, Lanes).Last()!;
+        Assert.True(walks.All.Where(w => w.Over == null && w.Road == "Magari").Sum(w => w.Length) > 300);
+        foreach (var w in walks.All.Where(w => w.Over == null))
+            for (float s = 0; s < w.Length; s++)
+            {
+                var p = w.At(false, s);
+                Assert.True(Ground.PushOut(At(w.A.X + p.X, w.A.Y + p.Y), .2f, .3f).Length() < .05f, $"{w.Road}: in something at {w.A.X + p.X:0.0},{w.A.Y + p.Y:0.0}");
+            }
+    }
+
+    [Fact]
+    public void A_car_put_on_the_bend_stands_along_its_lane()
+    {
+        var road = Plan.Roads.Find(r => r.Name == "Magari")!;
+        var (x, y) = road.At(100, 0);
+        var (at, heading) = LaneSpots.Nearest(Region, Ground, TinyTown.Read("kei"), At(x, y));
+        Assert.True(road.Locate(at.X, at.Y, out double u, out double off) && Math.Abs(u - 100) < 8);
+        var way = road.Way(u);
+        Assert.Equal(1.7 * Math.Sign(Math.Cos(heading) * way.X + Math.Sin(heading) * way.Y), off, .05);        // on the left
+        Assert.InRange(Math.Abs(Math.Cos(heading) * way.X + Math.Sin(heading) * way.Y), .999, 1);
+    }
+
+    /// <summary>All of a town moves when its hub line does, with its bends and with what is turned.</summary>
+    [Fact]
+    public void A_bent_town_is_the_same_anywhere()
+    {
+        var there = RegionBuilder.Build(RegionPlan.Parse(Text.Replace("at 0,0", "at 5000,-3000"))).Hubs[0];
+        var (a, b) = (Town.Lands("road", "walk", "pave_sidewalk", "pave_stone").ToArray(), there.Lands("road", "walk", "pave_sidewalk", "pave_stone").ToArray());
+        Assert.Equal(a.Length, b.Length);
+        Assert.True(there.Strips.Count() > 50);
+        for (int i = 0; i < a.Length; i++)
+            foreach (var (p, q) in a[i].Corners.Zip(b[i].Corners)) Assert.True(Math.Abs(p.X + 5000 - q.X) + Math.Abs(p.Y - 3000 - q.Y) < .01, $"{p} is at {q}");
+        Assert.Equal(Town.Pieces.Select(p => (p.Name, p.Turn)), there.Pieces.Select(p => (p.Name, p.Turn)));
+    }
+}

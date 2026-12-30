@@ -17,7 +17,7 @@ public static class LandTrees
     public const float Widest = 1.64f;
 
     /// <summary>The trunks that are there.</summary>
-    public static IEnumerable<Rect> Trunks(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Where((_, k) => t.Sizes == 0 || (t.Sizes >> 4 * k & 15) > 0);
+    public static IEnumerable<Rect> Trunks(Tree t) => new Piece(t.Model, t.X, t.Y, 0, t.Turn).Solids().Where((_, k) => t.Sizes == 0 || (t.Sizes >> 4 * k & 15) > 0).Select(p => p.Around);
 
     static readonly string[] Woods = ["cedars", "woods_1", "woods_2"], Edge = ["tree_1_14", "tree_2_14"];
     const string Shrine = "crown_camphor_1_12";

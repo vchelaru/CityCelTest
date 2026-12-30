@@ -10,20 +10,20 @@ public static class TownEdge
     const double Narrow = 1.2;                                   // no car gets through a gap like this
 
     /// <summary>What a railing can end at: a rectangle, or a line from A to B.</summary>
-    readonly record struct Anchor(Rect Box, (double X, double Y)? A = null, (double X, double Y) B = default)
+    readonly record struct Anchor(Plot Box, (double X, double Y)? A = null, (double X, double Y) B = default)
     {
         public (double X, double Y) Closest(double x, double y)
         {
-            if (A is not { } a) return (Math.Clamp(x, Box.X0, Box.X1), Math.Clamp(y, Box.Y0, Box.Y1));
+            if (A is not { } a) return Box.Closest(x, y);
             double dx = B.X - a.X, dy = B.Y - a.Y, t = Math.Clamp(((x - a.X) * dx + (y - a.Y) * dy) / (dx * dx + dy * dy), 0, 1);
             return (a.X + dx * t, a.Y + dy * t);
         }
     }
 
-    static IEnumerable<Rect> Grounds(Layout hub) => hub.Sections.Where(s => s.Landmark != null || s.Title.StartsWith("plaza ")).SelectMany(s => s.Marks).Where(m => m.Kind.StartsWith("pave")).Select(m => m.Area);
+    static IEnumerable<Plot> Grounds(Layout hub) => hub.Sections.Where(s => s.Landmark != null || s.Title.StartsWith("plaza ")).SelectMany(s => s.Marks).Where(m => m.Kind.StartsWith("pave")).Select(m => m.Plot);
 
     /// <summary>Where a town ends for a car that gets past the railings all the same: behind its outermost trees and the land of its landmarks.</summary>
-    public static Rect End(Layout hub) => Grounds(hub).Select(r => r.Grow(3.5)).Aggregate(hub.Bounds.Grow(10), (a, b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1)));
+    public static Rect End(Layout hub) => Grounds(hub).Select(r => r.Grow(3.5).Around).Aggregate(hub.Bounds.Grow(10), (a, b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1)));
 
     public static IEnumerable<Fence> Railings(Plan plan, Layout hub, IReadOnlyList<Freeway> freeways, IReadOnlyList<Rect> mouths)
     {
@@ -33,18 +33,19 @@ public static class TownEdge
         var cells = new int[nx * ny];                            // Open, Kept: inside the ring, or the number of the anchor there
         Array.Fill(cells, Open);
         (double X, double Y) At(int i) => (land.X0 + i % nx, land.Y0 + i / nx);
-        void Fill(Rect r, int what)
+        void Fill(Plot plot, int what)
         {
+            var r = plot.Around;
             for (int j = Math.Max((int)Math.Ceiling(r.Y0 - land.Y0), 0); j < ny && land.Y0 + j <= r.Y1; j++)
-                for (int i = Math.Max((int)Math.Ceiling(r.X0 - land.X0), 0); i < nx && land.X0 + i <= r.X1; i++) cells[j * nx + i] = what;
+                for (int i = Math.Max((int)Math.Ceiling(r.X0 - land.X0), 0); i < nx && land.X0 + i <= r.X1; i++) if (plot.Straight || plot.Contains(land.X0 + i, land.Y0 + j)) cells[j * nx + i] = what;
         }
 
         // ---- what lies inside: later ones win
-        var streets = hub.Marks.Where(m => m.Kind is "road" or "walk").Select(m => m.Area).Concat(mouths).ToList();
+        var streets = hub.Lands("road", "walk").Concat(mouths.Select(m => (Plot)m)).ToList();
         var kept = Grounds(hub)
-            .Concat(plan.Areas.Where(a => a.Zone.Type is "park" or "plaza").Select(a => new Rect(a.Land.X0 + plan.X, a.Land.Y0 + plan.Y, a.Land.X1 + plan.X, a.Land.Y1 + plan.Y))).ToList();
+            .Concat(plan.Areas.Where(a => a.Zone.Type is "park" or "plaza").Select(a => (Plot)new Rect(a.Land.X0 + plan.X, a.Land.Y0 + plan.Y, a.Land.X1 + plan.X, a.Land.Y1 + plan.Y))).ToList();
         var anchors = new List<Anchor>();
-        void Anchored(Rect r) { Fill(r.Grow(.5), anchors.Count); anchors.Add(new(r)); }
+        void Anchored(Plot r) { Fill(r.Grow(.5), anchors.Count); anchors.Add(new(r)); }
         foreach (var r in kept) Fill(r.Grow(.3), Kept);
         foreach (var c in hub.Canals) Anchored(c.Area.Grow(.2));
         foreach (var p in hub.Pieces.Where(p => Catalog.IsBuilding(p.Name) || Catalog.Kind(p.Name) is "railfence" or "containers")) foreach (var r in p.Solids()) Anchored(r);
@@ -60,7 +61,7 @@ public static class TownEdge
                 double far = 30;
                 while (far < 200 && line.At(end ? line.Length - far : far) is var (fx, fy) && land.Contains(fx, fy)) far += .5;
                 for (double s = 0; s < far; s += .5)
-                    for (double off = -freeways[f].HalfAt(s); off <= freeways[f].HalfAt(s); off += .5) if (line.At(end ? line.Length - s : s, off) is var (x, y)) Fill(new(x - .5, y - .5, x + .5, y + .5), Kept);
+                    for (double off = -freeways[f].HalfAt(s); off <= freeways[f].HalfAt(s); off += .5) if (line.At(end ? line.Length - s : s, off) is var (x, y)) Fill(new Rect(x - .5, y - .5, x + .5, y + .5), Kept);
                 foreach (int side in new[] { -1, 1 })
                 {
                     var on = freeways[f];

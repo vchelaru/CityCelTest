@@ -136,17 +136,16 @@ public sealed partial class World : IWorld
             if (area.Misses(i, height - area.Rise) || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
             var b = Near(area.Solids[i]);
             if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
-            var close = Vector2.Clamp(at, b.Min, b.Max);
-            var d = at - close;
-            float length = d.Length();
-            if (length >= radius) continue;
-            if (length > 1e-5f) at = close + d / length * radius;
-            else
+            if (area.IsTurned(i, out var turned))
             {
-                // the middle is inside: leave by the nearest side
-                float left = at.X - b.Min.X, right = b.Max.X - at.X, down = at.Y - b.Min.Y, up = b.Max.Y - at.Y, least = Math.Min(Math.Min(left, right), Math.Min(down, up));
-                at = least == left ? new(b.Min.X - radius, at.Y) : least == right ? new(b.Max.X + radius, at.Y) : least == down ? new(at.X, b.Min.Y - radius) : new(at.X, b.Max.Y + radius);
+                // the same seen along its sides
+                var (u, v) = turned.FromLand((double)at.X + _origin.X, (double)at.Y + _origin.Y);
+                var box = turned.Box;
+                Vector2 seen = new((float)(u - box.X0), (float)(v - box.Y0)), moved = Out(seen, Vector2.Zero, new((float)(box.X1 - box.X0), (float)(box.Y1 - box.Y0)), radius) - seen;
+                at += new Vector2((float)(moved.X * turned.Cos - moved.Y * turned.Sin), (float)(moved.X * turned.Sin + moved.Y * turned.Cos));
+                continue;
             }
+            at = Out(at, b.Min, b.Max, radius);
         }
         for (int n = near.Length - 1; n >= 0; n--)
         foreach (int i in near[n].Near(x, y).Walls)
@@ -159,6 +158,19 @@ public sealed partial class World : IWorld
             if (length < reach && length > 1e-5f) at = close + d / length * reach;
         }
         return at - center;
+
+        // where a circle goes that must not reach into a box
+        static Vector2 Out(Vector2 at, Vector2 min, Vector2 max, float radius)
+        {
+            var close = Vector2.Clamp(at, min, max);
+            var d = at - close;
+            float length = d.Length();
+            if (length >= radius) return at;
+            if (length > 1e-5f) return close + d / length * radius;
+            // the middle is inside: leave by the nearest side
+            float left = at.X - min.X, right = max.X - at.X, down = at.Y - min.Y, up = max.Y - at.Y, least = Math.Min(Math.Min(left, right), Math.Min(down, up));
+            return least == left ? new(min.X - radius, at.Y) : least == right ? new(max.X + radius, at.Y) : least == down ? new(at.X, min.Y - radius) : new(at.X, max.Y + radius);
+        }
     }
 
     /// <summary>The height for the camera at a place: not in a hill, and below a deck that the car is below too. wanted: without either. car: the height of the car's roof there.</summary>
@@ -182,8 +194,17 @@ public sealed partial class World : IWorld
         if (area.Reach.Overlaps(way))
         foreach (var building in area.Buildings(way))
         {
-            var w = Near(building);
             float t0 = 0, t1 = best;
+            if (!building.Straight)
+            {
+                // the same seen along its sides
+                var (ax, ay) = building.FromLand((double)a.X + _origin.X, (double)a.Y + _origin.Y);
+                var box = building.Box;
+                float dx = (float)(d.X * building.Cos + d.Y * building.Sin), dy = (float)(d.Y * building.Cos - d.X * building.Sin);
+                if (Slab(0, dx, (float)(box.X0 - ax) - margin, (float)(box.X1 - ax) + margin, ref t0, ref t1) && Slab(0, dy, (float)(box.Y0 - ay) - margin, (float)(box.Y1 - ay) + margin, ref t0, ref t1)) best = t0;
+                continue;
+            }
+            var w = Near(building.Box);
             if (Slab(a.X, d.X, w.Min.X - margin, w.Max.X + margin, ref t0, ref t1) && Slab(a.Y, d.Y, w.Min.Y - margin, w.Max.Y + margin, ref t0, ref t1)) best = t0;
         }
         return best;

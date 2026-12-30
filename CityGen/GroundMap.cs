@@ -6,7 +6,7 @@ public sealed class GroundMap
     sealed class Block(Rect land) { public Rect Land = land; public readonly List<Rect> Roads = new(), Walks = new(); }
     public const float Curb = .14f;                                 // height of everything that is not road
     readonly List<Block> _blocks = new();
-    readonly List<(Curve Line, Strip[] Strips)> _curves;
+    readonly List<(Curve Line, Strip[] Strips)> _curves, _curvedWalks;
     /// <summary>All roads and walks lie in it.</summary>
     public readonly Rect Reach;
 
@@ -20,8 +20,9 @@ public sealed class GroundMap
             foreach (var r in b.Roads.Concat(b.Walks)) b.Land = new(Math.Min(b.Land.X0, r.X0), Math.Min(b.Land.Y0, r.Y0), Math.Max(b.Land.X1, r.X1), Math.Max(b.Land.Y1, r.Y1));
             if (b.Roads.Count > 0) _blocks.Add(b);
         }
-        _curves = layouts.SelectMany(l => l.Strips).Where(s => s.Kind == "road").GroupBy(s => s.Line).Select(g => (g.Key, g.OrderBy(s => s.S0).ToArray())).ToList();
-        var all = _blocks.Select(b => b.Land).Concat(_curves.Select(c => c.Line.Around)).DefaultIfEmpty(layouts[0].Bounds).ToArray();
+        List<(Curve, Strip[])> Along(string kind) => layouts.SelectMany(l => l.Strips).Where(s => s.Kind == kind).GroupBy(s => s.Line).Select(g => (g.Key, g.OrderBy(s => s.S0).ToArray())).ToList();
+        (_curves, _curvedWalks) = (Along("road"), Along("walk"));
+        var all = _blocks.Select(b => b.Land).Concat(_curves.Concat(_curvedWalks).Select(c => c.Line.Around)).DefaultIfEmpty(layouts[0].Bounds).ToArray();
         Reach = new(all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1));
     }
 
@@ -30,7 +31,12 @@ public sealed class GroundMap
         foreach (var b in _blocks)
             if (b.Land.Contains(x, y))
                 foreach (var r in b.Roads) if (r.Contains(x, y)) return true;
-        foreach (var (line, strips) in _curves)
+        return On(_curves, x, y);
+    }
+
+    static bool On(List<(Curve Line, Strip[] Strips)> curves, double x, double y)
+    {
+        foreach (var (line, strips) in curves)
         {
             if (!line.Locate(x, y, out double s, out double off)) continue;
             foreach (var t in strips)
@@ -48,6 +54,6 @@ public sealed class GroundMap
         foreach (var b in _blocks)
             if (b.Land.Contains(x, y))
                 foreach (var r in b.Walks) if (r.Contains(x, y)) return true;
-        return false;
+        return On(_curvedWalks, x, y);
     }
 }

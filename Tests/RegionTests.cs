@@ -108,7 +108,7 @@ public class RegionTests(ITestOutputHelper output)
         }
         Assert.True(count > 5000);
         foreach (var p in Region.Land.Pieces.Where(p => Catalog.Kind(p.Name) is "lamp" or "gantry"))
-            foreach (var r in p.Solids().DefaultIfEmpty(new Rect(p.X, p.Y, p.X, p.Y)))
+            foreach (var r in p.Solids().Select(s => s.Around).DefaultIfEmpty(new Rect(p.X, p.Y, p.X, p.Y)))
                 Assert.True(Region.Freeways.Any(f => f.Line.Locate((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, out _, out double off) && Math.Abs(off) < .28), $"{p} does not stand on the barrier");
     }
 
