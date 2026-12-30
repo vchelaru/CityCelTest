@@ -38,7 +38,8 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     {
         get
         {
-            var turn = Matrix.CreateRotationX(Paint.X < -.5f ? 0 : Lean) * Matrix.CreateRotationY(Paint.X < -.5f ? 0 : Paint.W) * Matrix.CreateRotationZ(Place.W);
+            // most stand upright
+            var turn = Paint.X < -.5f || Lean == 0 && Paint.W == 0 ? Matrix.CreateRotationZ(Place.W) : Matrix.CreateRotationX(Lean) * Matrix.CreateRotationY(Paint.W) * Matrix.CreateRotationZ(Place.W);
             return Leans ? turn * new Matrix(1, 0, Paint.Y, 0, 0, 1, Paint.Z, 0, 0, 0, 1, 0, 0, 0, 0, 1) : turn;
         }
     }

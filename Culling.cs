@@ -221,6 +221,8 @@ sealed class Culling
         {
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
             int kept = b.Found.Start, g = 0;
+            var box = b.Box;
+            Vector3 boxMiddle = (box.Min + box.Max) / 2, boxHalf = (box.Max - box.Min) / 2;
             for (int n = b.Found.Start; n < b.Found.End; n++)
             {
                 // woods: thousands of copies, most of them behind something together
@@ -247,7 +249,7 @@ sealed class Culling
                     var (middle, half) = b.Around(place);
                     hides = _hidden.Hides(new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift + middle, half);
                 }
-                else hides = _hidden.Hides(b.Box, place.By(shift));
+                else hides = _hidden.Hides(boxMiddle, boxHalf, place, shift);
                 if (!hides) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
             }
             b.Found.End = kept;
