@@ -7,3 +7,4 @@ The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`
 - **A slightly thicker line around a car, against what is behind it, and much finer lines on it.** Strong lines inside made the cars look elementary. Both widths are at the top of `Content/Cel.fx`: `CarContour` and `CarInside`.
 - **Every part is real geometry.** Windows sit in slightly, doors have a cut seam, lamps, plate and handles are parts of their own.
 - **Every kind of part has one solid color.** Nothing is painted on to look like a line or a detail, because painted lines next to drawn ones look bad. Only signs and stripes are flat, and they have no lines.
+- **Our cars don't have to match the cars in the artist's own game.** The artist's pictures show how to build models and materials, and our look stays the one above.
