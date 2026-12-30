@@ -167,7 +167,7 @@ public sealed partial class CityBuilder
                 var land = Land(-half + .4, half - .4, -.05, 13);
                 s.Marks.Add(Mark.On("pave_concrete", land));
                 for (double x = -half + 2.2; x < half - 1.6; x += 2.8)
-                    if (dice.Chance($"car {Whole(x * 10)}", .55)) P(s, "car", x, 9.6, 90, dice.Of($"color {Whole(x * 10)}", "teal", "yellow", "gray", "white", "blue", "green", "pink"));
+                    if (dice.Chance($"car {Whole(x * 10)}", .7)) P(s, "car", x, 9.6, 90, dice.Of($"color {Whole(x * 10)}", "teal", "yellow", "gray", "white", "blue", "green", "pink"));
                 Take(land);
             }
             else if (roll < .85)
@@ -211,6 +211,7 @@ public sealed partial class CityBuilder
     IEnumerable<object?> PlaceFields()
     {
         var taken = new Nearby(Corridors().Concat(_taken), 0);
+        foreach (var _ in PlaceYards(taken)) yield return null;
         var s = _layout.Add("fields");
         const double group = 150;
         var land = _layout.Bounds.Grow(20);
@@ -231,7 +232,7 @@ public sealed partial class CityBuilder
                         var field = Plot.At(new(u, v, u + wide, v + deep), cx, cy, turn);
                         u += wide + 2.2;
                         var (x, y) = field.ToLand((field.Box.X0 + field.Box.X1) / 2, (field.Box.Y0 + field.Box.Y1) / 2);
-                        if (Lump("fields", x, y, 210) < .45 || !Untouched(taken, field, 2)) continue;
+                        if (Lump("fields", x, y, 210) < .45 || Density(x, y, "") > .5 || !Untouched(taken, field, 2)) continue;
                         s.Marks.Add(Mark.On(dice.Of($"crop {row} {k}", Crops), field));
                         _taken.Add(field);
                         taken.Add(field);
@@ -239,6 +240,37 @@ public sealed partial class CityBuilder
                     v += deep + 2.2;
                 }
             }
+    }
+
+    /// <summary>What lies behind the rows where the town is dense, as it shows through gaps and from lanes: vegetable beds, gardens and sheds, set out along the closest street.</summary>
+    IEnumerable<object?> PlaceYards(Nearby taken)
+    {
+        const double cell = 13;
+        var s = _layout.Add("yards");
+        var land = _layout.Bounds;
+        for (int j = (int)Math.Floor(land.Y0 / cell); j * cell < land.Y1; j++)
+        {
+            yield return null;
+            for (int i = (int)Math.Floor(land.X0 / cell); i * cell < land.X1; i++)
+            {
+                var dice = Roll($"yard {i},{j}");
+                double x = (i + .35 + .3 * dice.Unit("x")) * cell, y = (j + .35 + .3 * dice.Unit("y")) * cell, far = 60, turn = 0;
+                if (Density(x, y, "") <= .5) continue;
+                foreach (var r in _plan.Roads)
+                    if (r.Locate(x, y, out double u, out double off) && Math.Abs(off) < far)
+                        (far, turn) = (Math.Abs(off), Facing(r, off > 0 ? 1 : -1, u));
+                var yard = Plot.At(new(-5, -4, 5, 4), x, y, turn);
+                if (far == 60 || !Untouched(taken, yard, .7)) continue;
+                _taken.Add(yard);
+                taken.Add(yard);
+                void P(string name, double lx, double ly, int more = 0, params string[] paint) => s.Pieces.Add(yard.ToLand(lx, ly) is var (px, py) ? new(name, px, py, 0, (((int)turn + more) % 360 + 360) % 360, paint) : null!);
+                double what = dice.Unit("what");
+                if (what < .45) s.Marks.Add(Mark.On(dice.Of("bed", "field_soil", "field_green"), yard with { Box = new(-4.5, -3.5, what < .25 ? 4.5 : -.5, 2) }));
+                if (what is > .2 and < .7) P("shed", 2.2, -.5);
+                else if (what >= .7) P($"tree_{dice.Of("seed", 1, 2)}_7", 3, 1.5, 0, dice.Chance("cherry", .3) ? "blossom" : "leaf");
+                if (what >= .45) for (int k = 0; k < 4; k++) P(dice.Of($"plant {k}", "shrub", "shrub", "flowers_pink_white", "flowers_white_yellow", "tuft"), -4.3 + k * 1.3, -2.5 + 3 * dice.Unit($"at {k}"), dice.Below($"turn {k}", 360));
+            }
+        }
     }
 
     /// <summary>How likely a tree is: groves with open land between them, and some trees behind the houses.</summary>
