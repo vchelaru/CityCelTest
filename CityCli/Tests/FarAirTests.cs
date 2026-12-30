@@ -18,10 +18,10 @@ public class FarAirTests
 
     /// <summary>What was agreed on, for a game that asks for nothing.</summary>
     [Fact]
-    public void Without_a_wish_it_begins_at_200_m_builds_up_over_2_km_and_ends_at_42_percent()
+    public void Without_a_wish_it_begins_at_the_eye_builds_up_over_550_m_and_ends_at_45_percent()
     {
-        Assert.Equal(new Haze(200, 2000, .42f), new HazeNow().Now);
-        Assert.Equal(new Haze(200, 2000, .42f), Haze.At(1));
+        Assert.Equal(new Haze(0, 550, .45f), new HazeNow().Now);
+        Assert.Equal(new Haze(0, 550, .45f), Haze.At(1));
         Assert.Equal(0, Haze.At(0).Most);
     }
 
@@ -50,14 +50,14 @@ public class FarAirTests
 public class FarAirPictureTests
 {
     [Fact]
-    public void Far_things_turn_toward_the_horizon_and_neither_what_is_close_nor_the_lights_of_a_city_change()
+    public void Far_things_turn_toward_the_horizon_and_what_is_right_by_the_car_and_the_lights_of_a_city_barely_change()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("far-air");
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0, text);
-        Assert.True(n[1] > 5000 && n[2] == 0, text);
+        Assert.True(n[1] > 5000 && n[2] * 10000 < n[1], text);
         Assert.True(n[3] > 20 && n[4] * 20 < n[3], text);
     }
 }

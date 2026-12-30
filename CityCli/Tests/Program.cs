@@ -408,7 +408,7 @@ static string Ground()
     return string.Join(' ', counts);
 }
 
-// A town with and without the light atmosphere: how many pixels it changes from above, then from 2.4 km away, and how many of those not toward the color of the horizon.
+// A town with and without the light atmosphere: how many pixels it changes clearly around the car, up to 20 m away, then from 2.4 km away, and how many of those not toward the color of the horizon.
 // Then at night from there: how many are bright, and how many of those it changes.
 static string FarAirs()
 {
@@ -417,22 +417,21 @@ static string FarAirs()
     var day = Daylight.Day.Parse(File.ReadAllText("daylight.txt"));
     day.Set(14);
     var air = FarAir.Color(day.Look, 14) * 255;
-    Microsoft.Xna.Framework.Color[][] Both(double hour, Microsoft.Xna.Framework.Vector3 eye) => new[] { true, false }.Select(off =>
+    Microsoft.Xna.Framework.Color[][] Both(double hour, Microsoft.Xna.Framework.Vector3 eye, Microsoft.Xna.Framework.Vector3 target) => new[] { true, false }.Select(off =>
     {
         Microsoft.Xna.Framework.Color[] picture = [];
-        CityRuns.Shot shot = new("", "", 160, 50, 90, Eye: eye, Target: new(160, 90, 10), Talk: game => { if (off) game.Haze.Set(Haze.At(0)); return true; });
+        CityRuns.Shot shot = new("", "", 160, 50, 90, Eye: eye, Target: target, Talk: game => { if (off) game.Haze.Set(Haze.At(0)); return true; });
         CityGame.Take(new CityRuns([shot], "out", hour, p => picture = p) { City = region, Picture = Path.Combine("out", "air.png") });
         return picture;
     }).ToArray();
     static int Apart(Microsoft.Xna.Framework.Color a, Microsoft.Xna.Framework.Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
     float To(Microsoft.Xna.Framework.Color c) => Microsoft.Xna.Framework.Vector3.Distance(new(c.R, c.G, c.B), air);
-    // The graphics card may draw the very same picture with a pixel or two one step lighter, above all in the first frames
-    var near = Both(14, new(110, 50, 125)).ToArray();
-    var far = Both(14, new(-2240, 90, 60));
+    var near = Both(14, new(160, 42, 15), new(160, 50, 0));
+    var far = Both(14, new(-2240, 90, 60), new(160, 90, 10));
     var changed = far[0].Zip(far[1]).Where(p => Apart(p.First, p.Second) > 6).ToArray();
-    var night = Both(21, new(-2240, 90, 60));
+    var night = Both(21, new(-2240, 90, 60), new(160, 90, 10));
     var bright = night[0].Zip(night[1]).Where(p => p.First.R > 200).ToArray();
-    return $"{near[0].Zip(near[1]).Count(p => Apart(p.First, p.Second) > 3)} {changed.Length} {changed.Count(p => To(p.Second) > To(p.First))} {bright.Length} {bright.Count(p => Apart(p.First, p.Second) > 12)}";
+    return $"{near[0].Zip(near[1]).Count(p => Apart(p.First, p.Second) > 12)} {changed.Length} {changed.Count(p => To(p.Second) > To(p.First))} {bright.Length} {bright.Count(p => Apart(p.First, p.Second) > 12)}";
 }
 
 // The shadow of the driven car in the low sun, in an empty city: how often its border on the road goes back and forth from one row of pixels to the next.

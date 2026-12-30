@@ -127,7 +127,7 @@ float3 Tint(float3 c, float4 t)
     return saturate(c * (1 - t.w) + dot(c, float3(.299, .587, .114)) * t.xyz);
 }
 
-// Far things turn a little toward the color of the sky at the horizon, more of it low in the valleys. Nothing close changes.
+// Far things turn a little toward the color of the sky at the horizon, more of it low in the valleys. Right by the eye almost nothing changes.
 float Thick(float far, float height)
 {
     return (1 - exp(min(Air.x - far, 0) * Air.y)) * Air.z * (1 + AirLow.x * exp(-max(height, 0) * AirLow.y));

@@ -6,7 +6,7 @@ namespace CityCelTest;
 /// Most: the share of the sky's color very far away, up to 1.</summary>
 public readonly record struct Haze(float Begins, float Deep, float Most)
 {
-    public static readonly Haze Default = new(200, 2000, .42f);
+    public static readonly Haze Default = new(0, 550, .45f);
     static readonly Haze None = new(1000, 4000, 0), Thick = new(0, 300, .95f);
 
     /// <summary>One number for all three: 0 is none, 1 the default, 2 clearly too much.</summary>
