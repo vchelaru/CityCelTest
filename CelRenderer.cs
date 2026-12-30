@@ -309,7 +309,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist;
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
@@ -317,7 +317,7 @@ public sealed class CelRenderer : IDisposable
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
     readonly EffectParameter _contour, _behind, _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _within;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
@@ -342,6 +342,8 @@ public sealed class CelRenderer : IDisposable
 
     internal NightLights? Night;
     double _hour;
+    float _mist;                                                       // see InMist
+    Vector3 _thick;
     bool _night;                             // now
 
     public int DrawCalls { get; private set; }
@@ -368,7 +370,7 @@ public sealed class CelRenderer : IDisposable
         _streaks = new RayStreaks(device, fx);
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMist"));
         var p = fx.Parameters;
         (_keep, _contour, _behind) = (p["Keep"], p["Contour"], p["Behind"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
@@ -377,7 +379,7 @@ public sealed class CelRenderer : IDisposable
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
         (_ringSize, _ringOuter, _ringInner) = (p["RingSize"], p["RingOuter"], p["RingInner"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
-        (_air, _airColor, _airLow) = (p["Air"], p["AirColor"], p["AirLow"]);
+        (_air, _airColor, _airLow, _within) = (p["Air"], p["AirColor"], p["AirLow"], p["InMist"]);
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
@@ -441,6 +443,7 @@ public sealed class CelRenderer : IDisposable
         _skyParam.SetValue(_bands);
         _airColor.SetValue(FarAir.Color(look, hour));
         _airLow.SetValue(FarAir.Low(Haze));
+        _mist = 0;
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
@@ -448,6 +451,20 @@ public sealed class CelRenderer : IDisposable
         _gold = Math.Min(look.Light.W / .55f, 1);
         _tints[3] = _tints[4] = _tints[5] = look.Clouds;
         _tints[6] = _tints[7] = _tints[8] = look.Mountain;
+    }
+
+    /// <summary>In a cloud the air is thick and has its color, and so has the sky. mist: 0 outside, 1 from its surface on.</summary>
+    void InMist(float mist)
+    {
+        var haze = FarAir.Values(Haze);
+        _thick = mist == 0 ? haze : new(haze.X * (1 - mist), MathHelper.Lerp(haze.Y, 1 / Clouds!.MistDeep, mist * mist), MathHelper.Lerp(haze.Z, 1, mist));
+        if (mist == 0 && _mist == 0) return;
+        _mist = mist;
+        Vector3 In(Vector3 c) => mist == 0 ? c : Vector3.Lerp(c, Clouds!.MistColor, mist);
+        for (int i = 0; i < _bands.Length; i++) _bands[i] = In(_look.Sky[i]);
+        _skyParam.SetValue(_bands);
+        _airColor.SetValue(In(FarAir.Color(_look, _hour)));
+        _airLow.SetValue(FarAir.Low(Haze) * (1 - mist));
     }
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
@@ -482,6 +499,7 @@ public sealed class CelRenderer : IDisposable
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
         else DrawCalls += Clouds.Prepare(origin, _sunNow, _look);
+        InMist(Clouds?.Mist(origin, eye) ?? 0);
 
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
@@ -560,7 +578,7 @@ public sealed class CelRenderer : IDisposable
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
                     _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
-                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values(Haze));     // they belong to the sky
+                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : _thick);     // they belong to the sky
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
@@ -596,7 +614,7 @@ public sealed class CelRenderer : IDisposable
             _tintMid.SetValue(_tints[1]);
             _tintShade.SetValue(_tints[2]);
             _aloft.SetValue(0f);
-            _air.SetValue(FarAir.Values(Haze));
+            _air.SetValue(_thick);
             if (_night) Night!.Own(false);
             foreach (int keep in new[] { 1, -1 })
             {
@@ -618,7 +636,7 @@ public sealed class CelRenderer : IDisposable
         DrawCalls += effects?.DrawMarks() ?? 0;
         if (Clouds != null)
         {
-            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super, projection.M43 / (projection.M33 + 1), small != null);
+            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super, projection.M43 / (projection.M33 + 1), small != null, _mist);
             Triangles += Clouds.Triangles;
             _device.RasterizerState = AllFaces;
         }
@@ -633,9 +651,20 @@ public sealed class CelRenderer : IDisposable
             DrawCalls += Night!.DrawStars();
             _device.BlendState = BlendState.Opaque;
         }
+        if (_mist > 0)
+        {
+            // over the sun, the moon and the stars too
+            _within.SetValue(_mist);
+            _device.BlendState = BlendState.NonPremultiplied;
+            _inMist.Apply();
+            _device.SetVertexBuffer(_screen);
+            _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+            DrawCalls++;
+            _device.BlendState = BlendState.Opaque;
+        }
 
         _aloft.SetValue(0f);
-        _air.SetValue(FarAir.Values(Haze));
+        _air.SetValue(_thick);
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);

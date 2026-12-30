@@ -22,13 +22,16 @@ public sealed class Crossings
     /// <summary>In the order of U.</summary>
     public List<Meeting> this[Road r] => _on[r];
 
+    readonly Plan _plan;
+
     public Crossings(Plan plan)
     {
+        _plan = plan;
         foreach (var r in plan.Roads)
-            _on[r] = plan.Roads.Where(o => r.Course == null && o.Course == null && o.Vertical != r.Vertical && o.C >= r.A - 1 && o.C <= r.B + 1 && r.C >= o.A - 1 && r.C <= o.B + 1)
+            _on[r] = plan.Roads.Where(o => !Apart(r, o) && r.Course == null && o.Course == null && o.Vertical != r.Vertical && o.C >= r.A - 1 && o.C <= r.B + 1 && r.C >= o.A - 1 && r.C <= o.B + 1)
                 .Select(o => new Meeting(o.C, o, r.C, o.B > r.C + 1, o.A < r.C - 1, o.Half, o.Half + o.Walk, r.Vertical)).ToList();
         for (int i = 0; i < plan.Roads.Count; i++)
-            for (int k = 0; k < i; k++) if (plan.Roads[i].Course != null || plan.Roads[k].Course != null) Find(plan.Roads[k], plan.Roads[i]);
+            for (int k = 0; k < i; k++) if (plan.Roads[i].Course != null || plan.Roads[k].Course != null || Apart(plan.Roads[i], plan.Roads[k])) Find(plan.Roads[k], plan.Roads[i]);
         foreach (var r in plan.Roads) _on[r] = _on[r].OrderBy(c => c.U).ToList();
     }
 
@@ -57,12 +60,35 @@ public sealed class Crossings
                 if (f is >= 0 and <= 1 && g is >= 0 and <= 1) Add(u0 + (u1 - u0) * f, o.A + (o.B - o.A) * (k + g) / m);
             }
         }
-        foreach (var (u, v) in found) Meet(r, u, o, v);
+        foreach (var (u, v) in found)
+            if (!Apart(r, o)) Meet(r, u, o, v);
+            else if (r.At(u, 0) is var (x, y) && !Across(r, u, o, v))
+                Wrong.Add((o, FormattableString.Invariant($"{o.Name} meets {r.Name} of {r.Section} at {x:0},{y:0}. Streets of two sections meet only from both sides of a street that they share: end it before, or write one of the two in city.txt")));
 
         void Add(double u, double v)
         {
             if (!found.Exists(f => Math.Abs(f.U - u) < o.Half + r.Half && Math.Abs(f.V - v) < o.Half + r.Half)) found.Add((u, v));
         }
+    }
+
+    /// <summary>Of two sections, each with a file of its own.</summary>
+    public static bool Apart(Road a, Road b) => a.Section != "" && b.Section != "" && a.Section != b.Section;
+
+    /// <summary>Whether two roads end at the same place of a street that the sections share, one on each side of it. Each then meets only that street, so neither changes with the other.</summary>
+    bool Across(Road r, double u, Road o, double v)
+    {
+        foreach (var s in _plan.Roads.Where(s => s.Section == ""))
+        {
+            // the sides of it that a road is on: -1, 1, or 0 for both and for none
+            int Side(Road road, double at)
+            {
+                var sides = new[] { at - 12, at + 12 }.Where(t => t > road.A && t < road.B).Select(t => { var (x, y) = road.At(t, 0); var (n, far) = Near(s, x, y); var (sx, sy) = s.At(n, 0); var way = s.Way(n); return far < s.Half ? 0 : Math.Sign(way.X * (y - sy) - way.Y * (x - sx)); }).Distinct().ToArray();
+                return sides.Length == 1 ? sides[0] : 0;
+            }
+            var (px, py) = r.At(u, 0);
+            if (Near(s, px, py).Far <= s.Half && Side(r, u) * Side(o, v) == -1) return true;
+        }
+        return false;
     }
 
     void Meet(Road r, double u, Road o, double v)
@@ -142,7 +168,7 @@ public sealed class Crossings
             foreach (double end in new[] { r.A, r.B })
                 foreach (var o in plan.Roads)
                 {
-                    if (o == r || r.Course == null && o.Course == null || _on[r].Exists(c => c.Other == o && Math.Abs(c.U - end) < 20) || Joints.Exists(j => j.A == r && j.B == o || j.A == o && j.B == r)) continue;
+                    if (o == r || Apart(r, o) || r.Course == null && o.Course == null || _on[r].Exists(c => c.Other == o && Math.Abs(c.U - end) < 20) || Joints.Exists(j => j.A == r && j.B == o || j.A == o && j.B == r)) continue;
                     var (x, y) = r.At(end, 0);
                     if (Near(o, x, y) is var (v, far) && far < o.Half + o.Walk + r.Half && o.At(v, 0) is var (px, py))
                         yield return (r, FormattableString.Invariant($"{r.Name} ends at {x:0.#},{y:0.#}, {far:0.#} m beside {o.Name}, and doesn't join it: end it at {px:0.#},{py:0.#}"));

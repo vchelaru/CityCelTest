@@ -19,14 +19,14 @@ public sealed class CloudPlan
     public readonly List<Size> Sizes = new();
     public readonly Vector3[] Colors = new Vector3[4];
     public Vector2 Steps;
-    public float Cloudy, CloudyFrom, Shadow, NoShadow;
+    public float Cloudy, CloudyFrom, MistFrom, MistDeep, Shadow, NoShadow;
     /// <summary>What mountains do, see CloudLift: meters that clouds rise at most, how long that takes on their way, and over how many a cloud shrinks away.</summary>
     public (float Most, float Blur, float Shrink) Land;
 
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "wind", "seed", "groups", "rows", "colors", "steps", "cloudy", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "wind", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -60,6 +60,7 @@ public sealed class CloudPlan
             case "steps": Steps = new(N(w[1]), N(w[2])); break;
             case "cloudy": (Cloudy, CloudyFrom) = (N(w[1]), N(w[2])); break;
             case "land": Land = (N(w[1]), N(w[2]), N(w[3])); break;
+            case "mist": (MistFrom, MistDeep) = (N(w[1]), N(w[2])); break;
             case "shadow": (Shadow, NoShadow) = (N(w[1]), N(w[2])); break;
             case "model":
                 if (Models.Exists(m => m.Name == w[1])) throw new FormatException($"there are two models '{w[1]}'");

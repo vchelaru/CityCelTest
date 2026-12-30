@@ -40,7 +40,7 @@ So every section gets one place that people recognize from the road and that sho
 
 ## Streets of draft 1
 
-Coordinates of the whole land; a smooth line runs through the points.
+Written out as a town in `Tests/sakura/`, with its six sections. No point had to move. `--plan Tests/sakura/city.txt` shows it, on level ground and without its freeways. Coordinates of the whole land; a smooth line runs through the points.
 
 ```
 main   Ekimae      2900,-1003 3050,-1012 3180,-995 3300,-985 3400,-990 3490,-975 3600,-935 3700,-905 3800,-860
@@ -97,6 +97,16 @@ lane   -           3320,-905 3300,-985
 - The freeway leaves in the direction of the road's last meters, and needs a radius of 250 m from there. Turn the end of the main road toward where the freeway goes before laying it.
 - Tried with the real town and not kept: Ekimae as `0,0 -> 60,-6 -> 130,-6 -> 190,8`, both freeways on it (`ahead` and `back`). Shotengai and Higashi have to end on the new line, and the station's side becomes `right`. `check` then writes `road_Wangan.bin` and `road_Yunagi.bin` in `Content/Land` again, which belong in the commit.
 - On a land, the sky showed through a strip up to half a meter wide around a town with bent streets. The flat pictures didn't show it, so look at a town on its land too.
+
+### Phase 3, sections
+
+- A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
+- The center has only three lanes of its own. Most of its shops stand on shared streets, so work on the center also changes those.
+- The east has no street of its own, only an area along shared ones.
+- No room for a station: its rails need 280 m without streets (issue 16).
+- `land.txt` levels the ground for the old Sakura only, a small part of the draft.
+- `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
+- Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
 
 ### Can be reused
 

@@ -35,6 +35,16 @@
 #   Below the hubs. No bend may be tighter than a radius of 250 m.
 #   With a land.txt next to this file, the road of that name in it says where it runs, and there are no via points here.
 # sea <x,y> -> <x,y>
+#
+# A large town can be written in sections, so that one can be changed without touching the rest. Nothing here has to name them:
+#   towns/Sakura/west.txt is the section "west" of the hub Sakura, with the lines from road to footbridge, except heights, deck and
+#   canal. Positions are the hub's own.
+#   Streets that sections share stand here, under the hub. A section can put its lots, landmarks and trees on them.
+#   Streets of two sections may only meet across a shared street, one from each side. Put a shared street between two sections.
+#   An area counts for the streets of its own section and for shared ones. Where two overlap, the section's comes before the hub's.
+#   A change in one section leaves the streets of the others as they are. It can still change a shared street next to it, trees behind
+#   the houses, and houses that stand back to back with another section with no shared street between them.
+#   Example: Tests/sakura/city.txt, with Tests/sakura/towns/. citycli map shows the sections in color.
 
 # ================================================================ the first town, around its station
 hub Sakura 桜町 at 3300,-1000

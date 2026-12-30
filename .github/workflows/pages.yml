@@ -21,6 +21,7 @@ on:
       - "buildings/**"
       - "cars/**"
       - "talks/**"
+      - "towns/**"
       - "dotnet-tools.json"
       - ".github/workflows/pages.yml"
 permissions:

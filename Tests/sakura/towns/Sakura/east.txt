@@ -1,0 +1,2 @@
+# Shops along the road to the coast. All of its streets are shared.
+area houses 200,-40 -> 520,190 konbini=1 ramen=3 zakkyo=2
