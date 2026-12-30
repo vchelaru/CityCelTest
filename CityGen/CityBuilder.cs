@@ -1084,7 +1084,8 @@ public sealed partial class CityBuilder
         var dice = Roll($"road {r.Name}");
         void Lay(string kind, double a, double b, double off0, double off1) => Paint(s, r, kind, a, b, off0, off1);
         Lay("road", r.A - Reach(r, r.A, false), r.B + Reach(r, r.B, false), -r.Half, r.Half);
-        Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
+        if (!_thins) Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
+        else foreach (int side in new[] { -1, 1 }) foreach (var (a, b) in Sidewalks(r, side)) Lay("walk", a, b, 0, side * (r.Half + r.Walk));
         var cross = _crossings[r];
         bool Paved(Road o) => o.Rank < 2;
 
@@ -1201,6 +1202,7 @@ public sealed partial class CityBuilder
                 {
                     var car = Roll($"parked {r.Name}/{side}/{Whole(u)}");
                     bool old = Old(u);
+                    if (_thins && Roll($"parked {r.Name}/{Whole(u)}").Chance("left", .5) != side > 0) continue;       // two across from each other would leave no room for two cars
                     if (!Clear(r, u, 8) || _open.Exists(o => o.Road == r && Math.Abs(o.At - u) < 8) || !car.Chance("here", (old ? .15 : .22) * (_thins ? Density(r, side, u) : 1))) continue;
                     int nose = r.Vertical ? (side < 0 ? 90 : 270) : ((side < 0 ? 180 : 0) + r.Turn(u) + 360) % 360;      // the curb is on the driver's left
                     var (x, y) = r.At(u, side * (r.Half - .95));

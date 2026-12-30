@@ -9,6 +9,7 @@ public sealed partial class CityBuilder
     readonly bool _thins;
     sealed record Gap(Road Road, int Side, double A, double B, double Built, string Id, bool Garden = false);
     readonly List<Gap> _gaps = new();
+    readonly List<(Road Road, int Side, double A, double B)> _rows = new();       // houses beside each other
 
     /// <summary>A number from 0 to 1 that changes slowly over the land.</summary>
     double Lump(string what, double x, double y, double size)
@@ -102,10 +103,25 @@ public sealed partial class CityBuilder
             while (to < lots.Count && built[to] == built[i] && !garden[to] && !garden[i] && (built[i] || spans[to] == spans[i])) to++;
             double a = along.U(lots[i].Start), b = along.U(lots[to - 1].Start + lots[to - 1].Width);
             if (!built[i]) _gaps.Add(new(r, side, a, b, Density(r, side, (a + b) / 2), garden[i] ? $"{row}/{Whole(a)} beside" : $"{row}/{spans[i]}", garden[i]));
-            else if (r.Course != null) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
+            else _rows.Add((r, side, a, b));
+            if (built[i] && r.Course != null) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
             i = to;
         }
         return lots.Where((_, i) => built[i]).ToList();
+    }
+
+    /// <summary>Where a side of a road has a sidewalk: along houses and landmarks and at crossings. Between fields grass goes up to the road.</summary>
+    List<(double A, double B)> Sidewalks(Road r, int side)
+    {
+        double from = r.A - Reach(r, r.A, true), to = r.B + Reach(r, r.B, true);
+        var paved = new List<(double A, double B)>();
+        foreach (var (a, b) in _rows.Where(h => h.Road == r && h.Side == side).Select(h => (h.A - 5, h.B + 5))
+            .Concat(_crossings[r].Select(c => (c.U - c.Edge - 5, c.U + c.Edge + 5)))
+            .Concat(_plan.Landmarks.Where(m => m.Road == r && m.Side == side).Select(m => (m.At - 30, m.At + 30)))
+            .Select(p => (Math.Max(p.Item1, from), Math.Min(p.Item2, to))).Order())
+            if (paved.Count > 0 && a < paved[^1].B + 45) paved[^1] = (paved[^1].A, Math.Max(paved[^1].B, b));
+            else paved.Add((a, b));
+        return paved;
     }
 
     // ------------------------------------------------------------ what lies between the houses
@@ -179,6 +195,7 @@ public sealed partial class CityBuilder
                 (s.On, s.Along) = ((r, side), (g.A, g.B));
                 back = Back(r, side, at, 11);
                 int k = dice.Chance("mirrored", .5) ? 1 : -1;
+                Paint(s, r, "walk", at - 7, at + 7, 0, side * (r.Half + r.Walk));          // the way in
                 s.Marks.Add(Mark.On("pave_sand", Land(-10.5, 10.5, -.05, 15)));
                 P(s, dice.Of("house", "machiya_74", "house_86", "machiya_64"), -k * 4.6, 3.6, 0, dice.Of("wall", "wall_cream", "white", "wood"), dice.Of("roof", "roof_gray", "roof_brown", "roof_blue"));
                 P(s, "kura", k * 5.6, 3.4);

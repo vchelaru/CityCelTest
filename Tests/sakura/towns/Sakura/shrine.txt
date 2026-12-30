@@ -1,6 +1,7 @@
 # The shrine, old houses and craftspeople.
 road Shrine_lane lane 35,360 -> 130,380 -> 210,340 -> 180,260 -> 180,170
 
-area oldtown 20,165 -> 400,480 built=.8
+center 150,330 dense=120 reach=330
+area oldtown 20,165 -> 400,480
 
 landmark shrine on Shrine_lane at 100 right
