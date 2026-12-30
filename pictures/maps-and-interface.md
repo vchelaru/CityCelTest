@@ -1,0 +1,87 @@
+# Maps and interface
+
+[All topics](README.md)
+
+## 2026-12-29
+
+<a href="2026-12-29-maps-and-interface/blue-line-ideas.jpg"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="480" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a><br>
+Blue line to a quest's goal: A white edge, B dark edge, C with arrows (mock; A was built)
+
+<a href="2026-12-29-maps-and-interface/big-map-in-the-game.jpg"><img src="2026-12-29-maps-and-interface/big-map-in-the-game.jpg" width="480" alt="The big map in the game, with mountains, sea and rivers (M)"></a><br>
+The big map in the game, with mountains, sea and rivers (M)
+
+<a href="2026-12-29-maps-and-interface/big-map-relief-ideas.jpg"><img src="2026-12-29-maps-and-interface/big-map-relief-ideas.jpg" width="480" alt="The big map with mountains and sea: before, A and B (mock; A was built)"></a><br>
+The big map with mountains and sea: before, A and B (mock; A was built)
+
+<a href="2026-12-29-maps-and-interface/round-map-in-a-tunnel.jpg"><img src="2026-12-29-maps-and-interface/round-map-in-a-tunnel.jpg" width="480" alt="The round map before a tunnel and inside it"></a><br>
+The round map before a tunnel and inside it
+
+<a href="2026-12-29-maps-and-interface/big-map-roads-ideas.jpg"><img src="2026-12-29-maps-and-interface/big-map-roads-ideas.jpg" width="480" alt="The big map: before, A thin roads, B roads as on a road map (mock; B was built)"></a><br>
+The big map: before, A thin roads, B roads as on a road map (mock; B was built)
+
+<a href="2026-12-29-maps-and-interface/loading-screen-in-the-game.jpg"><img src="2026-12-29-maps-and-interface/loading-screen-in-the-game.jpg" width="480" alt="The loading ring in the game"></a><br>
+The loading ring in the game
+
+<a href="2026-12-29-maps-and-interface/loading-screen-ideas.jpg"><img src="2026-12-29-maps-and-interface/loading-screen-ideas.jpg" width="480" alt="Loading screen, two ideas: A and B (mock; B was built)"></a><br>
+Loading screen, two ideas: A and B (mock; B was built)
+
+<a href="2026-12-29-maps-and-interface/pause-window.jpg"><img src="2026-12-29-maps-and-interface/pause-window.jpg" width="480" alt="The pause window (Esc)"></a><br>
+The pause window (Esc)
+
+<a href="2026-12-29-maps-and-interface/key-list-in-the-game.jpg"><img src="2026-12-29-maps-and-interface/key-list-in-the-game.jpg" width="480" alt="The list of keys in the game"></a><br>
+The list of keys in the game
+
+<a href="2026-12-29-maps-and-interface/key-list-ideas.jpg"><img src="2026-12-29-maps-and-interface/key-list-ideas.jpg" width="480" alt="List of keys, three places: A, B and C (mocks; C was built)"></a><br>
+List of keys, three places: A, B and C (mocks; C was built)
+
+<a href="2026-12-29-maps-and-interface/mirror-in-the-game.jpg"><img src="2026-12-29-maps-and-interface/mirror-in-the-game.jpg" width="480" alt="The rear-view mirror in the game, only in reverse"></a><br>
+The rear-view mirror in the game, only in reverse
+
+<a href="2026-12-29-maps-and-interface/mirror-ideas.jpg"><img src="2026-12-29-maps-and-interface/mirror-ideas.jpg" width="480" alt="Rear-view mirror: A only in reverse, B always (mocks; A was built)"></a><br>
+Rear-view mirror: A only in reverse, B always (mocks; A was built)
+
+<a href="2026-12-29-maps-and-interface/quest-circle-on-hills.jpg"><img src="2026-12-29-maps-and-interface/quest-circle-on-hills.jpg" width="480" alt="The quest circle on hills, a curb and a bridge"></a><br>
+The quest circle on hills, a curb and a bridge
+
+<a href="2026-12-29-maps-and-interface/quest-circle-driving-up.jpg"><img src="2026-12-29-maps-and-interface/quest-circle-driving-up.jpg" width="480" alt="The circle where a quest starts, while driving up to it"></a><br>
+The circle where a quest starts, while driving up to it
+
+## 2026-12-28
+
+<a href="2026-12-28-maps-and-interface/dialogue-in-the-game.jpg"><img src="2026-12-28-maps-and-interface/dialogue-in-the-game.jpg" width="480" alt="Talks and quests in the game, look A"></a><br>
+Talks and quests in the game, look A
+
+<a href="2026-12-28-maps-and-interface/dialogue-looks.jpg"><img src="2026-12-28-maps-and-interface/dialogue-looks.jpg" width="480" alt="Two looks for talks and quests, A and B (mocks; A was built)"></a><br>
+Two looks for talks and quests, A and B (mocks; A was built)
+
+<a href="2026-12-28-maps-and-interface/round-map-in-the-game.jpg"><img src="2026-12-28-maps-and-interface/round-map-in-the-game.jpg" width="480" alt="The round map in the game, next to the mock (top row)"></a><br>
+The round map in the game, next to the mock (top row)
+
+<a href="2026-12-28-maps-and-interface/plan-of-tenjin.jpg"><img src="2026-12-28-maps-and-interface/plan-of-tenjin.jpg" width="480" alt="Plan of Tenjin, the big city"></a><br>
+Plan of Tenjin, the big city
+
+<a href="2026-12-28-maps-and-interface/round-map-idea-2.jpg"><img src="2026-12-28-maps-and-interface/round-map-idea-2.jpg" width="480" alt="Round map, idea 2: tachometer as an arc, larger map (mock, not chosen)"></a><br>
+Round map, idea 2: tachometer as an arc, larger map (mock, not chosen)
+
+<a href="2026-12-28-maps-and-interface/round-map-idea-1.jpg"><img src="2026-12-28-maps-and-interface/round-map-idea-1.jpg" width="480" alt="Round map, idea 1: small tachometer (mock; this one is in the game)"></a><br>
+Round map, idea 1: small tachometer (mock; this one is in the game)
+
+## 2026-12-27
+
+<a href="2026-12-27-maps-and-interface/plan-of-midori.jpg"><img src="2026-12-27-maps-and-interface/plan-of-midori.jpg" width="480" alt="Plan of Midori, the suburb"></a><br>
+Plan of Midori, the suburb
+
+<a href="2026-12-27-maps-and-interface/plan-of-teramachi.jpg"><img src="2026-12-27-maps-and-interface/plan-of-teramachi.jpg" width="480" alt="Plan of Teramachi, the temple town"></a><br>
+Plan of Teramachi, the temple town
+
+<a href="2026-12-27-maps-and-interface/plan-of-shinto.jpg"><img src="2026-12-27-maps-and-interface/plan-of-shinto.jpg" width="480" alt="Plan of Shinto, downtown"></a><br>
+Plan of Shinto, downtown
+
+<a href="2026-12-27-maps-and-interface/plan-of-minato.jpg"><img src="2026-12-27-maps-and-interface/plan-of-minato.jpg" width="480" alt="Plan of Minato, the harbor town"></a><br>
+Plan of Minato, the harbor town
+
+<a href="2026-12-27-maps-and-interface/first-dashboard.jpg"><img src="2026-12-27-maps-and-interface/first-dashboard.jpg" width="480" alt="The first dashboard: tachometer, gear and speedometer"></a><br>
+The first dashboard: tachometer, gear and speedometer
+
+<a href="2026-12-27-maps-and-interface/plan-of-sakura-first.jpg"><img src="2026-12-27-maps-and-interface/plan-of-sakura-first.jpg" width="480" alt="First plan of a town, Sakura, from above"></a><br>
+First plan of a town, Sakura, from above

@@ -1,0 +1,25 @@
+# Traffic
+
+[All topics](README.md)
+
+## 2026-12-29
+
+<a href="2026-12-29-traffic/blinkers-far.jpg"><img src="2026-12-29-traffic/blinkers-far.jpg" width="480" alt="Blinkers of the traffic cars from farther away"></a><br>
+Blinkers of the traffic cars from farther away
+
+<a href="2026-12-29-traffic/blinkers-close.jpg"><img src="2026-12-29-traffic/blinkers-close.jpg" width="480" alt="Blinkers of the traffic cars from close by, by day and at dusk"></a><br>
+Blinkers of the traffic cars from close by, by day and at dusk
+
+## 2026-12-28
+
+<a href="2026-12-28-traffic/turning-around.jpg"><img src="2026-12-28-traffic/turning-around.jpg" width="480" alt="A traffic car turns around in a blocked street (from above)"></a><br>
+A traffic car turns around in a blocked street (from above)
+
+<a href="2026-12-28-traffic/one-trip.mp4"><img src="2026-12-28-traffic/one-trip.jpg" width="480" alt="One traffic car followed for a whole trip, about 4 times as fast"></a><br>
+One traffic car followed for a whole trip, about 4 times as fast (video)
+
+<a href="2026-12-28-traffic/lanes-in-sakura.jpg"><img src="2026-12-28-traffic/lanes-in-sakura.jpg" width="480" alt="The lanes that traffic uses in Sakura"></a><br>
+The lanes that traffic uses in Sakura
+
+<a href="2026-12-28-traffic/lanes-in-tenjin.jpg"><img src="2026-12-28-traffic/lanes-in-tenjin.jpg" width="480" alt="The lanes that traffic uses in Tenjin"></a><br>
+The lanes that traffic uses in Tenjin

@@ -1,0 +1,96 @@
+# Towns
+
+[All topics](README.md)
+
+## 2026-12-29
+
+<a href="2026-12-29-towns/low-ground-before-after.jpg"><img src="2026-12-29-towns/low-ground-before-after.jpg" width="480" alt="Low ground around buildings that you can now drive on: before and after"></a><br>
+Low ground around buildings that you can now drive on: before and after
+
+<a href="2026-12-29-towns/hot-spring-floor-before-after.jpg"><img src="2026-12-29-towns/hot-spring-floor-before-after.jpg" width="480" alt="You can drive on the floor of the hot spring: before and after"></a><br>
+You can drive on the floor of the hot spring: before and after
+
+<a href="2026-12-29-towns/far-towns-test.jpg"><img src="2026-12-29-towns/far-towns-test.jpg" width="480" alt="Faraway towns: as it was, way A and way B (a test, not in the game)"></a><br>
+Faraway towns: as it was, way A and way B (a test, not in the game)
+
+## 2026-12-28
+
+<a href="2026-12-28-towns/tenjin-avenue-at-dusk.jpg"><img src="2026-12-28-towns/tenjin-avenue-at-dusk.jpg" width="480" alt="The avenue of Tenjin at dusk"></a><br>
+The avenue of Tenjin at dusk
+
+<a href="2026-12-28-towns/tenjin-skyline.jpg"><img src="2026-12-28-towns/tenjin-skyline.jpg" width="480" alt="The skyline of Tenjin as you arrive"></a><br>
+The skyline of Tenjin as you arrive
+
+<a href="2026-12-28-towns/tenjin-valley-street.jpg"><img src="2026-12-28-towns/tenjin-valley-street.jpg" width="480" alt="The valley street of Tenjin from the terrace bridge"></a><br>
+The valley street of Tenjin from the terrace bridge
+
+<a href="2026-12-28-towns/tenjin-avenue.jpg"><img src="2026-12-28-towns/tenjin-avenue.jpg" width="480" alt="The avenue of Tenjin with the landmark tower"></a><br>
+The avenue of Tenjin with the landmark tower
+
+<a href="2026-12-28-towns/tenjin-from-the-south.jpg"><img src="2026-12-28-towns/tenjin-from-the-south.jpg" width="480" alt="Tenjin, the big city, from the south (in progress)"></a><br>
+Tenjin, the big city, from the south (in progress)
+
+<a href="2026-12-28-towns/inn-colors.jpg"><img src="2026-12-28-towns/inn-colors.jpg" width="480" alt="The inn of Yunohana in three color sets"></a><br>
+The inn of Yunohana in three color sets
+
+<a href="2026-12-28-towns/test-clock-tower.jpg"><img src="2026-12-28-towns/test-clock-tower.jpg" width="480" alt="A test landmark: a clock tower in a test copy of Sakura"></a><br>
+A test landmark: a clock tower in a test copy of Sakura
+
+## 2026-12-27
+
+<a href="2026-12-27-towns/yunohana-six-views.jpg"><img src="2026-12-27-towns/yunohana-six-views.jpg" width="480" alt="Yunohana, the hot spring village, in six views"></a><br>
+Yunohana, the hot spring village, in six views
+
+<a href="2026-12-27-towns/yunohana-bathhouse.jpg"><img src="2026-12-27-towns/yunohana-bathhouse.jpg" width="480" alt="The bathhouse of Yunohana, the hot spring village"></a><br>
+The bathhouse of Yunohana, the hot spring village
+
+<a href="2026-12-27-towns/test-bathhouse.jpg"><img src="2026-12-27-towns/test-bathhouse.jpg" width="480" alt="A test building, made from the building template"></a><br>
+A test building, made from the building template
+
+<a href="2026-12-27-towns/midori-school-street.jpg"><img src="2026-12-27-towns/midori-school-street.jpg" width="480" alt="Midori, the suburb: the street at the school"></a><br>
+Midori, the suburb: the street at the school
+
+<a href="2026-12-27-towns/teramachi-pagoda.jpg"><img src="2026-12-27-towns/teramachi-pagoda.jpg" width="480" alt="Teramachi, the temple town, with the pagoda"></a><br>
+Teramachi, the temple town, with the pagoda
+
+<a href="2026-12-27-towns/shinto-radio-tower.jpg"><img src="2026-12-27-towns/shinto-radio-tower.jpg" width="480" alt="Shinto, downtown, with the radio tower"></a><br>
+Shinto, downtown, with the radio tower
+
+<a href="2026-12-27-towns/minato-from-above.jpg"><img src="2026-12-27-towns/minato-from-above.jpg" width="480" alt="Minato, the harbor town, from above"></a><br>
+Minato, the harbor town, from above
+
+<a href="2026-12-27-towns/sakura-from-above.jpg"><img src="2026-12-27-towns/sakura-from-above.jpg" width="480" alt="Sakura from above"></a><br>
+Sakura from above
+
+<a href="2026-12-27-towns/sakura-nine-places.jpg"><img src="2026-12-27-towns/sakura-nine-places.jpg" width="480" alt="Nine places in the first town, Sakura"></a><br>
+Nine places in the first town, Sakura
+
+<a href="2026-12-27-towns/house-walls-before-after.jpg"><img src="2026-12-27-towns/house-walls-before-after.jpg" width="480" alt="Bare walls beside the street got windows and shops: before and after"></a><br>
+Bare walls beside the street got windows and shops: before and after
+
+<a href="2026-12-27-towns/400-cars-and-buildings.jpg"><img src="2026-12-27-towns/400-cars-and-buildings.jpg" width="480" alt="First speed test: 400 cars and 400 buildings at once"></a><br>
+First speed test: 400 cars and 400 buildings at once
+
+<a href="2026-12-27-towns/look-in-real-time.jpg"><img src="2026-12-27-towns/look-in-real-time.jpg" width="480" alt="The same car drawn slowly by Blender (top) and in real time by the game (bottom)"></a><br>
+The same car drawn slowly by Blender (top) and in real time by the game (bottom)
+
+<a href="2026-12-27-towns/look-building-lineup.jpg"><img src="2026-12-27-towns/look-building-lineup.jpg" width="480" alt="Look test: the building types side by side (mock)"></a><br>
+Look test: the building types side by side (mock)
+
+<a href="2026-12-27-towns/look-old-town.jpg"><img src="2026-12-27-towns/look-old-town.jpg" width="480" alt="Look test: old town with the shrine gate (mock)"></a><br>
+Look test: old town with the shrine gate (mock)
+
+<a href="2026-12-27-towns/look-neighborhood-crossing.jpg"><img src="2026-12-27-towns/look-neighborhood-crossing.jpg" width="480" alt="Look test: neighborhood with a railroad crossing (mock)"></a><br>
+Look test: neighborhood with a railroad crossing (mock)
+
+<a href="2026-12-27-towns/look-shopping-street.jpg"><img src="2026-12-27-towns/look-shopping-street.jpg" width="480" alt="Look test: shopping street (mock)"></a><br>
+Look test: shopping street (mock)
+
+<a href="2026-12-27-towns/first-look-crossing-from-above.jpg"><img src="2026-12-27-towns/first-look-crossing-from-above.jpg" width="480" alt="First look test: the crossing from above (mock)"></a><br>
+First look test: the crossing from above (mock)
+
+<a href="2026-12-27-towns/first-look-car.jpg"><img src="2026-12-27-towns/first-look-car.jpg" width="480" alt="First look test: the red car up close (mock)"></a><br>
+First look test: the red car up close (mock)
+
+<a href="2026-12-27-towns/first-look-street.jpg"><img src="2026-12-27-towns/first-look-street.jpg" width="480" alt="First look test: a street with cars, before there was a game (mock)"></a><br>
+First look test: a street with cars, before there was a game (mock)
