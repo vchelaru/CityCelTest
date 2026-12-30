@@ -1,0 +1,45 @@
+# Roads
+
+[All topics](README.md)
+
+## 2026-12-30
+
+<a href="2026-12-30-roads/low-bridges-2-before-after.jpg"><img src="2026-12-30-roads/low-bridges-2-before-after.jpg" width="480" alt="Rivers pass under the bridges, river lowered: before (red) and after (green)"></a><br>
+Rivers pass under the bridges, river lowered: before (red) and after (green)
+
+<a href="2026-12-30-roads/low-bridges-1-before-after.jpg"><img src="2026-12-30-roads/low-bridges-1-before-after.jpg" width="480" alt="Rivers pass under the bridges, road raised: before (red) and after (green)"></a><br>
+Rivers pass under the bridges, road raised: before (red) and after (green)
+
+## 2026-12-29
+
+<a href="2026-12-29-roads/wider-roads-2-before-after.jpg"><img src="2026-12-29-roads/wider-roads-2-before-after.jpg" width="480" alt="Wider roads in the gorge and on the switchbacks: before (left) and after (right)"></a><br>
+Wider roads in the gorge and on the switchbacks: before (left) and after (right)
+
+<a href="2026-12-29-roads/wider-roads-1-before-after.jpg"><img src="2026-12-29-roads/wider-roads-1-before-after.jpg" width="480" alt="Wider roads: before (left) and after (right)"></a><br>
+Wider roads: before (left) and after (right)
+
+<a href="2026-12-29-roads/rock-beside-tunnel-before-after.jpg"><img src="2026-12-29-roads/rock-beside-tunnel-before-after.jpg" width="480" alt="The jagged rock beside a tunnel: before and after"></a><br>
+The jagged rock beside a tunnel: before and after
+
+<a href="2026-12-29-roads/tunnel-foot-before-after.jpg"><img src="2026-12-29-roads/tunnel-foot-before-after.jpg" width="480" alt="Gaps at the foot of a tunnel entrance: before (top) and after (bottom)"></a><br>
+Gaps at the foot of a tunnel entrance: before (top) and after (bottom)
+
+<a href="2026-12-29-roads/tunnel-entrance-before-after.jpg"><img src="2026-12-29-roads/tunnel-entrance-before-after.jpg" width="480" alt="Sky above the entrance wall of a tunnel: before (top) and after (bottom)"></a><br>
+Sky above the entrance wall of a tunnel: before (top) and after (bottom)
+
+<a href="2026-12-29-roads/tunnel-gap-before-after.jpg"><img src="2026-12-29-roads/tunnel-gap-before-after.jpg" width="480" alt="A gap in the tunnel wall: before (top) and after (bottom)"></a><br>
+A gap in the tunnel wall: before (top) and after (bottom)
+
+<a href="2026-12-29-roads/tunnel-lamps-before-after.jpg"><img src="2026-12-29-roads/tunnel-lamps-before-after.jpg" width="480" alt="Tunnel lamps by day and at night: before and after"></a><br>
+Tunnel lamps by day and at night: before and after
+
+<a href="2026-12-29-roads/eight-roads-by-day.jpg"><img src="2026-12-29-roads/eight-roads-by-day.jpg" width="480" alt="The roads over the new land by day, before there were trees"></a><br>
+The roads over the new land by day, before there were trees
+
+<a href="2026-12-29-roads/railing-before-after.jpg"><img src="2026-12-29-roads/railing-before-after.jpg" width="480" alt="A railing closes a way out of the town: before and after"></a><br>
+A railing closes a way out of the town: before and after
+
+## 2026-12-27
+
+<a href="2026-12-27-roads/first-freeway.jpg"><img src="2026-12-27-roads/first-freeway.jpg" width="480" alt="The first freeway, from Sakura to Minato"></a><br>
+The first freeway, from Sakura to Minato

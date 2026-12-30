@@ -1,0 +1,32 @@
+# Night
+
+[All topics](README.md)
+
+## 2026-12-29
+
+<a href="2026-12-29-night/light-edges-in-motion-before-after.jpg"><img src="2026-12-29-night/light-edges-in-motion-before-after.jpg" width="480" alt="The same edges in pictures in a row: before (top) and after (bottom)"></a><br>
+The same edges in pictures in a row: before (top) and after (bottom)
+
+<a href="2026-12-29-night/light-edges-before-after.jpg"><img src="2026-12-29-night/light-edges-before-after.jpg" width="480" alt="Clean edges on the light of other cars: before (top) and after (bottom)"></a><br>
+Clean edges on the light of other cars: before (top) and after (bottom)
+
+<a href="2026-12-29-night/roads-at-night.jpg"><img src="2026-12-29-night/roads-at-night.jpg" width="480" alt="The roads over the new land at night"></a><br>
+The roads over the new land at night
+
+<a href="2026-12-29-night/oncoming-flicker-before-after.jpg"><img src="2026-12-29-night/oncoming-flicker-before-after.jpg" width="480" alt="Flickering lights of oncoming cars: before and after, six pictures in a row"></a><br>
+Flickering lights of oncoming cars: before and after, six pictures in a row
+
+<a href="2026-12-29-night/tenjin-from-3-km-before-after.jpg"><img src="2026-12-29-night/tenjin-from-3-km-before-after.jpg" width="480" alt="Tenjin at night from 3 km away: before and after"></a><br>
+Tenjin at night from 3 km away: before and after
+
+<a href="2026-12-29-night/braking.jpg"><img src="2026-12-29-night/braking.jpg" width="480" alt="Braking at night in Tenjin"></a><br>
+Braking at night in Tenjin
+
+<a href="2026-12-29-night/headlights-before-after.jpg"><img src="2026-12-29-night/headlights-before-after.jpg" width="480" alt="Headlights that point ahead of the car: before and after"></a><br>
+Headlights that point ahead of the car: before and after
+
+<a href="2026-12-29-night/avenue-before-after.jpg"><img src="2026-12-29-night/avenue-before-after.jpg" width="480" alt="The avenue of Tenjin at night: before and after making it darker"></a><br>
+The avenue of Tenjin at night: before and after making it darker
+
+<a href="2026-12-29-night/side-street-before-after.jpg"><img src="2026-12-29-night/side-street-before-after.jpg" width="480" alt="A side street of Tenjin at night: before and after making it darker"></a><br>
+A side street of Tenjin at night: before and after making it darker
