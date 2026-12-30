@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-towns/sakura-draft-1.jpg"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="480" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a><br>
+Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)
+
 ## 2026-12-29
 
 <a href="2026-12-29-towns/low-ground-before-after.jpg"><img src="2026-12-29-towns/low-ground-before-after.jpg" width="480" alt="Low ground around buildings that you can now drive on: before and after"></a><br>

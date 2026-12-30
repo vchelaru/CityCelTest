@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="360" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a>
 
 ## [Cars](cars.md)
 
@@ -47,10 +51,6 @@ Click a topic to see all its pictures, newest first.
 ## [Smoke and steam](smoke-and-steam.md)
 
 <a href="smoke-and-steam.md"><img src="2026-12-29-smoke-and-steam/head-on-before-after.jpg" width="360" alt="Tire smoke in a head-on hit: before and after"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-29-towns/low-ground-before-after.jpg" width="360" alt="Low ground around buildings that you can now drive on: before and after"></a>
 
 ## [Web version](web-version.md)
 

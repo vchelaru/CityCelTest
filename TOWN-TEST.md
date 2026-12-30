@@ -1,0 +1,61 @@
+# Sakura as a grown town: plan and log
+
+A test on one town. The other towns stay exactly as they are. Each phase ends with something the user looks at, and what we learn goes into the log below. Rules that hold for every map go to `MAP-LEARNINGS.md`.
+
+## The goal
+
+Towns stop being square grids. Sakura gets larger, with streets that bend, a dense center that thins out along the roads, and more roads that lead out. Each section can be changed without touching the others.
+
+## Phases
+
+1. **Map from above.** A sketch to agree on. Draft 1: `pictures/`, topic towns.
+2. **One bent street**, on made-up ground: an angled crossing, turned houses, a car that hits them where they are, and traffic that follows. This is the risky part.
+3. **Sections in files of their own.** The streets between sections are shared, and everything else belongs to one section.
+4. **The center.** Drive it before going on.
+5. **The other sections**, one at a time.
+6. **The roads out**, with houses that thin out into fields.
+7. **Judge it** with `citycli drive` at 40 km/h, by day and at night, and decide whether other towns follow.
+
+## Streets of draft 1
+
+Coordinates of the whole land; a smooth line runs through the points.
+
+```
+main   Ekimae      2900,-1003 3050,-1012 3180,-995 3300,-985 3400,-990 3490,-975 3600,-935 3700,-905 3800,-860
+street Old_road    3270,-30 3285,-150 3300,-270 3325,-400 3300,-520 3335,-640 3390,-740 3385,-850 3400,-990 3440,-1100 3510,-1210 3590,-1330 3700,-1450 3850,-1560 4080,-1650
+street Shotengai   3240,-990 3255,-900 3310,-820 3390,-740
+street River_road  2980,-490 3120,-410 3325,-400 3480,-370 3620,-385 3720,-460
+street East_loop   3385,-850 3480,-830 3570,-850 3600,-935
+lane   Shrine_lane 3335,-640 3430,-620 3510,-660 3480,-740 3480,-830
+lane   -           3510,-660 3620,-610 3680,-530 3720,-460
+street West_side   3310,-820 3200,-780 3110,-700 3090,-590 3120,-410
+lane   -           3200,-780 3130,-860 3110,-1005
+street South_road  3180,-995 3170,-1110 3090,-1230 3000,-1380 2900,-1520 2780,-1690
+street South_arc   3170,-1110 3290,-1130 3440,-1100 3560,-1090 3640,-1010 3600,-935
+lane   -           3290,-1130 3310,-1240 3400,-1290 3510,-1210
+lane   -           3255,-900 3320,-905 3388,-900
+lane   -           3310,-820 3385,-850
+lane   -           3320,-905 3300,-985
+```
+
+## Log
+
+### What works
+
+- A new straight street is one line in `city.txt`. Four edited lines gave Sakura a new block; `check` took 12 s and `map` 3 s.
+- Buildings, parked cars, poles and crossings follow by themselves.
+- In that trial, new buildings appeared along the new streets and otherwise only those on the street they joined changed.
+- Sakura has room: level plain on all sides, and a river 700 m to the north.
+
+### What doesn't
+
+- Streets run only north-south or east-west. A `Road` has one fixed coordinate, so its lots, markings, crossings and lanes build on that.
+- What stops a car fits a building only at quarter turns. At other angles it is the box around it (`Piece.ToWorld`), so cars would hit air beside a turned house.
+- Nothing thins out: an area has one mix of buildings, and lots fill a street to its end.
+- `check` accepts a street that runs 210 m past the level ground of its town in `land.txt`, without a warning.
+- A new side street redraws the buildings on the side of the street it joins.
+- Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
+
+### Can be reused
+
+- `Curve` and `Strip`, which carry the freeways, already draw roads and lines along a bend.
