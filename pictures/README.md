@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Clouds](clouds.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Sun and sky](sun-and-sky.md)
+
+<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/sun-rings.jpg" width="360" alt="Two flat rings around the sun, with colors for each hour. Before and after"></a>
 
 ## [Clouds](clouds.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/bent-street.jpg" width="360" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a>
-
-## [Sun and sky](sun-and-sky.md)
-
-<a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/beams-turn-mock.jpg" width="360" alt="A turn past the sun: beams of today, and flat beams that keep their angle with glow rings around the sun (mock, nothing built)"></a>
 
 ## [Cars](cars.md)
 

@@ -317,7 +317,7 @@ public sealed class CelRenderer : IDisposable
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
     readonly EffectParameter _contour, _behind, _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft, _air, _airColor, _airLow;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
@@ -375,6 +375,7 @@ public sealed class CelRenderer : IDisposable
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
 
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
+        (_ringSize, _ringOuter, _ringInner) = (p["RingSize"], p["RingOuter"], p["RingInner"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
         (_air, _airColor, _airLow) = (p["Air"], p["AirColor"], p["AirLow"]);
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
@@ -431,6 +432,11 @@ public sealed class CelRenderer : IDisposable
         _disc.SetValue(disc);
         _discSize.SetValue(MathF.Cos(SunPath.Radius(disc.Z)));
         _discColor.SetValue(look.Sun);
+        // they come and go with the light of the sun, and the moon has none
+        float rings = moon ? 0 : SunPath.Strength(hour), radius = SunPath.Radius(disc.Z);
+        _ringSize.SetValue(new Vector2(MathF.Cos(radius * SunPath.Outer), MathF.Cos(radius * SunPath.Inner)));
+        _ringOuter.SetValue((Vector4)look.Outer * new Vector4(1, 1, 1, rings));
+        _ringInner.SetValue((Vector4)look.Inner * new Vector4(1, 1, 1, rings));
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
         _airColor.SetValue(FarAir.Color(look, hour));

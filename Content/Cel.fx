@@ -24,6 +24,8 @@ float GlintStrength;                // of all reflections on the glass of a mode
 float3 Ink, LeafInk;
 float3 SunDisc, SunColor;           // where the disc stands
 float SunSize;                      // cosine of its radius
+float2 RingSize;                    // the same of the two rings around it, the outer one first
+float4 RingOuter, RingInner;        // a: how much of the sky they cover
 float ShadowSize;                   // texels along one cascade
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
@@ -536,7 +538,10 @@ float4 SkyPS(SkyOut i) : COLOR0
     float3 ray = normalize(i.Ray);
     float3 color = SkyBands(ray);
     float d = dot(ray, SunDisc);
-    return float4(lerp(color, SunColor, saturate((d - SunSize) / max(fwidth(d), .000001) + .5)), 1);
+    float3 on = saturate((d - float3(RingSize, SunSize)) / max(fwidth(d), .000001) + .5);
+    color = lerp(color, RingOuter.rgb, RingOuter.a * on.x);
+    color = lerp(color, RingInner.rgb, RingInner.a * on.y);
+    return float4(lerp(color, SunColor, on.z), 1);
 }
 
 // ------------------------------------------------------------ tire marks

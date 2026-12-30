@@ -12,6 +12,8 @@ public sealed class Look
     public readonly Vector3[] Sky = new Vector3[Bands];
     public Vector4 Light, Mid, Shadow, Clouds, Mountain;
     public Vector3 Ink, Sun;
+    /// <summary>The rings around the sun: a color, and how much of the sky it covers, 0 to 1.</summary>
+    public Vector4 Outer, Inner;
 
     /// <summary>Everything as it was painted, under a blue sky.</summary>
     public static Look Painted()
@@ -46,6 +48,7 @@ public sealed class Look
         for (int i = 0; i < Bands; i++) Sky[i] = Vector3.Lerp(a.Sky[i], b.Sky[i], f);
         (Light, Mid, Shadow) = (Vector4.Lerp(a.Light, b.Light, f), Vector4.Lerp(a.Mid, b.Mid, f), Vector4.Lerp(a.Shadow, b.Shadow, f));
         (Clouds, Mountain) = (Vector4.Lerp(a.Clouds, b.Clouds, f), Vector4.Lerp(a.Mountain, b.Mountain, f));
+        (Outer, Inner) = (Vector4.Lerp(a.Outer, b.Outer, f), Vector4.Lerp(a.Inner, b.Inner, f));
         (Ink, Sun) = (Vector3.Lerp(a.Ink, b.Ink, f), Vector3.Lerp(a.Sun, b.Sun, f));
     }
 }
