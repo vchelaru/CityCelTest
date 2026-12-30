@@ -152,3 +152,7 @@
 38 fixed: the kinds of trees blend, no straight borders between them
   under: woods_2 at -2747.25,-1209.90,506.10 turn 352, hit -2744.138,-1214.679,517.078, 1671.9 m away
   view: eye=-4406.3394,-1260.8514,343.6700 way=0.979924,-0.094628,-0.175483 wide=69.98 window=1280,720 mouse=522,96 hour=14.2823 car=-4400.367,-1261.428,354.485
+
+39 fixed: woods reach the horizon, and thin out toward the tops with clearings and rock
+  under: ground or rail at 0.00,0.00,0.00 turn 0, hit -207.728,3951.921,184.604, 2046.2 m away
+  view: eye=993.3562,2302.8435,26.5023 way=-0.379187,0.913278,-0.148795 wide=69.98 window=1280,720 mouse=415,147 hour=15.0570 car=991.055,2308.385,112.548
