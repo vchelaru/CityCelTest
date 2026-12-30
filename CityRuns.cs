@@ -25,72 +25,73 @@ public sealed class CityRuns
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// In: the place on the land that X, Y, Eye and Target count from. Null: from its 0,0.
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
+    /// Street: a road of that town instead, the meters along it, and whether it drives toward smaller ones. Then X is how far left of its lane's middle, and Degrees counts from the way of the road.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null);
 
     static readonly Shot[] Places =
     {
-        new("start", "start, shopping street", 60.2f, 13.5f, 90),
-        new("shopping", "shopping street", 60.2f, 27, 90, 1.2f, 1),
-        new("main", "main road", 100, -3, 180, 1.2f, 1),
-        new("crossing", "main road, arriving at the shopping street", 88, -3, 180, .8f, .6f),
-        new("station", "station, from the shopping street", 63.8f, 26, 270, .8f, .6f),
-        new("houses", "quiet houses", 20, 57.7f, 0, 1, .7f),
-        new("lane", "lane between houses", 31, 64, 90, 1, .5f),
-        new("konbini", "corner store", 24, 54.2f, 160, .1f, .3f),
-        new("oldtown", "old town and shrine", 124.3f, 66, 90, 1, .5f),
-        new("shrine", "shrine gate", 126, 104, 90, .3f, .3f),
-        new("turn", "turning at speed", 100, 104.3f, 180, 1.6f, 1, .5f),
-        new("wall", "against a wall, full throttle", 60.2f, 32, 125, 2.0f, 1),
-        new("curb", "one side on the sidewalk", 57.9f, 40, 90, .3f, .3f),
-        new("corner_main", "corner of the main road, from the west street", -3.5f, 14, 270, .3f, .3f),
-        new("corner_east", "corner of the east street", 188, 40, 90, .3f, .3f),
-        new("corner_north", "north street, heading west", 150, 104.3f, 180, .3f, .3f),
-        new("corner_old", "old town corner", 140, 57.7f, 180, .3f, .3f),
-        new("dash_still", "dashboard: standing still", 10, 3, 0),
-        new("dash_second", "dashboard: mid-pull in second gear", 10, 3, 0, 1.5f, 1),
-        new("dash_shift", "dashboard: just before the shift to third", 10, 3, 0, 2.05f, 1),
-        new("dash_top", "dashboard: flat out at the end of the main road", 5, 3, 0, 8.5f, 1),
-        new("dash_reverse", "dashboard: reverse", 100, 3, 0, 2.5f, -1),
-        new("slide", "slide: off the gas in a turn at speed", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1),
-        new("slide_side", "slide: off the gas in a turn at speed", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1, Beside: new(5.5f, 3.5f, 1.6f)),
-        new("brake_turn", "braking in a corner", 12, 4, 0, 4.6f, 1, 0, Seconds2: .8f, Throttle2: -1, Steer2: -1, Beside: new(4.5f, 3.8f, 1.2f)),
-        new("curb_half", "halfway over a curb", 62.5f, 20, 107, 2.28f, 1, Beside: new(-4.6f, -.8f, 1.0f)),
-        new("curb_kick", "in the kick after a curb", 63.8f, 26, 270, 3.95f, 1, Beside: new(1.8f, -4.8f, .8f)),
+        new("start", "start, shopping street", 0, 0, 0, Street: ("Shotengai", 14, false)),
+        new("shopping", "shopping street", 0, 0, 0, 1.2f, 1, Street: ("Shotengai", 27, false)),
+        new("main", "main road", 0, 0, 0, 1.2f, 1, Street: ("Ekimae", 740, true)),
+        new("crossing", "main road, arriving at the shopping street", 0, 0, 0, .8f, .6f, Street: ("Ekimae", 528, true)),
+        new("station", "station", 0, 0, -20, .8f, .6f, Street: ("Ekimae", 596, false)),
+        new("houses", "quiet houses", 0, 0, 0, 1, .7f, Street: ("West_side", 210, false)),
+        new("lane", "lane between houses", 0, 0, 0, 1, .5f, Street: ("Yaoya", 12, false)),
+        new("konbini", "corner store", 0, 0, 20, .1f, .3f, Street: ("Ekimae", 1052, false)),
+        new("oldtown", "old lane", 0, 0, 0, 1, .5f, Street: ("Yokocho", 10, false)),
+        new("shrine", "shrine gate", 0, 0, 0, .3f, .3f, Street: ("Shrine_lane", 82, false)),
+        new("turn", "turning at speed", 0, 0, 0, 1.6f, 1, .5f, Street: ("Old_road", 560, true)),
+        new("wall", "against a wall, full throttle", 0, 0, 35, 2.0f, 1, Street: ("Shotengai", 32, false)),
+        new("curb", "one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, Street: ("Shotengai", 40, false)),
+        new("corner_main", "corner of the main road, from the shopping street", 0, 0, 0, .3f, .3f, Street: ("Shotengai", 14, true)),
+        new("corner_east", "end of the east street", 0, 0, 0, .3f, .3f, Street: ("East_loop", 262, false)),
+        new("corner_north", "hamlet in the north, at the crossing", 0, 0, 0, .3f, .3f, Street: ("River_road", 330, false)),
+        new("corner_old", "old town corner", 0, 0, 0, .3f, .3f, Street: ("Yokocho", 62, false)),
+        new("dash_still", "dashboard: standing still", 0, 0, 0, Street: ("Ekimae", 10, false)),
+        new("dash_second", "dashboard: mid-pull in second gear", 0, 0, 0, 1.5f, 1, Street: ("Ekimae", 10, false)),
+        new("dash_shift", "dashboard: just before the shift to third", 0, 0, 0, 2.05f, 1, Street: ("Ekimae", 10, false)),
+        new("dash_top", "dashboard: flat out on the main road", 0, 0, 0, 8.5f, 1, Street: ("Ekimae", 5, false)),
+        new("dash_reverse", "dashboard: reverse", 0, 0, 0, 2.5f, -1, Street: ("Ekimae", 100, false)),
+        new("slide", "slide: off the gas in a turn at speed", 1, 0, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1, Street: ("Ekimae", 12, false)),
+        new("slide_side", "slide: off the gas in a turn at speed", 1, 0, 0, 4.6f, 1, 0, Seconds2: 1.1f, Steer2: -1, Beside: new(5.5f, 3.5f, 1.6f), Street: ("Ekimae", 12, false)),
+        new("brake_turn", "braking in a corner", 1, 0, 0, 4.6f, 1, 0, Seconds2: .8f, Throttle2: -1, Steer2: -1, Beside: new(4.5f, 3.8f, 1.2f), Street: ("Ekimae", 12, false)),
+        new("curb_half", "halfway over a curb", -2.1f, 0, 17, 2.28f, 1, Beside: new(-4.6f, -.8f, 1.0f), Street: ("Shotengai", 20, false)),
+        new("curb_kick", "in the kick after a curb", 0, 0, 0, 3.95f, 1, Beside: new(1.8f, -4.8f, .8f), Street: ("Shotengai", 26, true)),
         new("tilt_left", "body tilt: hard left", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: 1),
         new("tilt_right", "body tilt: hard right", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: -1),
         new("tilt_brake", "body tilt: full brakes", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .45f, Throttle2: -1),
-        new("tilt_gas", "body tilt: full gas", 60.2f, 13.5f, 90, .35f, 1),
+        new("tilt_gas", "body tilt: full gas", 0, 0, 0, .35f, 1, Street: ("Shotengai", 13.5, false)),
         new("tilt_brake_side", "body tilt: full brakes, side", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .45f, Throttle2: -1, Beside: new(0, -4.2f, .8f)),
-        new("tilt_gas_side", "body tilt: full gas, side", 100, 3.5f, 0, .35f, 1, Beside: new(0, -4.6f, .8f)),
+        new("tilt_gas_side", "body tilt: full gas, side", 0, 0, 0, .35f, 1, Beside: new(0, -4.6f, .8f), Street: ("Ekimae", 100, false)),
         new("tilt_left_low", "body tilt: hard left, low", 0, 0, 0, On: ("Wangan", .42, false), Seconds2: .55f, Throttle2: .6f, Steer2: 1, Beside: new(-1, -4.2f, .5f)),
-        new("skid", "long skid, off the gas in a turn", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1, Beside: new(-7, 1.5f, 3)),
-        new("skid_follow", "long skid, from the driving camera", 12, 4, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1),
-        new("skid_street", "skid in the shopping street", 60.2f, 13.5f, 90, 2.6f, 1, 0, Seconds2: .9f, Throttle2: 1, Steer2: -1, Beside: new(-6, 1.5f, 2.6f)),
-        new("curb_marks", "after hopping a curb at speed", 63.8f, 26, 270, 4.6f, 1, Beside: new(-7.5f, 1.2f, 2.4f)),
-        new("stop", "hard stop", 12, 3, 0, 4.6f, 1, 0, Seconds2: 1.1f, Throttle2: -1, Beside: new(-9, 1.5f, 2.6f)),
-        new("stop_early", "hard stop, just after hitting the pedal", 12, 3, 0, 4.6f, 1, 0, Seconds2: .3f, Throttle2: -1, Beside: new(-4, 3.5f, 1.6f)),
-        new("idle", "exhaust at idle", 60.2f, 13.5f, 90, 2, Beside: new(-4.2f, -1.6f, 1)),
-        new("full_gas", "exhaust at full gas", 60.2f, 13.5f, 90, 1.3f, 1, Beside: new(-5.5f, -1.8f, 1.2f)),
-        new("full_follow", "full gas, from the driving camera", 60.2f, 13.5f, 90, 1.3f, 1),
-        new("look_ahead", "no arrow key: ahead", 100, -3, 180, 1.2f, 1),
-        new("look_right", "right arrow: to the car's right", 100, -3, 180, 1.2f, 1, Arrows: new(1, 0)),
-        new("look_behind", "down arrow: behind", 100, -3, 180, 1.2f, 1, Arrows: new(0, -1)),
-        new("look_left", "left arrow: to the car's left", 100, -3, 180, 1.2f, 1, Arrows: new(-1, 0)),
+        new("skid", "long skid, off the gas in a turn", 1, 0, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1, Beside: new(-7, 1.5f, 3), Street: ("Ekimae", 12, false)),
+        new("skid_follow", "long skid, from the driving camera", 1, 0, 0, 4.6f, 1, 0, Seconds2: 1.35f, Steer2: -1, Street: ("Ekimae", 12, false)),
+        new("skid_street", "skid in the shopping street", 0, 0, 0, 2.6f, 1, 0, Seconds2: .9f, Throttle2: 1, Steer2: -1, Beside: new(-6, 1.5f, 2.6f), Street: ("Shotengai", 100, false)),
+        new("curb_marks", "after hopping a curb at speed", 0, 0, 0, 4.6f, 1, Beside: new(-7.5f, 1.2f, 2.4f), Street: ("Shotengai", 26, true)),
+        new("stop", "hard stop", 0, 0, 0, 4.6f, 1, 0, Seconds2: 1.1f, Throttle2: -1, Beside: new(-9, 1.5f, 2.6f), Street: ("Ekimae", 12, false)),
+        new("stop_early", "hard stop, just after hitting the pedal", 0, 0, 0, 4.6f, 1, 0, Seconds2: .3f, Throttle2: -1, Beside: new(-4, 3.5f, 1.6f), Street: ("Ekimae", 12, false)),
+        new("idle", "exhaust at idle", 0, 0, 0, 2, Beside: new(-4.2f, -1.6f, 1), Street: ("Shotengai", 13.5, false)),
+        new("full_gas", "exhaust at full gas", 0, 0, 0, 1.3f, 1, Beside: new(-5.5f, -1.8f, 1.2f), Street: ("Shotengai", 13.5, false)),
+        new("full_follow", "full gas, from the driving camera", 0, 0, 0, 1.3f, 1, Street: ("Shotengai", 13.5, false)),
+        new("look_ahead", "no arrow key: ahead", 0, 0, 0, 1.2f, 1, Street: ("Ekimae", 740, true)),
+        new("look_right", "right arrow: to the car's right", 0, 0, 0, 1.2f, 1, Arrows: new(1, 0), Street: ("Ekimae", 740, true)),
+        new("look_behind", "down arrow: behind", 0, 0, 0, 1.2f, 1, Arrows: new(0, -1), Street: ("Ekimae", 740, true)),
+        new("look_left", "left arrow: to the car's left", 0, 0, 0, 1.2f, 1, Arrows: new(-1, 0), Street: ("Ekimae", 740, true)),
         new("car_behind", "from behind", 0, 0, 0, On: ("Wangan", .42, false)),
         new("car_front", "front quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(5.2f, -4.4f, 1.9f)),
         new("car_side", "side", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(0, -7, 1.1f)),
         new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
-        new("cars", "the cars that G shows", 100, -3, 180, 1.2f, 1, Cars: true),
-        new("pause", "paused", 100, -3, 180, 1.2f, 1, Paused: true),
-        new("change_van", "changed to the van, one side on the sidewalk", 57.9f, 40, 90, .3f, .3f, To: "van"),
-        new("change_sports", "changed to the sports car", 100, -3, 180, 1.2f, 1, To: "sports"),
-        new("change_offroad", "changed to the off-road car", 100, -3, 180, 1.2f, 1, To: "offroad"),
-        new("to_sun", "main road, toward the evening sun", 40, 1, 180),
-        new("from_sun", "main road, toward the morning sun", 150, 1, 0),
+        new("cars", "the cars that G shows", 0, 0, 0, 1.2f, 1, Cars: true, Street: ("Ekimae", 740, true)),
+        new("pause", "paused", 0, 0, 0, 1.2f, 1, Paused: true, Street: ("Ekimae", 740, true)),
+        new("change_van", "changed to the van, one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, To: "van", Street: ("Shotengai", 40, false)),
+        new("change_sports", "changed to the sports car", 0, 0, 0, 1.2f, 1, To: "sports", Street: ("Ekimae", 740, true)),
+        new("change_offroad", "changed to the off-road car", 0, 0, 0, 1.2f, 1, To: "offroad", Street: ("Ekimae", 740, true)),
+        new("to_sun", "main road, toward the evening sun", 0, 0, 0, Street: ("Ekimae", 800, true)),
+        new("from_sun", "main road, toward the morning sun", 0, 0, 0, Street: ("Ekimae", 560, false)),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
         new("fw_sign", "freeway to Minato, first sign", 0, 0, 0, On: ("Wangan", .09, false)),
         new("fw_mid", "freeway to Minato, half way", 0, 0, 0, On: ("Wangan", .5, false)),
@@ -129,22 +130,22 @@ public sealed class CityRuns
         new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(-30, -160, 90), Target: new(100, -10, 10), In: "Shinto"),
         new("over_tera", "Teramachi from above", 0, 0, 0, Eye: new(-20, -100, 65), Target: new(90, 40, 0), In: "Teramachi"),
         new("over_midori", "Midori from above", 0, 0, 0, Eye: new(110, -40, 75), Target: new(-20, 90, 0), In: "Midori"),
-        new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(205, -75, 55), Target: new(265, 5, 0)),
-        new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(38, -22, 34), Target: new(66, 40, 0)),
-        new("over_old", "old town from above", 0, 0, 0, Eye: new(150, 52, 26), Target: new(122, 100, 0)),
-        new("parked", "a parked car, before a hit", 70, 53.45f, 180, .3f),
-        new("parked_hit", "a parked car, just hit", 70, 53.45f, 180, 3.1f, 1),
-        new("parked_after", "a parked car, after a hit", 70, 53.45f, 180, 3.1f, 1, Seconds2: 1.5f, Throttle2: -.6f),
+        new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(740, 60, 65), Target: new(850, 245, 6)),
+        new("over_shopping", "shopping street from above", 0, 0, 0, Eye: new(-95, -40, 45), Target: new(-35, 90, 4)),
+        new("over_old", "old town from above", 0, 0, 0, Eye: new(120, 90, 40), Target: new(45, 150, 4)),
+        new("parked", "a parked car, before a hit", .9f, 0, 0, .3f, Street: ("Old_road", 436, false)),
+        new("parked_hit", "a parked car, just hit", .9f, 0, 0, 3.1f, 1, Street: ("Old_road", 436, false)),
+        new("parked_after", "a parked car, after a hit", .9f, 0, 0, 3.1f, 1, Seconds2: 1.5f, Throttle2: -.6f, Street: ("Old_road", 436, false)),
         new("parked_truck", "a parked truck in Tenjin, before a hit", 147.45f, -150, 90, .3f, In: "Tenjin"),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 147.45f, -150, 90, 2.9f, 1, In: "Tenjin"),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 147.45f, -150, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f, In: "Tenjin"),
-        new("wreck", "after six hard hits", 60.2f, 13.5f, 90, 1.2f, 1, Talk: Wrecked),
-        new("wreck_front", "after six hard hits, from the front", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked),
-        new("wreck_parts", "parts that fell off", 60.2f, 13.5f, 90, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed),
-        new("mirror", "reversing", 63.2f, 53.45f, 0, 1.6f, -1),
-        new("mirror_quest", "quest", 63.2f, 53.45f, 0, 1.6f, -1, Talk: WithQuest),
-        new("mirror_off", "forward again", 63.2f, 53.45f, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1),
-        new("quest_town", "a quest that leads through the town", 63.6f, 100, 270, .5f, .5f, Talk: WithQuest),
+        new("wreck", "after six hard hits", 0, 0, 0, 1.2f, 1, Talk: Wrecked, Street: ("Shotengai", 13.5, false)),
+        new("wreck_front", "after six hard hits, from the front", 0, 0, 0, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked, Street: ("Ekimae", 100, false)),
+        new("wreck_parts", "parts that fell off", 0, 0, 0, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed, Street: ("Shotengai", 13.5, false)),
+        new("mirror", "reversing", 0, 0, 0, 1.6f, -1, Street: ("Naka", 60, false)),
+        new("mirror_quest", "quest", 0, 0, 0, 1.6f, -1, Talk: WithQuest, Street: ("Naka", 60, false)),
+        new("mirror_off", "forward again", 0, 0, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1, Street: ("Naka", 60, false)),
+        new("quest_town", "a quest that leads through the town", 0, 0, 0, .5f, .5f, Talk: WithQuest, Street: ("Shotengai", 100, true)),
         new("quest_land", "a quest that leads across the land", 0, 0, 0, On: new("Tatsumi", .4f, false), Talk: WithQuest),
         new("quest_goal", "close to where a quest leads", 5.3f, -150, 270, .5f, .5f, Talk: WithQuest, In: "Tenjin"),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
@@ -165,7 +166,7 @@ public sealed class CityRuns
         new("night_far1", "Shinto, 3 km away, from above Teramachi", 0, 0, 0, Eye: new(-1900, -2700, 190), Target: new(100, 0, 20), In: "Shinto"),
         new("night_far3", "Sakura, 5 km away, over the plain", 0, 0, 0, Eye: new(-4900, 100, 260), Target: new(0, 0, 0), In: "Sakura"),
         new("night_far4", "Shinto, 4.7 km away: only boxes and points", -2.6f, 0, 60, Eye: new(3500, -3100, 230), Target: new(0, 0, 0), In: "Shinto"),
-        new("over_all", "whole city from the southwest", 0, 0, 0, Eye: new(-50, -70, 75), Target: new(85, 50, 0)),
+        new("over_all", "Sakura from the southwest", 0, 0, 0, Eye: new(-230, -260, 150), Target: new(40, 70, 0)),
     };
 
     /// <summary>In the playground, counted from its own 0,0.</summary>
@@ -281,11 +282,31 @@ public sealed class CityRuns
     {
         if (s.In == null || region.Plan.Hubs.Find(h => h.Name == s.In) is not { } hub) return (s, 0);
         var at = new Vector3((float)hub.X, (float)hub.Y, (float)hub.Rise);
+        if (s.Street is { } on)
+        {
+            var road = hub.Roads.Find(r => r.Name == on.Road)!;
+            int way = on.Back ? -1 : 1;
+            var (x, y) = road.At(on.At, 0);
+            var (dx, dy) = road.Way(on.At);
+            double left = s.X + road.Class switch { "main" => 3, "street" => 1.6, _ => .95 };
+            s = s with { X = (float)(x - dy * way * left), Y = (float)(y + dx * way * left), Degrees = s.Degrees + (float)(Math.Atan2(dy * way, dx * way) * 180 / Math.PI) };
+        }
         return (s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at }, at.Z);
     }
 
-    // on the left side of every road
-    static readonly Flat[] Route = { new(3, 3), new(187, 3), new(188, 54), new(124.3f, 54), new(124.3f, 104), new(63.8f, 104), new(63.8f, -2), new(8, -3), new(3, 3) };
+    /// <summary>Round the middle of Sakura for the bench, on the left side of every road, counted from the 0,0 of the land.</summary>
+    static Flat[] Round(Region region)
+    {
+        var at = new List<Flat>();
+        foreach (var (road, from, to) in new[] { ("Ekimae", 520, 655), ("Old_road", 670, 440), ("Shotengai", 295, 12) })
+            for (int u = from; from < to ? u <= to : u >= to; u += from < to ? 12 : -12)
+            {
+                var (s, _) = OnLand(new("", "", 0, 0, 0, In: "Sakura", Street: (road, u, from > to)), region);
+                at.Add(new(s.X, s.Y));
+            }
+        at.Add(at[0]);
+        return at.ToArray();
+    }
 
     readonly string? _dir;
     readonly Action<Color[]>? _seen;
@@ -316,7 +337,7 @@ public sealed class CityRuns
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
     static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north" };
-    Flat _home;                              // where the 0,0 of the first town is
+    Flat[] _round = [];
     int _toward, _along;
     Tour? _tour;
     int _shot = -1, _wait, _n = -1;
@@ -551,7 +572,7 @@ public sealed class CityRuns
             if (run >= Benches.Length) return false;
             if (run < 2)
             {
-                if (i == 0) { _home = new((float)game.Region.Plan.Hubs[0].X, (float)game.Region.Plan.Hubs[0].Y); game.Put(Route[0] + _home, 0); _toward = 1; }
+                if (i == 0) { _round = Round(game.Region); game.Put(_round[0], MathF.Atan2(_round[1].Y - _round[0].Y, _round[1].X - _round[0].X)); _toward = 1; }
                 game.Drive(Follow(game.Car), 1 / 20f);                // three times as fast as real, to see more of the city
                 return true;
             }
@@ -644,8 +665,8 @@ public sealed class CityRuns
     /// <summary>Steers toward the next point of the route.</summary>
     DriverInput Follow(CarState car)
     {
-        if (Flat.Distance(car.InWorld - _home, Route[_toward]) < 8) _toward = _toward % (Route.Length - 1) + 1;
-        var d = Route[_toward] + _home - car.InWorld;
+        if (Flat.Distance(car.InWorld, _round[_toward]) < 8) _toward = _toward % (_round.Length - 1) + 1;
+        var d = _round[_toward] - car.InWorld;
         float off = MathF.IEEERemainder(MathF.Atan2(d.Y, d.X) - car.Heading, 2 * MathF.PI);
         return new(MathF.Abs(off) > .4f && car.Speed > 6 ? -1 : .8f, Math.Clamp(off * 3, -1, 1));
     }
