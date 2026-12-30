@@ -8,3 +8,9 @@ The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`
 - **Every part is real geometry.** Windows sit in slightly, doors have a cut seam, lamps, plate and handles are parts of their own.
 - **Every kind of part has one solid color.** Nothing is painted on to look like a line or a detail, because painted lines next to drawn ones look bad. Only signs and stripes are flat, and they have no lines.
 - **Our cars don't have to match the cars in the artist's own game.** The artist's pictures show how to build models and materials, and our look stays the one above.
+
+## Shadows
+
+- **Every shadow has a crisp edge, at any distance.** Real shadows get blurry far from what casts them, but a blurry one doesn't fit the hard color steps of this style, and our large sun would make the blur huge.
+- **A shadow from far away gets a simpler outline instead.** It loses small bumps and jagged bits. If clouds throw shade one day, it is in big rounded patches with clean edges.
+- **The ground is lit while any part of the sun shows over a mountain.** Half a sun in the sky above a road in full shade looked wrong.
