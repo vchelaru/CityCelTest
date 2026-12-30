@@ -2,7 +2,7 @@
 
 For anyone who is about to make something faster, or to add something that costs time. How to add things so that they stay cheap is in "Speed" in `README.md`. *(estimate)* marks a number that follows from other measurements but was never measured itself.
 
-**Whoever makes something faster, or tries and drops it, adds a row to "What has been tried" in the same change.**
+**Whoever makes something faster, or tries and drops it, adds a row to "What has been tried" in the same change.** An idea that comes up with the user goes into this file right away, also when nobody builds it yet.
 
 ## Where the time goes now
 
@@ -87,14 +87,41 @@ In this order. Each saving is for the place named.
 
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
-| 1 | Cheaper culling in towns: the 0.35 to 0.45 ms before culling in Tenjin and Yatsuda north, then the tests against walls, 0.6 ms in Tenjin. In work on the branch `faster-culling` | 0.4 to 0.8 ms of the main thread in Tenjin *(estimate)* | none | small to medium |
+| 1 | Cheaper culling in towns. The time before culling was the check for sun on the car, and `8dfe39d` took most of it: about 0.4 ms in Tenjin, 0.55 at Yatsuda north, 0.2 on the freeway, 0.15 in Sakura. Left: the tests against walls, 0.6 ms in Tenjin, and the view cull. In work on the branch `faster-culling` | another 0.2 to 0.4 ms of the main thread in Tenjin *(estimate)* | none | small to medium |
 | 2 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
-| 3 | Redraw the two far shadow maps, 42 to 420 m, in turns: one in each frame | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving cars beyond 42 m change in every other frame | medium |
+| 3 | The two far shadow maps, 42 to 420 m, take turns: one in each frame. The first use of "Taking turns" below | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving things beyond 42 m change in every other frame | medium |
 | 4 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
 | 5 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
 | 6 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
 
 Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
+
+## Taking turns
+
+Planned, not built. The first use is the two far shadow maps, after the culling is done.
+
+Some work need not run in every frame. It is split into groups, and each frame does one of them: A, B, C, A, B, C. What counts is the slowest frame. If all the seldom work ran in the same frame, the stutter would only move there. So the groups should cost about the same.
+
+Nothing about the groups is fixed. One table in the code says which work is in which group. Work moves to another group when costs change, and more groups may come. A piece of work states how late it may be, and its group follows from that and from its cost.
+
+| Work | Turns? | How late it may be | Why |
+|---|---|---|---|
+| The two far shadow maps, 42 to 420 m | yes, first | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same |
+| Dashboard and round map | yes | 2 frames, 33 ms | needles move slowly on the screen. Not while a needle swings fast |
+| Sun on the car, for the streaks of light | yes, but it is cheap since `8dfe39d` | 3 frames, 50 ms | the streaks fade in and out anyway |
+| Light in haze, when it exists | yes | 2 frames, 33 ms | it is soft and changes slowly |
+| Weather particles far away, when they exist | yes | 2 frames, 33 ms | single drops are not seen there |
+| Traffic far away | only if recorded drives stay the same | to be found out | a recording holds only the seed, so the traffic must step the same way on every computer |
+| Physics of the car | no | 0 | it is what the player feels, and recordings replay it step by step |
+| The view cull | no | 0 | things would be missing at the edge of the picture while the camera turns |
+| Tests against walls | only with a margin | 1 frame, with walls counted as smaller | things would pop in at corners |
+
+Rules:
+
+- After a jump of the camera, another car, a region that loads or a jump of the clock, every group runs in that frame.
+- A result keeps the camera it was made for. A far shadow map is read with the matrix it was drawn with, not with this frame's.
+- Measure the slowest frames, not only the median.
+- The frame rate changes how late a turn is: at 30 frames per second, 3 frames are 100 ms. So a limit is given in ms as well, and work runs earlier when frames are slow.
 
 ## Rules for new effects
 
