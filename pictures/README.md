@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Cars](cars.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/clouds-fair-and-cloudy.jpg" width="360" alt="A fair day and a cloudy one, by the number sky in clouds.txt"></a>
 
 ## [Towns](towns.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/sun-over-the-ridge-before-after.jpg" width="360" alt="The ground stays lit while any part of the sun shows over the mountain: before (left) and after (right)"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/clouds-mock-above.jpg" width="360" alt="Clouds of option A from above: as they were, and with varied sizes and spacing (mock)"></a>
 
 ## [Roads](roads.md)
 

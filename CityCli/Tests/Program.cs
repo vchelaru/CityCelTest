@@ -705,12 +705,13 @@ static string Materials()
     return $"{before}\n{All()}\n{game.Trouble}";
 }
 
-// Holds a key of the keyboard down for a frame, or more. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
-static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, int frames = 1)
+// Holds a key of the keyboard down for a frame, or for some time. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
+static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, double seconds = 0)
 {
     var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
     down.Add(key);
-    for (int i = 0; i < frames; i++) game.RunOneFrame();
+    game.RunOneFrame();
+    for (var held = System.Diagnostics.Stopwatch.StartNew(); held.Elapsed.TotalSeconds < seconds; ) game.RunOneFrame();
     down.Remove(key);
     game.RunOneFrame();
 }
@@ -754,13 +755,25 @@ static void Fly(CityGame game, List<string> lines, Action<string> see)
     foreach (var name in new[] { "W", "S", "A", "D", "E", "Q", "Left", "Right", "Up", "Down" })
     {
         var (from, way) = (game.Fly.Eye, game.Fly.Forward);
-        PressKey(game, Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name), 8);
+        PressKey(game, Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name), .1);
         var (moved, now) = (game.Fly.Eye - from, game.Fly.Forward);
         var left = new Microsoft.Xna.Framework.Vector3(-way.Y, way.X, 0);
         float ahead = Microsoft.Xna.Framework.Vector3.Dot(moved, way), aside = Microsoft.Xna.Framework.Vector3.Dot(moved, left), turned = Microsoft.Xna.Framework.Vector3.Dot(now, left), up = now.Z - way.Z;
         string Sign(float x, string plus, string minus) => x > 1e-4f ? plus : x < -1e-4f ? minus : "";
+        for (var last = Microsoft.Xna.Framework.Vector3.Zero; last != game.Fly.Forward; game.RunOneFrame()) last = game.Fly.Forward;       // a turn stops softly
         lines.Add($"fly, {name}: " + (now != way ? Sign(turned, "looks left", "looks right") + Sign(up, "looks up", "looks down") : name is "E" or "Q" ? Sign(moved.Z, "up", "down") : Sign(ahead, "ahead", "back") + Sign(aside, "left", "right")));
     }
+    foreach (var name in new[] { "J", "Escape", "G" })
+    {
+        var key = Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name);
+        PressKey(game, key);
+        see("flying " + name);
+        double hour = game.Day.Hour;
+        game.RunOneFrame();
+        lines.Add($"fly, {name}: cars {game.CarsOpen}, list {game.StoryView.Lists}, pause {game.Pause.Open}, clock {(game.Day.Hour == hour ? "stands" : "goes on")}");
+        if (game.CarsOpen || game.StoryView.Lists || game.Pause.Open) PressKey(game, key);
+    }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);                       // the screen with the cars leads back to the car
     float low = game.Fly.Speed;
     var high = game.Fly.Eye + new Microsoft.Xna.Framework.Vector3(0, 0, 500);
     game.Fly.LookAt(high, high + game.Fly.Forward);

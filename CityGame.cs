@@ -584,9 +584,10 @@ public sealed partial class CityGame : Game
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
-        MouseState mouse = Mouse.GetState(), lastMouse = _mouse;
+        bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
+        MouseState mouse = hidden ? default : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? default : Pad(), lastPad = _pad;
         _pad = pad;
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);

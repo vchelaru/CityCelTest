@@ -1,34 +1,45 @@
 # The clouds: their models, how many there are of each size, how they stand in groups, and their colors. Edit, save, and press H in the running app to load it again. No rebuild.
 
 # ---- what the game may change while it runs, as weather will
-sky      1  680          # 0 none, 1 all of the clouds below. And meters over the sea where they begin; mountains reach 400 to 1900
+sky      0.4  680        # 0 none, 0.4 a fair day, 1 a cloudy one with long banks. And meters over the sea where they begin; mountains reach 400 to 1900
 wind     1,0.4  12       # where it blows to: 1,0 east, 0,1 north. And how fast the clouds and their shadows move, in m/s
 
-# ---- models. Made of balls that melt into each other over a flat foot:
-#   large: balls along its length. tall: 1 is a usual heap. wide: for its length. lumps, small: how many smaller balls sit on those, and on them. gaps: 0 to 0.5, torn between the large ones.
+# ---- models. Large balls x,y,z,radius that melt into each other over a flat foot at height 0. 1 is half the length of the cloud, which lies along x.
+#   lumps, small: how many smaller balls are put on those by chance, and on them.
 #   model <name> mesh      takes Content/Models/City/<name>.mesh instead, made with Blender like every other model: 2 long, around 0,0, its foot at height 0, the outside smooth.
 #                          far_<name>.mesh, if there is one, is for farther away. Its colors come from here.
-model heap     large 3  tall 1.0   wide 0.60  lumps 22  small 46
-model broad    large 4  tall 0.72  wide 0.75  lumps 22  small 46
-model high     large 5  tall 1.25  wide 0.65  lumps 22  small 46
-model low      large 3  tall 0.6   wide 0.55  lumps 22  small 46
-model bank     large 4  tall 0.95  wide 0.70  lumps 22  small 46
-model big      large 5  tall 1.1   wide 0.60  lumps 22  small 46
+model giant    lumps 40  small 90  balls -.52,.05,.22,.42  .50,-.08,.20,.40  0,.30,.25,.45  .05,-.30,.25,.42  -.12,.02,.72,.46  .10,.05,1.10,.38  .02,-.02,1.42,.30  .66,.25,.10,.25
+model tower    lumps 22  small 46  balls -.38,0,.15,.42  .40,.08,.12,.38  0,-.10,.52,.42  .05,.02,.92,.34  .12,0,1.18,.26
+model lean     lumps 22  small 46  balls -.48,0,.10,.36  .02,.10,.25,.45  .48,-.05,.15,.38  .28,0,.62,.36  .42,.04,.96,.27
+model pile     lumps 24  small 46  balls -.58,0,.12,.33  -.10,.12,.28,.42  .30,-.10,.22,.38  .70,.05,.08,.27  -.20,0,.50,.30
+model twin     lumps 22  small 46  balls -.50,.05,.26,.38  -.48,0,.55,.27  .45,-.05,.18,.36  .47,.05,.40,.25  0,0,.08,.30
+model wedge    lumps 22  small 46  balls -.58,0,.26,.40  -.52,.02,.58,.28  -.05,.08,.15,.32  .40,0,.08,.26  .80,-.04,.03,.18
+model long     lumps 22  small 46  balls -.76,0,.05,.24  -.36,.10,.08,.30  .05,-.08,.10,.32  .43,.10,.06,.27  .79,0,.03,.20
+model slab     lumps 26  small 46  balls -.52,.20,.08,.36  0,-.15,.10,.38  .52,.15,.05,.34  .20,.42,.05,.28  -.30,-.36,.04,.28
+model rag      lumps 9   small 16  balls -.58,.10,.10,.24  0,-.10,.14,.32  .52,.12,.06,.22
+model shred    lumps 8   small 14  balls -.74,0,.04,.16  -.30,.10,.07,.20  .15,-.06,.09,.23  .62,.05,.03,.17
+model tuft     lumps 7   small 12  balls -.28,0,.20,.38  .34,.10,.10,.32  .10,-.10,.42,.24
 
-# ---- sizes, the largest first. The counts are for a square of 24.6 km with all clouds in it.
-#   half: half its length in meters. tall, foot: how much higher it is than its model, and meters over the foot of all. room: how close to an earlier one, 1 is side by side.
-#   chance: 1 stands anywhere, 0 only in dense places, see groups. beside <m>: they stand around clouds that are longer than that. thin: without a line and without a shadow.
-#   models: a name twice comes twice as often.
-size large     count 150  half 230-640   tall 1  foot -25-60  room 1.05  chance 1  models heap broad high low bank big
-size small     count 64   half 115-320   tall 1  foot -25-60  room 1.05  chance 1  models heap broad high low bank big
+# ---- sizes, the largest first. The counts are for a square of 24.6 km.
+#   half: half its length in meters, most of them near the smaller number. foot: meters over the foot of all. room: how close to an earlier one, 1 is side by side. apart: meters to the others of its size.
+#   quiet: meters around it without clouds of the sizes below, but for those that stand beside it.
+#   in: only in so much of the sky, the densest part. 1 is anywhere. from: they come one after the other while the sky goes from the first number to the second, the densest places first.
+#   beside <m>: they stand up to 600 m beside a cloud that is longer than that, on one side of it, and come with it.
+#   models: a name twice comes twice as often. Neighbors never have the same one at the same angle.
+size giant     count 2    half 950-1100  foot -10-10  room 1     apart 11000  quiet 2200  in 1  from 0-0.3  models giant
+size leader    count 28   half 550-900   foot -10-10  room 0.85  apart 3000  in 0.5  from 0-0.35  models pile wedge twin lean
+size medium    count 340  half 200-560   foot -10-10  room 0.72  in 0.5  from 0-0.4  models pile twin wedge long slab long slab tower lean
+size scrap     count 700  half 60-200    foot -15-40  beside 380  models rag shred tuft rag shred long
+# and for a cloudy day
+size bank      count 330  half 700-1300  foot -10-10  room 0.34  in 0.75  from 0.45-1  models slab long pile slab wedge long
 
 seed     5               # another number, other places
-# With a chance below 1, clouds stand in groups and rows with open sky between them. Meters from one group to the next, and from one row to the next across the wind.
-# The last number is how much the rows count beside the groups: 0 no rows
-groups   5000-20000
+# Where the sky is dense: meters from one group to the next, and from one row to the next across the wind. The last number is how much the rows count beside the groups: 0 no rows
+groups   4500-9000
 rows     2500-4000  0.8
 
 # ---- colors at 14:00: the light side, the step between, the dark side and the line. At other hours they turn with "clouds" and "shadow" in daylight.txt and night.txt
 colors   #FFFFFF #D6EBFF #9EC7F7 #6893D9
 steps    0.42 0.02       # how much a side must face the sun to be light, and not to be dark: 1 straight at it, -1 away
-shadow   0.82            # how dark it is under them, 0 to 1
+cloudy   0.86  0.5       # how bright the dark side is when the sky is 1, for a fair day's. It gets darker from the second number on, below 1
+shadow   0.82  200       # how dark it is under them, 0 to 1. And clouds that are shorter than this, in meters, throw no shadow

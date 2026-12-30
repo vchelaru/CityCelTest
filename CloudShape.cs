@@ -22,18 +22,11 @@ public sealed class CloudShape
     /// <summary>From the finest to the simplest.</summary>
     public Net[] Levels { get; }
 
-    public CloudShape(CloudPlan.Balls plan, int seed)
+    public CloudShape(CloudPlan.Model plan, int seed)
     {
         var rnd = new Random(seed);
         float R(float a, float b) => a + (b - a) * rnd.NextSingle();
-        var balls = new List<Ball>();
-        for (int i = 0; i < plan.Large; i++)
-        {
-            float x = plan.Large == 1 ? 0 : float.Lerp(-.58f, .58f, i / (plan.Large - 1f)) + R(-.08f, .08f), r = R(.28f, .40f) * (1.15f - .55f * MathF.Abs(x)) * (1 - plan.Gaps) * Math.Min(1, .5f + plan.Tall);
-            balls.Add(new(new(x, R(-.36f, .36f) * plan.Wide, r * R(.3f, .65f) * Math.Min(plan.Tall, 1.2f)), r));
-        }
-        // towers rise from it, the higher the thinner
-        for (float z = .42f, r = .32f; plan.Tall > .7f && z < .55f * plan.Tall + .1f; z += r * .75f, r *= .90f) balls.Add(new(new(R(-.16f, .16f), R(-.12f, .12f), z), r * R(.9f, 1.1f)));
+        var balls = plan.Large!.ToList();
         int first = balls.Count;
         Lumps(plan.Lumps, 0, .12f, .22f, -.02f);
         Lumps(plan.Small, plan.Lumps > 0 ? first : 0, .055f, .11f, 0);
