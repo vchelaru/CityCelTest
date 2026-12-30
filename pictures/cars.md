@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-cars/cars-before-after.jpg"><img src="2026-12-30-cars/cars-before-after.jpg" width="480" alt="Every car before and after: a thicker line around it, fine ones on it, and windows, doors, lamps and plates as real parts"></a><br>
+Every car before and after: a thicker line around it, fine ones on it, and windows, doors, lamps and plates as real parts
+
 ## 2026-12-29
 
 <a href="2026-12-29-cars/camera-in-a-tunnel-before-after.jpg"><img src="2026-12-29-cars/camera-in-a-tunnel-before-after.jpg" width="480" alt="The camera stays inside the tunnel: before (top) and after (bottom)"></a><br>

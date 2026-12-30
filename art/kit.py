@@ -513,7 +513,7 @@ def cabin(d, name, root, paint, W, belt, x, top, doors):
 
     rear = [B[3], B[0], R[0], R[3]]
     glass(rear, rr(.09, .20, .91, .84, .05, .08), "glass", .26, .76, [(.20, .30, .12), (.35, .39, .12)])
-    d.solid(rear, [(.50, .20), (.53, .20), (.74, .40), (.72, .43)], "trim", .004, -.016)          # wiper
+    d.panel(lay(rear, [(0, 0), (1, 0), (1, 1), (0, 1)], -.040), [(.50, .20), (.53, .20), (.74, .40), (.72, .43)], "trim", .018)       # the wiper lies on the glass, and so casts no shadow
     glass([B[1], B[2], R[2], R[1]], rr(.08, .10, .92, .88, .05, .08), "glass", .16, .82, [(.18, .32, .14), (.38, .43, .14)])
     for s, q in ((-1, [B[0], B[1], R[1], R[0]]), (1, [B[2], B[3], R[3], R[2]])):
         f = (lambda u: u) if s < 0 else (lambda u: 1 - u)
