@@ -27,7 +27,7 @@ public static class CityChecks
         {
             var hub = region.Plan.Hubs[h];
             var walks = region.Hubs[h].Lands("walk").ToList();
-            var bad = new List<(string Type, int Line, Piece Piece)>();
+            var bad = new List<(string Type, Written Line, Piece Piece)>();
             foreach (var s in region.Hubs[h].Sections)
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {

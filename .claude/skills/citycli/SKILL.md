@@ -12,10 +12,10 @@ description: "Making and changing the scenes of the city with the citycli tool. 
 ## Working order
 
 1. Look at the closest existing hub first, in `city.txt` and with `map <hub>`.
-2. Copy `city.txt` to `out/before.txt`, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots.
+2. Copy `city.txt` to `out/before/city.txt`, and `towns/` beside it when there is one, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots.
 3. Run `map <hub>` and look at the picture. Fix the layout here, before any screenshot.
 4. Run `shot` with all the spots you want in one call, and look at every picture: down the main road from both ends, across the road at each lot and landmark you asked for, down one side street, and the hub from above. Repeat one of them at `--hour 17:45`.
-5. After a change to an existing hub, run `compare out/before.txt`. It lists every building that is different, also those you didn't mean to change. Name spots after the file to get before and after pictures for the user.
+5. After a change to an existing hub, run `compare out/before`. It lists every building that is different, also those you didn't mean to change. Name spots after the file to get before and after pictures for the user.
 
 If the user has the game open, they see your change by pressing H.
 

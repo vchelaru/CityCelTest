@@ -1,0 +1,11 @@
+# Draft 1 of Sakura as a grown town (see TOWN-TEST.md), written in sections. Nothing of it is in the game yet. Look at it with:
+#   citycli map Sakura --plan Tests/sakura/city.txt
+# These are the streets that the sections share. Each section is a file in towns/Sakura/.
+hub Sakura 桜町 at 3300,-1000 skyline=hills
+
+road Ekimae    main   -400,-3 -> -250,-12 -> -120,5 -> 0,15 -> 100,10 -> 190,25 -> 300,65 -> 400,95 -> 500,140
+road Old_road  street -30,970 -> -15,850 -> 0,730 -> 25,600 -> 0,480 -> 35,360 -> 90,260 -> 85,150 -> 100,10 -> 140,-100 -> 210,-210 -> 290,-330 -> 400,-450 -> 550,-560 -> 780,-650
+road Shotengai street -60,10 -> -45,100 -> 10,180 -> 90,260          # center | west
+road West_side street 10,180 -> -100,220 -> -190,300 -> -210,410 -> -180,590          # center | west | north
+road East_loop street 85,150 -> 180,170 -> 270,150 -> 300,65          # center | shrine | east
+road Farm_lane lane   210,340 -> 320,390 -> 380,470 -> 420,540          # shrine | north

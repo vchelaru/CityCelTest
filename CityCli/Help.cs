@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>] [--plan <file>]",
+            "citycli check [<hub>[/<section>]] [--plan <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -28,8 +28,9 @@ static class Help
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
               AREAMIXES
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
+            With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
             --plan <file>       Another file in place of city.txt, such as Tests/bent_town.txt. It is read without land.txt and drawn.txt, which are
-                                about the real city, so all its land is level. "map", "shot" and "drive" take it too.
+                                about the real city, so all its land is level. Its sections are in the towns/ folder beside it. "map", "shot" and "drive" take it too.
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
@@ -40,6 +41,7 @@ static class Help
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
             numbers that lot and landmark lines and "shot" use. Every building has its type on it.
+            In a town with sections, each one has a color for its streets and its name on it. Streets that they share are as ever.
             --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
             --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
@@ -117,14 +119,17 @@ static class Help
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),
         new("compare",
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
-            "citycli compare <earlier plan> [\"<spot>\" ...] [--out <file.png>]",
+            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
             """
-            The earlier plan is a copy of city.txt from before the edit, such as out/before.txt. It is built with buildings/ as it is now.
+            The earlier plan is a copy of city.txt from before the edit, or the folder it is in. It is built with buildings/ as it is now.
+            Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
+            With a section, as Sakura/center: only what changed along its streets, and how many changes are elsewhere.
             One line for every building, road, landmark, hub and freeway that was added, removed or moved, or is another one now. A line
             for a building begins with a spot that "shot" and this command take. Buildings that only changed their color, floors or
             signs are listed too. Trees and parked cars are not.
             With spots, written as for "shot": also one picture with BEFORE on the left and AFTER on the right, a row for each.
             --out <file.png>    Default: out/compare.png. An older file is replaced.
+            --plan <file>       What to compare with, instead of city.txt. As for "check".
             """,
             "citycli compare out/before.txt \"Yunohana.Yunokami at 88 north\""),
         new("show",

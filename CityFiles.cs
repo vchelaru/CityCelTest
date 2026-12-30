@@ -7,8 +7,6 @@ namespace CityCelTest;
 public static class CityFiles
 {
     public static string Root { get; set; } = "";
-    /// <summary>Another plan that is read in place of city.txt, and then without land.txt and drawn.txt, which are about that one. For citycli.</summary>
-    public static string? OtherPlan { get; set; }
 
     /// <summary>The closest folder above with a city.txt.</summary>
     public static string FindRoot()
@@ -38,16 +36,30 @@ public static class CityFiles
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>The text files that the city is made of: city.txt, those of our own buildings, land.txt and drawn.txt.</summary>
-    public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)
-        .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(OtherPlan ?? Path.Combine(Root, "city.txt"))))
-        .Concat(new[] { "land.txt", "drawn.txt" }.Where(f => OtherPlan == null && File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
+    /// <summary>Another plan than city.txt, or null. It has the towns/ folder beside it, and lies on level land without a land.txt and a drawn.txt.</summary>
+    public static string? OtherPlan { get; set; }
+
+    /// <summary>The text files that the city is made of: city.txt, the sections of its towns, those of our own buildings, land.txt and drawn.txt.</summary>
+    public static (string Name, string Text)[] CityTexts() => [.. PlanTexts(OtherPlan ?? Path.Combine(Root, "city.txt")),
+        .. (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal).Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))),
+        .. new[] { "land.txt", "drawn.txt" }.Where(f => OtherPlan == null && File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))];
+
+    /// <summary>A plan, first and always by the name city.txt, and the sections of its towns: all of towns/ beside it.</summary>
+    public static (string Name, string Text)[] PlanTexts(string plan)
+    {
+        string folder = Path.GetDirectoryName(Path.GetFullPath(plan))!, towns = Path.Combine(folder, "towns");
+        return (Directory.Exists(towns) ? Directory.GetFiles(towns, "*.txt", SearchOption.AllDirectories) : []).Select(f => (Path.GetRelativePath(folder, f).Replace('\\', '/'), File.ReadAllText(f)))
+            .OrderBy(f => f.Item1, StringComparer.Ordinal).Prepend(("city.txt", File.ReadAllText(plan))).ToArray();
+    }
+
+    /// <summary>The sections of towns among these texts.</summary>
+    public static (string Name, string Text)[] Sections((string Name, string Text)[] texts) => Array.FindAll(texts, t => t.Name.StartsWith(RegionPlan.Towns));
 
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
     public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
     {
         Use(texts);
-        return Steps(texts[0].Text, playground, country, default, Land(texts), Drawn(texts)).Last()!;
+        return Steps(texts[0].Text, playground, country, default, Land(texts), Drawn(texts), Sections(texts)).Last()!;
     }
 
     /// <summary>The building types in these texts are the ones from now on.</summary>
@@ -73,11 +85,11 @@ public static class CityFiles
     public static Region Build(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at = default) => Steps(plan, playground, country, at).Last()!;
 
     /// <summary>The same in short steps, see Beside.</summary>
-    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at, Landscape? land = null, Drawn? drawn = null)
+    public static IEnumerable<Region?> Steps(string plan, Playground playground, Countryside country, System.Numerics.Vector2 at, Landscape? land = null, Drawn? drawn = null, (string Name, string Text)[]? sections = null)
     {
         var mistakes = new List<Mistake>();
         Region? region = null;
-        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y, land, drawn))
+        foreach (var step in PlanCheck.Steps(plan, Colors(), mistakes, at.X, at.Y, land, drawn, sections))
         {
             region = step;
             yield return null;

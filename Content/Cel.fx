@@ -628,7 +628,7 @@ float4 BallInkPS(float air : TEXCOORD0) : COLOR0
 
 // ------------------------------------------------------------ streaks of light from the sun, see SunRays
 float4 StreakFrom[6];               // where each begins, in heights of the picture from its middle, and its direction
-float4 StreakShape[6];              // length (below 0: it begins softly in the picture, and not at its edge), half width, widening, brightness with the side of the soft edge as its sign
+float4 StreakShape[6];              // length, half width, widening, brightness with the side of the soft edge as its sign
 float4 StreakColor;                 // a: strength
 
 struct StreakOut
@@ -636,7 +636,6 @@ struct StreakOut
     float4 Clip : POSITION0;
     float2 At : TEXCOORD0;          // along and across
     float4 Shape : TEXCOORD1;
-    float Soft : TEXCOORD2;
 };
 
 StreakOut StreakVS(float3 corner : POSITION0)
@@ -644,8 +643,6 @@ StreakOut StreakVS(float3 corner : POSITION0)
     StreakOut o;
     float4 from = StreakFrom[(int)corner.z];
     o.Shape = StreakShape[(int)corner.z];
-    o.Soft = step(o.Shape.x, 0);
-    o.Shape.x = abs(o.Shape.x);
     float reach = (o.Shape.y + o.Shape.z * o.Shape.x) * 4.5;                // room for the wing
     // it begins outside, because its end is slanted against the edge of the picture. The pixels cut it
     o.At = float2(lerp(-reach, o.Shape.x, corner.x), corner.y * reach);
@@ -660,7 +657,7 @@ float4 StreakPS(StreakOut i) : COLOR0
     float width = (i.Shape.y + i.Shape.z * t) * (1 - .45 * smoothstep(.45, 1, f));
     float core = saturate((width - abs(side)) / (.0014 + .004 * smoothstep(0, 1, f)) + .5) * (.72 + .28 * saturate(1 + side / width));
     float off = side < 0 ? side / (width * 1.9) : max(side - width * .6, 0) / (width * .5);
-    float along = (1 - smoothstep(.3, 1, f)) * (.78 + .22 * exp(-t / .12)) * lerp(1, smoothstep(-.012, .03, i.At.x), i.Soft);
+    float along = (1 - smoothstep(.3, 1, f)) * (.78 + .22 * exp(-t / .12));
     float a = max(core, .3 * exp(-off * off)) * along * abs(i.Shape.w) * StreakColor.a;
     a = min(a, .92);
     return float4(StreakColor.rgb * a, a * .75);
@@ -1198,6 +1195,7 @@ technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); 
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
+float4 CloudWithin;                 // the color of the mist inside, w: 1 / meters from the eye up to which a cloud has some of it as well
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
 struct CloudOut
@@ -1224,6 +1222,7 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
+    c = lerp(CloudWithin.rgb, c, smoothstep(0, 1, d * CloudWithin.w));
     c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
     return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
@@ -1281,6 +1280,14 @@ float4 CloudShadePS(CloudShadeOut i) : COLOR0
     return float4(inside, i.High / 2550, 0, 1);
 }
 
+// The sky, seen from inside of one
+float InMist;
+float4 MistPS(SkyOut i) : COLOR0
+{
+    return float4(CloudWithin.rgb, InMist);
+}
+
+technique CloudMist { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 MistPS(); } }
 technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
 technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
 technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }

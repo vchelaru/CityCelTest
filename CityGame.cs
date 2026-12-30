@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -504,7 +504,7 @@ public sealed partial class CityGame : Game
     internal SliderPanel HazePanel => _hazePanel;
     internal SliderPanel CloudPanel => _cloudPanel;
 
-    /// <summary>city.txt and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
+    /// <summary>city.txt, towns/ and buildings/ again. The car stays, unless something stands there now. With a mistake everything stays, and the reason is on screen.</summary>
     internal void Reload()
     {
         _surroundings!.Rest();                                               // both read the types of buildings
@@ -934,11 +934,12 @@ public sealed partial class CityGame : Game
     /// <summary>The streaks of light know from the drawn models whether the car is in the shade, or the free camera.</summary>
     void StepRays(in Matrix view, in Matrix projection)
     {
-        Vector3 light = SunPath.Light(_day.Hour), sun = Vector3.TransformNormal(SunPath.Disc(_day.Hour), view);
+        Vector3 light = SunPath.Light(_day.Hour);
+        var sun = SunPath.Disc(_day.Hour);
         float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
         var (at, height) = _free ? (new Flat(_fly.Eye.X, _fly.Eye.Y) + _origin, _fly.Eye.Z) : (_car.State.InWorld, _car.State.Height + _car.Values.RoofHeight);
         if (_renderer.Hills.Shades(at, height) || lit > 0 && _renderer.Clouds!.Shades(at, height, light)) lit = 0;       // a mountain or a cloud stands before the sun
-        _rays.Step(lit, new(sun.X, sun.Y, -sun.Z), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
+        _rays.Step(lit, sun, SunPath.Radius(sun.Z) * SunPath.Outer, view.ToNumerics(), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
         _unseen = 0;
     }
 

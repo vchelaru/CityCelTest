@@ -106,7 +106,7 @@ public sealed class CloudLift
     float Read(float[][] maps, float step, Vector2 at, float height, float most)
     {
         float u = (at.X - _x0) / Cell, v = (at.Y - _y0) / Cell, w = Math.Clamp(height / step, 0, maps.Length - 1.001f);
-        int i = (int)u, j = (int)v, k = (int)w;
+        int i = Math.Min((int)u, _nx - 2), j = Math.Min((int)v, _ny - 2), k = (int)w;         // right at the end u can be rounded up to the last point
         (u, v, w) = (u - i, v - j, w - k);
         int n = j * _nx + i;
         float One(float[] m) => Math.Min(float.Lerp(float.Lerp(m[n], m[n + 1], u), float.Lerp(m[n + _nx], m[n + _nx + 1], u), v), most);

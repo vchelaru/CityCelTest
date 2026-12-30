@@ -26,7 +26,9 @@ public sealed class Road
     /// <summary>What the plan says that it goes through. Only with a Course.</summary>
     public IReadOnlyList<(double X, double Y)> Points { get; init; } = [];
     public const double Lead = 30;
-    public int Line;                                            // of the plan
+    public Written Line;                                        // of the plan
+    /// <summary>The section of the town that it belongs to, or "" for a street that they share.</summary>
+    public string Section => Line.Section;
     public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, _ => 2.4 };           // half the carriageway
     public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, _ => .5 };          // sidewalk, on each side
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
@@ -122,14 +124,14 @@ public sealed class Road
 /// <summary>What stands along a road by itself. Often: how often the plan wants some types, as "kura=0 ryokan=2" in the order of the names, and "" for the usual mix.</summary>
 public sealed record Zone(string Type, string Often = "");
 /// <summary>A road on pillars, through points with a height.</summary>
-public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, int Line);
+public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, Written Line);
 /// <summary>A row of large trees on each side of a road, from one place on it to another.</summary>
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
-public sealed record FootbridgePlan(Road Road, double At, int Line);
-public sealed record AreaPlan(Zone Zone, Rect Land);
-public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, int Line);
-public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, int Line, bool Centered = false);
+public sealed record FootbridgePlan(Road Road, double At, Written Line);
+public sealed record AreaPlan(Zone Zone, Rect Land, Written Line);
+public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
+public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
 /// <summary>Layer 1 of one hub: what a person writes. See the comments in city.txt for the format. RegionPlan reads the whole file.</summary>
 public sealed class Plan
@@ -146,12 +148,14 @@ public sealed class Plan
     public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley" };
     public static readonly string[] TreeTypes = { "zelkova", "ginkgo", "camphor", "cherry" };
     public static string[] LandmarkTypes => new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school" }.Concat(Catalog.Own.Where(t => t.IsLandmark).Select(t => t.Name)).ToArray();
-    public int Line;                                            // of its hub line
+    public Written Line;                                        // of its hub line
     public string Name = "", Title = "";                        // Title: as road signs write it
     public double X, Y;                                         // where its 0,0 lies
     public double Rise;                                         // how high that is over the sea: 0, unless the region has a land
     public string Salt = "";                                    // another one draws all choices anew
     public bool Towers = true;                                  // a skyline around it
+    /// <summary>The sections with a file of their own, in the order of their names.</summary>
+    public readonly List<string> Sections = new();
     public readonly List<Road> Roads = new();
     public readonly List<AreaPlan> Areas = new();
     public readonly List<LandmarkPlan> Landmarks = new();
@@ -175,8 +179,11 @@ public sealed class Plan
     }
 
     /// <summary>Reads one line. With a mistake in it, the line adds nothing but the mistakes.</summary>
-    internal void Read(string[] w, int line, List<Mistake> mistakes)
+    internal void Read(string[] w, Written line, List<Mistake> mistakes)
     {
+        // a section has its own streets and those that all share
+        bool Mine(Road r) => r.Section == "" || r.Section == line.Section;
+        string Missing(string name) => $"there is no road '{name}' {(line.File == "" ? $"above this line in {(Name == "" ? "the plan" : "the hub " + Name)}" : $"above this line in {line.Section} or below the hub {Name} in city.txt")}. Its roads: {string.Join(", ", Roads.Where(Mine).Select(r => r.Name))}";
         bool ok = true;
         void Bad(string m) { ok = false; mistakes.Add(new(line, m)); }
         bool Shape(bool fits, string shape) { if (!fits) Bad($"write it as: {shape}"); return fits; }
@@ -198,17 +205,22 @@ public sealed class Plan
         {
             var (name, side) = (w[first], w[first + 3]);
             double at = Number(w[first + 2]);
-            var road = Roads.Find(r => r.Name == name);
+            var road = Roads.Find(r => r.Name == name && Mine(r));
             if (road == null)
             {
                 ok = false;
-                if (!Broken.Contains(name)) Bad($"there is no road '{name}' above this line in {(Name == "" ? "the plan" : "the hub " + Name)}. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                if (!Broken.Contains(name)) Bad(Missing(name));
                 return (null!, 0, 0);
             }
             One(side, road.Sides.Plus, road.Sides.Minus);
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal")
+        {
+            Bad($"'{w[0]}' is about more than one section: write it in city.txt");
+            return;
+        }
         switch (w[0])
         {
             case "road":
@@ -216,7 +228,7 @@ public sealed class Plan
                 if (Shape(w.Length >= 5, "road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]"))
                 {
                     One(w[2], RoadTypes);
-                    if (Roads.Exists(r => r.Name == w[1])) Bad($"there are two roads named '{w[1]}' in this hub");
+                    if (Roads.Find(r => r.Name == w[1]) is { } same) Bad($"there are two roads named '{w[1]}' in this hub{(same.Section != line.Section ? $": the other is in line {same.Line}{(same.Section == "" ? " of city.txt" : "")}" : "")}");
                     var p = w.Skip(3).Select(Point).ToArray();
                     if (ok && Enumerable.Range(1, p.Length - 1).Any(i => Math.Abs(p[i].X - p[i - 1].X) + Math.Abs(p[i].Y - p[i - 1].Y) < 1)) Bad("two points of a road are the same place");
                     if (ok && p.Length == 2 && (p[0].X == p[1].X || p[0].Y == p[1].Y))
@@ -252,7 +264,7 @@ public sealed class Plan
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
                     if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
-                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y)));
+                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line));
                 }
                 Incomplete |= !ok;
                 break;
@@ -326,11 +338,12 @@ public sealed class Plan
                 if (!Shape(w.Length >= 3 && w.Skip(3).All(o => o.Split('=') is { Length: 2 } p && p[0] is "from" or "to" or "deep"), $"trees <road> <{string.Join('|', TreeTypes)}> [from=<x or y>] [to=<x or y>] [deep=<meters of lawn with more trees behind the sidewalk>]")) break;
                 One(w[2], TreeTypes);
                 double Given(string key, double usual) => w.Skip(3).FirstOrDefault(o => o.StartsWith(key + "=")) is { } o ? Number(o[(key.Length + 1)..]) : usual;
-                if (Roads.Find(r => r.Name == w[1]) is not { } lined) Bad($"there is no road '{w[1]}' above this line. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } lined) Bad(Missing(w[1]));
                 else
                 {
                     var row = new TreePlan(lined, w[2], Given("from", lined.A), Given("to", lined.B));
                     double deep = Given("deep", 0);
+                    if (deep > 0 && lined.Section != line.Section) Bad($"deep moves all houses along {lined.Name}, which the sections share: write it in city.txt");
                     if (!ok) break;
                     Trees.Add(row);
                     lined.Green = Math.Max(lined.Green, deep);
@@ -339,7 +352,7 @@ public sealed class Plan
             case "footbridge":
                 if (!Shape(w.Length == 4 && w[2] == "at", "footbridge <road> at <x or y>")) break;
                 double spanned = Number(w[3]);
-                if (Roads.Find(r => r.Name == w[1]) is not { } under) Bad($"there is no road '{w[1]}' above this line. Its roads: {string.Join(", ", Roads.Select(r => r.Name))}");
+                if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } under) Bad(Missing(w[1]));
                 else if (ok) Footbridges.Add(new(under, spanned, line));
                 break;
             default:

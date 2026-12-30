@@ -663,6 +663,84 @@ public class CommandTests
         }
     }
 
+    /// <summary>Alpha with two sections, on the street Side that they share.</summary>
+    static Folder InSections()
+    {
+        var f = new Folder(Folder.Plan.Replace("road Back street 0,80 -> 120,80\n", ""));
+        f.Write("towns/Alpha/west.txt", "road Back street 0,80 -> 60,80\nroad Ura street 0,0 -> 0,80\nlot on Back at 30 north = ramen");
+        f.Write("towns/Alpha/east.txt", "road Saki street 60,80 -> 120,80\nlot on Saki at 90 north = konbini");
+        return f;
+    }
+
+    [Fact]
+    public void Check_and_compare_look_at_one_section()
+    {
+        using var f = InSections();
+        var all = f.Run("check", "Alpha").Text;
+        Assert.Contains("line 3 of towns/Alpha/west.txt: Alpha.Back north, ramen asked at 30", all);
+        var west = f.Run("check", "Alpha/west").Text;
+        Assert.Contains("Back north", west);
+        Assert.DoesNotContain("Saki", west);
+        Assert.DoesNotContain("Side east", west);
+        Assert.Contains("Alpha has no section 'south'. Its sections: east, west", f.Refuses("check", "Alpha/south"));
+
+        f.Write("out/before/city.txt", File.ReadAllText("city.txt"));
+        foreach (var s in new[] { "east", "west" }) f.Write($"out/before/towns/Alpha/{s}.txt", File.ReadAllText($"towns/Alpha/{s}.txt"));
+        Assert.Equal("no building, road or landmark is different", f.Run("compare", "out/before").Text);
+        f.Write("towns/Alpha/west.txt", File.ReadAllText("towns/Alpha/west.txt").Replace("= ramen", "= konbini"));
+        Assert.Matches(@"^Alpha\.Back at [\d.]+ north: konbini, was ramen", f.Run("compare", "out/before", "Alpha/west").Text);
+        Assert.StartsWith("no building, road or landmark is different\noutside of the streets of Alpha/east: ", f.Run("compare", "out/before", "Alpha/east").Text);
+
+        // each sees its own mistakes, and how many the others have
+        f.Write("towns/Alpha/west.txt", "road Back street 0,80 -> 60,80\nlot on Back at 30 north = castle");
+        Assert.StartsWith("towns/Alpha/west.txt:2: 'castle' is not one of", f.Run("check", "Alpha/west").Text);
+        Assert.Equal("0 mistakes in Alpha/east, 1 outside of it", f.Run("check", "Alpha/east").Text);
+    }
+
+    /// <summary>What H and the start of the game do.</summary>
+    [Fact]
+    public async Task The_game_reads_the_sections_again()
+    {
+        using var f = InSections();
+        City.Open();
+        var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        Assert.Contains((await source.Ask(0)).Region.Plan.Hubs[0].Roads, r => r.Name == "Ura" && r.Section == "west");
+        f.Write("towns/Alpha/west.txt", "road Ura street 0,0 -> 0,60");
+        source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        Assert.Equal(60, (await source.Ask(0)).Region.Plan.Hubs[0].Roads.Find(r => r.Name == "Ura")!.B);
+        Assert.Contains(source.Regions[0].Plan.Hubs[0].Roads, r => r.Name == "Ura");
+    }
+
+    [Fact]
+    public void Another_plan_lies_on_level_land_with_its_own_sections()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", "no land");                          // both would be mistakes, if it read them
+        f.Write("drawn.txt", "no streets");
+        f.Write("try/city.txt", "hub Magari M at 0,0\nroad Main main 0,0 -> 120,0");
+        f.Write("try/towns/Magari/north.txt", "road Kita street 60,0 -> 60,80");
+        Assert.StartsWith("try/city.txt has no mistakes", f.Run("check", "--plan", "try/city.txt").Text);
+        Assert.Contains("Kita east", f.Run("check", "Magari/north", "--plan", "try/city.txt").Text);
+        f.Write("try/towns/Magari/north.txt", "road Kita street 60,0 -> 60,80\nlot on Kita at 40 east = castle");
+        Assert.StartsWith("try/towns/Magari/north.txt:2: ", f.Run("check", "--plan", "try/city.txt").Text);
+        Assert.Contains("try/towns/Magari/north.txt:2: ", f.Refuses("shot", "Magari from above", "--plan", "try/city.txt"));
+        Assert.Contains("there is no file", f.Refuses("map", "--plan", "try/nothing.txt"));
+    }
+
+    [Fact]
+    public void The_map_shows_each_section_in_its_color_with_its_name()
+    {
+        using var f = InSections();
+        byte[] Map() => File.ReadAllBytes(f.Draw("map", "Alpha").Text);
+        var before = Map();
+        // the same town in the same order each time
+        File.Move("towns/Alpha/west.txt", "towns/Alpha/zest.txt");
+        var name = Map();
+        Assert.NotEqual(before, name);
+        f.Write("towns/Alpha/empty.txt", "# takes the second color");
+        Assert.NotEqual(name, Map());
+    }
+
     [Fact]
     public void Compare_takes_pictures_of_both_plans()
     {

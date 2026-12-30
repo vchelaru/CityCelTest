@@ -7,16 +7,25 @@ static class CompareCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("compare", argv, 1, 1000, "out");
-        City.Open();
+        var args = new Arguments("compare", argv, 1, 1000, "out", "plan");
+        City.Open(args.Get("plan"));
         var file = args.Positional[0];
+        if (Directory.Exists(file)) file = Path.Combine(file, "city.txt");
         if (!File.Exists(file)) throw args.Wrong($"there is no file {Path.GetFullPath(file)}. The earlier plan is a copy of city.txt from before the change");
         var spots = args.Positional.Skip(1).ToArray();
+        // Sakura/center: only what changed there. Every spot has more than one word, or is "map"
+        string? part = spots.Length > 0 && spots[0].Contains('/') && !spots[0].Contains(' ') ? spots[0] : null;
+        var (hub, section, wrong) = City.Part(part);
+        if (wrong != null) throw args.Wrong(wrong);
+        if (part != null) spots = spots[1..];
         if (spots.Length == 0 && args.Get("out") != null) throw args.Wrong("--out is for pictures: name the spots to take them from");
         var now = City.Build();
         var was = City.Build(file);
         var changes = Changes.Between(was, now);
+        int outside = part == null ? 0 : changes.RemoveAll(c => !In(c, was) && !In(c, now));
+        bool In(string change, Region region) => region.Plan.Hubs.Find(h => h.Name == hub)!.Roads.Exists(r => r.Section == section && change.Split(' ', ':')[0] == $"{hub}.{r.Name}");
         var text = changes.Count == 0 ? "no building, road or landmark is different" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}";
+        if (part != null) text += $"\noutside of the streets of {part}: {outside} {(outside == 1 ? "change" : "changes")}";
         if (spots.Length == 0) return (text, 0);
 
         var after = spots.Select(s => Spot.Read(s, now)).ToArray();
