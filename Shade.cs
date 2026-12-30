@@ -38,12 +38,17 @@ sealed class Shade(Batch[] batches, params Batch[] own)
         {
             var shift = new Vector3(origin.X - b.From.X, origin.Y - b.From.Y, 0);
             int groups = Math.Max(b.Groups.Length, 1);
-            for (int g = 0; g < groups; g++)
+            for (int g = 0, next = 0; g < groups; g++)
             {
                 int from = 0, to = b.Count;
                 if (b.Groups.Length > 0)
                 {
-                    var group = b.Groups[g];
+                    if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
+                    {
+                        next++;
+                        if (!Meets(block.Center, block.Radius + around)) { g += block.Count - 1; continue; }
+                    }
+                    ref readonly var group = ref b.Groups[g];
                     if (!Meets(group.Center, group.Radius + around)) continue;
                     (from, to) = (group.Start, group.Start + group.Count);
                 }

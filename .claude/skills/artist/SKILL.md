@@ -14,9 +14,13 @@ All models are made by code, in Blender: `art/` has the shared parts, the cars a
 
 ## Working on a piece
 
+Everything you show the user has a before and an after in one picture, labeled in the image. For something new, the before is the same place without it.
+
+Make mocks in whatever way is fastest: Blender, painting over a screenshot, editing a PNG, or the game. A mock only has to show the idea, and its label says that it is one.
+
 1. Find photos of the real thing first, as the citycli skill describes for buildings.
 2. For a new look, show the user two or three clearly different rough versions in one picture, and build the one they pick.
-3. Judge it in the game, next to what is already there: from the driver's seat, from far away, by day and at night. A Blender render alone doesn't show how it looks in the game.
+3. Judge the finished piece in the game, next to what is already there: from the driver's seat, from far away, by day and at night. A mock doesn't show how it looks there.
 4. Before you show it, have a new subagent that didn't make it look at the pictures and name what looks worst. Fix that first.
 
 Say honestly when something looks bad, also when the user suggested it or it is already in the game.

@@ -318,6 +318,8 @@ public sealed class CelModel : IDisposable
 
     const int Part = 3 * 24;                 // indices
     BoundingBox[] _parts = Array.Empty<BoundingBox>();      // around each so many triangles, because the crown of a tree has thousands
+    const int Many = 64;
+    BoundingBox[] _wholes = Array.Empty<BoundingBox>();     // around each so many parts, because the ground of a town has ten thousand
 
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
@@ -328,7 +330,8 @@ public sealed class CelModel : IDisposable
         var ray = new Ray(from, way);
         if (ray.Intersects(Box) == null) return false;
         for (int i = 0; i < _parts.Length; i++)
-            if (ray.Intersects(_parts[i]) != null && Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)) < float.PositiveInfinity) return true;
+            if (i % Many == 0 && ray.Intersects(_wholes[i / Many]) == null) i += Many - 1;
+            else if (ray.Intersects(_parts[i]) != null && Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)) < float.PositiveInfinity) return true;
         return false;
     }
 
@@ -342,6 +345,7 @@ public sealed class CelModel : IDisposable
         Span<Vector3> face = stackalloc Vector3[8], cut = stackalloc Vector3[8];
         for (int n = 0; n < _parts.Length; n++)
         {
+            if (n % Many == 0 && Away(_wholes[n / Many]) >= most * wide) { n += Many - 1; continue; }
             if (Away(_parts[n]) >= most * wide) continue;
             for (int i = n * Part; i < Math.Min((n + 1) * Part, _index.Length); i += 3)
             {
@@ -494,6 +498,7 @@ public sealed class CelModel : IDisposable
             ref var part = ref _parts[i / Part];
             part = new(Vector3.Min(part.Min, v[ix[i]].Position), Vector3.Max(part.Max, v[ix[i]].Position));
         }
+        _wholes = Array.ConvertAll(_parts.Chunk(Many).ToArray(), some => some.Aggregate(BoundingBox.CreateMerged));
         _sizes = Array.ConvertAll(edges, e => e.Size);
         Car = Array.Exists(edges, e => e.Width == 0);
         if (graphics == null) yield break;

@@ -9,6 +9,7 @@ namespace CityCelTest;
 public sealed class HillShade(double x0, double y0, double step, int nx, float[] heights)
 {
     /// <summary>A hill shades nothing closer than so many squares, or lower than so many meters above the light's edge: there the rough land and the fine one differ.
+    /// So close by it is the fine land in the shadow maps that throws the shade, see SceneRegion.Own.
     /// The side of a hill that is turned away from the sun is dark by itself.</summary>
     const int Skip = 2;
     const float Slack = 3;
