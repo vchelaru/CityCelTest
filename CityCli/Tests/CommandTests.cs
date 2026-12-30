@@ -45,6 +45,22 @@ public class CommandTests
         Assert.Contains(": konbini", text);
     }
 
+    /// <summary>Also where the city has a land and a drawn.txt, which say nothing about another plan.</summary>
+    [Fact]
+    public void Check_reads_another_plan_and_leaves_city_txt_alone()
+    {
+        using var f = new Folder("no plan at all");
+        f.Write("land.txt", "no land");
+        f.Write("drawn.txt", "nothing: drawn");
+        f.Write("towns/other.txt", Folder.Plan.Replace("Alpha", "Other"));
+        Assert.Contains("towns/other.txt has no mistakes", f.Run("check", "--plan", "towns/other.txt").Text);
+        f.Write("towns/other.txt", Folder.Plan.Replace("= konbini", "= castle"));
+        Assert.StartsWith("towns/other.txt:5: 'castle'", f.Run("check", "--plan", "towns/other.txt").Text);
+        foreach (var file in new[] { "land.txt", "drawn.txt" }) File.Delete(Path.Combine(f.Root, file));
+        Assert.StartsWith("city.txt:1: ", f.Run("check").Text);
+        Assert.Contains("there is no file", f.Refuses("check", "--plan", "towns/none.txt"));
+    }
+
     [Fact]
     public void A_type_of_its_own_can_be_used_and_is_exported_again_after_a_change()
     {

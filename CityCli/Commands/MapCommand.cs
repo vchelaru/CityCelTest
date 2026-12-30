@@ -6,8 +6,8 @@ static class MapCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("map", argv, 0, 1, "out", "lanes?");
-        City.Open();
+        var args = new Arguments("map", argv, 0, 1, "out", "plan", "lanes?");
+        City.Open(args.Get("plan"));
         var region = City.Build();
         var hub = args.Positional.FirstOrDefault();
         if (hub != null && !region.Plan.Hubs.Exists(h => h.Name == hub)) throw args.Wrong($"there is no hub '{hub}'. Hubs: {string.Join(", ", region.Plan.Hubs.Select(h => h.Name))}");

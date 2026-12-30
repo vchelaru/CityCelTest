@@ -7,6 +7,8 @@ namespace CityCelTest;
 public static class CityFiles
 {
     public static string Root { get; set; } = "";
+    /// <summary>Another plan that is read in place of city.txt, and then without land.txt and drawn.txt, which are about that one. For citycli.</summary>
+    public static string? OtherPlan { get; set; }
 
     /// <summary>The closest folder above with a city.txt.</summary>
     public static string FindRoot()
@@ -38,8 +40,8 @@ public static class CityFiles
 
     /// <summary>The text files that the city is made of: city.txt, those of our own buildings, land.txt and drawn.txt.</summary>
     public static (string Name, string Text)[] CityTexts() => (Directory.Exists(Buildings) ? Directory.GetFiles(Buildings, "*.txt") : []).Order(StringComparer.Ordinal)
-        .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(Path.Combine(Root, "city.txt"))))
-        .Concat(new[] { "land.txt", "drawn.txt" }.Where(f => File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
+        .Select(f => ("buildings/" + Path.GetFileName(f), File.ReadAllText(f))).Prepend(("city.txt", File.ReadAllText(OtherPlan ?? Path.Combine(Root, "city.txt"))))
+        .Concat(new[] { "land.txt", "drawn.txt" }.Where(f => OtherPlan == null && File.Exists(Path.Combine(Root, f))).Select(f => (f, File.ReadAllText(Path.Combine(Root, f))))).ToArray();
 
     /// <summary>The city that is played, from those texts. The building types are the ones in them from then on.</summary>
     public static Region Read((string Name, string Text)[] texts, Playground playground, Countryside country)
