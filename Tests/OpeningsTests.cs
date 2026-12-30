@@ -56,7 +56,7 @@ public class OpeningsTests(ITestOutputHelper output)
         foreach (var region in new[] { Real, Level })
             foreach (var f in region.Freeways)
             {
-                var on = region.Land.Pieces.Where(p => Catalog.Kind(p.Name) is "lamp" or "gantry").Select(p => (Piece: p, On: p.Solids().Select(r => ((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).DefaultIfEmpty((p.X, p.Y)).First()))
+                var on = region.Land.Pieces.Where(p => Catalog.Kind(p.Name) is "lamp" or "gantry").Select(p => (Piece: p, On: p.Solids().Select(s => s.Around).Select(r => ((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).DefaultIfEmpty((p.X, p.Y)).First()))
                     .Where(p => f.Line.Locate(p.On.Item1, p.On.Item2, out _, out double off) && Math.Abs(off) < .3).Select(p => (p.Piece, S: f.Line.Locate(p.On.Item1, p.On.Item2, out double s, out _) ? s : 0)).ToArray();
                 foreach (var (from, to) in f.Openings)
                 {

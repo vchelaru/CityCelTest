@@ -154,8 +154,6 @@ static class HubRoads
             }
         }
 
-        static bool Bent(Way a, Way b) => a.Road?.Course != null || b.Road?.Course != null;
-
         // ---- lanes
         foreach (var w in ways)
             foreach (int dir in new[] { 1, -1 })
@@ -326,7 +324,10 @@ static class HubRoads
                     if (arm.Out[k] is not { } next) continue;
                     var start = next.At(0);
                     bool deck = a.Way.Height != null || arm.Way.Height != null;
-                    var points = Path(new(end.X, end.Y), way, new(start.X, start.Y), next.Way(0), side, side < 0 && n.Arms.Count == 2 ? 7 : 12, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
+                    // on a bent road the turn begins and ends at the crossing itself: a line straight on from the stop line would run over the curb
+                    var (before, after) = (Edge(a, new(end.X, end.Y), way), Edge(arm, new(start.X, start.Y), next.Way(0)));
+                    var points = Path(before[^1].At, before[^1].Way, after[^1].At, after[^1].Way, side, side < 0 && n.Arms.Count == 2 ? 7 : 12, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
+                    points = before.SkipLast(1).Select(p => p.At).Concat(points).Concat(after.SkipLast(1).Reverse().Select(p => p.At)).ToList();
                     float length = 0, at = 0;
                     for (int i = 1; i < points.Count; i++) length += Vector2.Distance(points[i], points[i - 1]);
                     var solid = points.Select((p, i) =>
@@ -343,13 +344,31 @@ static class HubRoads
         }
     }
 
+    static bool Bent(Way a, Way b) => a.Road?.Course != null || b.Road?.Course != null;
+
+    /// <summary>From where a lane ends beside a crossing to the edge of that crossing, along a road that bends. On a straight one only the first place.</summary>
+    static List<(Vector2 At, Vector2 Way)> Edge(Arm a, Vector2 at, Vector2 way)
+    {
+        var all = new List<(Vector2 At, Vector2 Way)> { (at, way) };
+        if (a.Way.Road is not { Course: not null } r || !r.Locate(at.X, at.Y, out double u, out double off)) return all;
+        int n = (int)(Math.Abs(a.From - u) / .5), to = Math.Sign(Vector2.Dot(way, r.Way(u) is var (x, y) ? new((float)x, (float)y) : default));
+        for (int i = 1; i <= n; i++)
+        {
+            double v = u + (a.From - u) * i / n;
+            var ((px, py), (wx, wy)) = (r.At(v, off), r.Way(v));
+            all.Add((new((float)px, (float)py), new Vector2((float)wx, (float)wy) * to));
+        }
+        return all;
+    }
+
     /// <summary>The corner of the sidewalk between two roads, for a car that turns left from one into the other.</summary>
     static Vector2 Corner(Node n, Arm a, Vector2 aWay, Arm b, Vector2 bWay)
     {
         if (a.Way.Road is not { } r || b.Way.Road is not { } o || r.Course == null && o.Course == null) return new Vector2((float)n.X, (float)n.Y) - aWay * (float)b.Way.Half + bWay * (float)a.Way.Half;
-        double Left(Arm m) => m.Dir * m.Way.Half * (m.Way.Road!.Vertical ? -1 : 1);
-        var (u, _) = Crossings.Where(r, Left(a), o, Left(b), n.Ways.Find(w => w.Way == a.Way).U, n.Ways.Find(w => w.Way == b.Way).U);
-        return r.At(u, Left(a)) is var (x, y) ? new((float)x, (float)y) : default;
+        // left of the way that the car drives: toward the crossing on the first road, and away from it on the second
+        double Left(Arm m, int way) => way * m.Dir * m.Way.Half * (m.Way.Road!.Vertical ? -1 : 1);
+        var (u, _) = Crossings.Where(r, Left(a, -1), o, Left(b, 1), n.Ways.Find(w => w.Way == a.Way).U, n.Ways.Find(w => w.Way == b.Way).U);
+        return r.At(u, Left(a, -1)) is var (x, y) ? new((float)x, (float)y) : default;
     }
 
     static List<Vector2> Path(Vector2 p, Vector2 pWay, Vector2 q, Vector2 qWay, int side, float widest, Vector2? corner)
