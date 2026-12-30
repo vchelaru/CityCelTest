@@ -1,4 +1,5 @@
 using System.Numerics;
+using CityGen;
 
 namespace Traffic;
 
@@ -201,6 +202,8 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly List<Space> Spaces = new();
     /// <summary>Where cars come in.</summary>
     public readonly Dictionary<Gate, Link> Enter = new();
+    /// <summary>Pairs of crossings on a road with no room for lanes between them: what meets it there, how far apart they are, and how far they have to be.</summary>
+    public readonly List<(Road Road, string First, string Second, double Apart, double Least)> TooClose = new();
     /// <summary>Meters of all its lanes.</summary>
     public float Lanes { get; private set; }
     /// <summary>Cars that are in it or on their way to it. More than one for each 30 m of its lanes would fill its streets up.</summary>
