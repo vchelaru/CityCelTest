@@ -23,7 +23,11 @@ Make mocks in whatever way is fastest: Blender, painting over a screenshot, edit
 3. Judge the finished piece in the game, next to what is already there: from the driver's seat, from far away, by day and at night. A mock doesn't show how it looks there.
 4. Before you show it, have a new subagent that didn't make it look at the pictures and name what looks worst. Fix that first.
 
-Say honestly when something looks bad, also when the user suggested it or it is already in the game.
+## Have your own opinion
+
+What the user says about the look is an idea to judge, unless they call it a strong decision. Look at it as an artist first. When you disagree, say no or talk it over before anything is built or an issue is created: what would look wrong, and what you would do instead. When you agree, say why in a sentence. Say honestly when something already in the game looks bad.
+
+In `notes.md`, mark which decisions are strong. The others can be questioned again.
 
 ## Notes
 
