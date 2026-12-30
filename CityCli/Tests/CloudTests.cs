@@ -79,73 +79,99 @@ public class CloudTests
         return new(CityFiles.Read(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity)));
     });
 
-    /// <summary>The user saw clouds cut into mountains. On the real land, with the wind for as long as a cloud needs to cross it, at two heights. A step is four seconds.</summary>
-    [Theory, InlineData(680f), InlineData(1010)]
-    public void No_cloud_touches_the_land_and_none_jumps(float foot)
+    static readonly CloudShape[] Shapes = Plan.Models.Select((m, i) => new CloudShape(m, 100 + i * 7)).ToArray();
+    static readonly Lazy<(HillShade Hills, CloudLift Lift)> Real = new(() =>
     {
         var rough = Tiles.Value.Rough;
         var first = Tiles.Value.At(0);
         var hills = new HillShade(first.X0, first.Y0, LandTile.Size / LandFar.N, rough.W, rough.Heights);
-        var land = new CloudLift(hills, Plan);
-        bool Drawn(double x, double y) => x > hills.X0 && y > hills.Y0 && x < hills.X0 + (hills.Nx - 1) * hills.Step && y < hills.Y0 + (hills.Ny - 1) * hills.Step;
-        var shapes = Plan.Models.Select((m, i) => new CloudShape(m, 100 + i * 7)).ToArray();
+        return (hills, new(hills, Plan, new CloudField(Plan).Clouds.Max(Wide)));
+    });
+    static float Wide(CloudField.Cloud c) => c.Reach * Shapes[c.Model].Wide;
+
+    /// <summary>The user saw clouds cut into mountains, and wants them to climb over every one. Everywhere over the real land, for all sizes, from the lowest to the highest that the panel can set.</summary>
+    [Theory, InlineData(200f), InlineData(680), InlineData(2000)]
+    public void Clouds_stay_over_the_land_everywhere(float foot)
+    {
+        var (hills, lift) = Real.Value;
+        int climbs = 0;
+        foreach (float wide in new CloudField(Plan).Clouds.Select(Wide).Order().Chunk(280).Select(c => c[^1]))
+            Parallel.For(0, hills.Ny / 5, y =>
+            {
+                for (int x = 0; x < hills.Nx; x += 5)
+                {
+                    var at = new Vector2((float)(hills.X0 + x * hills.Step) + 11, (float)(hills.Y0 + y * 5 * hills.Step) + 7);
+                    float up = lift.At(at, foot, wide), top = 0;
+                    int r = (int)(wide / hills.Step);
+                    for (int b = Math.Max(y * 5 - r, 0); b <= Math.Min(y * 5 + r, hills.Ny - 1); b++)
+                        for (int a = Math.Max(x - r, 0); a <= Math.Min(x + r, hills.Nx - 1); a++)
+                            if ((a - x) * (a - x) + (b - y * 5) * (b - y * 5) <= r * r) top = Math.Max(top, hills.Rough[b * hills.Nx + a]);
+                    Assert.True(foot + up > top + 10, $"{wide} m wide at {at}: {foot} + {up} m, the land {top}");
+                    if (up > 0) Interlocked.Increment(ref climbs);
+                }
+            });
+        Assert.True(foot == 2000 ? climbs < 5000 : climbs > 5000, $"{climbs}");
+    }
+
+    /// <summary>With the wind for as long as a cloud needs to cross the land, in steps of four seconds: no cloud touches the fine ground, none jumps, and over the plain they keep their level.</summary>
+    [Fact]
+    public void Clouds_climb_without_a_jump()
+    {
+        var (hills, lift) = Real.Value;
         var field = new CloudField(Plan).Clouds;
         var ground = Tiles.Value.Look.Ground;
-        var sky = Plan.Sky with { Much = 1, Foot = foot };
-        var before = new (float Up, float Left)[field.Length];
-        int raised = 0, gone = 0, plain = 0;
+        bool Drawn(double x, double y) => x > hills.X0 && y > hills.Y0 && x < hills.X0 + (hills.Nx - 1) * hills.Step && y < hills.Y0 + (hills.Ny - 1) * hills.Step;
+        var before = new float[field.Length];
+        int level = 0;
+        float steep = 0;
         for (int step = 0; step < 500; step++)
         {
-            var drifted = sky.Wind * 4 * step;
+            var drifted = Plan.Sky.Wind * 4 * step;
             for (int i = 0; i < field.Length; i++)
             {
                 var c = field[i];
-                var at = land.Middle + new Vector2(CloudField.Closest(c.At.X + drifted.X - land.Middle.X), CloudField.Closest(c.At.Y + drifted.Y - land.Middle.Y));
-                var now = land.At(at, foot, c.At.Z, c.Reach * shapes[c.Model].Wide);
-                if (step > 0) Assert.True(MathF.Abs(now.Up - before[i].Up) < 20 && MathF.Abs(now.Left - before[i].Left) < .15f, $"{c} at {at}: {before[i]} to {now}");
-                before[i] = now;
-                if (now.Up > 100) raised++;
-                if (now.Left == 0) gone++;
-                if (now == (0, 1)) plain++;
-                if (step % 25 != 0 || now == (0, 1) || now.Left == 0) continue;
-                foreach (var b in shapes[c.Model].Balls)
+                var at = lift.Middle + new Vector2(CloudField.Closest(c.At.X + drifted.X - lift.Middle.X), CloudField.Closest(c.At.Y + drifted.Y - lift.Middle.Y));
+                float up = lift.At(at, Plan.Sky.Foot + c.At.Z, Wide(c)), low = Plan.Sky.Foot + c.At.Z + up;
+                if (step > 0) steep = Math.Max(steep, MathF.Abs(up - before[i]) / 48);
+                before[i] = up;
+                if (up == 0) level++;
+                if (step % 25 != 0 || up == 0) continue;
+                foreach (var b in Shapes[c.Model].Balls)
                 {
-                    var p = new Vector3(at, 0) + CloudField.Turned(b.At * c.Size * now.Left, c.Turn);
-                    float r = b.R * c.Reach * now.Left, low = foot + c.At.Z + now.Up;
+                    var p = new Vector3(at, 0) + CloudField.Turned(b.At * c.Size, c.Turn);
                     for (int k = 0; k < 5; k++)
                     {
                         var (y, x) = MathF.SinCos(k * MathF.Tau / 4);
                         if (k == 4) (x, y) = (0, 0);
-                        if (!Drawn(p.X + x * r, p.Y + y * r)) continue;
-                        float z = (float)ground.At(p.X + x * r, p.Y + y * r).Z;
-                        Assert.True(z < low, $"{c} at {at}, {now}: the land is {z} m high under its foot at {low}");
+                        var on = new Vector2(p.X, p.Y) + new Vector2(x, y) * b.R * c.Reach;
+                        if (Drawn(on.X, on.Y) && ground.At(on.X, on.Y).Z is var z) Assert.True(z < low, $"{c} at {at}: the land is {z} m high under its foot at {low}");
                     }
                 }
             }
         }
-        Assert.True(raised > 1000 && gone > 100 && plain > field.Length * 150, $"{raised} {gone} {plain}");
+        Assert.True(steep < 1.4f, $"it climbs {steep} m for each on its way");
+        Assert.True(level > field.Length * 150, $"{level}");
     }
 
-    /// <summary>A plateau 100 m over the foot of the clouds: they all pass over it whole. Far from it they keep their height.</summary>
+    /// <summary>One wide hill: a cloud keeps its level until near it, is over it whole, and lower than a hill that isn't there would ask for.</summary>
     [Fact]
-    public void Clouds_rise_over_land_that_is_a_little_higher()
+    public void A_cloud_begins_to_climb_near_the_mountain()
     {
-        var land = new CloudLift(new(0, 0, 32, 201, Enumerable.Repeat(Plan.Sky.Foot + 100, 201 * 201).ToArray()), Plan);
-        var (up, left) = land.At(new(3200, 3200), Plan.Sky.Foot, -15, 1000);
-        Assert.True(up > 100 && left == 1, $"{up} {left}");
-        Assert.Equal((0, 1), land.At(new(-1900, 3200), Plan.Sky.Foot, -15, 100));
-        Assert.Equal((0, 1), land.At(new(20000, 3200), Plan.Sky.Foot, -15, 1000));
+        var lift = new CloudLift(new(0, 0, 32, 401, Enumerable.Range(0, 401 * 401).Select(i => i % 401 > 200 ? 1500f : 0).ToArray()), Plan, 600);
+        float Up(float x) => lift.At(new(x, 6400), 680, 300);
+        Assert.Equal(0, Up(6400 - 600 - Plan.Land.Way - 400));
+        Assert.InRange(680 + Up(6400 - 300), 1500, 1500 + Plan.Land.Gap + 1);
     }
 
     /// <summary>Less than a millimeter from the end of the land, the distance from its beginning is rounded up to all of it.</summary>
     [Fact]
     public void A_cloud_may_be_anywhere_at_the_edge_of_the_land()
     {
-        var land = new CloudLift(new(-6000, -6000, 32, 401, new float[401 * 401]), Plan);
-        for (float end = 6000; end < 12000; end += 16)
+        var land = new CloudLift(new(-7000, -7000, 32, 401, new float[401 * 401]), Plan, 600);
+        for (float end = 6000; end < 12000; end += 8)
             foreach (float at in new[] { MathF.BitDecrement(end), end, MathF.BitIncrement(end) })
                 foreach (var place in new Vector2[] { new(at, at), new(0, at), new(at, 0), new(-at, -at) })
-                    Assert.Equal((0, 1), land.At(place, Plan.Sky.Foot, 0, 100));
+                    Assert.Equal(0, land.At(place, Plan.Sky.Foot, 100));
     }
 
     /// <summary>The free camera flies through a cloud, meter by meter: clear far from it, half at its surface, all mist deep inside, and no jump.</summary>

@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/station-and-crossing.jpg" width="360" alt="The station of the grown Sakura, and a street that crosses its rails"></a>
+<a href="towns.md"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="360" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a>
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/clouds-climb-mountains.jpg" width="360" alt="Clouds climb over every mountain at their full size, and nearby keep their common level"></a>
 
 ## [Roads](roads.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Sun and sky](sun-and-sky.md)
 
 <a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/beams-bend.jpg" width="360" alt="A drive through a long bend at 17:20, before and after"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/clouds-over-mountains.jpg" width="360" alt="Mark 50, before and after: clouds rise over mountains and shrink away before they touch them"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 

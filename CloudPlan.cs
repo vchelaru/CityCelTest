@@ -20,8 +20,8 @@ public sealed class CloudPlan
     public readonly Vector3[] Colors = new Vector3[4];
     public Vector2 Steps;
     public float Cloudy, CloudyFrom, MistFrom, MistFull, Shadow, NoShadow;
-    /// <summary>What mountains do, see CloudLift: meters that clouds rise at most, how long that takes on their way, and over how many a cloud shrinks away.</summary>
-    public (float Most, float Blur, float Shrink) Land;
+    /// <summary>How clouds climb over mountains, see CloudLift: over how many meters of their way, and the meters that stay free under them.</summary>
+    public (float Way, float Gap) Land;
 
     public static CloudPlan Parse(string text)
     {
@@ -59,7 +59,7 @@ public sealed class CloudPlan
             case "colors": for (int i = 0; i < 4; i++) Colors[i] = w[i + 1].Length == 7 && w[i + 1][0] == '#' ? Look.Color(w[i + 1]) : throw new FormatException($"'{w[i + 1]}' is no color such as #FFFFFF"); break;
             case "steps": Steps = new(N(w[1]), N(w[2])); break;
             case "cloudy": (Cloudy, CloudyFrom) = (N(w[1]), N(w[2])); break;
-            case "land": Land = (N(w[1]), N(w[2]), N(w[3])); break;
+            case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
             case "shadow": (Shadow, NoShadow) = (N(w[1]), N(w[2])); break;
             case "model":

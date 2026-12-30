@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/clouds-climb-mountains.jpg"><img src="2026-12-30-clouds/clouds-climb-mountains.jpg" width="480" alt="Clouds climb over every mountain at their full size, and nearby keep their common level"></a><br>
+Clouds climb over every mountain at their full size, and nearby keep their common level
+
 <a href="2026-12-30-clouds/clouds-over-mountains.jpg"><img src="2026-12-30-clouds/clouds-over-mountains.jpg" width="480" alt="Mark 50, before and after: clouds rise over mountains and shrink away before they touch them"></a><br>
 Mark 50, before and after: clouds rise over mountains and shrink away before they touch them
 

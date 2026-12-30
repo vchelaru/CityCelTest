@@ -39,7 +39,7 @@ public sealed class Clouds : IDisposable
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine;
     readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _near;
-    readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it is over its usual height, and how much of its size it has
+    readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
     (CloudSky Sky, Flat Drifted, CloudLift? Land) _raisedFor = (default, new(1e9f), null);
@@ -50,9 +50,11 @@ public sealed class Clouds : IDisposable
     public CloudSky Sky { get; set; }
     /// <summary>How far the wind has moved them.</summary>
     public Flat Drifted { get; set; }
-    /// <summary>What mountains do to them. Null: level land.</summary>
+    /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
     public CloudPlan Plan => _plan;
+    /// <summary>Meters from the middle of the largest to its farthest side.</summary>
+    public float Widest => _field.Max(c => c.Reach * _shapes[c.Model].Wide);
     /// <summary>Of the last picture.</summary>
     public int Draws { get; private set; }
     public int Triangles { get; private set; }
@@ -126,7 +128,7 @@ public sealed class Clouds : IDisposable
         _way.SetValue(new Vector4(way, _plan.Shadow, 0));
         Colors(look);
         // Some hundred meters over that height the shade is off by this much at most, until it is drawn again
-        Raise();
+        Raise(way);
         if (Vector2.Distance(way, _drawn) * 300 < .6f && !_moved) return 0;
         _drawn = way;
         if (_moved)
@@ -193,14 +195,14 @@ public sealed class Clouds : IDisposable
     /// <summary>Whether a cloud stands before the sun, for a place in the world. sun: toward the light. As UnderClouds in Cel.fx.</summary>
     public bool Shades(Flat at, float height, Vector3 sun)
     {
-        Raise();
+        Raise(Way(sun).Way);
         return Shades(_field, _shapes, _raised, Sky, at - Drifted, height, sun);
     }
 
-    /// <summary>Where each cloud is for its shade: again only after the wind has moved them by half a meter, which nobody sees in a shade.</summary>
-    void Raise()
+    /// <summary>Where each cloud is for its shade: again only after the wind has moved them so far that a climb could move their shade by half a meter, more often under a low sun.</summary>
+    void Raise(Vector2 way)
     {
-        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Foot, Land) && Flat.DistanceSquared(_raisedFor.Drifted, Drifted) < .25f) return;
+        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Foot, Land) && Flat.Distance(_raisedFor.Drifted, Drifted) * (1 + way.Length()) < .5f) return;
         _moved |= _raisedFor.Sky.Foot != Sky.Foot;
         _raisedFor = (Sky, Drifted, Land);
         for (int i = 0; i < _field.Length; i++)
@@ -211,8 +213,7 @@ public sealed class Clouds : IDisposable
             {
                 // the shade repeats as the field does, and the land is smaller than that
                 var at = Land.Middle + new Flat(CloudField.Closest(c.At.X + Drifted.X - Land.Middle.X), CloudField.Closest(c.At.Y + Drifted.Y - Land.Middle.Y));
-                var (up, left) = Land.At(at, Sky.Foot, c.At.Z, c.Reach * _shapes[c.Model].Wide);
-                now = (up, now.Size * left);
+                now.Up = Land.At(at, Sky.Foot + c.At.Z, c.Reach * _shapes[c.Model].Wide);
             }
             if (now == _raised[i]) continue;
             _raised[i] = now;
@@ -301,10 +302,8 @@ public sealed class Clouds : IDisposable
         if (copy % 2 == 1) off.X -= MathF.CopySign(CloudField.Tile, off.X);
         if (copy / 2 == 1) off.Y -= MathF.CopySign(CloudField.Tile, off.Y);
         float size = c.Grown(sky.Much) * MathHelper.Clamp((1 - off.Length() / gone) * 6, 0, 1);
-        if (land == null || size <= 0) return size;
-        var (up, left) = land.At(here + new Flat(off.X, off.Y), sky.Foot, c.At.Z, c.Reach * wide);
-        off.Z += up;
-        return size * left;
+        if (land != null && size > 0) off.Z += land.At(here + new Flat(off.X, off.Y), sky.Foot + c.At.Z, c.Reach * wide);
+        return size;
     }
 
     /// <summary>lines: only those that are close enough for one.</summary>

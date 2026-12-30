@@ -52,6 +52,17 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         Assert.Empty(hits);
     }
 
+    /// <summary>The way then has its last point already, and a second one there had no direction.</summary>
+    [Fact]
+    public void It_drives_a_way_of_whole_meters()
+    {
+        using var run = Begin(new(20, 3), East, 1);
+        var driver = new Driver(Map, run.Traffic, new(40, 3), 40 * Kmh, run.Car);
+        while (!driver.Arrived && !driver.Lost && run.Steps.Count < 120 * 20) run.Go(driver.Next(run.Car));
+        Assert.True(driver.Arrived);
+        Assert.InRange(run.Car.Latest.InWorld.X, 38, 42);
+    }
+
     [Fact]
     public void It_holds_the_speed_that_was_asked_for()
     {

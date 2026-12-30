@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/main-roads-turn-at-open-ends.jpg"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="480" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a><br>
+Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb
+
 <a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
 The station of the grown Sakura, and a street that crosses its rails
 
