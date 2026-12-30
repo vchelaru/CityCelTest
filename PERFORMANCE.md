@@ -6,27 +6,31 @@ For anyone who is about to make something faster, or to add something that costs
 
 ## Where the time goes now
 
-Measured 2026-12-30 at commit `6c13007`, on an M5 Pro, 1280 x 720, 14:00. The car stood still with the driving camera, and the traffic ran. All numbers are ms.
+Measured 2026-12-30 on an M5 Pro, 1280 x 720, at 14:00 where no other hour is given. The car stood still with the driving camera, and the traffic ran. All numbers are ms.
 
-"As played" is how the game runs: the main thread and the graphics card work at the same time. "One after the other" waits for the card in every frame, so the columns to its right add up to it.
+The first three columns are from `d454281`, after the culling work. The split of the card's time is older, from `6c13007`, before the clouds.
+
+"As played" is how the game runs: the main thread and the graphics card work at the same time. "One after the other" waits for the card in every frame: main thread and card add up to it.
 
 | Place | As played | One after the other | Main thread | Pixels | Vertices of the scene | Shadow maps | Rest: clear, sky, shrink, interface, present | Limited by |
 |---|---|---|---|---|---|---|---|---|
-| Sakura, street | 3.3 | 5.0 | 2.4 | 0.7 | 0.5 | 1.0 to 1.4 | 1.2 | main thread |
-| Tenjin, avenue | 4.7 | 7.7 | 3.7 | 1.2 | 1.7 | 0.6 to 0.9 | 1.6 | main thread and card about even |
-| Freeway | 2.5 | 3.5 | 1.5 | 1.1 | 0.2 | 0.1 to 0.25 | 1.0 | main thread |
-| Yatsuda north | 5.0 | 8.5 | 3.1 | 1.9 | 3.2 | 0.3 to 0.9 | 1.2 | vertices |
+| Sakura, street | 3.9 | 5.7 | 2.6 | 0.7 | 0.5 | 1.0 to 1.4 | 1.2 | main thread |
+| Tenjin, avenue | 4.6 | 7.9 | 2.9 | 1.2 | 1.7 | 0.6 to 0.9 | 1.6 | main thread and card about even |
+| Freeway | 2.1 | 3.4 | 1.2 | 1.1 | 0.2 | 0.1 to 0.25 | 1.0 | main thread |
+| Yatsuda north | 4.2 | 8.0 | 2.1 | 1.9 | 3.2 | 0.3 to 0.9 | 1.2 | vertices |
+| Yatsuda north, 17:42 | 5.7 | 11.1 | 3.0 | | | | | the card, 12.0 million triangles |
 
-The main thread, by stopwatch:
+The main thread, by stopwatch. The two culling columns are from `d454281`, the others from `6c13007`:
 
 | Place | Physics, traffic, people | Culling | Before culling | Sending draws | Dashboard, map, HUD |
 |---|---|---|---|---|---|
-| Sakura | 0.08 | 0.5 | 0.03 | 1.3 | 0.36 |
-| Tenjin | 0.09 | 1.4 | 0.34 | 1.4 | 0.39 |
-| Freeway | 0.11 | 0.45 | 0.13 | 0.7 | 0.46 |
-| Yatsuda north | 0.12 | 0.85 | 0.43 | 1.2 | 0.45 |
+| Sakura | 0.08 | 0.35 | 0.02 | 1.3 | 0.36 |
+| Tenjin | 0.09 | 0.85 | 0.05 | 1.4 | 0.39 |
+| Freeway | 0.11 | 0.15 | 0.02 | 0.7 | 0.46 |
+| Yatsuda north | 0.12 | 0.4 | 0.03 | 1.2 | 0.45 |
+| Yatsuda north, 17:42 | | 0.6 | 0.05 | | |
 
-What switching a part off saved. Anything under 0.4 is within the noise:
+What switching a part off saved, at `6c13007`. Anything under 0.4 is within the noise:
 
 | Part | Sakura | Tenjin | Freeway | Yatsuda north |
 |---|---|---|---|---|
@@ -48,11 +52,11 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 
 | | Main thread | Graphics card, 1280 x 720 | Graphics card, full screen |
 |---|---|---|---|
-| Worst place today | 3.7 (Tenjin) | 5.4 (Yatsuda north) | 6.4 (Yatsuda north) |
+| Worst place today | 3.0 (Yatsuda north, 17:42) | 8.1 (Yatsuda north, 17:42) | 6.4 at 14:00 (Yatsuda north); 17:42 not measured |
 | Limit for what exists now | 3.5 | 4.5 | 5.5 |
 | Left for weather, haze with light and the like | 1.5 | 3.0 | 2.0 |
 
-`--bench` also stops at 700 draws and 10 million triangles in a frame (`FrameTimer.cs`). Both still fit as caps. 100 draws cost about 0.2 ms of the main thread, and a million triangles about 0.4 ms of the card. Sakura stands at 650 draws. Yatsuda north has 7.6 million triangles at 14:00 and was counted at 10.9 to 11.4 million at 17:20, when the low sun puts more into the shadow maps. The bench runs at one hour and does not see that.
+`--bench` also stops at 700 draws and 10 million triangles in a frame (`FrameTimer.cs`). Both still fit as caps. 100 draws cost about 0.2 ms of the main thread, and a million triangles about 0.4 ms of the card. Sakura stands at 650 draws. Yatsuda north has 7.7 million triangles at 14:00 and 12.0 million at 17:42, over the cap, when the low sun puts more into the shadow maps. The bench runs at one hour and does not see that.
 
 ## What has been tried
 
@@ -77,6 +81,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | A coarse level over the picture of the walls (squares of 8 cells), for the hidden tests | nothing | dropped: most tests end after a few cells |
 | The first corner of a wall next to its direction in memory, so that most walls need no second lookup | under 0.01 ms | dropped |
 | Browser: culling with plain numbers (`PlainFour.cs`), as the NativeAOT compiler for browsers knows no vectors | not measured there. With .NET's vectors switched off on a Mac: 4.3 ms with `Vector128`, about 1 with plain numbers, in Tenjin *(rough)* | kept. `Vector128` in code for the browser needs a plain path |
+| All of the culling work above together, with and without in turns, two rounds; another program ran in the second | main thread for drawing: Tenjin 4.1 to 2.9, Yatsuda north 3.2 to 2.1, there at 17:42 3.5 to 3.0, freeway 2.1 to 1.2, Sakura 3.2 to 2.6. As played: Yatsuda north 5.2 to 4.2, freeway 2.8 to 2.1, Sakura 4.6 to 3.9. The two rounds disagree in Tenjin (1.7 and 0.05 less) and at 17:42 (2.2 and 0.35 less) | done |
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |
@@ -94,18 +99,17 @@ In this order. Each saving is for the place named.
 
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
-| 1 | Cheaper culling in towns. The time before culling was the check for sun on the car, and `8dfe39d` took most of it: about 0.4 ms in Tenjin, 0.55 at Yatsuda north, 0.2 on the freeway, 0.15 in Sakura. The tests against walls went from 0.65 to 0.4 ms there. Left: the view cull, the levels of detail and the shadow lists. In work on the branch `faster-culling` | another 0.2 to 0.4 ms of the main thread in Tenjin *(estimate)* | none | small to medium |
-| 2 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
-| 3 | The two far shadow maps, 42 to 420 m, take turns: one in each frame. The first use of "Taking turns" below | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving things beyond 42 m change in every other frame | medium |
-| 4 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 5 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
-| 6 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
+| 1 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
+| 2 | The two far shadow maps, 42 to 420 m, take turns: one in each frame. The first use of "Taking turns" below | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving things beyond 42 m change in every other frame | medium |
+| 3 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
+| 4 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
+| 5 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
 
 Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
 ## Taking turns
 
-Planned, not built. The first use is the two far shadow maps, after the culling is done.
+Planned, not built. The first use is the two far shadow maps.
 
 Some work need not run in every frame. It is split into groups, and each frame does one of them: A, B, C, A, B, C. What counts is the slowest frame. If all the seldom work ran in the same frame, the stutter would only move there. So the groups should cost about the same.
 
