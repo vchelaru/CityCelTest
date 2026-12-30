@@ -22,8 +22,7 @@ public sealed partial class CityGame
     {
         _trafficSettings = Load("traffic.txt", TrafficSettings.Parse) ?? _trafficSettings ?? throw new FormatException(_problem);
         if (OnLand is not { } land) return null;
-        var things = Things.InCity(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0)).Concat(Things.Parts).Concat(_runs.Traffic ? Traffic.Cars.Bodies(_trafficSettings) : []).ToArray();
-        return new Movables(things, Things.Kinds);
+        return new Movables(Things.InGame(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0), _runs.Traffic ? _trafficSettings : null), Things.Kinds);
     }
 
     /// <summary>In the region that is played now, with the things that the car has.</summary>

@@ -1,0 +1,175 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Daylight;
+using Traffic;
+
+namespace CityCli.Commands;
+
+/// <summary>Drives the car of the game without a person, and shows and tells what the drive was like. Each drive is a recording as the game makes them, and the game draws it.</summary>
+static class DriveCommand
+{
+    const int Pictures = 9, Columns = 3;
+    const float Stuck = 60;                                 // s that it stands before it gives up, longer than at any red light
+    static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+    static int Steps(float seconds) => (int)MathF.Round(seconds / (float)Car.Step);
+
+    public static (string, int) Run(string[] argv)
+    {
+        var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car");
+        float? Number(string option) => args.Get(option) is not { } text ? null
+            : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
+        float speed = (Number("speed") ?? 40) / 3.6f;
+        float? most = Number("for"), every = Number("every");
+        double? hour = args.Get("hour") is not { } h ? null : Day.Clock(h) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{h}'");
+        var place = args.Positional.FirstOrDefault();
+        if (place == null == (args.Get("hand") == null)) throw args.Wrong("say either where to drive or, with --hand, what to do");
+        if (args.Get("hand") != null && (most ?? Number("speed")) != null) throw args.Wrong("--hand says how long and how fast itself");
+        var hand = args.Get("hand") is { } moves ? moves.Split(',').Select(m => Move(m, args)).ToArray() : [];
+        if (args.Get("after") != null && (args.Get("from") ?? args.Get("car")) != null) throw args.Wrong("--after goes on with the car and from the place of the earlier drive");
+
+        City.Open();
+        Blender.Export(City.ToExport(City.Build()));
+        var playground = new Playground(Playground.InCity);
+        var country = new Countryside(Countryside.InCity);
+        var texts = CityFiles.CityTexts();
+        var region = CityFiles.Read(texts, playground, country);
+        Vector2? goal = place == null ? null : Goal(region.Plan, place);
+        var drives = Path.Combine(CityFiles.Root, "out", "drives");
+        var before = args.Get("after") is { } after ? Session.Read(Earlier(drives, after)) : null;
+        if (before != null && !before.Events.Find(e => e.Kind == "city")!.Files.SequenceEqual(texts.Select(t => (t.Name, t.Text.Replace("\r", ""))))) throw new CliError("the city has changed since that drive, so it can't go on. Begin a new one with --from");
+        var start = before != null ? null : args.Get("from") is { } spot ? Spot.Read(spot, region)
+            : new CityRuns.Shot("", "", CityGame.Start.Position.X, CityGame.Start.Position.Y, CityGame.Start.Heading * 180 / MathF.PI);
+        if (start is { } s0 && (s0.Eye != null || s0.Map || s0.Click != null)) throw args.Wrong("--from needs a spot along a road, where the car can stand");
+
+        var folder = Path.Combine(drives, Text($"{Numbers(drives).DefaultIfEmpty().Max() + 1}"));
+        using var run = new DriveRun(folder, _ => new World(region, playground, country));
+        if (before != null)
+        {
+            if (!run.Begin(before)) throw new CliError("with the car or the traffic as they are in the code now, that drive goes another way, so it can't go on. Begin a new one with --from");
+        }
+        else
+        {
+            string Read(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
+            var car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
+            if (!CityFiles.Cars().Contains(car)) throw args.Wrong($"there is no {car}. There are: {string.Join(", ", CityFiles.Cars().Select(Path.GetFileNameWithoutExtension))}");
+            var traffic = Read("traffic.txt");
+            var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic));
+            var at = new Vector2(start!.X, start.Y);
+            run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
+        }
+
+        // ---- the drive
+        int from = run.Steps.Count;
+        var hits = new List<(int Step, Blow Blow)>();
+        run.Car.Struck = b => hits.Add((run.Steps.Count + 1, b));
+        var driver = new Driver(new RoadMap(region), run.Traffic, goal, speed, run.Car);
+        var waits = new List<(int From, int To, string Why)>();
+        string end = "";
+        if (goal == null)
+        {
+            foreach (var m in hand)
+                for (int i = Steps(m.Seconds); i > 0; i--) run.Go(new(m.Speed is { } hold ? driver.Pedals(run.Car, hold) : m.Throttle, m.Steer));
+            end = "the inputs ended";
+        }
+        for (int stands = 0; end == "";)
+        {
+            run.Go(driver.Next(run.Car));
+            int now = run.Steps.Count;
+            stands = run.Car.Latest.Speed < .3f ? stands + 1 : 0;
+            if (stands > 120 && driver.Why != "")
+                if (waits.Count > 0 && waits[^1].To == now - 1) waits[^1] = waits[^1] with { To = now };
+                else waits.Add((now - 120, now, driver.Why));
+            if (driver.Arrived) end = "arrived";
+            else if (driver.Lost) end = "NOT arrived: no road leads there from here";
+            else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
+            else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
+        }
+        run.Dispose();
+
+        // ---- the pictures
+        int all = run.Steps.Count - from;
+        var shown = (every is { } e ? Enumerable.Range(1, all).Where(i => i % Steps(e) == 0).Append(all) : Enumerable.Range(1, Pictures).Select(i => (int)((long)all * i / Pictures))).Where(i => i > 0).Distinct().Select(i => run.Steps[from + i - 1]).ToArray();
+        var again = new CityRuns.Again(Session.Read(run.Path));
+        bool same = true;
+        var shots = shown.Select(s => new CityRuns.Shot(Text($"{s.Number * Car.Step:0000.0}s"), $"{Clock(s.Number)}  {Spot.Name(region, s.InWorld, s.Heading)}  {Kmh(s):0} km/h", 0, 0, 0, Stays: true, Talk: game =>
+        {
+            again.Go(game, s.Number - again.Step);
+            // it may be up to a step behind
+            same &= Vector2.Distance(game.Car.InWorld, s.InWorld) < .05f + s.Motion.Velocity.Length() * (float)Car.Step;
+            return true;
+        })).ToArray();
+        var sheet = Path.Combine(folder, "sheet.png");
+        CityGame.Take(new CityRuns(shots, folder, hour) { Traffic = true, Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
+
+        var text = new StringBuilder($"{sheet}\n{run.Path}\n");
+        text.Append(Report(run.Steps, from, end, region));
+        foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, run.Steps[a - 1].InWorld, run.Steps[a - 1].Heading)}\n"));
+        text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, run.Steps[x.Step - 1].InWorld, run.Steps[x.Step - 1].Heading)}\n"))));
+        if (!same) text.Append("the pictures are NOT of this drive: in the game the car went another way\n");
+        text.Append("pictures, each also as a file of its own:\n");
+        foreach (var s in shots) text.Append($"  {s.Name}.png  {s.Label}\n");
+        text.Append(Text($"go on from here: --after {Path.GetFileName(folder)}"));
+        return (text.ToString(), 0);
+    }
+
+    static float Kmh(SessionStep s) => s.Motion.Velocity.Length() * 3.6f;
+    static string Clock(int step) => (int)(step * Car.Step + 1e-6) is var t ? Text($"{t / 60}:{t % 60:00}") : "";
+
+    static string Report(List<SessionStep> steps, int from, string end, Region region)
+    {
+        var now = steps.Skip(from).ToArray();
+        var last = now[^1];
+        const float degrees = 180 / MathF.PI;
+        float meters = 0;
+        for (int i = Math.Max(from, 1); i < steps.Count; i++) meters += steps[i - 1].To(steps[i]).Length();
+        // the body over the ground that it stands on
+        var leans = now.Select(s => (s.Roll - s.Stands.Y) * degrees).ToArray();
+        var dips = now.Select(s => (s.Pitch - s.Stands.X) * degrees).ToArray();
+        var rides = now.Select(s => (s.Height - (s.Wheels.X + s.Wheels.Y + s.Wheels.Z + s.Wheels.W) / 4) * 100).ToArray();
+        var moving = now.Where(s => Kmh(s) > 1).Select(Kmh).DefaultIfEmpty().ToArray();
+        return Text($"{end}, now at {Spot.Name(region, last.InWorld, last.Heading)} ({last.InWorld.X:0},{last.InWorld.Y:0}), {Kmh(last):0} km/h\n")
+            + Text($"this stretch: {Clock(from)} to {Clock(steps.Count)}, {meters:0} m in {now.Length * Car.Step:0.0} s, of them {now.Count(s => Kmh(s) <= 1) * Car.Step:0} s standing\n")
+            + Text($"speed while moving: {moving.Average():0} km/h on average, {moving.Max():0} at most\n")
+            + Text($"the body on its springs: leaned up to {Math.Max(leans.Max(), 0):0.0} degrees to the right and {Math.Max(-leans.Min(), 0):0.0} to the left, nose down {Math.Max(dips.Max(), 0):0.0} and up {Math.Max(-dips.Min(), 0):0.0} degrees, bounced from {rides.Min():0.0} to {rides.Max():+0.0;-0.0} cm\n");
+    }
+
+    /// <summary>A place as talks/ names it, or a hub, or a landmark of it.</summary>
+    static Vector2 Goal(RegionPlan plan, string text)
+    {
+        if (StoryPlaces.Find(plan, text) is { } known) return known;
+        var w = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length is 1 or 2 && plan.Hubs.Find(h => h.Name == w[0]) is { } hub && hub.Roads.Count > 0)
+        {
+            Vector2 On(Road r, double u) => r.At(u, 0) is var (x, y) ? new((float)(x + hub.X), (float)(y + hub.Y)) : default;
+            if (w.Length == 1) return On(hub.Roads[0], (hub.Roads[0].A + hub.Roads[0].B) / 2);
+            if (hub.Landmarks.Find(l => l.Type == w[1]) is { } mark) return On(mark.Road, mark.At);
+            throw new CliError($"{hub.Name} has no landmark '{w[1]}'. It has: {string.Join(", ", hub.Landmarks.Select(l => l.Type))}");
+        }
+        throw new CliError($"there is no place '{text}': write <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land. Hubs: {string.Join(", ", plan.Hubs.Where(h => h.Roads.Count > 0).Select(h => h.Name))}");
+    }
+
+    static (float Seconds, float Steer, float Throttle, float? Speed) Move(string text, Arguments args)
+    {
+        var w = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float Number(int i) => i < w.Length && float.TryParse(w[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : throw Wrong();
+        CliError Wrong() => args.Wrong($"'{text.Trim()}': write <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>]");
+        var move = (Seconds: Number(0), Steer: 0f, Throttle: 0f, Speed: (float?)null);
+        for (int i = 1; i < w.Length; i += 2)
+            if (w[i] == "steer") move.Steer = Number(i + 1);
+            else if (w[i] == "throttle") move.Throttle = Number(i + 1);
+            else if (w[i] == "speed") move.Speed = Number(i + 1) / 3.6f;
+            else throw Wrong();
+        return move.Seconds > 0 ? move : throw Wrong();
+    }
+
+    static IEnumerable<int> Numbers(string drives) => !Directory.Exists(drives) ? [] : Directory.GetDirectories(drives).Select(d => int.TryParse(Path.GetFileName(d), out int n) ? n : 0);
+
+    /// <summary>The recording of a drive, by its number, or "last".</summary>
+    static string Earlier(string drives, string name) =>
+        SessionLog.All(Path.Combine(drives, name == "last" ? Text($"{Numbers(drives).DefaultIfEmpty().Max()}") : name)).FirstOrDefault()?.FullName
+            ?? throw new CliError($"there is no drive '{name}' in {drives}. Write its number, or last");
+}

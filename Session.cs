@@ -71,45 +71,54 @@ public sealed class Session
     /// <param name="world">Makes the world of a city, from its text files.</param>
     public IEnumerable<SessionStep> Replay(Func<List<(string Name, string Text)>, IWorld> world)
     {
-        Car? car = null;
-        CarValues? values = null;
-        Handling? handling = null;
-        Traffic.Cars? traffic = null;
+        var driven = new Driven(world);
         int next = 0;
         foreach (var step in Steps)
         {
-            for (; next < Events.Count && Events[next].Step <= step.Number; next++)
-            {
-                var e = Events[next];
-                if (e.Kind == "car")
-                {
-                    (handling, values) = (Handling.Parse(e.Files[0].Text), CarValues.Parse(e.Files[1].Text));
-                    if (car != null) (car.Handling, car.Values) = (handling, values);
-                }
-                else if (e.Kind == "city")
-                {
-                    var made = world(e.Files);
-                    if (car == null) car = new Car(values!, made, handling!);
-                    else car.World = made;
-                }
-                else if (e.Kind == "things") car!.Things = Things.Parse(e.Files[0].Text);
-                else if (e.Kind == "traffic")
-                {
-                    // the traffic comes out as it was: all of it follows from the seed and from what the car does
-                    if (car!.World is not World { Region: { } region } w) throw new InvalidDataException("the traffic needs a city");
-                    traffic = new Traffic.Cars(new Traffic.RoadMap(region), Traffic.TrafficSettings.Parse(e.Files[0].Text), car.Things!) { World = w };
-                    car.Stepped = c => traffic.Move(Traffic.Player.Of(c));
-                }
-                else if (e.Kind == "back")
-                {
-                    car!.Things!.Reset();
-                    traffic?.Reset();
-                }
-                else if (e.Kind == "part") car!.Things!.Throw(Things.Thrown(e.Value));
-                else if (e.Kind == "placed") car!.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
-            }
-            car!.Advance(step.Input, Car.Step);
-            yield return SessionStep.Of(step.Number, step.Input, car);
+            for (; next < Events.Count && Events[next].Step <= step.Number; next++) driven.Take(Events[next]);
+            driven.Car.Advance(step.Input, Car.Step);
+            yield return SessionStep.Of(step.Number, step.Input, driven.Car);
         }
+    }
+}
+
+/// <summary>The car of a recording and what is around it, made from the events. No graphics.</summary>
+/// <param name="world">Makes the world of a city, from its text files.</param>
+public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
+{
+    Car? _car;
+    CarValues? _values;
+    Handling? _handling;
+    public Car Car => _car!;
+    public global::Traffic.Cars? Traffic { get; private set; }
+
+    public void Take(Session.Event e)
+    {
+        if (e.Kind == "car")
+        {
+            (_handling, _values) = (Handling.Parse(e.Files[0].Text), CarValues.Parse(e.Files[1].Text));
+            if (_car != null) (_car.Handling, _car.Values) = (_handling, _values);
+        }
+        else if (e.Kind == "city")
+        {
+            var made = world(e.Files);
+            if (_car == null) _car = new Car(_values!, made, _handling!);
+            else _car.World = made;
+        }
+        else if (e.Kind == "things") Car.Things = Things.Parse(e.Files[0].Text);
+        else if (e.Kind == "traffic")
+        {
+            // the traffic comes out as it was: all of it follows from the seed and from what the car does
+            if (Car.World is not World { Region: { } region } w) throw new InvalidDataException("the traffic needs a city");
+            var traffic = Traffic = new global::Traffic.Cars(new global::Traffic.RoadMap(region), global::Traffic.TrafficSettings.Parse(e.Files[0].Text), Car.Things!) { World = w };
+            Car.Stepped = c => traffic.Move(global::Traffic.Player.Of(c));
+        }
+        else if (e.Kind == "back")
+        {
+            Car.Things!.Reset();
+            Traffic?.Reset();
+        }
+        else if (e.Kind == "part") Car.Things!.Throw(Things.Thrown(e.Value));
+        else if (e.Kind == "placed") Car.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
     }
 }

@@ -1,0 +1,114 @@
+using System.Numerics;
+using System.Text.RegularExpressions;
+using CarPhysics;
+using CityCelTest;
+using Traffic;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>The driver of "citycli drive", in the town of tiny_town.txt.</summary>
+public sealed class DriverTests(ITestOutputHelper output) : IDisposable
+{
+    readonly string _folder = Directory.CreateTempSubdirectory("drives").FullName;
+    public void Dispose() => Directory.Delete(_folder, true);
+    static readonly RoadMap Map = new(TinyTown.Region);
+    const float Kmh = 1 / 3.6f, East = 0;
+    int _drives;
+
+    DriveRun Run() => new(Path.Combine(_folder, $"{++_drives}"), _ => TinyTown.Ground);
+
+    DriveRun Begin(Vector2 at, float heading, int cars, int seed = 1)
+    {
+        var traffic = Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|seed)(\s+)\S+", m => $"{m.Groups[1]}{m.Groups[2]}{(m.Groups[1].Value == "cars" ? cars : seed)}");
+        var run = Run();
+        run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", TinyTown.Text)],
+            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic)), traffic, at, heading, w => ((World)w).StreetAt(at));
+        return run;
+    }
+
+    /// <summary>Through every kind of road and crossing, in traffic: it gets to each place, touches nothing, and keeps off the sidewalks.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void It_gets_to_every_place_in_traffic_without_a_hit(int seed)
+    {
+        using var run = Begin(new(20, 3), East, 40, seed);
+        var hits = new List<string>();
+        run.Car.Struck = b => hits.Add($"{b.Speed} m/s at {run.Steps.Count / 120f} s, {run.Car.Latest.InWorld}");
+        foreach (var goal in new Vector2[] { new(0, 80), new(65, 30), new(110, 0), new(760, 65), new(131, 40) })
+        {
+            var driver = new Driver(Map, run.Traffic, goal, 40 * Kmh, run.Car);
+            int from = run.Steps.Count, off = 0;
+            while (!driver.Arrived && !driver.Lost && run.Steps.Count - from < 120 * 240)
+            {
+                run.Go(driver.Next(run.Car));
+                if (run.Steps[^1].On is not (Surface.Road, Surface.Road, Surface.Road, Surface.Road)) off++;
+            }
+            output.WriteLine($"{goal}: arrived {driver.Arrived} in {(run.Steps.Count - from) / 120f:0} s, {driver.Left:0} m left, off the road {off / 120f:0.0} s, now at {run.Car.Latest.InWorld} {driver.Why}");
+            Assert.True(driver.Arrived && Vector2.Distance(run.Car.Latest.InWorld, goal) < 6, $"{goal}: at {run.Car.Latest.InWorld}, {driver.Why}");
+            Assert.InRange(off, 0, 60);
+        }
+        Assert.Empty(hits);
+    }
+
+    [Fact]
+    public void It_holds_the_speed_that_was_asked_for()
+    {
+        var (x, y) = TinyTown.Region.Freeways[0].Line.At(100, 4);
+        using var run = Begin(new((float)x, (float)y), East, 1);
+        var driver = new Driver(Map, run.Traffic, new(760, 65), 40 * Kmh, run.Car);
+        for (int i = 0; i < 120 * 25; i++) run.Go(driver.Next(run.Car));
+        Assert.All(run.Steps.Skip(120 * 10), s => Assert.InRange(s.Motion.Velocity.Length() / Kmh, 39, 41));
+    }
+
+    /// <summary>One parked car at its curb, and one that comes toward it and would be beside that one at the same time.</summary>
+    [Theory]
+    [InlineData(3.5f)]
+    [InlineData(4f)]
+    public void Beside_a_parked_car_it_lets_an_oncoming_one_pass_first(float after)
+    {
+        using var run = Begin(new(63.3f, 6), MathF.PI / 2, 2);
+        var driver = new Driver(Map, run.Traffic, new(65, 90), 40 * Kmh, run.Car);
+        var cars = run.Traffic!;
+        run.Go(driver.Next(run.Car));
+        var links = cars.Map.Hub(0);
+        var space = links.Spaces.Where(s => s.In.Road == "Naka" && s.In.Way(0).Y > .9f && s.In.Y + s.In.At(s.In.Length).Y is > 25 and < 50).First();
+        double parked = space.In.Y + space.In.At(space.In.Length).Y;
+        cars.Put(cars.All[0], space.In.Length, 0, space.In);
+        (cars.All[0].Doing, cars.All[0].Until) = (Doing.Parked, long.MaxValue);
+        var lane = links.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == "Naka" && l.Way(0).Y < -.9f).MinBy(l => l.Closest(66, parked + 12).Far)!;
+        for (int i = 0; i < 120 * after; i++) run.Go(driver.Next(run.Car));
+        cars.Put(cars.All[1], lane.Closest(66, parked + 22).S, 8, lane, lane.Next[0]);
+        bool beside = false;
+        for (int i = 0; i < 120 * 30 && !driver.Arrived; i++)
+        {
+            run.Go(driver.Next(run.Car));
+            beside |= Math.Abs(run.Car.Latest.InWorld.Y - parked) < 3 && Math.Abs(cars.All[1].Y - parked) < 3 && cars.All[1].Doing == Doing.Driving;
+        }
+        Assert.True(driver.Arrived && !beside, $"arrived {driver.Arrived}, three beside each other {beside}");
+    }
+
+    /// <summary>In the middle of a bend, in traffic. The same inputs without a break come out the same, to the last bit.</summary>
+    [Fact]
+    public void A_later_drive_goes_on_exactly_where_the_one_before_ended()
+    {
+        const int half = 700;
+        DriverInput Input(int i) => new(i < 500 ? .4f : .1f, i > 600 ? .5f : 0, true);
+        using var whole = Begin(new(20, 3), East, 20);
+        for (int i = 0; i < 2 * half; i++) whole.Go(Input(i));
+        var first = Begin(new(20, 3), East, 20);
+        for (int i = 0; i < half; i++) first.Go(Input(i));
+        first.Dispose();
+        Assert.True(first.Steps[^1].Motion.Velocity.Length() > 3 && MathF.Abs(first.Steps[^1].Motion.Turning) > .1f, "it should be in a bend");
+        var second = Run();
+        Assert.True(second.Begin(Session.Read(first.Path)));
+        Assert.Equal(first.Steps, second.Steps);
+        for (int i = half; i < 2 * half; i++) second.Go(Input(i));
+        second.Dispose();
+        Assert.Equal(whole.Steps, second.Steps);
+        Assert.Equal(whole.Traffic!.All.Select(c => (c.X, c.Y, c.Speed)), second.Traffic!.All.Select(c => (c.X, c.Y, c.Speed)));
+        // and its recording is one like any other
+        Assert.Equal(second.Steps, Session.Read(second.Path).Replay(_ => TinyTown.Ground));
+    }
+}

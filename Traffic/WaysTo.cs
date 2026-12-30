@@ -190,10 +190,10 @@ public sealed class WaysTo
 
     /// <summary>
     /// The way from a place: x and y of points close enough together for a smooth line, from the closest road on. False when no road leads there.
+    /// around: m that it may be longer before turning around is better.
     /// </summary>
-    public bool From(Vector2 place, float height, float heading, List<Vector2> way)
+    public bool From(Vector2 place, float height, float heading, List<Vector2> way, float around = 60)
     {
-        const float around = 60;                                  // m that it may be longer before turning around is better
         way.Clear();
         _lanes.Near(place, height, _near);
         var (sin, cos) = MathF.SinCos(heading);

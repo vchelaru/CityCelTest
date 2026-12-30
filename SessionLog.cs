@@ -106,10 +106,18 @@ public sealed class SessionLog : IDisposable
 
     public void Step(Car car) => Add(new(SessionStep.Of(++_steps, Input, car), null));
 
+    /// <summary>The same as in another recording.</summary>
+    public void Take(Session.Event e)
+    {
+        if (e.Files.Count > 0) Uses(e.Kind, e.Files);
+        else Note(e.Text.Split(" clock=")[0]);
+    }
+
     /// <summary>Something other than driving, which comes before the next step.</summary>
     public void Note(string text) => Add(new(default, $"{_steps + 1} ! {text} clock={DateTime.Now:HH:mm:ss}\n"));
 
-    public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}"));
+    public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(PlacedText(by, position, heading, height));
+    public static string PlacedText(string by, Vector2 position, float heading, float height) => string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}");
 
     /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
     public void Uses(string what, IEnumerable<(string Name, string Text)> files)

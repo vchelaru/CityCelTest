@@ -682,6 +682,23 @@ public class CommandTests
     }
 
     [Fact]
+    public void A_drive_makes_pictures_and_a_later_one_goes_on_from_its_end()
+    {
+        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\nroad Side street 0,0 -> 0,60\nroad Back street 0,60 -> 120,60\nroad East street 120,0 -> 120,60\n");
+        Assert.Contains("there is no place 'Gamma'", f.Refuses("drive", "Gamma"));
+        Assert.Contains("write <seconds> [steer", f.Refuses("drive", "--hand", "fast"));
+        Assert.Contains("there is no drive 'last'", f.Refuses("drive", "Alpha", "--after", "last"));
+        var (first, code) = f.Draw("drive", "--hand", "2 speed 20, 1 steer .2 throttle .3", "--from", "Alpha.Main at 20 east", "--every", "1", "--car", "van");
+        Assert.True(code == 0 && f.Has("out", "drives", "1", "sheet.png") && f.Has("out", "drives", "1", "0003.0s.png"), first);
+        Assert.Equal(3, first.Split('\n').Count(l => l.Contains(".png  0:0")));
+        var (second, _) = f.Draw("drive", "Alpha.East at 40", "--after", "last", "--hour", "17:45");
+        Assert.Contains("arrived, now at Alpha.East at", second);
+        Assert.Contains("this stretch: 0:03 to", second);
+        Assert.Contains("no hits", second);                                  // the van is wide, and cars stand at both curbs of that street
+        Assert.DoesNotContain("NOT of this drive", first + second);           // the game drives exactly what was driven without it
+    }
+
+    [Fact]
     public void A_played_session_is_reported_and_drives_again_exactly()
     {
         using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");

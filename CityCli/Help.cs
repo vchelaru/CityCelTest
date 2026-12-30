@@ -88,6 +88,26 @@ static class Help
             Exit code 1: the files have mistakes.
             """,
             "citycli talk genzo --pick 2,1 --hour 17:45"),
+        new("drive",
+            "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
+            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van]",
+            """
+            It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
+            A place is <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land.
+            It prints a sheet of pictures from the driving camera, each with the time of the drive, the place and the speed on it, and in words: how far,
+            how fast, how much the car leaned, dipped and bounced, what it waited for, hits, and where it is now. "shot" takes the places as they are written there.
+            --hand <inputs>       Instead of a place: <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>], and more after a comma.
+                                  Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
+            --from <spot>         Along a road, as for "shot". Default: where the game starts.
+            --after <drive>       Goes on exactly where that drive ended, by its number, or last. The new drive has both in it.
+            --speed <km/h>        That it keeps where nothing is in the way. Default: 40.
+            --for <seconds>       Ends the drive then, also on the way. Default: when it has arrived, or stood for a minute.
+            --every <seconds>     Between two pictures. Default: nine, evenly over the drive.
+            --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.
+            --car <name>          A file in cars/. Default: the one in handling.txt.
+            Each drive has a folder of its own, out/drives/<number>. "session" takes the recording in it.
+            """,
+            "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),
         new("compare",
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
             "citycli compare <earlier plan> [\"<spot>\" ...] [--out <file.png>]",

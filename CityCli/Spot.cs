@@ -96,6 +96,24 @@ static class Spot
         CityRuns.Shot Up(CityRuns.Shot s) => s with { Eye = s.Eye + new Vector3(0, 0, (float)z), Target = s.Target + new Vector3(0, 0, (float)z) };
     }
 
+    /// <summary>Where a car is and which way it drives, as Read takes it.</summary>
+    public static string Name(Region region, System.Numerics.Vector2 at, float heading)
+    {
+        static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+        var (sin, cos) = Math.SinCos(heading);
+        var words = ZMark.Spot(new(at.X, at.Y, 0), region).TrimStart(',', ' ').Split(' ');           // the road, "at", the position and a side
+        if (words.Length < 4) return Text($"land {at.X:0},{at.Y:0} {MathHelper.ToDegrees(MathF.IEEERemainder(heading, MathF.Tau)):0}");
+        if (region.Freeways.Find(f => f.Plan.Name == words[0]) is { } freeway && words[3] == "toward")
+        {
+            freeway.Line.Locate(at.X, at.Y, out var s, out _);
+            var d = freeway.Line.Way(s);
+            return $"{words[0]} at {words[2]} toward {(d.X * cos + d.Y * sin > 0 ? freeway.Plan.To : freeway.Plan.From).Hub.Name}";
+        }
+        var names = words[0].Split('.');
+        bool vertical = region.Plan.Hubs.Find(h => h.Name == names[0])!.Roads.Find(r => r.Name == names[1])!.Vertical;
+        return $"{words[0]} at {words[2]} {Ways.MaxBy(w => vertical == (w.Value.X == 0) ? w.Value.X * cos + w.Value.Y * sin : -2).Key}";
+    }
+
     static CityRuns.Shot Drive(double x, double y, (double X, double Y) way) => new("", "", (float)x, (float)y, MathHelper.ToDegrees((float)Math.Atan2(way.Y, way.X)));
     static CityRuns.Shot From(double x, double y, double z, double toX, double toY, double toZ) => new("", "", 0, 0, 0, Eye: new((float)x, (float)y, (float)z), Target: new((float)toX, (float)toY, (float)toZ));
     static CityRuns.Shot Above(double x, double y, (double X, double Y) way) => From(x - way.X * 42, y - way.Y * 42, 38, x + way.X * 6, y + way.Y * 6, 0);

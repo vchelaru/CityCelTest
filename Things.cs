@@ -97,6 +97,10 @@ public static class Things
     /// <summary>In the city.</summary>
     public static Placed[] InCity(Vector2 playground, float rise = 0) => InPlayground().Select(p => p with { Position = p.Position + playground, Height = p.Height + rise }).ToArray();
 
+    /// <summary>All that can be pushed in the game. traffic: null without any.</summary>
+    public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic) =>
+        InCity(playground, rise).Concat(Parts).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
+
     /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
     public static string ToText(IEnumerable<Placed> all) =>
         string.Join('\n', all.Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Kind} {p.Position.X} {p.Position.Y} {p.Height} {p.Heading} {p.Color}")));

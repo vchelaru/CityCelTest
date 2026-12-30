@@ -7,7 +7,8 @@ namespace Traffic;
 /// The way from the player's car along the lanes to where a quest leads, as a line that gets shorter with every meter. What takes long is done
 /// beside the game: until then there is no line. No graphics.
 /// </summary>
-public sealed class Route(RoadMap map)
+/// <param name="around">m that the way may be longer before turning around on the spot is better.</param>
+public sealed class Route(RoadMap map, float around = 60)
 {
     const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it
 
@@ -45,7 +46,7 @@ public sealed class Route(RoadMap map)
         if (_way.Count > 1 && Along(car) && !Against(heading)) return;
         if (!_new && Vector2.DistanceSquared(car, _looked) < Again * Again) return;
         (_looked, _new, First) = (car, false, 1);
-        if (!_ways.Result.From(car, height, heading, _way) || _way.Count < 2) { _way.Clear(); return; }
+        if (!_ways.Result.From(car, height, heading, _way, around) || _way.Count < 2) { _way.Clear(); return; }
         _start = _way[0];
         Along(car);
     }

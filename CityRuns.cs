@@ -25,10 +25,11 @@ public sealed class CityRuns
     /// Or of the Map, with the car where the last picture left it, or of the car after a Click on the map at a place on the land.
     /// In: the place on the land that X, Y, Eye and Target count from. Null: from its 0,0.
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
+    /// Stays: the car is where the last picture left it, and Talk drives it on.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false);
 
     static readonly Shot[] Places =
     {
@@ -294,6 +295,8 @@ public sealed class CityRuns
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
+    /// <summary>With a sheet: also each picture as a file.</summary>
+    public bool Singles { get; init; }
     readonly string[]? _only;
     readonly Shot[] _shots;
     /// <summary>Cars drive around. The pictures of citycli stay without, so that they show the city alone and come out the same again.</summary>
@@ -353,27 +356,41 @@ public sealed class CityRuns
     readonly string? _driveFile;
     readonly int _every = 240;
     readonly double[] _ms = new double[Times], _cpu = new double[Times];
-    Session? _drive;
-    int _step, _event, _time = Times - 1;
+    Again? _drive;
+    int _time = Times - 1;
     long _began;
+
+    /// <summary>Drives a recording again in the game.</summary>
+    public sealed class Again(Session session)
+    {
+        int _event;
+        public int Step { get; private set; }
+
+        /// <summary>So many steps more. False: it ended before.</summary>
+        public bool Go(CityGame game, int steps)
+        {
+            for (int k = 0; k < steps; k++)
+            {
+                if (Step == session.Steps.Count) return false;
+                var s = session.Steps[Step++];
+                for (; _event < session.Events.Count && session.Events[_event].Step <= s.Number; _event++)
+                {
+                    var e = session.Events[_event];
+                    if (e.Kind == "placed") game.Put(e.Place.Position, e.Place.Heading, height: e.Place.Height);
+                    else if (e.Kind == "car") game.DriveFile(e.Files[1].Name);
+                }
+                game.Drive(s.Input, (float)CarPhysics.Car.Step);
+            }
+            return true;
+        }
+    }
 
     bool NextPlace(CityGame game)
     {
         if (++_time < Times) return true;
         _time = 0;
-        _drive ??= Session.Read(_driveFile!);
-        for (int k = 0; k < _every; k++)
-        {
-            if (_step == _drive.Steps.Count) return false;
-            var s = _drive.Steps[_step++];
-            for (; _event < _drive.Events.Count && _drive.Events[_event].Step <= s.Number; _event++)
-            {
-                var e = _drive.Events[_event];
-                if (e.Kind == "placed") game.Put(e.Place.Position, e.Place.Heading, height: e.Place.Height);
-                else if (e.Kind == "car") game.DriveFile(e.Files[1].Name);
-            }
-            game.Drive(s.Input, (float)CarPhysics.Car.Step);
-        }
+        _drive ??= new(Session.Read(_driveFile!));
+        if (!_drive.Go(game, _every)) return false;
         game.Settle();
         return true;
     }
@@ -579,7 +596,7 @@ public sealed class CityRuns
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);
         if (s.Click is { } click) game.ClickMap(game.OnMap(click));
-        else if (s.Map) { }
+        else if (s.Map || s.Stays) { }
         else if (s.On is { } on)
         {
             var tour = new Tour(game.Region, !on.Back, 1);
@@ -642,10 +659,10 @@ public sealed class CityRuns
             long now = Stopwatch.GetTimestamp();
             (_ms[_time], _cpu[_time], _began) = (Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu, now);
             if (_time < Times - 1) return;
-            if (_dir != null) Capture.Save(device, Path.Combine(_dir, $"{_step:D6}.png"));
+            if (_dir != null) Capture.Save(device, Path.Combine(_dir, $"{_drive!.Step:D6}.png"));
             Array.Sort(_ms);
             Array.Sort(_cpu);
-            Console.WriteLine(FormattableString.Invariant($"step {_step} at {game.Car.InWorld.X:F0},{game.Car.InWorld.Y:F0}: {_ms[1]:F2} ms, cpu {_cpu[1]:F2} ms, {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F2} M triangles"));
+            Console.WriteLine(FormattableString.Invariant($"step {_drive!.Step} at {game.Car.InWorld.X:F0},{game.Car.InWorld.Y:F0}: {_ms[1]:F2} ms, cpu {_cpu[1]:F2} ms, {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F2} M triangles"));
         }
         else if (_follow != null)
         {
@@ -670,6 +687,7 @@ public sealed class CityRuns
         {
             _seen?.Invoke(Capture.Pixels(device));
             if (Sheet != null) Sheet.Add(device, Cell(_shot), Capture.Pixels(device));
+            if (Sheet != null && !Singles) { }
             else if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
             else if (_shot == 0) Capture.Save(device, Picture!);
             if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");

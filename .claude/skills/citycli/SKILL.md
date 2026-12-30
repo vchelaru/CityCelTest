@@ -63,6 +63,16 @@ Only when the user asks for one. `marks.txt` holds the places they marked with Z
 3. A cause that isn't tied to one spot shows in other hubs too: compare `flicker` before and after, from freeways that see a hub from 300 to 1000 m away.
 4. Run `mark` again on every mark, and change `open` to `fixed: <the cause>`. If the city changed and the view no longer exists, write `closed: <why>`. Never delete or renumber a mark.
 
+## Judging how a drive looks and feels
+
+`drive` drives the game's car for you, with its real physics and traffic. Drive a stretch, look at the sheet it names, decide, and drive on:
+
+    citycli drive "Sakura shrine" --from "Sakura.Ekimae at 20 east" --speed 40 --hour 17:45
+    citycli drive "Shinto" --after last --for 60
+    citycli drive --hand "4 speed 30, 2 steer .3 speed 30, 2 throttle -1" --after last
+
+The pictures are what the driver sees, and each is also a file of its own. What moves between two pictures doesn't show in them: use `--every 1` for a short stretch.
+
 ## When the user reproduced a bug while driving
 
 Every played session is recorded. Start with this, before you ask anything or read code:

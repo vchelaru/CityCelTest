@@ -12,6 +12,7 @@ static class Cli
         ["shot"] = ShotCommand.Run,
         ["stage"] = StageCommand.Run,
         ["talk"] = TalkCommand.Run,
+        ["drive"] = DriveCommand.Run,
         ["compare"] = CompareCommand.Run,
         ["show"] = ShowCommand.Run,
         ["mark"] = MarkCommand.Run,

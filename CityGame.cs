@@ -19,7 +19,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame : Game
 {
-    static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    internal static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
     static readonly bool Web = OperatingSystem.IsBrowser();
