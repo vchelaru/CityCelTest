@@ -72,7 +72,7 @@ static class NightPaint
             }
             else if (board) { if (MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || onBoard[of[i]])) c.Shade.A = Sign; }
             else if (kind == "vending") { if (n.Y < -.9f) c.Shade.A = Sign; }
-            else if (kind == "light" && material == "sig_blue") c.Shade.A = Sign;
+            else if (kind == "light" && material is "sig_blue" or "sig_red") c.Shade.A = Sign;
             else if (shop && n.Y < -.9f && c.Position.Z > 1.8f && signs[of[i]]) c.Shade.A = Sign;
         }
         if (car) return;

@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Light and shadow](light-and-shadow.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Night](night.md) · [Light and shadow](light-and-shadow.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2026-12-30-night/red-traffic-light.jpg" width="360" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
@@ -43,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="360" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2026-12-29-night/light-edges-in-motion-before-after.jpg" width="360" alt="The same edges in pictures in a row: before (top) and after (bottom)"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 

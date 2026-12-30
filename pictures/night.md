@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-night/red-traffic-light.jpg"><img src="2026-12-30-night/red-traffic-light.jpg" width="480" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a><br>
+Before and after: a red traffic light glows at night, as the blue one did (issue #3)
+
 ## 2026-12-29
 
 <a href="2026-12-29-night/light-edges-in-motion-before-after.jpg"><img src="2026-12-29-night/light-edges-in-motion-before-after.jpg" width="480" alt="The same edges in pictures in a row: before (top) and after (bottom)"></a><br>
