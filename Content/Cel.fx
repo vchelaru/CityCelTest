@@ -477,7 +477,7 @@ LineOut LineVS(LineIn i)
 
     float ppm = PixelsPerMeter / dist;
     // Lines grow close up and thin out far away, but slower than the objects do.
-    float width = (i.Info.z == 0 ? lerp(CarInside, CarContour, Contour) : abs(i.Info.z)) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7);
+    float width = (i.Info.z == 0 ? lerp(CarInside, CarContour, Contour) : abs(i.Info.z)) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * (Contour > .5 ? min(57 / dist, 1) : 1);      // the .35 begins at 57 m. From there the line around a car shrinks as the car does
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
     if (IsTree(i.Paint)) fade *= saturate((TreeInk + dist * i.Paint.x) / 80);      // their far models have none
     width = max(width, 1);
