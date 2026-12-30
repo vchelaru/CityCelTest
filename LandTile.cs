@@ -208,7 +208,7 @@ public sealed partial class LandWays : IRough
     const float Thick = 1.8f, High = 1.1f;                          // of a bridge; of a rail over the road
     const double Part = 4;
     readonly Freeway[] _roads;
-    readonly (Rect At, double Z)[] _mouths;
+    readonly (Plot At, double Z)[] _mouths;
     readonly Rect[] _towns;
     readonly (double S, bool Ahead)[][] _portals;                    // of each road
     readonly (double S0, double S1)[][] _barriers;                   // of each road
@@ -218,7 +218,7 @@ public sealed partial class LandWays : IRough
     public LandWays(Region region)
     {
         _roads = region.Freeways.ToArray();
-        _mouths = new LandGround(region).Mouths;
+        _mouths = region.Mouths.Select(m => (m.Area, m.Z)).ToArray();
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
         _portals = _roads.Select(f => f.Over!.Portals.ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;

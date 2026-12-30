@@ -1,0 +1,14 @@
+# Two small towns for the tests about freeways that begin at bent and angled roads. Written like city.txt, but it never changes with it. Its lines are
+# explained at the top of that file. The two freeways join the towns in a loop, so all four ends of the main roads have one.
+hub Kaede 楓 at 0,0
+
+road Omote main   0,0    -> 60,8 -> 115,40 -> 150,95           # bends to the left, and ends in the open at both ends
+road Ura   street 40,4   -> 25,60 -> 50,105 -> 95,112 -> 137.3,68.4    # out of it and back into it
+
+hub Momiji 紅葉 at 0,900 seed=2
+
+road Naname main   0,0    -> -130,-50                          # straight, but along no axis
+road Kado   street -22,-8 -> -50,65 -> -120,60 -> -152,8 -> -130,-50 -> -105,-105 -> -65,-105 -> -52,-65 -> -70,-27    # out of it, across its end, and back into it
+
+freeway Migi   右線 Kaede.Omote ahead via 307,325 404,698 161,917 -> Momiji.Naname back
+freeway Hidari 左線 Momiji.Naname ahead via -259,767 -347,467 -217,81 -> Kaede.Omote back

@@ -25,7 +25,7 @@ public static class TownEdge
     /// <summary>Where a town ends for a car that gets past the railings all the same: behind its outermost trees and the land of its landmarks.</summary>
     public static Rect End(Layout hub) => Grounds(hub).Select(r => r.Grow(3.5).Around).Aggregate(hub.Bounds.Grow(10), (a, b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1)));
 
-    public static IEnumerable<Fence> Railings(Plan plan, Layout hub, IReadOnlyList<Freeway> freeways, IReadOnlyList<Rect> mouths)
+    public static IEnumerable<Fence> Railings(Plan plan, Layout hub, IReadOnlyList<Freeway> freeways, IEnumerable<Plot> mouths)
     {
         var land = End(hub).Grow(-Inside);
         int nx = (int)(land.X1 - land.X0) + 1, ny = (int)(land.Y1 - land.Y0) + 1;
@@ -41,7 +41,7 @@ public static class TownEdge
         }
 
         // ---- what lies inside: later ones win
-        var streets = hub.Lands("road", "walk").Concat(mouths.Select(m => (Plot)m)).ToList();
+        var streets = hub.Lands("road", "walk").Concat(mouths).ToList();
         var kept = Grounds(hub)
             .Concat(plan.Areas.Where(a => a.Zone.Type is "park" or "plaza").Select(a => (Plot)new Rect(a.Land.X0 + plan.X, a.Land.Y0 + plan.Y, a.Land.X1 + plan.X, a.Land.Y1 + plan.Y))).ToList();
         var anchors = new List<Anchor>();

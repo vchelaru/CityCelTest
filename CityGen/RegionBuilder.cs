@@ -33,7 +33,6 @@ public sealed class RegionBuilder
 {
     readonly RegionPlan _plan;
     readonly Region _region;
-    readonly List<Rect> _mouths = new();
 
     readonly List<Mistake> _mistakes;
 
@@ -82,6 +81,10 @@ public sealed class RegionBuilder
         Rect all = new(hubs.Min(h => h.Bounds.X0), hubs.Min(h => h.Bounds.Y0), hubs.Max(h => h.Bounds.X1), hubs.Max(h => h.Bounds.Y1));
         _region = new Region { Plan = plan, Land = new Layout { Bounds = all } };
         _region.Hubs.AddRange(hubs);
+        // the land leaves a town out in squares of one meter, and turned lots end anywhere between: a strip would stay open
+        if (plan.Land != null)
+            for (int i = 0; i < hubs.Count; i++)
+                if (plan.Hubs[i].Roads.Exists(r => r.Course != null) && hubs[i].Bounds is var b) hubs[i].Bounds = new(Math.Floor(b.X0), Math.Floor(b.Y0), Math.Ceiling(b.X1), Math.Ceiling(b.Y1));
         for (int i = 0; i < hubs.Count; i++) _region.Raise(i);
     }
 
@@ -196,18 +199,7 @@ public sealed class RegionBuilder
     }
 
     // ------------------------------------------------------------ freeways
-    /// <summary>Where a hub's road ends, and the way out of the hub there.</summary>
-    static ((double X, double Y) At, (double X, double Y) Out) EndOf(FreewayEnd e)
-    {
-        var r = e.Road;
-        double end = e.Side > 0 ? r.B : r.A;
-        // a street that crosses at the very end belongs to the hub: the freeway begins behind it
-        foreach (var o in e.Hub.Roads) if (o.Vertical != r.Vertical && Math.Abs(o.C - end) <= 1 && r.C >= o.A - 1 && r.C <= o.B + 1) { end = o.C + e.Side * o.Half; break; }
-        if (e.Hub.Roads.Exists(o => o.Course != null))
-            foreach (var c in new Crossings(e.Hub)[r]) if (c.Other.Course != null && Math.Abs(c.U - (e.Side > 0 ? r.B : r.A)) <= 1) end = e.Side > 0 ? Math.Max(end, c.U + c.Half) : Math.Min(end, c.U - c.Half);
-        var (x, y) = r.At(end, 0);
-        return ((x + e.Hub.X, y + e.Hub.Y), r.Vertical ? (0, e.Side) : (e.Side, 0));
-    }
+    static ((double X, double Y) At, (double X, double Y) Out) EndOf(FreewayEnd e) => e.Place() is var (_, _, at, way) ? (at, way) : default;
 
     static Curve LineOf(FreewayPlan f)
     {
@@ -229,14 +221,34 @@ public sealed class RegionBuilder
         _region.Freeways.Add(on);
 
         var road = _region.Land.Add($"freeway {f.Name}");
-        foreach (var (end, way) in new[] { (a, aOut), (b, bOut) })
+        foreach (var (e, s) in new[] { (f.From, 0), (f.To, line.Length) })
         {
+            var (at, paved, end, way) = e.Place();
+            double back = Math.Abs(at - paved);
+            if (e.Road.Course != null) { Turned(e, s, end, way, back); continue; }
             var (px, py) = (-way.Y * 6, way.X * 6);
-            var mouth = Rect.Of(end.X + px, end.Y + py, end.X + way.X * Mouth - px, end.Y + way.Y * Mouth - py);
-            _mouths.Add(mouth);
+            var mouth = Rect.Of(end.X - way.X * back + px, end.Y - way.Y * back + py, end.X + way.X * Mouth - px, end.Y + way.Y * Mouth - py);
+            _region.Mouths.Add(new(mouth, on, s, null));
             road.Marks.Add(new("road", mouth));
             foreach (var u in new[] { -.09, -3.07, 2.93 })                         // the lines of the main road go on
                 road.Marks.Add(new(u == -.09 ? "line" : "dash", Rect.Of(end.X + way.Y * u, end.Y + way.X * u, end.X + way.X * Mouth + way.Y * (u + (u == -.09 ? .18 : .14)), end.Y + way.Y * Mouth + way.X * (u + (u == -.09 ? .18 : .14)))));
+        }
+        // at a road that bends or runs at an angle: strips along the way out
+        void Turned(FreewayEnd e, double s, (double X, double Y) end, (double X, double Y) way, double back)
+        {
+            const double over = .05;                                          // onto the road, whose own line is made of short pieces
+            back += over;
+            var ahead = new Curve([(end.X - way.X * back, end.Y - way.Y * back), (end.X + way.X * Mouth, end.Y + way.Y * Mouth)], way, way);
+            _region.Mouths.Add(new(new(new(-back, -e.Road.Half, Mouth, e.Road.Half), end.X, end.Y, way.X, way.Y), on, s, ahead));
+            void Strip(string kind, double from, double to, double right, double left) => road.Strips.Add(new(kind, ahead, back + from, back + to, right, left, right, left));
+            Strip("road", -back, Mouth, -e.Road.Half, e.Road.Half);
+            Strip("line", 0, Mouth, -.09, .09);                                // the lines of the main road go on
+            foreach (int side in new[] { -1, 1 })
+            {
+                double edge = OuterLine(0) * side, lane = LaneLine(0) * side;
+                Strip("line", 0, Mouth, edge - .06, edge + .06);
+                foreach (double from in new[] { 1.5, 6.5 }) Strip("line", from, from + 2, lane - .07, lane + .07);
+            }
         }
         if (on.Narrow) { LayNarrow(on, road); return; }
         double length = line.Length;
@@ -369,18 +381,19 @@ public sealed class RegionBuilder
     /// <summary>Is a spot closer than margin to the surface of any freeway?</summary>
     bool InTheWay(double x, double y, double margin)
     {
-        foreach (var m in _mouths) if (m.Grow(margin).Contains(x, y)) return true;
+        foreach (var m in _region.Mouths) if (m.Area.Grow(margin).Contains(x, y)) return true;
         foreach (var f in _region.Freeways)
             if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + margin) return true;
         return false;
     }
 
-    bool InTheWay(Rect r, double margin)
+    bool InTheWay(Plot plot, double margin)
     {
+        var r = plot.Box;
         int nx = (int)Math.Ceiling((r.X1 - r.X0) / 3), ny = (int)Math.Ceiling((r.Y1 - r.Y0) / 3);
         for (int i = 0; i <= nx; i++)
             for (int j = 0; j <= ny; j++)
-                if (InTheWay(r.X0 + (r.X1 - r.X0) * i / Math.Max(nx, 1), r.Y0 + (r.Y1 - r.Y0) * j / Math.Max(ny, 1), margin)) return true;
+                if (plot.ToLand(r.X0 + (r.X1 - r.X0) * i / Math.Max(nx, 1), r.Y0 + (r.Y1 - r.Y0) * j / Math.Max(ny, 1)) is var (x, y) && InTheWay(x, y, margin)) return true;
         return false;
     }
 
@@ -390,7 +403,7 @@ public sealed class RegionBuilder
         var layout = _region.Hubs[hub];
         layout.Sections.RemoveAll(s =>
         {
-            bool gone = s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && InTheWay(p.ToWorld(Catalog.Footprint(p.Name)), 1.3));
+            bool gone = s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && InTheWay(p.ToPlot(Catalog.Footprint(p.Name)), 1.3));
             if (gone && s.Order is { } o) _mistakes.Add(new(o.Line, $"a freeway takes the land of this {o.Type}: move it further from the end of the main road"));
             return gone;
         });
@@ -401,19 +414,34 @@ public sealed class RegionBuilder
             "tower" => Elsewhere(p, hub, 30) || Along(p, 34),
             "mountain" => _plan.Freeways.Count > 0,                               // stands behind everything, see CityGame
             "track" or "train" => false,
-            _ => Catalog.Solids(p.Name) is { Length: > 0 } solids ? solids.Any(r => InTheWay(p.ToWorld(r), .5)) : InTheWay(p.X, p.Y, .8),
+            _ => Catalog.Solids(p.Name) is { Length: > 0 } solids ? solids.Any(r => InTheWay(p.ToPlot(r), .5)) : InTheWay(p.X, p.Y, .8),
         };
         foreach (var s in layout.Sections)
         {
             s.Pieces.RemoveAll(Blocks);
-            foreach (var m in _mouths)
+            foreach (var m in _region.Mouths)
+            {
+                var room = m.Area.Grow(.5);
                 for (int i = s.Marks.Count - 1; i >= 0; i--)
                 {
                     var a = s.Marks[i];
-                    if (a.Kind is "road" or "walk" || a.Turned != null || !a.Area.Overlaps(m.Grow(.5))) continue;
+                    // paving that is turned, or that a turned mouth runs over, is cut where it is drawn: what is left of it is no rectangle
+                    if (a.Kind is "road" or "walk" || a.Turned != null || !room.Overlaps(a.Area) || !room.Straight && a.Kind is not ("line" or "dash")) continue;
                     s.Marks.RemoveAt(i);
-                    s.Marks.InsertRange(i, Without(a.Area, m.Grow(.5)).Select(r => a with { Area = r }));
+                    s.Marks.InsertRange(i, (room.Straight ? Without(a.Area, room.Box) : Outside(a.Area, room)).Select(r => a with { Area = r }));
                 }
+                // paint of a road that bends across the end of the main road
+                if (m.Of == s.Title) continue;
+                for (int i = s.Strips.Count - 1; i >= 0; i--)
+                {
+                    var t = s.Strips[i];
+                    if (t.Kind is "road" or "walk" or "pave_sidewalk") continue;                     // paving is cut where it is drawn
+                    var left = Outside(v => t.Line.At(v, (t.Right0 + t.Left0) / 2), t.S0, t.S1, room).ToList();
+                    if (left.Count == 1 && left[0] == (t.S0, t.S1)) continue;
+                    s.Strips.RemoveAt(i);
+                    s.Strips.InsertRange(i, left.Select(l => t with { S0 = l.From, S1 = l.To }));
+                }
+            }
             yield return null;
         }
         bool Along(Piece p, double far) => _region.Freeways.Exists(f => f.Line.Distance(p.X, p.Y, far) < far);
@@ -424,7 +452,7 @@ public sealed class RegionBuilder
     void Close(int hub)
     {
         var layout = _region.Hubs[hub];
-        var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _mouths).ToList();
+        var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _region.Mouths.Select(m => m.Area)).ToList();
         layout.Fences.AddRange(railings);
         foreach (var s in layout.Sections)
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) is "tree" or "crown" && railings.Exists(r =>
@@ -433,6 +461,29 @@ public sealed class RegionBuilder
                 double x = p.X - r.X0 - dx * t, y = p.Y - r.Y0 - dy * t;
                 return x * x + y * y < .5 * .5;
             }));
+    }
+
+    /// <summary>What is left of a line of paint outside of a turned rectangle.</summary>
+    static IEnumerable<Rect> Outside(Rect a, Plot room)
+    {
+        bool x = a.X1 - a.X0 > a.Y1 - a.Y0;
+        return Outside(v => x ? (v, (a.Y0 + a.Y1) / 2) : ((a.X0 + a.X1) / 2, v), x ? a.X0 : a.Y0, x ? a.X1 : a.Y1, room).Select(l => x ? a with { X0 = l.From, X1 = l.To } : a with { Y0 = l.From, Y1 = l.To });
+    }
+
+    static IEnumerable<(double From, double To)> Outside(Func<double, (double X, double Y)> at, double from, double to, Plot room)
+    {
+        const double step = .1;
+        int n = (int)Math.Ceiling((to - from) / step);
+        double begin = from;
+        for (int i = 0; i <= n; i++)
+        {
+            double v = i == n ? to : from + i * step;
+            var (x, y) = at(v);
+            if (!room.Contains(x, y)) continue;
+            if (v - step - begin > .01) yield return (begin, v - step);
+            begin = v + step;
+        }
+        if (to - begin > .01) yield return (begin, to);
     }
 
     /// <summary>What is left of a when b is cut out of it.</summary>
