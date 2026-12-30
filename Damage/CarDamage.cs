@@ -310,9 +310,10 @@ public sealed class CarDamage
             var mirror = leftward > 0 ? Part.LeftMirror : Part.RightMirror;
             float far = 9;
             for (int i = 0; i < _body.Rest.Length; i++) if (_body.PartOf[i] == mirror) far = Math.Min(far, Vector2.Distance(new(_body.Rest[i].X, _body.Rest[i].Y), new(_hit.At.X, _hit.At.Y)));
-            _car.Loose[(int)mirror] += Math.Clamp((_hit.Speed - 3) * .2f, 0, .9f) * (1 - Smooth(far, .5f, 1.6f)) + Math.Clamp((_hit.Speed - 14) * .2f, 0, .9f);
-            _car.Loose[(int)Part.Pipe] += jolt * .17f;
-            _car.Loose[(int)Part.RearBumper] += jolt * .05f;
+            Shake(mirror, Math.Clamp((_hit.Speed - 3) * .2f, 0, .9f) * (1 - Smooth(far, .5f, 1.6f)) + Math.Clamp((_hit.Speed - 14) * .2f, 0, .9f));
+            Shake(Part.Pipe, jolt * .17f);
+            Shake(Part.RearBumper, jolt * .05f);
+            void Shake(Part part, float by) { if (_body.Has(part)) _car.Loose[(int)part] += by; }
             if (_car._side[(int)Part.RearBumper] == 0) _car._side[(int)Part.RearBumper] = _hit.At.Y * .01f;
             var f = _body.Form;
             for (int k = 0; k < 4; k++)

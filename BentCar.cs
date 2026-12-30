@@ -18,7 +18,9 @@ public sealed class BentCar
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
     /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
-    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, Form(car), palette, CityGen.Beside.Alone ? CarBody.Coarse : CarBody.Fine, true) { }
+    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, car, palette, CityGen.Beside.Alone) { }
+
+    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true) { }
 
     /// <summary>One of the other cars.</summary>
     public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false) { }

@@ -44,6 +44,9 @@ public sealed class CarBody
     /// <summary>The triangles of each lamp and of each pane, with the number of its piece.</summary>
     public readonly (int Piece, int[] Triangles)[] Lamps, Panes;
     public int Triangles => Source.Length;
+    readonly HashSet<Part> _has;
+    /// <summary>Not every model has every part: the truck has no bumper behind.</summary>
+    public bool Has(Part part) => _has.Contains(part);
 
     /// <summary>Line: which one of the model it was cut from, or -1. Right: -1 at a border.</summary>
     public readonly record struct Edge(int A, int B, int Left, int Right, int Line);
@@ -194,6 +197,7 @@ public sealed class CarBody
         }
 
         (Rest, PartOf, Corners, Source, Piece, StuffOf) = (rest.ToArray(), partOf.ToArray(), corners.ToArray(), source.ToArray(), pieces.ToArray(), stuff.ToArray());
+        _has = Corners.Select(i => PartOf[i]).ToHashSet();
         Normals = normals.Select(Vector3.Normalize).ToArray();
         Skirt = skirt.ToArray();
         Lamps = Of(Stuff.Lamp);
@@ -289,7 +293,8 @@ public sealed class CarBody
     {
         if (stuff == Stuff.Bumper && size.Y > Form.Width * .8f && size.Z < .35f && size.X < .5f) return middle.X > 0 ? Part.FrontBumper : Part.RearBumper;
         if (stuff == Stuff.Metal && middle.Z < .4f && middle.X < -Form.Length * .4f && size.Y < .2f) return Part.Pipe;
-        if (MathF.Abs(middle.Y) > Form.Width / 2 && middle.Z > Form.Belt - .05f && size.X < .3f && size.Z < .35f) return middle.Y > 0 ? Part.LeftMirror : Part.RightMirror;
+        // those of the sports car stand half outside, with their middle right at the side
+        if (MathF.Abs(middle.Y) > Form.Width / 2 - .005f && middle.Z > Form.Belt - .05f && size.X < .3f && size.Z < .35f) return middle.Y > 0 ? Part.LeftMirror : Part.RightMirror;
         return Part.Body;
     }
 
