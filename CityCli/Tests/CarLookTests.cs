@@ -1,0 +1,141 @@
+using CarPhysics;
+using CityCelTest;
+using Damage;
+using Microsoft.Xna.Framework;
+using Xunit;
+using Flat3 = System.Numerics.Vector3;
+
+namespace CityCli.Tests;
+
+/// <summary>What the models of the cars must have, so that their outlines, their damage and their lights work. See art/kit.py and art/cars.py.</summary>
+public class CarLookTests
+{
+    static readonly (string Name, BentCar Car)[] All = Cars().ToArray();
+    static IEnumerable<(string, BentCar)> Cars()
+    {
+        CityFiles.FindRoot();
+        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
+            yield return (values.Body, new BentCar(CityFiles.Model(values.Body), values, palette));
+        }
+        foreach (var kind in Traffic.CarKind.All) if (kind.Model != "carbody") yield return (kind.Model, new BentCar(CityFiles.Model(kind.Model), kind, palette));
+    }
+
+    static readonly Dictionary<string, CelModel> Models = All.Select(c => c.Name).Distinct().ToDictionary(n => n, n => new CelModel(null, CityFiles.Model(n)));
+
+    [Fact]
+    public void Cars_and_nothing_else_have_the_two_widths_of_line_of_a_car()
+    {
+        foreach (string file in Directory.GetFiles(CityFiles.Models, "*.mesh"))
+        {
+            string name = Path.GetFileNameWithoutExtension(file);
+            using var r = new BinaryReader(File.OpenRead(file));
+            int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
+            r.BaseStream.Seek(24 + verts * 32L + indices * 4L, SeekOrigin.Current);
+            var widths = new HashSet<float>();
+            for (int i = 0; i < edges; i++) { r.BaseStream.Seek(52, SeekOrigin.Current); widths.Add(r.ReadSingle()); r.BaseStream.Seek(8, SeekOrigin.Current); }
+            bool car = name.Contains("body") || name.StartsWith("wheel") || name is "car" or "taxi" or "truck";
+            Assert.True(car ? widths.SetEquals([0f]) : !widths.Contains(0), $"{name}: {string.Join(", ", widths)}");
+        }
+    }
+
+    /// <summary>Every lamp and pane is a piece of its own, or damage breaks two at once or none. The taxi's sign on the roof is one too.</summary>
+    [Fact]
+    public void Damage_finds_every_lamp_and_pane()
+    {
+        string Found(BentCar c) => $"{c.Body.Lamps.Length} lamps, {c.Body.Panes.Length} panes";
+        Assert.Equal("""
+            carbody 6 lamps, 6 panes
+            carbody_offroad 8 lamps, 6 panes
+            carbody_sports 8 lamps, 6 panes
+            carbody_van 6 lamps, 4 panes
+            taxibody 7 lamps, 6 panes
+            truckbody 4 lamps, 4 panes
+            """, string.Join("\n", All.OrderBy(c => c.Name, StringComparer.Ordinal).Select(c => $"{c.Name} {Found(c.Car)}")));
+    }
+
+    [Fact]
+    public void Headlights_tail_lights_and_plates_shine_at_night()
+    {
+        foreach (var (name, model) in Models)
+        {
+            // as in NightPaint
+            string Sides(byte kind) => string.Join(" ", new[] { -1, 0, 1 }.Where(s => model.Corners.Any(c => c.Shade.A == kind && (s == 0 ? MathF.Abs(c.Position.Y) < .45f : c.Position.Y * s > .45f))));
+            Assert.Equal((name, "-1 1", "-1 1"), (name, Sides(200).Replace("0 ", ""), Sides(208).Replace("0 ", "")));
+            if (name != "truckbody") Assert.Contains(model.Corners, c => c.Shade.A == 210);                    // its plate is yellow and stays dark
+        }
+    }
+
+    /// <summary>The numbers in Blink.cs are written by hand.</summary>
+    [Fact]
+    public void The_lit_part_of_a_blinker_lies_on_its_lamp()
+    {
+        var blinkers = Blink.Models(null!).ToArray();
+        for (int kind = 0; kind < Traffic.CarKind.All.Length; kind++)
+        {
+            var (name, bent) = All.First(c => c.Name == Traffic.CarKind.All[kind].Model);
+            var b = bent.Body;
+            foreach (int side in new[] { 1, -1 })
+                foreach (var corner in blinkers[Blink.Of(kind, side)].Corners)
+                {
+                    var p = corner.Position.ToNumerics();
+                    if (corner.Normal.ToVector4().W > .9f) continue;                                          // the one inside the car
+                    var on = b.Lamps.Any(l =>
+                    {
+                        var at = l.Triangles.SelectMany(t => new[] { b.Rest[b.Corners[t * 3]], b.Rest[b.Corners[t * 3 + 1]], b.Rest[b.Corners[t * 3 + 2]] }).ToArray();
+                        Flat3 low = at.Aggregate(Flat3.Min), high = at.Aggregate(Flat3.Max);
+                        return p.Y > low.Y - .003f && p.Y < high.Y + .003f && p.Z > low.Z - .003f && p.Z < high.Z + .003f && (p.X > 0 ? p.X - high.X : low.X - p.X) is > -.03f and < .008f;
+                    });
+                    Assert.True(on, $"{name}: {p}");
+                }
+        }
+    }
+
+    /// <summary>The vents of the sports car: one half would stay in the air when the hood opens.</summary>
+    [Fact]
+    public void What_stands_on_the_hood_moves_with_it_as_a_whole()
+    {
+        var b = All.First(c => c.Name == "carbody_sports").Car.Body;
+        var pieces = Enumerable.Range(0, b.Triangles).GroupBy(t => b.Piece[t]).Where(g => !b.Large.Contains(g.Key) && g.SelectMany(t => Enumerable.Range(t * 3, 3)).All(k => b.Rest[b.Corners[k]] is { X: > 1.2f and < 1.6f, Z: > .6f } p && MathF.Abs(p.Y) < .25f)).ToArray();
+        Assert.Equal(3, pieces.Length);
+        foreach (var piece in pieces) Assert.All(piece, t => Assert.Equal(Part.Hood, b.PartOf[b.Corners[t * 3]]));
+    }
+
+    [Fact]
+    public void The_outline_of_a_bent_car_has_no_gaps()
+    {
+        foreach (var (name, bent) in All)
+        {
+            var b = bent.Body;
+            var car = new CarDamage(b);
+            car.Take(new(new(b.Form.Length / 2, .3f, .5f), new(-1, 0, 0), 11, .2f));
+            var drawn = bent.Draw(car).Edges.Select(e => (e.A, e.B)).ToHashSet();
+            // the roof: smooth, and seen against the sky
+            foreach (var eye in new Flat3[] { new(-6, 0, 2.6f), new(-5, 4, 3), new(5, 4, 3), new(0, 7, 2) })
+                foreach (var e in b.Edges)
+                {
+                    if (e.Right < 0 || b.StuffOf[e.Left] != Stuff.Paint || b.StuffOf[e.Right] != Stuff.Paint || b.Rest[e.A].Z < b.Form.Roof - .12f) continue;
+                    Flat3 n0 = car.Faces[e.Left], n1 = car.Faces[e.Right], to = eye - car.Now[e.A];
+                    if (Flat3.Dot(n0, n1) > .9999f || Flat3.Dot(n0, to) * Flat3.Dot(n1, to) >= 0) continue;
+                    int far = Enumerable.Range(e.Right * 3, 3).Select(k => b.Corners[k]).First(k => k != e.A && k != e.B);
+                    if (Flat3.Dot(car.Now[far] - car.Now[e.A], n0) > 1e-4f) continue;                       // a dent
+                    Assert.True(drawn.Contains((car.Now[e.A], car.Now[e.B])), $"{name} from {eye}: {car.Now[e.A]} to {car.Now[e.B]}");
+                }
+        }
+    }
+
+    [Fact]
+    public void Shards_of_a_lamp_stay_on_its_front()
+    {
+        var (_, bent) = All.First(c => c.Name == "carbody");
+        var b = bent.Body;
+        var car = new CarDamage(b);
+        car.Take(new(new(b.Form.Length / 2, .5f, .6f), new(-1, 0, 0), 14, .2f));
+        var lamps = b.Lamps.SelectMany(l => l.Triangles).ToHashSet();
+        var marks = car.Marks.Where(m => lamps.Contains(m.Triangle)).ToArray();
+        Assert.NotEmpty(marks);
+        Assert.All(marks, m => Assert.True(b.FaceNormals[m.Triangle].X > .8f, $"{b.FaceNormals[m.Triangle]}"));
+    }
+}
