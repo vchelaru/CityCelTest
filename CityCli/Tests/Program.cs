@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -419,6 +419,45 @@ static string Hill()
 }
 
 // Grass from above with the sun on it, and with the shade of a cloud where the game says that one is, at two hours: how bright each picture is. The wind brings the clouds there.
+// With the eye at the surface of a cloud, looking away from it over an empty city, with mist and without: how far the ground close by, the land far away and the sky go toward the color of the mist, and how much mist there is.
+static string CloudMist()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var sky = new CloudSky(1, 40, new(11, 4.5f));
+    var eye = new Microsoft.Xna.Framework.Vector3(160, 50, 60);
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    float much = 0, from = 0, full = 0;
+    var color = new Microsoft.Xna.Framework.Vector3();
+    foreach (bool mist in new[] { true, false })
+    {
+        var shot = new CityRuns.Shot("", "", 160, 50, 0, Eye: eye, Target: eye + new Microsoft.Xna.Framework.Vector3(100, 0, -30), Talk: g =>
+        {
+            var clouds = g.Renderer.Clouds!;
+            g.Sky.Begin(sky);
+            clouds.Land = null;
+            // the eye at the surface of a cloud, and none before it for some way
+            float From(float x) => clouds.Outside(eye + new Microsoft.Xna.Framework.Vector3(x, 0, 0), sky, g.Sky.Drifted);
+            for (int i = 0; i < 100000 && !(MathF.Abs(From(0)) < 3 && Enumerable.Range(1, 40).All(k => From(k * 25) > Math.Min(k * 15, 59))); i++) g.Sky.Step(.25f);
+            if (MathF.Abs(From(0)) >= 3) throw new InvalidOperationException("no such place");
+            if (mist) (from, full) = (clouds.Plan.MistFrom, clouds.Plan.MistFull);
+            else clouds.Plan.MistFrom = clouds.Plan.MistFull = .001f;
+            return true;
+        });
+        var game = CityGame.Take(new CityRuns([shot], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "mist.png") });
+        if (mist) (much, color) = (game.Renderer.Clouds!.Mist, game.Renderer.Clouds.MistColor * 255);
+        else (game.Renderer.Clouds!.Plan.MistFrom, game.Renderer.Clouds.Plan.MistFull) = (from, full);
+    }
+    // in the middle of the picture, where nothing is written: how far each pixel has gone toward that color
+    float Share(int top, int bottom) => Enumerable.Range(top, bottom - top).SelectMany(y => Enumerable.Range(450, 380).Select(x => y * 1280 + x)).Select(i =>
+    {
+        Microsoft.Xna.Framework.Vector3 a = new(pictures[1][i].R, pictures[1][i].G, pictures[1][i].B), b = new(pictures[0][i].R, pictures[0][i].G, pictures[0][i].B), way = color - a;
+        return Microsoft.Xna.Framework.Vector3.Dot(b - a, way) / Math.Max(way.LengthSquared(), 1);
+    }).Order().ElementAt((bottom - top) * 190);
+    return FormattableString.Invariant($"{Share(600, 700):F3} {Share(212, 225):F3} {Share(20, 80):F3} {much:F3}");
+}
+
 static string UnderClouds()
 {
     City.Open();
