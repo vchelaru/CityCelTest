@@ -164,6 +164,13 @@ public sealed partial class CityBuilder
                 var land = Land(-half + 1, half - 1, 1.4, deep);
                 s.Marks.Add(Mark.On(dice.Of("crop", Crops), land));
                 Take(land);
+                if (g.Built > .5) continue;
+                // now and then something to look at on the way through the fields
+                double extra = dice.Unit("extra"), x = (dice.Unit("extra x") - .5) * half;
+                if (extra < .22) P(s, "scarecrow", x, 5 + 5 * dice.Unit("extra y"), dice.Below("extra turn", 60) - 30);
+                else if (extra < .4) for (int i = 0; i < 2 + dice.Below("racks", 2); i++) P(s, "hasa", x * .5, 6 + i * 4.5);
+                else if (extra < .5) P(s, "hokora", x, .1);
+                else if (extra < .65) for (int i = 0; i < 5; i++) P(s, "pampas", x + (i - 2) * 1.5, .3 + .8 * dice.Unit($"grass {i}"), dice.Below($"grass turn {i}", 360));
             }
             else if (roll < .5 && half < 13 && deep > 11)
             {
