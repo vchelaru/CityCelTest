@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>[/<section>]] [--plan <file>]",
+            "citycli check [<hub>[/<section>]] [--plan <file>] [--land <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -31,12 +31,14 @@ static class Help
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
             --plan <file>       Another file in place of city.txt, such as Tests/bent_town.txt. It is read without land.txt and drawn.txt, which are
                                 about the real city, so all its land is level. Its sections are in the towns/ folder beside it. "map", "shot" and "drive" take it too.
+            --land <file>       Another file in place of land.txt, also with --plan, for a town or a road on uneven ground. It needs the towns and roads
+                                of the plan. Nothing made from it is kept in Content/Land. "map", "shot" and "drive" take it too.
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--lanes] [--out <file.png>] [--plan <file>]",
+            "citycli map [<hub>] [--lanes] [--out <file.png>] [--plan <file>] [--land <file>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
@@ -45,11 +47,12 @@ static class Help
             --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
             --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
+            --land <file>       Another file in place of land.txt, see "check".
             """,
             "citycli map Minato"),
         new("shot",
             "Take screenshots of places named as in the plan, and print their paths",
-            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--plan <file>]",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--plan <file>] [--land <file>]",
             """
             A spot is one of:
               <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
@@ -71,6 +74,7 @@ static class Help
             --hour <h:mm>       Default: the start time in daylight.txt.
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
+            --land <file>       Another file in place of land.txt, see "check".
             """,
             "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
         new("stage",
@@ -98,7 +102,7 @@ static class Help
             "citycli talk genzo --pick 2,1 --hour 17:45"),
         new("drive",
             "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
-            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>]",
+            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
             A place is <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land.
@@ -114,6 +118,7 @@ static class Help
             --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.
             --car <name>          A file in cars/. Default: the one in handling.txt.
             --plan <file>         Another file in place of city.txt, see "check". A drive that goes on with --after needs it again.
+            --land <file>         Another file in place of land.txt, see "check". With --after too.
             Each drive has a folder of its own, out/drives/<number>. "session" takes the recording in it.
             """,
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),
