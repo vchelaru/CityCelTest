@@ -27,6 +27,52 @@ static class LandWoods
     public static bool Is(string model) => model.StartsWith("distant_");
     static string Of(string model) => model switch { "cedars" => Cedars, "woods_1" => Leaves, "woods_2" => Leaves2, LandTrees.Color => Pink, _ => One };
 
+    /// <summary>Whether a square with its trees can be seen over the hills between. If in doubt, yes.</summary>
+    public sealed class Sight(LandFar.Rough rough, double x0, double y0)
+    {
+        /// <summary>m. The highest trees and a bit; how much higher than the line of sight a hill has to be; how far the eye may move until it is looked at again; and beyond that it is somewhere else.</summary>
+        const float Trees = 27, Clear = 8, Again = 30, Elsewhere = 300;
+        const int N = 8;
+        readonly Vector3[] _tops = new Vector3[N * N];
+        Vector3? _from;
+        public bool Seen { get; private set; } = true;
+        /// <summary>Whether the eye has moved since.</summary>
+        public bool Old(Vector3 eye)
+        {
+            if (_from is not { } from) return true;
+            float moved = Vector3.DistanceSquared(from, eye);
+            if (moved > Elsewhere * Elsewhere) Seen = true;
+            return moved > Again * Again;
+        }
+
+        /// <summary>eye: in the world.</summary>
+        public void Look(Vector3 eye)
+        {
+            const double cell = LandTile.Size / N;
+            if (_from == null)
+                for (int k = 0; k < _tops.Length; k++)
+                {
+                    double x = x0 + k % N * cell, y = y0 + k / N * cell, high = double.MinValue;
+                    for (int c = 0; c < 25; c++) high = Math.Max(high, rough.At(x + c % 5 * cell / 4, y + c / 5 * cell / 4).Z);
+                    _tops[k] = new((float)(x + cell / 2), (float)(y + cell / 2), (float)high + Trees);
+                }
+            (_from, Seen) = (eye, false);
+            for (int k = 0; k < _tops.Length && !Seen; k++) Seen = !Hidden(eye, _tops[k]);
+        }
+
+        bool Hidden(Vector3 eye, Vector3 top)
+        {
+            const float step = 48;
+            float far = Vector2.Distance(new(eye.X, eye.Y), new(top.X, top.Y));
+            for (float s = 200; s < far - 150; s += step)
+            {
+                var p = Vector3.Lerp(eye, top, s / far);
+                if (rough.At(p.X, p.Y).Z > p.Z + Clear) return true;
+            }
+            return false;
+        }
+    }
+
     /// <summary>By model, in short steps, see Beside. thin: only those that are drawn beyond Thin.</summary>
     public static IEnumerable<(string, Batch)?> Batches(LandTiles tiles, int tile, PieceModels models, bool thin)
     {
@@ -58,13 +104,14 @@ static class LandWoods
         var order = found.ToArray();
         Array.Sort(order, (a, b) => a.Turn.CompareTo(b.Turn));
         yield return null;
+        var sight = new Sight(rough, at.X0, at.Y0);
         foreach (var name in Models)
         {
             var copies = new List<Copy>();
             foreach (var (_, t) in order)
                 if (Of(t.Model) == name) copies.Add(new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes)));
             if (copies.Count == 0) continue;
-            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: float.PositiveInfinity, trees: true) { From = from, Full = share, Far = models[name].Far });
+            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: float.PositiveInfinity, trees: true) { From = from, Full = share, Far = models[name].Far, Sight = sight });
             yield return null;
         }
     }

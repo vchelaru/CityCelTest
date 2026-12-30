@@ -71,6 +71,7 @@ public sealed class Batch
     internal int Shown;
     /// <summary>So many of these with Model, the others with Far.</summary>
     internal int Round;
+    internal LandWoods.Sight? Sight;
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
@@ -662,6 +663,7 @@ public sealed class CelRenderer : IDisposable
         const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         _frustum.Matrix = viewProjection;
         int at = 0;
+        _looked = false;
         _closest = DepthStart;                                          // more makes no difference
         float wide = Corner(viewProjection);
         int all = 0;                                                    // copies found
@@ -790,7 +792,8 @@ public sealed class CelRenderer : IDisposable
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
     }
 
-    /// <summary>How many of the trees of a square far away are in the picture. One group, so one draw.</summary>
+    bool _looked;                            // at a square, in this picture, see LandWoods.Sight
+    /// <summary>How many of the trees of a square far away are in the picture. One group, so two draws at most.</summary>
     void FindFar(Batch b, Vector3 eye, bool small)
     {
         (b.Shown, b.Round, b.Found) = (0, 0, default);
@@ -800,6 +803,16 @@ public sealed class CelRenderer : IDisposable
         var center = group.Center + new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
         int shown = (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1) * b.Left);
         if (shown == 0 || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint || !_hidden.Open && _hidden.Hides(center, group.Half)) return;
+        if (b.Sight is { } sight)
+        {
+            var at = eye + new Vector3(_origin.X, _origin.Y, 0);
+            if (sight.Old(at) && !_looked)
+            {
+                sight.Look(at);
+                _looked = true;
+            }
+            if (!sight.Seen) return;
+        }
         (b.Shown, b.Round) = (shown, (int)(shown * LandWoods.Round(Vector3.Distance(center, eye))));
         if (b.Fixed != null && b.FixedFrom == _origin) return;
         var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
