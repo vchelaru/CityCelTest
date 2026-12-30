@@ -148,15 +148,16 @@ public class CloudTests
                     Assert.Equal((0, 1), land.At(place, Plan.Sky.Foot, 0, 100));
     }
 
-    /// <summary>The free camera flies through a cloud, meter by meter: clear far from it, all mist inside, and no jump at its surface.</summary>
+    /// <summary>The free camera flies through a cloud, meter by meter: clear far from it, half at its surface, all mist deep inside, and no jump.</summary>
     [Fact]
     public void The_mist_of_a_cloud_comes_little_by_little()
     {
         var cloud = new CloudField.Cloud(new(5000, 6000, 0), new(500, 450, 550), 1, 0, 0, true, 0);
         CloudShape[] shapes = [new(Plan.Models[0], 100)];
-        var mist = Enumerable.Range(-900, 1800).Select(x => Clouds.Mist([cloud], shapes, Plan, Plan.Sky, null, new(5000 + x, 6000), default, Plan.Sky.Foot + 150)).ToArray();
-        Assert.True(mist[0] == 0 && mist[900] == 1 && mist[^1] == 0);
-        for (int i = 1; i < mist.Length; i++) Assert.True(MathF.Abs(mist[i] - mist[i - 1]) < .05f, $"{i - 900} m: {mist[i - 1]} to {mist[i]}");
+        var mist = Enumerable.Range(-900, 1800).Select(x => Clouds.Outside(cloud, shapes[0], Plan, 1, new(-x, 0, -150))).Select(d => (Of: Clouds.MistAt(Plan, d), To: d)).ToArray();
+        Assert.True(mist[0].Of == 0 && mist[900].Of == 1 && mist[^1].Of == 0);
+        Assert.InRange(mist.MinBy(m => MathF.Abs(m.To)).Of, .48f, .52f);
+        for (int i = 1; i < mist.Length; i++) Assert.True(MathF.Abs(mist[i].Of - mist[i - 1].Of) < .03f, $"{i - 900} m: {mist[i - 1]} to {mist[i]}");
     }
 
     /// <summary>What the artist asked for: scraps are the most, giants stand alone and far apart, and a cloudy day has banks instead of more of the same.</summary>
@@ -189,6 +190,18 @@ public class CloudTests
 [Collection("pictures")]
 public class CloudPictureTests
 {
+    /// <summary>The user: the haze of a cloud must not be stronger on what is far away.</summary>
+    [Fact]
+    public void The_mist_is_as_strong_near_as_far()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("cloud-mist");
+        Assert.True(code == 0, text);
+        var share = text.Split(' ').Select(s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();        // the ground close by, the land far away, the sky, and what it should be
+        Assert.All(share, s => Assert.InRange(s, share[3] - .03, share[3] + .03));
+        Assert.InRange(share[3], .4, .6);
+    }
+
     /// <summary>The shade on the ground is drawn by the graphics card, and the streaks of the sun ask the game: both must mean the same clouds, also after the wind has moved them.</summary>
     [Fact]
     public void The_ground_is_dark_where_the_game_says_that_a_cloud_stands_before_the_sun()
