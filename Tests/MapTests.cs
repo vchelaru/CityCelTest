@@ -177,14 +177,22 @@ public class MapTests
         bool lane = region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - f.Lane(0, s)), Math.Abs(way * off - f.Lane(1, s))) < .05)
             || region.Plan.Hubs.Any(h => h.Roads.Any(r =>
             {
+                if (r.Course != null)
+                {
+                    if (!r.Locate(at.X - h.X, at.Y - h.Y, out double u, out double beside) || u < r.A || u > r.B || !Aligned(r.Way(u), out int side)) return false;
+                    return InLane(r, beside * side);
+                }
                 double along = r.Vertical ? at.Y - h.Y : at.X - h.X, off = r.Vertical ? h.X + r.C - at.X : at.Y - h.Y - r.C;
                 if (along < r.A || along > r.B || !Aligned(r.Vertical ? (0, 1) : (1, 0), out int way)) return false;
-                off *= way;
-                // the car keeps clear of the lines: at 0 (not in a one-lane street), in the middle of each half of a main road, and at the side
-                double half = Kei.Width / 2;
-                bool In(double from, double to) => off - half > from && off + half < to;
-                return r.Class switch { "avenue" => In(0, 3.6) || In(3.6, 7) || In(7, 10.5), "alley" => Math.Abs(off) + half < 1.4, "main" => off - half > 0 && off + half < 3 || off - half > 3 && off + half < 6, "street" => off - half > 0 && off + half < 3.5, _ => Math.Abs(off) + half < 2.4 };
+                return InLane(r, off * way);
             }));
+        bool InLane(Road r, double off)
+        {
+            // the car keeps clear of the lines: at 0 (not in a one-lane street), in the middle of each half of a main road, and at the side
+            double half = Kei.Width / 2;
+            bool In(double from, double to) => off - half > from && off + half < to;
+            return r.Class switch { "avenue" => In(0, 3.6) || In(3.6, 7) || In(7, 10.5), "alley" => Math.Abs(off) + half < 1.4, "main" => off - half > 0 && off + half < 3 || off - half > 3 && off + half < 6, "street" => off - half > 0 && off + half < 3.5, _ => Math.Abs(off) + half < 2.4 };
+        }
         Assert.True(lane, where + ", which is no lane");
 
         // no other road is much closer; the car may have to go a little further for a free place, past a crossing

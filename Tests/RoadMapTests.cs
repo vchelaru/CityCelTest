@@ -77,8 +77,9 @@ public class RoadMapTests(ITestOutputHelper output)
                 Vector3 a = l.At(l.Length), b = o.At(0);
                 double gap = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)) + Math.Abs(a.Z - b.Z);
                 float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
-                // a line has a point every 2 m, which is 8 degrees in a hairpin
-                if (gap > .05 || turn > (l.Network.Freeway >= 0 && City.Freeways[l.Network.Freeway].Narrow ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
+                // a line has a point every 2 m, which is 8 degrees in a hairpin or a street that bends. Nobody drives along the line at an open end, see Link.Around
+                bool bends = l.Network.Freeway >= 0 ? City.Freeways[l.Network.Freeway].Narrow : new[] { l, o }.Any(x => x.Network.Hub >= 0 && Map.Plan(x.Network.Hub).Roads.Exists(r => r.Course != null));
+                if (gap > .05 || !l.Around && !o.Around && turn > (bends ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
             }
         Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
     }
@@ -117,7 +118,16 @@ public class RoadMapTests(ITestOutputHelper output)
                 var p = l.At(l.Length / 2);
                 var w = l.Way(l.Length / 2);
                 float off;
-                if (Map.Plan(hub.Hub).Roads.Find(r => r.Name == l.Road) is { } r) off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
+                if (Map.Plan(hub.Hub).Roads.Find(r => r.Name == l.Road) is { } r)
+                {
+                    if (r.Course != null)
+                    {
+                        Assert.True(r.Locate(l.X + p.X - Map.Plan(hub.Hub).X, l.Y + p.Y - Map.Plan(hub.Hub).Y, out double u, out double o));
+                        var d = r.Way(u);
+                        off = (float)o * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));
+                    }
+                    else off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
+                }
                 else
                 {
                     var line = City.Hubs[hub.Hub].Decks.First(d => d.Name == l.Road).Line;
