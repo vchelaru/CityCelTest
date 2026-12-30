@@ -89,6 +89,8 @@ public sealed class Batch
     internal static float Farthermost = float.MaxValue;
     /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
     internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
+    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade.</summary>
+    internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
     internal CelModel At(int band) => band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
@@ -125,6 +127,8 @@ public sealed class Batch
     internal readonly record struct Block(int Start, int Count, Vector3 Center, float Radius);
     /// <summary>Of a model with sections, of which there is one copy that isn't turned: the triangles to draw. Sections in view that follow each other are one draw.</summary>
     internal readonly List<(int First, int Count)> Runs = new();
+    /// <summary>The same for each of the shadow maps.</summary>
+    internal readonly List<(int First, int Count)>[] ShadowRuns = Array.ConvertAll(new int[CelRenderer.CascadeCount], _ => new List<(int, int)>());
     /// <summary>The sections that are not drawn, because something finer stands there.</summary>
     internal bool[]? Hidden;
     /// <summary>For each group: whether hills shade all of it, and for which HillMap.Shown that was found out.</summary>
@@ -220,9 +224,23 @@ public sealed class Batch
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
-            if (Runs.Count > 0 && Runs[^1] is var (first, count) && first + count == p.First) Runs[^1] = (first, count + p.Count);
-            else Runs.Add((p.First, p.Count));
+            Add(Runs, p);
         }
+    }
+
+    static void Add(List<(int First, int Count)> runs, in CelModel.Section p)
+    {
+        if (runs.Count > 0 && runs[^1] is var (first, count) && first + count == p.First) runs[^1] = (first, count + p.Count);
+        else runs.Add((p.First, p.Count));
+    }
+
+    /// <summary>Finds the runs that can throw a shadow in map c, see CelRenderer.Casts.</summary>
+    internal void FindShadowRuns(int c, Vector3 shift, in Matrix light, Vector4[] cascades, List<Vector3> sides)
+    {
+        ShadowRuns[c].Clear();
+        shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
+        foreach (ref readonly var p in Model.Sections.AsSpan())
+            if (CelRenderer.Casts(Vector3.Transform(p.Center + shift, light), p.Radius, cascades, c, sides)) Add(ShadowRuns[c], p);
     }
 
     /// <summary>Its copies look like this from now on. For a batch that moves.</summary>
@@ -451,7 +469,8 @@ public sealed class CelRenderer : IDisposable
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
                     var model = b.Caster(c).Model;
-                    Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    if (model.Sections.Length == 0) Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
                 }
             // the last one shows places so far away that smoke is hardly seen there
             if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _sides)) DrawCalls += effects!.DrawSmokeShadow();
@@ -797,6 +816,9 @@ public sealed class CelRenderer : IDisposable
                         }
                 }
                 b.ShadowCount[c] = at - b.ShadowStart[c];
+                if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) continue;
+                b.FindShadowRuns(c, shift, _lightView, _cascades, _sides);
+                _places[at - 1] = _places[at - 1].By(-_sunNow * Batch.SetLand);
             }
         }
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
