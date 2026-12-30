@@ -2,6 +2,14 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-roads/low-bridges-2-before-after.jpg"><img src="2026-12-30-roads/low-bridges-2-before-after.jpg" width="480" alt="Rivers pass under the bridges, river lowered: before (red) and after (green)"></a><br>
+Rivers pass under the bridges, river lowered: before (red) and after (green)
+
+<a href="2026-12-30-roads/low-bridges-1-before-after.jpg"><img src="2026-12-30-roads/low-bridges-1-before-after.jpg" width="480" alt="Rivers pass under the bridges, road raised: before (red) and after (green)"></a><br>
+Rivers pass under the bridges, road raised: before (red) and after (green)
+
 ## 2026-12-29
 
 <a href="2026-12-29-roads/wider-roads-2-before-after.jpg"><img src="2026-12-29-roads/wider-roads-2-before-after.jpg" width="480" alt="Wider roads in the gorge and on the switchbacks: before (left) and after (right)"></a><br>
