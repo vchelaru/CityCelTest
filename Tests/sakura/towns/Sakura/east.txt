@@ -1,2 +1,6 @@
-# Shops along the road to the coast. All of its streets are shared.
+# Shops along the road to the coast. Its own lanes lead to the houses behind them.
+road Higashi_ura lane 190,25 -> 178,95 -> 184,170
+road Hanare      lane 86.5,81.5 -> 135,92 -> 178,95
+
+area houses 105,40 -> 262,138 built=.75
 area houses 200,-40 -> 520,190 konbini=1 ramen=3 zakkyo=2

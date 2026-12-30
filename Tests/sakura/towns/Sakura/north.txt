@@ -1,4 +1,5 @@
-# Farms toward the river. There are no farmhouses yet, so it has houses with a yard here and there.
+# Farms toward the river, and a hamlet at the crossing with the old road.
 road River_road street -320,510 -> -180,590 -> 25,600 -> 180,630 -> 320,615 -> 420,540
 
-area houses -340,470 -> 450,980 yard=1 apartment=0
+center 25,600 dense=20 reach=190
+area houses -340,470 -> 450,980 built=.8 apartment=0 townhouse=1
