@@ -88,7 +88,7 @@ public class PushedCarsTests
 
     static (HitCars Cars, Scene Scene) Hit(Movables things, Palette palette)
     {
-        var scene = new Scene(_ => { }, palette, new(0, 0, 1, 1), [], CityFiles.Root, things);
+        var scene = new Scene(_ => { }, palette, new(0, 0, 1, 1), [], things);
         return (new HitCars(_ => { }, things, scene, null!), scene);
     }
 

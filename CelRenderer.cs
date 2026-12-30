@@ -313,6 +313,9 @@ public sealed class CelRenderer : IDisposable
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
+    /// <summary>Null: a sky without clouds.</summary>
+    public Clouds? Clouds { get; set; }
+    Look _look = Look.Painted();
     readonly EffectParameter _contour, _behind, _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _aloft, _air, _airColor, _airLow;
 
@@ -389,6 +392,7 @@ public sealed class CelRenderer : IDisposable
     {
         _streaks.Dispose();
         Hills.Dispose();
+        Clouds?.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _instances, _screen }) r?.Dispose();
     }
 
@@ -414,6 +418,7 @@ public sealed class CelRenderer : IDisposable
         bool moon = Night != null && CityCelTest.Night.Moonlit(hour);
         if (moon) (sun, disc) = (CityCelTest.Night.MoonWay, CityCelTest.Night.MoonSeen);
         Hills.SetTime(hour, !moon);
+        _look = look;
         _sunNow = sun;
         AimLight();
         _sun.SetValue(sun);
@@ -468,6 +473,9 @@ public sealed class CelRenderer : IDisposable
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
+
+        if (Clouds == null) CityCelTest.Clouds.None(_fx);
+        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look);
 
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
@@ -602,6 +610,12 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
         DrawCalls += effects?.DrawMarks() ?? 0;
+        if (Clouds != null)
+        {
+            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super, projection.M43 / (projection.M33 + 1), small != null);
+            Triangles += Clouds.Triangles;
+            _device.RasterizerState = AllFaces;
+        }
         _device.DepthStencilState = DepthStencilState.DepthRead;
         (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);

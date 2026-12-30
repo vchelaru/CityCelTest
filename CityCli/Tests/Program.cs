@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -380,6 +380,33 @@ static string Hill()
     var shot = new CityRuns.Shot("", "", 160, 50, 180, Talk: g => { game = g; return true; });
     CityGame.Take(new CityRuns([shot, Behind(6), Behind(.5f), Behind(1.5f)], "out", 17, p => { pictures.Add(p); rays.Add((int)(game!.RaysShown * 100)); }) { City = region, Picture = Path.Combine("out", "hill.png") });
     return string.Join(' ', pictures.Select(p => p.Skip(1280 * 400).Count(c => c.R > 150 && c.R > c.B + 60)).Concat(rays));
+}
+
+// Grass from above with the sun on it, and with the shade of a cloud where the game says that one is, at two hours: how bright each picture is. The wind brings the clouds there.
+static string UnderClouds()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var sky = new CloudSky(1, 680, new(11, 4.5f));
+    var bright = new List<int>();
+    foreach (double hour in new[] { 14, 17.0 })
+    {
+        var light = Daylight.SunPath.Light(hour);
+        CityRuns.Shot At(bool shade) => new("", "", 160, 50, 180, Eye: new(400, 401, 40), Target: new(400, 400, 0), Talk: g =>
+        {
+            g.Sky.Begin(sky);
+            bool There()
+            {
+                (g.Renderer.Clouds!.Sky, g.Renderer.Clouds.Drifted) = (sky, g.Sky.Drifted);
+                return Enumerable.Range(0, 49).All(i => g.Renderer.Clouds.Shades(new(400 + (i % 7 - 3) * 12, 400 + (i / 7 - 3) * 12), 0, light) == shade);
+            }
+            for (int i = 0; i < 3000 && !There(); i++) g.Sky.Step(5);
+            return There() ? true : throw new InvalidOperationException("no such place");
+        });
+        CityGame.Take(new CityRuns(new[] { At(false), At(true) }, "out", hour, p => bright.Add((int)p.Average(c => c.R + c.G + c.B))) { City = region, Picture = Path.Combine("out", "clouds.png") });
+    }
+    return string.Join(' ', bright);
 }
 
 // Woods behind that mountain, at some hours: how many pixels change when the trees that stand in its shade throw no shadows, how many are in warm light, and the triangles without and with them.

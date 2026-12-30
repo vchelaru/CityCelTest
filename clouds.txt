@@ -1,0 +1,34 @@
+# The clouds: their models, how many there are of each size, how they stand in groups, and their colors. Edit, save, and press H in the running app to load it again. No rebuild.
+
+# ---- what the game may change while it runs, as weather will
+sky      1  680          # 0 none, 1 all of the clouds below. And meters over the sea where they begin; mountains reach 400 to 1900
+wind     1,0.4  12       # where it blows to: 1,0 east, 0,1 north. And how fast the clouds and their shadows move, in m/s
+
+# ---- models. Made of balls that melt into each other over a flat foot:
+#   large: balls along its length. tall: 1 is a usual heap. wide: for its length. lumps, small: how many smaller balls sit on those, and on them. gaps: 0 to 0.5, torn between the large ones.
+#   model <name> mesh      takes Content/Models/City/<name>.mesh instead, made with Blender like every other model: 2 long, around 0,0, its foot at height 0, the outside smooth.
+#                          far_<name>.mesh, if there is one, is for farther away. Its colors come from here.
+model heap     large 3  tall 1.0   wide 0.60  lumps 22  small 46
+model broad    large 4  tall 0.72  wide 0.75  lumps 22  small 46
+model high     large 5  tall 1.25  wide 0.65  lumps 22  small 46
+model low      large 3  tall 0.6   wide 0.55  lumps 22  small 46
+model bank     large 4  tall 0.95  wide 0.70  lumps 22  small 46
+model big      large 5  tall 1.1   wide 0.60  lumps 22  small 46
+
+# ---- sizes, the largest first. The counts are for a square of 24.6 km with all clouds in it.
+#   half: half its length in meters. tall, foot: how much higher it is than its model, and meters over the foot of all. room: how close to an earlier one, 1 is side by side.
+#   chance: 1 stands anywhere, 0 only in dense places, see groups. beside <m>: they stand around clouds that are longer than that. thin: without a line and without a shadow.
+#   models: a name twice comes twice as often.
+size large     count 150  half 230-640   tall 1  foot -25-60  room 1.05  chance 1  models heap broad high low bank big
+size small     count 64   half 115-320   tall 1  foot -25-60  room 1.05  chance 1  models heap broad high low bank big
+
+seed     5               # another number, other places
+# With a chance below 1, clouds stand in groups and rows with open sky between them. Meters from one group to the next, and from one row to the next across the wind.
+# The last number is how much the rows count beside the groups: 0 no rows
+groups   5000-20000
+rows     2500-4000  0.8
+
+# ---- colors at 14:00: the light side, the step between, the dark side and the line. At other hours they turn with "clouds" and "shadow" in daylight.txt and night.txt
+colors   #FFFFFF #D6EBFF #9EC7F7 #6893D9
+steps    0.42 0.02       # how much a side must face the sun to be light, and not to be dark: 1 straight at it, -1 away
+shadow   0.82            # how dark it is under them, 0 to 1

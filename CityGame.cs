@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -63,6 +63,8 @@ public sealed partial class CityGame : Game
     Day _day = null!;
     /// <summary>The light atmosphere. Whoever wants another asks here.</summary>
     public HazeNow Haze { get; } = new();
+    /// <summary>How many clouds there are now, how high, and the wind that moves them. clouds.txt says what they are when the game begins.</summary>
+    public CloudSkyNow Sky { get; } = new();
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
     EffectBuffers _effectBuffers = null!;
@@ -240,6 +242,8 @@ public sealed partial class CityGame : Game
         // ---- layer 3
         var day = LoadDay() ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
+        if (!LoadClouds()) throw new FormatException(_problem);
+        Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
@@ -370,7 +374,8 @@ public sealed partial class CityGame : Game
             there = true;
         }
         finally { if (!there) next.Dispose(); }
-        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany, _onLand = source.Regions[0].Plan.Land != null);
+        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, things, HowMany);
+        _onLand = source.Regions[0].Plan.Land != null;
         _surroundings?.Dispose();
         _nightLights?.Forget();
         Repaint(palette);
@@ -432,6 +437,7 @@ public sealed partial class CityGame : Game
         LoadCarsAgain();
         Session?.Uses("car", CarTexts);
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
+        LoadClouds();
         if (LoadDay() is { } day)
         {
             day.Set(_day.Hour);                                               // new colors, same time
@@ -440,6 +446,26 @@ public sealed partial class CityGame : Game
         ThingsBack();
         Reload();
         LoadTalks();
+    }
+
+    CloudPlan? _cloudPlan;
+    string? _cloudText;
+
+    /// <summary>clouds.txt, when it has changed. With a mistake the clouds from before stay, and the reason is on screen.</summary>
+    bool LoadClouds()
+    {
+        if (Load("clouds.txt", CloudPlan.Parse) is not { } plan) return false;
+        if (_cloudText == _texts["clouds.txt"]) return true;
+        try
+        {
+            var clouds = new Clouds(GraphicsDevice, _fx, plan, ReadPalette());
+            _renderer.Clouds?.Dispose();
+            _renderer.Clouds = clouds;
+        }
+        catch (IOException e) { Problem(e.Message); return false; }          // a model that isn't there
+        (_cloudText, _cloudPlan) = (_texts["clouds.txt"], plan);
+        Sky.Set(plan.Sky);
+        return true;
     }
 
     /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>
@@ -674,6 +700,7 @@ public sealed partial class CityGame : Game
         _effects.Step(car);
         Fume(car);
         Session?.Step(car);
+        Sky.Step((float)CarPhysics.Car.Step);                                              // with the car, so that a recorded drive has the same clouds
     }
 
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>
@@ -833,15 +860,15 @@ public sealed partial class CityGame : Game
         // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
         float near = _around.Regions.SelectMany(r => r.Built.Region.Hubs).Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
         _scene.Towering.Move(0, new Copy(from + new Vector4(0, 0, -900 * (1 - near) - 15, 0)), _origin);
-        var peak = _scene.Backdrop[0].Place;
+        var peak = _scene.Peak;
         var (sin, cos) = MathF.SinCos(-.62f * near);
-        if (_onLand) from.Z = _free ? _fly.Eye.Z : eye.Z;                              // the clouds stand behind the farthest hills of the land, at any height
         var aside = new Vector4(peak.X * cos - peak.Y * sin, peak.X * sin + peak.Y * cos, peak.Z, peak.W);
-        for (int i = 0; i < _scene.Backdrop.Length; i++) (i == 0 ? _scene.Mountain : _scene.Clouds).Move(Math.Max(i - 1, 0), new Copy((i == 0 ? aside : _scene.Backdrop[i].Place) + from + (i == 0 && _onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
+        _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.Haze = Haze.Now;
+        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now, Sky.Drifted);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (Stage.Now != null) rays = 0;
@@ -883,7 +910,7 @@ public sealed partial class CityGame : Game
         Vector3 light = SunPath.Light(_day.Hour), sun = Vector3.TransformNormal(SunPath.Disc(_day.Hour), view);
         float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
         var (at, height) = _free ? (new Flat(_fly.Eye.X, _fly.Eye.Y) + _origin, _fly.Eye.Z) : (_car.State.InWorld, _car.State.Height + _car.Values.RoofHeight);
-        if (_renderer.Hills.Shades(at, height)) lit = 0;                              // a mountain stands before the sun
+        if (_renderer.Hills.Shades(at, height) || lit > 0 && _renderer.Clouds!.Shades(at, height, light)) lit = 0;       // a mountain or a cloud stands before the sun
         _rays.Step(lit, new(sun.X, sun.Y, -sun.Z), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
         _unseen = 0;
     }

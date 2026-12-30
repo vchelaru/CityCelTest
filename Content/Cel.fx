@@ -307,7 +307,31 @@ float2 HillRow(float2 at, float3 w)
     return tex2D(HillSampler, at - float2(HillSize.x, 0)).rg * w.x + tex2D(HillSampler, at).rg * w.y + tex2D(HillSampler, at + float2(HillSize.x, 0)).rg * w.z;
 }
 
+// The shade of clouds, see Clouds.cs. The map is the whole field, seen along the sunbeams at one height. r: how far inside of a cloud, g: how high that is / 2550
+float4 CloudFrom;                   // xy: where the renderer's point is in the field, z: 1 / its size in meters, w: that height
+float4 CloudWay;                    // xy: meters to the side for each one that something is lower, z: how dark it is, 0 to 1
+texture CloudMap;
+sampler2D CloudSampler = sampler_state
+{
+    Texture = <CloudMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Wrap; AddressV = Wrap;
+};
+
+// 1 in the sun
+float UnderClouds(float3 world)
+{
+    float2 c = tex2D(CloudSampler, (world.xy + CloudWay.xy * (CloudFrom.w - world.z)) * CloudFrom.z + CloudFrom.xy).rg;
+    // The border is some decimeters wide at the least. Any sharper, the steps of the graphics card's filter would show as teeth in it
+    return 1 - saturate((c.r - .3) / max(fwidth(c.r), .012) + .5) * step(world.z, c.g * 2550) * CloudWay.z;
+}
+
+float OverMountains(float3 world);
+
 float OverHills(float3 world)
+{
+    return min(OverMountains(world), Aloft > 1 ? 1 : UnderClouds(world));
+}
+
+float OverMountains(float3 world)
 {
     float2 at = (world.xy - HillAt) / HillStep, i = floor(at), t = at - i, u = 1 - t;
     float2 a = u * u / 2, d = t * t / 2, b = 1 - a - d, mid = (i + .5) * HillSize;
@@ -499,13 +523,18 @@ SkyOut SkyVS(float3 position : POSITION0)
     return o;
 }
 
-float4 SkyPS(SkyOut i) : COLOR0
+float3 SkyBands(float3 ray)
 {
-    float3 ray = normalize(i.Ray);
     float v = saturate(ray.z * 600.0 / 210.0) * 7;
     float k = floor(v);
     float edge = saturate((v - k) / max(fwidth(v), .0001));
-    float3 color = lerp(Sky[(int)max(k - 1, 0)], Sky[(int)k], edge);
+    return lerp(Sky[(int)max(k - 1, 0)], Sky[(int)k], edge);
+}
+
+float4 SkyPS(SkyOut i) : COLOR0
+{
+    float3 ray = normalize(i.Ray);
+    float3 color = SkyBands(ray);
     float d = dot(ray, SunDisc);
     return float4(lerp(color, SunColor, saturate((d - SunSize) / max(fwidth(d), .000001) + .5)), 1);
 }
@@ -1160,3 +1189,94 @@ float4 NightGroundPS(NightOut i) : COLOR0
 
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
+
+// ------------------------------------------------------------ clouds, see Clouds.cs
+float3 CloudLight, CloudMid, CloudDark, CloudRim;
+float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
+float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
+
+struct CloudOut
+{
+    float4 Clip : POSITION0;
+    float3 P : TEXCOORD0;           // from the eye
+    float4 N : TEXCOORD1;           // w: height in the cloud, 0 to 1
+};
+
+// size: half its length, half its width, and its height for a model that is 1 high
+CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
+{
+    CloudOut o;
+    float s, c;
+    sincos(place.w, s, c);
+    float3 p = position * size.xyz, n = normalize(normal.xyz / size.xyz);
+    o.P = float3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + (place.xyz - Eye);
+    o.N = float4(n.x * c - n.y * s, n.x * s + n.y * c, n.z, normal.w);
+    o.Clip = ToClip(o.P);
+    return o;
+}
+
+// Far away they turn into the haze, and at their end into the sky behind them
+float3 CloudFar(float3 c, float3 p)
+{
+    float d = length(p);
+    c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
+}
+
+float4 CloudPS(CloudOut i) : COLOR0
+{
+    float3 n = normalize(i.N.xyz);
+    // its foot is dark, and its top a little lighter than the sun alone would make it
+    float tone = dot(n, Sun) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
+    float3 c = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((tone - CloudSteps.x) / w + .5)), saturate((tone - CloudSteps.y) / w + .5));
+    return float4(CloudFar(c, i.P), MarkRoom);
+}
+
+// The line around it: the same model a little larger, seen from inside. It fades with the distance
+CloudOut CloudLineVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
+{
+    CloudOut o = CloudVS(position, normal, place, size);
+    o.P += normalize(o.N.xyz) * min(1.5 * LineScale * length(o.P) / PixelsPerMeter, size.x * .02);
+    o.Clip = ToClip(o.P);
+    return o;
+}
+
+float4 CloudLinePS(CloudOut i) : COLOR0
+{
+    return float4(CloudFar(lerp(CloudRim, CloudDark, smoothstep(2500, 7000, length(i.P))), i.P), MarkRoom);
+}
+
+// ---- the map of their shade: a disc for each ball of a cloud
+float4 CloudBeam;                   // xy: the way that the shade gets longer, z: how much
+float2 CloudShift;                  // 1 to the side for what comes in there
+float CloudMuch;                    // see CloudSky
+
+struct CloudShadeOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; float High : TEXCOORD1; };
+
+// ball: from the middle of its cloud, and its radius. of: where the cloud is in the field, over the foot of all, and from which number on it is there
+CloudShadeOut CloudShadeVS(float3 corner : POSITION0, float4 ball : TEXCOORD1, float4 of : TEXCOORD2)
+{
+    CloudShadeOut o;
+    float grown = smoothstep(of.w, of.w + .06, CloudMuch), over = 90 - of.z;             // from its foot up to the height of the map, see Clouds.Middle
+    ball *= grown;
+    float2 along = CloudBeam.xy;
+    float2 p = of.xy + ball.xy + CloudWay.xy * (over - ball.z) + (along * corner.x * CloudBeam.z + float2(-along.y, along.x) * corner.y) * ball.w * 1.43;
+    // the cloud as a whole is brought into the field, so that its balls stay together
+    float2 whole = (of.xy + CloudWay.xy * over) * CloudFrom.z;
+    p = p * CloudFrom.z - floor(whole) + CloudShift * (1 - 2 * step(.5, frac(whole)));
+    o.Clip = grown > 0 ? float4(p.x * 2 - 1, 1 - p.y * 2, .5, 1) : float4(0, 0, -2, 1);
+    o.At = corner.xy * 1.43;
+    o.High = CloudFrom.w - over + ball.z;
+    return o;
+}
+
+float4 CloudShadePS(CloudShadeOut i) : COLOR0
+{
+    float inside = 1.3 - length(i.At);                  // .3 at the outline
+    clip(inside);
+    return float4(inside, i.High / 2550, 0, 1);
+}
+
+technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
+technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
+technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }
