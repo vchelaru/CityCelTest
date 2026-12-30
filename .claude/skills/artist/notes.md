@@ -1,0 +1,9 @@
+# What the user decided about the look
+
+## Cars
+
+The user approved this style on 2026-12-30. The small car (`car` in `art/kit.py`) is the example that every other car matches.
+
+- **A slightly thicker line around a car, against what is behind it, and much finer lines on it.** Strong lines inside made the cars look elementary. Both widths are at the top of `Content/Cel.fx`: `CarContour` and `CarInside`.
+- **Every part is real geometry.** Windows sit in slightly, doors have a cut seam, lamps, plate and handles are parts of their own.
+- **Every kind of part has one solid color.** Nothing is painted on to look like a line or a detail, because painted lines next to drawn ones look bad. Only signs and stripes are flat, and they have no lines.

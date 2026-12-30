@@ -352,6 +352,17 @@ def groove(m, path, out, across, paint, wide=.012, deep=.014):
         m._f([i + c for c in (f[::-1] if turned else f)], paint)
 
 
+def shoulder(m, x, s, W, z0, belt, bevel, paint):
+    """The seam of a door up a body's side and over its round edge, to below the cabin. s: -1 right, 1 left."""
+    groove(m, [(x, s * y, z) for y, z in ((W, z0), (W, belt - bevel), (W - bevel * .29, belt - bevel * .29), (W - bevel, belt))], (0, s, 0), (1, 0, 0), paint)
+
+
+def pillar(m, quad, s, u, paint):
+    """The same up a cabin's side, to the roof. u: along the side, from the tail."""
+    u = u if s < 0 else 1 - u
+    groove(m, lay(quad, [(u, 0), (u, .97)]), (0, s, 0), (1, 0, 0), paint)
+
+
 def arches(ob, name, root, paint, W, axles, r=None, lip_out=.022, lip_wide=.055):
     """Cut the wheel wells out of a car body and give each a painted lip, so the tyre reads apart from the body."""
     r = r or WHEEL_R
@@ -425,15 +436,15 @@ def car(name, loc, heading, paint, kind="hatch"):
     # sides: the doors, by the seams around them, with handle and rub strip.  Left to right as seen from outside.
     x, top = ((-1.45, 1.02, .42, -1.02), 1.45) if sedan else ((L0 + .05, .84, .24, L0 + .24), 1.56)      # of the cabin: rear base, front base, front roof, rear roof
     seams, sills = Mesh(), Mesh()
-    pillar = lambda u, v: (x[0] + (x[1] - x[0]) * u) * (1 - v) + (x[3] + (x[2] - x[3]) * u) * v             # x of a place on the cabin's side
-    rear, front = (pillar(u, .0) for u in (.395, .94))
+    back, rear, front = (x[0] + (x[1] - x[0]) * u for u in DOORS)           # the sedan has two on each side
+    first = back + .51 if sedan else rear                                   # where the lower edge begins: at the wheel
     for s in (-1, 1):
-        for at in (rear, front):
-            groove(seams, [(at, s * y, z) for y, z in ((W, .37), (W, belt - .09), (W - .026, belt - .026), (W - .09, belt))], (0, s, 0), (1, 0, 0), paint)
-        groove(sills, [(rear, s * W, .37), (front - .06, s * W, .37)], (0, s, 0), (0, 0, 1), paint)
-        e = side(s, rear + .012, front - .012, W, .32, belt - .02)
-        d.solid(e, [(0, .32), (1, .32), (1, .44), (0, .44)], "trim", .016)
-        d.solid(e, rounded(.06 if s < 0 else .82, .76, .18 if s < 0 else .94, .85, .01, .02), "trim", .026)
+        for at, z in ((rear, .37), (front, .37)) + (((back, .64),) if sedan else ()):
+            shoulder(seams, at, s, W, z, belt, .09, paint)
+        groove(sills, [(first, s * W, .37), (front - .06, s * W, .37)], (0, s, 0), (0, 0, 1), paint)
+        d.solid(side(s, first + .012, front - .012, W, .50, .567), [(0, 0), (1, 0), (1, 1), (0, 1)], "trim", .016)
+        for at in (rear, back) if sedan else (rear,):
+            d.solid(side(s, at + .09, at + .24, W, .745, .795), rounded(0, 0, 1, 1, .08, .22), "trim", .026)
     carve(ob, name, root, holes, seams, sills)
     for s in (-1, 1):                        # mirrors
         d.box((.57, s * (W + .06), belt + .07), (.05, .16, .04), "trim")
@@ -442,7 +453,7 @@ def car(name, loc, heading, paint, kind="hatch"):
     if kind == "open":
         cockpit(d, name, root, W, belt)
     else:
-        cabin(d, name, root, paint, W, belt, x, top)
+        cabin(d, name, root, paint, W, belt, x, top, DOORS if sedan else DOORS[1:])
     if sedan:                                # green waistband and a roof lamp
         for s in (-1, 1):
             y = s * (W + .005)
@@ -484,7 +495,10 @@ def side(s, x0, x1, y, z0, z1, y1=None):
     return [(a, s * y, z0), (b, s * y, z0), (b, s * y1, z1), (a, s * y1, z1)]
 
 
-def cabin(d, name, root, paint, W, belt, x, top):
+DOORS = .045, .395, .94       # where the seams of the doors are along the cabin, from the tail: the rear door of a sedan, and the front door
+
+
+def cabin(d, name, root, paint, W, belt, x, top, doors):
     T = W - .10                   # roof height, roof half width
     z0, w0 = belt - .03, W - .015
     B = [(x[0], -w0, z0), (x[1], -w0, z0), (x[1], w0, z0), (x[0], w0, z0)]
@@ -507,8 +521,8 @@ def cabin(d, name, root, paint, W, belt, x, top):
         large = [(f(u), v) for u, v in [(.42, .16), (.89, .16), (.92, .24), (.89, .86), (.42, .86)]][::flip]
         glass(q, large, "glassdark", .20, .82, [(.47, .55, .10), (.60, .63, .10)])
         glass(q, small, "glassdark", .20, .82, [(.13, .18, .08)])
-        for u in (.395, .94):                # the seam of the door goes on up to the roof
-            groove(seams, lay(q, [(f(u), 0), (f(u), .97)]), (0, s, 0), (1, 0, 0), paint)
+        for u in doors:
+            pillar(seams, q, s, u, paint)
     carve(ob, name + "_cabin", root, holes, seams)
 
 
@@ -539,27 +553,28 @@ def kei_truck(name, loc, heading, paint="white", load=True):
     R = [(.46, -T, top), (1.20, -T, top), (1.20, T, top), (.46, T, top)]
     c = Mesh()
     c.hexa(B, R, paint)
-    c.build(name + "_cab", "cars", .07, root, 4)
-    front = [B[1], B[2], R[2], R[1]]
-    d.panel(front, rr(.07, .22, .93, .90, .04, .06), "glass")
-    d.panel(front, slash(.18, .30, .26, .84, .12), "glint", .020)
-    d.panel(front, slash(.36, .40, .26, .84, .12), "glint", .020)
-    d.panel([B[3], B[0], R[0], R[3]], rr(.14, .42, .86, .86, .04, .06), "glassdark")
+    cab, holes, seams, sills = c.build(name + "_cab", "cars", .07, root, 4), Mesh(), Mesh(), Mesh()
+    glint = lambda *stripes: [(slash(*uv), "glint") for uv in stripes]
+    window(d, holes, [B[1], B[2], R[2], R[1]], rr(.07, .22, .93, .90, .04, .06), "glass", paint, glint((.18, .30, .28, .84, .12), (.36, .40, .28, .84, .12)))
+    window(d, holes, [B[3], B[0], R[0], R[3]], rr(.14, .42, .86, .86, .04, .06), "glassdark", paint)
     for s, q in ((-1, [B[0], B[1], R[1], R[0]]), (1, [B[2], B[3], R[3], R[2]])):
         f = (lambda u: u) if s < 0 else (lambda u: 1 - u)
-        w = [(f(u), v) for u, v in [(.12, .34), (.86, .34), (.84, .88), (.12, .88)]][::1 if s < 0 else -1]
-        d.panel(q, w, "glassdark")
-        d.panel(q, slash(.34, .46, .38, .84, .10), "glint", .018)
-        d.panel(q, rr(min(f(.14), f(.26)), .16, max(f(.14), f(.26)), .22, .01, .01), "black", .014)
-        d.box((1.42, s * (W + .08), 1.18), (.08, .16, .20), "black")
+        w = [(f(u), v) for u, v in [(.14, .34), (.86, .34), (.84, .88), (.14, .88)]][::1 if s < 0 else -1]
+        window(d, holes, q, w, "glassdark", paint, glint((.34, .46, .39, .84, .10)))
+        for u in (.075, .93):
+            pillar(seams, q, s, u, paint)
+        groove(sills, lay(q, [(f(.075), .06), (f(.93), .06)]), (0, s, 0), (0, 0, 1), paint)
+        d.solid(q, rounded(min(f(.14), f(.28)), .16, max(f(.14), f(.28)), .22, .015, .015), "trim", .024)
+        d.box((1.42, s * (W + .08), 1.18), (.08, .16, .20), "trim")
+    carve(cab, name + "_cab", root, holes, seams, sills)
     nose = [(1.64, -W, .42), (1.64, W, .42), (1.62, W, .72), (1.62, -W, .72)]
     for u in (.06, .76):
-        d.panel(nose, rr(u, .30, u + .18, .90, .02, .08), "chrome", .015)
-    d.panel(nose, rr(.36, .30, .64, .72, .01, .03), "yellow", .015)
+        d.solid(nose, rounded(u, .30, u + .18, .90, .015, .06), "headlamp", .024, -.04)
+    d.solid(nose, rounded(.36, .30, .64, .72, .008, .03), "yellow", .016)
     tail = [(-1.62, W, .36), (-1.62, -W, .36), (-1.62, -W, .60), (-1.62, W, .60)]
     for u in (.06, .80):
-        d.panel(tail, rr(u, .2, u + .14, .8, .01, .05), "taillight", .015)
-    d.panel(tail, rr(.38, .14, .62, .86, .01, .03), "yellow", .015)
+        d.solid(tail, rounded(u, .2, u + .14, .8, .012, .05), "taillamp", .022, -.03)
+    d.solid(tail, rounded(.38, .14, .62, .86, .008, .03), "yellow", .016, -.03)
     bump = Mesh()
     bump.box((1.60, 0, .34), (.18, 2 * W + .02, .16), "bumper")
     bump.build(name + "_bumper", "cars", .04, root)
