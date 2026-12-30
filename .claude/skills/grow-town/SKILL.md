@@ -28,7 +28,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
-- **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty until issue 8 is done.
+- **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty until issue 8 is done. `citycli drive` has no lane to follow there either and scrapes along the railing, so start it after the first crossing (`map --lanes` shows the lanes).
 - **Trying a plan without touching `city.txt`:** `--plan Tests/bent_town.txt` with `check`, `map`, `shot` and `drive`. It has no `land.txt` then, so its ground is level.
 - **Two sections with no shared street between them get in each other's way.** Their houses stand back to back, and the section whose name comes first gets the land. A border along a shared street avoids it.
 - **A station needs 280 m without streets along its rails**, 140 m to each side, always straight. Look for that room before the streets around it are settled (issue 16).
