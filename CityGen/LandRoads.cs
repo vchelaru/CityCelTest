@@ -95,15 +95,17 @@ public static class LandRoads
         for (int i = 1; i < wet.Length; i++) wet[i] |= beside[i] && wet[i - 1];
         for (int i = wet.Length - 2; i >= 0; i--) wet[i] |= beside[i] && wet[i + 1];
         z = Over(land, at, wet, z, plan);
+        var before = z;
+        z = Above(land, at, z, plan);
         var kinds = at.Select((p, i) =>
         {
             for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return "bridge";
             double off = z[i] - land.Height(p.X, p.Y);
             return off > 9 ? "bridge" : off < -17 ? "tunnel" : "";
         }).ToArray();
-        // two bridges with a few meters of ground between them are one
+        // two bridges with a few meters of ground between them are one, and a road that was raised high over the ground is one long bridge there
         for (int i = 1; i < kinds.Length; i++)
-            if (kinds[i] == "" && kinds[i - 1] == "bridge" && Array.IndexOf(kinds, "bridge", i, Math.Min(3, kinds.Length - i)) is var next and > 0) Array.Fill(kinds, "bridge", i, next - i);
+            if (kinds[i] == "" && kinds[i - 1] == "bridge" && Array.IndexOf(kinds, "bridge", i, Math.Min(z[i] > before[i] + 1 ? 13 : 3, kinds.Length - i)) is var next and > 0) Array.Fill(kinds, "bridge", i, next - i);
         return new(plan, at.Select((p, i) => (p, z[i], kinds[i])).ToArray());
     }
 
@@ -136,6 +138,41 @@ public static class LandRoads
             double least = low.Max(l => Least(l, i)), h = Math.Max(soft - Math.Abs(now - least), 0);
             return Math.Max(now, least) + h * h / soft / 4;
         }).ToArray();
+    }
+
+    /// <summary>
+    /// The heights of a road that lies over the water beside it: where a river, a lake or the sea stands higher, the road climbs over its level sooner and stays there.
+    /// A river falls more steeply than the road may in places, so a road that only keeps to its grade sinks below the river it runs along.
+    /// It may climb a fifth more steeply for this, since a road up a valley climbs as steeply as it may nearly all the way.
+    /// </summary>
+    static double[] Above(Land land, Spot[] at, double[] z, Land.RoadPlan plan)
+    {
+        double grade = plan.Grade * 1.2;
+        var s = new double[at.Length];
+        for (int i = 1; i < s.Length; i++) s[i] = s[i - 1] + (at[i] - at[i - 1]).Length;
+        // a road that rises can leave its tunnel, and has water beside it there
+        for (int turn = 0; turn < 20; turn++)
+        {
+            var low = new List<(int I, double Z)>();
+            for (int i = 1; i < at.Length - 1; i++)
+                if (z[i] - land.Height(at[i].X, at[i].Y) >= -17 && land.Beside(at[i], (at[i + 1] - at[i - 1]).Unit, plan.Half) + Landscape.Above is var needs && z[i] < needs - .01) low.Add((i, needs + .05));
+            if (low.Count == 0) break;
+            var least = new double[z.Length];
+            foreach (var (l, level) in low)
+                foreach (int way in new[] { -1, 1 })
+                {
+                    // where the road gets as high soon anyway, it doesn't go down again before
+                    int k = l;
+                    while (k >= 0 && k < z.Length && z[k] < level && Math.Abs(s[k] - s[l]) < 500) k += way;
+                    bool rises = k >= 0 && k < z.Length && z[k] >= level;
+                    for (int i = l; i >= 0 && i < z.Length; i += way)
+                        if (rises && i == k) break; else least[i] = Math.Max(least[i], level - (rises ? 0 : grade * Math.Abs(s[i] - s[l])));
+                }
+            // softened as a whole, so that it begins and ends without a bend and its top is round
+            var more = Soft(z.Select((now, i) => Math.Max(least[i] - now, 0)).ToArray(), 3);
+            z = z.Zip(more, (now, up) => now + up).ToArray();
+        }
+        return z;
     }
 
     /// <summary>Near these places the tops of a road are cut so round that a fast car keeps its wheels on the road.</summary>
