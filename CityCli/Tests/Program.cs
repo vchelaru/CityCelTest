@@ -705,12 +705,12 @@ static string Materials()
     return $"{before}\n{All()}\n{game.Trouble}";
 }
 
-// Holds a key of the keyboard down for a frame. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
-static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key)
+// Holds a key of the keyboard down for a frame, or more. MonoGame has no way to feed one, so it goes into the list that Keyboard.GetState reads.
+static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, int frames = 1)
 {
     var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
     down.Add(key);
-    game.RunOneFrame();
+    for (int i = 0; i < frames; i++) game.RunOneFrame();
     down.Remove(key);
     game.RunOneFrame();
 }
@@ -741,6 +741,28 @@ static void HazeSliders(CityGame game, List<string> lines)
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.V);
     See("V again");
+}
+
+// C, then the keys of the free camera, and C again. Where each moves it, and turns it to.
+static void Fly(CityGame game, List<string> lines, Action<string> see)
+{
+    void See(string name) => lines.Add($"fly, {name}: {game.ShowsFlyKeys}");
+    See("before C");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+    See("after C");
+    see("flying");
+    foreach (var name in new[] { "W", "S", "A", "D", "E", "Q", "Left", "Right", "Up", "Down" })
+    {
+        var (from, way) = (game.Fly.Eye, game.Fly.Forward);
+        PressKey(game, Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name), 8);
+        var (moved, now) = (game.Fly.Eye - from, game.Fly.Forward);
+        var left = new Microsoft.Xna.Framework.Vector3(-way.Y, way.X, 0);
+        float ahead = Microsoft.Xna.Framework.Vector3.Dot(moved, way), aside = Microsoft.Xna.Framework.Vector3.Dot(moved, left), turned = Microsoft.Xna.Framework.Vector3.Dot(now, left), up = now.Z - way.Z;
+        string Sign(float x, string plus, string minus) => x > 1e-4f ? plus : x < -1e-4f ? minus : "";
+        lines.Add($"fly, {name}: " + (now != way ? Sign(turned, "looks left", "looks right") + Sign(up, "looks up", "looks down") : name is "E" or "Q" ? Sign(moved.Z, "up", "down") : Sign(ahead, "ahead", "back") + Sign(aside, "left", "right")));
+    }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+    See("C again");
 }
 
 // Esc in the middle of a drive, and while the first letters of a talk are typed.
@@ -803,6 +825,7 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     HazeSliders(game, lines);
+    Fly(game, lines, See);
     See("away");
     Put("Alpha.Side at 40", MathF.PI / 2);
     See("hint");

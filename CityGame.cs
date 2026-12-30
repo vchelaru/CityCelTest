@@ -57,6 +57,7 @@ public sealed partial class CityGame : Game
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     HazePanel _hazePanel = null!;
+    Gum.GueDeriving.ContainerRuntime? _flyKeys;
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
@@ -292,6 +293,12 @@ public sealed partial class CityGame : Game
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= new HazePanel(palette, Haze);
+        if (_flyKeys == null)
+        {
+            _flyKeys = _dashboard.Keys(KeyHints.Flying);
+            _flyKeys.Visible = false;
+            _flyKeys.AddToRoot();
+        }
         _miniMap ??= new MiniMap(GraphicsDevice);
         yield return 10;
     }
@@ -754,6 +761,8 @@ public sealed partial class CityGame : Game
     internal Day Day => _day;
     internal CarState Car => _car.State;
     internal bool ShowsKeys => _dashboard.ShowsKeys;
+    internal bool ShowsFlyKeys => _flyKeys!.Visible;
+    internal FlyCamera Fly => _fly;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     bool _onLand;                            // not on level ground: hills of its own instead of the drawn mountain
@@ -877,12 +886,13 @@ public sealed partial class CityGame : Game
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
+        _flyKeys!.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
         }
-        else if (_free) _hazePanel.DrawAlone(time, paused);
+        else if (_free) _hazePanel.DrawAlone(time, _flyKeys, paused);
         if (Stage.Now != null) { }
         else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else if (_loading == null) DrawHud(time);
