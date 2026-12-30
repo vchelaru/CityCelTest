@@ -73,11 +73,13 @@ public class DrawnTests
             Assert.True(s.Along.To - s.Along.From - Catalog.Width(s.Pieces.First(p => Catalog.IsBuilding(p.Name)).Name) < 4, $"{s.Title}: {s.Along}");
     }
 
-    [Fact]
-    public void A_street_that_is_not_in_the_file_keeps_its_lots_too_when_another_joins_it()
+    [Theory]
+    [InlineData("400,0", "150,0 -> 150,60")]
+    [InlineData("150,40 -> 400,0", "150,40 -> 150,100")]                         // one that bends
+    public void A_street_that_is_not_in_the_file_keeps_its_lots_too_when_another_joins_it(string rest, string side)
     {
-        const string plan = "hub New N at 0,0\nroad Long street 0,0 -> 400,0\nroad End street 0,0 -> 0,60";
-        var gone = Gone(Build(plan, RegionTests.Drawn), Build(plan + "\nroad Side street 150,0 -> 150,60", RegionTests.Drawn));
+        string plan = $"hub New N at 0,0\nroad Long street 0,0 -> {rest}\nroad End street 0,0 -> 0,-60";
+        var gone = Gone(Build(plan, RegionTests.Drawn), Build($"{plan}\nroad Side street {side}", RegionTests.Drawn));
         Assert.NotEmpty(gone);
         Assert.All(gone, g => Assert.True(g.Road == "Long" && Math.Abs(g.At - 150) < 20, $"{g.Road} at {g.At:0}"));
     }

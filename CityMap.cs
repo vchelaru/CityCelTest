@@ -234,14 +234,16 @@ public static class CityMap
         foreach (var s in region.Plan.Seas) yield return Box(On.Ground, s, Sea);
         foreach (var p in region.All.SelectMany(l => l.Pieces).Where(p => p.Name == "hill"))
             for (int i = 0; i < 12; i++) yield return Box(On.Ground, new(p.X - 60 * Math.Cos(i * .13), p.Y - 60 * Math.Sin(i * .13), p.X + 60 * Math.Cos(i * .13), p.Y + 60 * Math.Sin(i * .13)), new(84, 150, 84));
-        foreach (var kind in new[] { "walk", "pave_sidewalk", "road" })
-            foreach (var p in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == kind).SelectMany(t => t.Plots())) yield return Lie(kind == "road" ? On.Road : On.Ground, p, kind == "road" ? Road : kind == "walk" ? new(217, 221, 208) : new(200, 204, 190));
+        foreach (var p in Bent("walk")) yield return Lie(On.Ground, p, new(217, 221, 208));
+        foreach (var p in Bent("pave_sidewalk")) yield return Lie(On.Ground, p, new(200, 204, 190));
         foreach (var m in region.All.SelectMany(l => l.Marks))
             yield return Lie(m.Kind switch { "road" => On.Road, "line" or "dash" or "zebra_x" or "zebra_y" or "wave" => On.Line, _ => On.Ground }, m.Plot, m.Kind switch
             {
                 "road" => Road, "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
                 "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
             }, m.Top);
+        foreach (var p in Bent("road")) yield return Lie(On.Road, p, Road);                  // over the sidewalks of the straight ones that it crosses
+        IEnumerable<Plot> Bent(string kind) => region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == kind).SelectMany(t => t.Plots());
         foreach (var kind in new[] { "road", "line" })
             foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))
             {
