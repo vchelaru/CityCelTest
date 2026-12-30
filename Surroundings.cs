@@ -51,6 +51,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public const float Solid = 1100;
     internal const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
+    const float Jump = 200;                                          // m from one frame to the next: more than the fastest camera flies
 
     sealed class Area { public (string, Batch)[]? Copies; public (string, Batch)[] Trees = []; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = [];
         /// <summary>Its trees from far away, see LandWoods. Thin: only those that are drawn beyond LandWoods.Thin.</summary>
@@ -72,6 +73,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     Task? _thread;
     IEnumerator<bool>? _steps;                                       // instead of a thread
     (Flat3 Car, Flat3 Eye)? _done;                                   // what it prepared last, or does now
+    (Flat3 Car, Flat3 Eye)? _last;                                   // where they were the last time
+    int _jumps, _landed;                                             // how often the car or the camera jumped, and up to which of these everything is there
     public Around? Now { get; private set; }
     int _jobs, _finished;                                            // of the first load. A model counts 1, and an area, which takes longer, 20
     /// <summary>How much of the first load is made, 0 to 1.</summary>
@@ -87,13 +90,14 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - 6 * Math.Max(at.Eye.Z - 20, 0));
 
     // ------------------------------------------------------------ preparing, on any thread. Every step is short; true: it waits for the source
-    /// <summary>moving: where things still move, which need their ground.</summary>
-    IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving)
+    /// <summary>moving: where things still move, which need their ground. jumps: how many there were before it began.</summary>
+    IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving, int jumps)
     {
         bool first = _parts.Count == 0;
         // what a car stands on first, so that a jump waits for no more than that
         if (!first) foreach (bool wait in Fill(at, Solid, Solid, moving, false)) yield return wait;
         foreach (bool wait in Fill(at, Near, Far, moving, first)) yield return wait;
+        _work.Enqueue(_ => _landed = jumps);
     }
 
     /// <summary>Does all of it, each part on a thread of its own.</summary>
@@ -259,6 +263,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         _work.Enqueue(_ =>
         {
             foreach (var b in batches) if (b.Full > 0) b.Going = going.Contains(b);
+            if (_landed != _jumps) LeaveOutGoing(batches);
             var before = Now?.Batches ?? [];
             show(Now = next);
             foreach (var b in before) if (b.Fixed != null && !next.Batches.Contains(b)) b.Fixed.Dispose();
@@ -297,17 +302,39 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         if (_done is var (car, eye) && Flat3.Distance(car, at.Car) <= slack && Flat3.Distance(eye, at.Eye) <= slack) return true;
         _done = at;
         var moving = things?.AwakeAt() ?? [];
-        if (Beside.Alone) _steps = Prepare(at, moving).GetEnumerator();
-        else _thread = Task.Run(() => { foreach (bool wait in Prepare(at, moving)) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
+        var prepare = Prepare(at, moving, _jumps);
+        if (Beside.Alone) _steps = prepare.GetEnumerator();
+        else _thread = Task.Run(() => { foreach (bool wait in prepare) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
         return false;
     }
 
+    /// <summary>Nobody saw the far trees of where a jump leads, so they don't fade there.</summary>
+    void Look((Flat3 Car, Flat3 Eye) at)
+    {
+        if (_last is not var (car, eye) || Flat3.Distance(car, at.Car) > Jump || Flat3.Distance(eye, at.Eye) > Jump)
+        {
+            _jumps++;
+            LeaveOutGoing(Now?.Batches ?? []);
+        }
+        _last = at;
+    }
+
+    static void LeaveOutGoing(IReadOnlyList<Batch> batches)
+    {
+        foreach (var b in batches) if (b.Going) b.Left = 0;
+    }
+
     /// <summary>Once in every frame.</summary>
-    public void Follow(Flat3 car, Flat3 eye) => Go((car, eye), 2, Moved);
+    public void Follow(Flat3 car, Flat3 eye)
+    {
+        Look((car, eye));
+        Go((car, eye), 2, Moved);
+    }
 
     /// <summary>Returns when what the physics at a place needs is there, which it nearly always is already. all: when everything is.</summary>
     public void Need(Flat3 car, Flat3 eye, bool all)
     {
+        Look((car, eye));
         while (all || Now?.Has(new(car.X, car.Y), Solid) != true)
             if (Go((car, eye), double.MaxValue, 0)) return;
             else _thread?.Wait(1);
@@ -316,6 +343,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     /// <summary>The same as Need for everything, in turns of so many milliseconds. After each, how much is made.</summary>
     public IEnumerable<float> Load(Flat3 at, double ms)
     {
+        Look((at, at));
         while (!Go((at, at), ms, 0)) yield return Made;
     }
 
