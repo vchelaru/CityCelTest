@@ -530,11 +530,78 @@ public sealed class CityBuilder
         return (best, 0, length - best.Sum(u => u.Width));
     }
 
+    const double Block = 60;
+
+    /// <summary>The lots of a length of road that is drawn as one, from one end of it to the other. first: their index begins there.</summary>
+    List<Lot> DrawOne(Road r, int side, double a, double b, Zone area, string id, int first = 0)
+    {
+        var (uses, drawn, left) = Fill(b - a, area, id);
+        double at = a;
+        var lots = new List<Lot>();
+        foreach (var u in uses)
+        {
+            double pad = lots.Count < drawn ? 0 : left / (uses.Count - drawn);
+            lots.Add(new Lot { Road = r, Side = side, Index = first + lots.Count, Start = at, Use = u, Width = u.Width + pad });
+            at += u.Width + pad;
+        }
+        return lots;
+    }
+
+    /// <summary>
+    /// The lots of a stretch. Those of the lengths in drawn.txt stay where they were, and elsewhere each block of a road has its own, so that a
+    /// street that joins changes only the lots at its corners. A plan without a drawn.txt has every stretch drawn as one.
+    /// </summary>
+    List<Lot> DrawStretch(Road r, int side, double a, double b, Zone area, string row)
+    {
+        var lengths = _plan.Drawn?.Along(_plan.Name, r.Name, SideName(r, side), area).Where(l => l.B > a && l.A < b).ToList();
+        if (lengths == null || lengths.Exists(l => Math.Abs(l.A - a) < Eps && Math.Abs(l.B - b) < Eps)) return DrawOne(r, side, a, b, area, $"{row}/{Whole(a)}");
+        var known = lengths.SelectMany(l => DrawOne(r, side, l.A, l.B, area, $"{row}/{Whole(l.A)}")).ToList();
+        for (double u = Math.Floor(a / Block) * Block; u < b; u += Block)
+            known.AddRange(DrawOne(r, side, u, u + Block, area, $"{row}/{Whole(u)}").Where(lot => !lengths.Exists(l => l.A < lot.Start + lot.Width - Eps && l.B > lot.Start + Eps)));
+
+        var lots = new List<Lot>();
+        Lot? wider = null;                               // the last one, when it got wider
+        double at = a;
+        foreach (var lot in known.Where(l => l.Start > a - Eps && l.Start + l.Width < b + Eps).OrderBy(l => l.Start))
+        {
+            Close(lot.Start);
+            wider = lot.Start - at > Eps ? lot : null;
+            if (wider != null)
+            {
+                // nothing fits before it, so it gets wider and keeps its looks
+                lot.Id = $"{row}/{Whole(lot.Start)}";
+                (lot.Width, lot.Start) = (lot.Start + lot.Width - at, at);
+            }
+            lots.Add(lot);
+            at = lot.Start + lot.Width;
+        }
+        Close(b);
+        return lots;
+
+        void Close(double to)
+        {
+            if (to - at < Eps) return;
+            var gap = DrawOne(r, side, at, to, area, $"{row}/{Whole(at)} gap", lots.Count > 0 ? lots[^1].Index + 1 : 0);
+            if (gap.Count == 0 && lots.Count == 0) return;
+            if (gap.Count == 0 && lots[^1] == wider)
+            {
+                // wider on both sides it would stand half empty, so its place is filled together with the gaps
+                at = wider.Start;
+                lots.RemoveAt(lots.Count - 1);
+                Close(to);
+                return;
+            }
+            if (gap.Count == 0) lots[^1].Width += to - at;
+            lots.AddRange(gap);
+            at = to;
+        }
+    }
+
     void PlaceLots(Road r, int side, double a, double b, Zone area, HashSet<LotPlan> orders)
     {
         string row = $"{r.Name}/{SideName(r, side)}";
-        var (uses, drawn, left) = Fill(b - a, area, $"{row}/{Whole(a)}");
-        if (uses.Count == 0)
+        var lots = DrawStretch(r, side, a, b, area, row);
+        if (lots.Count == 0)
         {
             // too short for any building: close it with a fence and a tree
             var s = _layout.Add($"gap {row}/{Whole((a + b) / 2)}");
@@ -542,14 +609,6 @@ public sealed class CityBuilder
             for (double u = a + .8; u < b - .4; u += 1.3)
                 Put(s, r, side, u, r.Half + r.Walk + .5, dice.Chance($"kind {Whole(u * 10)}", .5) ? "vending_red" : "vending_blue");
             return;
-        }
-        double at = a;
-        var lots = new List<Lot>();
-        foreach (var u in uses)
-        {
-            double pad = lots.Count < drawn ? 0 : left / (uses.Count - drawn);
-            lots.Add(new Lot { Road = r, Side = side, Index = lots.Count, Start = at, Use = u, Width = u.Width + pad });
-            at += u.Width + pad;
         }
         var asked = _plan.Lots.Where(o => o.Road == r && o.Side == side && o.At >= a && o.At < b).ToList();
         foreach (var o in asked.Where(o => o.Centered)) Center(o, lots, a, b, area, orders);

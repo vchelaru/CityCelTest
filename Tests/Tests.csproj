@@ -32,7 +32,7 @@
     <None Include="flat_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="playground_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../city.txt;../land.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../city.txt;../drawn.txt;../land.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Content/Land/*.bin" LinkBase="Content/Land" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Content/Models/City/*body*.mesh;../Content/Models/City/wheel*.mesh" CopyToOutputDirectory="PreserveNewest" />

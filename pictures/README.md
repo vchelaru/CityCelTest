@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Sun and sky](sun-and-sky.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Light and shadow](light-and-shadow.md) · [Clouds](clouds.md) · [Cars](cars.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-30-towns/new-side-streets-before-after.jpg" width="360" alt="Three new side streets in Sakura, seen from above as a plan: before, buildings all along the street changed (orange); after, only those at the new corners. Blue is new"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Clouds](clouds.md)
 
 <a href="clouds.md"><img src="2026-12-30-clouds/clouds-mock-above.jpg" width="360" alt="Clouds of option A from above: as they were, and with varied sizes and spacing (mock)"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-30-towns/sakura-draft-1.jpg" width="360" alt="Sakura as a larger, grown town: draft 1 from above (sketch, nothing built)"></a>
 
 ## [Cars](cars.md)
 
