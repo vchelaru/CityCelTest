@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-light-and-shadow/light-atmosphere-sooner.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-sooner.jpg" width="480" alt="The light atmosphere begins at 200 m: before (left) and after (right)"></a><br>
+The light atmosphere begins at 200 m: before (left) and after (right)
+
 <a href="2026-12-30-light-and-shadow/light-atmosphere-before-after.jpg"><img src="2026-12-30-light-and-shadow/light-atmosphere-before-after.jpg" width="480" alt="Light atmosphere in the distance: before (left) and after (right)"></a><br>
 Light atmosphere in the distance: before (left) and after (right)
 
