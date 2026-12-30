@@ -566,6 +566,7 @@ public sealed class CityRuns
                 return true;
             }
             var size = game.GraphicsDevice.PresentationParameters;
+            { Prof.SDL_GL_GetDrawableSize(game.Window.Handle, out int dw, out int dh); Prof.SDL_GetWindowSize(game.Window.Handle, out int ww, out int wh); Console.WriteLine($"window {ww}x{wh}, drawable {dw}x{dh}, flags {Prof.SDL_GetWindowFlags(game.Window.Handle):X}"); }
             Prof.Tell(SpeedPlaces[_speedAt], $"{size.BackBufferWidth}x{size.BackBufferHeight}");
             _speedBegun = false;
         }

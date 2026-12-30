@@ -654,6 +654,7 @@ public sealed class CelRenderer : IDisposable
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {
         if (count == 0 || triangles == 0) return;
+        if (Prof.Has("nodraw")) { DrawCalls++; Triangles += triangles * count; return; }
         _bind[0] = new VertexBufferBinding(vertices);
         _bind[1] = new VertexBufferBinding(places ?? _instances, start, 1);
         _device.SetVertexBuffers(_bind);
@@ -705,7 +706,7 @@ public sealed class CelRenderer : IDisposable
         // Trees after everything else: most of those on hills stand behind buildings, and are passed over group by group
         for (int turn = 0; turn < 2; turn++)
         {
-        if (turn == 1) AddWalls(batches, viewProjection, eye, pixelsPerMeter);
+        if (turn == 1) { Prof.Lap("cull"); AddWalls(batches, viewProjection, eye, pixelsPerMeter); Prof.Lap("walls"); }
             foreach (var b in batches)
             {
                 bool late = b.Trees && b.Groups.Length > 0;
@@ -754,7 +755,9 @@ public sealed class CelRenderer : IDisposable
                 b.Found.End = all;
             }
         }
+        Prof.Lap("cull");
         LeaveOutHidden(batches, eye);
+        Prof.Lap("hide");
         _frustum.GetCorners(_ends);
         _ends[3] = eye;                                                 // and the far corners come after it
         Outline(_ends.AsSpan(3), _lightView, _sides);
@@ -796,6 +799,7 @@ public sealed class CelRenderer : IDisposable
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(_frustum, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_night) { Array.Clear(b.ShadowCount); continue; }
+            long t0 = Prof.Stamp();
             for (int c = 0; c < Math.Min(_maps, b.ShadowMaps); c++)
             {
                 b.ShadowStart[c] = at;
@@ -827,6 +831,7 @@ public sealed class CelRenderer : IDisposable
                 b.FindShadowRuns(c, shift, _lightView, _cascades, _sides);
                 _places[at - 1] = _places[at - 1].By(-_sunNow * Batch.SetLand);
             }
+            Prof.Add("cullshadow", t0);
         }
         Prof.Lap("cull");
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
