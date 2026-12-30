@@ -9,6 +9,11 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Heavy things need balance. Too much: driving a critically injured friend to the hospital, who dies if the player is late. Wanted: a Ghibli-like feel, where real-world things make it seem like an actual world instead of a Disney fairy tale.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
 - The big goal: driving slowly is enjoyable in itself, unlike in other driving games. The user's first idea of what it takes is how the world looks and feels: day and night, amazing lighting, haze, weather, particles, wildlife, puddles that splash, and a world where things happen, such as airplanes leaving contrails.
+  - Slow shows you more: things you miss at 100 km/h, such as a cat on a wall, a shop changing its sign or a neighbor watering plants. Slow is the better way to play without punishing fast.
+  - The world changes: the same road differs by hour, weather and season, and because of what the player did. Weather comes first.
+  - The car feels good at 40 km/h: gentle weight, a lean in corners, a soft bounce. Narrow streets with things close to the road make slow feel like moving.
+  - Drives have a rhythm: every minute or so something small happens, such as a view opening up, a train crossing or a radio call. Short trips with a few of those beat long empty ones.
+  - The test: one five-minute drive in the old neighborhood, fully polished. It works if you want to drive it again the next day. The final verdict waits for sound, which does much of the work in a cozy drive.
 - New things are always introduced through story, and with care, before they become routine.
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
