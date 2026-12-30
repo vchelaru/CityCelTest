@@ -159,6 +159,7 @@ public sealed class WorldArea
     }
 
     internal bool IsRoad(double x, double y) => _ground?.IsRoad(x, y) == true;
+    internal bool IsBed(double x, double y) => _ground?.IsBed(x, y) == true;
     internal bool IsWalk(double x, double y) => _ground?.IsWalk(x, y) == true;
 
     /// <summary>As of Terrain, with heights as in the world.</summary>

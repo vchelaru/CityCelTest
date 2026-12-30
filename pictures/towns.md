@@ -7,6 +7,9 @@
 <a href="2026-12-30-towns/main-roads-turn-at-open-ends.jpg"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="480" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a><br>
 Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb
 
+<a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
+The station of the grown Sakura, and a street that crosses its rails
+
 <a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
 A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
 
