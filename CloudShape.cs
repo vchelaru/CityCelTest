@@ -19,6 +19,8 @@ public sealed class CloudShape
     /// <summary>What throws its shade, and tells whether a place is inside.</summary>
     public Ball[] Balls { get; }
     public float High { get; }
+    /// <summary>From its middle to its farthest side.</summary>
+    public float Wide { get; }
     /// <summary>From the finest to the simplest.</summary>
     public Net[] Levels { get; }
 
@@ -32,6 +34,7 @@ public sealed class CloudShape
         Lumps(plan.Small, plan.Lumps > 0 ? first : 0, .055f, .11f, 0);
         Balls = balls.Where(b => !balls.Any(o => o.R > b.R && Vector3.Distance(o.At, b.At) + b.R < o.R)).ToArray();        // the others lie inside of a larger one
         High = Balls.Max(b => b.At.Z + b.R);
+        Wide = Balls.Max(b => new Vector2(b.At.X, b.At.Y).Length() + b.R);
         Levels = Cells.Select(Around).ToArray();
 
         void Lumps(int count, int from, float least, float most, float low)
@@ -52,6 +55,7 @@ public sealed class CloudShape
     public CloudShape(params Net[] nets)
     {
         High = nets[0].Corners.Max(c => c.P.Z);
+        Wide = nets[0].Corners.Max(c => new Vector2(c.P.X, c.P.Y).Length());
         Levels = Enumerable.Range(0, Count).Select(i => nets[Math.Min(i, nets.Length - 1)]).Select(n => new Net(Array.ConvertAll(n.Corners, c => c with { N = c.N with { W = Math.Clamp(c.P.Z / High, 0, 1) } }), n.Indices)).ToArray();
         // balls right under its surface, and one row farther in, with none so close to another that it adds nothing
         var balls = new List<Ball>();

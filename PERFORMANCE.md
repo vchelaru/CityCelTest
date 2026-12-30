@@ -87,6 +87,10 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Picture at 1x instead of 2x | 0.6 to 0.7 ms, 1.5 ms full screen | not done: thin far lines get rougher in stills, and motion was not checked |
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
 | Faraway towns as boxes beyond 4 km (branch `far-towns`) | cost not measured | a prototype, not on `main` |
+| Clouds as solid models with a line around them, and their shade on everything (`Clouds.cs`) | costs, at 40 % and 100 % cloudy: 0.2 and 0.4 ms in a Tenjin street, of that 0.06 and 0.14 on the main thread; 0.14 and 0.35 on the Yunagi road, of that 0.07 and 0.2; from 1700 m above nothing that shows. 26 and 34 draws, 0.2 and 1 million triangles. Measured 2026-12-30, 1280 x 720, in turns with 0 %, where the shaders still look up the empty shade | kept |
+| Clouds of discs that face the camera | 0 to 0.5 ms *(rough, a prototype)* | dropped: the user chose the solid ones |
+| Clouds that the shader marches through, in a picture of their own | 0.5 to 1.2 ms *(rough, a prototype)* | dropped for the same reason |
+| Clouds rise over mountains and shrink before them (`CloudLift.cs`) | costs the main thread about 0.05 ms, and 0.1 more in a frame that draws the shade again *(stopwatch around both, other programs ran)*. 4 draws then | kept |
 
 ## Where to look next
 
@@ -105,7 +109,7 @@ Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
 ## Taking turns
 
-Planned, not built. The first use is the two far shadow maps, after the culling is done.
+Planned, not built, but for the shade of clouds. The first use is the two far shadow maps, after the culling is done.
 
 Some work need not run in every frame. It is split into groups, and each frame does one of them: A, B, C, A, B, C. What counts is the slowest frame. If all the seldom work ran in the same frame, the stutter would only move there. So the groups should cost about the same.
 
@@ -116,6 +120,7 @@ Nothing about the groups is fixed. One table in the code says which work is in w
 | The two far shadow maps, 42 to 420 m | yes, first | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same |
 | Dashboard and round map | yes | 2 frames, 33 ms | needles move slowly on the screen. Not while a needle swings fast |
 | Sun on the car, for the streaks of light | yes, but it is cheap since `8dfe39d` | 3 frames, 50 ms | the streaks fade in and out anyway |
+| The shade of clouds, where mountains lift them | built, but by distance and not in a group: again when the wind has moved them by half a meter | 0.5 m of drift, 42 ms at 12 m/s | drifting itself only shifts where the shade is read. A cloud that rises or shrinks moves its edge by less than the drift does |
 | Light in haze, when it exists | yes | 2 frames, 33 ms | it is soft and changes slowly |
 | Weather particles far away, when they exist | yes | 2 frames, 33 ms | single drops are not seen there |
 | Traffic far away | only if recorded drives stay the same | to be found out | a recording holds only the seed, so the traffic must step the same way on every computer |

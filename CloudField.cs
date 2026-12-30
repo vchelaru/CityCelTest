@@ -50,7 +50,7 @@ public sealed class CloudSkyNow
 public sealed class CloudField
 {
     public const float Tile = 24576;
-    /// <summary>How much Much rises from the first bit of a cloud to all of it, as in Cel.fx.</summary>
+    /// <summary>How much Much rises from the first bit of a cloud to all of it.</summary>
     public const float Grows = .06f;
 
     /// <summary>At: in the square, its height counts from the foot of all. Size: half its length, half its width, and its height for a model that is 1 high, in meters. Shade: it throws one. Quiet: meters around it without smaller ones.</summary>

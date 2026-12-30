@@ -26,7 +26,7 @@ public class CloudTests
         var sun = Daylight.SunPath.Light(hour);
         var shape = new CloudShape(Plan.Models[0], 100);
         var cloud = new CloudField.Cloud(new(5000, 6000, 0), new(300), 1, 0, 0, true, 0);
-        bool Shaded(float x, float y, float height) => Clouds.Shades([cloud], [shape], Plan.Sky, new(x, y), height, sun);
+        bool Shaded(float x, float y, float height) => Clouds.Shades([cloud], [shape], [(0, 1)], Plan.Sky, new(x, y), height, sun);
         foreach (float height in new[] { 0f, 400 })
         {
             float down = (Plan.Sky.Foot + 60 - height) / sun.Z;
@@ -45,10 +45,10 @@ public class CloudTests
         List<(Vector3 Off, float Size)> At(int second)
         {
             var all = new List<(Vector3, float)>();
-            float x = CloudField.Wrap(second * 60 - 11000), y = CloudField.Wrap(second * 23 - 6000);
+            var here = new Vector2(second * 60 - 11000, second * 23 - 6000);
             foreach (var c in field)
                 for (int k = 0; k < 4; k++)
-                    if (Clouds.Stands(c, k, Plan.Sky, x, y, 300, gone, out var off) is > 0 and var size) all.Add((off.ToNumerics(), size));
+                    if (Clouds.Stands(c, k, 1, Plan.Sky, null, here, default, 300, gone, out var off) is > 0 and var size) all.Add((off.ToNumerics(), size));
             return all;
         }
         var before = At(0);
@@ -71,6 +71,70 @@ public class CloudTests
         var corners = shape.Levels[0].Corners;
         Assert.True(shape.Levels[2].Indices.Length > 0 && shape.Balls.Length > 0);
         Assert.All(shape.Balls, b => Assert.True(b.At.Z > 0 && b.At.Z < shape.High && corners.All(c => Vector3.Distance(c.P, b.At) > b.R * .8f)));
+    }
+
+    static readonly Lazy<LandTiles> Tiles = new(() =>
+    {
+        CityFiles.FindRoot();
+        return new(CityFiles.Read(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity)));
+    });
+
+    /// <summary>The user saw clouds cut into mountains. On the real land, with the wind for as long as a cloud needs to cross it, at two heights. A step is four seconds.</summary>
+    [Theory, InlineData(680f), InlineData(1010)]
+    public void No_cloud_touches_the_land_and_none_jumps(float foot)
+    {
+        var rough = Tiles.Value.Rough;
+        var first = Tiles.Value.At(0);
+        var hills = new HillShade(first.X0, first.Y0, LandTile.Size / LandFar.N, rough.W, rough.Heights);
+        var land = new CloudLift(hills, Plan);
+        bool Drawn(double x, double y) => x > hills.X0 && y > hills.Y0 && x < hills.X0 + (hills.Nx - 1) * hills.Step && y < hills.Y0 + (hills.Ny - 1) * hills.Step;
+        var shapes = Plan.Models.Select((m, i) => new CloudShape(m, 100 + i * 7)).ToArray();
+        var field = new CloudField(Plan).Clouds;
+        var ground = Tiles.Value.Look.Ground;
+        var sky = Plan.Sky with { Much = 1, Foot = foot };
+        var before = new (float Up, float Left)[field.Length];
+        int raised = 0, gone = 0, plain = 0;
+        for (int step = 0; step < 500; step++)
+        {
+            var drifted = sky.Wind * 4 * step;
+            for (int i = 0; i < field.Length; i++)
+            {
+                var c = field[i];
+                var at = land.Middle + new Vector2(CloudField.Closest(c.At.X + drifted.X - land.Middle.X), CloudField.Closest(c.At.Y + drifted.Y - land.Middle.Y));
+                var now = land.At(at, foot, c.At.Z, c.Reach * shapes[c.Model].Wide);
+                if (step > 0) Assert.True(MathF.Abs(now.Up - before[i].Up) < 20 && MathF.Abs(now.Left - before[i].Left) < .15f, $"{c} at {at}: {before[i]} to {now}");
+                before[i] = now;
+                if (now.Up > 100) raised++;
+                if (now.Left == 0) gone++;
+                if (now == (0, 1)) plain++;
+                if (step % 25 != 0 || now == (0, 1) || now.Left == 0) continue;
+                foreach (var b in shapes[c.Model].Balls)
+                {
+                    var p = new Vector3(at, 0) + CloudField.Turned(b.At * c.Size * now.Left, c.Turn);
+                    float r = b.R * c.Reach * now.Left, low = foot + c.At.Z + now.Up;
+                    for (int k = 0; k < 5; k++)
+                    {
+                        var (y, x) = MathF.SinCos(k * MathF.Tau / 4);
+                        if (k == 4) (x, y) = (0, 0);
+                        if (!Drawn(p.X + x * r, p.Y + y * r)) continue;
+                        float z = (float)ground.At(p.X + x * r, p.Y + y * r).Z;
+                        Assert.True(z < low, $"{c} at {at}, {now}: the land is {z} m high under its foot at {low}");
+                    }
+                }
+            }
+        }
+        Assert.True(raised > 1000 && gone > 100 && plain > field.Length * 150, $"{raised} {gone} {plain}");
+    }
+
+    /// <summary>A plateau 100 m over the foot of the clouds: they all pass over it whole. Far from it they keep their height.</summary>
+    [Fact]
+    public void Clouds_rise_over_land_that_is_a_little_higher()
+    {
+        var land = new CloudLift(new(0, 0, 32, 201, Enumerable.Repeat(Plan.Sky.Foot + 100, 201 * 201).ToArray()), Plan);
+        var (up, left) = land.At(new(3200, 3200), Plan.Sky.Foot, -15, 1000);
+        Assert.True(up > 100 && left == 1, $"{up} {left}");
+        Assert.Equal((0, 1), land.At(new(-1900, 3200), Plan.Sky.Foot, -15, 100));
+        Assert.Equal((0, 1), land.At(new(20000, 3200), Plan.Sky.Foot, -15, 1000));
     }
 
     /// <summary>What the artist asked for: scraps are the most, giants stand alone and far apart, and a cloudy day has banks instead of more of the same.</summary>

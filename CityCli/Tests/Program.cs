@@ -426,12 +426,15 @@ static string UnderClouds()
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     var sky = new CloudSky(1, 680, new(11, 4.5f));
     var bright = new List<int>();
+    // at 17:00 with clouds that rise over high land, of which nothing is drawn
+    var high = new CloudLift(new(-6000, -6000, 32, 401, Enumerable.Repeat(780f, 401 * 401).ToArray()), CloudPlan.Parse(File.ReadAllText("clouds.txt")));
     foreach (double hour in new[] { 14, 17.0 })
     {
         var light = Daylight.SunPath.Light(hour);
         CityRuns.Shot At(bool shade) => new("", "", 160, 50, 180, Eye: new(400, 401, 40), Target: new(400, 400, 0), Talk: g =>
         {
             g.Sky.Begin(sky);
+            g.Renderer.Clouds!.Land = hour == 17 ? high : null;
             bool There()
             {
                 (g.Renderer.Clouds!.Sky, g.Renderer.Clouds.Drifted) = (sky, g.Sky.Drifted);
@@ -440,7 +443,7 @@ static string UnderClouds()
             for (int i = 0; i < 3000 && !There(); i++) g.Sky.Step(5);
             return There() ? true : throw new InvalidOperationException("no such place");
         });
-        CityGame.Take(new CityRuns(new[] { At(false), At(true) }, "out", hour, p => bright.Add((int)p.Average(c => c.R + c.G + c.B))) { City = region, Picture = Path.Combine("out", "clouds.png") });
+        CityGame.Take(new CityRuns(new[] { At(false), At(true) }, "out", hour, p => bright.Add((int)p.Average(c => c.R + c.G + c.B))) { City = region, Picture = Path.Combine("out", "clouds.png") }).Renderer.Clouds!.Land = null;
     }
     return string.Join(' ', bright);
 }
