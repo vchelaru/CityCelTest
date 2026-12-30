@@ -57,29 +57,26 @@
 #   An area counts for the streets of its own section and for shared ones. Where two overlap, the section's comes before the hub's.
 #   A change in one section leaves the streets of the others as they are. It can still change a shared street next to it, trees behind
 #   the houses, and houses that stand back to back with another section with no shared street between them.
-#   Example: Tests/sakura/city.txt, with Tests/sakura/towns/. citycli map shows the sections in color.
+#   Example: Sakura below, with towns/Sakura/. citycli map shows the sections in color.
 
-# ================================================================ the first town, around its station
-hub Sakura 桜町 at 3300,-1000
+# ================================================================ the station town: grown along an old road, with a railway. Its sections are in towns/Sakura
+hub Sakura 桜町 at 3300,-1000 skyline=hills
 
-road Ekimae     main    0,0    -> 190,0
-road Shotengai  street  62,0   -> 62,106
-road Miyamae    street  126,56 -> 126,106
-road Nakasuji   street  0,56   -> 190,56
-road Kita       street  0,106  -> 190,106
-road Nishi      street  0,0    -> 0,106
-road Higashi    street  190,0  -> 190,106
-road Neko       lane    31,56  -> 31,106
+center 45,110 dense=130 reach=820
 
-area shopping  -30,-30 -> 220,20
-area shopping  45,20   -> 80,125
-area oldtown   95,50   -> 157,140
+# these are the streets that the sections share. Ekimae runs from the freeway to Shinto to the one to Minato
+road Ekimae    main   -560,8 -> -400,-3 -> -250,-12 -> -120,5 -> 0,15 -> 100,10 -> 190,25 -> 300,65 -> 400,95 -> 500,140 -> 660,195 -> 825,240
+road Old_road  street 0,655 -> 25,600 -> 0,480 -> 35,360 -> 90,260 -> 85,150 -> 100,10 -> 140,-100 -> 210,-210 -> 290,-330 -> 400,-450 -> 550,-560 -> 780,-650
+road Shotengai street -60,10 -> -45,100 -> 10,180 -> 90,260          # center | west
+road West_side street 10,180 -> -100,220 -> -190,300 -> -210,410 -> -180,590          # center | west | north
+road East_loop street 85,150 -> 180,170 -> 270,150 -> 300,65          # center | shrine | east
+road Farm_lane lane   210,340 -> 320,390 -> 380,470 -> 420,540          # shrine | north
 
-landmark station on Ekimae at 62  south
-landmark shrine  on Kita   at 126 north
+# along the old road out to the farms
+area houses 215,-700 -> 800,-215 apartment=0 townhouse=0 kura=1
 
-lot on Nakasuji at 12 north = konbini
-lot on Shotengai at 24 east = ramen
+# past the station, over South_road, Ekiminami, Old_road and South_arc, and out of sight behind the houses at both ends
+railway -340,-105 -> -220,-88 -> -128,-58 -> -45,-23 -> station -> 130,-21 -> 220,-34 -> 320,-40 -> 430,-60
 
 # ================================================================ harbor: warehouses, a crane on the quay, the sea to the east
 hub Minato 港町 at 4900,3490 seed=2 skyline=hills
@@ -256,11 +253,11 @@ lot on Higashizaka at 110 east  = gridhotel
 lot on Higashizaka at 30 east   = slittower
 
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
-freeway Wangan  湾岸線  Sakura.Ekimae east       -> Minato.Kaigan south
+freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south
 freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Chuo east
 freeway Kita    北線    Shinto.Chuo west         -> Teramachi.Monzen east
 freeway Yamate  山手線  Teramachi.Monzen west    -> Midori.Sakurazaka south
 freeway Nishi   西線    Midori.Sakurazaka north  -> Yunohana.Yukemuri east
 freeway Tatsumi 竜見峠  Yunohana.Yukemuri west   -> Tenjin.Kawabata west
 freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
-freeway Yunagi  夕凪線  Sakura.Ekimae west       -> Shinto.Ginza south
+freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south

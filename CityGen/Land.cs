@@ -23,7 +23,8 @@ public sealed partial class Land
     public sealed record River(string Name, string Title, int Level, double From, double To, Node[] Nodes);
     /// <summary>A crest line. Wide of a node: how far from it the slopes end. Power: how hollow they are.</summary>
     public sealed record Range(string Name, string Title, double Power, Node[] Nodes);
-    public sealed record Town(string Name, string Title, Spot At, double Z, Rect Level);
+    /// <summary>Slope: how far around its level ground the land goes up or down to it.</summary>
+    public sealed record Town(string Name, string Title, Spot At, double Z, Rect Level, double Slope = 170);
     /// <summary>Within: how far a road may go to either side of the straight way to that point.</summary>
     /// <summary>Lanes: each way. Wide: one of them, in meters. A freeway has a shape of its own, see FreewayShape.</summary>
     public sealed record RoadPlan(string Name, string Title, string Kind, double Grade, (Spot At, string How, double Within)[] Through, int Lanes = 1, double Wide = 3.6)
@@ -106,6 +107,7 @@ public sealed partial class Land
                         var (a, b) = (At(w[5]), At(w[6]));
                         var at = At(w[3]);
                         Towns.Add(new(w[1], w[2], at, Number(w[4]), new(at.X + a.X, at.Y + a.Y, at.X + b.X, at.Y + b.Y)));
+                        if (w.Length > 7) Towns[^1] = Towns[^1] with { Slope = w[7].StartsWith("slope=") ? Number(w[7][6..]) : throw new FormatException($"'{w[7]}' is not slope=<m>") };
                         break;
                     case "slope": Slopes.Add((At(w[3]), Number(w[4]), At(w[6]), Number(w[7]), Number(w[8]))); break;
                     case "road":
@@ -472,7 +474,7 @@ public sealed partial class Land
             foreach (var t in Towns)
             {
                 double dx = Math.Max(Math.Max(t.Level.X0 - x, x - t.Level.X1), 0), dy = Math.Max(Math.Max(t.Level.Y0 - y, y - t.Level.Y1), 0);
-                if (dx < Ramp && dy < Ramp) { double s = Smooth(Math.Sqrt(dx * dx + dy * dy) / Ramp); ground = t.Z + (ground - t.Z) * s; }
+                if (dx < t.Slope && dy < t.Slope) { double s = Smooth(Math.Sqrt(dx * dx + dy * dy) / t.Slope); ground = t.Z + (ground - t.Z) * s; }
             }
         ground = Math.Max(ground, .6);
         foreach (var lake in Lakes)
@@ -482,7 +484,6 @@ public sealed partial class Land
         }
         return (ground, -1e9, off, bed);
     }
-    const double Ramp = 170;
 
     static double Noise(double x, double y)
     {
