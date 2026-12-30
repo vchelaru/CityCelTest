@@ -74,8 +74,6 @@ lane   -           3320,-905 3300,-985
 - Streets run only north-south or east-west. A `Road` has one fixed coordinate, so its lots, markings, crossings and lanes build on that.
 - What stops a car fits a building only at quarter turns. At other angles it is the box around it (`Piece.ToWorld`), so cars would hit air beside a turned house.
 - Nothing thins out: an area has one mix of buildings, and lots fill a street to its end.
-- `check` accepts a street that runs 210 m past the level ground of its town in `land.txt`, without a warning.
-- A new side street redraws the buildings on the side of the street it joins.
 - Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
 
 ### Can be reused
