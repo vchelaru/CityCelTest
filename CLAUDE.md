@@ -18,4 +18,5 @@
 - When something about the map (land, water, roads, towns, woods, or the map on M) has to be reworked, add the learning to `MAP-LEARNINGS.md` in the same change: what went wrong, why, the rule for next time, and the test that guards it.
 - Whoever makes something faster, or tries and drops it, adds a row to `PERFORMANCE.md` in the same change.
 - **Work for the coder is handed over as GitHub issues in this repo.** The coder looks at the open ones (`gh issue list`) when choosing what to do next, and closes each with the commit that finishes it.
+- Larger towns that look grown: `.claude/skills/grow-town/SKILL.md`. Each phase also improves the process, through issues in this repo or that skill.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
