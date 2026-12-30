@@ -105,6 +105,34 @@ public class LargeWorldTests
         }
     }
 
+    /// <summary>After a jump the simple trees of land that was far away are gone at once: they could fill a tunnel that the car is in. While someone drives they fade.</summary>
+    [Fact]
+    public void Far_trees_fade_on_a_drive_and_are_gone_after_a_jump()
+    {
+        CityFiles.FindRoot();
+        var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
+        Batch[] Going() => around.Now!.Batches.Where(b => b.Going).ToArray();
+        void Go(Flat at, bool all) => around.Need(new(at, 0), new(at, 0), all);
+
+        var line = source.Ask(0).Result.Region.Freeways.Find(f => f.Plan.Name == "Aozora")!.Line;
+        Flat On(double s) => line.At(s) is var (x, y) ? new((float)x, (float)y) : default;
+        Go(On(2353 + 1000), true);
+        // as in the game: only what the physics needs is there at first, and the rest comes in the next frames
+        Go(On(2353), false);
+        Assert.All(Going(), b => Assert.Equal(0, b.Left));
+        Go(On(2353), true);
+        var gone = Going();
+        Assert.NotEmpty(gone);
+        Assert.All(gone, b => Assert.Equal(0, b.Left));
+        double s = 2353;
+        while (Going().All(gone.Contains)) Go(On(s -= 40), true);
+        Assert.All(Going().Except(gone), b => Assert.Equal(1, b.Left));
+        // one that still fades when the car jumps, to land that is there already
+        Go(On(s + 400), false);
+        Assert.All(Going(), b => Assert.Equal(0, b.Left));
+    }
+
     [Fact]
     public async Task What_all_processors_make_at_once_is_what_one_makes_in_steps()
     {
