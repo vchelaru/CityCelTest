@@ -761,6 +761,11 @@ static void Fly(CityGame game, List<string> lines, Action<string> see)
         string Sign(float x, string plus, string minus) => x > 1e-4f ? plus : x < -1e-4f ? minus : "";
         lines.Add($"fly, {name}: " + (now != way ? Sign(turned, "looks left", "looks right") + Sign(up, "looks up", "looks down") : name is "E" or "Q" ? Sign(moved.Z, "up", "down") : Sign(ahead, "ahead", "back") + Sign(aside, "left", "right")));
     }
+    float low = game.Fly.Speed;
+    var high = game.Fly.Eye + new Microsoft.Xna.Framework.Vector3(0, 0, 500);
+    game.Fly.LookAt(high, high + game.Fly.Forward);
+    game.RunOneFrame();
+    lines.Add($"fly, speed: {low:F0} m/s, 500 m higher {game.Fly.Speed:F0}");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
     See("C again");
 }

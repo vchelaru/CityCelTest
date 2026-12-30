@@ -107,7 +107,7 @@ public sealed class CelGame : Game
             if (Pressed(Keys.D2)) Jump(1);
             if (Pressed(Keys.D3)) Jump(2);
             if (Pressed(Keys.M)) _showMany = !_showMany;
-            _fly.Update(keys, mouse, lastMouse, default, 0, (float)time.ElapsedGameTime.TotalSeconds);
+            _fly.Update(keys, mouse, lastMouse, default, 0, null, (float)time.ElapsedGameTime.TotalSeconds);
         }
         base.Update(time);
     }

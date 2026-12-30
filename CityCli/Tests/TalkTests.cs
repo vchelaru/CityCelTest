@@ -75,7 +75,7 @@ public class TalkTests
         Assert.Equal(said["haze, open"][0], said["haze, reset"][0]);
         Assert.StartsWith("open False", said["haze, V again"][0]);
         // C flies, with its own column of keys, and C drives again
-        foreach (var (at, does) in new[] { ("before C", "False"), ("after C", "True"), ("W", "ahead"), ("S", "back"), ("A", "left"), ("D", "right"), ("E", "up"), ("Q", "down"), ("Left", "looks left"), ("Right", "looks right"), ("Up", "looks up"), ("Down", "looks down"), ("C again", "False") })
+        foreach (var (at, does) in new[] { ("before C", "False"), ("after C", "True"), ("W", "ahead"), ("S", "back"), ("A", "left"), ("D", "right"), ("E", "up"), ("Q", "down"), ("Left", "looks left"), ("Right", "looks right"), ("Up", "looks up"), ("Down", "looks down"), ("speed", "9 m/s, 500 m higher 151"), ("C again", "False") })
             Assert.True(said["fly, " + at][0] == does, $"{at}: {said["fly, " + at][0]}");
         Assert.Equal("0", said["bytes of 200 frames"][0]);
     }

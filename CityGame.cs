@@ -628,7 +628,7 @@ public sealed partial class CityGame : Game
                 _free = !_free;
                 if (_free) { var (eye, target, lens) = Follow(); _fly.LookAt(eye, target); }
             }
-            if (_free) _fly.Update(keys, mouse, lastMouse, pad, _car.Handling.DeadZone, seconds);
+            if (_free) _fly.Update(keys, mouse, lastMouse, pad, _car.Handling.DeadZone, _near.GroundAt(new Flat(_fly.Eye.X, _fly.Eye.Y), _fly.Eye.Z + 1).Height, seconds);
             else
             {
                 float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);

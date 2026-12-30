@@ -11,7 +11,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | W, S | right and left trigger | gas, and brake or reverse. In reverse a mirror shows what is behind |
 | A, D | left stick | steer |
 | Arrow keys | | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
-| C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. Pad: sticks, triggers down and up, right shoulder button: faster |
+| C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
