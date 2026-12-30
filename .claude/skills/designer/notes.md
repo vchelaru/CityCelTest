@@ -8,6 +8,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Everything in it is positive. The story is uplifting and encouraging, and okay for kids.
 - Heavy things need balance. Too much: driving a critically injured friend to the hospital, who dies if the player is late. Wanted: a Ghibli-like feel, where real-world things make it seem like an actual world instead of a Disney fairy tale.
 - Slow and cozy, with Stardew Valley as the reference for the feel: going slowly, enjoying the scenery and fulfilling quests. Not about craziness, wrecks or killing.
+- The big goal: driving slowly is enjoyable in itself, unlike in other driving games. The user's first idea of what it takes is how the world looks and feels: day and night, amazing lighting, haze, weather, particles, wildlife, puddles that splash, and a world where things happen, such as airplanes leaving contrails.
 - New things are always introduced through story, and with care, before they become routine.
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
