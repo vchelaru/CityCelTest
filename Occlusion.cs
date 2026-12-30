@@ -128,11 +128,11 @@ sealed class Occlusion
         }
         if (MathF.Abs(area) < 8) return;
         // 1 / distance is a plane on the screen: taken from the three corners that span the most
-        Vector3 p = _corners[0].XYZ(), q = default, r = default;
+        Vector3 p = Point(_corners[0]), q = default, r = default;
         float most = 0;
         for (int i = 1; i + 1 < n; i++)
         {
-            Vector3 s = _corners[i].XYZ(), t = _corners[i + 1].XYZ();
+            Vector3 s = Point(_corners[i]), t = Point(_corners[i + 1]);
             float a = (s.X - p.X) * (t.Y - p.Y) - (s.Y - p.Y) * (t.X - p.X);
             if (MathF.Abs(a) > MathF.Abs(most)) (most, q, r) = (a, s, t);
         }
@@ -243,10 +243,6 @@ sealed class Occlusion
         v = Vector128.Min(v, Vector128.Shuffle(v, Vector128.Create(2, 3, 0, 1)));
         return Math.Min(v.GetElement(0), v.GetElement(1));
     }
-}
 
-static class FourNumbers
-{
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector3 XYZ(this Four v) => new(v.GetElement(0), v.GetElement(1), v.GetElement(2));
+    static Vector3 Point(Four v) => new(v.GetElement(0), v.GetElement(1), v.GetElement(2));
 }
