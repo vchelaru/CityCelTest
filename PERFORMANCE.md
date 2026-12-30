@@ -73,6 +73,8 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | The ground of a town, 239,000 triangles, has a second level of boxes for the check for sun on the car and for the closest surface (`8dfe39d`) | 0.38 ms in Tenjin, 0.55 at Yatsuda north, 0.19 on the freeway, 0.13 in Sakura *(rough, other programs ran)* | kept |
 | That check also passes over the squares of 800 m | 0.01 to 0.02 ms | kept, it is three lines |
 | Tests against walls and of what they hide, four numbers at a time (`Occlusion.cs`) | 0.24 ms in Tenjin, 0.1 in Sakura *(rough)* | kept |
+| The view cull and the shadow lists four numbers at a time, the rows of a wall four at a time, and the levels of detail of a batch worked out only when the lens or the window changes | 0.45 ms in Tenjin, 0.55 at Yatsuda north, 0.35 on the freeway and in Sakura, together with the ground's boxes above for the closest surface *(rough)* | kept |
+| A coarse level over the picture of the walls (squares of 8 cells), for the hidden tests | nothing | dropped: most tests end after a few cells |
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |

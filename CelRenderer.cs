@@ -98,12 +98,13 @@ public sealed class Batch
     /// <summary>An upright box around a tree, which holds it at any size and turn. Its middle counts from the place.</summary>
     internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
     {
-        if (_wide == 0) _wide = Model.Wide > 0 ? Math.Max(Model.Wide, Math.Max(Far?.Wide ?? 0, Farthest?.Wide ?? 0)) : new Vector2(Math.Max(Box.Max.X, -Box.Min.X), Math.Max(Box.Max.Y, -Box.Min.Y)).Length();
+        if (_wide == 0) (_box, _wide) = (Box, Model.Wide > 0 ? Math.Max(Model.Wide, Math.Max(Far?.Wide ?? 0, Farthest?.Wide ?? 0)) : new Vector2(Math.Max(Box.Max.X, -Box.Min.X), Math.Max(Box.Max.Y, -Box.Min.Y)).Length());
         float slope = Model.Wide > 0 ? 5 * (MathF.Abs(tree.Paint.Y) + MathF.Abs(tree.Paint.Z)) : 0;           // its trunks stand up to 5 m from the middle
-        float high = Box.Max.Z * (Model.Wide > 0 ? (float)LandTrees.Highest : 1) + slope, low = Box.Min.Z - slope;
+        float high = _box.Max.Z * (Model.Wide > 0 ? (float)LandTrees.Highest : 1) + slope, low = _box.Min.Z - slope;
         return (new(0, 0, (high + low) / 2), new(_wide, _wide, (high - low) / 2));
     }
     float _wide;
+    BoundingBox _box;
     internal BoundingBox Box => Far == null ? Model.Box : BoundingBox.CreateMerged(Model.Box, Far.Box);
     public readonly Copy[] Places;
     /// <summary>So many of them are in use, for one without groups.</summary>
@@ -144,6 +145,23 @@ public sealed class Batch
         known = (shown, hills.Covers(new System.Numerics.Vector2(g.Center.X, g.Center.Y) + From, new(g.Half.X, g.Half.Y), g.Center.Z + g.Half.Z));
         return known.Shaded;
     }
+    /// <summary>How many edges and triangles each level has. They change only with the size of the picture, its lens and the models.</summary>
+    internal void FindLevels(float pixelsPerMeter)
+    {
+        var made = (pixelsPerMeter, Model, Far, Farthest);
+        if (_levels == made) return;
+        _levels = made;
+        const int far = CelRenderer.FarBand;
+        float near = 0;
+        for (int k = 0; k < CelRenderer.LineBands.Length; k++)
+        {
+            LodEdges[k] = Trees && k >= far ? 0 : At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
+            LodTriangles[k] = k > far && At(k) == At(far) ? LodTriangles[far] : At(k).TrianglesFrom(Math.Min(near, CelRenderer.LineBands[far]) / pixelsPerMeter);
+            LodReflections[k] = k > far ? LodReflections[far] : At(k).ReflectionsFrom(near / pixelsPerMeter);
+            near = CelRenderer.LineBands[k];
+        }
+    }
+    (float, CelModel, CelModel?, CelModel?) _levels;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest

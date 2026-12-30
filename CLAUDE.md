@@ -17,4 +17,5 @@
 - **The game exercises Gum.** The user wrote Gum and wants to hear what gets in the way. Use its own controls first, and list every workaround, missing feature and surprise in your report. Every bug, question, unclear API and missing feature that Gum's docs don't answer becomes an issue in `vchelaru/Gum`, without asking: read the docs and search for duplicates first, and write it so that an agent can work from the text alone.
 - When something about the map (land, water, roads, towns, woods, or the map on M) has to be reworked, add the learning to `MAP-LEARNINGS.md` in the same change: what went wrong, why, the rule for next time, and the test that guards it.
 - Whoever makes something faster, or tries and drops it, adds a row to `PERFORMANCE.md` in the same change.
+- **Work for the coder is handed over as GitHub issues in this repo.** The coder looks at the open ones (`gh issue list`) when choosing what to do next, and closes each with the commit that finishes it.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
