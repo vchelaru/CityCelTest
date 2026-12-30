@@ -18,7 +18,7 @@ public class CullingTests
         var view = Matrix.CreateLookAt(eye, eye + ahead, Vector3.UnitZ);
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.7f * 9 / 16), 16 / 9f, CelRenderer.Near, 20000);
         var sun = SunPath.Light(hour);
-        var light = Matrix.CreateTranslation(-eye) * Matrix.CreateLookAt(sun * 600, Vector3.Zero, Vector3.UnitZ);
+        var light = Matrix.CreateTranslation(-eye) * CelRenderer.LightSpace(sun);
         var cascades = new Vector4[CelRenderer.CascadeCount];
         for (int c = 0; c < cascades.Length; c++)
         {
