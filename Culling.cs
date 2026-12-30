@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 using Microsoft.Xna.Framework;
+using Four = System.Runtime.Intrinsics.Vector128<float>;
 
 namespace CityCelTest;
 
@@ -16,6 +19,7 @@ sealed class Culling
     public readonly BoundingFrustum View = new(Matrix.Identity);
     /// <summary>Of the view along the sunbeams: where away from it, and how far out.</summary>
     public readonly List<Vector3> Sides = new();
+    const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
     Sights _now;
     int[] _found = [];                       // the copies in view, batch by batch, and their level of detail
     byte[] _band = [];
@@ -34,12 +38,14 @@ sealed class Culling
     /// <summary>
     /// Picks the copies to draw. What would be smaller than a few pixels is left out, and of far copies the features smaller than one.
     /// </summary>
+    [MethodImpl(Fast)]
     public void Find(Batch[] batches, in Sights now, HillMap? hills, SmallPicture? small)
     {
         _now = now;
         var (viewProjection, eye, pixelsPerMeter) = (now.ViewProjection, now.Eye, now.PixelsPerMeter);
         const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         View.Matrix = viewProjection;
+        var view = new Planes(View);
         int at = 0;
         _looked = false;
         Closest = CelRenderer.DepthStart;                                          // more makes no difference
@@ -68,14 +74,13 @@ sealed class Culling
                         if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
                         {
                             next++;
-                            if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || View.Contains(new BoundingSphere(block.Center + shift, block.Radius)) == ContainmentType.Disjoint) { g += block.Count - 1; continue; }
+                            if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || view.Misses(block.Center + shift, block.Radius)) { g += block.Count - 1; continue; }
                         }
                         ref readonly var group = ref b.Groups[g];
                         var center = group.Center + shift;
                         if (Vector3.Distance(center, eye) - group.Radius > last) continue;
-                        var seen = View.Contains(new BoundingSphere(center, group.Radius));
-                        if (seen == ContainmentType.Disjoint) continue;
-                        whole = seen == ContainmentType.Contains;
+                        if (view.Misses(center, group.Radius)) continue;
+                        whole = view.Holds(center, group.Radius);
                         if (late && !_hidden.Open && _hidden.Hides(center, group.Half)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
@@ -83,7 +88,7 @@ sealed class Culling
                     {
                         var center = b.Centers[i] + shift;
                         float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
-                        if (d > last || !whole && View.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
+                        if (d > last || !whole && view.Misses(center, b.Radius)) continue;
                         if (d < Closest * wide) Closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest);
                         int k = 0;
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
@@ -103,75 +108,163 @@ sealed class Culling
         CelRenderer.Outline(_ends.AsSpan(3), _now.Light, Sides);
 
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
-        Span<int> count = stackalloc int[CelRenderer.LineBands.Length + 2];
+        FindBeams();
         foreach (var b in batches)
         {
             if (b.Full > 0) continue;
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
-            int groups = Math.Max(b.Groups.Length, 1), found = b.Found.End - b.Found.Start;
-            count.Clear();
-            for (int n = b.Found.Start; n < b.Found.End; n++) count[_band[n]]++;
-            float near = 0;
-            for (int k = 0; k < CelRenderer.LineBands.Length; k++)
+            if (b.Found.Start == b.Found.End) Array.Clear(b.ViewCount);
+            else
             {
-                b.ViewStart[k] = at;
-                b.ViewCount[k] = count[k];
-                at += count[k];
-                b.LodEdges[k] = b.Trees && k >= CelRenderer.FarBand ? 0 : b.At(k).EdgesFrom(5 * near / pixelsPerMeter);      // the shader has fully faded features under 5 pixels
-                b.LodTriangles[k] = k > CelRenderer.FarBand && b.At(k) == b.At(CelRenderer.FarBand) ? b.LodTriangles[CelRenderer.FarBand] : b.At(k).TrianglesFrom(Math.Min(near, CelRenderer.LineBands[CelRenderer.FarBand]) / pixelsPerMeter);
-                b.LodReflections[k] = k > CelRenderer.FarBand ? b.LodReflections[CelRenderer.FarBand] : b.At(k).ReflectionsFrom(near / pixelsPerMeter);
-                near = CelRenderer.LineBands[k];
-                count[k] = b.ViewStart[k];
+                at = TakeView(b, shift, at);
+                if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, smallest);
             }
-            for (int k = CelRenderer.LineBands.Length; k < count.Length; k++)
-            {
-                (b.ViewStart[k], b.ViewCount[k]) = (at, count[k]);
-                at += count[k];
-                count[k] = b.ViewStart[k];
-            }
-            for (int n = b.Found.Start; n < b.Found.End; n++)
-            {
-                ref var place = ref Places[count[_band[n]]++];
-                place = b.Places[_found[n]].By(shift);
-                if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
-            }
-
-            if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, smallest);
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_now.Night) { Array.Clear(b.ShadowCount); continue; }
-            for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++)
-            {
-                b.ShadowStart[c] = at;
-                float down = b.Caster(c).Down;
-                for (int g = 0, next = 0; g < groups; g++)
-                {
-                    int from = 0, to = b.Count;
-                    if (b.Groups.Length > 0)
-                    {
-                        if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
-                        {
-                            next++;
-                            if (!CelRenderer.Casts(Vector3.Transform(block.Center + shift, _now.Light), block.Radius, _now.Cascades, c, Sides)) { g += block.Count - 1; continue; }
-                        }
-                        ref readonly var group = ref b.Groups[g];
-                        if (!CelRenderer.Casts(Vector3.Transform(group.Center + shift, _now.Light), group.Radius, _now.Cascades, c, Sides) || !CelRenderer.AllShadows && hills != null && b.Shaded(g, hills)) continue;
-                        (from, to) = (group.Start, group.Start + group.Count);
-                    }
-                    for (int i = from; i < to; i++)
-                        if (CelRenderer.Casts(Vector3.Transform(b.Centers[i] + shift, _now.Light), b.Radius, _now.Cascades, c, Sides))
-                        {
-                            Places[at] = b.Places[i].By(shift);
-                            if (b.Trees) Places[at].Lean = down;
-                            at++;
-                        }
-                }
-                b.ShadowCount[c] = at - b.ShadowStart[c];
-                if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) continue;
-                b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, Sides);
-                Places[at - 1] = Places[at - 1].By(-_now.Sun * Batch.SetLand);
-            }
+            for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++) at = TakeShadow(b, c, shift, hills, at);
         }
         Count = at;
+    }
+
+    /// <summary>The copies of a batch that were found, level by level.</summary>
+    [MethodImpl(Fast)]
+    int TakeView(Batch b, Vector3 shift, int at)
+    {
+        b.FindLevels(_now.PixelsPerMeter);
+        Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 2];
+        next.Clear();
+        for (int n = b.Found.Start; n < b.Found.End; n++) next[_band[n]]++;
+        for (int k = 0; k < next.Length; k++)
+        {
+            (b.ViewStart[k], b.ViewCount[k]) = (at, next[k]);
+            at += next[k];
+            next[k] = b.ViewStart[k];
+        }
+        for (int n = b.Found.Start; n < b.Found.End; n++)
+        {
+            ref var place = ref Places[next[_band[n]]++];
+            place = b.Places[_found[n]].By(shift);
+            if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
+        }
+        return at;
+    }
+
+    /// <summary>The copies of a batch that can throw a shadow in map c.</summary>
+    [MethodImpl(Fast)]
+    int TakeShadow(Batch b, int c, Vector3 shift, HillMap? hills, int at)
+    {
+        b.ShadowStart[c] = at;
+        float down = b.Caster(c).Down;
+        ref readonly var beam = ref _beams[c];
+        if (b.Groups.Length == 0) at = Take(beam, 0, b.Count, false, at);
+        foreach (ref readonly var block in b.Blocks.AsSpan())
+        {
+            if (!beam.Holds(block.Center + shift, block.Radius)) continue;
+            for (int g = block.Start; g < block.Start + block.Count; g++)
+            {
+                ref readonly var group = ref b.Groups[g];
+                if (!beam.Holds(group.Center + shift, group.Radius) || !CelRenderer.AllShadows && hills != null && b.Shaded(g, hills)) continue;
+                // a tree never moves out of its group, as a traffic light does that is dark
+                at = Take(beam, group.Start, group.Start + group.Count, b.Trees && beam.HoldsAll(group.Center + shift, group.Radius - b.Radius, b.Radius), at);
+            }
+        }
+        b.ShadowCount[c] = at - b.ShadowStart[c];
+        if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) return at;
+        b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, Sides);
+        Places[at - 1] = Places[at - 1].By(-_now.Sun * Batch.SetLand);
+        return at;
+
+        int Take(in Beam beam, int from, int to, bool all, int at)
+        {
+            for (int i = from; i < to; i++)
+            {
+                if (!all && !beam.Holds(b.Centers[i] + shift, b.Radius)) continue;
+                ref var place = ref Places[at++];
+                place = b.Places[i].By(shift);
+                if (b.Trees) place.Lean = down;
+            }
+            return at;
+        }
+    }
+
+    void FindBeams()
+    {
+        int fours = (Sides.Count + 3) / 4;
+        if (fours != _sides.Length) _sides = new (Four, Four, Four)[fours];
+        Array.Fill(_sides, (Four.Zero, Four.Zero, Vector128.Create(float.PositiveInfinity)));
+        for (int i = 0; i < Sides.Count; i++)
+        {
+            ref var s = ref _sides[i / 4];
+            s = (s.X.WithElement(i % 4, Sides[i].X), s.Y.WithElement(i % 4, Sides[i].Y), s.Far.WithElement(i % 4, Sides[i].Z));
+        }
+        for (int c = 0; c < _now.Maps; c++) _beams[c] = new Beam(_now.Light, _now.Cascades, c, _sides);
+    }
+    readonly Beam[] _beams = new Beam[CelRenderer.CascadeCount];
+    (Four X, Four Y, Four Far)[] _sides = [];                // as Sides, four at a time
+
+    /// <summary>What CelRenderer.Casts says about one of the shadow maps, for many balls.</summary>
+    readonly struct Beam(in Matrix light, Vector4[] cascades, int c, (Four X, Four Y, Four Far)[] sides)
+    {
+        readonly Four _a = Vector128.Create(light.M11, light.M12, 0, 0), _b = Vector128.Create(light.M21, light.M22, 0, 0), _c = Vector128.Create(light.M31, light.M32, 0, 0), _d = Vector128.Create(light.M41, light.M42, 0, 0);
+        readonly Vector4 _own = cascades[c], _sharper = c == 0 ? default : cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1];
+        readonly float _half = .5f / cascades[c].Z, _inside = c == 0 ? float.NegativeInfinity : .49f / cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1].Z;
+        readonly (Four X, Four Y, Four Far)[] _sides = sides;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Holds(Vector3 p, float radius)
+        {
+            var at = p.X * _a + p.Y * _b + p.Z * _c + _d;
+            float u = at.GetElement(0), v = at.GetElement(1);
+            radius += 4 * _own.W;                                       // the filter reaches a few texels
+            float half = _half + radius, inside = _inside - radius;
+            if (MathF.Abs(u - _own.X) > half || MathF.Abs(v - _own.Y) > half) return false;
+            if (MathF.Abs(u - _sharper.X) < inside && MathF.Abs(v - _sharper.Y) < inside) return false;
+            Four us = Vector128.Create(u), vs = Vector128.Create(v), more = Vector128.Create(radius);
+            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs, s.Far + more)) return false;
+            return true;
+        }
+
+        /// <summary>Whether it surely holds every ball of this radius whose middle is no farther than around from p.</summary>
+        public bool HoldsAll(Vector3 p, float around, float radius)
+        {
+            around += .05f + around * 1e-4f;                            // for rounding
+            var at = p.X * _a + p.Y * _b + p.Z * _c + _d;
+            float u = at.GetElement(0), v = at.GetElement(1);
+            radius += 4 * _own.W;
+            float half = _half + radius - around, inside = _inside - radius + around;
+            if (MathF.Abs(u - _own.X) > half || MathF.Abs(v - _own.Y) > half) return false;
+            if (MathF.Abs(u - _sharper.X) < inside && MathF.Abs(v - _sharper.Y) < inside) return false;
+            Four us = Vector128.Create(u), vs = Vector128.Create(v), more = Vector128.Create(radius - around);
+            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs, s.Far + more)) return false;
+            return true;
+        }
+    }
+
+    /// <summary>The six sides of the view, four at a time. The same answers as those of BoundingFrustum about a ball.</summary>
+    readonly struct Planes
+    {
+        readonly Four _x0, _y0, _z0, _d0, _x1, _y1, _z1, _d1;
+        public Planes(BoundingFrustum of)
+        {
+            Plane a = of.Near, b = of.Far, c = of.Left, d = of.Right, e = of.Top, f = of.Bottom;
+            (_x0, _y0, _z0, _d0) = (Vector128.Create(a.Normal.X, b.Normal.X, c.Normal.X, d.Normal.X), Vector128.Create(a.Normal.Y, b.Normal.Y, c.Normal.Y, d.Normal.Y), Vector128.Create(a.Normal.Z, b.Normal.Z, c.Normal.Z, d.Normal.Z), Vector128.Create(a.D, b.D, c.D, d.D));
+            (_x1, _y1, _z1, _d1) = (Vector128.Create(e.Normal.X, f.Normal.X, e.Normal.X, f.Normal.X), Vector128.Create(e.Normal.Y, f.Normal.Y, e.Normal.Y, f.Normal.Y), Vector128.Create(e.Normal.Z, f.Normal.Z, e.Normal.Z, f.Normal.Z), Vector128.Create(e.D, f.D, e.D, f.D));
+        }
+
+        /// <summary>A ball that is all outside of one side.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Misses(Vector3 p, float radius)
+        {
+            Four x = Vector128.Create(p.X), y = Vector128.Create(p.Y), z = Vector128.Create(p.Z), r = Vector128.Create(radius);
+            return Vector128.GreaterThanAny(_x0 * x + _y0 * y + _z0 * z + _d0, r) || Vector128.GreaterThanAny(_x1 * x + _y1 * y + _z1 * z + _d1, r);
+        }
+
+        /// <summary>A ball that is all inside.</summary>
+        public bool Holds(Vector3 p, float radius)
+        {
+            Four x = Vector128.Create(p.X), y = Vector128.Create(p.Y), z = Vector128.Create(p.Z), r = Vector128.Create(-radius);
+            return Vector128.LessThanAll(_x0 * x + _y0 * y + _z0 * z + _d0, r) && Vector128.LessThanAll(_x1 * x + _y1 * y + _z1 * z + _d1, r);
+        }
     }
 
     bool _looked;                            // at a square, in this picture, see LandWoods.Sight
@@ -213,6 +306,7 @@ sealed class Culling
     }
 
     /// <summary>Takes the copies that stand behind walls out of what was found in the view. They still throw their shadows.</summary>
+    [MethodImpl(Fast)]
     void LeaveOutHidden(Batch[] batches, Vector3 eye)
     {
         const int Many = 8;

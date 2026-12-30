@@ -24,7 +24,7 @@ sealed class Occlusion
     Four[] _corners = new Four[16], _cut = new Four[16];         // on the screen: cells, and 1 / meters ahead in the third
     bool[] _inner = new bool[16], _cutInner = new bool[16];
     float[] _ahead = new float[64];                              // of each wall of the copy: how far the eye is in front of it
-    readonly Four[] _across = new Four[4], _down = new Four[4], _begin = new Four[4], _from = new Four[4], _room = new Four[4];      // four edges in each
+    float[] _left = [], _right = [];                             // where a wall begins and ends in each row
 
     /// <summary>A matrix by its rows, for four numbers at a time. In the order of MonoGame's own functions, so that every bit is the same.</summary>
     readonly struct Rows(in Matrix m)
@@ -49,7 +49,7 @@ sealed class Occlusion
     {
         (_view, _eye, _covered) = (new(viewProjection), eye, 0);
         int high = Math.Max((int)MathF.Round(Wide / aspect), 1);
-        if (high != _high) _near = new float[Wide * (_high = high)];
+        if (high != _high) (_near, _left, _right) = (new float[Wide * (_high = high)], new float[high + 4], new float[high + 4]);
         else Array.Clear(_near);
         float up = new Vector3(viewProjection.M12, viewProjection.M22, viewProjection.M32).Length() * _high / 2;
         _cells = up * up;
@@ -141,45 +141,37 @@ sealed class Occlusion
         float least = p.Z - p.X * dx - p.Y * dy - (MathF.Abs(dx) + MathF.Abs(dy)) / 2;       // at the farthest corner of a cell
         float sign = MathF.Sign(area);
 
-        // the edges, four at a time. Inside: across * x + down * y + rest >= 0. One that only fills up the four is 0 everywhere, so all is inside
-        int fours = (n + 3) / 4;
-        Span<Four> across = _across, down = _down, begin = _begin, from = _from, room = _room;
-        for (int k = 0; k < fours; k++) (across[k], down[k], begin[k], from[k], room[k]) = (Four.Zero, Four.Zero, Four.Zero, Four.Zero, Four.Zero);
+        int y0 = Math.Max((int)top, 0), rows = Math.Min((int)bottom + 1, _high) - y0;
+        if (rows <= 0) return;
+        // where each row begins and ends, edge by edge and four rows at a time. Inside an edge: ex * x + ey * y + rest >= 0
+        ref float lefts = ref MemoryMarshal.GetArrayDataReference(_left);
+        ref float rights = ref MemoryMarshal.GetArrayDataReference(_right);
+        Array.Clear(_left, 0, rows + 3);
+        Array.Fill(_right, Wide, 0, rows + 3);
         for (int i = 0; i < n; i++)
         {
             Four a = _corners[i], b = _corners[i + 1 == n ? 0 : i + 1];
             float ex = -(b.GetElement(1) - a.GetElement(1)) * sign, ey = (b.GetElement(0) - a.GetElement(0)) * sign;
-            int k = i / 4, at = i % 4;
-            across[k] = across[k].WithElement(at, ex);
-            down[k] = down[k].WithElement(at, ey);
-            begin[k] = begin[k].WithElement(at, ex * -a.GetElement(0));
-            from[k] = from[k].WithElement(at, a.GetElement(1));
-            room[k] = room[k].WithElement(at, _inner[i] ? 0 : (MathF.Abs(ex) + MathF.Abs(ey)) / 2);
+            Four rest = Vector128.Create(ex * -a.GetElement(0)), room = Vector128.Create(_inner[i] ? 0 : (MathF.Abs(ex) + MathF.Abs(ey)) / 2), high = Vector128.Create(a.GetElement(1)), across = Vector128.Create(ex);
+            var middles = Vector128.Create(y0 + .5f) + Vector128.Create(0f, 1, 2, 3);
+            for (int k = 0; k < rows; k += 4, middles += Vector128.Create(4f))
+            {
+                Four inside = rest + ey * (middles - high) - room;
+                ref float left = ref Unsafe.Add(ref lefts, k), right = ref Unsafe.Add(ref rights, k);
+                if (ex > 1e-6f) Vector128.Max(Vector128.LoadUnsafe(ref left), -inside / across).StoreUnsafe(ref left);
+                else if (ex < -1e-6f) Vector128.Min(Vector128.LoadUnsafe(ref right), -inside / across).StoreUnsafe(ref right);
+                else Vector128.ConditionalSelect(Vector128.LessThan(inside, Four.Zero), Vector128.Create(-1f), Vector128.LoadUnsafe(ref right)).StoreUnsafe(ref right);
+            }
         }
         var steps = Vector128.Create(0f, 1, 2, 3) * dx;
-        Four wide = Vector128.Create((float)Wide), little = Vector128.Create(1e-6f);
         ref float cells = ref MemoryMarshal.GetArrayDataReference(_near);
-        for (int y = Math.Max((int)top, 0); y < Math.Min((int)bottom + 1, _high); y++)
+        for (int k = 0; k < rows; k++)
         {
-            float middle = y + .5f;
-            Four lefts = Four.Zero, rights = wide, outside = Four.Zero;
-            for (int k = 0; k < fours; k++)
-            {
-                Four inside = begin[k] + down[k] * (Vector128.Create(middle) - from[k]) - room[k], ends = -inside / across[k];
-                Four rises = Vector128.GreaterThan(across[k], little), falls = Vector128.LessThan(across[k], -little);
-                lefts = Vector128.Max(lefts, ends & rises);                                  // 0 for the others
-                rights = Vector128.Min(rights, Vector128.ConditionalSelect(falls, ends, wide));
-                outside |= Vector128.AndNot(Vector128.LessThan(inside, Four.Zero), rises | falls);
-            }
-            if (outside.AsUInt32() != Vector128<uint>.Zero) continue;
-            lefts = Vector128.Max(lefts, Vector128.Shuffle(lefts, Vector128.Create(2, 3, 0, 1)));
-            rights = Vector128.Min(rights, Vector128.Shuffle(rights, Vector128.Create(2, 3, 0, 1)));
-            float left = Math.Max(lefts.GetElement(0), lefts.GetElement(1)), right = Math.Min(rights.GetElement(0), rights.GetElement(1));
-            int x = (int)MathF.Ceiling(left - .5f), end = Math.Min((int)MathF.Floor(right - .5f) + 1, Wide);          // cells whose middle lies between
+            int y = y0 + k, x = (int)MathF.Ceiling(Unsafe.Add(ref lefts, k) - .5f), end = Math.Min((int)MathF.Floor(Unsafe.Add(ref rights, k) - .5f) + 1, Wide);          // cells whose middle lies between
             if (x >= end) continue;
             _covered += end - x;
             ref float row = ref Unsafe.Add(ref cells, y * Wide);
-            float first = least + middle * dy;
+            float first = least + (y + .5f) * dy;
             for (; x + 4 <= end; x += 4)
             {
                 ref float four = ref Unsafe.Add(ref row, x);
