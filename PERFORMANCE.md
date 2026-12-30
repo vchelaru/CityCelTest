@@ -73,7 +73,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |
-| At night: a value read back from a texture in the frame | it waited 2 ms for the card | dropped: it is drawn instead (`Night.cs`) |
+| At night: how far the headlights reach, written into a texture from the main thread in every frame | it waited 2 ms for the card | dropped: it is drawn into the texture instead (`Night.cs`) |
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |
 | The farthest shadow map switched off | 0.1 to 0.4 ms | dropped: far shadows are gone |
@@ -102,7 +102,7 @@ Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 - An effect that needs the distance of a pixel reads it from a texture. MonoGame on OpenGL cannot read the depth of a render target, so the solid pass should write distance into a second color target. That costs no extra vertices; a second pass over the scene would cost up to 3 ms.
 - Add the result in the draw that shrinks the picture. That draw is already paid for.
 - Light in haze: use the shadow maps and the hill map that exist. Don't draw new ones.
-- Never read anything back from the card in a frame.
+- Don't write a texture from the main thread in a frame, and don't read one back: the frame waits for the card. Draw into it instead.
 
 ## How to measure
 
