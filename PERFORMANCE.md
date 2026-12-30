@@ -83,6 +83,8 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Browser: culling with plain numbers (`PlainFour.cs`), as the NativeAOT compiler for browsers knows no vectors | not measured there. With .NET's vectors switched off on a Mac: 4.3 ms with `Vector128`, about 1 with plain numbers, in Tenjin *(rough)* | kept. `Vector128` in code for the browser needs a plain path |
 | All of the culling work above together, with and without in turns, two rounds; another program ran in the second | main thread for drawing: Tenjin 4.1 to 2.9, Yatsuda north 3.2 to 2.1, there at 17:42 3.5 to 3.0, freeway 2.1 to 1.2, Sakura 3.2 to 2.6. As played: Yatsuda north 5.2 to 4.2, freeway 2.8 to 2.1, Sakura 4.6 to 3.9. The two rounds disagree in Tenjin (1.7 and 0.05 less) and at 17:42 (2.2 and 0.35 less) | done |
 | Shadow maps leave out what stands beyond the view, down the sunbeams: its shadow falls away from the picture | triangles at 17:42: Yatsuda north 13.1 to 12.3 million, Tenjin 8.1 to 6.9. Nothing at 14:00. ms not measured yet | kept, the picture stays the same |
+| The two far shadow maps, 42 to 420 m, take turns (`FarMaps.cs`), with and without in turns on a busy Mac | Tenjin 0.8 ms, there at 17:42 0.75, Yatsuda north 0.55, there at 17:42 0.7, Sakura not measurable *(rough)*. 9 to 20 % fewer triangles, 40 to 110 fewer draws | kept. On a drive with traffic at 14:00, 17:42 and 21:00 only thin rims of far shadows differ, 1 pixel wide |
+| Clearing a part of a render target | | not possible: MonoGame switches the scissor off for `Clear`, and all of it is emptied. A sprite at the far depth does it, see `CelRenderer.Empty` |
 | Shadows of trees that reach the ground before they come into view, found by following the beam over the land | 0.2 million triangles more at Yatsuda north, 17:42; nothing in Tenjin | dropped, too little for the code |
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
@@ -107,16 +109,15 @@ In this order. Each saving is for the place named.
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
 | 1 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
-| 2 | The two far shadow maps, 42 to 420 m, take turns: one in each frame. The first use of "Taking turns" below | 0.3 to 0.5 ms in towns *(estimate)* | shadows of moving things beyond 42 m change in every other frame | medium |
-| 3 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 4 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
-| 5 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
+| 2 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
+| 3 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
+| 4 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
 
 Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
 ## Taking turns
 
-Planned, not built, but for the shade of clouds. The next use is the two far shadow maps.
+Built for the two far shadow maps (the table is `FarMaps.Turn`) and, in its own way, for the shade of clouds.
 
 Some work need not run in every frame. It is split into groups, and each frame does one of them: A, B, C, A, B, C. What counts is the slowest frame. If all the seldom work ran in the same frame, the stutter would only move there. So the groups should cost about the same.
 
@@ -124,7 +125,7 @@ Nothing about the groups is fixed. One table in the code says which work is in w
 
 | Work | Turns? | How late it may be | Why |
 |---|---|---|---|
-| The two far shadow maps, 42 to 420 m | yes, first | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same |
+| The two far shadow maps, 42 to 420 m | built | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same. Both are drawn at once after a jump, a fast turn, a step of the sun, or when the city around changes |
 | Dashboard and round map | yes | 2 frames, 33 ms | needles move slowly on the screen. Not while a needle swings fast |
 | Sun on the car, for the streaks of light | yes, but it is cheap since `8dfe39d` | 3 frames, 50 ms | the streaks fade in and out anyway |
 | The shade of clouds, where mountains lift them | built, but by distance and not in a group: again when a climb could have moved it by half a meter | 0.5 m of drift under a high sun, 42 ms at 12 m/s, less under a low one | drifting itself only shifts where the shade is read. A cloud climbs up to about 1 m for each on its way, and a low sun throws its shade farther |
