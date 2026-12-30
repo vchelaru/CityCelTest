@@ -1,8 +1,13 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics;
 using Microsoft.Xna.Framework;
+#if PLAIN_FOUR
+using CityCelTest.Plain;
+using Four = CityCelTest.Plain.Four;
+#else
+using System.Runtime.Intrinsics;
 using Four = System.Runtime.Intrinsics.Vector128<float>;
+#endif
 
 namespace CityCelTest;
 

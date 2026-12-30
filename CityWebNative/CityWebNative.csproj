@@ -4,6 +4,7 @@
   <Import Project="../CityWeb/City.props" />
   <PropertyGroup>
     <LlvmVersion>10.0.0-rc.1.26357.1</LlvmVersion>
+    <DefineConstants>$(DefineConstants);PLAIN_FOUR</DefineConstants>      <!-- it knows no vectors, see ../PlainFour.cs -->
     <DotNetJsApi>true</DotNetJsApi>               <!-- the dotnet.js that MonoGame's page loads -->
     <PublishTrimmed>true</PublishTrimmed>
     <SelfContained>true</SelfContained>
