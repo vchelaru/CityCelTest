@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using CarPhysics;
+using Traffic;
 
 namespace CityCelTest;
 
@@ -91,6 +92,17 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
     Handling? _handling;
     public Car Car => _car!;
     public global::Traffic.Cars? Traffic { get; private set; }
+    TrainBodies? _trains;
+    long _stepped;                                          // since the things began
+
+    void Rails() => _trains?.Use(Car.World is World { Region: { } region } ? TrainBodies.Of(region) : []);
+
+    void Stepped(Car car)
+    {
+        Traffic?.Move(global::Traffic.Player.Of(car));
+        _stepped++;
+        _trains!.Move(Traffic?.Seconds ?? _stepped * Car.Step, car.Latest.InWorld.X, car.Latest.InWorld.Y);
+    }
 
     public void Take(Session.Event e)
     {
@@ -104,19 +116,26 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
             var made = world(e.Files);
             if (_car == null) _car = new Car(_values!, made, _handling!);
             else _car.World = made;
+            Rails();
         }
-        else if (e.Kind == "things") Car.Things = Things.Parse(e.Files[0].Text);
+        else if (e.Kind == "things")
+        {
+            Car.Things = Things.Parse(e.Files[0].Text);
+            (_trains, _stepped, Traffic) = (new(Car.Things), 0, null);
+            Rails();
+            Car.Stepped = Stepped;
+        }
         else if (e.Kind == "traffic")
         {
             // the traffic comes out as it was: all of it follows from the seed and from what the car does
             if (Car.World is not World { Region: { } region } w) throw new InvalidDataException("the traffic needs a city");
-            var traffic = Traffic = new global::Traffic.Cars(new global::Traffic.RoadMap(region), global::Traffic.TrafficSettings.Parse(e.Files[0].Text), Car.Things!) { World = w };
-            Car.Stepped = c => traffic.Move(global::Traffic.Player.Of(c));
+            Traffic = new global::Traffic.Cars(new global::Traffic.RoadMap(region), global::Traffic.TrafficSettings.Parse(e.Files[0].Text), Car.Things!) { World = w };
         }
         else if (e.Kind == "back")
         {
             Car.Things!.Reset();
             Traffic?.Reset();
+            _stepped = 0;
         }
         else if (e.Kind == "part") Car.Things!.Throw(Things.Thrown(e.Value));
         else if (e.Kind == "placed") Car.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
