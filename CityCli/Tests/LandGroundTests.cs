@@ -564,6 +564,47 @@ public class LandGroundTests
         for (float far = 1250; far < LandWoods.Reach; far += 50) Assert.InRange(LandWoods.Share(far) - LandWoods.Share(far + 50), 0, .06f);
     }
 
+    /// <summary>A square of far trees that is left out stands behind a hill with all of them.</summary>
+    [Fact]
+    public void NoTreeInViewIsLeftOut()
+    {
+        var tiles = Tiles.Value;
+        var rough = tiles.Rough;
+        int hidden = 0, all = 0;
+        var wrong = new List<string>();
+        foreach (var road in tiles.Look.Ground.Roads)
+        {
+            var on = road.Line.At(road.Line.Length * .4);
+            var eye = new Vector3((float)on.X, (float)on.Y, (float)road.Z(road.Line.Length * .4) + 3);
+            for (int t = 0; t < tiles.Count; t++)
+            {
+                var at = tiles.At(t);
+                double x = (at.X0 + at.X1) / 2, y = (at.Y0 + at.Y1) / 2, far = Math.Sqrt(Math.Pow(x - eye.X, 2) + Math.Pow(y - eye.Y, 2));
+                if (far is < 1800 or > 4500) continue;
+                all++;
+                var sight = new LandWoods.Sight(rough, at.X0, at.Y0);
+                sight.Look(eye);
+                if (sight.Seen) continue;
+                hidden++;
+                // the tops of trees 22 m high, at other places than those that it looks at
+                for (int k = 0; k < 400; k++)
+                {
+                    double tx = at.X0 + (k % 20 + .5) * LandTile.Size / 20, ty = at.Y0 + (k / 20 + .5) * LandTile.Size / 20;
+                    var top = new Vector3((float)tx, (float)ty, (float)rough.At(tx, ty).Z + 22);
+                    bool behind = false;
+                    for (float s = 100; s < Vector3.Distance(eye, top) - 40 && !behind; s += 16)
+                    {
+                        var p = Vector3.Lerp(eye, top, s / Vector3.Distance(eye, top));
+                        behind = rough.At(p.X, p.Y).Z > p.Z;
+                    }
+                    if (!behind) wrong.Add($"square {t} from ({eye.X:0}, {eye.Y:0}): the tree at ({tx:0}, {ty:0}) is in view");
+                }
+            }
+        }
+        Assert.True(hidden > all / 10, $"{hidden} of {all} squares are behind hills");
+        Assert.True(wrong.Count == 0, $"{wrong.Count} trees; {string.Join("; ", wrong.Take(5))}");
+    }
+
     /// <summary>What LandTrees says about the size of a tree is what the graphics card makes of it.</summary>
     [Fact]
     public void TreesAreAsHighAsTheirNumberSays()

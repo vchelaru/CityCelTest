@@ -495,7 +495,7 @@ public sealed class CelRenderer : IDisposable
             bool own = false, ground = false;
             foreach (var b in batches)
             {
-                if (glass && b.Model.Reflections == b.Model.Triangles) continue;
+                if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
                 if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)
                 {
@@ -512,7 +512,6 @@ public sealed class CelRenderer : IDisposable
                 }
                 if (b.Full > 0)
                 {
-                    if (glass) continue;
                     Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Round, 0, b.Fixed);
                     Instanced(b.Far!.Solid, b.Far.SolidIndex, b.Far.Triangles, b.Round, b.Shown - b.Round, 0, b.Fixed);
                     continue;
@@ -578,7 +577,7 @@ public sealed class CelRenderer : IDisposable
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _outline.Apply();
         foreach (var b in batches)
-            for (int k = 0; k < LineBands.Length;)
+            for (int k = 0; k < LineBands.Length && b.Full == 0;)
             {
                 int n = 0, first = k;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
@@ -730,6 +729,7 @@ public sealed class CelRenderer : IDisposable
         Span<int> count = stackalloc int[LineBands.Length + 2];
         foreach (var b in batches)
         {
+            if (b.Full > 0) continue;
             var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
             int groups = Math.Max(b.Groups.Length, 1), found = b.Found.End - b.Found.Start;
             count.Clear();
