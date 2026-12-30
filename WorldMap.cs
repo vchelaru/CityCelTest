@@ -10,6 +10,7 @@ sealed class WorldMap
     public bool Open;
     RenderTarget2D? _picture;                        // without names and car
     Texture2D? _arrow;
+    RouteLine? _route;
     Region[]? _drawn;                                // what is on the picture in full. Of the others, only the roads of their plans
     MapView _view;
     Point _size;                                     // of the window it was made for
@@ -25,7 +26,7 @@ sealed class WorldMap
         return MapLabels.View(all, window.X, window.Y);
     }
 
-    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null)
+    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null)
     {
         var window = new Point(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
         var there = around.Regions.Select(r => r.Built.Region).ToArray();
@@ -55,6 +56,9 @@ sealed class WorldMap
         }
         sprites.Begin(samplerState: SamplerState.LinearClamp);
         sprites.Draw(_picture, new Rectangle(Point.Zero, window), Color.White);
+        sprites.End();
+        if (route != null) (_route ??= new RouteLine(device)).Draw(route, _view, 8 * unit);
+        sprites.Begin(samplerState: SamplerState.LinearClamp);
         foreach (var (sight, at) in _labels!.Signs) sprites.Draw(Sign(device, sight.Kind, (int)at.Size.X), new Vector2(MathF.Round(at.X0), MathF.Round(at.Y0)), Color.White);
         if (goal is var (place, _))
             for (int i = 0; i < 2; i++) sprites.Draw(dot, _view.ToPicture(place.X, place.Y), null, i == 0 ? Ink : new Color(244, 136, 44), MathHelper.PiOver4, new Vector2(.5f), (i == 0 ? 22 : 14) * unit, SpriteEffects.None, 0);

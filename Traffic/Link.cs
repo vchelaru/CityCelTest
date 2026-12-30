@@ -192,6 +192,8 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly string Name = name;
     /// <summary>The number of the hub in the RoadMap, or -1; and so for the freeway.</summary>
     public readonly int Hub = hub, Freeway = freeway;
+    /// <summary>A barrier runs along its middle.</summary>
+    public bool Divided { get; init; }
     public readonly List<Link> Links = new();
     public readonly List<Crossing> Crossings = new();
     public readonly List<Space> Spaces = new();
