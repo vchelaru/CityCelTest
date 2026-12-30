@@ -8,21 +8,41 @@ public class SunRaysTests
     const float Frame = 1 / 60f;
     static readonly Vector2 Half = new(.7f, .39f);
 
-    /// <summary>The sun at an angle from the view, up and to the left.</summary>
-    static Vector3 At(double degrees)
+    const float Rings = 10.7f * MathF.PI / 180;
+
+    /// <summary>A low sun in the east, for a camera turned to the right of it. up: how high the sun is, uphill: how far the camera looks up, in degrees.</summary>
+    static void Look(SunRays rays, double turned, float lit = 1, float up = 6, double uphill = 0, float flicker = 1)
     {
-        var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
-        return new((float)(-sin * .6), (float)(sin * .8), (float)cos);
+        var (sin, cos) = Math.SinCos(-turned * Math.PI / 180);
+        var ahead = new Vector3((float)cos, (float)sin, (float)Math.Tan(uphill * Math.PI / 180));
+        rays.Step(lit, Sun(up), Rings, Matrix4x4.CreateLookAt(Vector3.Zero, ahead, Vector3.UnitZ), Half, flicker, Frame);
     }
+    static Vector3 Sun(float up) => new(MathF.Cos(up * MathF.PI / 180), 0, MathF.Sin(up * MathF.PI / 180));
 
     static float Light(SunRays rays) => rays.Rays.Sum(r => r.Bright);
 
-    static SunRays InSun(double degrees)
+    static SunRays InSun(double degrees, float up = 6)
     {
         var rays = new SunRays();
-        rays.Step(1, At(degrees), Half, 1, Frame);
+        Look(rays, degrees, up: up);
         return rays;
     }
+
+    /// <summary>Whether some of the outer ring is in the picture.</summary>
+    static bool RingsShow(double turned, float up)
+    {
+        var (sin, cos) = Math.SinCos(-turned * Math.PI / 180);
+        var view = Matrix4x4.CreateLookAt(Vector3.Zero, new((float)cos, (float)sin, 0), Vector3.UnitZ);
+        var sun = Sun(up);
+        Vector3 side = Vector3.UnitY, over = Vector3.Cross(sun, side);
+        return Enumerable.Range(0, 180).Any(i =>
+        {
+            var p = Vector3.TransformNormal(sun * MathF.Cos(Rings) + (side * MathF.Cos(i * .0349f) + over * MathF.Sin(i * .0349f)) * MathF.Sin(Rings), view);
+            return p.Z < 0 && Math.Abs(p.X / p.Z) < Half.X && Math.Abs(p.Y / p.Z) < Half.Y;
+        });
+    }
+
+    static double Tilt(Vector2 along) => Math.Atan2(Math.Abs(along.Y), Math.Abs(along.X)) * 180 / Math.PI;
 
     [Fact]
     public void They_show_until_the_sun_is_well_behind_and_fade_without_a_step()
@@ -38,36 +58,96 @@ public class SunRaysTests
         Assert.Equal(0, Light(InSun(150)));
     }
 
-    [Fact]
-    public void A_swing_of_the_camera_toward_the_sun_brings_them_in_smoothly()
+    /// <summary>They swung like a windshield wiper.</summary>
+    [Theory, InlineData(5), InlineData(20), InlineData(-20)]
+    public void In_a_turn_a_beam_keeps_its_angle_and_slides_with_the_scenery(double speed)
     {
-        var rays = InSun(150);
-        var swing = new CameraSwing();
-        float last = Light(rays), most = 0;
-        for (int i = 0; i < 60; i++)
+        var rays = InSun(90);
+        var first = rays.Rays[1];
+        double end = Math.Atan((first.Begins + first.Along * first.Length).X * Half.Y * 2);
+        for (int i = 1; i < 20; i++)
         {
-            swing.Turn(-1, 0, Frame);
-            rays.Step(1, At(150 - swing.Angle * 180 / Math.PI), Half, 1, Frame);
-            float now = Light(rays);
-            most = Math.Max(most, Math.Abs(now - last));
-            last = now;
+            Look(rays, 90 + speed * i * Frame);
+            var now = rays.Rays[1];
+            Assert.Equal(first.Along, now.Along);
+            // its end stays over the same place, but for what its length swells
+            Assert.Equal(end - speed * i * Frame * Math.PI / 180, Math.Atan((now.Begins + now.Along * now.Length).X * Half.Y * 2), .035);
         }
-        Assert.True(last > 1, $"{last}");
-        Assert.True(most < .3f * last, $"{most} of {last} in one frame");
     }
 
     [Fact]
-    public void The_sun_goes_over_the_edge_of_the_picture_without_a_jump()
+    public void They_lie_nearly_flat_or_there_are_none()
     {
-        var rays = InSun(50);
-        float last = Light(rays);
-        for (double d = 50; d > 3; d -= .25)
+        int some = 0, none = 0;
+        for (float up = 2; up < 60; up += 3)
+            for (double d = 40; d < 130; d += 5)
+            {
+                var rays = InSun(d, up);
+                Assert.All(rays.Rays, r => Assert.True(r.Bright == 0 || Tilt(r.Along) <= 35.01, $"{Tilt(r.Along)} with the sun at {up}, {d}"));
+                if (Light(rays) > 0) some++; else none++;
+            }
+        Assert.True(some > 50 && none > 50, $"{some} {none}");
+    }
+
+    [Fact]
+    public void There_are_none_while_the_sun_or_its_rings_are_in_the_picture()
+    {
+        for (float up = 0; up < 30; up += 7)
+            for (double speed = 5; speed < 200; speed *= 1.5)
+            {
+                var rays = InSun(120, up);
+                for (double d = 120; d > -120; d -= speed * Frame)
+                {
+                    Look(rays, d, up: up);
+                    if (RingsShow(d, up)) Assert.True(Light(rays) < .02f, $"{Light(rays)} at {d:F0}, {speed:F0} degrees a second, the sun {up} high");
+                }
+            }
+    }
+
+    /// <summary>In the mock they waited until the view was still, and the picture stayed bare for seconds.</summary>
+    [Fact]
+    public void During_a_turn_they_come_back_as_soon_as_the_sun_is_out_of_the_picture_and_do_not_pulse()
+    {
+        var rays = InSun(0);
+        double back = 0;
+        float full = Light(InSun(90)), least = 9;
+        for (double d = 0; d < 100; d += 20 * Frame)
         {
-            rays.Step(1, At(d), Half, 1, Frame);
-            Assert.InRange(Light(rays) - last, -.25f, .25f);
-            last = Light(rays);
-            Assert.True(last > .5f, $"{last} at {d}");
+            Look(rays, d);
+            if (back == 0 && Light(rays) > .6f * full) back = d;
+            if (back > 0) least = Math.Min(least, Light(rays));
         }
+        Assert.InRange(back, 40, 70);
+        Assert.True(least > .4f * full, $"{least} of {full}");
+    }
+
+    /// <summary>In a turn away from the sun they slide out of the picture.</summary>
+    [Fact]
+    public void After_a_turn_they_show_whole()
+    {
+        for (int to = 80; to < 100; to += 2)
+        {
+            var rays = InSun(60);
+            for (double d = 60; d < to; d += 20 * Frame) Look(rays, d);
+            for (int i = 0; i < 120; i++) Look(rays, to);
+            // with what the length of the middle one swells
+            Assert.True(rays.Rays.Max(r => r.Length) > .84f * .62f - .05f, $"{rays.Rays.Max(r => r.Length)} after a turn to {to}");
+        }
+    }
+
+    [Fact]
+    public void They_come_and_go_in_half_a_second()
+    {
+        var rays = InSun(150);
+        for (double d = 150; d > 90; d -= 20 * Frame) Look(rays, d);
+        float last = Light(rays), most = 0;
+        for (double d = 90; d > 20; d -= 20 * Frame)
+        {
+            Look(rays, d);
+            most = Math.Max(most, Math.Abs(Light(rays) - last));
+            last = Light(rays);
+        }
+        Assert.InRange(most, .02f, .2f);                                                         // of about 2.3, in one frame
     }
 
     /// <summary>What shows after each frame, with the car's light from a function of time.</summary>
@@ -77,7 +157,7 @@ public class SunRaysTests
         var all = new List<float>();
         for (int i = 0; i < seconds / Frame; i++)
         {
-            rays.Step(lit(i * Frame), At(90), Half, flicker, Frame);
+            Look(rays, 90, lit(i * Frame), flicker: flicker);
             all.Add(rays.Shown);
         }
         return all;
@@ -135,11 +215,36 @@ public class SunRaysTests
             }
     }
 
+    /// <summary>The light of all of them together, with their own coming and going in turns of the car and over hills.</summary>
+    [Fact]
+    public void Turning_along_trees_they_never_flash_more_than_three_times_in_a_second_either()
+    {
+        float full = Light(InSun(90));
+        foreach (float every in new[] { .1f, .23f, .4f, .7f, 1.1f, 1.7f })
+            foreach (double speed in new[] { 3, 8, 15, 25, 34, 60 })
+                foreach (double sways in new[] { .3, 1, 3 })
+                foreach (float up in new[] { 6, 14, 20, 26 })                                     // a higher one makes them come and go at every hill
+                {
+                    var rays = InSun(90, up);
+                    var all = new List<float>();
+                    for (int i = 0; i < 20 / Frame; i++)
+                    {
+                        float t = i * Frame;
+                        // to and fro around the side of the sun
+                        double turned = 90 + 45 * Math.Sin(t * speed / 45), hill = 4 * Math.Sin(t * sways);
+                        Look(rays, turned, t % every < every * .4f && t % 7 > 2 ? 0 : 1, up, hill);
+                        all.Add(Light(rays) / full);
+                    }
+                    var flashes = Flashes(all, .3f);
+                    for (int i = 3; i < flashes.Count; i++) Assert.True((flashes[i] - flashes[i - 3]) * Frame > 1, $"4 flashes in {(flashes[i] - flashes[i - 3]) * Frame:F2} s at {flashes[i] * Frame:F1} s, a tree every {every} s, {speed} degrees a second, hills {sways}, the sun {up} high");
+                }
+    }
+
     [Fact]
     public void Each_streak_lives_in_its_own_rhythm()
     {
         var rays = InSun(90);
-        var seen = Enumerable.Range(0, 600).Select(_ => { rays.Step(1, At(90), Half, 1, Frame); return rays.Rays.Take(3).ToArray(); }).ToList();
+        var seen = Enumerable.Range(0, 600).Select(_ => { Look(rays, 90); return rays.Rays.Take(3).ToArray(); }).ToList();
         for (int i = 0; i < 3; i++)
         {
             Assert.True(seen.Max(r => r[i].Bright) > 1.2f * seen.Min(r => r[i].Bright));
