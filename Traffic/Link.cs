@@ -35,6 +35,8 @@ public sealed class Link
     public Link? From { get; init; }
     /// <summary>To which side a car goes on it, seen from its lane: 1 to the left, -1 to the right, 0 straight on. The road itself may bend the other way meanwhile.</summary>
     public int Side { get; init; }
+    /// <summary>Of a turn: back out of the end of a road. It is too tight to be driven as it is, see Cars.TurnAround.</summary>
+    public bool Around { get; init; }
     /// <summary>Of a turn straight on: 1 when it leads into a lane farther to the left, -1 to the right.</summary>
     public int Across { get; init; }
     /// <summary>The importance of the road that it comes from: 0 for main roads, 1 for streets, 2 for lanes.</summary>

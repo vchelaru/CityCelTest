@@ -106,6 +106,15 @@ public sealed partial class Cars
         return Plan(c, back, -1, false, 1.2f);
     }
 
+    /// <summary>The same where its road ends, into this lane. It has to, so it doesn't leave the search to others.</summary>
+    bool TurnAround(TrafficCar c, Link back)
+    {
+        if ((_step / ThinksEvery + c.Number) % 4 != 0) return false;
+        foreach (var o in _cars) if (o.Swings.Count > 0 && Math.Abs(o.X - c.X) + Math.Abs(o.Y - c.Y) < 25) return false;
+        _searches++;
+        return Plan(c, back, -1, false, 1.2f);
+    }
+
     /// <summary>From where it lies on the road after a hit into a lane that it can't get into in one go.</summary>
     bool TurnBack(TrafficCar c)
     {

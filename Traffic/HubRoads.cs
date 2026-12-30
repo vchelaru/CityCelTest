@@ -11,6 +11,7 @@ static class HubRoads
 {
     const double Zebra = 4.9, Line = 1.2;                       // m from the edge of a crossing to where a car waits
     const double Parked = 2.6, Shy = .85, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
+    const double Open = 25;                                     // m from the last crossing to the end of a street, at least, for cars to go there
     const double Between = 28;                                  // m from one space to the next
 
     /// <summary>A road or a deck. U runs along it, and off is to the left of that.</summary>
@@ -34,7 +35,7 @@ static class HubRoads
         public Gate?[]? Out;                                     // of the short piece where a freeway begins. Null: this lane does not go on
         public Gate[]? In;
         public readonly List<(double U, int Way, Node Node)> Ends = new();        // Way: 1 where the road goes on toward +u from the node
-        public List<(double U, int Side)> Curb = new();          // parked cars and spaces; side 1 is the left
+        public List<(double U, int Side, bool Space)> Curb = new();          // parked cars and spaces; side 1 is the left
         public List<(double U, int Side)> Free = new();
     }
 
@@ -133,6 +134,21 @@ static class HubRoads
                 Join(n, stub, end);
             }
 
+        // a street that ends in the open: cars turn around there. A lane is too narrow for a taxi to do that, and the inner lanes of a main road leave no room beside the outer ones
+        foreach (var w in ways.Where(w => w.Road is { Rank: 1 }))
+            foreach (double end in new[] { w.A, w.B })
+            {
+                var met = nodes.SelectMany(n => n.Ways).Where(o => o.Way == w).ToList();
+                if (met.Count == 0 || met.Min(o => Math.Abs(o.U - end)) < Open) continue;
+                var (x, y) = w.At(end, 0);
+                var n = new Node(x, y);
+                n.Ways.Add((w, end));
+                nodes.Add(n);
+                // nobody parks where they need the room
+                w.Free.RemoveAll(f => Math.Abs(f.U - end) < Open + 5);
+                w.Curb.RemoveAll(o => o.Space && Math.Abs(o.U - end) < Open + 5);
+            }
+
         yield return null;
         // ---- the roads that leave each crossing, and where on them a car waits
         foreach (var n in nodes)
@@ -170,7 +186,8 @@ static class HubRoads
             bool lights = n.Ways.Exists(a => a.Way.Road is { } r && r.Rank < 2 && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Rank < 2 && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Rank < 2 && h.Rank < 2 && (v.Rank == 0 || h.Rank == 0)));
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
-            foreach (var a in n.Arms) Turns(net, plan, c, n, a, Ground);
+            if (n.Arms.Count == 1) Around(net, plan, c, n.Arms[0]);
+            else foreach (var a in n.Arms) Turns(net, plan, c, n, a, Ground);
             yield return null;
         }
         foreach (var _ in net.Finish()) yield return null;
@@ -191,7 +208,7 @@ static class HubRoads
         foreach (var p in layout.Sections.Where(s => s.Title == $"road {r.Name}").SelectMany(s => s.Pieces).Where(p => p.Name is "car" or "truck"))
         {
             double x = p.X - plan.X, y = p.Y - plan.Y;
-            if (r.Locate(x, y, out double at, out double off)) w.Curb.Add((at, Math.Sign(off) * left));
+            if (r.Locate(x, y, out double at, out double off)) w.Curb.Add((at, Math.Sign(off) * left, false));
         }
         var across = crossings[r];
         foreach (int side in new[] { 1, -1 })
@@ -205,7 +222,7 @@ static class HubRoads
                 last = u;
             }
         }
-        w.Curb.AddRange(w.Free);
+        w.Curb.AddRange(w.Free.Select(f => (f.U, f.Side, true)));
         return w;
     }
 
@@ -342,6 +359,21 @@ static class HubRoads
                     c.Turns.Add(turn);
                 }
         }
+    }
+
+    /// <summary>Back out of the end of a street.</summary>
+    static void Around(Network net, Plan plan, Crossing c, Arm a)
+    {
+        const int steps = 12;
+        Link link = a.In[0]!, next = a.Out[0]!;
+        var (p, q, way) = (link.At(link.Length), next.At(0), link.Way(link.Length));
+        Vector3 middle = (p + q) / 2, side = p - middle, ahead = new Vector3(way.X, way.Y, 0) * side.Length();
+        var points = Enumerable.Range(0, steps + 1).Select(i => MathF.SinCos(MathF.PI * i / steps) is var (sin, cos) ? middle + side * cos + ahead * sin : default).ToArray();
+        var turn = new Link(LinkKind.Turn, a.Way.Name, a.Way.Speed, plan.X, plan.Y, points) { From = link, Side = -1, Around = true, Rank = a.Way.Rank, Vertical = a.Vertical };
+        turn.Next.Add(next);
+        link.Next.Add(turn);
+        net.Links.Add(turn);
+        c.Turns.Add(turn);
     }
 
     static bool Bent(Way a, Way b) => a.Road?.Course != null || b.Road?.Course != null;
