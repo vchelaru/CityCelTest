@@ -763,6 +763,17 @@ static void Fly(CityGame game, List<string> lines, Action<string> see)
         for (var last = Microsoft.Xna.Framework.Vector3.Zero; last != game.Fly.Forward; game.RunOneFrame()) last = game.Fly.Forward;       // a turn stops softly
         lines.Add($"fly, {name}: " + (now != way ? Sign(turned, "looks left", "looks right") + Sign(up, "looks up", "looks down") : name is "E" or "Q" ? Sign(moved.Z, "up", "down") : Sign(ahead, "ahead", "back") + Sign(aside, "left", "right")));
     }
+    foreach (var name in new[] { "J", "Escape", "G" })
+    {
+        var key = Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name);
+        PressKey(game, key);
+        see("flying " + name);
+        double hour = game.Day.Hour;
+        game.RunOneFrame();
+        lines.Add($"fly, {name}: cars {game.CarsOpen}, list {game.StoryView.Lists}, pause {game.Pause.Open}, clock {(game.Day.Hour == hour ? "stands" : "goes on")}");
+        if (game.CarsOpen || game.StoryView.Lists || game.Pause.Open) PressKey(game, key);
+    }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);                       // the screen with the cars leads back to the car
     float low = game.Fly.Speed;
     var high = game.Fly.Eye + new Microsoft.Xna.Framework.Vector3(0, 0, 500);
     game.Fly.LookAt(high, high + game.Fly.Forward);

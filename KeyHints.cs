@@ -33,6 +33,7 @@ static class KeyHints
         ("Shift", "Faster"),
         ("C", "Back to the car"),
         ("M", "Map"),
+        ("G", "Car"),
         ("F", "Repair"),
         ("R", "Restart"),
         ("T", "Time"),
