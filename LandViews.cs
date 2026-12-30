@@ -180,7 +180,7 @@ sealed class LandViews : Game
         }
         if (z < 1500) batches.Add(new Batch(_clouds, [new Vector4(eye.X, eye.Y, -down - 1900, 0)], false) { From = from, Tinted = Tinted.Clouds });
         _renderer.SetTime(hour, _day.Look);
-        _renderer.MakeRoom(batches.Sum(b => b.Places.Length));
+        _renderer.MakeRoom(batches.Sum(b => b.Full > 0 ? 0 : b.Places.Length));
         _renderer.Draw(batches.ToArray(), view, projection, eye, null, from);
 
         _sprites.Begin();

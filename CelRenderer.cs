@@ -60,11 +60,15 @@ public sealed class Batch
     public readonly bool Trees;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
     public bool Small;
-    /// <summary>For the woods far away, see LandWoods: the share of all trees that its copies are. In each group those that are drawn first come first. 0: another batch.</summary>
+    /// <summary>For the woods far away, see LandWoods: the share of all trees that its copies are. They are one group, and those that are drawn first come first. 0: another batch.</summary>
     public float Full;
     /// <summary>The square has its own trees now: these go one by one, in about 1.5 seconds, so that nobody sees all of them change at once.</summary>
     public bool Going;
     internal float Left = 1;
+    /// <summary>Its copies on the graphics card, counted from FixedFrom: they are too many to be picked and sent in every picture. Shown: how many of them, from the first one, are in this one.</summary>
+    internal VertexBuffer? Fixed;
+    internal System.Numerics.Vector2 FixedFrom;
+    internal int Shown;
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
@@ -159,10 +163,10 @@ public sealed class Batch
 
     const int Few = 8;                       // copies that need no groups
 
-    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters. trees: see Trees.</summary>
+    /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters, or infinite for a single one. trees: see Trees.</summary>
     public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100, bool trees = false)
     {
-        const float block = 800;
+        float block = Math.Max(800, cell);
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
         (int, int) Cell(Copy p) => Square(p, cell);
         moves |= places.Length <= Few && !part;
@@ -501,6 +505,11 @@ public sealed class CelRenderer : IDisposable
                     ground = b.Model.Ground;
                     (glass ? _glass : _night && t == 0 ? ground && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : ground ? _ground : _solid).Apply();
                 }
+                if (b.Full > 0)
+                {
+                    if (!glass) Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Shown, 0, b.Fixed);
+                    continue;
+                }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
                 for (int k = 0; k < LineBands.Length;)
                 {
@@ -602,11 +611,11 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
 
-    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0)
+    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {
         if (count == 0 || triangles == 0) return;
         _bind[0] = new VertexBufferBinding(vertices);
-        _bind[1] = new VertexBufferBinding(_instances, start, 1);
+        _bind[1] = new VertexBufferBinding(places ?? _instances, start, 1);
         _device.SetVertexBuffers(_bind);
         _device.Indices = indices;
         _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
@@ -660,12 +669,8 @@ public sealed class CelRenderer : IDisposable
             {
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
+                if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
                 float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
-                if (b.Full > 0)
-                {
-                    if (small == null) b.Left = b.Going ? Math.Max(b.Left - .011f, 0) : 1;
-                    last = small == null && b.Left > 0 ? LandWoods.Reach : 0;
-                }
                 var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -689,12 +694,6 @@ public sealed class CelRenderer : IDisposable
                         whole = seen == ContainmentType.Contains;
                         if (late && !_hidden.Open && _hidden.Hides(center, group.Half)) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
-                        if (b.Full > 0)
-                        {
-                            to = from + (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1) * b.Left);
-                            for (int i = from; i < to; i++) (_found[all], _band[all++]) = (i, (byte)(LineBands.Length - 1));
-                            continue;
-                        }
                     }
                     for (int i = from; i < to; i++)
                     {
@@ -785,6 +784,25 @@ public sealed class CelRenderer : IDisposable
             }
         }
         _instances.SetData(_places, 0, at, SetDataOptions.Discard);
+    }
+
+    /// <summary>How many of the trees of a square far away are in the picture. One group, so one draw.</summary>
+    void FindFar(Batch b, Vector3 eye, bool small)
+    {
+        (b.Shown, b.Found) = (0, default);
+        if (small) return;
+        b.Left = b.Going ? Math.Max(b.Left - .011f, 0) : 1;
+        ref readonly var group = ref b.Groups[0];
+        var center = group.Center + new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
+        int shown = (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1) * b.Left);
+        if (shown == 0 || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint || !_hidden.Open && _hidden.Hides(center, group.Half)) return;
+        b.Shown = shown;
+        if (b.Fixed != null && b.FixedFrom == _origin) return;
+        var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
+        var places = new Copy[b.Places.Length];
+        for (int i = 0; i < places.Length; i++) places[i] = b.Places[i].By(shift);
+        (b.Fixed ??= new VertexBuffer(_device, PlaceDeclaration, places.Length, BufferUsage.WriteOnly)).SetData(places);
+        b.FixedFrom = _origin;
     }
 
     /// <summary>Draws the walls of what was found in the view, except of trees, which have none.</summary>

@@ -51,7 +51,7 @@ static class LandWoods
             foreach (var f in ground.Roads) if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + 6 && f.Over!.Kind(s) != "tunnel") return true;
             return false;
         }
-        // in each group of a batch those that are drawn first come first
+        // a square is one group, and those that are drawn first come first
         var order = found.ToArray();
         Array.Sort(order, (a, b) => a.Turn.CompareTo(b.Turn));
         yield return null;
@@ -61,7 +61,7 @@ static class LandWoods
             foreach (var (_, t) in order)
                 if (Of(t.Model) == name) copies.Add(new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes)));
             if (copies.Count == 0) continue;
-            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: 256, trees: true) { From = from, Full = share });
+            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: float.PositiveInfinity, trees: true) { From = from, Full = share });
             yield return null;
         }
     }

@@ -393,7 +393,7 @@ public sealed partial class CityGame : Game
         _scene.Areas = Shine(around);
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
-        _renderer.MakeRoom(_scene.Batches.Sum(b => b.Places.Length));
+        _renderer.MakeRoom(_scene.Batches.Sum(b => b.Full > 0 ? 0 : b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
         _car.World = around.World;
         _world = (World)_car.World;                                          // without the parked cars that were pushed away

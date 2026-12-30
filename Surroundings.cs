@@ -259,7 +259,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         _work.Enqueue(_ =>
         {
             foreach (var b in batches) if (b.Full > 0) b.Going = going.Contains(b);
+            var before = Now?.Batches ?? [];
             show(Now = next);
+            foreach (var b in before) if (b.Fixed != null && !next.Batches.Contains(b)) b.Fixed.Dispose();
         });
         foreach (var b in gone) _work.Enqueue(_ => b.Model.Dispose());
     }
@@ -329,6 +331,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         Rest();
         while (_work.TryDequeue(out var work)) work(device!);        // so that all there is can be disposed
         foreach (var b in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => a.Own ?? [])) b.Model.Dispose();
+        foreach (var b in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => a.Woods ?? [])) b.Fixed?.Dispose();
         _models?.Dispose();
     }
 }
