@@ -428,7 +428,7 @@ static string FarAirs()
     static int Apart(Microsoft.Xna.Framework.Color a, Microsoft.Xna.Framework.Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
     float To(Microsoft.Xna.Framework.Color c) => Microsoft.Xna.Framework.Vector3.Distance(new(c.R, c.G, c.B), air);
     // The graphics card may draw the very same picture with a pixel or two one step lighter, above all in the first frames
-    var near = Both(14, new(100, 40, 160)).ToArray();
+    var near = Both(14, new(110, 50, 125)).ToArray();
     var far = Both(14, new(-2240, 90, 60));
     var changed = far[0].Zip(far[1]).Where(p => Apart(p.First, p.Second) > 6).ToArray();
     var night = Both(21, new(-2240, 90, 60));

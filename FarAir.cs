@@ -7,9 +7,9 @@ namespace CityCelTest;
 static class FarAir
 {
     /// <summary>Meters from the eye. Nothing closer changes.</summary>
-    public const float Begins = 600;
+    public const float Begins = 200;
     /// <summary>After so many meters more, 63% of Most is reached.</summary>
-    const float Deep = 2600;
+    const float Deep = 2000;
     /// <summary>The share of the sky's color very far away.</summary>
     const float Most = .42f;
     /// <summary>For tests: none of it.</summary>
