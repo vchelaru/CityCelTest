@@ -126,16 +126,31 @@ public class CarLookTests
         }
     }
 
+    /// <summary>A lamp has sides, by which it stands out. Shards laid out along one of them would be slivers.</summary>
     [Fact]
-    public void Shards_of_a_lamp_stay_on_its_front()
+    public void Shards_of_a_broken_lamp_cover_part_of_its_front()
     {
-        var (_, bent) = All.First(c => c.Name == "carbody");
-        var b = bent.Body;
-        var car = new CarDamage(b);
-        car.Take(new(new(b.Form.Length / 2, .5f, .6f), new(-1, 0, 0), 14, .2f));
-        var lamps = b.Lamps.SelectMany(l => l.Triangles).ToHashSet();
-        var marks = car.Marks.Where(m => lamps.Contains(m.Triangle)).ToArray();
-        Assert.NotEmpty(marks);
-        Assert.All(marks, m => Assert.True(b.FaceNormals[m.Triangle].X > .8f, $"{b.FaceNormals[m.Triangle]}"));
+        foreach (var (name, bent) in All)
+        {
+            var b = bent.Body;
+            var car = new CarDamage(b);
+            foreach (float y in new[] { -.5f, .5f }) car.Take(new(new(b.Form.Length / 2, y, .6f), new(-1, 0, 0), 14, .2f));
+            var broken = b.Lamps.Where(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && l.Triangles.All(t => b.Rest[b.Corners[t * 3]].X > .5f)).ToArray();
+            Assert.True(broken.Length > 1, name);
+            foreach (var (piece, triangles) in broken)
+            {
+                float front = triangles.Where(t => b.FaceNormals[t].X > .5f).Sum(t => Area(t, new(0, 0), new(1, 0), new(0, 1)));
+                float shards = car.Marks.Where(m => b.Piece[m.Triangle] == piece && m.Tone == Tone.Own && b.FaceNormals[m.Triangle].X > .5f).Sum(m => Area(m.Triangle, m.A, m.B, m.C));
+                Assert.True(shards / front is > .15f and < .6f, $"{name}: {shards / front}");
+            }
+
+            // a and so on: how far along the first and the second side of the triangle
+            float Area(int t, System.Numerics.Vector2 p, System.Numerics.Vector2 q, System.Numerics.Vector2 r)
+            {
+                Flat3 o = b.Rest[b.Corners[t * 3]], u = b.Rest[b.Corners[t * 3 + 1]] - o, v = b.Rest[b.Corners[t * 3 + 2]] - o;
+                Flat3 At(System.Numerics.Vector2 w) => o + u * w.X + v * w.Y;
+                return Flat3.Cross(At(q) - At(p), At(r) - At(p)).Length() / 2;
+            }
+        }
     }
 }

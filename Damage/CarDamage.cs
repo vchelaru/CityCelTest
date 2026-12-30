@@ -404,9 +404,8 @@ public sealed class CarDamage
             foreach (var (piece, g) in _body.Lamps)
             {
                 if (_car.Lamps.GetValueOrDefault(piece) < 1 || !_car._shattered.Add(piece)) continue;
-                // its front, without the sides that it stands out by
-                var out1 = Vector3.Normalize(g.Aggregate(Vector3.Zero, (s, t) => s + _body.FaceNormals[t] * Vector3.Cross(_body.Rest[_body.Corners[t * 3 + 1]] - _body.Rest[_body.Corners[t * 3]], _body.Rest[_body.Corners[t * 3 + 2]] - _body.Rest[_body.Corners[t * 3]]).Length()));
-                var front = g.Where(t => Vector3.Dot(_body.FaceNormals[t], out1) > .8f).ToArray();
+                // all lamps look ahead or back. Without the sides by which this one stands out
+                var front = g.Where(t => MathF.Abs(_body.FaceNormals[t].X) > .5f).ToArray();
                 var (side, up) = Plane(front[0]);
                 Vector2 lo = new(9), hi = new(-9);
                 foreach (int t in front)
