@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Trees and ground](trees-and-ground.md) · [Roads](roads.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-30-roads/divider-openings-before-after.jpg" width="360" alt="Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)"></a>
 
 ## [Trees and ground](trees-and-ground.md)
 
 <a href="trees-and-ground.md"><img src="2026-12-30-trees-and-ground/farmland-lanes-and-fences-before-after.jpg" width="360" alt="Farmland without straight lanes and lone fences: before (left) and after (right)"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/low-bridges-2-before-after.jpg" width="360" alt="Rivers pass under the bridges, river lowered: before (red) and after (green)"></a>
 
 ## [Water](water.md)
 

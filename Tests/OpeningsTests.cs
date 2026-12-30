@@ -172,4 +172,48 @@ public class OpeningsTests(ITestOutputHelper output)
             Assert.True(high < .5f, $"{name} flew {high:0.0} m up");
         }
     }
+
+    /// <summary>Who stands across an opening, or drives through it, is somebody in the way like anywhere else.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_traffic_brakes_for_a_player_in_an_opening_and_then_goes_on(bool crosses)
+    {
+        var f = Level.Freeways[0];
+        double at = Middle(f.Openings[0]);
+        var set = TinyTown.Settings(40, 1);
+        var (mx, my) = f.Line.At(at);
+        var run = new TrafficRun(Level, RegionTests.FixedWorld, set, mx, my);
+        // a car in each lane, which gets there while the player is on its side
+        var forward = run.Cars.Map.Freeway(0).Links.Where(l => l.Kind == LinkKind.Lane).ToArray();
+        int count = 0;
+        foreach (int way in new[] { 1, -1 })
+            for (int lane = 0; lane < 2; lane++)
+            {
+                double s = at - way * ((crosses && way < 0 ? 250 : 100) + 8 * lane);
+                var (x, y) = f.Line.At(s, way * f.Lane(lane, s));
+                var on = forward.MinBy(l => l.Closest(x, y).Far)!;
+                var ways = new List<Link> { on };
+                while (ways[^1].Leaves == null) ways.Add(ways[^1].Next.First(l => l.Kind == LinkKind.Lane));
+                run.Cars.Put(run.Cars.All[count++], on.Closest(x, y).S, 18, ways.ToArray());
+            }
+        const double until = 30;
+        float across = (float)((f.Line.Degrees(at) + 90) * Math.PI / 180);
+        run.Player = t =>
+        {
+            // it stands in both inner lanes, or creeps from one side of the road to the other and back
+            double off = crosses ? 6 * Math.Cos(t / until * 2 * Math.PI) : 0;
+            var (x, y) = f.Line.At(at, off);
+            return new(x, y, t < until ? 0 : 500, across, 6.5f, 1.7f, default);
+        };
+        var stood = new HashSet<int>();
+        run.Run(until, _ => { for (int i = 0; i < count; i++) if (run.Cars.All[i].Why.Contains("you")) stood.Add(i); });
+        output.WriteLine($"stopped by the player: {string.Join(' ', stood)}");
+        Assert.True(stood.Count >= 2);
+        Assert.Empty(run.IntoPlayer);
+        run.Run(40);
+        Assert.All(run.Cars.All.Take(count), c => Assert.False(f.Line.Locate(c.X, c.Y, out double s, out _) && Math.Abs(s - at) < 60, $"car {c.Number} stays there: {c.Why}"));
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Off);
+    }
 }

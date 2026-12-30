@@ -40,6 +40,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | Roads between towns were narrow and dangerous. Four later got two lanes each way and the pass got wider lanes. | Decide `lanes` and `lane` before laying a road: a change touches bridges, tunnels, traffic and the map. | `TrafficTests.CarsUseBothLanesOfARoadOverTheLand` |
 | Cars fell to about 60 km/h uphill, in bends even lower: the engines had almost no pull left. They now get help uphill (`climb` in `cars/`). | Drive every road in simulation with the slowest car, with bends, before fixing its grade. | `FourCarsTests` for the cars. No test drives the real climbs. |
+| Nobody could turn around on a freeway for kilometers: its divider had no opening. | Leave out 28 m of it every 500 to 800 m, on level and straight road, midway between two lamps so that no light is missing. Plan them together with bridges and tunnels: a long climb between tunnels has room for none. | `CityGen/Openings.cs`, `OpeningsTests`, `OpeningEndsTests` in `CityCli/Tests` |
 | Hairpins came out as a tangle of kinks. | Give a pass even slopes to climb on and mark its `hairpins` in `land.txt`. | `CityGen/LandRoads.cs` |
 | Cuts and fills ended in steps, and ground stuck out through roads. | Let them run out in a slope. Test the ground that is drawn, near and far. | `LandGroundTests.CutsAndFillsDoNotEndInAStep`, `NoGroundSticksThroughARoad` |
 
@@ -84,6 +85,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | Tunnels, landmarks, hills and sea were missing on the map (M), and the line with the keys covered a town. | Let the map read the same land and roads as the game, and keep a strip free for the keys. | `MapTests` |
 | The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
+| After a car turned around on a freeway, the route line still led back along the other side, 5 m away. | Being close to the line is not enough: look for a new way when the car drives against it. | `RouteTests.After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives` |
 
 ### Performance
 

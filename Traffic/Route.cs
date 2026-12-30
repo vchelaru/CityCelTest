@@ -42,7 +42,7 @@ public sealed class Route(RoadMap map)
         if (_ways == null && !Begin(to, wait)) return;
         if (wait) Beside.Wait(_ways!);
         if (!_ways!.IsCompletedSuccessfully) return;
-        if (_way.Count > 1 && Along(car)) return;
+        if (_way.Count > 1 && Along(car) && !Against(heading)) return;
         if (!_new && Vector2.DistanceSquared(car, _looked) < Again * Again) return;
         (_looked, _new, First) = (car, false, 1);
         if (!_ways.Result.From(car, height, heading, _way) || _way.Count < 2) { _way.Clear(); return; }
@@ -78,6 +78,13 @@ public sealed class Route(RoadMap map)
             var plan = map.Way(gate.Freeway);
             return (l.Network.Hub >= 0 ? freeways[gate.Freeway] : hubs[map.HubOf(gate.Forward ? plan.To : plan.From)]).Enter[gate];
         };
+    }
+
+    /// <summary>Whether the car drives back along the line. After turning around in an opening of a freeway it is still close to it, but its own side leads elsewhere.</summary>
+    bool Against(float heading)
+    {
+        var way = _way[First] - _way[First - 1];
+        return way.X * MathF.Cos(heading) + way.Y * MathF.Sin(heading) < -.5f * way.Length();
     }
 
     /// <summary>Moves the beginning of the line to where the car is on it. False when it isn't on it.</summary>

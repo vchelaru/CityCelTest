@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-roads/divider-openings-before-after.jpg"><img src="2026-12-30-roads/divider-openings-before-after.jpg" width="480" alt="Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)"></a><br>
+Openings in the divider of the freeways, to turn around or cross: before (red) and after (green)
+
 <a href="2026-12-30-roads/low-bridges-2-before-after.jpg"><img src="2026-12-30-roads/low-bridges-2-before-after.jpg" width="480" alt="Rivers pass under the bridges, river lowered: before (red) and after (green)"></a><br>
 Rivers pass under the bridges, river lowered: before (red) and after (green)
 

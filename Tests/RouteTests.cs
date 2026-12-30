@@ -65,6 +65,30 @@ public class RouteTests(ITestOutputHelper output)
         Assert.True(line[3].X > line[1].X && Length(line) > 700, Text(line));
     }
 
+    /// <summary>The lanes of both directions are so close that the old line would still count as the way that the car is on.</summary>
+    [Fact]
+    public void After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives()
+    {
+        var region = RegionTests.Fixed;
+        var f = region.Freeways[0];
+        var goal = f.Line.At(0) is var (gx, gy) ? new Vector2((float)gx, (float)gy) : default;
+        double middle = (f.Openings[0].From + f.Openings[0].To) / 2;
+        Vector2 At(double s, double off) => f.Line.At(s, off) is var (x, y) ? new((float)x, (float)y) : default;
+        float Way(double s) => (float)(f.Line.Degrees(s) * Math.PI / 180);
+        var route = new Route(new RoadMap(region));
+        route.Follow(goal, At(middle - 100, f.Lane(0, middle)), 0, Way(middle - 100), true);
+        for (double s = middle - 100; s <= middle; s++) route.Follow(goal, At(s, f.Lane(0, s)), 0, Way(s));
+        Assert.True(Length(Line(route)) > f.Line.Length, "it leads on, away from the goal");
+        for (int i = 0; i <= 10; i++) route.Follow(goal, At(middle, f.Lane(0, middle) * (1 - i / 5.0)), 0, Way(middle) - MathF.PI * i / 10);
+        for (double s = middle - 4; s > middle - 300; s--)
+        {
+            route.Follow(goal, At(s, -f.Lane(0, s)), 0, Way(s) + MathF.PI);
+            var line = Line(route);
+            Assert.InRange(Length(line), s - 40, s + 40);
+            Assert.True(Vector2.Dot(line[1] - line[0], At(s - 5, 0) - At(s, 0)) > 0, $"it leads back at {s:0}");
+        }
+    }
+
     [Fact]
     public void What_the_car_has_passed_is_gone_and_a_drive_along_it_makes_no_garbage()
     {
