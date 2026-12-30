@@ -93,10 +93,17 @@ lane   -           3320,-905 3300,-985
 - A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
 - The center has only three lanes of its own. Most of its shops stand on shared streets, so work on the center also changes those.
 - The east has no street of its own, only an area along shared ones.
-- No room for a station: its rails need 280 m without streets (issue 16).
 - `land.txt` levels the ground for the old Sakura only, a small part of the draft.
 - `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
 - Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
+
+### The station
+
+- It stands on Ekimae at 464, just east of Old_road. One line, `railway`, leads its rails over South_road, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
+- The rails run on behind houses and trees at both ends. No end can be seen from the outer crossings, so there are no buffer stops.
+- The rails lie as low as the road, so a car feels nothing: 0.6 cm on its springs at 40 km/h.
+- Slow: the points of the railway took several tries, because the first ones bent too tightly beside the station.
+- Old_road's crossing is 27 m from the middle of Ekimae, so cars that wait at the light can stand on the rails.
 
 ### Can be reused
 

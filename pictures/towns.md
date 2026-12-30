@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
+The station of the grown Sakura, and a street that crosses its rails
+
 <a href="2026-12-30-towns/sakura-in-sections.jpg"><img src="2026-12-30-towns/sakura-in-sections.jpg" width="480" alt="Draft 1 of the larger Sakura as a test town, not in the game yet. Each section is a file of its own and has a color; the teal streets are shared."></a><br>
 Draft 1 of the larger Sakura as a test town, not in the game yet. Each section is a file of its own and has a color; the teal streets are shared.
 

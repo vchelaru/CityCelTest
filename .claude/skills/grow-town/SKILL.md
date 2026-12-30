@@ -31,5 +31,5 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A street that ends in the open has no traffic**, because cars have nowhere to turn there (`HubRoads.cs`). Join it to something, or expect it empty until issue 8 is done. `citycli drive` has no lane to follow there either and scrapes along the railing, so start it after the first crossing (`map --lanes` shows the lanes).
 - **Trying a plan without touching `city.txt`:** `--plan Tests/bent_town.txt` with `check`, `map`, `shot` and `drive`. It has no `land.txt` then, so its ground is level.
 - **Two sections with no shared street between them get in each other's way.** Their houses stand back to back, and the section whose name comes first gets the land. A border along a shared street avoids it.
-- **A station needs 280 m without streets along its rails**, 140 m to each side, always straight. Look for that room before the streets around it are settled (issue 16).
+- **A station in a grown town needs a `railway` line** (top of `city.txt`), or its rails run straight for 280 m and no street can cross them. Keep each crossing about 20 m from the next junction, and put the next point on each side 75 to 100 m from the station and close to the line of its track, or the bend there gets too tight. `check` says how tight and where.
 

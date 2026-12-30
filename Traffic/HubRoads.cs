@@ -199,7 +199,7 @@ static class HubRoads
             double last = double.MinValue;
             for (double u = Math.Ceiling(r.A / 14) * 14 + 7; u <= r.B; u += 14)          // where the city parks its cars too
             {
-                if (u - last < Between || u < r.A + 16 || u > r.B - 16 || across.Exists(o => Math.Abs(u - o.U) < o.Half + 16)) continue;
+                if (u - last < Between || u < r.A + 16 || u > r.B - 16 || across.Exists(o => Math.Abs(u - o.U) < o.Half + 16) || layout.LevelCrossings.Exists(c => c.Road == r && Math.Abs(u - c.U) < c.Reach + 8)) continue;
                 if (w.Curb.Exists(c => c.Side == side && Math.Abs(c.U - u) < 12) || plan.Landmarks.Exists(l => l.Road == r && Math.Abs(l.At - u) < 10)) continue;
                 w.Free.Add((u, side));
                 last = u;

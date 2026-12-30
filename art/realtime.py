@@ -448,6 +448,8 @@ def piece(name):
         japan.track(name, 0, -20, 20)
     elif kind == "train":
         japan.train(name, 0, 0, 3)
+    elif kind in ("railsignal", "railgate"):     # where a street crosses the rails, with the barrier up. Its driver sees it from the south
+        japan.crossing(name, 0, 0, 1 if kind == "railsignal" else -1, 3.4, False, kind == "railsignal")
     elif kind == "railfence":
         japan.rail_fence(name, 0, -4.5, 4.5)
     elif kind == "pole":                         # b: with a transformer and the name of the quarter

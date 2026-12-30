@@ -18,6 +18,9 @@ public sealed partial class CityMesh
     readonly List<Rect> _stripBoxes = new();
     readonly List<(double X, double Y)[]> _walks = new();           // and of the bent streets of towns with their sidewalks, where no grass lies
     readonly List<Rect> _walkBoxes = new();
+    readonly List<(double X, double Y)[]> _beds = new();            // and of railways, where neither grass nor sidewalk lies
+    readonly List<Rect> _bedBoxes = new();
+    readonly ILookup<CityGen.Curve, Strip> _decks;                          // where streets run over rails
     List<SolidVertex> _v = new();
     List<int> _i = new();
     List<Edge> _e = new();
@@ -31,20 +34,21 @@ public sealed partial class CityMesh
                 _strips.Add(q);
                 _stripBoxes.Add(Around(q));
             }
-        foreach (var t in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind is "road" or "walk"))
+        foreach (var t in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind is "road" or "walk" or "ballast" or "deck"))
             foreach (var q in t.Quads())
             {
-                (t.Kind == "road" ? _strips : _walks).Add(q);
-                (t.Kind == "road" ? _stripBoxes : _walkBoxes).Add(Around(q));
+                (t.Kind switch { "road" => _strips, "walk" => _walks, _ => _beds }).Add(q);
+                (t.Kind switch { "road" => _stripBoxes, "walk" => _walkBoxes, _ => _bedBoxes }).Add(Around(q));
             }
+        _decks = region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == "deck").ToLookup(t => t.Line);
     }
 
     static Rect Around((double X, double Y)[] q) => new(q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y));
 
     /// <summary>The same city. Each can make models on a thread of its own.</summary>
-    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes, _walks, _walkBoxes) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes, other._walks, other._walkBoxes);
+    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes, _walks, _walkBoxes, _beds, _bedBoxes, _decks) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes, other._walks, other._walkBoxes, other._beds, other._bedBoxes, other._decks);
 
-    public float HeightAt(double x, double y) => (_ground.IsRoad(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
+    public float HeightAt(double x, double y) => (_ground.IsLow(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
     // All models are made in short steps, see Beside: a null for each, and then the model. One is finished before the next begins.
     IEnumerable<CelModel?> Take(ToGraphics? graphics, int[]? sections = null)
@@ -156,6 +160,7 @@ public sealed partial class CityMesh
     {
         var parts = Without(new() { Corners(r).ToList() }, r, _strips, _stripBoxes);
         if (material == "grass") parts = Without(parts, r, _walks, _walkBoxes);
+        parts = Without(parts, r, _beds, _bedBoxes);
         foreach (var p in parts) Level(p, z, material);
     }
 
@@ -182,7 +187,7 @@ public sealed partial class CityMesh
     void Open(Rect r, float z, string material)
     {
         foreach (var part in Split(r, 30))
-            if (_stripBoxes.Exists(b => b.Overlaps(part)) || material == "grass" && _walkBoxes.Exists(b => b.Overlaps(part))) Holed(part, z, material);
+            if (_stripBoxes.Exists(b => b.Overlaps(part)) || _bedBoxes.Exists(b => b.Overlaps(part)) || material == "grass" && _walkBoxes.Exists(b => b.Overlaps(part))) Holed(part, z, material);
             else Flat(part, z, material);
     }
 
@@ -376,7 +381,7 @@ public sealed partial class CityMesh
         double l = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
         if (l < .001) return;
         var n = new Vector3((float)(-(b.Y - a.Y) / l), (float)((b.X - a.X) / l), 0);
-        if (_ground.IsRoad((a.X + b.X) / 2 + n.X * .1, (a.Y + b.Y) / 2 + n.Y * .1)) return;
+        if (_ground.IsLow((a.X + b.X) / 2 + n.X * .1, (a.Y + b.Y) / 2 + n.Y * .1)) return;
         const float top = Curb + .02f;
         Vector3 p = new((float)a.X, (float)a.Y, 0), q = new((float)b.X, (float)b.Y, 0), up = Vector3.UnitZ * top, over = n * .16f;
         Face(p, q, q + up, p + up, -n, "curb", 0);
@@ -389,7 +394,7 @@ public sealed partial class CityMesh
         double l = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)), nx = -(b.Y - a.Y) / l, ny = (b.X - a.X) / l;
         if (l < .001) return;
         (double X, double Y) At(double f) => (a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
-        bool Ends(double f) => At(f) is var (x, y) && _ground.IsRoad(x - nx * .1, y - ny * .1) && !_ground.IsRoad(x + nx * .1, y + ny * .1);
+        bool Ends(double f) => At(f) is var (x, y) && _ground.IsLow(x - nx * .1, y - ny * .1) && !_ground.IsLow(x + nx * .1, y + ny * .1);
         int n = Math.Max((int)Math.Ceiling(l / .5), 1);
         double from = 0;
         bool was = Ends(.5 / n);
@@ -435,19 +440,69 @@ public sealed partial class CityMesh
                     if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
                     break;
                 case "walk":
-                    var parts = Without(new() { q.ToList() }, Around(q), _strips, _stripBoxes);
-                    foreach (var r in roads.Where(r => r.Overlaps(Around(q))))
-                    {
-                        var next = new List<List<(double X, double Y)>>();
-                        foreach (var p in parts) Subtract(p, Corners(r), next);
-                        parts = next;
-                    }
-                    foreach (var p in parts) Level(p, Curb, "sidewalk");
+                    foreach (var p in Without(BesideRoads(q), Around(q), _beds, _bedBoxes)) Level(p, Curb, "sidewalk");
+                    break;
+                case "ballast" or "deck":
+                    foreach (var p in BesideRoads(q)) Level(p, 0, t.Kind == "deck" ? "road" : "ballast");
+                    CurbWhere(q[1], q[0], -1);
+                    CurbWhere(q[3], q[2], -1);
+                    if (k == 0) CurbWhere(q[0], q[3], 1);
+                    if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
                     break;
                 case "pave_sidewalk": Level(q, Curb, "sidewalk", .02f); break;
                 default: Level(q, .012f, "paint", .035f); break;
             }
         }
+        if (t.Kind is "ballast" or "deck") Track(t);
+
+        List<List<(double X, double Y)>> BesideRoads((double X, double Y)[] q)
+        {
+            var parts = Without(new() { q.ToList() }, Around(q), _strips, _stripBoxes);
+            foreach (var r in roads.Where(r => r.Overlaps(Around(q))))
+            {
+                var next = new List<List<(double X, double Y)>>();
+                foreach (var p in parts) Subtract(p, Corners(r), next);
+                parts = next;
+            }
+            return parts;
+        }
+    }
+
+    /// <summary>Two rails on wooden sleepers. Where a street runs over them they lie in panels, level with the road, and on both sides of it they come down to that.</summary>
+    void Track(Strip t)
+    {
+        const double gauge = .62, half = .045, slope = 10;
+        bool deck = t.Kind == "deck";
+        double Top(double s) => Railway.Flush + (Railway.Top - Railway.Flush) * Math.Clamp(_decks[t.Line].Select(d => Math.Max(d.S0 - s, s - d.S1) / slope).DefaultIfEmpty(1).Min(), 0, 1);
+        Vector3 P(double s, double off, double z) { var (x, y) = t.Line.At(s, off); return new((float)x, (float)y, (float)z); }
+        void Lie(double s0, double s1, double off0, double off1, double z, string material, float lift) => Face(P(s0, off0, z), P(s1, off0, z), P(s1, off1, z), P(s0, off1, z), Vector3.UnitZ, material, lift);
+        // a bar from off0 to off1, between two places along the line, up to these heights
+        void Bar(double s0, double s1, double off0, double off1, double z0, double z1, string material, bool ends)
+        {
+            var (way, left) = (t.Line.Way(s0), new Vector3());
+            left = new((float)-way.Y, (float)way.X, 0);
+            Vector3 a = P(s0, off0, z0), b = P(s1, off0, z1), c = P(s1, off1, z1), d = P(s0, off1, z0), a0 = a with { Z = 0 }, b0 = b with { Z = 0 }, c0 = c with { Z = 0 }, d0 = d with { Z = 0 };
+            Face(a, b, c, d, Vector3.UnitZ, material, 0);
+            Face(a0, b0, b, a, -left, material, 0);
+            Face(c0, d0, d, c, left, material, 0);
+            if (!ends) return;
+            Face(d0, a0, a, d, new(left.Y * -1, left.X, 0), material, 0);
+            Face(b0, c0, c, b, new(left.Y, -left.X, 0), material, 0);
+        }
+        for (double s0 = t.S0; s0 < t.S1 - 1e-6;)
+        {
+            double s1 = Math.Min((Math.Floor(s0 / 2 + 1e-6) + 1) * 2, t.S1);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Bar(s0, s1, side * gauge - half, side * gauge + half, Top(s0), Top(s1), "chrome", false);
+                if (deck) Lie(s0, s1, side * (gauge - .1) - .05, side * (gauge - .1) + .05, .016, "black", .045f);         // where the flanges of the wheels run
+            }
+            if (deck) Lie(s0, s1, -1.35, 1.35, .013, "concrete", .04f);
+            s0 = s1;
+        }
+        if (deck) return;
+        for (double s = Math.Ceiling(t.S0 / .7) * .7; s + .24 < t.S1; s += .7)
+            if (Math.Min(Top(s) - .05, .06) is > .015 and var z) Bar(s, s + .24, -1.1, 1.1, z, z, "wood", true);
     }
 
     const float High = .9f;                                          // a barrier,
