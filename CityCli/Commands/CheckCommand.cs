@@ -7,8 +7,8 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1, "plan");
-        City.Open(args.Get("plan"));
+        var args = new Arguments("check", argv, 0, 1, "plan", "land");
+        City.Open(args.Get("plan"), args.Get("land"));
         var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
         if (wrong != null) throw args.Wrong(wrong);
         var mistakes = City.Check(out var region);

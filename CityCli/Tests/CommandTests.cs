@@ -727,6 +727,29 @@ public class CommandTests
         Assert.Contains("there is no file", f.Refuses("map", "--plan", "try/nothing.txt"));
     }
 
+    /// <summary>Two towns at different heights with a road between them, and none of it among the files that are made from the real land.</summary>
+    [Fact]
+    public void Another_land_is_read_and_nothing_of_it_is_kept()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", "no land");                          // a mistake, if it read this one
+        f.Write("try/city.txt", Folder.Plan);
+        f.Write("try/land.txt", """
+            coast 3000,-3000 3000,4000
+            plain 3 30
+            ravines 3000 1500 1500
+            range Ridge x -2500,-2000,300,1500 -2500,3000,300,1500
+            town Alpha x 100,50 20 -80,-80 230,200
+            town Beta x 900,50 32 -80,-80 230,200
+            road Link x freeway 5 100,50 -> 900,50
+            """);
+        Assert.Contains("try/city.txt has no mistakes", f.Run("check", "--plan", "try/city.txt", "--land", "try/land.txt").Text);
+        Assert.Equal(20, CityFiles.Land(CityFiles.CityTexts())!.Town("Alpha")!.Z);
+        Assert.Contains("city.txt has no mistakes", f.Run("check", "--land", "try/land.txt").Text);
+        Assert.False(Directory.Exists(Path.Combine(f.Root, "Content", "Land")));
+        Assert.Contains("there is no file", f.Refuses("map", "--land", "try/nothing.txt"));
+    }
+
     [Fact]
     public void The_map_shows_each_section_in_its_color_with_its_name()
     {

@@ -11,11 +11,12 @@ static class City
     /// <summary>The file that the plan is read from, as it was given.</summary>
     public static string PlanName => _name;
 
-    /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: a file to read in place of city.txt.</summary>
-    public static void Open(string? plan = null)
+    /// <summary>Finds the folder and loads its own building types. Every command starts with it. plan: a file to read in place of city.txt. land: one in place of land.txt.</summary>
+    public static void Open(string? plan = null, string? land = null)
     {
-        if (plan != null && !File.Exists(plan)) throw new CliError($"there is no file {Path.GetFullPath(plan)}");
+        foreach (var file in new[] { plan, land }) if (file != null && !File.Exists(file)) throw new CliError($"there is no file {Path.GetFullPath(file)}");
         (_name, CityFiles.OtherPlan) = (plan ?? "city.txt", plan == null ? null : Path.GetFullPath(plan));
+        CityFiles.OtherLand = land == null ? null : Path.GetFullPath(land);
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
         var colors = CityFiles.Colors();
