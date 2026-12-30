@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/cars-turn-at-open-ends.jpg" width="360" alt="Streets that end in the open have traffic: cars turn around at the end and drive back"></a>
+<a href="towns.md"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="360" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 

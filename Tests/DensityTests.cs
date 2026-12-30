@@ -84,6 +84,24 @@ public class DensityTests
     }
 
     [Fact]
+    public void No_two_cars_park_across_from_each_other()
+    {
+        int left = 0, right = 0;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            var town = CityBuilder.Build(Plan.Parse(Roads.Replace("seed=3", $"seed={seed}") + "\ncenter 0,0 dense=400 reach=800"));
+            var road = town.Stretches[0].Road;
+            var cars = new List<(double U, int Side)>();
+            foreach (var p in town.Pieces.Where(p => p.Name is "car" or "truck"))
+                if (road.Locate(p.X, p.Y, out double u, out double off) && Math.Abs(off) < road.Half) cars.Add((u, Math.Sign(off)));
+            foreach (var a in cars) Assert.DoesNotContain(cars, b => b.Side != a.Side && Math.Abs(b.U - a.U) < 8);
+            left += cars.Count(c => c.Side < 0);
+            right += cars.Count(c => c.Side > 0);
+        }
+        Assert.True(left > 10 && right > 10, $"{left} and {right} cars");
+    }
+
+    [Fact]
     public void Houses_farther_out_are_lower()
     {
         double Floors(double from, double to) => Build("\narea shopping -60,-900 -> 60,900\ncenter 0,0 dense=250 reach=900").Pieces.Where(p => p.Name.StartsWith("zakkyo_") && Math.Abs(p.Y) >= from && Math.Abs(p.Y) < to).Average(p => int.Parse(p.Name.Split('x')[1]));
