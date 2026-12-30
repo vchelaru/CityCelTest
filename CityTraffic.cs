@@ -14,6 +14,11 @@ public sealed partial class CityGame
     Route? _route;                           // to where the quest leads
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
+    Trains? _trains;
+    long _stepped;                           // without traffic: since the things began
+
+    /// <summary>What the trains and the traffic lights go by, in seconds.</summary>
+    double Clock => _traffic?.Seconds ?? _stepped * CarPhysics.Car.Step;
 
     internal Cars? Cars => _traffic;
 
@@ -28,7 +33,7 @@ public sealed partial class CityGame
     /// <summary>In the region that is played now, with the things that the car has.</summary>
     void NewTraffic()
     {
-        (_traffic, _lights) = (null, null);
+        (_traffic, _lights, _stepped) = (null, null, 0);
         var source = _source;
         var roads = new RoadMap(source.Regions, source.AskRegion);
         _route = new Route(roads);

@@ -111,6 +111,7 @@ Not ready yet: cities more than 4000 m away aren't drawn, and up to there they a
 
 ## Checks
 
+- `-- --plan Tests/sakura/city.txt` plays another plan in place of `city.txt`, as `--plan` of citycli reads it. The car begins in the middle of its first town, and H reads the file again.
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
 - `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
 - `-- --cross 120,3000,60` moves the car to the east at 120 km/h from x 3000, for 60 seconds and through everything, then jumps on the map, and says how long the frames took. With `--large` the world is twenty copies of the region, each built on its own.
