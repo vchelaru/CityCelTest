@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Cars](cars.md) · [Night](night.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Clouds](clouds.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Roads](roads.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="360" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="360" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-30-towns/bent-street.jpg" width="360" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a>
 
 ## [Cars](cars.md)
 

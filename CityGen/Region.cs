@@ -2,8 +2,30 @@ using System.Globalization;
 
 namespace CityGen;
 
-/// <summary>One end of a freeway: the end of a hub's road that lies on the given side.</summary>
-public sealed record FreewayEnd(Plan Hub, Road Road, int Side);
+/// <summary>One end of a freeway: the end of a hub's road that lies on the given side. Side 1: where its positions are largest.</summary>
+public sealed record FreewayEnd(Plan Hub, Road Road, int Side)
+{
+    /// <summary>As the plan says it.</summary>
+    public string Name => Side > 0 ? Road.Ways.Plus : Road.Ways.Minus;
+
+    /// <summary>
+    /// Where the freeway begins: its position on the road, and the way out of the hub there. Paved: the position from which on its surface is laid, since between
+    /// a street that crosses the very end at an angle and the freeway a corner would stay open.
+    /// </summary>
+    public (double U, double Paved, (double X, double Y) At, (double X, double Y) Out) Place()
+    {
+        double last = Side > 0 ? Road.B : Road.A, end = last;
+        // a street that crosses at the very end belongs to the hub: the freeway begins behind it
+        foreach (var o in Hub.Roads) if (o.Vertical != Road.Vertical && Math.Abs(o.C - end) <= 1 && Road.C >= o.A - 1 && Road.C <= o.B + 1) { end = o.C + Side * o.Half; break; }
+        double paved = end;
+        if (Hub.Roads.Exists(o => o.Course != null))
+            foreach (var c in new Crossings(Hub)[Road])
+                if ((Road.Course != null || c.Other.Course != null) && Math.Abs(c.U - last) <= 1) (end, paved) = (Side > 0 ? Math.Max(end, c.U + c.Half) : Math.Min(end, c.U - c.Half), last);
+        var (x, y) = Road.At(end, 0);
+        // the way of a road that bends is taken behind its end, where it is straight: at the end itself it is the mean of two short pieces
+        return (end, paved, (x + Hub.X, y + Hub.Y), Road.Course != null ? Road.Way(last + Side * Road.Lead / 2) is var (wx, wy) ? (wx * Side, wy * Side) : default : Road.Vertical ? (0, Side) : (Side, 0));
+    }
+}
 public sealed record FreewayPlan(string Name, string Title, FreewayEnd From, FreewayEnd To, IReadOnlyList<(double X, double Y)> Via, int Line);
 
 /// <summary>Layer 1 of the whole file: hubs, each with its own coordinates, and the freeways between them. A file without a hub line is one hub.</summary>
@@ -80,9 +102,9 @@ public sealed class RegionPlan
                 return null;
             }
             if (road.Class != "main") Bad($"a freeway begins at a main road, and {road.Name} is a {road.Class}");
-            if (road.Course != null) Bad($"{road.Name} bends or runs at an angle, and a freeway can only join a road straight along x or y: let the last piece be a main road of its own that is straight, from where {road.Name} ends");
-            else if (!(road.Vertical ? side is "north" or "south" : side is "east" or "west")) Bad($"{road.Name} has no {side} end, only {(road.Vertical ? "north and south" : "east and west")}");
-            return new(hub, road, side is "north" or "east" ? 1 : -1);
+            var (plus, minus) = road.Ways;
+            if (side != plus && side != minus) Bad($"{road.Name} has no {side} end, only {plus} and {minus}{(road.Course == null ? "" : $", since it bends or runs at an angle: {plus} is the end at its last point, {minus} the one at its first")}");
+            return new(hub, road, side == plus ? 1 : -1);
         }
         switch (w[0])
         {
@@ -110,7 +132,7 @@ public sealed class RegionPlan
                 if (Freeways.Exists(f => f.Name == w[1])) Bad($"there are two freeways named '{w[1]}'");
                 var (from, to) = (End(w[3], w[4]), End(w[arrow + 1], w[arrow + 2]));
                 foreach (var end in new[] { from, to })
-                    if (end != null && Freeways.Find(f => f.From == end || f.To == end) is { } other) Bad($"freeway {other.Name} already begins at the {(end.Road.Vertical ? end.Side > 0 ? "north" : "south" : end.Side > 0 ? "east" : "west")} end of {end.Hub.Name}.{end.Road.Name}: use another end");
+                    if (end != null && Freeways.Find(f => f.From == end || f.To == end) is { } other) Bad($"freeway {other.Name} already begins at the {end.Name} end of {end.Hub.Name}.{end.Road.Name}: use another end");
                 var via = w[Math.Min(6, arrow)..arrow].Select(Point).ToList();
                 if (ok) Freeways.Add(new(w[1], w[2], from!, to!, via, line));
                 break;
@@ -146,12 +168,24 @@ public sealed record Freeway(FreewayPlan Plan, Curve Line)
     public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(lane, 0), Lanes == 1 ? Half / 2 : (lane + .5) * (Half - FreewayShape.Edge) / Lanes, End(s)) : FreewayShape.Lane(lane, End(s));
 }
 
+/// <summary>
+/// The short straight piece between the end of a town's main road and the line of a freeway, whose place S it leads to. Line: only at a road that bends or runs at an angle,
+/// the way out of the town, along which its surface and its paint are laid as strips. At any other one they are marks.
+/// </summary>
+public sealed record TownMouth(Plot Area, Freeway On, double S, Curve? Line)
+{
+    /// <summary>The section of the road that it goes on from.</summary>
+    public string Of => $"road {(S == 0 ? On.Plan.From : On.Plan.To).Road.Name}";
+    public double Z => On.Z(S);
+}
+
 /// <summary>Layer 2 of everything: one layout for each hub, in world coordinates, and one for the freeways and the land around them.</summary>
 public sealed class Region
 {
     public required RegionPlan Plan { get; init; }
     public readonly List<Layout> Hubs = new();
     public readonly List<Freeway> Freeways = new();
+    public readonly List<TownMouth> Mouths = new();
     public required Layout Land { get; init; }
     public IEnumerable<Layout> All => Hubs.Append(Land);
     public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());

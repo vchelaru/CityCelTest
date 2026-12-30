@@ -45,13 +45,6 @@ public class BentTownTests
         Assert.Contains(mistakes, m => m.Message.Contains(says));
     }
 
-    [Fact]
-    public void A_freeway_cannot_begin_on_a_bent_road_yet()
-    {
-        var mistakes = PlanCheck.Run("hub A A at 0,0\nroad R main 0,0 -> 50,10 -> 100,0\nhub B B at 900,0\nroad S main 0,0 -> 100,0\nfreeway F F A.R east -> B.S west", null, out _);
-        Assert.Contains(mistakes, m => m.Message.Contains("a freeway can only join a road straight along x or y"));
-    }
-
     // ---- what stands there
     /// <summary>In the town, and along a street that comes back beside itself, where the lots from both sides meet.</summary>
     [Theory]

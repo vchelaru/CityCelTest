@@ -285,10 +285,10 @@ public sealed partial class CityMesh
     /// <summary>The surface and paint of the freeways, piece by piece.</summary>
     public IEnumerable<CelModel?> Freeways(ToGraphics? graphics)
     {
-        foreach (var f in _region.Freeways)
-            for (double from = 0; from < f.Line.Length; from += Chunk)
+        foreach (var line in _region.Freeways.Select(f => f.Line).Concat(_region.Mouths.Where(m => m.Line != null).Select(m => m.Line!)))
+            for (double from = 0; from < line.Length; from += Chunk)
             {
-                foreach (var t in _region.Land.Strips.Where(t => t.Line == f.Line))
+                foreach (var t in _region.Land.Strips.Where(t => t.Line == line))
                     foreach (var q in Quads(t, from, from + Chunk))
                     {
                         if (t.Kind != "road") { Level(q, .012f, "paint", .035f); continue; }
@@ -434,7 +434,7 @@ public sealed partial class CityMesh
                     if (k == 0) CurbWhere(q[0], q[3], 1);
                     if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
                     break;
-                case "walk":
+                case "walk" or "pave_sidewalk":
                     var parts = Without(new() { q.ToList() }, Around(q), _strips, _stripBoxes);
                     foreach (var r in roads.Where(r => r.Overlaps(Around(q))))
                     {
@@ -442,9 +442,8 @@ public sealed partial class CityMesh
                         foreach (var p in parts) Subtract(p, Corners(r), next);
                         parts = next;
                     }
-                    foreach (var p in parts) Level(p, Curb, "sidewalk");
+                    foreach (var p in parts) Level(p, Curb, "sidewalk", t.Kind == "walk" ? 0 : .02f);
                     break;
-                case "pave_sidewalk": Level(q, Curb, "sidewalk", .02f); break;
                 default: Level(q, .012f, "paint", .035f); break;
             }
         }
@@ -568,7 +567,7 @@ public sealed partial class CityMesh
         if (m.Turned is { } land)
         {
             var paving = m.Kind switch { "pave_sidewalk" => "sidewalk", "pave_concrete" => "concrete", "pave_sand" => "sand", _ => "stone" };
-            Level((m.Kind is "pave_sidewalk" or "pave_stone" ? land.Grow(.1) : land).Corners, Curb, paving, .02f);
+            Paving((m.Kind is "pave_sidewalk" or "pave_stone" ? land.Grow(.1) : land).Corners, paving);
             return;
         }
         var a = m.Area;
@@ -604,6 +603,12 @@ public sealed partial class CityMesh
                     foreach (var r in Pieces(wide, .05, 1.02, .5)) Flat(r, .014f, "sidewalk", lift);
                 break;
         }
+    }
+
+    /// <summary>Paving, without what a curved road takes of it.</summary>
+    void Paving((double X, double Y)[] shape, string material)
+    {
+        foreach (var p in Without(new() { shape.ToList() }, Around(shape), _strips, _stripBoxes)) Level(p, Curb, material, .02f);
     }
 
     /// <summary>Wires are outline edges without a surface: always drawn, never thicker than ink.</summary>

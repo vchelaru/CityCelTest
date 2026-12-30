@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
+A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
+
 <a href="2026-12-30-towns/bent-street.jpg"><img src="2026-12-30-towns/bent-street.jpg" width="480" alt="A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura"></a><br>
 A made-up town whose streets bend and cross at an angle, from above and from the car. Phase 2 of growing Sakura
 

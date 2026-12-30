@@ -117,9 +117,7 @@ static class HubRoads
             {
                 var e = from ? f.Plan.From : f.Plan.To;
                 if (e.Hub != plan) continue;
-                // the freeway's line begins at the end of its straight mouth
-                var (mx, my) = f.Line.At(from ? 0 : f.Line.Length);
-                double end = (e.Road.Vertical ? my - plan.Y : mx - plan.X) - e.Side * FreewayShape.Mouth, road = e.Side > 0 ? e.Road.B : e.Road.A;
+                double end = e.Place().U, road = e.Side > 0 ? e.Road.B : e.Road.A;
                 var main = ways.First(w => w.Road == e.Road);
                 var stub = new Way
                 {

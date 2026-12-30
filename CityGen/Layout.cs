@@ -115,7 +115,7 @@ public sealed class Layout
 
     public readonly List<Section> Sections = new();
     public readonly List<Stretch> Stretches = new();
-    public required Rect Bounds { get; init; }               // the roads and the lots along them
+    public required Rect Bounds { get; set; }                // the roads and the lots along them
     /// <summary>Only for a place that is no town. It lies open on the land, without an end that stops a car, and this is where the map puts one.</summary>
     public (double X, double Y, double Heading)? Start { get; init; }
     /// <summary>Over the sea. All heights in it count from there.</summary>

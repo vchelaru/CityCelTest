@@ -40,7 +40,7 @@ static class Changes
         var ((ax, ay), (bx, by)) = (r.At(r.A, 0), r.At(r.B, 0));
         return FormattableString.Invariant($"{r.Class} {ax},{ay} -> {bx},{by}");
     }
-    static string Text(FreewayEnd e) => $"{e.Hub.Name}.{e.Road.Name} {(e.Road.Vertical ? e.Side > 0 ? "north" : "south" : e.Side > 0 ? "east" : "west")}";
+    static string Text(FreewayEnd e) => $"{e.Hub.Name}.{e.Road.Name} {e.Name}";
     static string Text(FreewayPlan f) => $"{Text(f.From)}{(f.Via.Count > 0 ? " via " + string.Join(' ', f.Via.Select(p => FormattableString.Invariant($"{p.X},{p.Y}"))) : "")} -> {Text(f.To)}";
 
     static void Roads(Plan was, Plan now, List<string> found)
