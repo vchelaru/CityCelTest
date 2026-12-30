@@ -161,7 +161,7 @@ sealed class SceneRegion
         {
             var tile = _built.Tiles![area - _areas.Length];
             foreach (var _ in tile.Steps()) yield return null;
-            foreach (var m in new CityMesh(_city).Tile(_graphics, tile)) yield return Fixed(m, false, 0);
+            foreach (var m in new CityMesh(_city).Tile(_graphics, tile)) yield return Fixed(m, true, 0);
             yield break;
         }
         var layout = _areas[area];
