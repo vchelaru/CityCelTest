@@ -22,8 +22,8 @@ sealed class Culling
     /// <summary>The closest surface in the picture, in meters ahead.</summary>
     public float Closest { get; private set; }
     public readonly BoundingFrustum View = new(Matrix.Identity);
-    /// <summary>Of the view along the sunbeams: where away from it, and how far out.</summary>
-    public readonly List<Vector3> Sides = new();
+    /// <summary>What limits the things whose shadow can be in view, see CelRenderer.Outline.</summary>
+    public readonly List<Vector4> Sides = new();
     const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
     Sights _now;
     int[] _found = [];                       // the copies in view, batch by batch, and their level of detail
@@ -195,25 +195,25 @@ sealed class Culling
     void FindBeams()
     {
         int fours = (Sides.Count + 3) / 4;
-        if (fours != _sides.Length) _sides = new (Four, Four, Four)[fours];
-        Array.Fill(_sides, (Four.Zero, Four.Zero, Vector128.Create(float.PositiveInfinity)));
+        if (fours != _sides.Length) _sides = new (Four, Four, Four, Four)[fours];
+        Array.Fill(_sides, (Four.Zero, Four.Zero, Four.Zero, Vector128.Create(float.PositiveInfinity)));
         for (int i = 0; i < Sides.Count; i++)
         {
             ref var s = ref _sides[i / 4];
-            s = (s.X.WithElement(i % 4, Sides[i].X), s.Y.WithElement(i % 4, Sides[i].Y), s.Far.WithElement(i % 4, Sides[i].Z));
+            s = (s.X.WithElement(i % 4, Sides[i].X), s.Y.WithElement(i % 4, Sides[i].Y), s.Z.WithElement(i % 4, Sides[i].Z), s.Far.WithElement(i % 4, Sides[i].W));
         }
         for (int c = 0; c < _now.Maps; c++) _beams[c] = new Beam(_now.Light, _now.Cascades, c, _sides);
     }
     readonly Beam[] _beams = new Beam[CelRenderer.CascadeCount];
-    (Four X, Four Y, Four Far)[] _sides = [];                // as Sides, four at a time
+    (Four X, Four Y, Four Z, Four Far)[] _sides = [];                // as Sides, four at a time
 
     /// <summary>What CelRenderer.Casts says about one of the shadow maps, for many balls.</summary>
-    readonly struct Beam(in Matrix light, Vector4[] cascades, int c, (Four X, Four Y, Four Far)[] sides)
+    readonly struct Beam(in Matrix light, Vector4[] cascades, int c, (Four X, Four Y, Four Z, Four Far)[] sides)
     {
-        readonly Four _a = Vector128.Create(light.M11, light.M12, 0, 0), _b = Vector128.Create(light.M21, light.M22, 0, 0), _c = Vector128.Create(light.M31, light.M32, 0, 0), _d = Vector128.Create(light.M41, light.M42, 0, 0);
+        readonly Four _a = Vector128.Create(light.M11, light.M12, light.M13, 0), _b = Vector128.Create(light.M21, light.M22, light.M23, 0), _c = Vector128.Create(light.M31, light.M32, light.M33, 0), _d = Vector128.Create(light.M41, light.M42, light.M43, 0);
         readonly Vector4 _own = cascades[c], _sharper = c == 0 ? default : cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1];
         readonly float _half = .5f / cascades[c].Z, _inside = c == 0 ? float.NegativeInfinity : .49f / cascades[c == CelRenderer.CascadeCount - 1 ? c - 2 : c - 1].Z;
-        readonly (Four X, Four Y, Four Far)[] _sides = sides;
+        readonly (Four X, Four Y, Four Z, Four Far)[] _sides = sides;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Holds(Vector3 p, float radius)
@@ -224,8 +224,8 @@ sealed class Culling
             float half = _half + radius, inside = _inside - radius;
             if (MathF.Abs(u - _own.X) > half || MathF.Abs(v - _own.Y) > half) return false;
             if (MathF.Abs(u - _sharper.X) < inside && MathF.Abs(v - _sharper.Y) < inside) return false;
-            Four us = Vector128.Create(u), vs = Vector128.Create(v), more = Vector128.Create(radius);
-            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs, s.Far + more)) return false;
+            Four us = Vector128.Create(u), vs = Vector128.Create(v), ds = Vector128.Create(at.GetElement(2) * CelRenderer.DepthRange - CelRenderer.Deeper * _own.W), more = Vector128.Create(radius);
+            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs + s.Z * ds, s.Far + more)) return false;
             return true;
         }
 
@@ -239,8 +239,8 @@ sealed class Culling
             float half = _half + radius - around, inside = _inside - radius + around;
             if (MathF.Abs(u - _own.X) > half || MathF.Abs(v - _own.Y) > half) return false;
             if (MathF.Abs(u - _sharper.X) < inside && MathF.Abs(v - _sharper.Y) < inside) return false;
-            Four us = Vector128.Create(u), vs = Vector128.Create(v), more = Vector128.Create(radius - around);
-            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs, s.Far + more)) return false;
+            Four us = Vector128.Create(u), vs = Vector128.Create(v), ds = Vector128.Create(at.GetElement(2) * CelRenderer.DepthRange - CelRenderer.Deeper * _own.W), more = Vector128.Create(radius - around);
+            foreach (ref readonly var s in _sides.AsSpan()) if (Vector128.GreaterThanAny(s.X * us + s.Y * vs + s.Z * ds, s.Far + more)) return false;
             return true;
         }
     }

@@ -56,7 +56,7 @@ sealed class PlainCulling
     public float Closest { get; private set; }
     public readonly BoundingFrustum View = new(Matrix.Identity);
     /// <summary>Of the view along the sunbeams: where away from it, and how far out.</summary>
-    public readonly List<Vector3> Sides = new();
+    public readonly List<Vector4> Sides = new();
     /// <summary>So many copies were behind walls.</summary>
     public int LeftOut { get; private set; }
     Sights _now;
