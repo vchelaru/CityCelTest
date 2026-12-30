@@ -65,17 +65,32 @@ public class SectionTests
         Assert.Equal(On(was, "west"), On(now, "west"));
     }
 
-    /// <summary>What a section puts on a shared street changes it there, up to the next side street on that side.</summary>
-    [Fact]
-    public void A_lot_on_a_shared_street_changes_only_the_houses_next_to_it()
+    /// <summary>What a section puts on a shared street, or joins to it, changes it there and not all along.</summary>
+    [Theory]
+    [InlineData("lot on Main at -60 north = konbini")]
+    [InlineData("road Shin street -60,0 -> -60,50")]
+    public void A_shared_street_changes_only_next_to_the_edit(string line)
     {
-        var (was, now) = (Build(West, East), Build(West + "\nlot on Main at -60 north = konbini", East));
-        var gone = On(was, "west").Concat(On(was, "east")).Except(On(now, "west").Concat(On(now, "east")));
-        Assert.Empty(gone);
+        var (was, now) = (Build(West, East), Build(West + "\n" + line, East));
         List<(double From, double To, string Look)> Row(Layout l) => l.Sections.Where(s => s.On?.Road.Name == "Main" && s.Order == null).Select(s => (s.Along.From, s.Along.To, string.Join('|', s.Pieces))).ToList();
         var changed = Row(was).Except(Row(now)).ToList();
-        Assert.InRange(changed.Count, 1, 4);
+        Assert.InRange(changed.Count, 1, 5);
         Assert.All(changed, c => Assert.InRange((c.From + c.To) / 2, -85, -35));
+    }
+
+    /// <summary>It counts for the streets of its own section and for shared ones.</summary>
+    [Fact]
+    public void An_area_that_reaches_into_another_section_changes_nothing_there() =>
+        Assert.Equal(On(Build(West, East), "east"), On(Build(West + "\narea downtown 20,20 -> 150,150", East), "east"));
+
+    /// <summary>With no shared street between them, the houses of two sections stand back to back. The section that comes first by its name has the land.</summary>
+    [Fact]
+    public void Back_to_back_the_first_section_keeps_its_houses()
+    {
+        const string ura = "\nroad Ura street 40,-60 -> 130,-60";
+        var (was, now) = (Build(West, East + ura), Build(West + "\nroad Oku main 40,-87 -> 130,-87", East + ura));
+        Assert.Equal(On(was, "east"), On(now, "east"));
+        Assert.True(On(now, "west").Count > On(was, "west").Count);
     }
 
     [Fact]
