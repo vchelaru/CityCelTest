@@ -69,6 +69,8 @@ public sealed class Batch
     internal VertexBuffer? Fixed;
     internal System.Numerics.Vector2 FixedFrom;
     internal int Shown;
+    /// <summary>So many of these with Model, the others with Far.</summary>
+    internal int Round;
     /// <summary>The distance of a tree counts as so much more or less.</summary>
     const float Spread = .13f;
     /// <summary>As it is hardly seen when a tree changes, it can do so earlier than other things.</summary>
@@ -507,7 +509,9 @@ public sealed class CelRenderer : IDisposable
                 }
                 if (b.Full > 0)
                 {
-                    if (!glass) Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Shown, 0, b.Fixed);
+                    if (glass) continue;
+                    Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Round, 0, b.Fixed);
+                    Instanced(b.Far!.Solid, b.Far.SolidIndex, b.Far.Triangles, b.Round, b.Shown - b.Round, 0, b.Fixed);
                     continue;
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
@@ -789,14 +793,14 @@ public sealed class CelRenderer : IDisposable
     /// <summary>How many of the trees of a square far away are in the picture. One group, so one draw.</summary>
     void FindFar(Batch b, Vector3 eye, bool small)
     {
-        (b.Shown, b.Found) = (0, default);
+        (b.Shown, b.Round, b.Found) = (0, 0, default);
         if (small) return;
         b.Left = b.Going ? Math.Max(b.Left - .011f, 0) : 1;
         ref readonly var group = ref b.Groups[0];
         var center = group.Center + new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
         int shown = (int)(group.Count * Math.Min(LandWoods.Share(Vector3.Distance(center, eye)) / b.Full, 1) * b.Left);
         if (shown == 0 || _frustum.Contains(new BoundingSphere(center, group.Radius)) == ContainmentType.Disjoint || !_hidden.Open && _hidden.Hides(center, group.Half)) return;
-        b.Shown = shown;
+        (b.Shown, b.Round) = (shown, (int)(shown * LandWoods.Round(Vector3.Distance(center, eye))));
         if (b.Fixed != null && b.FixedFrom == _origin) return;
         var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
         var places = new Copy[b.Places.Length];

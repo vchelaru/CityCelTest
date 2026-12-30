@@ -19,6 +19,9 @@ static class LandWoods
     /// <summary>Which share of the trees is drawn so far away. Always the same ones first, so that they come one by one.</summary>
     public static float Share(float far) => MathF.Pow(All / Math.Max(far, All), 2.8f) * Math.Clamp((Reach - far) / 900, 0, 1);
 
+    /// <summary>Which share of those is round, and the others plain, see Model. Always the same ones first, here too.</summary>
+    public static float Round(float far) => Math.Clamp((2500 - far) / 800, 0, 1);
+
     const string Cedars = "distant_cedars", Leaves = "distant_woods_1", Leaves2 = "distant_woods_2", One = "distant_tree", Pink = "distant_cherry";
     public static readonly string[] Models = [Cedars, Leaves, Leaves2, One, Pink];
     public static bool Is(string model) => model.StartsWith("distant_");
@@ -61,14 +64,14 @@ static class LandWoods
             foreach (var (_, t) in order)
                 if (Of(t.Model) == name) copies.Add(new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes)));
             if (copies.Count == 0) continue;
-            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: float.PositiveInfinity, trees: true) { From = from, Full = share });
+            yield return (name, new Batch(models[name].Model, copies.ToArray(), false, part: true, cell: float.PositiveInfinity, trees: true) { From = from, Full = share, Far = models[name].Far });
             yield return null;
         }
     }
 
     /// <summary>Trees without trunks, as wide and high as those they stand for, and with as much of them in the light: the numbers are fitted to the farthest models of those,
-    /// or a whole slope would change its color when a car comes closer.</summary>
-    public static IEnumerable<CelModel?> Model(ToGraphics? graphics, string name, Palette palette)
+    /// or a whole slope would change its color when a car comes closer. plain: with a ring less, for those that are farther away still, see Round.</summary>
+    public static IEnumerable<CelModel?> Model(ToGraphics? graphics, string name, Palette palette, bool plain)
     {
         bool cedar = name == Cedars;
         var trunks = name is One or Pink ? [(0d, 0d)] : Catalog.Trunks(name["distant_".Length..]).ToArray();
@@ -76,12 +79,15 @@ static class LandWoods
         // light on the ground would be on every tree
         (float Z, float R, float Up)[] rings = name switch
         {
-            Cedars => [(1.7f, 2.2f, .1f), (14.3f, 0, .1f)],
+            Cedars => [(1.7f, 2.5f, .1f), (14.3f, 0, .1f)],
+            One when plain => [(.4f, 3.9f, -.4f), (6, 0, .9f)],
+            Pink when plain => [(1.6f, 5, -.4f), (9.2f, 0, .9f)],
+            _ when plain => [(2.5f, 4.8f, -.4f), (12, 0, .9f)],
             One => [(1, 2.4f, -.6f), (3.5f, 2.7f, .3f), (5.8f, 0, .9f)],
             Pink => [(2.6f, 3.8f, -.3f), (5.4f, 4.1f, -.1f), (8.7f, 0, 1.5f)],
             _ => [(3.1f, 2.95f, -.6f), (7.8f, 3.2f, .1f), (11.6f, 0, .9f)]
         };
-        int sides = cedar ? 5 : 4;
+        int sides = cedar || plain && trunks.Length > 1 ? 3 : 4;
         var (light, mid, shade) = palette[cedar ? "cedar" : name == Pink ? "blossom" : "leaf"];
         var (v, ix, middles) = (new List<SolidVertex>(), new List<int>(), new List<Vector3>());
         for (int t = 0; t < trunks.Length; t++)

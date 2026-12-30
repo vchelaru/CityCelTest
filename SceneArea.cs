@@ -17,10 +17,10 @@ sealed class PieceModels(ToGraphics? graphics, Palette? palette = null) : IDispo
         lock (_models) if (_models.ContainsKey(piece)) yield break;
         CelModel model = null!;
         CelModel? far = null, farthest = null;
-        foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!) : CelModel.Steps(graphics, CityFiles.Model(piece)))
+        foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!, false) : CelModel.Steps(graphics, CityFiles.Model(piece)))
             if (step == null) yield return null; else model = step;
-        if (!LandWoods.Is(piece) && CityFiles.HasFar(piece))
-            foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_" + piece)))
+        if (LandWoods.Is(piece) || CityFiles.HasFar(piece))
+            foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!, true) : CelModel.Steps(graphics, CityFiles.Model("far_" + piece)))
                 if (step == null) yield return null; else far = step;
         if (!LandWoods.Is(piece) && CityFiles.HasFarthest(piece))
             foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_far_" + piece)))
