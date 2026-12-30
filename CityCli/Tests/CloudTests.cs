@@ -137,6 +137,28 @@ public class CloudTests
         Assert.Equal((0, 1), land.At(new(20000, 3200), Plan.Sky.Foot, -15, 1000));
     }
 
+    /// <summary>Less than a millimeter from the end of the land, the distance from its beginning is rounded up to all of it.</summary>
+    [Fact]
+    public void A_cloud_may_be_anywhere_at_the_edge_of_the_land()
+    {
+        var land = new CloudLift(new(-6000, -6000, 32, 401, new float[401 * 401]), Plan);
+        for (float end = 6000; end < 12000; end += 16)
+            foreach (float at in new[] { MathF.BitDecrement(end), end, MathF.BitIncrement(end) })
+                foreach (var place in new Vector2[] { new(at, at), new(0, at), new(at, 0), new(-at, -at) })
+                    Assert.Equal((0, 1), land.At(place, Plan.Sky.Foot, 0, 100));
+    }
+
+    /// <summary>The free camera flies through a cloud, meter by meter: clear far from it, all mist inside, and no jump at its surface.</summary>
+    [Fact]
+    public void The_mist_of_a_cloud_comes_little_by_little()
+    {
+        var cloud = new CloudField.Cloud(new(5000, 6000, 0), new(500, 450, 550), 1, 0, 0, true, 0);
+        CloudShape[] shapes = [new(Plan.Models[0], 100)];
+        var mist = Enumerable.Range(-900, 1800).Select(x => Clouds.Mist([cloud], shapes, Plan, Plan.Sky, null, new(5000 + x, 6000), default, Plan.Sky.Foot + 150)).ToArray();
+        Assert.True(mist[0] == 0 && mist[900] == 1 && mist[^1] == 0);
+        for (int i = 1; i < mist.Length; i++) Assert.True(MathF.Abs(mist[i] - mist[i - 1]) < .05f, $"{i - 900} m: {mist[i - 1]} to {mist[i]}");
+    }
+
     /// <summary>What the artist asked for: scraps are the most, giants stand alone and far apart, and a cloudy day has banks instead of more of the same.</summary>
     [Fact]
     public void Clouds_come_in_groups_of_every_size()
