@@ -449,7 +449,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         else
         {
             if (throttle < 0 != _gear < 0) (_gear, _shifting) = (throttle < 0 ? -1 : 1, 0);
-            if (_shifting <= 0) drive = (Pull(_gear, speed) + Uphill(hill.X)) * throttle;
+            if (_shifting <= 0) drive = Pull(_gear, speed) * throttle;
         }
         if (input.Stop) brake = h.Braking * .7f;
         // On a hill, a car that has all but stopped parks until the engine pulls more than the hill does. The brakes hold what is left of the hill,
@@ -481,7 +481,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
             h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
         _pull = front + rear;
-        var push = _along * (_pull.X + air) + _across * _pull.Y;
+        float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
+        var push = _along * (_pull.X + air + uphill) + _across * _pull.Y;
         _velocity += (ahead * push.X + left * push.Y) * dt;
         _riseSpeed += push.Z * dt;
         _turning += (front.Y * ToFront - rear.Y * ToRear) / Inertia * dt;
@@ -752,15 +753,16 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     }
 
     /// <summary>
-    /// What the engine gives more at full throttle where a road climbs, always less than the hill takes. None in first gear, so that pulling away is the
-    /// same everywhere, and more the taller the gear. It comes with the first seconds of a climb and fades out beyond the steepest roads, so ramps and open
-    /// hillsides are as hard as they look.
+    /// What a hill takes less at full throttle: the share Climb of it, and nothing in first gear, so that pulling away is the same everywhere.
+    /// It pushes the car itself. The front tires share their grip between pulling and steering, so through them it would go missing in every bend.
+    /// It comes with the first seconds of a climb and fades out beyond the steepest roads: ramps and open hillsides are as hard as they look.
     /// </summary>
     float Uphill(float hill)
     {
-        if (hill >= 0 || _gear < 1) return 0;
+        if (hill >= 0 || _gear < 2) return 0;
         const float steepest = .12f * Gravity;
-        return -Math.Clamp(_climbs, hill, 0) * Values.Climb * (1 - Ratio(_gear) / Ratio(1)) * Math.Clamp(2 + hill / steepest, 0, 1);
+        float stands = Math.Min(_loads.Sum() / Gravity, 1);
+        return -Math.Clamp(_climbs, hill, 0) * Values.Climb * stands * Math.Clamp(3 + 2 * hill / steepest, 0, 1);
     }
 
     /// <summary>

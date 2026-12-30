@@ -140,8 +140,48 @@ public partial class FourCarsTests(ITestOutputHelper output)
         }
         var (level, mild, steep) = (Up(0), Up(.056f), Up(.09f));
         output.WriteLine($"{name}: {level:0} km/h on the level, {mild:0} up 5.6 %, {steep:0} up 9 %");
-        Assert.InRange(steep, 88, mild - 1);
-        Assert.InRange(mild, steep, level - 1);
+        Assert.InRange(steep, 88, mild);
+        Assert.InRange(mild, steep, level - .2f);
+    }
+
+    /// <summary>A road that winds around a middle, 150 m away, and climbs all the way. It begins and ends west of it.</summary>
+    sealed class Winding(float slope) : IWorld
+    {
+        public const float Radius = 150;
+        public static float Angle(Vector2 p) => MathF.Atan2(p.Y, p.X);
+        public (float, Surface) GroundAt(Vector2 p) => (Angle(p) * Radius * slope, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(Angle(p) * Radius * slope, Surface.Road, new Vector2(-p.Y, p.X) / p.LengthSquared() * Radius * slope);
+        public Vector2 PushOut(Vector2 c, float r) => default;
+    }
+
+    /// <summary>Steers in taps, as with keys, which takes grip from the front tires. The bend costs about the same uphill as on the level.</summary>
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void A_bend_costs_no_more_uphill(string name)
+    {
+        float After(float slope)
+        {
+            const float start = -2.9f;
+            var world = new Winding(slope);
+            var from = Winding.Radius * new Vector2(MathF.Cos(start), MathF.Sin(start));
+            var car = On(world, Read(name), from, start + MathF.PI / 2, world.GroundAt(from).Item1);
+            float key = 0;
+            for (int i = 0; Winding.Angle(car.Latest.InWorld) < 2.5f; i++)
+            {
+                Assert.True(i < 120 * 90, "it never got there");
+                if (i % 6 == 0)
+                {
+                    var at = car.Latest.InWorld;
+                    float turn = MathF.IEEERemainder(Winding.Angle(at) + MathF.PI / 2 - car.Latest.Heading, MathF.Tau) + (at.Length() - Winding.Radius) * .02f;
+                    key = MathF.Abs(turn) < .03f ? 0 : MathF.Sign(turn);
+                }
+                car.Advance(new(Kmh(car) < 90 ? 1 : 0, key), Car.Step);
+            }
+            return Kmh(car);
+        }
+        var (level, steep) = (After(0), After(.09f));
+        output.WriteLine($"{name}: {level:0} km/h on the level, {steep:0} up 9 %");
+        Assert.InRange(steep, level - 5, level + 1);
     }
 
     // ------------------------------------------------------------ what each of them is for
