@@ -499,6 +499,66 @@ public class LandGroundTests
         Assert.True(places > 200 && same < pieces * .01 && small > trees * .2 && tall > trees * .02 && tall < trees * .2 && mixed > places * .1, all);
     }
 
+    /// <summary>A player saw mountains packed with trees up to a line, and nothing above it. A wood gets thinner with the height, has openings, and isn't painted where it is too steep for trees.</summary>
+    [Fact]
+    public void WoodsThinOutUpTheMountains()
+    {
+        var tiles = Tiles.Value;
+        var rough = tiles.Rough;
+        const int Band = 100, Most = 11;
+        var (slopes, woods, singles) = (new int[Most], new int[Most], new int[Most]);
+        int cliffs = 0, painted = 0;
+        for (int j = 0; j < rough.Rows; j += 2)
+            for (int i = j / 2 % 2; i < rough.W; i += 2)
+            {
+                var (x, y) = rough.Place(i, j);
+                var (z, east, north) = rough.At(x, y);
+                if (z < 60 || rough.Water(x, y) < 40) continue;
+                if (rough.Kind(LandLook.Rock, x, y) > .1f) { cliffs++; if (rough.Kind(LandLook.Woods, x, y) > 0) painted++; }
+                if (east * east + north * north < .25 * .25 || (int)(z / Band) is not (< Most and var at)) continue;
+                slopes[at]++;
+                if (LandTrees.Grows((int)Math.Floor(x / LandTrees.Apart), (int)Math.Floor(y / LandTrees.Apart), rough.Kind) is { } g) (g.Alone ? singles : woods)[at]++;
+            }
+        double Wood(int at) => woods[at] / (double)slopes[at];
+        string all = string.Join("; ", Enumerable.Range(0, Most).Select(b => $"{b * Band} m: {Wood(b):P0} wood, {singles[b] / (double)slopes[b]:P0} alone")) + $"; {painted} of {cliffs} cliffs green";
+        Assert.True(Wood(2) is > .5 and < .95 && Wood(6) is > .05 and < .5 && Wood(10) < .02, all);
+        for (int b = 2; b + 1 < Most; b++) Assert.True(Wood(b) - Wood(b + 1) < .3 && Wood(b + 1) < Wood(b) + .05, all);
+        Assert.True(Enumerable.Range(4, 5).All(b => singles[b] > slopes[b] * .03) && cliffs > 100 && painted == 0, all);
+    }
+
+    /// <summary>Where the ground of a square isn't there yet, few triangles stand for its trees: at the same places, or a car that comes closer sees the woods change.</summary>
+    [Fact]
+    public void WoodsFarAwayAreThoseCloseBy()
+    {
+        var tiles = Tiles.Value;
+        var land = Real.Value.Plan.Land!.Land;
+        using var models = new PieceModels(null, new Palette(Path.Combine(CityFiles.Models, "palette.txt")));
+        foreach (var name in LandWoods.Models) foreach (var _ in models.Load(name)) { }
+        // the square with the most trees of all sorts
+        int tile = Enumerable.Range(0, tiles.Count / 8).Select(k => k * 8).MaxBy(k => tiles[k].Trees.Length);
+        (string Model, Vector3 At)[] Far(bool thin) => LandWoods.Batches(tiles, tile, models, thin).OfType<(string, Batch)>()
+            .SelectMany(b => b.Item2.Places.Select(c => (b.Item1, new Vector3(c.Place.X + b.Item2.From.X, c.Place.Y + b.Item2.From.Y, c.Place.Z)))).ToArray();
+        var (all, few) = (Far(false), Far(true));
+        var places = all.ToLookup(p => ((int)Math.Floor(p.At.X / 4), (int)Math.Floor(p.At.Y / 4)));
+        // those that stand on the rough land too; it knows roads, rivers and borders of a wood only about
+        var near = tiles[tile].Trees.Where(t => CityFiles.HasFarthest(t.Model)).ToArray();
+        int there = 0, high = 0;
+        foreach (var t in near)
+        {
+            var found = Enumerable.Range(0, 9).SelectMany(k => places[((int)Math.Floor(t.X / 4) + k % 3 - 1, (int)Math.Floor(t.Y / 4) + k / 3 - 1)]).Where(p => Math.Abs(p.At.X - t.X) + Math.Abs(p.At.Y - t.Y) < .2).ToArray();
+            if (found.Length == 0) continue;
+            there++;
+            if (Math.Abs(found[0].At.Z - t.Z) < 6) high++;
+        }
+        string about = $"square {tile}: {near.Length} close by, {there} of them far away, {high} as high; {all.Length} and {few.Length} far away";
+        Assert.True(near.Length > 1000 && there > near.Length * .9 && high > there * .95 && all.Length < near.Length * 1.5, about);
+        // farther on there are only those that are drawn there, and nobody sees the others come back at once
+        Assert.True(few.Length > 100 && Math.Abs(few.Length / (double)all.Length - LandWoods.Share(LandWoods.Thin)) < .05, about);
+        Assert.Equal(1, LandWoods.Share(1250));
+        Assert.Equal(0, LandWoods.Share(LandWoods.Reach));
+        for (float far = 1250; far < LandWoods.Reach; far += 50) Assert.InRange(LandWoods.Share(far) - LandWoods.Share(far + 50), 0, .06f);
+    }
+
     /// <summary>What LandTrees says about the size of a tree is what the graphics card makes of it.</summary>
     [Fact]
     public void TreesAreAsHighAsTheirNumberSays()

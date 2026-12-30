@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>The models of the pieces, each loaded when the first copy of it needs it, and shared by all areas.</summary>
-sealed class PieceModels(ToGraphics? graphics) : IDisposable
+sealed class PieceModels(ToGraphics? graphics, Palette? palette = null) : IDisposable
 {
     readonly Dictionary<string, (CelModel Model, CelModel? Far, CelModel? Farthest)> _models = new();
 
@@ -17,12 +17,12 @@ sealed class PieceModels(ToGraphics? graphics) : IDisposable
         lock (_models) if (_models.ContainsKey(piece)) yield break;
         CelModel model = null!;
         CelModel? far = null, farthest = null;
-        foreach (var step in CelModel.Steps(graphics, CityFiles.Model(piece)))
+        foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!) : CelModel.Steps(graphics, CityFiles.Model(piece)))
             if (step == null) yield return null; else model = step;
-        if (CityFiles.HasFar(piece))
+        if (!LandWoods.Is(piece) && CityFiles.HasFar(piece))
             foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_" + piece)))
                 if (step == null) yield return null; else far = step;
-        if (CityFiles.HasFarthest(piece))
+        if (!LandWoods.Is(piece) && CityFiles.HasFarthest(piece))
             foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_far_" + piece)))
                 if (step == null) yield return null; else farthest = step;
         lock (_models) _models[piece] = (model, far, farthest);
@@ -112,7 +112,7 @@ sealed class SceneRegion
     /// <summary>The heights of the whole land, for the shade of its mountains.</summary>
     public HillShade? Hills { get; private set; }
 
-    public IEnumerable<string> TreeModels => _built.Region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : [];
+    public IEnumerable<string> TreeModels => _built.Region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models).Concat(LandWoods.Models) : [];
 
     /// <summary>The trees of a square of the land, by model: copies of shared models, as in Copies, but only where the ground is complete.</summary>
     public IEnumerable<(string, Batch)?> Trees(int area)
@@ -128,6 +128,9 @@ sealed class SceneRegion
         }
         foreach (var t in Things(_built.Tiles[area - _areas.Length])) yield return t;
     }
+
+    /// <summary>What stands for the trees of a square whose ground isn't there, see LandWoods.</summary>
+    public IEnumerable<(string, Batch)?> Woods(int area, bool thin) => LandWoods.Batches(_built.Tiles!, area - _areas.Length, _models, thin);
 
     /// <summary>They are drawn as trees, but closer by, and throw shadows only close to the eye.</summary>
     IEnumerable<(string, Batch)?> Things(LandTile tile)

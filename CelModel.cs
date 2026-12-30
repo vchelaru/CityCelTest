@@ -200,6 +200,14 @@ public sealed class CelModel : IDisposable
         yield return made;
     }
 
+    /// <summary>A piece of several trees, made here. middles: of each corner, the middle of its tree and the number of that.</summary>
+    internal static IEnumerable<CelModel?> Trees(ToGraphics? graphics, string name, SolidVertex[] vertices, int[] indices, Vector3[] middles)
+    {
+        var made = new CelModel(name) { Middles = middles, Wide = LandTrees.Widest * 3 + 4 };
+        foreach (var _ in made.Take(graphics, vertices, indices, [], null)) yield return null;
+        yield return made;
+    }
+
     /// <summary>A car with damage: three corners for each triangle, the reflections last. It is always drawn as a whole.</summary>
     internal static CelModel Bent(ToGraphics? graphics, SolidVertex[] corners, int reflections, Edge[] edges)
     {

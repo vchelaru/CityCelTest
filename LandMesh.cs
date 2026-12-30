@@ -376,25 +376,19 @@ public sealed partial class CityMesh
     /// <summary>The whole land with large squares, a section for each square of LandTiles, and the sea around it. Where woods stand it is as high as they are.</summary>
     public IEnumerable<CelModel?> Whole(ToGraphics? graphics, LandTiles tiles)
     {
-        const int n = 32;
+        const int n = LandFar.N;
         const double step = LandTile.Size / n;
         var look = tiles.Look;
         var land = _region.Plan.Land!.Land;
-        var all = look.Ground.Bounds;
         var first = tiles.At(0);
-        int nx = (int)Math.Ceiling((all.X1 - all.X0) / LandTile.Size), ny = tiles.Count / nx, w = nx * n + 1, rows = ny * n + 1, F = LandLook.Values;
-        var z = new float[w * rows];
-        var water = new float[w * rows];
-        var kinds = new float[w * rows * F];
-        // it follows from the land, and from the roads and towns on it
-        var from = new[] { "LandFar.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(CityMesh).Assembly, f)).Append(land.Made).Concat(_region.Hubs.Select(h => h.Bounds.ToString()))
-            .Concat(_region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => FormattableString.Invariant($"{f.Line.At(i * 20)} {f.Z(i * 20)} {f.HalfAt(i * 20)} {f.Over!.Kind(i * 20)}"))));
-        var whole = Kept.Get("whole", from, () => LandFar.Make(tiles, land, n));
         yield return null;
-        LandFar.Read(whole, z, water, kinds);
+        var rough = tiles.Rough;
+        var (z, water, kinds, w, F) = (rough.Heights, rough.Shore, rough.Kinds, rough.W, LandLook.Values);
+        int nx = (w - 1) / n;
+        yield return null;
         Hills = new(first.X0, first.Y0, step, w, z) { Water = water };
         yield return null;
-        var normals = new Vector3[w * rows];
+        var normals = new Vector3[z.Length];
         for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));
         var cut = new LandCut(look, false);
         Action<LandCut.Piece, string> put = Put;

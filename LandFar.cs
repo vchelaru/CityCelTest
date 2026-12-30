@@ -10,6 +10,64 @@ static class LandFar
     /// <summary>How far down a wall goes at the edges of its squares, for where the fine land beside it is lower.</summary>
     public const float Wall = 24;
 
+    /// <summary>Squares along the side of a tile.</summary>
+    public const int N = 32;
+    /// <summary>So much higher the ground of a wood is than it really is: farther away than its trees are drawn, they still show against the sky.</summary>
+    public const float Raised = 3;
+
+    public static Rough Of(LandTiles tiles, Region region)
+    {
+        var land = region.Plan.Land!.Land;
+        // it follows from the land, and from the roads and towns on it
+        var from = new[] { "LandFar.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(LandFar).Assembly, f)).Append(land.Made).Concat(region.Hubs.Select(h => h.Bounds.ToString()))
+            .Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => FormattableString.Invariant($"{f.Line.At(i * 20)} {f.Z(i * 20)} {f.HalfAt(i * 20)} {f.Over!.Kind(i * 20)}"))));
+        return new(tiles, Kept.Get("whole", from, () => Make(tiles, land, N)));
+    }
+
+    /// <summary>What the file holds, and what it is between the corners of its squares.</summary>
+    public sealed class Rough
+    {
+        const double Step = LandTile.Size / N;
+        static readonly int F = LandLook.Values;
+        public readonly int W;
+        /// <summary>By corner: the height, the meters to water / 32, and the values of LandLook.</summary>
+        public readonly float[] Heights, Shore, Kinds;
+        readonly double _x0, _y0;
+        public readonly int Rows;
+
+        public Rough(LandTiles tiles, byte[] from)
+        {
+            int nx = 0;
+            while (nx < tiles.Count && tiles.At(nx).Y0 == tiles.At(0).Y0) nx++;
+            (_x0, _y0, W, Rows) = (tiles.At(0).X0, tiles.At(0).Y0, nx * N + 1, tiles.Count / nx * N + 1);
+            (Heights, Shore, Kinds) = (new float[W * Rows], new float[W * Rows], new float[W * Rows * F]);
+            Read(from, Heights, Shore, Kinds);
+        }
+
+        public (double X, double Y) Place(int i, int j) => (_x0 + i * Step, _y0 + j * Step);
+
+        int Corner(double x, double y, out double u, out double v)
+        {
+            (u, v) = (Math.Clamp((x - _x0) / Step, 0, W - 1.001), Math.Clamp((y - _y0) / Step, 0, Rows - 1.001));
+            int i = (int)u, j = (int)v;
+            (u, v) = (u - i, v - j);
+            return j * W + i;
+        }
+
+        static float Between(float[] a, int k, int right, int up, double u, double v) => (float)((a[k] * (1 - u) + a[k + right] * u) * (1 - v) + (a[k + up] * (1 - u) + a[k + up + right] * u) * v);
+        public float Kind(int f, double x, double y) => Between(Kinds, Corner(x, y, out double u, out double v) * F + f, F, W * F, u, v);
+        /// <summary>Meters to a lake or the sea.</summary>
+        public float Water(double x, double y) => Between(Shore, Corner(x, y, out double u, out double v), 1, W, u, v) * 32;
+        /// <summary>The height of its triangles, and how much higher they are a meter to the east and to the north.</summary>
+        public (double Z, double East, double North) At(double x, double y)
+        {
+            int k = Corner(x, y, out double u, out double v);
+            double a = Heights[k], b = Heights[k + 1], c = Heights[k + W + 1], d = Heights[k + W];
+            var (dx, dy) = u > v ? (b - a, c - b) : (c - d, d - a);
+            return (a + dx * u + dy * v, dx / Step, dy / Step);
+        }
+    }
+
     public static byte[] Make(LandTiles tiles, Land land, int n)
     {
         const int per = (int)(LandTile.Size / LandLook.Rough);
@@ -48,7 +106,7 @@ static class LandFar
                     if (bank < 0) raised = water;
                     else
                     {
-                        raised += 8 * Math.Clamp(f[LandLook.Woods] * 1.5, 0, 1) * Math.Clamp((bank - 10) / 30, 0, 1);
+                        raised += Raised * Math.Clamp(f[LandLook.Woods] * 1.5, 0, 1) * Math.Clamp((bank - 10) / 30, 0, 1);
                         // roads, towns and rivers lie on it
                         if (look.Ground.InTown(x, y, 16)) raised -= 1.5;
                         raised = Math.Min(raised, most[gj * w + gi]);

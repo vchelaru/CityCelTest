@@ -48,16 +48,19 @@ sealed class LandCut(LandLook look, bool near)
     }
 
     /// <summary>Gives each part of a piece with its kind.</summary>
-    public void Kinds(Piece whole, Action<Piece, string> put)
+    public void Kinds(Piece whole, Action<Piece, string> put) => Kinds(whole, 0, put);
+
+    void Kinds(Piece whole, int first, Action<Piece, string> put)
     {
         var p = Take();
         whole.V.AsSpan(0, whole.Count * Size).CopyTo(p.V);
         p.Count = whole.Count;
-        for (int f = 0; f < LandLook.Kinds.Length && p.Count > 2; f++)
+        for (int f = first; f < LandLook.Kinds.Length && p.Count > 2; f++)
         {
             int over = 0;
             for (int i = 0; i < p.Count; i++) if ((_d[i] = p.V[i * Size + First + f]) > 0) over++;
             if (over == 0) continue;
+            if (f == LandLook.Rock) { Crags(p, put); p.Count = 0; break; }
             if (over == p.Count) { Put(p, f, put); p.Count = 0; break; }
             Piece above = Take(), below = Take();
             Split(p, _d, above, below);
@@ -73,6 +76,81 @@ sealed class LandCut(LandLook look, bool near)
     {
         if (f != LandLook.Farm) put(p, LandLook.Kinds[f]);
         else Farm(p, put);
+    }
+
+    // ---- the rock of the mountains: large faces along two families of lines that slant up the slopes, as in the cuts beside the roads. Each face begins at a value
+    // of its own, so the rock ends in steps and corners, with grass between
+    readonly float[] _e = new float[24];
+    static float Across(float x, float y, float z) => (x * .83f + y * .41f + z * .55f) / 23;
+    static float Up(float x, float y, float z) => (y * .9f - x * .38f - z * .7f) / 33;
+
+    void Crags(Piece whole, Action<Piece, string> put)
+    {
+        var p = Take();
+        whole.V.AsSpan(0, whole.Count * Size).CopyTo(p.V);
+        p.Count = whole.Count;
+        while (p.Count > 2)
+        {
+            var (strip, a, rest) = Next(p, false);
+            Give(p); p = rest;
+            while (strip.Count > 2)
+            {
+                var (face, b, more) = Next(strip, true);
+                Give(strip); strip = more;
+                Crag(face, a, b, put);
+                Give(face);
+            }
+            Give(strip);
+        }
+        Give(p);
+    }
+
+    /// <summary>What lies before the first line through a piece, the number of its strip, and the rest.</summary>
+    (Piece, int, Piece) Next(Piece p, bool up)
+    {
+        float least = float.MaxValue, most = float.MinValue;
+        for (int i = 0; i < p.Count; i++)
+        {
+            float x = p.V[i * Size], y = p.V[i * Size + 1], z = p.V[i * Size + 2], v = _e[i] = up ? Up(x, y, z) : Across(x, y, z);
+            (least, most) = (Math.Min(least, v), Math.Max(most, v));
+        }
+        // what a cut left lies on the line, a little to either side
+        int strip = (int)MathF.Floor(least + .001f);
+        Piece rest = Take(), first = Take();
+        if (most <= strip + 1.001f) { p.V.AsSpan(0, p.Count * Size).CopyTo(first.V); first.Count = p.Count; return (first, strip, rest); }
+        for (int i = 0; i < p.Count; i++) _e[i] -= strip + 1;
+        Split(p, _e, rest, first);
+        return (first, strip, rest);
+    }
+
+    void Crag(Piece face, int a, int b, Action<Piece, string> put)
+    {
+        if (face.Count < 3) return;
+        float from = .25f + .9f * (float)LandLook.Hash(a * 3 + 5, b);
+        // and that value rises across the face, so its edge there is about straight
+        float right = ((float)LandLook.Hash(a + 7, b * 3) - .5f) * 1.8f, up = ((float)LandLook.Hash(a * 5, b + 8) - .5f) * 1.8f;
+        for (int i = 0; i < face.Count; i++)
+        {
+            float x = face.V[i * Size], y = face.V[i * Size + 1], z = face.V[i * Size + 2];
+            _d[i] = face.V[i * Size + First + LandLook.Rock] - Math.Max(from + right * (Across(x, y, z) - a - .5f) + up * (Up(x, y, z) - b - .5f), .05f);
+        }
+        Piece rock = Take(), rest = Take();
+        Split(face, _d, rock, rest);
+        if (rest.Count > 2) Kinds(rest, LandLook.Rock + 1, put);
+        if (rock.Count > 2)
+        {
+            float turn = (float)(LandLook.Hash(a, b * 7 + 1) - .5) * 1.9f, lean = (float)(LandLook.Hash(b, a * 5 + 2) - .5) * .9f;
+            for (int i = 0; i < rock.Count; i++)
+            {
+                var n = rock.Facing(i);
+                n = Vector3.Normalize(n + new Vector3(-n.Y, n.X, 0) * turn + Vector3.UnitZ * lean);
+                var v = rock[i];
+                (v[3], v[4], v[5]) = (n.X, n.Y, n.Z);
+            }
+            double sort = LandLook.Hash(a * 3 + 9, b + 4);
+            put(rock, sort < .5 ? "rock" : sort < .86 ? "stone" : "ballast");
+        }
+        Give(rock); Give(rest);
     }
 
     const float Lane = 2.2f;

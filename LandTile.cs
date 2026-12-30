@@ -169,6 +169,9 @@ public sealed class LandTiles
     readonly Rect _land;
     readonly WeakReference<LandTile>?[] _tiles;
     public int Count => _tiles.Length;
+    readonly Lazy<LandFar.Rough> _rough;
+    /// <summary>The whole land as it looks from far away.</summary>
+    internal LandFar.Rough Rough => _rough.Value;
 
     public LandTiles(Region region)
     {
@@ -176,6 +179,7 @@ public sealed class LandTiles
         _land = Look.Ground.Bounds;
         (_nx, _ny) = ((int)Math.Ceiling((_land.X1 - _land.X0) / LandTile.Size), (int)Math.Ceiling((_land.Y1 - _land.Y0) / LandTile.Size));
         _tiles = new WeakReference<LandTile>?[_nx * _ny];
+        _rough = new(() => LandFar.Of(this, region));
     }
 
     public Rect At(int i) => new(_land.X0 + i % _nx * LandTile.Size, _land.Y0 + i / _nx * LandTile.Size, _land.X0 + (i % _nx + 1) * LandTile.Size, _land.Y0 + (i / _nx + 1) * LandTile.Size);

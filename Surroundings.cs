@@ -52,7 +52,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
 
-    sealed class Area { public (string, Batch)[]? Copies; public (string, Batch)[] Trees = []; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = []; }
+    sealed class Area { public (string, Batch)[]? Copies; public (string, Batch)[] Trees = []; public Batch[]? Own; public WorldArea? World; public SteamOutlet[] Steam = [];
+        /// <summary>Its trees from far away, see LandWoods. Thin: only those that are drawn beyond LandWoods.Thin.</summary>
+        public Batch[]? Woods; public bool Thin; }
     sealed class Part(Task<BuiltRegion> task, SceneRegion scene)
     {
         public readonly Task<BuiltRegion> Task = task;               // so that the source keeps it too
@@ -135,6 +137,17 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         yield return null;
     }
 
+    static IEnumerable<object?> Woods(Part part, int i, bool thin)
+    {
+        var woods = new List<Batch>();
+        foreach (var step in part.Scene.Woods(i, thin))
+        {
+            if (step is var (_, w)) woods.Add(w);
+            yield return null;
+        }
+        (part.Areas[i].Woods, part.Areas[i].Thin) = (woods.ToArray(), thin);
+    }
+
     static IEnumerable<object?> Map(Part part)
     {
         if (part.Map != null) yield break;
@@ -155,7 +168,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving, bool first)
     {
         ToGraphics? graphics = device == null ? null : _work.Enqueue;
-        _models ??= new PieceModels(graphics);
+        _models ??= new PieceModels(graphics, palette);
         bool changed = false;
         var gone = new List<Batch>();
         var all = source.Regions.Select((r, i) => (Index: i, r.Land, Far: Distance(r.Land, at))).OrderBy(r => r.Far).ToArray();
@@ -183,19 +196,22 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             var missing = part.Areas.Select((area, i) => (Index: i, Area: area, Far: Distance(Land(part.Task.Result, i, land), at)));
             var copies = missing.Where(m => m.Far <= far && m.Area.Copies == null).Select(m => (m.Index, Copies(part, m.Index))).ToArray();
             var own = missing.Where(m => m.Far <= Math.Min(near, Complete(part.Task.Result, m.Index)) && m.Area.Own == null).Select(m => (m.Index, Own(part, m.Index))).ToArray();
-            changed |= copies.Length + own.Length > 0;
+            // the squares of the land without ground of their own, and those that give it up below
+            var woods = missing.Where(m => far == Far && m.Index > part.Task.Result.Region.Hubs.Count && m.Far > Complete(part.Task.Result, m.Index) && m.Far <= LandWoods.Reach && (m.Area.Woods == null || m.Area.Thin && m.Far < LandWoods.Thin))
+                .OrderBy(m => m.Far).Select(m => (m.Index, Woods(part, m.Index, m.Far > LandWoods.Thin + Keep))).ToArray();
+            changed |= copies.Length + own.Length + woods.Length > 0;
             if (first)
             {
                 // nobody drives yet, so all processors can work on it
                 IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
-                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).ToArray();
-                _jobs += models.Length + 20 * rest.Length;
+                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
+                _jobs += models.Length + 20 * (rest.Length - woods.Length) + 2 * woods.Length;
                 foreach (var jobs in new[] { models, rest })
                     if (!Beside.Alone) AtOnce(jobs);
                     else foreach (var _ in jobs.SelectMany(j => j)) yield return false;
                 yield return false;
             }
-            else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : [])) yield return false;
+            else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : []).Concat(woods.SelectMany(w => w.Item2))) yield return false;
         }
         if (far == Far)
             foreach (var (index, part) in _parts.ToArray())
@@ -212,6 +228,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                         gone.AddRange(area.Own);
                         (area.Own, area.World, area.Steam, area.Trees, changed) = (null, null, [], [], true);
                     }
+                    if (distance > LandWoods.Reach + Keep && area.Woods != null) (area.Woods, changed) = (null, true);
                     if (distance > Far + Keep && area.Copies != null) (area.Copies, changed) = (null, true);
                 }
                 if (Array.TrueForAll(part.Areas, a => a.Own == null)) part.Map = null;
@@ -228,6 +245,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
+        batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Own == null && a.Woods != null).SelectMany(a => a.Woods!));
         foreach (var part in _parts.Values)
             if (part.Scene.Whole is { } whole && batches.IndexOf(whole) is >= 0 and var at0)
                 batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };

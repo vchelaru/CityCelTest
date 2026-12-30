@@ -80,27 +80,37 @@ public sealed class LandLook(Region region)
 
     /// <summary>The kinds of ground, first those that lie over the others. Each is a smooth value that is above 0 where it is; elsewhere there is grass.</summary>
     public static readonly string[] Kinds = ["stone", "sand", "cedar", "leaf_dark", "snow", "ballast", "stone", "farm", "field"];
-    public const int Farm = 7, Woods = 3, Cedar = 2;
+    public const int Farm = 7, Woods = 3, Cedar = 2, Rock = 6;
     /// <summary>The values that Lie gives: the kinds, and how the land climbs in x and y, for its light. Small bumps are not in it, so light and shade are large shapes too.</summary>
     public static readonly int Values = Kinds.Length + 2;
     /// <summary>Meters between the places where the kinds are worked out. Between them they follow a smooth curve, so that no border has corners.</summary>
     public const double Rough = 16;
 
     const float Most = 1.5f;
+    /// <summary>The ground of a wood is dark from here on. Its trees begin sooner, see LandTrees.Grows.</summary>
+    public const float Loose = .35f;
 
-    /// <summary>slope: of the land.</summary>
-    void Sample(double x, double y, double z, double slope, Span<float> f)
+    /// <summary>slope: of the land. bend: how much steeper it gets with each meter: above 0 in a gully, below on a ridge.</summary>
+    void Sample(double x, double y, double z, double slope, double bend, Span<float> f)
     {
         double shore = z < 60 ? _land.Shore(x, y) : 1e3, cliffs = shore < 60 ? Cliffs(x, y) ? 1 : -1 : -1;
         double beach = Min((45 - shore) / 16, (.3 - slope) * 10, (5 - z) / 2);
         f[0] = (float)Math.Max(Min((200 - shore) / 16, (slope - .72) * 6, (32 - z) / 8), Min(beach, cliffs, (23 - shore) / 16));
         f[1] = (float)Min(beach, -cliffs);
-        double wood = Min(Math.Max((slope - .19) / .1, Min((slope - .07) / .05, (Noise(x / 300, y / 300) * .8 + Noise(x / 130 + 3, y / 130) * .2 - .47) * 6)), (z - 6) / 4, (1200 + 120 * Noise(x / 260, y / 260) - z) / 40);
+        // Higher up a wood breaks into groups and single trees, and the tops are open: meadows and rock. Up the gullies trees go higher, and ridges are open sooner
+        double wide = Noise(x / 420 + 17, y / 420), patch = Noise(x / 170 + 5, y / 170 + 60), up = z + 340 * (wide - .5) + 190 * (patch - .5) - Math.Clamp(bend * 13000, -170, 210);
+        // clearings, more of them the higher it is and on ridges
+        double open = wide * .3 + patch * .7 - .17 * Math.Clamp((up - 120) / 700, 0, 1) - Math.Clamp(bend * 9, -.05, .07);
+        double wood = Min(Math.Max((slope - .19) / .1, Min((slope - .07) / .05, (Noise(x / 300, y / 300) * .8 + Noise(x / 130 + 3, y / 130) * .2 - .47) * 6)), (z - 6) / 4, (820 - up) / 260, (open - .205) * 9);
+        // rock where it is too steep, and higher up, where a slope is broken, in single outcrops
+        f[6] = (float)Math.Max((slope - .66 - .75 * Noise(x / 60 + 2, y / 60) - .45 * Noise(x / 26, y / 26 + 9)) * 4, Min((slope - .5) * 5, (up - 640) / 120, (Noise(x / 58 + 8, y / 58) * .7 + Noise(x / 200, y / 200 + 31) * .3 - .68) * 9));
+        // no tree holds on there, so it must not look like the ground of a wood
+        wood = Min(wood, Loose - 2 * f[6]);
         f[2] = (float)Min(wood, (Noise(x / 340 + 40, y / 340) - .6) * 8);
-        f[3] = (float)wood;
+        f[3] = (float)(wood - Loose);                                              // where its trees stand apart there is grass between them
         f[4] = (float)Min((z - 1330 - 200 * Noise(x / 210 + 6, y / 210)) / 40, (1.2 - slope) * 5);
-        f[5] = (float)((z - 1150) / 40);
-        f[6] = (float)((slope - 1.05) * 5);
+        // bare stones between the last meadows and the snow, in tongues down the slope
+        f[5] = (float)((z - 1220 + 260 * (patch - .5) + 150 * (Noise(x / 60, y / 60) - .5) + Math.Clamp(bend * 9000, -90, 90)) / 60);
         double town = 1;
         foreach (var r in _towns) town = Math.Min(town, (Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - 60) / 20);
         f[7] = (float)Min((.065 - slope) * 25, (330 - z) / 20, town);
@@ -130,7 +140,8 @@ public sealed class LandLook(Region region)
             {
                 double sx = (z[j * w + i + 1] - z[j * w + i - 1]) / (2 * Rough), sy = (z[(j + 1) * w + i] - z[(j - 1) * w + i]) / (2 * Rough);
                 var at = f.AsSpan((j * w + i) * F, F);
-                Sample(X(i), Y(j), z[j * w + i], Math.Sqrt(sx * sx + sy * sy), at);
+                double bend = (z[j * w + i + 1] + z[j * w + i - 1] + z[(j + 1) * w + i] + z[(j - 1) * w + i] - 4 * z[j * w + i]) / (Rough * Rough);
+                Sample(X(i), Y(j), z[j * w + i], Math.Sqrt(sx * sx + sy * sy), bend, at);
                 (at[^2], at[^1]) = ((float)sx, (float)sy);
             }
             if (j % 8 == 7) yield return null;

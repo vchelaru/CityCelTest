@@ -143,6 +143,9 @@ public static class LandThings
         string[] Sort(double x, double y, double own) => Hash(Math.Floor(x / 230), Math.Floor(y / 230)) * .75 + own * .25 is var h && h < .27 ? ["pampas", "pampas", "tuft"] : h < .45 ? [White, White, "tuft"]
             : h < .58 ? [Yellow, Yellow, "tuft"] : h < .68 ? ["shrub", "shrub", Stones, "tuft"] : h < .8 ? [Pink, "tuft"] : ["pampas", "shrub", White, "tuft"];
 
+        // high up it is stones and low shrubs, and flowers in a few places
+        string[] High(double own) => own < .45 ? ["shrub", "shrub", Stones, "tuft"] : own < .7 ? [Stones, "tuft", "tuft"] : own < .82 ? [White, White, "tuft"] : ["pampas", "shrub", "tuft"];
+
         // ---- the plain and the slopes
         const double each = 38;
         var villages = new List<Spot>();
@@ -174,7 +177,7 @@ public static class LandThings
                         else if (off < high - 5 && Hash(i + 2, j + 9) < .6) continue;
                     }
                 }
-                Cluster(i, j, x, y, Sort(x, y, Hash(j + 7, i)), 8 + (int)(16 * Hash(j, i)), 4.5 + 8 * Hash(i + 8, j), (2 + 2.8 * Hash(i, j + 8)) * thin, way);
+                Cluster(i, j, x, y, Near(x, y).Land > 260 ? High(Hash(j + 7, i)) : Sort(x, y, Hash(j + 7, i)), 8 + (int)(16 * Hash(j, i)), 4.5 + 8 * Hash(i + 8, j), (2 + 2.8 * Hash(i, j + 8)) * thin, way);
             }
         }
 
@@ -193,6 +196,8 @@ public static class LandThings
                     double s = (i + Hash(i + seed, side)) * part, edge = f.HalfAt(s) + Landscape.Verge, h = Hash(side + 5, i + seed);
                     var (x, y) = f.Line.At(s, side * (edge + 3 + 12 * h * h));
                     if (!land.Contains(x, y) || Hash(i + 3, seed + side) > .85 * (1 - Busy(x, y, 0)) || kind(LandLook.Woods, x, y) > .2) continue;
+                    // on top of a cut they would stand in a row along its edge
+                    if (Near(x, y).Land > f.Z(s) + 2) continue;
                     var way = f.Line.Way(s);
                     double along = Math.Atan2(way.Y, way.X);
                     bool sand = kind(1, x, y) > 0;
