@@ -9,7 +9,7 @@ namespace CityCli.Tests;
 public class LargeModelTests
 {
     static CelModel Ground(Countryside country) =>
-        new CityMesh(new Region { Plan = new(), Land = new Layout { Bounds = new(0, 0, 1, 1) } }, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt"))).Country(null, country).First(m => m != null)!;
+        new CityMesh(new Region { Plan = new(), Land = new Layout { Bounds = new(0, 0, 1, 1) } }, Folder.Materials).Country(null, country).First(m => m != null)!;
 
     [Fact]
     public void Shade_and_the_closest_surface_are_the_same_as_from_every_triangle()

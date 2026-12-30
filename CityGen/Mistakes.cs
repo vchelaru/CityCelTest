@@ -15,7 +15,7 @@ public sealed class PlanException(IReadOnlyList<Mistake> mistakes) : Exception(s
 /// <summary>Reads and builds as far as it can, so that all mistakes come out at once.</summary>
 public static class PlanCheck
 {
-    /// <summary>colors: the names of the palette, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
+    /// <summary>colors: the materials that walls and roofs can have, or null to leave them unchecked. region is null when there are mistakes. x, y: where its 0,0 goes.</summary>
     public static IReadOnlyList<Mistake> Run(string text, IReadOnlySet<string>? colors, out Region? region, double x = 0, double y = 0, Landscape? land = null)
     {
         var mistakes = new List<Mistake>();
@@ -34,7 +34,7 @@ public static class PlanCheck
         if (colors != null)
             foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))
                 foreach (var (key, value) in lot.Options)
-                    if (key is "wall" or "roof" && !colors.Contains(value)) mistakes.Add(new(lot.Line, $"there is no color '{value}'. Colors for walls and roofs: {string.Join(", ", colors.Where(c => c.StartsWith("wall_") || c.StartsWith("roof_")).Order(StringComparer.Ordinal))}. Any other color of palette.txt works too"));
+                    if (key is "wall" or "roof" && !colors.Contains(value)) mistakes.Add(new(lot.Line, $"there is no color '{value}'. Colors for walls and roofs: {string.Join(", ", colors.Where(c => c.StartsWith("wall_") || c.StartsWith("roof_")).Order(StringComparer.Ordinal))}. Any other of the first 72 materials in materials.txt works too"));
         Region? region = null;
         foreach (var step in RegionBuilder.Steps(plan, mistakes))
         {

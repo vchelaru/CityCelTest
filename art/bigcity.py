@@ -11,16 +11,7 @@ import bpy
 from mathutils import Vector
 
 from japan import Site
-from kit import MATS, Mesh
-
-# leaves: (light, mid, shadow) of the clumps low in the crown, in its middle and on top. Not in the palette: no copy is painted with them
-LEAVES = {
-    "cumulus": ("#FFFFFF", "#E4F0FF", "#A8CCF8"),
-    "zelkova_low": ("#44A848", "#2C8C48", "#145848"), "zelkova_mid": ("#6CCC4C", "#3CA448", "#1C6C4C"), "zelkova_top": ("#A4E45C", "#64C450", "#2C8450"),
-    "camphor_low": ("#2C8C50", "#1C7048", "#104C48"), "camphor_mid": ("#48AC50", "#2C8C4C", "#18604C"), "camphor_top": ("#78CC58", "#48A850", "#24744C"),
-    "ginkgo_low": ("#70B040", "#4C9444", "#28644C"), "ginkgo_mid": ("#9CD048", "#6CB044", "#387848"), "ginkgo_top": ("#CCEC64", "#98CC4C", "#54904C"),
-    "cherry_low": ("#F4A4C4", "#E08CB4", "#A86098"), "cherry_mid": ("#FFC4DC", "#F8A4C8", "#C878A8"), "cherry_top": ("#FFE8F4", "#FFCCE0", "#E494BC"),
-}
+from kit import Mesh
 
 # trunk height and radius of the crown, as shares of the whole height; how pointed it is; clumps in each ring, from below
 SHAPES = {"zelkova": (.36, .37, 0, (7, 8, 5)), "camphor": (.30, .43, 0, (8, 9, 5)), "ginkgo": (.34, .24, 1, (6, 6, 5, 3)), "cherry": (.33, .46, 0, (8, 7, 4))}
@@ -65,8 +56,6 @@ WIDER = 1.2
 def crown(name, sort, seed, height):
     """A street tree of this height. Its clumps get lighter toward the top, so that they read apart in light and in shade."""
     dice = random.Random(f"{sort} {seed}")
-    for color in LEAVES:                         # only their names matter: realtime.colors looks them up
-        MATS.setdefault(color, bpy.data.materials.get(color) or bpy.data.materials.new(color))
     stem, wide, pointed, rings = SHAPES[sort]
     low, r = stem * height, wide * height
     high = height - low
@@ -222,7 +211,6 @@ def garden(s, x, y, z, w, d, seed=1, big=1.0):
 def cumulus(name):
     """Towers of summer cloud all around, 260 m off, with flat feet: the game shows them seven times as large and as far."""
     dice = random.Random(90)
-    MATS.setdefault("cumulus", bpy.data.materials.get("cumulus") or bpy.data.materials.new("cumulus"))
     m = Mesh()
     for at, wide, high in ((-24, 70, 66), (17, 62, 88), (62, 80, 58), (104, 60, 80), (150, 84, 60), (196, 60, 86), (243, 76, 62), (296, 66, 82)):
         a = math.radians(at)

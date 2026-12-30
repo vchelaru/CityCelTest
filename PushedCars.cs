@@ -21,8 +21,8 @@ sealed class PushedCars
     readonly List<(Batch Batch, int At, Copy Copy)> _hidden = new();
     int _shown;                                                      // how many of the pushed ones have their copy here
 
-    public PushedCars(ToGraphics graphics) => (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n))))),
-        Of(new CelModel(graphics, CityFiles.Model("wheel")), 128, .6f));
+    public PushedCars(ToGraphics graphics, Palette palette) => (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n)), palette))),
+        Of(new CelModel(graphics, CityFiles.Model("wheel"), palette), 128, .6f));
 
     /// <summary>The body of one of the kinds, as it is before anybody hits it.</summary>
     public CelModel Whole(string model) => Array.Find(_kinds, k => Things.Model(k.Name) == model)!.Batch.Model;

@@ -42,7 +42,6 @@ static class Blender
             }
             Directory.CreateDirectory(CityFiles.Models);
             foreach (var p in pieces) File.Move(Path.Combine(folder, p + ".mesh"), CityFiles.Model(p), true);
-            File.Move(Path.Combine(folder, "palette.txt"), Path.Combine(CityFiles.Models, "palette.txt"), true);
         }
         finally
         {

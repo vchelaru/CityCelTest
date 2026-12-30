@@ -12,7 +12,7 @@ public class DrawTests
     {
         var country = new Countryside(default);
         var region = new Region { Plan = new(), Land = new Layout { Bounds = new(0, 0, 1, 1) } };
-        var city = new CityMesh(region, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt")));
+        var city = new CityMesh(region, Folder.Materials);
         var ground = new Batch(city.Country(null, country).First(m => m != null)!, new[] { Vector4.Zero }, false);
         var projection = Matrix.CreatePerspectiveFieldOfView(.75f, 16 / 9f, CelRenderer.Near, 8000);
         int most = 0;
@@ -34,7 +34,7 @@ public class DrawTests
     public void Everything_that_lets_the_glass_show_through_comes_after_the_solids()
     {
         // solids are drawn without blending, so a reflection among them would be a white bar
-        var car = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "carbody.mesh"));
+        var car = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "carbody.mesh"), Folder.Materials);
         Assert.InRange(car.Reflections, 1, car.Triangles - 1);
         Assert.Equal(car.Reflections, car.TrianglesFrom(0));
         Assert.Equal(car.Triangles - car.Reflections, car.ReflectionsFrom(0));

@@ -24,6 +24,7 @@ sealed class Folder : IDisposable
         """;
     static readonly string Models = Path.Combine("Content", "Models");
     public static readonly string Real = FindReal();
+    public static readonly Palette Materials = new(Path.Combine(Real, "materials.txt"));
     static readonly string Before = Directory.GetCurrentDirectory();
     readonly bool _here;
     public string Root { get; } = Directory.CreateTempSubdirectory("citycli").FullName;
@@ -47,7 +48,7 @@ sealed class Folder : IDisposable
         _here = here;
         if (OperatingSystem.IsMacOS() && Root.StartsWith("/var/")) Root = "/private" + Root;           // what the programs call it: /var is a link
         Directory.CreateDirectory(Path.Combine(Root, "cars"));
-        foreach (var f in new[] { "handling.txt", "daylight.txt", "night.txt", "effects.txt", "traffic.txt", "people.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
+        foreach (var f in new[] { "handling.txt", "daylight.txt", "night.txt", "materials.txt", "effects.txt", "traffic.txt", "people.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
         Write("city.txt", plan);
         Directory.CreateDirectory(Path.Combine(Root, "Content"));
         if (Spare.TryTake(out var spare)) Directory.Move((_models = spare).At, Path.Combine(Root, Models));

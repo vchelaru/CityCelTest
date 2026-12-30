@@ -145,7 +145,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
         for (int i = 0; i < corners; i++)
         {
             at[i] = new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-            r.ReadBytes(20);
+            r.ReadBytes(12);
         }
         return Enumerable.Range(0, indices).Select(_ => at[r.ReadInt32()]).ToArray();
     }

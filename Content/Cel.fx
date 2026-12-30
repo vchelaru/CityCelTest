@@ -151,10 +151,10 @@ float4 ToClip(float3 p)
     return c;
 }
 
-// Only painted reflections are white in all three steps, even in shade (and clouds, which cast no shadow and get a strength of 1).
+// The painted reflections, see Glint in Palette.cs.
 bool IsGlint(float4 shade)
 {
-    return dot(shade.rgb, 1) > 2.999;
+    return shade.a < .55;
 }
 
 // The windows of the driven car mirror a world that stands still: pairs of stripes all around the car, the same number of meters apart on
@@ -176,7 +176,7 @@ struct SolidIn
     float4 Normal : NORMAL0;        // w: how far a decal floats, / 0.05 m
     float4 Light : COLOR0;          // a = 0: tower glass
     float4 Mid : COLOR1;            // a = 1 to 3 (of 255): paint slot
-    float4 Shade : COLOR2;         // a = 0: glass with stripes that move, see Mirrored
+    float4 Shade : COLOR2;         // a, of 255. 0: a reflection with stripes that move, see Mirrored. 130: one that stands still. More: see NightPaint.cs
     float4 Place : TEXCOORD1;
     float4 Paint : TEXCOORD2;
     float Lean : TEXCOORD3;

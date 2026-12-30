@@ -14,7 +14,7 @@ public class CarLookTests
     static IEnumerable<(string, BentCar)> Cars()
     {
         CityFiles.FindRoot();
-        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        var palette = new Palette(CityFiles.Materials);
         foreach (string file in CityFiles.Cars())
         {
             var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
@@ -23,7 +23,7 @@ public class CarLookTests
         foreach (var kind in Traffic.CarKind.All) if (kind.Model != "carbody") yield return (kind.Model, new BentCar(CityFiles.Model(kind.Model), kind, palette));
     }
 
-    static readonly Dictionary<string, CelModel> Models = All.Select(c => c.Name).Distinct().ToDictionary(n => n, n => new CelModel(null, CityFiles.Model(n)));
+    static readonly Dictionary<string, CelModel> Models = All.Select(c => c.Name).Distinct().ToDictionary(n => n, n => new CelModel(null, CityFiles.Model(n), Folder.Materials));
 
     [Fact]
     public void Cars_and_nothing_else_have_the_two_widths_of_line_of_a_car()
@@ -31,11 +31,7 @@ public class CarLookTests
         foreach (string file in Directory.GetFiles(CityFiles.Models, "*.mesh"))
         {
             string name = Path.GetFileNameWithoutExtension(file);
-            using var r = new BinaryReader(File.OpenRead(file));
-            int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
-            r.BaseStream.Seek(24 + verts * 32L + indices * 4L, SeekOrigin.Current);
-            var widths = new HashSet<float>();
-            for (int i = 0; i < edges; i++) { r.BaseStream.Seek(52, SeekOrigin.Current); widths.Add(r.ReadSingle()); r.BaseStream.Seek(8, SeekOrigin.Current); }
+            var widths = new MeshFile(file, Folder.Materials).Edges.Select(e => e.Width).ToHashSet();
             bool car = name.Contains("body") || name.StartsWith("wheel") || name is "car" or "taxi" or "truck";
             Assert.True(car ? widths.SetEquals([0f]) : !widths.Contains(0), $"{name}: {string.Join(", ", widths)}");
         }
@@ -72,7 +68,7 @@ public class CarLookTests
     [Fact]
     public void The_lit_part_of_a_blinker_lies_on_its_lamp()
     {
-        var blinkers = Blink.Models(null!).ToArray();
+        var blinkers = Blink.Models(null!, Folder.Materials).ToArray();
         for (int kind = 0; kind < Traffic.CarKind.All.Length; kind++)
         {
             var (name, bent) = All.First(c => c.Name == Traffic.CarKind.All[kind].Model);

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using CarPhysics;
 using Damage;
 using Microsoft.Xna.Framework;
@@ -27,48 +26,32 @@ public sealed class BentCar
 
     BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps)
     {
-        using var r = new BinaryReader(File.OpenRead(mesh));
-        int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
-        r.ReadBytes(24);
-        var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
-        var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
-        var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
-        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), v, ix);              // its lamps shine at night, until they break
-        (_bare, _broken) = (palette["gray"], palette["black"]);
-        _bare = (new(222, 228, 234), new(172, 180, 192), new(104, 112, 130));
-        _primer = (new(188, 176, 180), new(150, 134, 142), new(98, 80, 98));
-        _crack = (new(236, 246, 248), new(226, 238, 242), new(170, 196, 206));
+        var file = new MeshFile(mesh, palette);
+        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
+        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
+        (_bare, _broken, _crack, _primer) = (palette["bare_metal"], palette["black"], palette["cracked_glass"], palette["primer"]);
 
-        static uint Rgb(Color c) => c.PackedValue & 0xffffff;
-        var names = new Dictionary<uint, string>();
-        foreach (var n in new[] { "bumper", "chrome", "headlamp", "taillamp", "amber", "glass", "glassdark", "black", "tire", "arch", "yellow" }) names[Rgb(palette[n].Mid)] = n;
-        var areas = new Dictionary<uint, float>();
-        for (int i = 0; i < indices; i += 3)
+        var stuff = Array.ConvertAll(file.Materials, m => m switch
         {
-            uint c = Rgb(v[ix[i]].Mid);
-            areas[c] = areas.GetValueOrDefault(c) + Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
-        }
-        uint paint = areas.Where(a => names.GetValueOrDefault(a.Key, "yellow") == "yellow").MaxBy(a => a.Value).Key;
-        Stuff Of(in SolidVertex c)
-        {
-            if (c.Shade is { R: 255, G: 255, B: 255 }) return Stuff.Glint;
-            if (Rgb(c.Mid) == paint) return Stuff.Paint;
-            return names.GetValueOrDefault(Rgb(c.Mid)) switch
-            {
-                "bumper" => Stuff.Bumper, "chrome" => Stuff.Metal, "headlamp" or "taillamp" or "amber" => Stuff.Lamp, "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
-                "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
-            };
-        }
+            "glint" or "turning" => Stuff.Glint, "bumper" => Stuff.Bumper, "chrome" => Stuff.Metal, "headlamp" or "taillamp" or "amber" => Stuff.Lamp,
+            "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
+            "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
+        });
+        // the paint is what most of the car has, of what is nothing else
+        var areas = new float[stuff.Length];
+        for (int i = 0; i < ix.Length; i += 3)
+            areas[file.Of[ix[i]]] += Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
+        stuff[Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").MaxBy(m => areas[m])] = Stuff.Paint;
         static Flat3 N(in SolidVertex c) { var n = c.Normal.ToVector4(); return new(n.X, n.Y, n.Z); }
-        var faces = new Face[indices / 3];
+        var faces = new Face[ix.Length / 3];
         _colors = new SolidVertex[faces.Length];
         for (int t = 0; t < faces.Length; t++)
         {
             SolidVertex a = v[ix[t * 3]], b = v[ix[t * 3 + 1]], c = v[ix[t * 3 + 2]];
             _colors[t] = a;
-            faces[t] = new(a.Position.ToNumerics(), b.Position.ToNumerics(), c.Position.ToNumerics(), N(a), N(b), N(c), a.Normal.ToVector4().W * .05f, Of(a), a.Mid.GetHashCode() * 31 + a.Light.GetHashCode());
+            faces[t] = new(a.Position.ToNumerics(), b.Position.ToNumerics(), c.Position.ToNumerics(), N(a), N(b), N(c), a.Normal.ToVector4().W * .05f, stuff[file.Of[ix[t * 3]]], file.Of[ix[t * 3]]);
         }
-        var glints = v.Where(c => Of(c) == Stuff.Glint).Select(c => c.Position).ToHashSet();
+        var glints = v.Where(c => Palette.IsReflection(c)).Select(c => c.Position).ToHashSet();
         _lines = e.Where(l => !(glints.Contains(l.A) && glints.Contains(l.B))).Select(l => new Line(l.A.ToNumerics(), l.B.ToNumerics(), l.Always > .5f, l.Width, l.Size, l.Lift)).ToArray();
         Body = new(form, faces, _lines, cell);
         var middles = Enumerable.Range(0, Body.Triangles).Where(t => Body.StuffOf[t] is Stuff.Glass or Stuff.Glint).GroupBy(t => (Body.Piece[t], Body.StuffOf[t]))
@@ -271,16 +254,14 @@ public sealed class BentCar
     /// <summary>The wheel without its cap.</summary>
     public static CelModel BareWheel(ToGraphics graphics, string mesh, Palette palette)
     {
-        using var r = new BinaryReader(File.OpenRead(mesh));
-        int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
-        r.ReadBytes(24);
-        var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
-        var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
-        var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
-        foreach (ref var c in v.AsSpan())
-            if (c.Mid == palette["hub"].Mid) (c.Light, c.Mid, c.Shade) = palette["bumper"];
-            else if (c.Mid == palette["bumper"].Mid) (c.Light, c.Mid, c.Shade) = palette["black"];
-        return new(graphics, v, ix, e);
+        var file = new MeshFile(mesh, palette);
+        for (int i = 0; i < file.Corners.Length; i++)
+        {
+            ref var c = ref file.Corners[i];
+            string own = file.Materials[file.Of[i]];
+            if (own is "hub" or "bumper") (c.Light, c.Mid, c.Shade) = palette[own == "hub" ? "bumper" : "black"];
+        }
+        return new(graphics, file.Corners, file.Index, file.Edges);
     }
 
     static NormalizedShort4 Pack(Flat3 n, float lift) => new(new Vector4(n.X, n.Y, n.Z, lift / .05f));

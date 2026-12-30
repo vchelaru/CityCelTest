@@ -5,28 +5,6 @@ using Microsoft.Xna.Framework.Graphics.PackedVector;
 
 namespace CityCelTest;
 
-/// <summary>Palette names and colors, as exported from 3d-art/kit.py.</summary>
-public sealed class Palette
-{
-    readonly Dictionary<string, int> _number = new();
-    readonly List<Color> _colors = new();
-
-    public Palette(string path)
-    {
-        foreach (var line in File.ReadLines(path).Append("ink #1A1C2C #1A1C2C #1A1C2C"))
-        {
-            var w = line.Split(' ');
-            _number[w[0]] = _number.Count;
-            foreach (var h in w[1..]) _colors.Add(new Color(Convert.ToInt32(h[1..3], 16), Convert.ToInt32(h[3..5], 16), Convert.ToInt32(h[5..7], 16)));
-        }
-    }
-
-    /// <summary>As many as Cel.fx has room for. The materials after them, at the end of the palette, are never the paint of a copy.</summary>
-    public Vector4[] Paints => _colors.Take(216).Select(c => c.ToVector4()).ToArray();
-    public int Number(string name) => _number.TryGetValue(name, out int n) ? n : throw new InvalidDataException($"the palette has no color '{name}'");
-    public (Color Light, Color Mid, Color Shade) this[string name] => (_colors[Number(name) * 3], _colors[Number(name) * 3 + 1], _colors[Number(name) * 3 + 2]);
-}
-
 /// <summary>What the layouts describe instead of placing a piece: ground, sidewalks, road paint, curved roads, rails and wires.</summary>
 public sealed partial class CityMesh
 {

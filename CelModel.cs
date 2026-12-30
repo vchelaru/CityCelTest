@@ -41,7 +41,7 @@ public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1,
 /// <summary>Hands work to the graphics card: at once, or later and in small portions, on the thread that draws.</summary>
 public delegate void ToGraphics(Action<GraphicsDevice> work);
 
-/// <summary>Static triangles and outline edges: written by 3d-art/realtime.py, or made by CityMesh.</summary>
+/// <summary>Static triangles and outline edges: written by art/realtime.py, or made by CityMesh.</summary>
 public sealed class CelModel : IDisposable
 {
     public VertexBuffer Solid { get; private set; } = null!;
@@ -74,45 +74,39 @@ public sealed class CelModel : IDisposable
     public int Reflections => Triangles - _glassSizes.Length;
 
     /// <summary>scale: for a backdrop that stands so many times farther away than it was made for. graphics null: only for its shape.</summary>
-    public CelModel(ToGraphics? graphics, string path, float scale = 1) : this(Path.GetFileNameWithoutExtension(path)) { foreach (var _ in Read(graphics, path, scale)) { } }
+    public CelModel(ToGraphics? graphics, string path, Palette palette, float scale = 1) : this(Path.GetFileNameWithoutExtension(path)) { foreach (var _ in Read(graphics, path, palette, scale)) { } }
     CelModel(string name) => Name = name;
 
     /// <summary>The same in short steps, see Beside.</summary>
-    public static IEnumerable<CelModel?> Steps(ToGraphics? graphics, string path)
+    public static IEnumerable<CelModel?> Steps(ToGraphics? graphics, string path, Palette palette)
     {
         var made = new CelModel(Path.GetFileNameWithoutExtension(path));
-        foreach (var _ in made.Read(graphics, path, 1)) yield return null;
+        foreach (var _ in made.Read(graphics, path, palette, 1)) yield return null;
         yield return made;
     }
 
     const int Some = 1 << 14;                              // corners or triangles in one step
 
-    IEnumerable<object?> Read(ToGraphics? graphics, string path, float scale)
+    IEnumerable<object?> Read(ToGraphics? graphics, string path, Palette palette, float scale)
     {
-        using var r = new BinaryReader(File.OpenRead(path));
-        int verts = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
-        Box = new BoundingBox(Vec(r) * scale, Vec(r) * scale);
-        Triangles = indices / 3;
-        var v = MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(verts * 32)).ToArray();
-        var ix = MemoryMarshal.Cast<byte, int>(r.ReadBytes(indices * 4)).ToArray();
-        var e = MemoryMarshal.Cast<byte, Edge>(r.ReadBytes(edges * 64)).ToArray();
+        var file = new MeshFile(path, palette);
+        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
+        Box = new BoundingBox(file.Box.Min * scale, file.Box.Max * scale);
+        Triangles = ix.Length / 3;
         if (scale != 1)
         {
             for (int i = 0; i < v.Length; i++) v[i].Position *= scale;
             for (int i = 0; i < e.Length; i++) e[i] = e[i] with { A = e[i].A * scale, B = e[i].B * scale, Size = e[i].Size * scale };
         }
         yield return null;
-        NightPaint.Tag(Name, v, ix);
+        NightPaint.Tag(Name, file);
         // reflections have no outline, on any glass
-        var corners = v.Where(IsReflection).Select(c => c.Position).ToHashSet();
+        var corners = v.Where(c => Palette.IsReflection(c)).Select(c => c.Position).ToHashSet();
         e = Array.FindAll(e, edge => !(corners.Contains(edge.A) && corners.Contains(edge.B)));
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
         foreach (var _ in Upload(graphics, v, ix, e)) yield return null;
     }
-
-    /// <summary>As IsGlint in Cel.fx.</summary>
-    static bool IsReflection(SolidVertex v) => v.Shade is { R: 255, G: 255, B: 255 };
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
     /// everything that hangs together.</summary>
@@ -157,13 +151,12 @@ public sealed class CelModel : IDisposable
             }
             Wide = Enumerable.Range(0, v.Length).Max(i => new Vector2(Middles[i].X, Middles[i].Y) is var trunk ? trunk.Length() + LandTrees.Widest * Vector2.Distance(trunk, new(v[i].Position.X, v[i].Position.Y)) : 0);
         }
-        // Clouds are white too, but larger
         for (int i = 0; i < v.Length; i++)
-            if (IsReflection(v[i]) && sizes[Find(i)] < 2) sizes[Find(i)] = Math.Min(sizes[Find(i)], .2f);
-        var order = Enumerable.Range(0, ix.Length / 3).OrderBy(t => IsReflection(v[ix[t * 3]])).ThenByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
+            if (Palette.IsReflection(v[i])) sizes[Find(i)] = Math.Min(sizes[Find(i)], .2f);
+        var order = Enumerable.Range(0, ix.Length / 3).OrderBy(t => Palette.IsReflection(v[ix[t * 3]])).ThenByDescending(t => sizes[Find(ix[t * 3])]).ToArray();
         yield return null;
         var all = Array.ConvertAll(order, t => sizes[Find(ix[t * 3])]);
-        int solids = order.Count(t => !IsReflection(v[ix[t * 3]]));
+        int solids = order.Count(t => !Palette.IsReflection(v[ix[t * 3]]));
         (_solidSizes, _glassSizes) = (all[..solids], all[solids..]);
         var sorted = order.SelectMany(t => new[] { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] }).ToArray();
         sorted.CopyTo(ix, 0);
@@ -562,6 +555,4 @@ public sealed class CelModel : IDisposable
 
     /// <summary>How many edges belong to features of at least this size.</summary>
     public int EdgesFrom(float size) => First(_sizes, size);
-
-    static Vector3 Vec(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 }

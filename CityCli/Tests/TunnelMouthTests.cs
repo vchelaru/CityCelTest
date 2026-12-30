@@ -91,7 +91,7 @@ public class TunnelMouthTests
     {
         var region = Real.Value;
         var tiles = new LandTiles(region);
-        var city = new CityMesh(region, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt")));
+        var city = new CityMesh(region, Folder.Materials);
         const float reach = 150;
         var found = All.Select(m => (m, new Around(m.At(0, 0, 0), reach))).ToArray();
         void Add(CelModel? m) { if (m != null) foreach (var (_, near) in found) near.Add(m); }

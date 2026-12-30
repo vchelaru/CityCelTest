@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>The models of the pieces, each loaded when the first copy of it needs it, and shared by all areas.</summary>
-sealed class PieceModels(ToGraphics? graphics, Palette? palette = null) : IDisposable
+sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
 {
     readonly Dictionary<string, (CelModel Model, CelModel? Far, CelModel? Farthest)> _models = new();
 
@@ -17,13 +17,13 @@ sealed class PieceModels(ToGraphics? graphics, Palette? palette = null) : IDispo
         lock (_models) if (_models.ContainsKey(piece)) yield break;
         CelModel model = null!;
         CelModel? far = null, farthest = null;
-        foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!, false) : CelModel.Steps(graphics, CityFiles.Model(piece)))
+        foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette, false) : CelModel.Steps(graphics, CityFiles.Model(piece), palette))
             if (step == null) yield return null; else model = step;
         if (LandWoods.Is(piece) || CityFiles.HasFar(piece))
-            foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette!, true) : CelModel.Steps(graphics, CityFiles.Model("far_" + piece)))
+            foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette, true) : CelModel.Steps(graphics, CityFiles.Model("far_" + piece), palette))
                 if (step == null) yield return null; else far = step;
         if (!LandWoods.Is(piece) && CityFiles.HasFarthest(piece))
-            foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_far_" + piece)))
+            foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_far_" + piece), palette))
                 if (step == null) yield return null; else farthest = step;
         lock (_models) _models[piece] = (model, far, farthest);
     }

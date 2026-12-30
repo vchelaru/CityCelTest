@@ -19,11 +19,11 @@ public class PushedCarsTests
         CityFiles.FindRoot();
         var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
         var built = await source.Ask(0);
-        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        var palette = new Palette(CityFiles.Materials);
         var things = new Movables([], Things.Kinds);
         Batch[] Areas()
         {
-            using var models = new PieceModels(null);
+            using var models = new PieceModels(null, palette);
             var scene = new SceneRegion(built, palette, models, null);
             // as Surroundings joins them
             return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck").Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
@@ -33,7 +33,7 @@ public class PushedCarsTests
         Assert.True(before.Length > 40, "more than one batch has room for at first");
 
         var world = new World(Enumerable.Range(0, built.Region.Hubs.Count + 1).Select(i => WorldArea.Of(built, i)));
-        var pushed = new PushedCars(_ => { });
+        var pushed = new PushedCars(_ => { }, palette);
         var hit = Hit(things, palette).Cars;
         // each is touched from below its middle, so softly that it stays where it is
         var parked = Enumerable.Range(0, built.Region.Hubs.Count).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
@@ -98,7 +98,7 @@ public class PushedCarsTests
         CityFiles.FindRoot();
         var things = new Movables(Things.InPlayground(), Things.Kinds);
         int car = Enumerable.Range(0, things.Count).First(i => things.Kind(i).Wheels.Length == 4);
-        var (hit, scene) = Hit(things, new Palette(Path.Combine(CityFiles.Models, "palette.txt")));
+        var (hit, scene) = Hit(things, new Palette(CityFiles.Materials));
         Copy Wheel(int i) => hit.Wheel(car, i, default, System.Numerics.Quaternion.Identity, System.Numerics.Quaternion.Identity, default);
         Copy[] Bare() => scene.BareWheels!.Places.Where(c => c.Place.Z > -1000).ToArray();
 

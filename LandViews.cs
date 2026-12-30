@@ -79,13 +79,13 @@ sealed class LandViews : Game
         string root = CityFiles.FindRoot();
         _land = new Land(File.ReadAllText(Path.Combine(root, "land.txt")));
         _roads = _land.Roads.Select(r => LandRoads.Find(_land, r)).ToArray();
-        _palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
-        _models = new PieceModels(Now);
+        _palette = new Palette(CityFiles.Materials);
+        _models = new PieceModels(Now, _palette);
         _day = Day.Parse(File.ReadAllText(Path.Combine(root, "daylight.txt")));
         var fx = new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
         _renderer = new CelRenderer(GraphicsDevice, fx, 0, 9);
         _renderer.SetPaints(_palette.Paints);
-        _clouds = new CelModel(Now, CityFiles.Model("cumulus"), 62);
+        _clouds = new CelModel(Now, CityFiles.Model("cumulus"), _palette, 62);
 
         // ---- the towns as they are, each moved to its place
         var texts = CityFiles.CityTexts();

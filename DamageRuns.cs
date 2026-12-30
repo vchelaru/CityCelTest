@@ -51,15 +51,15 @@ public sealed class DamageRuns : Game
         CityFiles.FindRoot();
         var other = Array.Find(Traffic.CarKind.All, k => k.Model == _car);
         _values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "cars", (other == null ? _car : "kei") + ".txt")));
-        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        var palette = new Palette(CityFiles.Materials);
         if (other != null) (_values.Body, _values.Length, _values.Width, _values.Wheelbase, _values.Track, _values.AxlesAhead) = (other.Model, other.Length, 2 * other.Half, other.Wheelbase, 2 * other.Track, (other.Front + other.Rear) / 2);
         if (_car == "carbody") _paint = palette["yellow"];
         _kind = other != null ? new(CityFiles.Model(_values.Body), other, palette) : new(CityFiles.Model(_values.Body), _values, palette);
         ToGraphics graphics = work => work(GraphicsDevice);
-        (_wheel, _plain) = (new(graphics, CityFiles.Model(_values.Wheel)), new(graphics, CityFiles.Model(_values.Body)));
+        (_wheel, _plain) = (new(graphics, CityFiles.Model(_values.Wheel), palette), new(graphics, CityFiles.Model(_values.Body), palette));
         _bare = BentCar.BareWheel(graphics, CityFiles.Model(_values.Wheel), palette);
         string dir = Path.Combine(AppContext.BaseDirectory, "Content");
-        CelModel Load(string name) => new(graphics, Path.Combine(dir, "Models", name + ".mesh"));
+        CelModel Load(string name) => new(graphics, Path.Combine(dir, "Models", name + ".mesh"), palette);
         var origin = new[] { Vector4.Zero };
         _ground = [new(Load("plane"), origin, false), new(Load("strip"), origin, true), new(Load("building"), new[] { Vector4.Zero, new(8, 0, 0, 0), new(16, 0, 0, 0), new(-8, 0, 0, 0), new(24, 0, 0, 0) }, true), new(Load("clouds"), origin, false) { GlintStrength = 1 }];
         _renderer = new(GraphicsDevice, new Effect(GraphicsDevice, File.ReadAllBytes(Path.Combine(dir, "Cel.mgfx"))), 64);

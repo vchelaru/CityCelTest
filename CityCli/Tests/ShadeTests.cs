@@ -9,7 +9,7 @@ namespace CityCli.Tests;
 public class ShadeTests
 {
     static readonly CarValues Kei = CarValues.Parse(File.ReadAllText(Path.Combine(Folder.Real, "cars", "kei.txt")));
-    static Batch Of(string model, bool casts = true, params Vector4[] places) => new(new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", model + ".mesh")), places, casts);
+    static Batch Of(string model, bool casts = true, params Vector4[] places) => new(new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", model + ".mesh"), Folder.Materials), places, casts);
 
     static float Lit(Batch[] batches, Flat at, Vector3 sun, Flat origin = default)
     {

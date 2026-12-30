@@ -13,7 +13,8 @@ static class CheckCommand
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
         if (mistakes.Count > 0) return ($"{string.Join("\n", mistakes)}\n{(mistakes.Count == 1 ? "1 mistake" : $"{mistakes.Count} mistakes")}", 1);
         var missing = City.ToExport(region!);
-        var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name)) : null).ToArray();
+        var materials = new Palette(CityFiles.Materials);
+        var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
         if (open.Length > 0) return (string.Join("\n", open), 1);
         var only = args.Positional.FirstOrDefault();
         if (only != null && !region!.Plan.Hubs.Exists(h => h.Name == only)) throw args.Wrong($"there is no hub '{only}'. Hubs: {string.Join(", ", region.Plan.Hubs.Select(h => h.Name))}");

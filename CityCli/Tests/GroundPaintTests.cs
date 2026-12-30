@@ -64,7 +64,7 @@ public class GroundPaintTests
         CityFiles.FindRoot();
         var region = CityFiles.Read(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
         var tiles = new LandTiles(region);
-        var palette = new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt"));
+        var palette = Folder.Materials;
         var city = new CityMesh(region, palette);
         var corners = Enumerable.Range(0, tiles.Count).Where(i => tiles.At(i).Contains(4380, -2700) || tiles.At(i).Contains(4200, -2700))
             .SelectMany(i => city.Tile(null, tiles[i])).Where(m => m != null).SelectMany(m => m!.Corners).ToArray();
@@ -104,7 +104,7 @@ public class GroundPaintTests
         Assert.Contains(land.Streams.Select((s, i) => land.Flow(i, s.Points[s.Points.Length / 2].At.X, s.Points[s.Points.Length / 2].At.Y)), f => f.Flows == 1);
         // one repeat is half of what the number can hold, so that a triangle over its end fits
         var tiles = new LandTiles(region);
-        var city = new CityMesh(region, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt")));
+        var city = new CityMesh(region, Folder.Materials);
         var river = Enumerable.Range(0, tiles.Count).Where(i => tiles.At(i).Contains(740, 1450)).SelectMany(i => city.Tile(null, tiles[i])).Where(m => m != null).SelectMany(m => m!.Corners)
             .Where(c => GroundPaint.Is(c.Mid) && c.Normal.ToVector4() is { W: < 0, Z: > .9f }).Select(c => c.Normal.ToVector4().X).ToArray();
         Assert.True(river.Length > 100 && river.Min() > -.1f && river.Max() < .6f, $"{river.Length}: {river.Min()} to {river.Max()}");

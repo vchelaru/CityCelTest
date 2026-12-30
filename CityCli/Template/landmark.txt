@@ -5,14 +5,14 @@ depth   6            # away from the road
 front   11           # between the sidewalk and the front wall
 paving  pave_stone     # the ground of the whole land: pave_sidewalk, pave_stone, pave_concrete or pave_sand. Without this line it is grass
 
-# Its colors. With several, each hub draws one. The names are in Content/Models/City/palette.txt.
+# Its colors. With several, each hub draws one. The names are in materials.txt.
 wall    wall_brick
 roof    roof_blue
 
 # What stands around it: x to the right of its middle, y back from the sidewalk. turn=90 (or 180, 270) turns it.
 # Pieces: tree_1_7 tree_2_7 tree_1_10 tree_2_10 tree_1_14 tree_2_14 (the last number is the size)
 #   lantern torii railfence guardrail vending_red vending_blue car taxi truck boat ship containers_1 containers_2 containers_3
-# Trees are color=leaf or color=blossom, and cars take a color of the palette.
+# Trees are color=leaf or color=blossom, and cars take a color of materials.txt.
 put     lantern    -3.5 4
 put     lantern     3.5 4
 put     tree_1_10  -11 5    color=blossom

@@ -9,7 +9,7 @@ public class DepthTests
 {
     static readonly Matrix View70 = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.70f * 720 / 1280), 1280f / 720, CelRenderer.Near, 8000);
 
-    static CelModel Model(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"));
+    static CelModel Model(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"), Folder.Materials);
 
     /// <summary>As the graphics card stores it: ToClip in Cel.fx, the clip space of OpenGL, then 24 bits.</summary>
     static double Stored(float ahead, Vector2 depths)

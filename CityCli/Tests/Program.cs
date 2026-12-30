@@ -251,7 +251,7 @@ static string TreeSwitch()
     CityGame? game = null;
     foreach (var sort in TreeSorts())
     {
-        var model = new CelModel(null, CityFiles.Model(sort));
+        var model = new CelModel(null, CityFiles.Model(sort), new Palette(CityFiles.Materials));
         var middle = new Microsoft.Xna.Framework.Vector3(160 - (model.Box.Min.X + model.Box.Max.X) / 2, 90 - (model.Box.Min.Y + model.Box.Max.Y) / 2, (model.Box.Min.Z + model.Box.Max.Z) / 2);
         float radius = new Batch(model, [default], true, part: true, trees: true).Radius;
         var way = Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .16f));

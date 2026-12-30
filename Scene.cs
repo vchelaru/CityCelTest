@@ -47,31 +47,31 @@ sealed class Scene : IDisposable
         {
             new(new Vector4(10 * far, (float)(home.Y1 + 430 - (float)(home.Y0 + home.Y1) / 2) * far, 2.5f - 2.5f * far, 0)),
         }.Concat(Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(-260 * MathF.Sin(i * MathHelper.PiOver2) * sky, 260 * MathF.Cos(i * MathHelper.PiOver2) * sky, land ? -14 * sky : 2.5f - 2.5f * far, i * MathHelper.PiOver2)))).ToArray();
-        Mountain = new Batch(new CelModel(graphics, CityFiles.Model("mountain"), far), new[] { Backdrop[0] }, false) { Tinted = Tinted.Mountain };
-        Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), sky), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
-        Towering = new Batch(new CelModel(graphics, CityFiles.Model("cumulus"), far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
+        Mountain = new Batch(new CelModel(graphics, CityFiles.Model("mountain"), palette, far), new[] { Backdrop[0] }, false) { Tinted = Tinted.Mountain };
+        Clouds = new Batch(new CelModel(graphics, Path.Combine(root, "Content", "Models", "clouds.mesh"), palette, sky), Backdrop[1..], false) { Tinted = Tinted.Clouds, GlintStrength = 1 };
+        Towering = new Batch(new CelModel(graphics, CityFiles.Model("cumulus"), palette, far), new Copy[] { new(Vector4.Zero) }, false) { Tinted = Tinted.Clouds };
         // things that move: a batch for each kind, in their order, which Movables begins with
         Things = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind != CityCelTest.Things.Part).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))
-            .Select(g => (Batch: new Batch(new CelModel(graphics, CityFiles.Model(CityCelTest.Things.Model(g.Key))), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
+            .Select(g => (Batch: new Batch(new CelModel(graphics, CityFiles.Model(CityCelTest.Things.Model(g.Key)), palette), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1 }, Of: g.All)).ToArray();
         var parked = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind is var k && CityCelTest.Things.Model(k) != k).ToArray();
-        Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * parked.Length], true, moves: true), parked);
+        Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * parked.Length], true, moves: true), parked);
         if (things != null)
         {
-            Pushed = new PushedCars(graphics);
+            Pushed = new PushedCars(graphics, palette);
             Parts = CityCelTest.Things.Parts.Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true)).ToArray();
             Bent = Enumerable.Range(0, HitCars.Most).Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true) { GlintStrength = 1 }).ToArray();
             BareWheels = new Batch(BentCar.BareWheel(graphics, CityFiles.Model("wheel"), palette), Enumerable.Repeat(SceneRegion.Below(new(Vector4.Zero)), 4 * HitCars.Most).ToArray(), true, moves: true);
         }
-        Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body)), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel)), new Copy[4], true),
+        Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body), palette), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true),
             Bare: new Batch(BentCar.BareWheel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true)));
         for (int i = 0; i < cars.Length; i++) PutAway(i);
         if (Traffic(things) is > 0 and var count)
         {
-            TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel")), new Copy[4 * count], true, moves: true);
-            Blinkers = Blink.Models(graphics).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
+            TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * count], true, moves: true);
+            Blinkers = Blink.Models(graphics, palette).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
         if (people > 0) People = Folk.Batches(graphics, people / global::Traffic.PersonKind.All.Length + 1);
-        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(BareWheels is { } bare ? [bare] : []).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
+        _always = Things.Select(t => t.Batch).Append(Parked.Wheels).Concat(Bent).Concat(BareWheels is { } bare ? [bare] : []).Concat(Parts).Concat(TrafficWheels is { } wheels ? [wheels, .. Blinkers] : []).Append(Mountain).Append(Clouds).Append(Towering).Concat(People.SelectMany(p => p)).Concat(Stage.Now?.Batches(graphics, palette) ?? []).Concat(Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare })).ToArray();
         Areas = [];
     }
 

@@ -220,7 +220,7 @@ sealed class NightLights : IDisposable
             if (!_known.Add(hub) || !hub.Pieces.Any(p => Catalog.IsBuilding(p.Name))) continue;
             var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
             var points = new List<LightVertex>();
-            var boxes = FarTowns.Make(graphics, plan, hub, middle, points);
+            var boxes = FarTowns.Make(graphics, palette, plan, hub, middle, points);
             var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
             Room(points.Count / 4);
@@ -442,16 +442,17 @@ static class FarTowns
         return _shapes[name] = (x0, y0, r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
     }
 
-    public static Batch Make(ToGraphics graphics, CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
+    public static Batch Make(ToGraphics graphics, Palette palette, CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
     {
         var v = new List<SolidVertex>();
         var ix = new List<int>();
         var luck = new Random(11);
-        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color light, Color shade)
+        var (light, mid, shade) = palette["far_tower"];
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
             int o = v.Count;
-            foreach (var p in new[] { a, b, c, d }) v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, 0)), Light = light, Mid = light, Shade = shade });
+            foreach (var p in new[] { a, b, c, d }) v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, 0)), Light = light, Mid = mid, Shade = shade });
             ix.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
         }
         void Point(Vector3 at, Color color, float size, float info)
@@ -482,7 +483,7 @@ static class FarTowns
             for (int i = 0; i < 4; i++)
             {
                 var (a, b) = (c[i], c[(i + 1) % 4]);
-                Quad(At(a.X, a.Y, -ground), At(b.X, b.Y, -ground), At(b.X, b.Y, top), At(a.X, a.Y, top), new(150, 160, 190), new(110, 120, 160));
+                Quad(At(a.X, a.Y, -ground), At(b.X, b.Y, -ground), At(b.X, b.Y, top), At(a.X, a.Y, top));
             }
             foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
             {
@@ -491,7 +492,7 @@ static class FarTowns
                 var color = hue < .46 ? new Color(255, 214, 128) : hue < .64 ? new Color(255, 172, 92) : hue < .88 ? new Color(214, 238, 255) : neon[luck.Next(neon.Length)];
                 Point(At(room.X, room.Y, room.Z), color, .62f, (float)luck.NextDouble() * .98f);
             }
-            Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top), new(150, 160, 190), new(110, 120, 160));
+            Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top));
             if (tallest.Contains(p)) Point(At((x0 + x1) / 2, (y0 + y1) / 2, top + 1.5f), new(255, 56, 60), .5f, 2);       // the red lamp on a high roof
         }
         var m = new CelModel(graphics, v.ToArray(), ix.ToArray(), []);

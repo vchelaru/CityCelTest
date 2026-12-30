@@ -1,0 +1,134 @@
+# Every material of the game: cars, buildings, ground, plants. Edit, save, and press H in the running app to load it again. No model has to be built again.
+# name          in the sun  between  in shade     # what it is
+# A line with one color has it in all light. The outlines are drawn by Content/Cel.fx, and the hour's light in daylight.txt goes over all of these.
+# The models in art/ and buildings/ take their materials from here by name, and so does the game: a new line is a new material, and a renamed one is missing.
+# Copies of a model can be painted with the first 72: walls, roofs, signs and cars take their color from the plan. Add new materials below those.
+# Not here: people, whose colors are in art/people.py, and the pictures of the maps. Panels and dials take their colors from here at the next start.
+
+# ---- PAINT: signs, cars, small things. The first nine shine at night on signs
+red             #FF7468 #E23A3C #A01C34     # also the paint of your small car
+teal            #54DCC4 #1FAF9F #11706F
+yellow          #FFDC5C #F2B02C #B8741C     # also fog lamps, and the lines of a freeway
+orange          #FFAC54 #F4882C #B85820
+pink            #FFB8D0 #F48CB0 #B85C8C
+blue            #5CA0F4 #2C70DC #1C489C
+green           #5CCC6C #30A450 #1C6C44
+indigo          #4C64B0 #34488C #222F64
+vermilion       #FF7448 #EC4428 #A82828     # shrine gates
+white           #FFFFFF #E2E8F0 #A0ACC8
+gray            #B4B8C0 #868C98 #525868
+black           #4A4E5C #2C303C #181A24     # on a damaged car also a broken lamp and what is under the hood
+ink             #1A1C2C                     # letters
+
+# ---- BUILDINGS
+wall_gray       #F4F6F2 #DCE2E4 #A4B0C4
+wall_pink       #ECC4B8 #D4A49C #A07880
+wall_cream      #FFF4D8 #F0DEBC #B8A49C
+wall_mint       #D4F4E0 #B4E0C8 #7CB0A4
+wall_brick      #E08C6C #C46C54 #8C4848
+wall_blue       #C4E0F4 #A4C8E4 #7898C0
+roof_blue       #6C9CD8 #4474B8 #2C4C88
+roof_brown      #C47858 #A05840 #6C3834
+roof_gray       #8C9CB0 #66768C #445068
+wood            #C08858 #9C683F #6C4430
+wood_dark       #7C5440 #5C3C30 #3C2828
+stone           #ECE4D0 #D4CAB4 #A49C98
+concrete        #D4D4CC #B0B4B4 #7C8494
+block           #D8DCDC #B8C0C4 #848E9C     # garden walls
+pole            #7C8894 #58646F #38424F
+far             #C8E0F0 #B4D0E8 #90B4DC
+
+# ---- GLASS AND METAL, of buildings and cars
+glass           #D4F4EC #A8DCDC #5C98A8     # bright panes. At night a lit shop
+glassdark       #4C7C8C #35606F #223F52     # windows, and the panes of cars. At night some are lit
+chrome          #FFFFFF #DCE4E8 #94A0B0
+hub             #FFFFFF #D0D6DC #8C94A4     # hub caps
+bumper          #8A90A0 #666C7C #40445A     # also a wheel that lost its cap
+amber           #FFC848 #F89C20 #B86810     # blinkers that are off
+taillight       #FF5A4C #E0202C #9C1024
+
+# ---- GROUND. Grass, field, rice, wheat, stubble, verge, sand and water also get the patches of Content/Cel.fx
+road            #2E9C9C #2E9C9C #1B6C78
+paint           #F8FCF4 #F8FCF4 #A9CDD2     # lines on a road
+sidewalk        #D9DDD0 #C3C9BE #8FA3A6
+curb            #F2F2E6 #B9C0B8 #7F9298
+ballast         #C4B8A8 #A89C90 #74707C     # under rails
+grass           #58B848 #3F9C40 #23703C
+field           #6CC858 #4CAC4C #287844
+rice            #B4EC5C #8CD048 #4C8C3C
+wheat           #FFE07C #F0C450 #B48440
+stubble         #DCBC7C #C09C5C #7C6448
+verge           #B4CC58 #8CB048 #4C7C40     # beside a road
+bank            #4CA444 #368C40 #1E603C
+soil            #C89C70 #A87C54 #74503C
+dirt            #EADBB4 #D2BE92 #8C7C74     # tracks
+sand            #F8E8BC #E8D09C #B09C80
+rock            #C9C7BD #C0BEB5 #BFB5A2
+water           #54B4F0 #3890DC #2464B0
+mountain        #88B0E8 #6C98DC #5078C0     # on the horizon
+snow            #FFFFFF #F0F6FF #B4CCF0
+hill            #58C078 #38A068 #246C5C
+
+# ---- PLANTS
+leaf            #74D850 #36A844 #167048
+leaf_dark       #4CB44C #2C8C48 #165444
+blossom         #FFD8E8 #FCA8CC #D070A8
+trunk           #A87850 #80583C #543828
+cedar           #3C9860 #247450 #124440
+litter          #9C8454 #786844 #40483C     # under cedars
+bamboo          #A8E060 #74BC4C #38804C
+culm            #D0D080 #A8B05C #687848     # the stems of bamboo
+straw           #F8DC94 #E0BC6C #987850
+
+# ---- THINGS
+crate           #FFD08C #E8A85C #A06C40
+cardboard       #ECCCA0 #D4A874 #946C50
+skin            #FFDCB8 #F4BC94 #C08068
+
+# ---- CARS. The game finds lamps, plates and glass by these names: they light up at night and break in a crash
+trim            #565A68 #383C48 #20222C
+arch            #0E0F18 #0E0F18 #0A0B12     # inside the wheel arches
+tire            #3C404C #282B35 #16171F
+tyre            #5A6074 #464B5E #343849     # of the cars that move
+headlamp        #FFFFF4 #E8ECE8 #A8B0B8
+taillamp        #E8283C #C41430 #8A0C26     # deeper than the red of a red car
+plate           #FFFFFA #ECEEE4 #A8B0BC
+blinker         #FF8C10                     # one that is on
+blinker_middle  #FFE88C
+glint           #FFFFFF                     # the reflection painted on a pane, which lets the glass show through
+turning         #FFFFFF                     # the same on the car you drive, where it moves as the car turns
+bare_metal      #DEE4EA #ACB4C0 #687082     # scratches
+primer          #BCB0B4 #96868E #625062     # paint that came off
+cracked_glass   #ECF6F8 #E2EEF2 #AAC4CE
+
+# ---- TOWERS
+towerglass      #58B8CC #3C9CB8 #28708C     # it reflects the sky in stripes, and is lit at night
+far_tower       #96A0BE #96A0BE #6E78A0     # a town that is too far away for more than boxes, at night
+
+# ---- LIGHTS
+lamplight       #FFF4C8
+sig_red         #FF3838
+sig_amber       #7C6420
+sig_blue        #48F0E0
+sig_off         #5C2430
+beacon          #FF3040                     # on high towers
+wire            #2A3448
+
+# ---- CLOUDS
+cloud           #FFFFFF
+cloud_low       #BCDCF8
+cumulus         #FFFFFF #E4F0FF #A8CCF8     # the high ones around Tenjin
+
+# ---- STREET TREES in the big city: clumps low in the crown, in its middle and on top
+zelkova_low     #44A848 #2C8C48 #145848
+zelkova_mid     #6CCC4C #3CA448 #1C6C4C
+zelkova_top     #A4E45C #64C450 #2C8450
+camphor_low     #2C8C50 #1C7048 #104C48
+camphor_mid     #48AC50 #2C8C4C #18604C
+camphor_top     #78CC58 #48A850 #24744C
+ginkgo_low      #70B040 #4C9444 #28644C
+ginkgo_mid      #9CD048 #6CB044 #387848
+ginkgo_top      #CCEC64 #98CC4C #54904C
+cherry_low      #F4A4C4 #E08CB4 #A86098
+cherry_mid      #FFC4DC #F8A4C8 #C878A8
+cherry_top      #FFE8F4 #FFCCE0 #E494BC

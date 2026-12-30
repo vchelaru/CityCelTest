@@ -5,7 +5,7 @@ beside  0.4
 front   0.4
 paving  pave_sidewalk
 
-# The names of the colors are in Content/Models/City/palette.txt.
+# The names of the colors are in materials.txt.
 wall    wall_cream wall_pink wall_gray
 
 # A billboard: x to the right and y back from the middle of the front wall, z up, width and height. The city picks what it says.

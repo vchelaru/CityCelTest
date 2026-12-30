@@ -12,10 +12,10 @@ static class City
     {
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        if (CityFiles.Colors() is { } colors)
-            foreach (var t in Catalog.Own)
-                if (t.Walls.Concat(t.Roofs).Concat(t.Things.Select(p => p.Color)).FirstOrDefault(c => c != "" && !colors.Contains(c)) is { } odd)
-                    throw new CliError($"buildings/{t.Name}.txt: there is no color '{odd}'. The names are in {Path.Combine(CityFiles.Models, "palette.txt")}");
+        var colors = CityFiles.Colors();
+        foreach (var t in Catalog.Own)
+            if (t.Walls.Concat(t.Roofs).Concat(t.Things.Select(p => p.Color)).FirstOrDefault(c => c != "" && !colors.Contains(c)) is { } odd)
+                throw new CliError($"buildings/{t.Name}.txt: there is no color '{odd}'. The names are in {CityFiles.Materials}, and only the first 72 can be used here");
     }
 
     public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null)

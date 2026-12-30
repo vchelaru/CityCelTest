@@ -285,7 +285,7 @@ public class CommandTests
         using var f = new Folder();
         City.Open();
         var region = City.Build();
-        var batches = region.All.SelectMany(l => l.Pieces).Where(p => File.Exists(CityFiles.Model(p.Name))).GroupBy(p => p.Name).Select(g => new Batch(new CelModel(null, CityFiles.Model(g.Key)),
+        var batches = region.All.SelectMany(l => l.Pieces).Where(p => File.Exists(CityFiles.Model(p.Name))).GroupBy(p => p.Name).Select(g => new Batch(new CelModel(null, CityFiles.Model(g.Key), Folder.Materials),
             g.Select(p => new Vector4((float)p.X, (float)p.Y, (float)p.Z, MathHelper.ToRadians(p.Turn))).ToArray(), true)).ToArray();
         var shot = Spot.Read("Alpha.Side at 40 east", region);
         var eye = shot.Eye!.Value;
@@ -329,13 +329,12 @@ public class CommandTests
         int stripes = 0;
         foreach (var path in Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh"))
         {
-            var file = File.ReadAllBytes(path);
-            int corners = BitConverter.ToInt32(file, 0), indices = BitConverter.ToInt32(file, 4), edges = BitConverter.ToInt32(file, 8);
-            Vector3 At(int i) => new(BitConverter.ToSingle(file, i), BitConverter.ToSingle(file, i + 4), BitConverter.ToSingle(file, i + 8));
-            var white = Enumerable.Range(0, corners).Select(k => 36 + k * 32).Where(i => file[i + 28] == 255 && file[i + 29] == 255 && file[i + 30] == 255).Select(At).ToHashSet();
-            int others = Enumerable.Range(0, edges).Select(k => 36 + corners * 32 + indices * 4 + k * 64).Count(i => !white.Contains(At(i)) || !white.Contains(At(i + 12)));
-            Assert.True(new CelModel(null, path).Outlines == others, path);
-            stripes += edges - others;
+            var file = new MeshFile(path, Folder.Materials);
+            var glint = file.Are("glint", "turning");
+            var white = file.Corners.Where((_, i) => glint[file.Of[i]]).Select(c => c.Position).ToHashSet();
+            int others = file.Edges.Count(e => !white.Contains(e.A) || !white.Contains(e.B));
+            Assert.True(new CelModel(null, path, Folder.Materials).Outlines == others, path);
+            stripes += file.Edges.Length - others;
         }
         Assert.True(stripes > 1000, $"{stripes}");
     }
@@ -344,7 +343,7 @@ public class CommandTests
     [Fact]
     public void No_model_has_two_colors_in_one_plane()
     {
-        var bad = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh").AsParallel().Where(p => new CelModel(null, p).Overlaps(.0025f)).Select(Path.GetFileNameWithoutExtension).ToArray();
+        var bad = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh").AsParallel().Where(p => new CelModel(null, p, Folder.Materials).Overlaps(.0025f)).Select(Path.GetFileNameWithoutExtension).ToArray();
         Assert.True(bad.Length == 0, $"export these again: {string.Join(", ", bad)}");
     }
 
@@ -462,7 +461,7 @@ public class CommandTests
         string[] Look(IEnumerable<string> lines)
         {
             Catalog.Use(new[] { BuildingType.Parse("hotspring", string.Join('\n', lines)) });
-            return LowGround.LooksOpen(new[] { "hotspring" }, n => new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", n + ".mesh"))).ToArray();
+            return LowGround.LooksOpen(new[] { "hotspring" }, n => new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", n + ".mesh"), Folder.Materials)).ToArray();
         }
         Assert.Empty(Look(text));
         Assert.StartsWith("hotspring stops cars on ", Assert.Single(Look(text.Where(l => !l.StartsWith("solid")))));

@@ -17,7 +17,7 @@ public class OpeningEndsTests
     [Fact]
     public void What_is_drawn_and_what_stops_a_car_end_at_the_same_place()
     {
-        var palette = new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt"));
+        var palette = Folder.Materials;
         var drawn = new CityMesh(Real.Value, palette).Alongside(null).Where(m => m != null).SelectMany(m => m!.Corners.Select(v => (X: (double)v.Position.X + m.From.X, Y: (double)v.Position.Y + m.From.Y, v.Position.Z))).ToArray();
         var ground = new World(Real.Value);
         foreach (var f in Real.Value.Freeways.Where(f => !f.Narrow))

@@ -8,7 +8,7 @@ public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other
 /// <summary>What can come loose. Body: everything that can't.</summary>
 public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe }
 
-/// <summary>A triangle of the undamaged model. Color: a number, the same for the same colors.</summary>
+/// <summary>A triangle of the undamaged model. Color: the number of its material.</summary>
 public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 NormalA, Vector3 NormalB, Vector3 NormalC, float Lift, Stuff Stuff, int Color = 0);
 
 /// <summary>An outline of the undamaged model. Always: a crease, drawn from everywhere.</summary>

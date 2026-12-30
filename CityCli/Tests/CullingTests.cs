@@ -59,8 +59,8 @@ public class CullingTests
     {
         CityFiles.FindRoot();
         var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
-        using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
-        CelModel body = new(null, CityFiles.Model("carbody")), wheel = new(null, CityFiles.Model("wheel"));
+        using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
+        CelModel body = new(null, CityFiles.Model("carbody"), Folder.Materials), wheel = new(null, CityFiles.Model("wheel"), Folder.Materials);
         Batch cars = new(body, new Copy[40], true, moves: true) { GlintStrength = 1 }, wheels = new(wheel, new Copy[160], true, moves: true);
         Culling culling = new();
         PlainCulling plain = new();

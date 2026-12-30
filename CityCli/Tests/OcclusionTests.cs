@@ -6,7 +6,7 @@ namespace CityCli.Tests;
 
 public class OcclusionTests
 {
-    static CelModel Load(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"));
+    static CelModel Load(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"), Folder.Materials);
     static Matrix View(Vector3 eye, Vector3 at) => Matrix.CreateLookAt(eye, at, Vector3.UnitZ) * Matrix.CreatePerspectiveFieldOfView(1, 16 / 9f, .3f, 5000);
 
     [Theory]

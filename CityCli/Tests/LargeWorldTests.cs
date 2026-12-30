@@ -38,7 +38,7 @@ public class LargeWorldTests
             if (traffic != null) traffic.World = now;
         }
         using var late = new ManualResetEventSlim(!slow);
-        using var around = everything ? null : new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, things, a => Show(a.World), slow ? late.Wait : null);
+        using var around = everything ? null : new Surroundings(source, new Palette(CityFiles.Materials), true, null, things, a => Show(a.World), slow ? late.Wait : null);
         using var end = new End(late.Set);                          // or around would wait for them forever
         if (everything) Show(new World(Enumerable.Range(0, 2).Select(i => source.Ask(i).Result).SelectMany(b => Enumerable.Range(0, b.Region.Hubs.Count + 1).Select(i => WorldArea.Of(b, i))).ToArray()));
         void Need(Flat at)
@@ -97,7 +97,7 @@ public class LargeWorldTests
     {
         CityFiles.FindRoot();
         var source = Level(Flat.Zero, new(4600, 0));
-        using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
+        using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
         foreach (var (x, region) in new[] { (-600, 0), (-20000, 0), (30000, 1) })
         {
             around.Need(new(x, 150, 0), new(x, 150, 0), true);
@@ -112,7 +112,7 @@ public class LargeWorldTests
         string[] Made()
         {
             var source = new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity));
-            using var around = new Surroundings(source, new Palette(Path.Combine(CityFiles.Models, "palette.txt")), true, null, null, _ => { });
+            using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
             around.Need(new(-600, 150, 0), new(-600, 150, 0), true);
             Assert.Equal(2, around.Now!.Regions[0].Complete.Distinct().Count());          // only what is near
             return around.Now.Batches.Select(b =>
@@ -165,7 +165,7 @@ public class LargeWorldTests
     public void A_square_that_is_passed_over_holds_nothing_outside_its_ball()
     {
         var random = new Random(1);
-        var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"));
+        var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"), Folder.Materials);
         var batch = new Batch(model, Enumerable.Range(0, 3000).Select(_ => new Vector4(random.Next(-3000, 3000), random.Next(-3000, 3000), random.Next(50), random.NextSingle() * 6)).ToArray(), true);
         Assert.InRange(batch.Blocks.Length, 40, 81);
         Holds(batch);
@@ -190,7 +190,7 @@ public class LargeWorldTests
     public void A_batch_made_from_those_of_two_areas_has_all_their_copies_where_they_were()
     {
         var random = new Random(2);
-        var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"));
+        var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", "zakkyo_56x5.mesh"), Folder.Materials);
         Batch Part(Flat from, int count) => new(model, Enumerable.Range(0, count).Select(_ => new Copy(new Vector4(random.Next(-900, 900), random.Next(-900, 900), 0, random.NextSingle() * 6))).ToArray(), true, part: true) { From = from };
         Batch near = Part(new(4096, 0), 300), far = Part(new(12288, -8192), 5), all = new(new[] { near, far }, near.From);
         Holds(all);

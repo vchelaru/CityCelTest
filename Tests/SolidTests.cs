@@ -20,7 +20,7 @@ public class SolidTests(ITestOutputHelper output)
         int count = r.ReadInt32();
         r.BaseStream.Position = 36;
         var points = new HashSet<Vector3>();
-        for (int i = 0; i < count; i++) { points.Add(new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle())); r.BaseStream.Position += 20; }
+        for (int i = 0; i < count; i++) { points.Add(new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle())); r.BaseStream.Position += 12; }
         points.RemoveWhere(p => MathF.Abs(p.Y) > Kei.Width / 2 + .01f);          // the mirrors
         return points.ToArray();
     }

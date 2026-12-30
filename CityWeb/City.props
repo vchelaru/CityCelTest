@@ -51,7 +51,7 @@
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
     <SiteFile Include="$(JapaneseFontCut)" Link="wwwroot/Content/NotoSansJP-Bold.otf" />
-    <SiteFile Include="../city.txt;../land.txt;../handling.txt;../daylight.txt;../night.txt;../effects.txt;../traffic.txt;../people.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
+    <SiteFile Include="../city.txt;../land.txt;../handling.txt;../daylight.txt;../night.txt;../materials.txt;../effects.txt;../traffic.txt;../people.txt" Link="wwwroot/Content/City/%(Filename)%(Extension)" />
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
     <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />

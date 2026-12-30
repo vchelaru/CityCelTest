@@ -4,7 +4,7 @@ Run:  Blender -b -P realtime.py -- --export DIR [--refs DIR]
       Blender -b -P realtime.py -- --export DIR --pieces LIST [--buildings DIR]      the city's pieces that DIR does not have yet
                                                     buildings: a folder of name.py files, whose build(name, width, depth) builds the piece "name";
                                                     the size comes from the name.txt beside it
-Writes DIR/<model>.mesh: solid triangles with (light, mid, shadow) colors, and the edges that can become outlines.
+Writes DIR/<model>.mesh: solid triangles with the materials of materials.txt, and the edges that can become outlines. MeshFile.cs reads it.
 """
 import argparse
 import importlib.util
@@ -27,9 +27,8 @@ import countryside
 import hubs
 import japan
 from japan import Site, raised, zakkyo
-from kit import GLOW, PALETTE, Mesh, camera, car, collection, look, reset, sky
+from kit import GLOW, MATERIALS, PALETTE, Mesh, camera, car, collection, look, reset, sky
 
-TOWERGLASS = ("#58B8CC", "#3C9CB8", "#28708C")
 OUTLINE = {"cars": (0, True), "carparts": (0, False), "buildings": (1.3, True), "props": (1.6, True), "rails": (.7, False),
            "towers": (1.0, False), "trees": (-1.6, False), "people": (1.5, True), "street": (1.5, False)}     # width (negative: leaf-colored ink; 0: a car, see CarInside in Cel.fx), creases and borders: as in kit.look
 CREASE = math.radians(40)
@@ -102,18 +101,10 @@ def scene():
                 clouds.vertices[v].co = eye + (clouds.vertices[v].co - eye) * 1.03
 
 
-def color(h):
-    return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-
-
-def colors(name):
-    if name == "towerglass":
-        return [(*color(TOWERGLASS[0]), 0)] + [(*color(h), 255) for h in TOWERGLASS[1:]]     # alpha 0: sky reflections
-    if name in bigcity.LEAVES:
-        return [(*color(h), 255) for h in bigcity.LEAVES[name]]
-    if name == "turning":
-        return [(255, 255, 255, a) for a in (255, 255, 0)]                                    # alpha 0: stripes that move, in Cel.fx
-    return [(*color(h), 255) for h in ((GLOW[name],) * 3 if name in GLOW else PALETTE[name])]
+def entry(name):
+    """How a model names a material: as materials.txt does. One that isn't there, as those of people, is written as its three colors."""
+    colors = (GLOW[name],) * 3 if name in GLOW else PALETTE[name]
+    return name if MATERIALS.get(name) == colors else " ".join(colors)
 
 
 SAME = .003                                      # meters: faces closer than this lie in one plane
@@ -239,9 +230,9 @@ TREES = "tree", "grove", "woods", "cedars", "bamboo", "crown"
 
 
 def export(path, objects, slots={}):
-    """slots: material -> 1..3. The game may repaint those per copy; the slot travels in the alpha of the mid color."""
+    """slots: material -> 1..3. The game may repaint those per copy."""
     dg = bpy.context.evaluated_depsgraph_get()
-    verts, index, tris, edges = {}, [], [], []
+    verts, index, used, edges = {}, [], {}, []
     evaluated = [ob.evaluated_get(dg).to_mesh() for ob in objects]
     for me in evaluated:
         me.calc_loop_triangles()
@@ -259,15 +250,13 @@ def export(path, objects, slots={}):
             name = names[t.material_index].split(".")[0]
             if name == kit.OPEN:
                 continue
-            c = colors(name)
-            if name in slots:
-                c[1] = (*c[1][:3], slots[name])
+            material = used.setdefault(f"{slots.get(name, 0)} {entry(name)}", len(used))
             up = lifts[o, t.polygon_index]
             for li in t.loops:
                 p, n = M @ me.vertices[me.loops[li].vertex_index].co, (R @ me.corner_normals[li].vector).normalized()
                 if coll == "grass":
                     n = countryside.UP               # thin blades: lit as the ground that they stand on, and without ink
-                key = struct.pack("<3f4h", *p, *(round(max(-1, min(1, x)) * 32767) for x in n), round(up / .05 * 32767)) + bytes(sum(map(list, c), []))
+                key = struct.pack("<3f4hi", *p, *(round(max(-1, min(1, x)) * 32767) for x in n), round(up / .05 * 32767), material)
                 index.append(verts.setdefault(key, len(verts)))
         if coll in OUTLINE:
             width, inner = OUTLINE[coll]
@@ -333,6 +322,8 @@ def export(path, objects, slots={}):
         f.write(struct.pack(f"<{len(index)}i", *index))
         for size, a, b, n0, n1, always, width, up in edges:
             f.write(struct.pack("<16f", *a, *b, *n0, *n1, always, width, size, up))
+        names = "\n".join(used).encode()
+        f.write(struct.pack("<i", len(names)) + names)
     print("EXPORT", os.path.basename(path), len(verts), "verts", len(index) // 3, "tris", len(edges), "edges")
 
 
@@ -568,9 +559,6 @@ def main():
         BUILDINGS.update((f[:-3], os.path.join(a.buildings, f)) for f in os.listdir(a.buildings) if f.endswith(".py"))
     if a.pieces:
         os.makedirs(a.export, exist_ok=True)
-        with open(os.path.join(a.export, "palette.txt"), "w") as f:
-            for name in PALETTE:
-                f.write(" ".join((name, *PALETTE[name])) + "\n")
         with open(a.pieces, encoding="utf-8") as f:
             export_pieces(f.read().split(), a.export)
         return

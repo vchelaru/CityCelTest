@@ -15,7 +15,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, effects.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, traffic.txt, people.txt, city.txt, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -259,7 +259,7 @@ public sealed partial class CityGame : Game
         yield return 10;
     }
 
-    static Palette ReadPalette() => new(Path.Combine(CityFiles.Models, "palette.txt"));
+    static Palette ReadPalette() => new(CityFiles.Materials);
 
     void StartRenderer(Palette palette)
     {
@@ -334,7 +334,7 @@ public sealed partial class CityGame : Game
         IEnumerable<Batch> all = around.Batches;
         if (lamps.Count > 0)
         {
-            var model = _avenueLamps?.Model ?? new CelModel(work => work(GraphicsDevice), CityFiles.Model("lamp"));
+            var model = _avenueLamps?.Model ?? new CelModel(work => work(GraphicsDevice), CityFiles.Model("lamp"), _scene.Palette);
             all = all.Append(_avenueLamps = new Batch(model, lamps.ToArray(), true, part: true) { From = from, AtNight = true });
         }
         var shown = all.ToArray();
@@ -373,6 +373,8 @@ public sealed partial class CityGame : Game
         var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, _root, things, HowMany, _onLand = source.Regions[0].Plan.Land != null);
         _surroundings?.Dispose();
         _nightLights?.Forget();
+        _avenueLamps?.Model.Dispose();
+        _avenueLamps = null;
         if (_scene != null) Undress();
         _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);

@@ -12,7 +12,7 @@ public class LostPartTests
     static IEnumerable<(string Name, BentCar Car)> Cars()
     {
         CityFiles.FindRoot();
-        var palette = new Palette(Path.Combine(CityFiles.Models, "palette.txt"));
+        var palette = new Palette(CityFiles.Materials);
         foreach (string file in Directory.GetFiles(Path.Combine(CityFiles.Root, "cars"), "*.txt").Order())
         {
             var values = CarValues.Parse(File.ReadAllText(file));

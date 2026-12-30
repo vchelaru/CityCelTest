@@ -37,7 +37,7 @@ sealed class Loading : IDisposable
         _made = _shown = _from = from;
         var back = colors["indigo"].Mid;
         ToGraphics now = work => work(device);
-        (_body, _wheel) = (new(now, CityFiles.Model("carbody")), new(now, CityFiles.Model("wheel")));
+        (_body, _wheel) = (new(now, CityFiles.Model("carbody"), colors), new(now, CityFiles.Model("wheel"), colors));
         int size = Math.Max((int)(Picture * device.PresentationParameters.BackBufferHeight / 720f), 1);
         _picture = new(device, size, size, false, SurfaceFormat.Color, DepthFormat.None);
         Photograph(device, renderer, back);

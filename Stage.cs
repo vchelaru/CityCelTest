@@ -56,7 +56,7 @@ public sealed class Stage
     public bool Plain => How.Plain;
 
     /// <summary>A file, or a person*picture as in the street.</summary>
-    static CelModel Model(ToGraphics graphics, string name) => name.Split('*') is [var who, var picture] ? Folk.Read(graphics, Folk.File(who)).First(p => p.Picture == picture).Near : new(graphics, name);
+    static CelModel Model(ToGraphics graphics, string name, Palette palette) => name.Split('*') is [var who, var picture] ? Folk.Read(graphics, Folk.File(who)).First(p => p.Picture == picture).Near : new(graphics, name, palette);
 
-    public IEnumerable<Batch> Batches(ToGraphics graphics) => Put.GroupBy(p => p.Model).Select(g => new Batch(Model(graphics, g.Key), g.Select(p => new Copy(p.Place)).ToArray(), true, moves: true) { GlintStrength = 1 });
+    public IEnumerable<Batch> Batches(ToGraphics graphics, Palette palette) => Put.GroupBy(p => p.Model).Select(g => new Batch(Model(graphics, g.Key, palette), g.Select(p => new Copy(p.Place)).ToArray(), true, moves: true) { GlintStrength = 1 });
 }

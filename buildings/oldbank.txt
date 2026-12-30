@@ -5,7 +5,7 @@ beside  0.4
 front   0.8
 paving  pave_stone
 
-# The names of the colors are in Content/Models/City/palette.txt.
+# The names of the colors are in materials.txt.
 wall    stone wall_cream wall_gray
 
 # It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.

@@ -56,7 +56,7 @@ public class MirrorTests
     public void Only_the_cars_to_drive_have_them()
     {
         var moving = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh")
-            .Where(p => new CelModel(null, p).Corners.Any(c => c.Shade.A == 0)).Select(Path.GetFileNameWithoutExtension);
+            .Where(p => new CelModel(null, p, Folder.Materials).Corners.Any(c => c.Shade.A == 0)).Select(Path.GetFileNameWithoutExtension);
         Assert.Equal(["carbody", "carbody_offroad", "carbody_sports", "carbody_van"], moving.Order(StringComparer.Ordinal));
     }
 }

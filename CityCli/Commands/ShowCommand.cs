@@ -54,9 +54,10 @@ static class ShowCommand
     {
         // a landmark by its building, and a lot with everything that hangs and stands on it
         var parts = s.Landmark != null ? s.Pieces.Where(p => p.Name == type).ToList() : s.Pieces;
+        var materials = new Palette(CityFiles.Materials);
         var box = parts.Select(p =>
         {
-            var b = new CelModel(null, CityFiles.Model(p.Name)).Box;
+            var b = new CelModel(null, CityFiles.Model(p.Name), materials).Box;
             var r = p.ToWorld(new(b.Min.X, b.Min.Y, b.Max.X, b.Max.Y));
             return new BoundingBox(new((float)r.X0, (float)r.Y0, b.Min.Z + (float)p.Z), new((float)r.X1, (float)r.Y1, b.Max.Z + (float)p.Z));
         }).Aggregate(BoundingBox.CreateMerged);

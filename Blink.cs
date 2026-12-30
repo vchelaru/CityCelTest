@@ -24,25 +24,25 @@ static class Blink
     /// <summary>The number of the model of a kind of car, for the left (1) or the right (-1).</summary>
     public static int Of(int kind, int side) => kind * 2 + (side > 0 ? 0 : 1);
 
-    public static IEnumerable<CelModel> Models(ToGraphics graphics) => Lenses.SelectMany(l => new[] { Model(graphics, l.Front, l.Rear, 1), Model(graphics, l.Front, l.Rear, -1) });
+    public static IEnumerable<CelModel> Models(ToGraphics graphics, Palette palette) => Lenses.SelectMany(l => new[] { Model(graphics, palette, l.Front, l.Rear, 1), Model(graphics, palette, l.Front, l.Rear, -1) });
 
-    static CelModel Model(ToGraphics graphics, Lens front, Lens rear, int side)
+    static CelModel Model(ToGraphics graphics, Palette palette, Lens front, Lens rear, int side)
     {
         var corners = new List<SolidVertex>();
         var triangles = new List<int>();
-        Color orange = new(255, 140, 16), pale = new(255, 232, 140);
+        var (on, middle) = (palette["blinker"], palette["blinker_middle"]);
         foreach (var l in new[] { front, rear })
         {
             int ahead = l.Low > 0 ? 1 : -1;
             // Lift makes a face win over what is up to 6% of it per meter of distance in front of it (SolidVS in Cel.fx). So this one, 6 cm inside the car,
             // comes out around the lamp from 20 m on, where the lamp alone would be too small to see. In front it stays below the hood.
             float top = ahead > 0 ? l.Z1 - .01f : (l.Z0 + l.Z1) / 2 + .1f;
-            Face(l with { Y0 = l.Y1 - .24f, Y1 = l.Y1 + .02f, Z0 = top - .2f, Z1 = top, Whole = true }, 1, -.06f, .05f, orange);
+            Face(l with { Y0 = l.Y1 - .24f, Y1 = l.Y1 + .02f, Z0 = top - .2f, Z1 = top, Whole = true }, 1, -.06f, .05f, on);
             // the outline of the lamp is drawn over these
-            Face(l, 1, .002f, .022f, orange);
-            Face(l, .5f, .003f, .022f, pale);
+            Face(l, 1, .002f, .022f, on);
+            Face(l, .5f, .003f, .022f, middle);
 
-            void Face(Lens f, float size, float outward, float lift, Color color)
+            void Face(Lens f, float size, float outward, float lift, (Color Light, Color Mid, Color Shade) color)
             {
                 float y = (f.Y0 + f.Y1) / 2, z = (f.Z0 + f.Z1) / 2, w = (f.Y1 - f.Y0) / 2, h = (f.Z1 - f.Z0) / 2, slope = (l.High - l.Low) / (l.Z1 - l.Z0), cut = f.Whole ? 1 : 0;
                 int first = corners.Count;
@@ -50,7 +50,7 @@ static class Blink
                 foreach (var (dy, dz) in new[] { (w - f.CutY, -h), (w, f.CutZ - h), (w, h - f.CutZ), (w - f.CutY, h), (cut * f.CutY - w, h), (-w, h - cut * f.CutZ), (-w, cut * f.CutZ - h), (cut * f.CutY - w, -h) })
                 {
                     float up = z + dz * size;
-                    corners.Add(new SolidVertex { Position = new(l.Low + slope * (up - l.Z0) + ahead * outward, side * (y + dy * size), up), Normal = new(new Vector4(normal, lift / .05f)), Light = color, Mid = color, Shade = color });
+                    corners.Add(new SolidVertex { Position = new(l.Low + slope * (up - l.Z0) + ahead * outward, side * (y + dy * size), up), Normal = new(new Vector4(normal, lift / .05f)), Light = color.Light, Mid = color.Mid, Shade = color.Shade });
                 }
                 for (int k = 1; k < 7; k++) triangles.AddRange(ahead * side > 0 ? [first, first + k, first + k + 1] : [first, first + k + 1, first + k]);
             }

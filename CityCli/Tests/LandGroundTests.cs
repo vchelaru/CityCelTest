@@ -231,7 +231,7 @@ public class LandGroundTests
     {
         var tiles = Tiles.Value;
         var ground = tiles.Look.Ground;
-        var city = new CityMesh(Real.Value, new Palette(Path.Combine(Folder.Real, "Content", "Models", "City", "palette.txt")));
+        var city = new CityMesh(Real.Value, Folder.Materials);
         var whole = city.Whole(null, tiles).Last(m => m != null)!;
         int nx = Enumerable.Range(0, tiles.Count).Count(i => tiles.At(i).Y0 == tiles.At(0).Y0);
         var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
@@ -535,10 +535,7 @@ public class LandGroundTests
         // the lowest corners of each trunk, and the middle of it, which the slope moves it by: see Stand in Cel.fx
         var feet = LandTrees.Models(Real.Value.Plan.Land!.Land).ToDictionary(m => m, m => (CityFiles.HasFarthest(m) ? new[] { "", "far_", "far_far_" } : ["", "far_"]).SelectMany(far =>
         {
-            using var r = new BinaryReader(File.OpenRead(Path.Combine(Folder.Real, CityFiles.Model(far + m))));
-            int count = r.ReadInt32();
-            r.BaseStream.Position = 36;
-            var v = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, SolidVertex>(r.ReadBytes(count * 32)).ToArray().Select(c => c.Position).ToArray();
+            var v = new MeshFile(Path.Combine(Folder.Real, CityFiles.Model(far + m)), Folder.Materials).Corners.Select(c => c.Position).ToArray();
             float low = v.Min(c => c.Z);
             var trunks = CityFiles.HasFarthest(m) ? Catalog.Trunks(m).ToArray() : [(X: 0, Y: 0)];
             return v.Where(c => c.Z < low + .01f).Distinct().Select(c => (Corner: c, Trunk: trunks.MinBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)), Model: far + m));
@@ -637,7 +634,7 @@ public class LandGroundTests
     {
         var tiles = Tiles.Value;
         var land = Real.Value.Plan.Land!.Land;
-        using var models = new PieceModels(null, new Palette(Path.Combine(CityFiles.Models, "palette.txt")));
+        using var models = new PieceModels(null, new Palette(CityFiles.Materials));
         foreach (var name in LandWoods.Models) foreach (var _ in models.Load(name)) { }
         // the square with the most trees of all sorts
         int tile = Enumerable.Range(0, tiles.Count / 8).Select(k => k * 8).MaxBy(k => tiles[k].Trees.Length);

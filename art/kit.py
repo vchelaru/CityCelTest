@@ -7,93 +7,30 @@ import argparse
 import math
 import os
 import random
+import re
 import sys
 
 import bpy
 from mathutils import Matrix, Vector
 
-# ---------------------------------------------------------------- palette
-# name: (light, mid, shadow)
-PALETTE = {
-    "road":      ("#2E9C9C", "#2E9C9C", "#1B6C78"),
-    "paint":     ("#F8FCF4", "#F8FCF4", "#A9CDD2"),
-    "sidewalk":  ("#D9DDD0", "#C3C9BE", "#8FA3A6"),
-    "curb":      ("#F2F2E6", "#B9C0B8", "#7F9298"),
-    "grass":     ("#58B848", "#3F9C40", "#23703C"),
-    "red":       ("#FF7468", "#E23A3C", "#A01C34"),
-    "teal":      ("#54DCC4", "#1FAF9F", "#11706F"),
-    "yellow":    ("#FFDC5C", "#F2B02C", "#B8741C"),
-    "gray":      ("#B4B8C0", "#868C98", "#525868"),
-    "white":     ("#FFFFFF", "#E2E8F0", "#A0ACC8"),
-    "black":     ("#4A4E5C", "#2C303C", "#181A24"),
-    "tire":      ("#3C404C", "#282B35", "#16171F"),
-    "tyre":      ("#5A6074", "#464B5E", "#343849"),
-    "arch":      ("#0E0F18", "#0E0F18", "#0A0B12"),
-    "hub":       ("#FFFFFF", "#D0D6DC", "#8C94A4"),
-    "bumper":    ("#8A90A0", "#666C7C", "#40445A"),
-    "glass":     ("#D4F4EC", "#A8DCDC", "#5C98A8"),
-    "glassdark": ("#4C7C8C", "#35606F", "#223F52"),
-    "taillight": ("#FF5A4C", "#E0202C", "#9C1024"),
-    "amber":     ("#FFC848", "#F89C20", "#B86810"),
-    "chrome":    ("#FFFFFF", "#DCE4E8", "#94A0B0"),
-    "skin":      ("#FFDCB8", "#F4BC94", "#C08068"),
-    "leaf":      ("#74D850", "#36A844", "#167048"),
-    "trunk":     ("#A87850", "#80583C", "#543828"),
-    "pole":      ("#7C8894", "#58646F", "#38424F"),
-    "wall_gray": ("#F4F6F2", "#DCE2E4", "#A4B0C4"),
-    "wall_pink": ("#ECC4B8", "#D4A49C", "#A07880"),
-    "wall_cream":("#FFF4D8", "#F0DEBC", "#B8A49C"),
-    "far":       ("#C8E0F0", "#B4D0E8", "#90B4DC"),
-    "wall_mint": ("#D4F4E0", "#B4E0C8", "#7CB0A4"),
-    "wall_brick":("#E08C6C", "#C46C54", "#8C4848"),
-    "wall_blue": ("#C4E0F4", "#A4C8E4", "#7898C0"),
-    "wood":      ("#C08858", "#9C683F", "#6C4430"),
-    "wood_dark": ("#7C5440", "#5C3C30", "#3C2828"),
-    "roof_blue": ("#6C9CD8", "#4474B8", "#2C4C88"),
-    "roof_brown":("#C47858", "#A05840", "#6C3834"),
-    "roof_gray": ("#8C9CB0", "#66768C", "#445068"),
-    "vermilion": ("#FF7448", "#EC4428", "#A82828"),
-    "orange":    ("#FFAC54", "#F4882C", "#B85820"),
-    "pink":      ("#FFB8D0", "#F48CB0", "#B85C8C"),
-    "blue":      ("#5CA0F4", "#2C70DC", "#1C489C"),
-    "green":     ("#5CCC6C", "#30A450", "#1C6C44"),
-    "indigo":    ("#4C64B0", "#34488C", "#222F64"),
-    "blossom":   ("#FFD8E8", "#FCA8CC", "#D070A8"),
-    "stone":     ("#ECE4D0", "#D4CAB4", "#A49C98"),
-    "block":     ("#D8DCDC", "#B8C0C4", "#848E9C"),
-    "ballast":   ("#C4B8A8", "#A89C90", "#74707C"),
-    "concrete":  ("#D4D4CC", "#B0B4B4", "#7C8494"),
-    "snow":      ("#FFFFFF", "#F0F6FF", "#B4CCF0"),
-    "mountain":  ("#88B0E8", "#6C98DC", "#5078C0"),
-    "hill":      ("#58C078", "#38A068", "#246C5C"),
-    "rice":      ("#B4EC5C", "#8CD048", "#4C8C3C"),
-    "wheat":     ("#FFE07C", "#F0C450", "#B48440"),
-    "soil":      ("#C89C70", "#A87C54", "#74503C"),
-    "field":     ("#6CC858", "#4CAC4C", "#287844"),
-    "water":     ("#54B4F0", "#3890DC", "#2464B0"),
-    "sand":      ("#F8E8BC", "#E8D09C", "#B09C80"),
-    "crate":     ("#FFD08C", "#E8A85C", "#A06C40"),
-    "dirt":      ("#EADBB4", "#D2BE92", "#8C7C74"),
-    "verge":     ("#B4CC58", "#8CB048", "#4C7C40"),
-    "bank":      ("#4CA444", "#368C40", "#1E603C"),
-    "stubble":   ("#DCBC7C", "#C09C5C", "#7C6448"),
-    "litter":    ("#9C8454", "#786844", "#40483C"),
-    "leaf_dark": ("#4CB44C", "#2C8C48", "#165444"),
-    "cedar":     ("#3C9860", "#247450", "#124440"),
-    "bamboo":    ("#A8E060", "#74BC4C", "#38804C"),
-    "culm":      ("#D0D080", "#A8B05C", "#687848"),
-    "straw":     ("#F8DC94", "#E0BC6C", "#987850"),
-    "cardboard": ("#ECCCA0", "#D4A874", "#946C50"),
-    "rock":      ("#C9C7BD", "#C0BEB5", "#BFB5A2"),
-    "lamplight": ("#FFF4C8", "#FFF4C8", "#FFF4C8"),
-    "trim":      ("#565A68", "#383C48", "#20222C"),          # of cars, as those below. The game finds lamps and plates by these colors
-    "plate":     ("#FFFFFA", "#ECEEE4", "#A8B0BC"),
-    "headlamp":  ("#FFFFF4", "#E8ECE8", "#A8B0B8"),
-    "taillamp":  ("#E8283C", "#C41430", "#8A0C26"),          # deeper than the red of a red car
-}
-GLOW = {"open": "#000000", "glint": "#FFFFFF", "turning": "#FFFFFF", "sig_red": "#FF3838", "sig_amber": "#7C6420", "sig_blue": "#48F0E0",
-        "sig_off": "#5C2430", "beacon": "#FF3040", "wire": "#2A3448", "ink": "#1A1C2C", "cloud": "#FFFFFF", "cloud_low": "#BCDCF8"}
+# ---------------------------------------------------------------- the materials
+def materials():
+    """Those of materials.txt, which the game reads too: name -> its color in the sun, between, and in shade. One color stands for all three."""
+    all = {}
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "materials.txt"), encoding="utf-8") as f:
+        for line in f:
+            name, *colors = re.split("#(?= |$)", line)[0].split() or [None]
+            if name:
+                all[name] = tuple(colors * 3 if len(colors) == 1 else colors)
+    return all
+
+
+MATERIALS = materials()
+OPEN = "open"            # the floor of a hole: left out of the model
+PALETTE = {name: c for name, c in MATERIALS.items() if len(set(c)) > 1}
+GLOW = {name: c[0] for name, c in MATERIALS.items() if len(set(c)) == 1}        # the same in all light
 INK, INK_LEAF, INK_TOWER = "#161826", "#0E4838", "#4C5C78"
+GLOW[OPEN] = INK
 SKY_TOP, SKY_LOW = "#0C48D0", "#58B8FF"
 SUN = Vector((-0.50, -0.62, 0.75))          # direction toward the sun
 STEP_MID, STEP_LIGHT = 0.25, 0.62           # cel shading thresholds on N.L
@@ -134,9 +71,7 @@ def material(name):
     if name in GLOW:
         em.inputs[0].default_value = rgb(GLOW[name])
         return m
-    base = "glassdark" if name == "towerglass" else name
-    light, mid, shade = (rgb(h) for h in PALETTE[base]) if name != "towerglass" else (
-        rgb("#58B8CC"), rgb("#3C9CB8"), rgb("#28708C"))
+    light, mid, shade = (rgb(h) for h in PALETTE[name])
     diff, s2r = n.new("ShaderNodeBsdfDiffuse"), n.new("ShaderNodeShaderToRGB")
     diff.inputs[0].default_value = (1, 1, 1, 1)
     l.new(diff.outputs[0], s2r.inputs[0])
@@ -317,7 +252,6 @@ WHEEL_R = 0.29
 
 # What all cars are made with. Each part is a solid of one color: the game draws the lines, so nothing here is painted to look like one.
 # A window is a hole with glass in it, a seam is a groove, lamps, plate and handles stand out. What is only painted on, such as a sign, is of the collection "signs" and has no lines.
-OPEN = "open"            # the floor of a hole: left out of the model
 
 
 def carve(ob, name, root, *cutters):
