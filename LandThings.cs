@@ -27,6 +27,8 @@ public static class LandThings
     const double High = 1.1;
     /// <summary>The side of a fence is a wall for a car, as in the towns.</summary>
     public const double Post = .08;
+    /// <summary>So far behind a fence, seen from the road, its field has begun.</summary>
+    public const double Behind = 2;
 
     public static bool Stops(string model) => model is Stones or Wood or Boat or Fence or Skerry or Buoy or Trawler;
     /// <summary>It lies on the water and moves a little with it.</summary>
@@ -165,19 +167,16 @@ public static class LandThings
                 double way = Hash(j + 2, i) * Math.PI, thin = 1;
                 if (kind(LandLook.Farm, x, y) > 0)
                 {
-                    // among crops mostly at the end of a field, along its lane
-                    look.Villages(x, y, villages);
-                    var v = villages[0];
-                    for (int k = 1; k < villages.Count; k++) if ((villages[k].X - x) * (villages[k].X - x) + (villages[k].Y - y) * (villages[k].Y - y) < (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y)) v = villages[k];
-                    var (turn, wide, high) = look.Fields(v);
+                    // among crops mostly at the end of a field
+                    var (v, _, b, crop) = look.Field(x, y, villages);
+                    var (turn, _, high) = look.Fields(v);
                     var (s, c) = Math.SinCos(turn);
-                    double u = x * c + y * s, w = y * c - x * s;
-                    int a = (int)Math.Floor(u / wide), b = (int)Math.Floor(w / high);
-                    double mu = (a + .5) * wide, mw = (b + .5) * high;
-                    if (look.Crop(v, a, b, mu * c - mw * s, mu * s + mw * c) != "field")
+                    var (bx, by) = LandLook.Bent(x, y);
+                    double u = bx * c + by * s, w = by * c - bx * s;
+                    if (crop != "field")
                     {
                         double off = w - b * high;
-                        if (off < 14) { w = b * high - 1.4; (x, y, way, thin) = (u * c - w * s, u * s + w * c, turn, .3); }
+                        if (off < 14) { w = b * high - 1.4; (x, y) = LandLook.Straight(u * c - w * s, u * s + w * c); (way, thin) = (turn, .3); }
                         else if (off < high - 5 && Hash(i + 2, j + 9) < .6) continue;
                     }
                 }
@@ -211,7 +210,7 @@ public static class LandThings
                 }
             }
         }
-        // a few pieces in a line that follows the road, all of them or none
+        // A few pieces in a line that follows the road, all of them or none: only along the edge of a field that looks like one from there. In a meadow a fence has no reason
         void Fenced(Freeway f, double s, int side, double off, int pieces)
         {
             var line = new List<Tree>();
@@ -224,6 +223,9 @@ public static class LandThings
                 for (int n = 0; n < 3; n++) { on += 6 - Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)); (x1, y1) = f.Line.At(on, side * off); }
                 double x = (x0 + x1) / 2, y = (y0 + y1) / 2;
                 if (on > f.Line.Length - 30 || Foot(Fence, x, y, .5) is not { } z || Foot(Fence, x1, y1, .5) is not { } z1 || tile.At(x0, y0)?.Height is not { } z0 || Math.Abs(z1 - z0) > .18 || Math.Abs(z - f.Z(s)) > 2) break;
+                var way = f.Line.Way(s);
+                double bx = x - way.Y * side * Behind, by = y + way.X * side * Behind;
+                if (kind(LandLook.Farm, bx, by) < 0 || !LandLook.Golden(look.Field(bx, by, villages).Crop)) break;
                 // no other road passes over or under it
                 bool other = false;
                 foreach (var o in ground.Roads) other |= o != f && o.Line.Locate(x, y, out double at, out double far) && Math.Abs(far) < o.HalfAt(at) + 14;

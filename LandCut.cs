@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// is; between corners they are straight, so a border is a line through the triangles and not a row of squares. The same edge is cut in the same places
 /// from both sides. No graphics.
 /// </summary>
-sealed class LandCut(LandLook look, bool near)
+sealed class LandCut(LandLook look)
 {
     /// <summary>Of a corner: place, the way it faces, the meters to the water, and the kinds of LandLook.</summary>
     public const int Shore = 6, First = 7;
@@ -153,25 +153,28 @@ sealed class LandCut(LandLook look, bool near)
         Give(rock); Give(rest);
     }
 
-    const float Lane = 2.2f;
     readonly List<Spot> _villages = new();
     (double, double) _around = (1e9, 0);
 
-    /// <summary>Of what lies on one side of a line: keeps the part where the value is above 0, and gives the other to put when it has a kind.</summary>
-    Piece Keep(Piece p, Func<float, float, float> value, Action<Piece, string>? put = null, string? kind = null)
+    readonly float[] _x = new float[24], _y = new float[24];
+    /// <summary>Where a corner is on the land that the fields are laid out on.</summary>
+    static (float X, float Y) Bent(Piece p, int i) => LandLook.Bent(p.V[i * Size], p.V[i * Size + 1]) is var (x, y) ? ((float)x, (float)y) : default;
+
+    /// <summary>The part where the value is above 0, in place of the piece. The value is of a place as Bent gives it.</summary>
+    Piece Keep(Piece p, Func<float, float, float> value)
     {
-        for (int i = 0; i < p.Count; i++) _d[i] = value(p.V[i * Size], p.V[i * Size + 1]);
+        for (int i = 0; i < p.Count; i++) { var (x, y) = Bent(p, i); _d[i] = value(x, y); }
         Piece above = Take(), below = Take();
         Split(p, _d, above, below);
-        if (kind != null && below.Count > 2) put!(below, kind);
         Give(p); Give(below);
         return above;
     }
 
-    /// <summary>The land of the villages, each with its own fields, and with lanes between them.</summary>
+    /// <summary>The land of the villages, each with its own fields. No lanes between them: from a road rice, meadow and grass are the same green, and a lane there is a line that leads nowhere.</summary>
     void Farm(Piece whole, Action<Piece, string> put)
     {
-        double x = whole.V[0], y = whole.V[1];
+        for (int i = 0; i < whole.Count; i++) (_x[i], _y[i]) = Bent(whole, i);
+        double x = _x[0], y = _y[0];
         var cell = (Math.Floor(x / 180), Math.Floor(y / 180));
         if (cell != _around) { look.Villages((cell.Item1 + .5) * 180, (cell.Item2 + .5) * 180, _villages); _around = cell; }
         // most ground lies well inside the land of one village
@@ -182,8 +185,8 @@ sealed class LandCut(LandLook look, bool near)
             double d = (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y);
             if (d < first) (second, first, own) = (first, d, v); else if (d < second) second = d;
         }
-        for (int i = 1; i < whole.Count; i++) reach = Math.Max(reach, Math.Abs(whole.V[i * Size] - x) + Math.Abs(whole.V[i * Size + 1] - y));
-        if (Math.Sqrt(second) - Math.Sqrt(first) > 2 * (reach + Lane)) { Crops(whole, own, put); return; }
+        for (int i = 1; i < whole.Count; i++) reach = Math.Max(reach, Math.Abs(_x[i] - x) + Math.Abs(_y[i] - y));
+        if (Math.Sqrt(second) - Math.Sqrt(first) > 2 * reach) { Crops(whole, own, put); return; }
         Border(whole, put);
     }
 
@@ -198,16 +201,15 @@ sealed class LandCut(LandLook look, bool near)
             {
                 if (other == v) continue;
                 float least = 1e9f, most = -1e9f;
-                for (int i = 0; i < whole.Count; i++) { float d = Inside(v, other, whole.V[i * Size], whole.V[i * Size + 1]); least = Math.Min(least, d); most = Math.Max(most, d); }
+                for (int i = 0; i < whole.Count; i++) { float d = Inside(v, other, _x[i], _y[i]); least = Math.Min(least, d); most = Math.Max(most, d); }
                 if (most <= 0) { any = true; break; }
-                if (least < Lane) close.Add(other);
+                if (least < 0) close.Add(other);
             }
             if (any) continue;
             var p = Take();
             whole.V.AsSpan(0, whole.Count * Size).CopyTo(p.V);
             p.Count = whole.Count;
             foreach (var other in close) p = Keep(p, (a, b) => Inside(v, other, a, b));
-            if (near) foreach (var other in close) p = Keep(p, (a, b) => Inside(v, other, a, b) - Lane, put, "dirt");
             if (p.Count > 2) Crops(p, v, put);
             Give(p);
         }
@@ -220,33 +222,44 @@ sealed class LandCut(LandLook look, bool near)
 
     void Crops(Piece whole, Spot v, Action<Piece, string> put)
     {
-        const double lane = 1.6;
         var (turn, wide, high) = look.Fields(v);
         double c = Math.Cos(turn), s = Math.Sin(turn), u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9;
         for (int i = 0; i < whole.Count; i++)
         {
-            double x = whole.V[i * Size], y = whole.V[i * Size + 1], u = x * c + y * s, w = y * c - x * s;
+            var (x, y) = Bent(whole, i);
+            double u = x * c + y * s, w = y * c - x * s;
             (u0, u1, w0, w1) = (Math.Min(u0, u), Math.Max(u1, u), Math.Min(w0, w), Math.Max(w1, w));
         }
         int a0 = (int)Math.Floor(u0 / wide), a1 = (int)Math.Floor(u1 / wide), b0 = (int)Math.Floor(w0 / high), b1 = (int)Math.Floor(w1 / high);
-        if (a0 == a1 && b0 == b1 && !(near && w0 < b0 * high + lane))
+        if (a0 == a1 && b0 == b1)
         {
-            double mu = (a0 + .5) * wide, mw = (b0 + .5) * high;
-            put(whole, look.Crop(v, a0, b0, mu * c - mw * s, mu * s + mw * c));
+            Grown(whole, look.Crop(v, a0, b0), put);
             return;
         }
-        Crossed(whole, v, put, (a0, a1, b0, b1), w0, c, s, wide, high);
+        Crossed(whole, v, put, (a0, a1, b0, b1), c, s, wide, high);
     }
 
-    void Crossed(Piece whole, Spot v, Action<Piece, string> put, (int A0, int A1, int B0, int B1) on, double w0, double c, double s, double wide, double high)
+    /// <summary>What is green has the same round patches as the grass around the fields: the edge of a field between two greens would be a straight line in a meadow.</summary>
+    void Grown(Piece p, string crop, Action<Piece, string> put)
     {
-        const double lane = 1.6;
+        if (LandLook.Golden(crop)) { put(p, crop); return; }
+        int over = 0;
+        for (int i = 0; i < p.Count; i++) if ((_d[i] = p.V[i * Size + First + LandLook.Dark]) > 0) over++;
+        if (over == 0 || over == p.Count) { put(p, over == 0 ? "rice" : "field"); return; }
+        Piece dark = Take(), light = Take();
+        Split(p, _d, dark, light);
+        if (dark.Count > 2) put(dark, "field");
+        if (light.Count > 2) put(light, "rice");
+        Give(dark); Give(light);
+    }
+
+    void Crossed(Piece whole, Spot v, Action<Piece, string> put, (int A0, int A1, int B0, int B1) on, double c, double s, double wide, double high)
+    {
         var (a0, a1, b0, b1) = on;
         for (int b = b0; b <= b1; b++)
             for (int a = a0; a <= a1; a++)
             {
-                double mu = (a + .5) * wide, mw = (b + .5) * high;
-                string crop = look.Crop(v, a, b, mu * c - mw * s, mu * s + mw * c);
+                string crop = look.Crop(v, a, b);
                 var p = Take();
                 whole.V.AsSpan(0, whole.Count * Size).CopyTo(p.V);
                 p.Count = whole.Count;
@@ -254,8 +267,7 @@ sealed class LandCut(LandLook look, bool near)
                 if (a < a1) p = Keep(p, (x, y) => (float)((a + 1) * wide - x * c - y * s));
                 if (b > b0) p = Keep(p, (x, y) => (float)(y * c - x * s - b * high));
                 if (b < b1) p = Keep(p, (x, y) => (float)((b + 1) * high - y * c + x * s));
-                if (near && w0 < b * high + lane) p = Keep(p, (x, y) => (float)(y * c - x * s - b * high - lane), put, "dirt");
-                if (p.Count > 2) put(p, crop);
+                if (p.Count > 2) Grown(p, crop, put);
                 Give(p);
             }
     }

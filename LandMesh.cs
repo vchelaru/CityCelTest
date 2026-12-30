@@ -73,7 +73,7 @@ public sealed partial class CityMesh
         var z = t.Corners;
         var kinds = new float[(N + 1) * (N + 1) * F];
         foreach (var _ in t.Look.Lie(t.X0, t.Y0, N + 1, N + 1, (int)(LandLook.Rough / step), kinds)) yield return null;
-        var cut = new LandCut(t.Look, true);
+        var cut = new LandCut(t.Look);
         var sheets = new Sheets(this, cut, t.Look.Ground);
         var sections = new List<int>();
         int before = 0;
@@ -411,7 +411,7 @@ public sealed partial class CityMesh
         yield return null;
         var normals = new Vector3[z.Length];
         for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));
-        var cut = new LandCut(look, false);
+        var cut = new LandCut(look);
         Action<LandCut.Piece, string> put = Put;
         var d = new float[24];
         var streams = land.Streams.SelectMany(s => Enumerable.Range(0, (s.Points.Length - 1) / 3).Select(i => (s, i: i * 3))).ToLookup(s => (int)((s.s.Points[s.i].At.Y - first.Y0) / LandTile.Size) * nx + (int)((s.s.Points[s.i].At.X - first.X0) / LandTile.Size));

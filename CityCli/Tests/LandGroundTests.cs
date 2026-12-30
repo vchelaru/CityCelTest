@@ -430,6 +430,79 @@ public class LandGroundTests
         Assert.True(open > 300 && some > open * .4 && some < open * .95, $"{some} of {open}");
     }
 
+    /// <summary>A player saw a dead straight strip of dirt in the grass that ended at a river. Every field had such a lane, whatever lay beside it, and without it the edge between two greens was as straight.</summary>
+    [Fact]
+    public void NoLineRunsThroughTheGreen()
+    {
+        var cut = new LandCut(Tiles.Value.Look);
+        var kinds = new HashSet<string>();
+        // around the place that was marked, as if all of it were fields, without the round dark patches
+        for (double x = 3800; x < 4700; x += LandTile.Step)
+            for (double y = -500; y < 400; y += LandTile.Step)
+            {
+                var p = cut.Take();
+                foreach (var (i, j) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) })
+                {
+                    var v = p.Add();
+                    v.Clear();
+                    (v[0], v[1], v[5]) = ((float)(x + i * LandTile.Step), (float)(y + j * LandTile.Step), 1);
+                    v[LandCut.First..].Fill(-1);
+                    v[LandCut.First + LandLook.Farm] = 1;
+                }
+                cut.Kinds(p, (_, kind) => kinds.Add(kind));
+                cut.Give(p);
+            }
+        Assert.Contains("rice", kinds);
+        kinds.ExceptWith(["rice", "wheat", "stubble"]);
+        Assert.True(kinds.Count == 0, $"among the fields there is {string.Join(", ", kinds)}");
+    }
+
+    /// <summary>The border of a village left narrow triangles of other fields along it.</summary>
+    [Fact]
+    public void NoWheatFieldIsASliver()
+    {
+        const int n = 300, step = 4;
+        var look = Tiles.Value.Look;
+        var villages = new List<Spot>();
+        var crops = new string[n, n];
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) crops[i, j] = look.Field(600 + i * step, 100 + j * step, villages).Crop;
+        var wrong = new List<string>();
+        int fields = 0;
+        for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++)
+            {
+                if (crops[i, j] is not ("wheat" or "stubble")) continue;
+                var (crop, size, whole, open) = (crops[i, j], 0, true, new Stack<(int, int)>([(i, j)]));
+                while (open.TryPop(out var at))
+                {
+                    var (a, b) = at;
+                    if (a < 0 || b < 0 || a >= n || b >= n) { whole = false; continue; }
+                    if (crops[a, b] != crop) continue;
+                    crops[a, b] = "";
+                    size += step * step;
+                    foreach (var (c, d) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) open.Push((a + c, b + d));
+                }
+                if (!whole) continue;
+                fields++;
+                if (size < 4500) wrong.Add($"{size} m2 of {crop} at {600 + i * step},{100 + j * step}");
+            }
+        Assert.True(fields > 5 && wrong.Count == 0, $"{fields} fields: {string.Join(", ", wrong)}");
+    }
+
+    /// <summary>A player saw a short fence alone in a meadow. Only wheat and stubble look like fields from the road, so a fence stands along one of those.</summary>
+    [Fact]
+    public void EveryFenceStandsAlongAField()
+    {
+        var tiles = Tiles.Value;
+        var look = tiles.Look;
+        var fences = Enumerable.Range(0, tiles.Count).AsParallel().SelectMany(k => { _ = tiles[k].Trees; return tiles[k].Things.Where(t => t.Model == "fence"); }).ToArray();
+        // the first 4 m behind it, seen from the road
+        var wrong = fences.Where(t => look.Ground.Away(t.X, t.Y) is var way && !Enumerable.Range(1, 4).Any(d => look.Field(t.X + way.X * d, t.Y + way.Y * d, []).Crop is "wheat" or "stubble"
+            && tiles.Rough.Kind(LandLook.Farm, t.X + way.X * d, t.Y + way.Y * d) > -.1)).ToArray();
+        Assert.NotEmpty(fences);
+        Assert.True(wrong.Length == 0, $"{wrong.Length} of {fences.Length} pieces of fence without a field: {string.Join(" ", wrong.Take(8).Select(t => $"{t.X:0},{t.Y:0}"))}");
+    }
+
     /// <summary>A boat in the headlights had dark stripes: its boxes are not its shape, and the light ended at each of them.</summary>
     [Fact]
     public void LightEndsAtATrunkButNotAtABoat()

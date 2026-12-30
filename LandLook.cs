@@ -71,16 +71,103 @@ public sealed class LandLook(Region region)
     /// <summary>Which way the fields of a village lie, how wide and how long they are.</summary>
     public (double Turn, double Wide, double Long) Fields(Spot village) => (Turn(village.X, village.Y), 62 + 56 * Hash(village.X, village.Y + 9), 170);
 
-    /// <summary>What grows on a field, by its number across and along.</summary>
-    public string Crop(Spot village, double across, double along, double x, double y)
+    /// <summary>The fields are laid out in straight lines on a land that is bent a little: where a place is on that one.</summary>
+    public static (double X, double Y) Bent(double x, double y) => (x + 4 * Math.Sin(y / 23) + 2 * Math.Sin(y / 9.7 + 1), y + 4 * Math.Sin(x / 21 + 2) + 2 * Math.Sin(x / 9.1));
+    /// <summary>The place that Bent gives this for.</summary>
+    public static (double X, double Y) Straight(double x, double y)
     {
+        double a = x, b = y;
+        for (int i = 0; i < 8; i++) { var (p, q) = Bent(a, b); (a, b) = (a + x - p, b + y - q); }
+        return (a, b);
+    }
+
+    /// <summary>The field at a place: its village, its number across and along, and what grows there. villages: only to work with.</summary>
+    public (Spot Village, int Across, int Along, string Crop) Field(double x, double y, List<Spot> villages)
+    {
+        (x, y) = Bent(x, y);
+        var (v, a, b) = Number(x, y, villages);
+        return (v, a, b, Crop(v, a, b));
+    }
+
+    /// <summary>The same of a place as Bent gives it, without what grows there.</summary>
+    (Spot Village, int Across, int Along) Number(double x, double y, List<Spot> villages)
+    {
+        Villages(x, y, villages);
+        var v = villages[0];
+        for (int k = 1; k < villages.Count; k++) if ((villages[k].X - x) * (villages[k].X - x) + (villages[k].Y - y) * (villages[k].Y - y) < (v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y)) v = villages[k];
+        var (turn, wide, high) = Fields(v);
+        var (s, c) = Math.SinCos(turn);
+        return (v, (int)Math.Floor((x * c + y * s) / wide), (int)Math.Floor((y * c - x * s) / high));
+    }
+
+    /// <summary>From a road only these look like fields. Rice and "field" are as green as the grass around them.</summary>
+    public static bool Golden(string crop) => crop is "wheat" or "stubble";
+
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(double, double, int, int), string> _crops = new();
+
+    /// <summary>What grows on a field, by its number across and along. What the border of the village leaves of it can be too little for a field: that belongs to the one across the border.</summary>
+    public string Crop(Spot village, int across, int along) => _crops.GetOrAdd((village.X, village.Y, across, along), _ =>
+    {
+        if (Sliver(village, across, along) is not { } beside) return Sown(village, across, along);
+        var (v, a, b) = Number(beside.X, beside.Y, []);
+        return Sliver(v, a, b) == null ? Sown(v, a, b) : "rice";
+    });
+
+    string Sown(Spot village, int across, int along)
+    {
+        var (turn, wide, high) = Fields(village);
+        var (s, c) = Math.SinCos(turn);
+        double u = (across + .5) * wide, w = (along + .5) * high, x = u * c - w * s, y = u * s + w * c;
         double h = Hash(across + village.X, along + village.Y), dry = Noise(x / 420 + 11, y / 420);
         return h < .62 ? "rice" : h < .86 ? "field" : dry < .4 ? h < .95 ? "wheat" : "stubble" : "rice";
     }
 
+    /// <summary>Null for a field of a good size. Otherwise a place just across the longest border that cuts it, as Bent gives it.</summary>
+    Spot? Sliver(Spot village, int across, int along)
+    {
+        const double least = 5000, narrow = 35;                     // m2 and m
+        var (turn, wide, high) = Fields(village);
+        var (s, c) = Math.SinCos(turn);
+        var shape = new List<Spot>();
+        foreach (var (a, b) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) { double u = (across + a) * wide, w = (along + b) * high; shape.Add(new(u * c - w * s, u * s + w * c)); }
+        var near = new List<Spot>();
+        var middle = (shape[0] + shape[2]) * .5;
+        Villages(middle.X, middle.Y, near);
+        foreach (var other in near)
+        {
+            if (other == village) continue;
+            var cut = new List<Spot>();
+            for (int i = 0; i < shape.Count; i++)
+            {
+                Spot p = shape[i], q = shape[(i + 1) % shape.Count];
+                double d = Inside(village, other, p), e = Inside(village, other, q);
+                if (d > 0) cut.Add(p);
+                if (d > 0 != e > 0) cut.Add(p + (q - p) * (d / (d - e)));
+            }
+            shape = cut;
+        }
+        if (shape.Count < 3) return null;
+        double area = 0, width = 1e9, longest = 0;
+        Spot? beside = null;
+        for (int i = 0; i < shape.Count; i++)
+        {
+            Spot p = shape[i], q = shape[(i + 1) % shape.Count], way = (q - p).Unit;
+            area += (p.X * q.Y - p.Y * q.X) / 2;
+            if ((q - p).Length < .01) continue;
+            double far = 0;
+            foreach (var o in shape) far = Math.Max(far, Math.Abs((o.X - p.X) * way.Y - (o.Y - p.Y) * way.X));
+            width = Math.Min(width, far);
+            var half = (p + q) * .5;
+            foreach (var other in near)
+                if (other != village && Math.Abs(Inside(village, other, half)) < .01 && (q - p).Length > longest) (longest, beside) = ((q - p).Length, half + (other - village).Unit);
+        }
+        return area < least || width < narrow ? beside : null;
+        static double Inside(Spot v, Spot other, Spot p) => ((v + other) * .5 - p) is var d && (other - v).Unit is var way ? d.X * way.X + d.Y * way.Y : 0;
+    }
+
     /// <summary>The kinds of ground, first those that lie over the others. Each is a smooth value that is above 0 where it is; elsewhere there is grass.</summary>
     public static readonly string[] Kinds = ["stone", "sand", "cedar", "leaf_dark", "snow", "ballast", "stone", "farm", "field"];
-    public const int Farm = 7, Woods = 3, Cedar = 2, Rock = 6;
+    public const int Farm = 7, Dark = 8, Woods = 3, Cedar = 2, Rock = 6;
     /// <summary>The values that Lie gives: the kinds, and how the land climbs in x and y, for its light. Small bumps are not in it, so light and shade are large shapes too.</summary>
     public static readonly int Values = Kinds.Length + 2;
     /// <summary>Meters between the places where the kinds are worked out. Between them they follow a smooth curve, so that no border has corners.</summary>

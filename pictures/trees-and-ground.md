@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-30
+
+<a href="2026-12-30-trees-and-ground/farmland-lanes-and-fences-before-after.jpg"><img src="2026-12-30-trees-and-ground/farmland-lanes-and-fences-before-after.jpg" width="480" alt="Farmland without straight lanes and lone fences: before (left) and after (right)"></a><br>
+Farmland without straight lanes and lone fences: before (left) and after (right)
+
 ## 2026-12-29
 
 <a href="2026-12-29-trees-and-ground/objects-on-the-beach-before-after.jpg"><img src="2026-12-29-trees-and-ground/objects-on-the-beach-before-after.jpg" width="480" alt="Objects on the beach, and by evening and night: before (left) and after (right)"></a><br>

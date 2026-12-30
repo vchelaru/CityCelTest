@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Trees and ground](trees-and-ground.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Trees and ground](trees-and-ground.md) · [Roads](roads.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Towns](towns.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Trees and ground](trees-and-ground.md)
+
+<a href="trees-and-ground.md"><img src="2026-12-30-trees-and-ground/farmland-lanes-and-fences-before-after.jpg" width="360" alt="Farmland without straight lanes and lone fences: before (left) and after (right)"></a>
 
 ## [Roads](roads.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="360" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a>
-
-## [Trees and ground](trees-and-ground.md)
-
-<a href="trees-and-ground.md"><img src="2026-12-29-trees-and-ground/objects-on-the-beach-before-after.jpg" width="360" alt="Objects on the beach, and by evening and night: before (left) and after (right)"></a>
 
 ## [Cars](cars.md)
 
