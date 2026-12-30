@@ -123,6 +123,13 @@ Rules:
 - Measure the slowest frames, not only the median.
 - The frame rate changes how late a turn is: at 30 frames per second, 3 frames are 100 ms. So a limit is given in ms as well, and work runs earlier when frames are slow.
 
+### Larger steps, if that is not enough
+
+Not started, and all savings are estimates.
+
+- **Bake the far world.** Everything beyond about 500 m becomes a few merged, simplified meshes for each square: trees, land and buildings together. That cuts vertices, draws and culling at once: 1.5 to 2.5 ms of the card at Yatsuda north, about 1 ms of the main thread in Tenjin, and probably the most for the browser. It is a large change to how the far world is built, and far things lose their separate colors unless those are baked in.
+- **Another graphics backend than OpenGL.** On a Mac, OpenGL is translated to Metal. Sending draws and the "rest" that is not broken down take 2 to 3 ms of every frame. Whether MonoGame has a usable backend for macOS is not checked.
+
 ## Rules for new effects
 
 - The scene is drawn at twice the width and height. An effect that runs for each pixel inside that picture costs four times as much as after the shrink, and sixteen times as much as at half size. So run it at window size or half size, after the shrink.
