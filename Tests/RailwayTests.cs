@@ -128,6 +128,18 @@ public class RailwayTests
         Assert.Equal(0, run.Hits);
     }
 
+    /// <summary>With a freeway the town is closed all around. Its railings stand beside the rails and behind their ends, and a car on the bed can't leave either.</summary>
+    [Fact]
+    public void Railings_of_a_town_with_a_freeway_leave_the_rails_free()
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse(Streets + "landmark station on Hon at 100 south\n" + Rails + "\nhub B B at 1500,0\nroad S main 0,0 -> 100,0\nroad T street 50,0 -> 50,60\nfreeway F F Eki.Hon east -> B.S west"));
+        var town = region.Hubs[0];
+        var bed = town.Lands("ballast", "deck").ToArray();
+        Assert.Contains(town.Fences, f => f.Shut);
+        Assert.Empty(town.Fences.Where(f => Enumerable.Range(0, 41).Any(k => Array.Exists(bed, b => b.Contains(f.X0 + (f.X1 - f.X0) * k / 40, f.Y0 + (f.Y1 - f.Y0) * k / 40)))));
+        Assert.Empty(CityChecks.Escapes(region, new(region)));
+    }
+
     /// <summary>A town further out in the land has its crossings there too.</summary>
     [Fact]
     public void Rails_move_with_their_town()
