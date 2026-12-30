@@ -372,7 +372,7 @@ public class LandGroundTests
             // signs and lamps of the roads
             foreach (var p in region.Land!.Pieces)
                 if (tiles.At(k).Contains(p.X, p.Y))
-                    foreach (var r in p.Solids())
+                    foreach (var r in p.Solids().Select(s => s.Around))
                         foreach (var b in hard) if (Math.Max(Math.Max(r.X0 - b.X, b.X - r.X1), Math.Max(r.Y0 - b.Y, b.Y - r.Y1)) - b.Half < car) wrong.Add($"no way between {things[b.Thing]} and {p.Name}");
             foreach (var a in hard)
             {

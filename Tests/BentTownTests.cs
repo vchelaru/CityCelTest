@@ -16,7 +16,7 @@ public class BentTownTests
     static readonly Network Lanes = new RoadMap(Region).Hub(0);
 
     static Vector2 At(double x, double y) => new((float)x, (float)y);
-    static IEnumerable<Plot> Footprints(string title = "") => Town.Sections.Where(s => s.Title.StartsWith("lot " + title)).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToPlot(Catalog.Footprint(p.Name)));
+    static IEnumerable<Plot> Footprints(Layout town) => town.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => Plot.At(Catalog.Footprint(p.Name), p.X, p.Y, p.Turn));
 
     // ---- the plan
     [Fact]
@@ -38,6 +38,7 @@ public class BentTownTests
     [InlineData("road A street 0,0 -> 100,0\nroad B street 0,0 -> 50,7 -> 100,7", "too close beside")]
     [InlineData("road A street 0,0 -> 50,20 -> 100,0\nheights x 0 100\nheights y 0 0 0\nheights y 50 2 2", "this hub has heights")]
     [InlineData("road A street 0,0 -> 50,20 -> 100,0\ncanal 40,-20 -> 50,60 -2", "a canal lies in its way")]
+    [InlineData("road A main 0,0 -> 20,90 -> 0,180\nlandmark station on A at 90 left", "the rails behind the station")]
     public void Check_says_plainly_what_cannot_be_built(string roads, string says)
     {
         var mistakes = PlanCheck.Run("hub A A at 0,0\n" + roads, null, out _);
@@ -52,13 +53,18 @@ public class BentTownTests
     }
 
     // ---- what stands there
-    [Fact]
-    public void Buildings_along_a_bend_overlap_nothing()
+    /// <summary>In the town, and along a street that comes back beside itself, where the lots from both sides meet.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("hub A A at 0,0\nroad A street 0,0 -> 40,0 -> 60,0 -> 75.6,6.4 -> 82,22 -> 75.6,37.6 -> 60,44 -> 40,44 -> 0,44\nroad B street 0,0 -> 0,44")]
+    public void Buildings_along_a_bend_overlap_nothing(string plan)
     {
-        var all = Footprints().ToArray();
+        var town = plan == "" ? Town : RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0];
+        var all = Footprints(town).ToArray();
         for (int i = 0; i < all.Length; i++)
             for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k], .02), $"two buildings at {all[i].X:0},{all[i].Y:0}");
-        var streets = Town.Lands("road", "walk").ToArray();
+        var streets = town.Lands("road", "walk").ToArray();
+        Assert.True(all.Length > 20);
         Assert.All(all, b => Assert.DoesNotContain(streets, s => s.Overlaps(b, .02)));
     }
 
@@ -87,7 +93,7 @@ public class BentTownTests
     {
         int found = 0;
         foreach (var p in Town.Pieces.Where(p => Catalog.IsBuilding(p.Name) && p.Turn % 90 is > 25 and < 65))
-            foreach (var solid in p.Solids())
+            foreach (var solid in Catalog.Solids(p.Name).Select(r => Plot.At(r, p.X, p.Y, p.Turn)))
             {
                 var (around, box) = (solid.Around, solid.Box);
                 // half a meter into each wall: out by as much, straight away from it
@@ -111,7 +117,7 @@ public class BentTownTests
     public void A_turned_building_hides_only_what_is_behind_it()
     {
         var p = Town.Pieces.First(p => Catalog.Kind(p.Name) == "zakkyo" && p.Turn % 90 is > 25 and < 65);
-        var b = p.ToPlot(Catalog.Hiding(p.Name).First());
+        var b = Plot.At(Catalog.Hiding(p.Name).First(), p.X, p.Y, p.Turn);
         double y = (b.Box.Y0 + b.Box.Y1) / 2;
         Vector2 Land(double u, double v) => b.ToLand(u, v) is var (a, c) ? At(a, c) : default;
         Assert.InRange(Ground.Sight(Land(b.Box.X0 - 1, b.Box.Y0 - .5), Land(b.Box.X1 + 1, b.Box.Y0 - .5), 0), .999f, 1);       // close along its front
@@ -131,9 +137,9 @@ public class BentTownTests
                     if (Ground.GroundAt(At(l.X + p.X - w.Y * side, l.Y + p.Y + w.X * side)).Surface != Surface.Road) { bad.Add($"{l.Road} {l.Kind} at {l.X + p.X:0.0},{l.Y + p.Y:0.0}"); break; }
                 if (Ground.PushOut(At(l.X + p.X, l.Y + p.Y), .82f, .3f) != Vector2.Zero) bad.Add($"{l.Road} {l.Kind} hits something at {l.X + p.X:0.0},{l.Y + p.Y:0.0}");
             }
-        // and one goes on where the last ended, the same way
+        // and one goes on where the last ended, the same way. A line has a point every 2 m, which is up to 8 degrees in a bend
         foreach (var (l, o) in Lanes.Links.SelectMany(l => l.Next.Select(o => (l, o))))
-            if (Vector3.Distance(l.At(l.Length), o.At(0)) > .05f || Vector2.Dot(l.Way(l.Length), o.Way(0)) < MathF.Cos(6 * MathF.PI / 180)) bad.Add($"a kink between {l.Road} {l.Kind} and {o.Road} {o.Kind} at {o.X + o.At(0).X:0.0},{o.Y + o.At(0).Y:0.0}");
+            if (Vector3.Distance(l.At(l.Length), o.At(0)) > .05f || Vector2.Dot(l.Way(l.Length), o.Way(0)) < MathF.Cos(9 * MathF.PI / 180)) bad.Add($"{Vector3.Distance(l.At(l.Length), o.At(0)):0.00} m, {MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI:0} degrees between {l.Road} {l.Kind} and {o.Road} {o.Kind} at {o.X + o.At(0).X:0.0},{o.Y + o.At(0).Y:0.0}");
         Assert.True(bad.Count == 0, string.Join("\n", bad.Take(20)));
     }
 
@@ -195,6 +201,7 @@ public class BentTownTests
         var there = RegionBuilder.Build(RegionPlan.Parse(Text.Replace("at 0,0", "at 5000,-3000"))).Hubs[0];
         var (a, b) = (Town.Lands("road", "walk", "pave_sidewalk", "pave_stone").ToArray(), there.Lands("road", "walk", "pave_sidewalk", "pave_stone").ToArray());
         Assert.Equal(a.Length, b.Length);
+        Assert.True(there.Strips.Count() > 50);
         for (int i = 0; i < a.Length; i++)
             foreach (var (p, q) in a[i].Corners.Zip(b[i].Corners)) Assert.True(Math.Abs(p.X + 5000 - q.X) + Math.Abs(p.Y - 3000 - q.Y) < .01, $"{p} is at {q}");
         Assert.Equal(Town.Pieces.Select(p => (p.Name, p.Turn)), there.Pieces.Select(p => (p.Name, p.Turn)));

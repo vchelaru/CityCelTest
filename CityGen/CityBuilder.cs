@@ -460,7 +460,10 @@ public sealed class CityBuilder
             P("vending_blue", 8.6, 3.9);
             P("tree_1_7", 12.2, 2.4, 0, "blossom");
             // the line runs behind the whole side of the city
-            _taken.Add(Land(m.At - 140, m.At + 140, off + 11.4, off + 16));
+            var line = Land(m.At - 140, m.At + 140, off + 11.4, off + 16);
+            if (_turned && _plan.Roads.Find(o => _corridors[o].Any(p => p.Overlaps(line))) is { } under)
+                _mistakes.Add(new(m.Line, $"the rails behind the station run straight on for 140 m both ways, and {under.Name} is in their way: put the station where {r.Name} is straight or bends away from it"));
+            _taken.Add(line);
             for (int i = -3; i <= 3; i++) P("track", i * 40, 13.6);
             P("train", -8, 13.6);
         }

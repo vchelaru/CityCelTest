@@ -228,7 +228,7 @@ public sealed class Plan
                         var way = Road.Through(p);
                         road = new Road { Name = w[1], Class = w[2], Vertical = false, C = double.NaN, A = 0, B = way.Length - 2 * Road.Lead, Course = way, Points = p };
                         if (road.Tightest() is var (radius, u) && radius < road.LeastRadius && road.At(u, 0) is var (x, y))
-                            Bad(FormattableString.Invariant($"{road.Name} bends too tightly near {x:0},{y:0}: a radius of {radius:0} m, and a {road.Class} needs {road.LeastRadius:0}. Move its points there further apart"));
+                            Bad(FormattableString.Invariant($"{road.Name} bends too tightly near {x:0},{y:0}: a radius of {radius:0.0} m, and a {road.Class} needs {road.LeastRadius:0}. Move its points there further apart"));
                     }
                     if (road != null) road.Line = line;
                 }
