@@ -286,10 +286,14 @@ public sealed class Batch
 
     Vector3 Center(Copy p) => Vector3.Transform((Model.Of(p).Box.Min + Model.Of(p).Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
+    /// <summary>Meters from the eye to the closest section in view.</summary>
+    internal float NearRun { get; private set; }
+
     /// <summary>Finds the runs in view. shift: from the batch's point to that of the eye. A section that would be smaller than so many pixels is left out.</summary>
     internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
     {
         Runs.Clear();
+        NearRun = float.MaxValue;
         var at = eye - shift + new Vector3(From.X, From.Y, 0);          // in the world
         int looked = -1, looks = 2;
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
@@ -310,6 +314,7 @@ public sealed class Batch
                 if (sights[i].HidesGround(at)) continue;
             }
             Add(Runs, p);
+            NearRun = Math.Min(NearRun, Math.Max(Vector3.Distance(center, eye) - p.Radius, 0));
         }
         _look = looks == 0 ? looked + 1 : 0;
     }
@@ -639,7 +644,7 @@ public sealed class CelRenderer : IDisposable
                     }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.CastersFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
-                    else
+                    else if (model.Ground)
                     {
                         _sunk.SetValue(Batch.SetLand);
                         _caster.Apply();
@@ -647,6 +652,7 @@ public sealed class CelRenderer : IDisposable
                         _sunk.SetValue(0f);
                         _caster.Apply();
                     }
+                    else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);       // what stands along a road, see LandMesh.Alongside
                 }
             _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there
@@ -939,14 +945,16 @@ public sealed class CelRenderer : IDisposable
         {
             var b = batches[i];
             // the finer land lies on the ground of a town, and the woods far away stand behind both
-            float ground = b.Full > 0 ? 3e9f : b.Model.Sections.Length > 0 ? 1e9f : b.Model.Ground ? 2e9f : 0;
+            // what stands along a road has sections too, but stands on the ground as a thing
+            bool stands = b.Model.Sections.Length > 0 && !b.Model.Ground && b.CastsShadow;
+            float ground = b.Full > 0 ? 3e9f : stands ? 0 : b.Model.Sections.Length > 0 ? 1e9f : b.Model.Ground ? 2e9f : 0;
             for (int k = 0; k < LineBands.Length;)
             {
                 int first = k, copies = 0;
                 float near = float.MaxValue;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++)
                     if (b.ViewCount[k] > 0) (copies, near) = (copies + b.ViewCount[k], Math.Min(near, b.Near[k]));
-                if (b.Full > 0 || copies > 0) _order[n++] = (ulong)BitConverter.SingleToUInt32Bits(ground > 0 ? ground : b.Own ? 0 : near) << 32 | (uint)i << 8 | (uint)first;
+                if (b.Full > 0 || copies > 0) _order[n++] = (ulong)BitConverter.SingleToUInt32Bits(ground > 0 ? ground : b.Own ? 0 : stands ? b.NearRun : near) << 32 | (uint)i << 8 | (uint)first;
                 if (b.Full > 0) break;
             }
         }
