@@ -269,7 +269,7 @@
   under: sky
   view: eye=-4558.7363,-1289.5612,343.5016 way=0.988334,0.034512,-0.148341 wide=69.98 window=1280,720 mouse=939,36 hour=14.1469 car=-4552.740,-1289.352,2.000
 
-68 open
+68 fixed: under half-closed clouds the pale horizon of a clear night showed, and the haze took its color. Its picture was white because it was see-through
   under: sky
   view: eye=-2782.2546,-2948.3892,178.7763 way=0.749642,-0.624627,-0.218812 wide=69.98 window=1280,720 mouse=100,126 hour=2.8045 car=-2777.645,-2952.230,-39.802
 

@@ -1588,6 +1588,7 @@ static string CarMenus(string keys, string[] folder)
         finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
         See("dragged");
     }
+    MouseOnCars(game, lines, count);
     int chosen = menu.Chosen;
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     lines.Add($"Enter: {game.CarsOpen} {game.Driven == chosen}");
@@ -1613,16 +1614,101 @@ static string CarMenus(string keys, string[] folder)
     return string.Join('\n', lines);
 }
 
+// The mouse on the screen with the cars, which is open: "name: marked car, driven car, open". A click opens it again if it closed it.
+static void MouseOnCars(CityGame game, List<string> lines, int count)
+{
+    var (menu, real) = (game.CarMenu, Gum.Forms.FormsUtilities.Cursor);
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    var hand = (Mouse)(object)mouse;
+    void Do(float x, float y, params string[] buttons)
+    {
+        hand.At = new(x, y);
+        foreach (var button in buttons) { hand.Button = button; game.RunOneFrame(); }
+        hand.Button = "";
+        game.RunOneFrame();                                                     // a click counts in the next one
+    }
+    void See(string name)
+    {
+        lines.Add($"mouse, {name}: {menu.Chosen} {game.Driven} {game.CarsOpen}");
+        if (!game.CarsOpen) PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+    }
+    (float X, float Y) Middle(int car) => menu.Place(car) is var p ? ((p.Left + p.Right) / 2, (p.Top + p.Bottom) / 2) : default;
+    string[] click = ["", "PrimaryPush", "PrimaryClick"];
+    try
+    {
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        menu.Choose(0);
+        var (x, y) = Middle(2);
+        Do(x, y, "");
+        See("over 2");
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.A);
+        See("lies still, A");
+        Do(x, menu.View.Top - 8, click);
+        See("above the cards");
+        Do(menu.Place(0).Right + 6, y, click);
+        See("between two cards");
+        Do(5, 5, click);
+        See("outside");
+        Do(x, y, click);
+        See("click on 2");
+        // down since before it was open, and let go on a card
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+        Do(Middle(1).X, y, "", "PrimaryPush", "PrimaryDown");
+        hand.Button = "PrimaryDown";
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+        Do(Middle(1).X, y, "PrimaryDown", "PrimaryClick");
+        See("held from before");
+        if (count <= 8) return;
+        // the third row, cut off by the view: where it shows and below that
+        menu.Choose(0);
+        game.RunOneFrame();
+        float shows = (menu.Place(8).Top + menu.View.Bottom) / 2;
+        Do(Middle(8).X, menu.View.Bottom + 6, click);
+        See("below the view");
+        Do(Middle(8).X, shows, "");
+        See("over what shows of 8");
+        Do(Middle(8).X, shows, click);
+        See("click on what shows of 8");
+        // scrolled to the end
+        menu.Choose(count - 1);
+        Do(Middle(9).X, Middle(9).Y, click);
+        See("scrolled, click on 9");
+        menu.Choose(count - 1);
+        Do(Middle(5).X, Middle(5).Y, click);
+        See("scrolled, click on 5");
+        // the grid scrolls below a mouse that lies still
+        menu.Choose(0);
+        Do(Middle(1).X, Middle(1).Y, "");
+        menu.Choose(count - 1);
+        Do(hand.At.X, hand.At.Y, "", "");
+        See("scrolled below it");
+        // the scroll bar, let go over a card
+        menu.Choose(0);
+        game.RunOneFrame();
+        var thumb = menu.Thumb!.Value;
+        Do(thumb.X, thumb.Y, click);
+        See("click on the bar");
+        Do(thumb.X, thumb.Y, "", "PrimaryPush");
+        hand.Button = "PrimaryDown";
+        Do(Middle(2).X, thumb.Y + 1, "PrimaryDown", "PrimaryDown", "PrimaryClick");
+        lines.Add($"mouse, bar let go over a card: {game.Driven} {game.CarsOpen}");
+    }
+    finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
+}
+
 // A mouse for Gum, at first over the first row of the window of the pause.
 public class Mouse : System.Reflection.DispatchProxy
 {
     readonly Dictionary<string, object?> _set = new();
     public string Button = "";
     public System.Numerics.Vector2 At = new(940, 320);
+    System.Numerics.Vector2 _was, _by;                                          // since the last frame
 
     protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
     {
         var name = method!.Name[(method.Name.IndexOf('_') + 1)..];
+        if (name == "Activity") (_by, _was) = (At - _was, At);
+        if (name is "XChange" or "YChange") return Convert.ChangeType(name[0] == 'X' ? _by.X : _by.Y, method.ReturnType);
         if (method.Name.StartsWith("set_")) _set[name] = args![0];
         if (_set.TryGetValue(name, out var value)) return value;
         if (name is "X" or "XRespectingGumZoomAndBounds") return Convert.ChangeType(At.X, method.ReturnType);

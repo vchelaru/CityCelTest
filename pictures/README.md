@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Cars](cars.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Roads](roads.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="360" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a>
 
 ## [Roads](roads.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/mark67-before-after.jpg" width="360" alt="Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain"></a>
 
 ## [Towns](towns.md)
 

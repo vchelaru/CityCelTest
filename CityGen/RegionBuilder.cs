@@ -99,12 +99,13 @@ public sealed class RegionBuilder
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
+        // the railings run around what is paved
+        if (_plan.Land != null && new LandGround(_region) is var ground) foreach (var h in _region.Hubs) { Trim(h, ground); yield return null; }
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
         foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
         if (_plan.Land != null)
         {
-            var ground = new LandGround(_region);
-            foreach (var h in _region.Hubs) { Settle(h, ground); yield return null; }
+            foreach (var h in _region.Hubs) { Settle(h); yield return null; }
             foreach (var s in _plan.Land.Land.Stands) { Stand(s.What, s.At, s.Turn); yield return null; }
         }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
@@ -140,8 +141,8 @@ public sealed class RegionBuilder
             if (e.Road.Class == "street" && land.Land.Roads.Find(r => r.Name == f.Name)!.Lanes > 1) _mistakes.Add(new(f.Line, $"{f.Name} has two lanes each way, and {e.Hub.Name}.{e.Road.Name} is a street: use a main road, or lanes=1 in land.txt"));
     }
 
-    /// <summary>What stands outside of a town stands on the land there, and what is flat ends where the land is no longer level with it.</summary>
-    void Settle(Layout hub, LandGround ground)
+    /// <summary>What stands outside of a town stands on the land there.</summary>
+    void Settle(Layout hub)
     {
         var land = _plan.Land!.Land;
         foreach (var s in hub.Sections)
@@ -149,6 +150,13 @@ public sealed class RegionBuilder
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) == "hill" || !hub.Bounds.Contains(p.X, p.Y) && land.Shore(p.X, p.Y) < 5);
             for (int i = 0; i < s.Pieces.Count; i++)
                 if (s.Pieces[i] is { Base: null } p && !hub.Bounds.Contains(p.X, p.Y)) s.Pieces[i] = p with { Base = land.Height(p.X, p.Y) + GroundMap.Curb - hub.Rise };
+        }
+    }
+
+    /// <summary>What a town lays flat on the ground ends where the land is no longer level with it.</summary>
+    static void Trim(Layout hub, LandGround ground)
+    {
+        foreach (var s in hub.Sections)
             for (int i = s.Marks.Count - 1; i >= 0; i--)
             {
                 var m = s.Marks[i];
@@ -159,7 +167,6 @@ public sealed class RegionBuilder
                 var (a, b) = (m.Area, hub.Bounds);
                 if (!field && m.Turned == null && a.Overlaps(b)) s.Marks.Insert(i, m with { Area = new(Math.Max(a.X0, b.X0), Math.Max(a.Y0, b.Y0), Math.Min(a.X1, b.X1), Math.Min(a.Y1, b.Y1)) });
             }
-        }
 
         // what is flat is drawn at the height of the town. Beyond the town's box the land falls away under it, or a road runs there
         bool Lies(Plot flat, bool field)

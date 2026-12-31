@@ -222,6 +222,18 @@ public sealed class Clouds : IDisposable
     /// <summary>The color of the haze far away: under a closed sky the middle one of its clouds, so that land, clouds and sky meet in it.</summary>
     public static Vector3 Air(Look look, CloudPlan plan, float much, Vector3 open) => Vector3.Lerp(open, Colors(look, plan, much).Mid, plan.Closed(much));
 
+    /// <summary>How much of the pale horizon of a clear night is gone, 0 to 1: all of it from half a closed sky or half the haze of a downpour on. wet: see HazeNow.</summary>
+    public static float Dims(CloudPlan plan, float much, float wet, double hour) => (1 - Night.Day(hour)) * Math.Min(2 * Math.Max(wet, plan.Closed(much)), 1);
+
+    /// <summary>No band of the sky stays brighter than the middle color of the clouds, so that the haze and what is seen under the clouds are not either.</summary>
+    public static void Dim(Look look, CloudPlan plan, float much, float share)
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        var cloud = Colors(look, plan, much).Mid;
+        for (int i = 0; i < Look.Bands; i++)
+            if (Bright(look.Sky[i]) > Bright(cloud)) look.Sky[i] = Vector3.Lerp(look.Sky[i], cloud, share).ToNumerics();
+    }
+
     void Colors(Look look)
     {
         var c = Colors(look, _plan, Sky.Much);
