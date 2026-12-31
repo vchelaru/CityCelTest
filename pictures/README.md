@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Homes](homes.md)
+
+<a href="homes.md"><img src="2026-12-31-homes/honmachi-1.jpg" width="360" alt="Honmachi in Jokamachi before and after: old houses no longer in one line, and a gap with a car"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

@@ -39,6 +39,7 @@ static class Help
               area oldtown 0,0 -> 90,60 ryokan=2 kura=0
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
               AREAMIXES
+            homes=suburb at its end gives each home its own distance from the street, edge and place for a car; also city and old.
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.

@@ -41,8 +41,10 @@ public static class CityChecks
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {
                     double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 + (s.On?.Road.Green ?? 0) };      // these stand behind a gate or a yard
-                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy));
-                    if (!OnWalk(reach) && !Enumerable.Range(1, (int)reach).Any(i => OnWalk(i))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
+                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy))
+                        // some homes show the street a side, 3.7 or 4.3 m from their middle, and have their door in the garden
+                        || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && walks.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
+                    if (!OnWalk(reach) && !Enumerable.Range(4, (int)reach * 4 - 3).Any(i => OnWalk(i / 4.0))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }
             foreach (var g in bad.GroupBy(b => b.Type))
             {

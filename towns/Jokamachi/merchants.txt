@@ -17,5 +17,5 @@ gate Ote at 48 ahead = 城下町
 # each street has its trade: rice and its storehouses on Kome, kimono shops of thick plaster on Gofuku, both on Honmachi, inns and food on the way in
 area oldtown 14,-10 -> 100,64 machiya=2 kura=2.2 mushiko=2 hiraya=1 sakagura=.7 sangai=.4 townhouse=0 kurashop=0
 area oldtown 76,14 -> 150,125 kurashop=5 machiya=.8 mushiko=1.5 tsumairi=1.5 kura=.3 townhouse=0
-area oldtown -8,88 -> 76,196 kurashop=3 machiya=2 mushiko=1.5 sangai=1.2 tsumairi=1 kura=.4 ryokan=.3 sakagura=.3 townhouse=0
+area oldtown -8,88 -> 76,196 homes=old kurashop=3 machiya=2 mushiko=1.5 sangai=1.2 tsumairi=1 kura=.4 ryokan=.3 sakagura=.3 townhouse=0
 area oldtown -45,-80 -> 230,270 built=.95 machiya=2.5 sangai=1.6 tsumairi=1.6 hiraya=1.4 mushiko=1 kurashop=1 kura=.3 ryokan=1.2 ramen=.3 townhouse=0
