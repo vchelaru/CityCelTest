@@ -512,9 +512,9 @@ public sealed class RegionBuilder
         foreach (var s in layout.Sections)
             if (s.Land is { } land && Taker(land, .5) is { } road)
             {
-                if (s.Landmark is { } m) _mistakes.Add(new(m.Line, $"{road.Plan.Name} runs through the land of the {m.Type}: move it along {m.Road.Name}"));
+                if (s.Landmark is { } m) _region.Dropped.Add(new(m.Line, $"{road.Plan.Name} runs through the land of the {m.Type}: move it along {m.Road.Name}"));
                 // a lot with a building goes as a whole, below. One without loses its things one by one
-                else if (s.Order is { } o && !s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))) _mistakes.Add(new(o.Line, $"{road.Plan.Name} runs through the land of this {o.Type}: move it along {o.Road.Name}"));
+                else if (s.Order is { } o && !s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))) _region.Dropped.Add(new(o.Line, $"{road.Plan.Name} runs through the land of this {o.Type}: move it along {o.Road.Name}"));
             }
         layout.Sections.RemoveAll(s =>
         {
@@ -533,7 +533,7 @@ public sealed class RegionBuilder
         };
         foreach (var s in layout.Sections)
         {
-            if (s.Pieces.RemoveAll(Blocks) > 0 && s.Over is { } over) _mistakes.Add(new(over.Line, $"a freeway runs where this {over.Name} stands: move it further from the end of the road"));
+            if (s.Pieces.RemoveAll(Blocks) > 0 && s.Over is { } over) _region.Dropped.Add(new(over.Line, $"a freeway runs where this {over.Name} stands: move it further from the end of the road"));
             foreach (var m in _region.Mouths)
             {
                 var room = m.Area.Grow(.5);
