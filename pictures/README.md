@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/signal-dashboard.jpg" width="360" alt="A green arrow above the speedometer blinks with the turn signal"></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/hints-xbox-vs-nintendo.jpg" width="360" alt="The key hints with an Xbox gamepad and with one of Nintendo: L for LB, - for Back, + for Start"></a>
 
 ## [Cars](cars.md)
 

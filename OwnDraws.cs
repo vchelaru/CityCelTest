@@ -245,31 +245,36 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             delegate* unmanaged<byte*, nint> find = null;
             if (!OperatingSystem.IsBrowser())
             {
-                nint sdl = 0;
-                foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
-                    if (module.ModuleName.Contains("SDL2", StringComparison.OrdinalIgnoreCase) && NativeLibrary.TryLoad(module.FileName, out sdl)) break;
-                if (sdl == 0 || !NativeLibrary.TryGetExport(sdl, "SDL_GL_GetProcAddress", out nint address)) return Fail("SDL isn't loaded");
+                nint address = 0;
+                foreach (string file in Sdl())
+                    if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, "SDL_GL_GetProcAddress", out address)) break;
+                if (address == 0) return Fail("SDL wasn't found among the loaded libraries or under " + AppContext.BaseDirectory);
                 find = (delegate* unmanaged<byte*, nint>)address;
             }
             string? missing = null;
-            nint Find(string name)
+            nint Named(string name)
             {
                 var bytes = System.Text.Encoding.ASCII.GetBytes(name + "\0");
-                fixed (byte* b = bytes)
-                {
-                    nint found = find == null ? InPage(b) : find(b);
-                    if (found == 0) missing ??= name;
-                    return found;
-                }
+                fixed (byte* b = bytes) return find == null ? InPage(b) : find(b);
             }
-            _gen = (delegate* unmanaged<int, uint*, void>)Find("glGenVertexArrays");
-            _delete = (delegate* unmanaged<int, uint*, void>)Find("glDeleteVertexArrays");
-            _bind = (delegate* unmanaged<uint, void>)Find("glBindVertexArray");
+            // OpenGL 2, which a Mac gives a program that doesn't ask for more, has these under the names of the extensions they came from
+            var version = (delegate* unmanaged<uint, byte*>)Named("glGetString");
+            byte* said = version == null ? null : version(0x1F02);
+            bool old = said != null && (said[0] == (byte)'1' || said[0] == (byte)'2') && said[1] == (byte)'.';
+            nint Find(string name, string? before = null)
+            {
+                nint found = old && before != null && Named(name + before) is not 0 and var early ? early : Named(name);
+                if (found == 0) missing ??= name;
+                return found;
+            }
+            _gen = (delegate* unmanaged<int, uint*, void>)Find("glGenVertexArrays", "APPLE");
+            _delete = (delegate* unmanaged<int, uint*, void>)Find("glDeleteVertexArrays", "APPLE");
+            _bind = (delegate* unmanaged<uint, void>)Find("glBindVertexArray", "APPLE");
             _enable = (delegate* unmanaged<uint, void>)Find("glEnableVertexAttribArray");
             _bindBuffer = (delegate* unmanaged<uint, uint, void>)Find("glBindBuffer");
-            _divisor = (delegate* unmanaged<uint, uint, void>)Find("glVertexAttribDivisor");
+            _divisor = (delegate* unmanaged<uint, uint, void>)Find("glVertexAttribDivisor", "ARB");
             _pointer = (delegate* unmanaged<uint, int, uint, byte, int, void*, void>)Find("glVertexAttribPointer");
-            _drawInstanced = (delegate* unmanaged<uint, int, uint, void*, int, void>)Find("glDrawElementsInstanced");
+            _drawInstanced = (delegate* unmanaged<uint, int, uint, void*, int, void>)Find("glDrawElementsInstanced", "ARB");
             _getAttribute = (delegate* unmanaged<uint, uint, int*, void>)Find("glGetVertexAttribiv");
             _getPointer = (delegate* unmanaged<uint, uint, void**, void>)Find("glGetVertexAttribPointerv");
             _getInteger = (delegate* unmanaged<uint, int*, void>)Find("glGetIntegerv");
@@ -278,7 +283,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             while (_getError() != 0) { }
             // the one that MonoGame draws with: none on a desktop, its own in a page
             int theirs;
-            _getInteger(0x85B5, &theirs);
+            _getInteger(0x85B5, &theirs);             // the same number under both names
             _theirs = (uint)theirs;
             // and whether such an object can be made and bound here at all
             uint name;
@@ -294,6 +299,24 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         {
             return Fail(e.Message);
         }
+    }
+
+    /// <summary>
+    /// The files that may be the SDL which MonoGame has loaded: loading the same file again gives the same library. First what the process says it has loaded, which on a Mac
+    /// is only the program itself, then what MonoGame's package has put beside the game for this system.
+    /// </summary>
+    static IEnumerable<string> Sdl()
+    {
+        foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
+            if (module.ModuleName.Contains("SDL2", StringComparison.OrdinalIgnoreCase) && module.FileName != null) yield return module.FileName;
+        string end = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
+        string system = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+        string machine = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        string[] files = [];
+        try { files = Directory.GetFiles(AppContext.BaseDirectory, "*SDL2*", SearchOption.AllDirectories); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        // of this machine first: runtimes/linux-x64 before runtimes/linux-arm64
+        foreach (string file in files.Where(f => Path.GetFileName(f).Contains(end)).OrderBy(f => f.Contains(system + "-" + machine) ? 0 : f.Contains(Path.DirectorySeparatorChar + system) ? 1 : 2)) yield return file;
     }
 
     static bool Fail(string why)

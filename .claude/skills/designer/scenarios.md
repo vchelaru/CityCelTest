@@ -14,6 +14,8 @@ The night the player's character is born, so the story starts where their life s
 The parents have no garage, and that is a critical part of the story. Their names are open.
 
 - One hit of more than 5 % damage fails it (user, the number can be tuned): it fades out, says something like "Be sure to drive safely", and starts over. *(proposal)* It starts over at the drive and not at the talks, and there is no timer.
+- Going more than one block off the path fails it too (user), with a line like "Let's get there quickly".
+- The faces and the lines are placeholders (user). Both come back when the characters have personalities.
 - *(proposal)* Few turns and lit things to steer by, because it is the first time the player drives, and in the dark.
 
 ## Your 16th birthday (user, placeholder)
