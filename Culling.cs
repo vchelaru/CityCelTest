@@ -14,7 +14,7 @@ namespace CityCelTest;
 readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null, float Bends = 0)
 {
     /// <summary>How far the wind can move the highest tree of a batch, in meters: about twice as high as its ball reaches.</summary>
-    public float Room(Batch b) => b.Trees ? Bends * b.Radius * 2.2f : 0;
+    public float Room(Batch b) => b.Sways ? Bends * b.Radius * 2.2f : 0;
 }
 
 /// <summary>Picks what is drawn: in the picture, and in each of the shadow maps. It needs no graphics card.</summary>
