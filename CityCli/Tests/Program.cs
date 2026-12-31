@@ -488,7 +488,7 @@ static string WindLook(string[] a)
     City.Open();
     float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     var at = a[1].Split(',').Select(N).ToArray();
-    CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at.Length > 3 ? 90 : at[2], Eye: at.Length > 3 ? new(at[0], at[1], at[2]) : null, Target: at.Length > 3 ? new(at[3], at[4], at[5]) : default, In: a[0], Talk: g =>
+    CityRuns.Shot Of(float wind, float seconds) => new("", "", at.Length > 6 ? at[6] : at[0], at.Length > 6 ? at[7] : at[1], at.Length > 6 ? at[8] : at.Length > 3 ? 90 : at[2], Eye: at.Length > 3 ? new(at[0], at[1], at[2]) : null, Target: at.Length > 3 ? new(at[3], at[4], at[5]) : default, In: a[0], Talk: g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
         // leaves fly around the eye, and need the time that they take to come there
