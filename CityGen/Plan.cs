@@ -135,6 +135,8 @@ public sealed record GatePlan(Road Road, double At, int Way, string Text, Writte
 public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line);
+/// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
+public sealed record HighestPlan(double X, double Y, int Floors, double Reach);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
@@ -166,6 +168,7 @@ public sealed class Plan
     public readonly List<Road> Roads = new();
     public readonly List<AreaPlan> Areas = new();
     public readonly List<CenterPlan> Centers = new();
+    public HighestPlan? Highest;
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
@@ -226,7 +229,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway" or "highest")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -289,6 +292,14 @@ public sealed class Plan
                 var (middle, dense, reach) = (Point(w[1]), Number(w[2][6..]), Number(w[3][6..]));
                 if (ok && !(dense >= 0 && reach > dense)) Bad("dense is 0 or more, and reach is more than dense");
                 if (ok) Centers.Add(new(middle.X, middle.Y, dense, reach, line));
+                break;
+            case "highest":
+                if (!Shape(w.Length == 4 && w[2].StartsWith("floors=") && w[3].StartsWith("reach="), "highest <x,y> floors=<2 to 9> reach=<m>")) break;
+                var (top, floors, wide) = (Point(w[1]), Number(w[2][7..]), Number(w[3][6..]));
+                if (ok && !(floors is >= 2 and <= 9 && floors == Math.Floor(floors) && wide > 0)) Bad("floors is a number from 2 to 9, and reach is more than 0");
+                if (Highest != null) Bad("this hub has a highest line already");
+                if (Centers.Count == 0) Bad("highest is for a town that thins out, so write its center line above it");
+                if (ok) Highest = new(top.X, top.Y, (int)floors, wide);
                 break;
             case "landmark":
                 if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>")) break;
@@ -392,7 +403,7 @@ public sealed class Plan
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
                 break;
         }
     }
