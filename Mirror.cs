@@ -21,7 +21,7 @@ public sealed class Mirror : IDisposable
     static readonly float[] Shadows = { CelRenderer.Near, 20, 90 };
 
     /// <summary>Without its alpha, which isn't 1 everywhere: tire marks and clouds leave their own numbers there, see MarkRoom in Cel.fx.</summary>
-    static readonly BlendState Colors = new() { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
+    internal static readonly BlendState Colors = new() { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
     /// <summary>Keeps of the picture what is inside the rounded corners.</summary>
     static readonly BlendState Cut = new() { ColorSourceBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, ColorDestinationBlend = Blend.SourceAlpha, AlphaDestinationBlend = Blend.SourceAlpha };
 
