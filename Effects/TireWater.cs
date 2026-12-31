@@ -4,8 +4,8 @@ using CarPhysics;
 namespace Effects;
 
 /// <summary>
-/// A corner of a track, of a piece of a sheet of water, or of a drop. At: the point, and how much it covers, 0 to 1. Look, for a track: -1 or 1 across, 0, 0, 0. For a sheet: 0 to 1 along it, 0 at its foot to 1
-/// at its rim, 1 to 2 for how far the scallops of its end have moved, and the share of its height that the bright rim takes. For a drop: -1 or 1 to the right and up from At, the middle, -1, and its radius in meters.
+/// A corner of a track, of a piece of a sheet of water, or of a drop. At: the point, and how much it covers, 0 to 1. Look, for a track: -1 or 1 across, 0, 0, 0. For a sheet: how much of its life the water there has left, 0 at its foot to 1
+/// at its rim, 1 to 2 for where its end has fingers, and the share of its height that the bright rim takes. For a drop: -1 or 1 to the right and up from At, the middle, -1, and its radius in meters.
 /// </summary>
 public struct WaterVertex
 {
@@ -13,30 +13,44 @@ public struct WaterVertex
 }
 
 /// <summary>
-/// What the tires of the driven car do to the water on the road: each leaves a track that fades, and throws up a sheet at its outer edge. That is one shape that stays with the wheel: it rises, goes outward
-/// and back in an arch, curls over at its rim and breaks up into drops at its wide end. Only its rim moves, in waves that run outward, and a few drops come loose there. Only on a road under the open sky, and only while it
-/// rains. Steps with the car, so a recorded drive has the same. No graphics.
+/// What the tires of the driven car do to the water on the road: each leaves a track that fades, and throws water up at its outer edge. That water is in flight: what left the tire at one moment goes on
+/// outward and up by itself, stays behind the car and falls, and a sheet is what was thrown within the last third of a second. A tire throws more and less many times a second. More goes farther and lasts
+/// longer, so the sheet has lobes that fly along with the water, come apart at the end and leave drops. Only on a road under the open sky, and only while it rains. Steps with the car, so a recorded drive has
+/// the same. No graphics.
 /// </summary>
 public sealed class TireWater
 {
     const float Rolls = 5.5f, Full = 28, Fastest = 70;       // m/s from which a rolling tire throws up water, and at which it throws as much as is usual, 20 and 100 km/h, and from which on it is no more
     const float SlideFull = 5;                      // m/s of a tire that slides to its outer side, at which that adds the most
-    const float Eases = .12f;                       // seconds in which a sheet takes a new size
+    const float Eases = .05f;                       // seconds in which a tire throws as much as it should now
     const float Least = .015f;                      // a smaller one is none
-    const int Along = 16, Up = 4, Loose = 9;        // pieces of a sheet along it and up, and its drops
-    const float Runs = 7;                           // radians a second of the waves along the rim
+    const int Kept = 60, Up = 3;                    // throws that a tire remembers, one for each step, and pieces from the foot of the sheet to its rim
+    const float Falls = 14;                         // m/s²: more than the real one, as air also stops small drops
+    const float Uneven = 15;                        // how many times a second a tire throws more and less
     const float Roof = 1;                           // m: what is higher than this over the tire keeps the rain off the road
 
-    struct Sheet
+    /// <summary>What a tire throws at one moment, from the outer edge where it meets the road. Way: of the water at the rim. Foot: of that at the foot, level.</summary>
+    struct Throw
     {
-        public Vector3 At, Velocity;                // where the outer edge of the tire meets the road
-        public Vector2 Back, Out, Wind, Slope;
-        public float Strong, Phase;
+        public Vector3 At, Way;
+        public Vector2 Foot, Wind, Slope;
+        public float Strong, Much;                  // much: 0 to 1, by chance
+        public int Step;
+    }
+
+    struct Tire
+    {
+        public Vector3 At, Velocity;
+        public float Strong;
+        public int Threw;                           // so many so far
+        public Throw Now;
     }
 
     /// <summary>At full strength where a tire rolled over water. How much of that shows is up to Write.</summary>
     public readonly Marks Tracks = new(2048, 4, .5f);
-    readonly Sheet[] _sheets = new Sheet[4];
+    readonly Tire[] _tires = new Tire[4];
+    readonly Throw[] _throws = new Throw[4 * Kept];
+    int _step;
 
     /// <summary>How hard it rains now, 0 to 1. Set before a step.</summary>
     public float Rain;
@@ -44,24 +58,27 @@ public sealed class TireWater
     public float Wet => MathF.Sqrt(Rain);
 
     /// <summary>The most corners that Write makes.</summary>
-    public int Most => (Tracks.Capacity + 4 * (Along * Up + Loose)) * 4;
-    /// <summary>How large the sheet of a wheel is now: 0 none, 1 as at 100 km/h in a downpour.</summary>
-    public float Strong(int wheel) => _sheets[wheel].Strong;
+    public int Most => (Tracks.Capacity + 4 * Kept * (Up + 1)) * 4;
+    /// <summary>How much a tire throws now: 0 none, 1 as at 100 km/h in a downpour.</summary>
+    public float Strong(int wheel) => _tires[wheel].Strong;
 
     /// <summary>What the tires left is gone.</summary>
     public void Clear()
     {
         Tracks.Clear();
-        Array.Clear(_sheets);
+        Array.Clear(_tires);
+        Array.Clear(_throws);
+        _step = 0;
     }
 
     public void MoveOrigin(Vector2 by)
     {
         Tracks.MoveOrigin(by);
-        foreach (ref var s in _sheets.AsSpan()) s.At -= new Vector3(by, 0);
+        foreach (ref var t in _tires.AsSpan()) (t.At, t.Now.At) = (t.At - new Vector3(by, 0), t.Now.At - new Vector3(by, 0));
+        foreach (ref var t in _throws.AsSpan()) t.At -= new Vector3(by, 0);
     }
 
-    /// <summary>How large a sheet a tire throws up to one side in a downpour: 1 at 100 km/h, up to 1.8. speed: of the car, m/s. outer: 1 for a wheel on the left of the car, -1 on the right.</summary>
+    /// <summary>How much water a tire throws up to one side in a downpour: 1 at 100 km/h, up to 1.8. speed: of the car, m/s. outer: 1 for a wheel on the left of the car, -1 on the right.</summary>
     public static float Throws(in WheelContact w, float speed, float outer)
     {
         if (!w.Touches || w.Surface != Surface.Road) return 0;
@@ -76,8 +93,9 @@ public sealed class TireWater
     public void Step(Car car, EffectSettings settings, float time)
     {
         const float dt = (float)Car.Step;
+        _step++;
         if (Wet <= 0 && Tracks.Laid > 0) Tracks.Clear();
-        if (Wet <= 0 && !Array.Exists(_sheets, s => s.Strong > 0)) return;
+        if (Wet <= 0 && !Array.Exists(_tires, s => s.Strong > 0)) return;
         var wheels = car.Contacts;
         var (sin, cos) = MathF.SinCos(car.Latest.Heading);
         for (int i = 0; i < wheels.Length; i++)
@@ -85,35 +103,53 @@ public sealed class TireWater
             ref readonly var w = ref wheels[i];
             bool open = w.Touches && w.Surface == Surface.Road && car.World.GroundAt(car.Latest.Origin + w.Position, float.MaxValue).Height < w.Height + Roof;
             if (settings.StreakStrength > 0 && Wet > 0) Tracks.Add(i, w, car.Values.TireWidth, open ? 1 : 0, time);
-            ref var s = ref _sheets[i];
+            ref var s = ref _tires[i];
             float speed = car.Latest.Speed, outer = (i & 1) == 0 ? 1 : -1;
             float strong = open ? Throws(w, MathF.Abs(speed), outer) * Wet * settings.SprayAmount : 0;
             s.Strong += (strong - s.Strong) * (1 - MathF.Exp(-dt / Eases));
-            if (s.Strong < Least && strong < Least) { s = default; continue; }
+            if (s.Strong < Least && strong < Least) { s = new() { Threw = s.Threw }; continue; }
             var left = new Vector2(-sin, cos);
             var at = new Vector3(w.Position + left * (outer * car.Values.TireWidth / 2), w.Height);
-            s.Velocity = s.At == default ? default : (at - s.At) / dt;
-            (s.At, s.Out, s.Wind, s.Slope) = (at, left * outer, car.Wind, w.Slope);
-            s.Back = new Vector2(cos, sin) * -Math.Clamp(speed / 4, -1, 1);
-            s.Phase += Runs * dt;
+            bool first = s.At == default;
+            (s.Velocity, s.At) = (first ? default : (at - s.At) / dt, at);
+            float fast = new Vector2(s.Velocity.X, s.Velocity.Y).Length();
+            if (first || fast < 1) continue;
+            // it keeps most of the car's speed, and stays behind by the rest
+            var along = new Vector2(s.Velocity.X, s.Velocity.Y) * (1 - Math.Min(.3f, 11 / fast));
+            float much = Math.Clamp((.7f * Noise(i, _step * dt * Uneven) + .3f * Noise(i + 4, _step * dt * Uneven * 2.3f) - .5f) * 1.7f + .5f, 0, 1), far = .72f + .5f * much;
+            s.Now = new()
+            {
+                At = at, Way = new(along + left * (outer * (.9f + 2.3f * s.Strong) * far), (.7f + 2 * s.Strong) * far), Foot = along + left * (outer * (.3f + .7f * s.Strong)),
+                Wind = car.Wind, Slope = w.Slope, Strong = s.Strong, Much = much, Step = _step,
+            };
+            _throws[i * Kept + s.Threw++ % Kept] = s.Now;
         }
     }
 
-    /// <summary>What all points of a sheet have in common that lie this far along it, 0 at the tire to 1 at its end: its foot and its rim, level from the tire, and how high it is.</summary>
-    static (Vector2 Foot, Vector2 Rim, float High) Rib(in Sheet s, float along)
+    /// <summary>0 to 1 by chance, smooth in x, another one for each row.</summary>
+    static float Noise(int row, float x)
     {
-        float far = (.35f + .95f * s.Strong) * along, wide = .16f + .62f * s.Strong, wave = 1 + .10f * MathF.Sin(along * 9 - s.Phase) + .05f * MathF.Sin(along * 17 - s.Phase * 1.6f);
-        // the rim goes out in an arch, and the foot stays closer to the wheel. It rises late, so that it is behind the hubcap before it is as high, and ends in the air
-        float rim = wide * MathF.Sin(along * MathF.PI / 2);
-        return (s.Back * (far * .85f) + s.Out * (rim * .3f), s.Back * far + s.Out * rim, (.05f + .40f * s.Strong) * MathF.Sin(MathF.PI * MathF.Pow(along * .87f, 1.15f)) * wave);
+        int i = (int)MathF.Floor(x);
+        float f = x - i;
+        return float.Lerp(Chance(row, i), Chance(row, i + 1), f * f * (3 - 2 * f));
     }
 
-    /// <summary>A point on it. up: 0 at the foot to 1 at the rim: up first and then outward, and at last a little down again.</summary>
-    static Vector3 Point(in Sheet s, in (Vector2 Foot, Vector2 Rim, float High) rib, float up)
+    static float Chance(int row, int i)
     {
-        float z = rib.High * MathF.Sin(up * 2) / .97f;
-        var flat = Vector2.Lerp(rib.Foot, rib.Rim, up * up) + s.Wind * (.02f * z);
-        return s.At + new Vector3(flat, z + Vector2.Dot(flat, s.Slope));
+        uint h = (uint)(i * 374761393 + row * 668265263);
+        h = (h ^ h >> 13) * 1274126177;
+        return ((h ^ h >> 16) & 0xffff) / 65535f;
+    }
+
+    /// <summary>Seconds that thrown water shows.</summary>
+    static float Flies(float strong) => .2f + .12f * Math.Min(strong, 1);
+
+    /// <summary>Where water of a throw is after so many seconds. up: 0 at the foot to 1 at the rim. It flies by itself until it is down on the road.</summary>
+    static Vector3 Flight(in Throw t, float up, float age)
+    {
+        var flat = Vector2.Lerp(t.Foot, new(t.Way.X, t.Way.Y), up * up) * age + t.Wind * (.5f * age * age);
+        float z = t.Way.Z * up * (2 - up) * age - Falls / 2 * age * age;
+        return t.At + new Vector3(flat, MathF.Max(z, MathF.Min(age, .02f)) + Vector2.Dot(flat, t.Slope));
     }
 
     /// <summary>How long a track shows now: rain fills it sooner.</summary>
@@ -139,30 +175,40 @@ public sealed class TireWater
             }
         tracks = n;
         if (settings.SprayAmount <= 0) return n;
-        foreach (var now in _sheets)
+        Span<WaterVertex> last = stackalloc WaterVertex[Up + 1], next = stackalloc WaterVertex[Up + 1];
+        for (int wheel = 0; wheel < 4; wheel++)
         {
-            if (now.Strong < Least) continue;
-            var s = now with { At = now.At - now.Velocity * late };
-            float covers = Math.Min(s.Strong * 8, 1) * .75f;
-            float ends = s.Phase * .12f % 1;
-            Span<WaterVertex> last = stackalloc WaterVertex[Up + 1], next = stackalloc WaterVertex[Up + 1];
-            for (int i = 0; i <= Along; i++)
+            ref readonly var tire = ref _tires[wheel];
+            int before = 0;                         // the step of the throw before, 0 for none
+            // from the tire back to the oldest
+            for (int i = -1; i < Math.Min(tire.Threw, Kept); i++)
             {
-                float along = i / (float)Along, bright = .30f + .07f * MathF.Sin(along * 11 - s.Phase * 1.2f);
-                var rib = Rib(s, along);
-                for (int j = 0; j <= Up; j++) next[j] = new() { At = new(Point(s, rib, j / (float)Up), covers), Look = new(along, j / (float)Up, 1 + ends, bright) };
-                for (int j = 0; i > 0 && j < Up; j++) (to[n++], to[n++], to[n++], to[n++]) = (last[j], last[j + 1], next[j], next[j + 1]);
-                next.CopyTo(last);
-            }
-            for (int i = 0; i < Loose; i++)
-            {
-                // each comes loose at the rim, every other one where the sheet ends, flies on outward in an arc and gets small, and then another one does
-                float turn = s.Phase * .2f + i * .618f, age = turn % 1, where = (MathF.Floor(turn) * .618f + i * .37f) % 1;
-                bool end = i % 2 == 1;
-                float along = end ? .88f : .25f + .45f * where, up = end ? .25f + .65f * where : .85f;
-                var at = Point(s, Rib(s, along), up) + new Vector3(s.Out * (.30f * age) + s.Back * (.35f * age), .30f * age - .55f * age * age) * MathF.Sqrt(s.Strong);
-                float radius = .042f * MathF.Sqrt(s.Strong) * MathF.Sin(MathF.PI * MathF.Sqrt(age)) * (.7f + .3f * (i / 2 % 2));
-                for (int k = 0; k < 4; k++) to[n++] = new() { At = new(at, covers), Look = new(k % 2 * 2 - 1, k / 2 * 2 - 1, -1, radius) };
+                var t = i < 0 ? tire.Now : _throws[wheel * Kept + (tire.Threw - 1 - i) % Kept];
+                float age = (_step - t.Step) * (float)Car.Step - late, flies = Flies(t.Strong);
+                if (i < 0)
+                {
+                    if (tire.Strong < Least || t.Step != _step) continue;
+                    (t.At, age) = (t.At - tire.Velocity * late, 0);
+                }
+                else if (age < 0) continue;
+                if (age > flies * 1.5f) break;
+                float covers = Math.Min(t.Strong * 8, 1) * .7f;
+                if (age <= flies * 1.1f)
+                {
+                    float left = .55f + .5f * t.Much - age / flies;
+                    float fingers = Noise(wheel + 12, t.Step * (float)Car.Step * 7);
+                    for (int j = 0; j <= Up; j++) next[j] = new() { At = new(Flight(t, j / (float)Up, age), covers), Look = new(left, j / (float)Up, 1 + fingers, .09f + .09f * t.Much) };
+                    for (int j = 0; before - t.Step == 1 && j < Up; j++) (to[n++], to[n++], to[n++], to[n++]) = (last[j], last[j + 1], next[j], next[j + 1]);
+                    next.CopyTo(last);
+                    before = t.Step;
+                }
+                // some of it comes loose as a drop that outlives the sheet around it
+                float chance = Chance(wheel + 8, t.Step), old = (age / flies - .3f) / 1.2f;
+                if (i < 0 || chance > .2f || old <= 0) continue;
+                var drop = Flight(t, .6f + chance * 2, age);
+                if (drop.Z <= .021f + t.At.Z + Vector2.Dot(new Vector2(drop.X - t.At.X, drop.Y - t.At.Y), t.Slope)) continue;
+                float radius = (.018f + .11f * chance) * MathF.Sqrt(t.Strong) * MathF.Sin(MathF.PI * MathF.Sqrt(old));
+                for (int k = 0; k < 4; k++) to[n++] = new() { At = new(drop, covers), Look = new(k % 2 * 2 - 1, k / 2 * 2 - 1, -1, radius) };
             }
         }
         return n;

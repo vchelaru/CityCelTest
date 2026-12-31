@@ -29,10 +29,14 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost, Flat3 Push);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
+    /// <summary>Told about every hit that leaves something, with the color of the car's paint in the sun and in the shade.</summary>
+    public Action<int, Blow, (uint, uint)>? Smashed;
+    /// <summary>Told about the lamps and panes that break.</summary>
+    public Action<int, Shatter[]>? Shattered;
     readonly LostParts _parts;
     readonly ToGraphics _graphics;
     readonly Movables _things;
@@ -161,6 +165,15 @@ sealed class HitCars
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(hit);
+        if (Smashed != null) Smashed(body, b, PaintOf(body));
+    }
+
+    (uint, uint) PaintOf(int body)
+    {
+        string color = _things.Begins(body).Color;
+        if (color == "-") return Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).PaintColor();
+        var (light, _, shade) = _palette[color];
+        return (light.PackedValue, shade.PackedValue);
     }
 
     /// <summary>The one that is farthest from the car becomes whole, but a truck stays without boxes. False when this one is farther than all.</summary>
@@ -177,7 +190,7 @@ sealed class HitCars
     /// <summary>In short steps, see Beside.</summary>
     static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint, bool unloads = false)
     {
-        HashSet<int> before = [.. car.Off];
+        HashSet<int> before = [.. car.Off], broken = car.Broken;
         foreach (var h in hits)
         {
             car.Take(h);
@@ -192,7 +205,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
+        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -223,6 +236,7 @@ sealed class HitCars
         look.Upload.Clear();
         var (at, turn) = _things.Place(car.Body, _things.Origin);
         foreach (var part in look.Lost) Drop(part, at, turn, _things.Motion(car.Body).Velocity, Flat3.Transform(look.Push, turn));
+        if (look.Shatters.Length > 0) Shattered?.Invoke(car.Body, look.Shatters);
         NotEmpty(car.Body);                                              // it stands with the bent ones now
         car.Look?.Model.Dispose();
         car.Look = look;

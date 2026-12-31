@@ -1,0 +1,58 @@
+using Effects;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace CityCelTest;
+
+/// <summary>The small bits of a crash on the graphics card: one draw call for all of them, and nothing at all while there are none.</summary>
+sealed class ShardBuffers : IDisposable
+{
+    readonly GraphicsDevice _device;
+    readonly Shards _shards;
+    readonly BitCopy[] _copies;
+    readonly DynamicVertexBuffer _places;
+    readonly VertexBuffer _cube;
+    readonly IndexBuffer _index;
+    readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
+    readonly EffectPass _pass;
+    int _count;
+
+    public ShardBuffers(GraphicsDevice device, Effect fx, Shards shards)
+    {
+        (_device, _shards, _copies) = (device, shards, new BitCopy[shards.Capacity]);
+        _places = new DynamicVertexBuffer(device, LeafBuffers.BitDeclaration, _copies.Length, BufferUsage.WriteOnly);
+        _cube = new VertexBuffer(device, LeafBuffers.CornerDeclaration, 8, BufferUsage.WriteOnly);
+        _cube.SetData(Enumerable.Range(0, 8).Select(i => new Vector3(i & 1, i >> 1 & 1, i >> 2) * 2 - Vector3.One).ToArray());
+        ushort[] index = [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5];
+        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Length, BufferUsage.WriteOnly);
+        _index.SetData(index);
+        _pass = fx.Techniques["Shards"].Passes[0];
+    }
+
+    public void Dispose()
+    {
+        foreach (var r in new GraphicsResource[] { _places, _cube, _index }) r.Dispose();
+    }
+
+    /// <summary>For the next picture. late: seconds that the car in it is behind the last step.</summary>
+    public void Find(Vector3 eye, float late)
+    {
+        _count = _shards.Write(_copies, eye.ToNumerics(), late);
+        if (_count > 0) _places.SetData(_copies, 0, _count, SetDataOptions.Discard);
+    }
+
+    /// <summary>After everything solid and before the outlines. Returns the number of draw calls.</summary>
+    public int Draw()
+    {
+        if (_count == 0) return 0;
+        _device.BlendState = BlendState.Opaque;
+        _device.DepthStencilState = DepthStencilState.Default;
+        _pass.Apply();
+        _bind[0] = new VertexBufferBinding(_cube);
+        _bind[1] = new VertexBufferBinding(_places, 0, 1);
+        _device.SetVertexBuffers(_bind);
+        _device.Indices = _index;
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _index.IndexCount / 3, _count);
+        return 1;
+    }
+}

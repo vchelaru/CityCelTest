@@ -459,7 +459,7 @@ public sealed class Leaves(int capacity)
     }
 
     /// <summary>0 to 1, always the same for the same two numbers.</summary>
-    static float Chance(uint seed, uint what)
+    internal static float Chance(uint seed, uint what)
     {
         uint h = seed * 0x9E3779B1 ^ what * 0x85EBCA77;
         h = (h ^ h >> 15) * 0x2C1B3C6D;
