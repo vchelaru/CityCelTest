@@ -1,16 +1,17 @@
 # The merchants: shops and an inn along the way from the gate to the fish market street.
 road Ote      street 122,262 -> 119,246 -> 98,229 -> 25,174
 road Honmachi old 10,214 -> 55,104
-road Kita     street 10,214 -> -41,195
-road Naka     street 85,115 -> -3,81
-road Gofuku   street 85,115 -> 118,31
+road Kita     old    10,214 -> -41,195
+road Naka     old    85,115 -> -3,81
+road Gofuku   old    85,115 -> 118,31
 road Minami   street 214,60 -> 118,31
-road Kome     street 108,58 -> 19,20
+road Kome     narrow 108,58 -> 19,20
 
 # what stands across the end of a street: the bank before those who come in, an inn, a noodle shop
 lot on Honmachi centered at 43 right = oldbank
 lot on Naka centered at 31 left = ryokan
 lot on Uomachi centered at 122 right = ramen
+lot on Uomachi at 8 right = bukeyashiki          # low, so that the castle stands over it down the street
 landmark carpark on Ote at 60 left
 gate Ote at 48 ahead = 城下町
 

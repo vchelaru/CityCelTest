@@ -12,14 +12,26 @@ public sealed partial class CityBuilder
     /// Wide, Narrow: of 100 homes with room beside the door, and of 100 narrow ones, how many have each place for a car. The rest has none. Only the narrow one has a model with a garage.
     /// Near, Deep: m from the street without a car before the house. Edges: what comes up how often.
     /// </summary>
-    sealed record HomeMix((CarPlace Place, int Of100)[] Wide, (CarPlace Place, int Of100)[] Narrow, double Near, double Deep, string[] Edges);
+    sealed record HomeMix((CarPlace Place, int Of100)[] Wide, (CarPlace Place, int Of100)[] Narrow, double Near, double Deep, string[] Edges)
+    {
+        /// <summary>Of rows of any old buildings instead of homes: of 100 lots, how many are left open, and with what. See PlaceBetween.</summary>
+        public (string What, int Of100)[]? Between { get; init; }
+        /// <summary>m: the widest lot that is left open.</summary>
+        public double Widest { get; init; } = 9;
+        /// <summary>How often the car in such a place is a small truck.</summary>
+        public double Trucks { get; init; }
+    }
 
     static readonly Dictionary<string, HomeMix> HomeMixes = new()
     {
         ["suburb"] = new([(CarPlace.Corner, 36), (CarPlace.Roof, 11)], [(CarPlace.Corner, 18), (CarPlace.Garage, 38)], .9, 4.2, ["wall", "wall", "hedge", "hedge", "hedge", "fence", "fence", ""]),
         ["city"] = new([(CarPlace.Corner, 14)], [(CarPlace.Corner, 5), (CarPlace.Garage, 9)], .3, 1.9, ["wall", "wall", "fence", "hedge", "", "", ""]),
         // rows of shops and workshops: only how far each stands back is drawn, and between them now and then a garden behind its wall or a car in a gap
-        ["old"] = new([], [], 0, 1.1, []),
+        ["old"] = new([], [], 0, 1.1, []) { Between = [("garden", 7), ("gap", 6)] },
+        // the same of craftsmen: less in line, with a car or a small truck in a gap and yards with a shed
+        ["craft"] = new([], [], 0, 2.2, []) { Between = [("garden", 3), ("gap", 10), ("yard", 16)], Trucks = .6 },
+        // samurai: far back behind walls and hedges, with whole lots of garden between them and no cars. A bukeyashiki has all that in its model
+        ["samurai"] = new([], [], 3.2, 4.6, ["plaster", "plaster", "hedge"]) { Between = [("garden", 28)], Widest = 20 },
     };
     /// <summary>What homes= can be.</summary>
     public static IEnumerable<string> HomeKinds => HomeMixes.Keys;
@@ -28,9 +40,16 @@ public sealed partial class CityBuilder
     const double CarWide = 2.5;
 
     /// <summary>Set: m from the street. Edge: the piece at the street, or "". Turned: its side faces the street. Way: the side of the lot with the car or, without one, the back of a turned house. Instead: no building, but this.</summary>
-    sealed record Home(double Set, string Edge, CarPlace Car, bool HasCar, bool Turned, int Way, string Instead = "");
+    sealed record Home(double Set, string Edge, CarPlace Car, bool HasCar, bool Turned, int Way, string Instead = "", bool Truck = false);
 
-    static double HomeRoom(string homes) => homes == "" ? 0 : Math.Max(HomeMixes[homes].Deep, HomeMixes[homes].Wide.Length > 0 ? CarDeep : 0);
+    /// <summary>How much deeper a lot is for it. type: the building's.</summary>
+    static double HomeRoom(string homes, string type)
+    {
+        if (homes == "" || HomeMixes[homes] is var mix && (mix.Between == null ? Catalog.Kind(type) is not ("house" or "townhouse") : Walled(type))) return 0;
+        return Math.Max(mix.Deep, mix.Wide.Length > 0 ? CarDeep : 0);
+    }
+    /// <summary>Whether the model has its wall and its garden already.</summary>
+    static bool Walled(string type) => type == "bukeyashiki";
 
     /// <summary>The draws of a row, one after the other: a home that would repeat the one before it draws again.</summary>
     void DrawHomes(List<Lot> lots, Measure along, string row, string homes)
@@ -44,7 +63,7 @@ public sealed partial class CityBuilder
             if (lot.Start - end > 2) before = null;                               // a gap lies between them
             end = lot.Start + lot.Width;
             string kind = Catalog.Kind(lot.Use.Type);
-            if (lot.Order != null || homes != "old" && kind is not ("house" or "townhouse")) { before = null; continue; }
+            if (lot.Order != null || mix.Between == null && kind is not ("house" or "townhouse")) { before = null; continue; }
             Home? best = null;
             int least = int.MaxValue;
             for (int go = 0; go < 8 && least > 0; go++)
@@ -55,16 +74,17 @@ public sealed partial class CityBuilder
                 if (same < least) (least, best) = (same, one);
             }
             before = lot.Home = best;
-            lot.Use = lot.Use with { Depth = lot.Use.Depth - HomeRoom(homes) + best!.Set };
+            lot.Use = lot.Use with { Depth = lot.Use.Depth - HomeRoom(homes, lot.Use.Type) + best!.Set };
         }
 
         Home Draw(Dice dice, string kind, Lot lot)
         {
             double set = Math.Round(mix.Near + (mix.Deep - mix.Near) * dice.Unit("set"), 2);
-            if (homes == "old")
+            if (mix.Between is { } between)
             {
-                double instead = lot.Corner == 0 && lot.Width is > 5.5 and < 9 ? dice.Unit("instead") : 1;
-                return new(set, "", CarPlace.None, dice.Chance("car", .8), false, dice.Chance("way", .5) ? 1 : -1, instead < .07 ? "garden" : instead < .13 ? "gap" : "");
+                double instead = lot.Corner == 0 && lot.Width > 5.5 && lot.Width < mix.Widest ? 100 * dice.Unit("instead") : 100;
+                string open = between.FirstOrDefault(b => (instead -= b.Of100) < 0).What ?? "";
+                return new(Walled(kind) ? 0 : set, Walled(kind) || mix.Edges.Length == 0 ? "" : dice.Of("edge", mix.Edges), CarPlace.None, dice.Chance("car", .8), false, dice.Chance("way", .5) ? 1 : -1, open, dice.Chance("truck", mix.Trucks));
             }
             double roll = 100 * dice.Unit("place");
             var car = (kind == "townhouse" ? mix.Narrow : mix.Wide).FirstOrDefault(p => (roll -= p.Of100) < 0).Place;
@@ -141,22 +161,74 @@ public sealed partial class CityBuilder
         }
     }
 
-    /// <summary>Where a row of old houses leaves a place open: a garden behind its wall, or a gap with a car.</summary>
+    /// <summary>Where a row of old houses leaves a place open: a garden behind its wall or hedge, a gap with a car, or a yard with a shed.</summary>
     void PlaceBetween(Lot lot, Home home, Dice dice, Action<string, double, double, int, string[]> p, Action<string, double, double, double, double> pave)
     {
         double half = lot.Width / 2;
         void P(string name, double x, double y, int turn = 0, params string[] paint) => p(name, x, y, turn, paint);
-        void Wall(double y) { int n = (int)Math.Ceiling(lot.Width - .02); for (int i = 0; i < n; i++) P("edge_plaster", -half + .5 + (lot.Width - 1) * i / (n - 1), y); }
+        void Wall(double y, double a = -99, double b = 99) => Edging(home.Edge == "" ? "edge_plaster" : "edge_" + home.Edge, Math.Max(a, -half + Clipped(lot, -1)), Math.Min(b, half - Clipped(lot, 1)), y, p);
         if (home.Instead == "garden")
         {
-            Wall(.25);
+            double at = home.Edge == "hedge" ? .7 : .25;
+            if (Lit(lot.Road, lot.Side, lot.At))
+            {
+                P("lantern", 0, LanternBack);
+                Wall(at, b: -.55);
+                Wall(at, a: .55);
+            }
+            else Wall(at);
             P($"tree_{dice.Of("seed", 1, 2)}_7", home.Way * (half - 2.2), 3.4, 0, dice.Chance("cherry", .3) ? "blossom" : "leaf");
             for (int i = 0; i < 4; i++) P(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "shrub"), (dice.Unit($"x {i}") * 2 - 1) * (half - 1), 1.4 + 4 * dice.Unit($"y {i}"));
             return;
         }
-        pave("pave_stone", -half, half, -.05, 6.4);
-        Wall(6.2);
-        P("car", home.Way * (half - 1.7), 3.6, 90, dice.Of("color", "gray", "white", "teal", "yellow", "white"));
-        P("shrub", -home.Way * (half - .8), 5.3);
+        bool yard = home.Instead == "yard", truck = home.Truck;
+        pave(yard ? "pave_sand" : "pave_stone", -half, half, -.05, yard ? 7.4 : 6.4);
+        if (yard) P("shed", -home.Way * (half - 2.7), 3.2);
+        else Wall(6.2);
+        if (yard && !home.HasCar) { P("shrub", home.Way * (half - .9), 5.6); return; }
+        if (truck) P("truck", home.Way * (half - 1.7), 3.6, 90);
+        else P("car", home.Way * (half - 1.7), 3.6, 90, dice.Of("color", "gray", "white", "teal", "yellow", "white"));
+        if (!yard) P("shrub", -home.Way * (half - .8), 5.3);
+    }
+
+    /// <summary>What stands before a house that is set back behind a wall or a hedge: that, with a way in at the door, and a few plants.</summary>
+    void PlaceFront(Lot lot, Home home, Dice dice, Action<string, double, double, int, string[]> p, Action<string, double, double, double, double> pave)
+    {
+        double half = lot.Width / 2, door = lot.Width * .2, at = home.Edge == "hedge" ? .7 : .25;
+        pave("pave_stone", door - .7, door + .7, -.05, home.Set + .5);
+        Edging("edge_" + home.Edge, -half + Clipped(lot, -1), door - .8, at, p);
+        bool lit = Lit(lot.Road, lot.Side, lot.At);
+        if (lit) p("lantern", door + 1.3, LanternBack, 0, []);
+        Edging("edge_" + home.Edge, door + (lit ? 1.85 : .8), half - Clipped(lot, 1), at, p);
+        if (half > 3) p($"tree_{dice.Of("seed", 1, 2)}_7", -half + 1.6, 1.9, 0, [dice.Chance("cherry", .3) ? "blossom" : "leaf"]);
+        for (int i = 0; i < 3; i++)
+            if ((dice.Unit($"x {i}") * 2 - 1) * (half - .8) is var x && Math.Abs(x - door) > 1.1) p(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "shrub"), x, 1.2 + (home.Set - 2) * dice.Unit($"y {i}"), 0, []);
+    }
+
+    readonly List<(double X, double Y)> _lanterns = new();
+    const double LanternBack = .55;                                               // m from the street to the middle of a stone lantern, which is .84 wide
+
+    /// <summary>Whether a stone lantern belongs there: samurai have no shops and no street lamps, so one stands in the line of the walls about every 25 to 30 m, on either side.</summary>
+    bool Lit(Road r, int side, double u)
+    {
+        var (x, y) = r.At(u, side * (r.Front + 1));
+        if (ZoneAt(x, y, r.Section).Homes != "samurai" || _lanterns.Exists(l => Far(l.X, l.Y, x, y) < 24)) return false;
+        _lanterns.Add((x, y));
+        return true;
+    }
+
+    /// <summary>m that a wall ends before the left (-1) or right end of its lot: at the mouth of a narrow lane a car needs them to get around the corner.</summary>
+    double Clipped(Lot lot, int end)
+    {
+        double u = lot.U(end * Along(lot.Road, lot.Side) < 0 ? lot.Start : lot.Start + lot.Width);
+        return _crossings[lot.Road].Exists(c => c.Other.Class == "narrow" && Math.Abs(u - c.U) < c.Edge + 1.5) ? 1.3 : 0;
+    }
+
+    /// <summary>Pieces of a meter that lie over each other a little, so that they end where they should.</summary>
+    static void Edging(string piece, double a, double b, double y, Action<string, double, double, int, string[]> p)
+    {
+        if (b - a < 1) return;
+        int n = (int)Math.Ceiling(b - a - .02);
+        for (int i = 0; i < n; i++) p(piece, n == 1 ? (a + b) / 2 : a + .5 + (b - a - 1) * i / (n - 1), y, 0, []);
     }
 }

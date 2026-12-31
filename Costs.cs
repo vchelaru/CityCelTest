@@ -14,12 +14,15 @@ public sealed class Costs
     readonly record struct Place(string Name, string Time, double Draws, double Triangles, double Bytes, double Colored);
 
     const string Budget = "budget.txt";
-    const int Warm = 8, Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
+    int Warm => Reverse ? 40 : 8;            // the mirror takes a quarter of a second to come down
+    const int Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
     readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
-    int _place = -1, _n = Warm + Counted;
+    int _place = -1, _n = 1000;                 // past the last frame of a place
     OcclusionQuery? _colored;
     /// <summary>--list: also what each pass draws, by kind of model, and so many kinds of each pass.</summary>
     public bool List;
+    /// <summary>--reverse: the car backs up slowly, so that the mirror is there. Its draws are counted too, and listed as passes of their own. Not what the budget is for.</summary>
+    public bool Reverse;
     public int Most = 12;
     readonly DrawTally _tally = new();
     long _before, _bytes, _draws, _triangles;
@@ -49,7 +52,7 @@ public sealed class Costs
         if (List) CelRenderer.Tally = _n >= Warm ? _tally : null;
         if (_n == Warm + Counted - 1) game.Renderer.Coloring = _colored ??= new(game.GraphicsDevice);
         _before = GC.GetAllocatedBytesForCurrentThread();
-        game.Drive(default, 1 / 60f);
+        game.Drive(Reverse ? new(-.25f, 0) : default, 1 / 60f);
         return true;
     }
 

@@ -346,6 +346,7 @@ public sealed partial class CityBuilder
         }
         FillCorners();
         foreach (var _ in FillGaps()) yield return null;
+        EdgeLanes();
         Spread();
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
@@ -753,6 +754,13 @@ public sealed partial class CityBuilder
                 for (int i = 0; i < 6; i++)
                     P($"tree_{dice.Of($"seed {k} {i}", 1, 2)}_{(i < 1 ? "10" : "14")}", k * (7.4 + 1.6 * dice.Unit($"x {k} {i}")), 3 + i * 4.0, 0,
                         dice.Chance($"cherry {k} {i}", i < 2 ? .9 : .15) ? "blossom" : "leaf");
+                // among old houses that stand at the asphalt it has a wall as they do
+                if (r.Flush)
+                {
+                    for (int i = 0; i < 9; i++) P("edge_plaster", k * (2.6 + i), .3);
+                    for (int i = 0; i < 24; i++) P("edge_plaster", k * 11, .8 + i, 90);
+                    continue;
+                }
                 for (int i = 0; i < 3; i++) P("railfence", k * 11, 4.5 + i * 9 - (i == 2 ? 2 : 0), 90);
                 P("railfence", k * 6.5, 25);
             }
@@ -864,7 +872,7 @@ public sealed partial class CityBuilder
     static Land[] Uses(Zone zone)
     {
         // how far back each home stands is drawn later, see DrawHomes
-        if (zone.Homes != "") return Uses(zone with { Homes = "" }).Select(l => zone.Homes == "old" || Catalog.Kind(l.Type) is "house" or "townhouse" ? l with { Depth = l.Depth + HomeRoom(zone.Homes) } : l).ToArray();
+        if (zone.Homes != "") return Uses(zone with { Homes = "" }).Select(l => l with { Depth = l.Depth + HomeRoom(zone.Homes, l.Type) }).ToArray();
         var usual = Uses(zone.Type);
         if (zone.Often == "") return usual;
         var asked = zone.Often.Split(' ').Select(o => o.Split('=')).ToDictionary(o => o[0], o => double.Parse(o[1], CultureInfo.InvariantCulture));
@@ -1189,17 +1197,21 @@ public sealed partial class CityBuilder
             void Yard(string kind, double u0, double u1, double v0, double v1) { int way = Along(r, side); Pave(kind, lot.Middle + Math.Min(way * u0, way * u1), lot.Middle + Math.Max(way * u0, way * u1), off + v0, off + v1); }
             if (home.Instead != "") { PlaceBetween(lot, home, dice, Piece, Yard); return; }
             if (type is "house" or "townhouse") { PlaceHome(lot, home, dice, dice.Alternate("wall", k, walls), dice.Alternate("roof", k, roofs), Piece, Yard); Free(); return; }
-            Yard("pave_stone", -half, half, -.05, set + (Catalog.OwnType(type)?.Front ?? .4) + .2);
+            if (home.Edge != "") PlaceFront(lot, home, dice, Piece, Yard);
+            else Yard("pave_stone", -half, half, -.05, set + (Catalog.OwnType(type)?.Front ?? .4) + .2);
         }
         if (Catalog.OwnType(type) is { } own)
         {
             if (own.Paving != "") Pave(own.Paving, x0, x1, off - .05, off + lot.Use.Depth);
-            P(type, 0, own.Front, 0, 0, walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, walls) : "", roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, roofs) : "");
+            // wares, benches and pots stand before the wall, and a lane has no edge for them
+            double front = r.Class == "narrow" ? Math.Max(own.Front, .4) : own.Front;
+            P(type, 0, front, 0, 0, walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, walls) : "", roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, roofs) : "");
             Free();
+            if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Width * .2 - .75, front + 1);       // inside its gate
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
-                P($"board_{bw}_{bh}_{word}", bx, own.Front + by, bz, 0, ground, ink);
+                P($"board_{bw}_{bh}_{word}", bx, front + by, bz, 0, ground, ink);
             }
             foreach (var (sx, sz, most) in own.Signs)
             {
@@ -1209,7 +1221,7 @@ public sealed partial class CityBuilder
                 for (int i = 0, n = Math.Max(most - dice.Below($"signs {sx}", 4), 1); i < n; i++)
                 {
                     var (ground, ink) = SignColors[(tone + i * 3) % SignColors.Length];
-                    P($"blade_{Words[(from + i * step) % Words.Length]}", sx, own.Front, up, 0, ground, ink);
+                    P($"blade_{Words[(from + i * step) % Words.Length]}", sx, front, up, 0, ground, ink);
                     up += dice.Chance($"gap {sx} {i}", .25) ? 5.4 : 2.62;
                 }
             }
@@ -1269,9 +1281,10 @@ public sealed partial class CityBuilder
                     Option("wall") ?? dice.Of("wall", walls), dice.Of("panel", "wall_pink", "wall_blue", "wall_mint"));
                 break;
             case "machiya":
-                P(lot.Use.Type, 0, .1, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
+                double at = r.Class == "narrow" ? .4 : .1;
+                P(lot.Use.Type, 0, at, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 var t = dice.Alternate("trade", k, Trades);
-                P($"trade_{t.Word}_{t.Board}", Catalog.Width(lot.Use.Type) * .26, .1, 0, 0, t.Cloth, t.Ink);
+                P($"trade_{t.Word}_{t.Board}", Catalog.Width(lot.Use.Type) * .26, at, 0, 0, t.Cloth, t.Ink);
                 break;
             case "kura":
                 P("kura", 0, .1);
@@ -1429,7 +1442,7 @@ public sealed partial class CityBuilder
                 last = p;
             }
         }
-        else
+        else if (r.Class != "narrow")                               // there the houses stand at the asphalt
             foreach (int side in new[] { -1, 1 })
             {
                 // where a deck begins there is a way through
