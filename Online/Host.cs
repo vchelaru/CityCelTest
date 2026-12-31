@@ -35,12 +35,20 @@ public sealed class Host : Party
     readonly List<byte[]>[] _story = [.. Enumerable.Range(0, Players).Select(_ => new List<byte[]>())];      // of each car: which one it is, its look, and its hits
     readonly byte[]?[] _latest = new byte[]?[(int)Kind.Goes + 1];       // of what the host alone says
     readonly byte[] _reply = new byte[64];
+    readonly ulong _id = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));                       // by which a Search knows that two answers are of one game
+    Rate _found = new(Answers, Answers);                                // to those who look for games
+    readonly HashSet<string> _noted = [];
     double _second;
     int _refused;
     long _sent;
 
-    /// <summary>What a player types who wants to join.</summary>
+    /// <summary>What a player types who wants to join and isn't at home.</summary>
     public string Code { get; }
+
+    /// <summary>Who needs no code, and finds this game.</summary>
+    public Home Home { get; set; } = Home.Nobody;
+    /// <summary>For the recording: who asked, and what the answer was.</summary>
+    public Action<string>? Log { get; set; }
 
     /// <summary>What a newcomer must have the same of. Those who are there hear of a change.</summary>
     public Same Same
@@ -92,6 +100,7 @@ public sealed class Host : Party
         var r = new Reader(packet);
         var kind = (Packet)r.Byte();
         if (kind == Packet.Ask) { Asked(ref r, packet.Length, from); return; }
+        if (kind == Packet.Search) { Searched(ref r, packet.Length, from); return; }
         ulong token = r.Long();
         int n = Array.FindIndex(_guests, g => g != null && g.Link.Token == token);
         if (n < 0 && kind == Packet.Data && _asking.Find(g => g.Link.Token == token) is { } asks && asks.Link.To.Equals(from) && Comes(asks)) n = asks.Number;
@@ -156,6 +165,34 @@ public sealed class Host : Party
         return true;
     }
 
+    /// <summary>Somebody at home looks for games. See Search for what the answer must look like.</summary>
+    void Searched(ref Reader r, int length, SocketAddress from)
+    {
+        if (length < Search.QuestionSize || r.Int() != Magic) return;
+        ulong nonce = r.Long();
+        if (!Home.Has(from)) { Note("search ignored", from, "why=outside"); return; }
+        if (!_found.May(Now)) return;
+        var w = new Writer(_reply);
+        w.Byte((byte)Packet.Found);
+        w.Long(nonce);
+        w.Long(_id);
+        w.Short(Same.Version);
+        w.Long(_same.Files);
+        w.Byte(There.Count());
+        w.Byte(Players);
+        w.Text(All[0]!.Name);
+        Wire.Send(w.Written, from);
+        Note("search answered", from, $"error={Wire.Error}");
+    }
+
+    /// <summary>Once each, and not without end: anybody can ask as often as they want. Those from outside leave room for those at home.</summary>
+    void Note(string what, SocketAddress from, string more)
+    {
+        bool home = Home.Has(from);
+        var text = $"{what} from={Home.Text(from).Split(':')[0]} home={(home ? "yes" : "no")} {more}";
+        if (Log != null && _noted.Count < (home ? 200 : 100) && _noted.Add(text)) Log(text);
+    }
+
     void Asked(ref Reader r, int length, SocketAddress from)
     {
         if (length < Joining.AskSize || r.Int() != Magic) return;       // an answer is never longer than the question, so nobody can be flooded through this
@@ -167,7 +204,8 @@ public sealed class Host : Party
         ulong files = r.Long();
         string name = r.Text(Joining.NameBytes);
         if (!r.Ok) return;
-        if (code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
+        bool home = Home.Has(from);
+        if (!home && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
         if ((Array.Find(_guests, Asked) ?? _asking.Find(Asked)) is not { } guest)
         {
             if (files != _same.Files) { Refuse(Why.Files, nonce, from); return; }
@@ -180,6 +218,7 @@ public sealed class Host : Party
             var to = new SocketAddress(from.Family, from.Size);
             from.Buffer.Span[..from.Size].CopyTo(to.Buffer.Span);
             _asking.Add(guest = new(new Link(Wire, to, BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8))) { Heard = Now }, nonce, who, n, name));
+            Note("join let in", from, $"code={(home ? "not needed" : "right")}");
         }
         var w = new Writer(_reply);
         w.Byte((byte)Packet.Welcome);
@@ -204,6 +243,7 @@ public sealed class Host : Party
         w.Long(nonce);
         w.Byte((byte)why);
         Wire.Send(w.Written, to);
+        Note("join refused", to, $"why={why}");
     }
 
     /// <summary>It has answered the Welcome, so it is where it says.</summary>
