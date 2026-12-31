@@ -541,6 +541,16 @@ public class RainTests
 [Collection("pictures")]
 public class RainPictureTests
 {
+    /// <summary>In a process of its own, since only the first city that a game loads finds no car yet.</summary>
+    [Fact]
+    public void A_game_can_begin_in_a_downpour()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        f.Write("clouds.txt", System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(f.Root, "clouds.txt")), @"(?m)^rain\s+\S+", "rain 1"));
+        var (text, code) = f.Launch("shot", "Alpha.Side at 10 north");
+        Assert.True(code == 0, text);
+    }
+
     /// <summary>K opens the panel, the last slider sets the rain, and Reset takes it back.</summary>
     [Fact]
     public void The_key_K_leads_to_the_slider_of_the_rain()

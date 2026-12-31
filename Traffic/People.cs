@@ -289,9 +289,24 @@ public sealed class People
             var d = b - a;
             return (p - d * Math.Clamp(Vector2.Dot(p, d) / d.LengthSquared(), 0, 1)).Length() < room;
         }
+        bool Comes(Link l, float left)
+        {
+            for (float s = 0; s < l.Length && s < left; s += 1.5f)
+                if (l.At(s) is var p && Close(l.X + p.X, l.Y + p.Y, 1.6f)) return true;
+            if (l.Length < left)
+                foreach (var next in l.Next) if (Comes(next, left - l.Length)) return true;
+            return false;
+        }
         foreach (var c in _traffic)
         {
-            if (c.Doing is Doing.Away or Doing.Parked) continue;
+            if (c.Doing == Doing.Away) continue;
+            if (c.Doing == Doing.Parked)
+            {
+                // it may drive off meanwhile, and nobody knows yet where to
+                float left = Math.Min(takes + 1 - (float)(c.Until * Car.Step - now), takes + 1) * 9;
+                if (left > 0 && c.Goal is { } space && Close(c.X, c.Y, left + 10) && Comes(space.Out, left)) return false;
+                continue;
+            }
             float far = -c.S, reach = Math.Max(c.Speed + 2, 9) * (takes + 1);
             if (!Close(c.X, c.Y, reach + 10)) continue;
             if (Close(c.X, c.Y, 3)) return false;
