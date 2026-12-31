@@ -7,7 +7,7 @@ name              Sports_car # shown when you choose a car; _ is a space
 # ---- BASIC: change these. Each works on its own. The range is what stays drivable.
 top_speed         215     # km/h      70 to 125.   Fastest forward speed. Below 60 km/h the car drives the same whatever this is. For more than 125, add a gear.
 acceleration      10      # m/s2      5 to 12.     Engine pull. Higher: gets up to speed sooner. The front tires cap the first two seconds, so it shows above 25 km/h.
-braking           10.5    # m/s2      5 to 11.     Higher: shorter stops, but less grip left to turn while braking.
+braking           12.0    # m/s2      5 to 11.     Higher: shorter stops, but less grip left to turn while braking.
 grip              1.2     # x weight  0.7 to 1.2.  Tire grip. Higher: tighter fast corners, slides later.
 rear_slide        0.7     # 0 to 1    0 to 1.      How easily the back steps out. 0: it runs wide instead. 1: it swings around.
 grip_loss         0.12    # 0 to 1    0 to 0.35.   Share of grip lost once it slides. Higher: lets go suddenly, slides longer.
@@ -58,7 +58,7 @@ mass_height       0.33    # m         center of mass above the ground: more shif
 yaw_inertia       1.35    # x         resistance to turning around: more starts and stops a spin more slowly
 pitch_inertia     1.8     # m2        resistance to tipping forward and back, for each kilogram: about length x length / 9
 roll_inertia      0.55    # m2        the same for leaning: about width x width / 5.5
-brake_front       0.7     # 0 to 1    share of the braking done by the front wheels
+brake_front       0.68    # 0 to 1    share of the braking done by the front wheels
 slip_peak         7       # degrees   tire slip angle with the most grip; beyond it the tire slides
 
 wheel_drop        0.09    # m         how far a wheel hangs down when it is in the air
