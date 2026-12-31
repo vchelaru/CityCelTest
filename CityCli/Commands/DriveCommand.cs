@@ -22,7 +22,7 @@ static class DriveCommand
         var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land");
         float? Number(string option) => args.Get(option) is not { } text ? null
             : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
-        float speed = (Number("speed") ?? 40) / 3.6f;
+        float? speed = Number("speed") / 3.6f;
         float? most = Number("for"), every = Number("every");
         double? hour = args.Get("hour") is not { } h ? null : Day.Clock(h) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{h}'");
         var place = args.Positional.FirstOrDefault();
@@ -132,7 +132,7 @@ static class DriveCommand
     }
 
     /// <summary>Drives on to the goal, or without one with these inputs. End: how that went.</summary>
-    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits) Drive(DriveRun run, RoadMap map, Vector2? goal, float speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
+    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
     {
         int from = run.Steps.Count;
         var hits = new List<(int Step, Blow Blow)>();
@@ -181,7 +181,7 @@ static class DriveCommand
             using var run = new DriveRun(Path.Combine(drives, Text($"{++number}")), _ => world);
             Begin(run, region, texts, Spot.Read(Text($"{f.Plan.Name} at {begin:0} toward {hub.Name}"), region), car);
             Blow(run);
-            var (end, hits, waits) = Drive(run, map, goal, 40 / 3.6f, [], null);
+            var (end, hits, waits) = Drive(run, map, goal, null, [], null);
             var (longest, dull) = sights.Long(run.Steps, 0, region, Clock);
             text.Append($"in by {f.Plan.Name}, drive {number}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, waits, hits, region)).Append(sights.Report(run.Steps, 0, region, Clock));
             if (end != "arrived") wrong.Add(new(Bad.NotArrived, City.Text(new(f.Plan.Line, $"the drive in by {f.Plan.Name}: {end}"))));

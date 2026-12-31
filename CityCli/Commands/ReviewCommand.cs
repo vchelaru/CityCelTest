@@ -39,7 +39,7 @@ static class ReviewCommand
             {
                 var hub = region.Plan.Hubs[at];
                 var (text, more) = DriveCommand.Into(built.Value, hub);
-                parts.Add($"---- driven in, at 40 km/h\n{text}");
+                parts.Add($"---- driven in, as fast as the traffic\n{text}");
                 wrong.AddRange(more);
                 parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, args.Get("out") ?? Path.Combine(CityFiles.Root, "out", "review")))}");
             }
