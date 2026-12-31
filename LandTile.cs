@@ -12,8 +12,8 @@ namespace CityCelTest;
 public sealed class LandTile : IRough
 {
     public const double Size = 1024, Step = 4;
-    /// <summary>How far down a wall goes at its edge, for where the rough land beside it is lower.</summary>
-    public const float Wall = 48;
+    /// <summary>How far down a wall goes at its edge, for where the rough land beside it is lower: most at the cliff north of Yunohana, 50 m.</summary>
+    public const float Wall = 56;
     public const int N = (int)(Size / Step), Parts = 4;            // squares along a side; and in one of those, where they are smaller
     public const float Shallow = .35f;                               // m that a car stands in water
     /// <summary>What a corner of a triangle has, see LandGround.Sheets.</summary>
@@ -26,6 +26,7 @@ public sealed class LandTile : IRough
         internal static Corner Of(LandGround.Sheets s) => new((float)s.Land, (float)s.Low, (float)Math.Min(s.High, Math.Max(s.Land, s.Low) + 30), (float)s.Water, (float)s.Bank, (float)s.Beside);
     }
     readonly LandLook _look;
+    readonly Land _land;
     public readonly double X0, Y0;
     Corner[]? _at;
     public LandLook Look => _look;
@@ -33,7 +34,7 @@ public sealed class LandTile : IRough
     public readonly Dictionary<int, Corner[]> Fine = new();
     public Rect Land => new(X0, Y0, X0 + Size, Y0 + Size);
 
-    public LandTile(LandLook look, double x0, double y0) => (_look, X0, Y0) = (look, x0, y0);
+    public LandTile(LandLook look, Land land, double x0, double y0) => (_look, _land, X0, Y0) = (look, land, x0, y0);
 
     /// <summary>The corners of the grid.</summary>
     public Corner[] Corners { get { if (_at == null) lock (Fine) if (_at == null) foreach (var _ in Make()) { } return _at!; } }
@@ -63,6 +64,27 @@ public sealed class LandTile : IRough
         return false;
     }
 
+    /// <summary>
+    /// The squares, with one more around as in Make, on a river that is hardly wider than one of them. Between corners 4 m apart its middle is missed: the water was drawn thinner there, or not at all,
+    /// and its edge had teeth.
+    /// </summary>
+    bool[] OnBrooks()
+    {
+        const double narrow = 5, beside = 4;                          // half the width; and to the middle of a square, so that the last ones have no water at their outer edges
+        var on = new bool[(N + 2) * (N + 2)];
+        int Square(double at, double from) => (int)Math.Floor((at - from) / Step) + 1;
+        foreach (var s in _land.Streams)
+            foreach (var (at, _, half) in s.Points)
+            {
+                if (half >= narrow || !Land.Grow(20).Contains(at.X, at.Y)) continue;
+                double far = half + beside + Step;                     // there is a point every 8 m
+                for (int j = Math.Max(Square(at.Y - far, Y0), 0); j <= Math.Min(Square(at.Y + far, Y0), N + 1); j++)
+                    for (int i = Math.Max(Square(at.X - far, X0), 0); i <= Math.Min(Square(at.X + far, X0), N + 1); i++)
+                        on[j * (N + 2) + i] |= _land.ToStream(X0 + (i - .5) * Step, Y0 + (j - .5) * Step).Bank < beside;
+            }
+        return on;
+    }
+
     IEnumerable<object?> Make()
     {
         Fine.Clear();
@@ -73,13 +95,14 @@ public sealed class LandTile : IRough
             if (j % 8 == 0) yield return null;
         }
         // one more square around, to know where the smaller ones end
-        var fine = new bool[(N + 2) * (N + 2)];
+        bool[] fine = OnBrooks(), brook = [.. fine];
         for (int j = -1; j <= N; j++)
         {
-            for (int i = -1; i <= N; i++) fine[(j + 1) * (N + 2) + i + 1] = IsFine(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
+            for (int i = -1; i <= N; i++) fine[(j + 1) * (N + 2) + i + 1] |= IsFine(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
             if (j % 32 == 31) yield return null;
         }
         bool IsAt(int i, int j) => fine[(j + 1) * (N + 2) + i + 1];
+        bool OnBrook(int i, int j) => brook[(j + 1) * (N + 2) + i + 1];
         yield return null;
         const int m = Parts + 1;
         const double small = Step / Parts;
@@ -95,12 +118,17 @@ public sealed class LandTile : IRough
                     for (int u = 0; u < m; u++)
                     {
                         float a = (float)u / Parts, b = (float)v / Parts;
-                        // the land itself is smooth enough for the large squares: only what the road makes of it is finer
+                        // the land itself is smooth enough for the large squares: only what the road makes of it is finer, and a narrow river
                         var flat = a > b ? A + (B - A) * a + (C - B) * b : A + (C - D) * a + (D - A) * b;
                         // along a large neighbor its edge is straight
                         bool plain = u is 0 or Parts && v is 0 or Parts || v == 0 && !IsAt(i, j - 1) || v == Parts && !IsAt(i, j + 1) || u == 0 && !IsAt(i - 1, j) || u == Parts && !IsAt(i + 1, j);
                         if (!plain)
                         {
+                            if (OnBrook(i, j) || u == 0 && OnBrook(i - 1, j) || u == Parts && OnBrook(i + 1, j) || v == 0 && OnBrook(i, j - 1) || v == Parts && OnBrook(i, j + 1))
+                            {
+                                var (z, water, bank) = _look.Ground.Natural(X0 + i * Step + u * small, Y0 + j * Step + v * small);
+                                flat = flat with { Land = (float)z, Water = (float)water, Bank = (float)bank };
+                            }
                             double land = flat.Land;
                             var (low, high, beside) = _look.Ground.Roadside(X0 + i * Step + u * small, Y0 + j * Step + v * small, ref land);
                             flat = flat with { Land = (float)land, Low = (float)low, High = (float)Math.Min(high, Math.Max(land, low) + 30), Beside = (float)beside, Bank = (float)LandGround.Dry(flat.Bank, flat.Water, high) };
@@ -167,6 +195,7 @@ public sealed class LandTiles
     public readonly LandLook Look;
     readonly int _nx, _ny;
     readonly Rect _land;
+    readonly Land _rivers;
     readonly WeakReference<LandTile>?[] _tiles;
     public int Count => _tiles.Length;
     readonly Lazy<LandFar.Rough> _rough;
@@ -176,6 +205,7 @@ public sealed class LandTiles
     public LandTiles(Region region)
     {
         Look = new(region);
+        _rivers = region.Plan.Land!.Land;
         _land = Look.Ground.Bounds;
         (_nx, _ny) = ((int)Math.Ceiling((_land.X1 - _land.X0) / LandTile.Size), (int)Math.Ceiling((_land.Y1 - _land.Y0) / LandTile.Size));
         _tiles = new WeakReference<LandTile>?[_nx * _ny];
@@ -191,7 +221,7 @@ public sealed class LandTiles
             lock (_tiles)
             {
                 if (_tiles[i] is { } known && known.TryGetTarget(out var tile)) return tile;
-                tile = new(Look, At(i).X0, At(i).Y0);
+                tile = new(Look, _rivers, At(i).X0, At(i).Y0);
                 _tiles[i] = new(tile);
                 return tile;
             }

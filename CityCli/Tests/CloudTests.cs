@@ -221,8 +221,8 @@ public class CloudTests
     }
 
     [Theory]
-    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line 14: 'lumps' is missing")]
-    [InlineData("models rag shred", "models rug shred", "clouds.txt line 32: no model line above has the name 'rug'")]
+    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line 15: 'lumps' is missing")]
+    [InlineData("models rag shred", "models rug shred", "clouds.txt line 33: no model line above has the name 'rug'")]
     [InlineData("\nseed ", "\n# ", "clouds.txt has no seed")]
     public void A_mistake_is_told_with_its_line(string from, string to, string told) =>
         Assert.StartsWith(told, Assert.Throws<FormatException>(() => CloudPlan.Parse(Text.Replace(from, to))).Message);
@@ -231,6 +231,17 @@ public class CloudTests
 [Collection("pictures")]
 public class CloudPictureTests
 {
+    /// <summary>The user saw clouds nearly black in the mirror, once the car had left tire marks.</summary>
+    [Fact]
+    public void Clouds_are_as_light_in_the_mirror()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("mirror-clouds");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[0] == 0 && n[1] > 2000, text);
+    }
+
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>
     [Fact]
     public void Inside_of_a_cloud_there_is_only_mist()

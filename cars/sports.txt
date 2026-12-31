@@ -26,14 +26,14 @@ track             1.48    # m         between the middles of the left and right 
 axles_ahead       0.03    # m         how far the middle between the axles is ahead of the middle of the model
 wheel_radius      0.3     # m
 tire_width        0.22    # m         width of its marks on the road
-mass              1150    # kg        how hard it pushes the things it hits. How it drives doesn't depend on it
+mass              1150    # kg        how hard it pushes the things it hits, and how little the wind pushes it. How it drives doesn't depend on it otherwise
 roof_height       1.14    # m         what is solid when the car tips over or hits things: the roof,
 roof_back         0.33    # 0 to 1    from here behind the middle, in half lengths of the car,
 roof_ahead        0       # 0 to 1    to here ahead of it,
 roof_width        0.72    # 0 to 1    in half widths,
 side_height       0.84    # m         and the sides, as long and wide as the car, up to the windows
 exhaust_back      2.05    # m         end of the tailpipe: behind the middle of the model,
-exhaust_right     0.46    # m         to the right,
+exhaust_right     0.4 0.52 # m         to the right, one number for each pipe,
 exhaust_height    0.27    # m         and above the ground
 camera_distance   6.6     # m         how far behind the car the camera follows
 camera_height     2.3     # m

@@ -20,7 +20,11 @@ public sealed class BentCar
     /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
     public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, car, palette, CityGen.Beside.Alone) { }
 
-    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true) { }
+    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
+
+    readonly Flat3[] _pipes = [];
+    /// <summary>The ends of its pipes, bent as they are.</summary>
+    public Effects.Outlet[] Outlets(CarDamage car) => Array.ConvertAll(_pipes, p => { var (at, way) = car.End(p); return new Effects.Outlet(at, way); });
 
     /// <summary>One of the other cars.</summary>
     public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false) { }

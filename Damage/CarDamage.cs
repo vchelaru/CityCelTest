@@ -575,6 +575,27 @@ public sealed class CarDamage
         float Area(int t) => Vector3.Cross(b.Rest[b.Corners[t * 3 + 1]] - b.Rest[b.Corners[t * 3]], b.Rest[b.Corners[t * 3 + 2]] - b.Rest[b.Corners[t * 3]]).Length();
     }
 
+    /// <summary>Where the end of a pipe is now, and which way it points. whole: its middle on the undamaged car.</summary>
+    public (Vector3 At, Vector3 Way) End(Vector3 whole)
+    {
+        const float wide = .06f;
+        var b = Body;
+        Vector3 at = default, way = default;
+        float all = 0;
+        for (int t = 0; t < b.Triangles; t++)
+        {
+            if (b.FaceNormals[t].X > -.9f || !Near(t * 3) || !Near(t * 3 + 1) || !Near(t * 3 + 2)) continue;
+            Vector3 x = Now[b.Corners[t * 3]], y = Now[b.Corners[t * 3 + 1]], z = Now[b.Corners[t * 3 + 2]];
+            var across = Vector3.Cross(y - x, z - x);
+            at += (x + y + z) / 3 * across.Length();
+            way += across;
+            all += across.Length();
+        }
+        return (at / all, Vector3.Normalize(way));
+
+        bool Near(int c) => b.Rest[b.Corners[c]] - whole is var d && MathF.Abs(d.X) < .01f && d.Length() < wide;
+    }
+
     /// <summary>Lets the loose parts hang.</summary>
     void Pose()
     {

@@ -12,6 +12,8 @@ public sealed class CloudPlan
     public sealed record Size(string Name, int Count, (float From, float To) Half, (float From, float To) Foot, float Room, float Apart, float Quiet, float In, (float From, float To) From, float Beside, int[] Models);
 
     public CloudSky Sky;
+    /// <summary>The share of the wind that blows at the ground.</summary>
+    public float Ground;
     public int Seed;
     public (float From, float To) Groups, Rows;
     public float RowsCount;
@@ -26,7 +28,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "wind", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "wind", "ground", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -53,6 +55,7 @@ public sealed class CloudPlan
                 if (to == Vector2.Zero) throw new FormatException("the wind needs a way that isn't 0,0");
                 Sky = (Sky with { Wind = to }).Blowing(N(w[2]));
                 break;
+            case "ground": Ground = N(w[1]); break;
             case "seed": Seed = (int)N(w[1]); break;
             case "groups": Groups = Range(w[1]); break;
             case "rows": (Rows, RowsCount) = (Range(w[1]), N(w[2])); break;
