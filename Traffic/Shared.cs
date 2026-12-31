@@ -163,12 +163,14 @@ public sealed partial class Cars
         }
     }
 
-    /// <summary>How far a place for a new car is from the player whom it is for. No place at all when somebody else would see it.</summary>
+    /// <summary>How far a place for a new car is from the player whom it is for. No place at all when somebody else would see it, or when it is closer to somebody else: it would count
+    /// as one of theirs, who have enough, and go again at once.</summary>
     double From(Around? of, double x, double y)
     {
         if (of == null) return FromPlayer(x, y);
-        for (int k = 0; k < _all.Count; k++) if (_all[k] != of && Away(_all[k].Now, x, y) < (_all[_all[k].Of] == of ? Close : Hidden)) return -1;
-        return Away(of.Now, x, y);
+        double far = Away(of.Now, x, y);
+        for (int k = 0; k < _all.Count; k++) if (_all[k] != of && Away(_all[k].Now, x, y) is var d && (_all[_all[k].Of] == of ? d < Close : d < Hidden || _all[k].Of == k && d <= far)) return -1;
+        return far;
     }
 
     /// <summary>Another player's computer moves this one now.</summary>

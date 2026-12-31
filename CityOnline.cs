@@ -65,7 +65,8 @@ public sealed partial class CityGame
     {
         try
         {
-            Begin(new Host(new UdpWire(new(_local ? IPAddress.Loopback : IPAddress.Any, Party.Port)), new(FilesHash()), Typed(PauseMenu.Name)));
+            var wire = new UdpWire(new(_local ? IPAddress.Loopback : IPAddress.Any, Party.Port));
+            Begin(new Host(_robot != null ? new HomeWire(wire) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code));
             _address = _local ? "127.0.0.1" : null;
         }
         catch (SocketException) { Over("This computer cannot host now. Maybe another game on it does already."); }
