@@ -328,17 +328,37 @@ sealed class HitCars
     /// <summary>How far it hangs down for good: pitch and roll.</summary>
     public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
+    const float Hood = .36f;                                             // of its length: where the hood is, or was. A truck has none, and burns behind its nose
+
+    bool Burns(One car)
+    {
+        const float within = 300;                                        // m from the driven car
+        return car.Look is { Burns: true } && _things.FromCar(car.Body) <= within;
+    }
+
+    /// <summary>The light of those fires, see NightLights.Fires. It flickers, each in its own way.</summary>
+    public void Shine(List<Vector4> fires, Flat origin, CarEffects effects)
+    {
+        fires.Clear();
+        foreach (var car in _cars.Values)
+        {
+            if (!Burns(car)) continue;
+            var (at, turn) = _things.Place(car.Body, origin);
+            at += Flat3.Transform(new(car.Damage.Body.Form.Length * Hood, 0, 0), turn);
+            float t = effects.Time + car.Body * 1.7f;
+            fires.Add(new(at.X, at.Y, at.Z, Math.Min(effects.Settings.FireAmount, 1) * (1 + .07f * MathF.Sin(t * 9) + .05f * MathF.Sin(t * 23))));
+        }
+    }
+
     /// <summary>One step of the fire at the front of every wreck near the car, and of its smoke.</summary>
     public void Burn(CarEffects effects)
     {
-        const float within = 300;                                        // m from the driven car
         foreach (var car in _cars.Values)
         {
-            if (car.Look is not { Burns: true } || _things.FromCar(car.Body) > within) continue;
+            if (!Burns(car)) continue;
             var f = car.Damage.Body.Form;
             var (at, turn) = _things.Place(car.Body, effects.Origin);
-            // where the hood is, or was. A truck has none, and burns behind its nose
-            effects.Burn(at + Flat3.Transform(new(f.Length * .36f, 0, f.Belt - .24f), turn), Flat3.Transform(new(f.Length * .08f, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), _things.Motion(car.Body).Velocity, ref car.Due);
+            effects.Burn(at + Flat3.Transform(new(f.Length * Hood, 0, f.Belt - .24f), turn), Flat3.Transform(new(f.Length * .08f, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), _things.Motion(car.Body).Velocity, ref car.Due);
         }
     }
 

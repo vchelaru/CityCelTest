@@ -153,6 +153,7 @@ public sealed class CityRuns
         new("quest_goal", "close to where a quest leads", 5.3f, -150, 270, .5f, .5f, Talk: WithQuest, In: "Tenjin"),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("night_avenue", "Tenjin, avenue", -5.3f, -190f, 90, 1.2f, .7f, In: "Tenjin"),
+        new("night_fires", "Tenjin, avenue, six wrecks that burn", -5.3f, -190f, 90, Talk: SixBurn, In: "Tenjin"),
         new("night_avenue2", "Tenjin, avenue, further up", -5.3f, -70f, 90, 1.2f, .7f, In: "Tenjin"),
         new("night_avenue3", "Tenjin, avenue, down the hill", 5.3f, 190f, 270, 1.2f, .7f, In: "Tenjin"),
         new("night_shops", "Tenjin, side street", 148.2f, -80f, 90, 1.2f, .7f, In: "Tenjin"),
@@ -300,6 +301,23 @@ public sealed class CityRuns
         }
         for (int i = 0; i < 270; i++) game.Drive(new(1, 0), 1 / 60f);
         return true;
+    }
+
+    /// <summary>The first six cars of the traffic that come close before the car burn.</summary>
+    static bool SixBurn(CityGame game)
+    {
+        var at = game.Car.InWorld;
+        var ahead = at + 28 * new Flat(MathF.Cos(game.Car.Heading), MathF.Sin(game.Car.Heading));
+        int burn = 0;
+        for (int n = 0; n < 60 * 120 && burn < 6; n++)
+        {
+            game.Drive(default, 1 / 60f);
+            if (game.Cars!.Nearest(ahead.X, ahead.Y, o => !o.Wrecked && o.Doing != Doing.Parked) is not { } c || Flat.Distance(ahead, new((float)c.X, (float)c.Y)) > 20) continue;
+            for (int i = 0; i < 6; i++) game.Bash(c, new(new(1.5f, 0, .5f), new(-1, 0, 0), 12, 1.4f, .75f));
+            burn++;
+        }
+        for (int i = 0; i < 180; i++) game.Drive(default, 1 / 60f);
+        return burn == 6;
     }
 
     /// <summary>Counted from the 0,0 of the whole land.</summary>
@@ -506,11 +524,11 @@ public sealed class CityRuns
     // ---- --night-bench: day and night in turns at the same places, and the night without one of its parts. The car stands still
     readonly bool _nightBench;
     string[] NightPlaces => _only ?? AllNightPlaces;
-    static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4" };
-    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon" };
+    static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4", "night_fires" };
+    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon", "without light of fires" };
     const int Turns = 8, InTurn = 14, Skipped = 4;
-    readonly List<double>[] _nightMs = Enumerable.Range(0, 7 * 2).Select(_ => new List<double>()).ToArray();
-    readonly int[] _nightDraws = new int[7];
+    readonly List<double>[] _nightMs = Enumerable.Range(0, 8 * 2).Select(_ => new List<double>()).ToArray();
+    readonly int[] _nightDraws = new int[8];
     int _nightAt = -1;
 
     bool NextOfNight(CityGame game)
@@ -531,11 +549,12 @@ public sealed class CityRuns
             }
             else if (s.X != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Drive(default, .02f);
+            s.Talk?.Invoke(game);
             game.Look(s.Eye, s.Target);
         }
         int way = i / InTurn % Ways.Length;
         game.At(way == 0 ? 14 : 21);
-        (Night.Windows, Night.Pools, Night.Beam, Night.Far) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6));
+        (Night.Windows, Night.Pools, Night.Beam, Night.Far, Night.Fires) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6), way != 7);
         return true;
     }
 
