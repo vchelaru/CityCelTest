@@ -170,7 +170,7 @@ public sealed class Host : Party
             // who comes back gets the old place. Then one that is free, and one of somebody who is silent
             int n = Array.FindIndex(_guests, g => g?.Who == who);
             if (n < 0) n = Free(g => g == null);
-            if (n < 0) n = Free(g => Now - g!.Link.Heard > Quiet);
+            if (n < 0) n = Free(g => g != null && Now - g.Link.Heard > Quiet);         // null: someone else is just coming in there
             if (n < 0 || _asking.Count >= MostAsking) { Refuse(Why.Full, nonce, from); return; }
             var to = new SocketAddress(from.Family, from.Size);
             from.Buffer.Span[..from.Size].CopyTo(to.Buffer.Span);

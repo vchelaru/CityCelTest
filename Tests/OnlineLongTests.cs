@@ -10,6 +10,7 @@ using Xunit;
 using Xunit.Abstractions;
 using static OnlineTests;
 using Computer = SharedTrafficTests.Computer;
+using Player = Online.Player;
 
 /// <summary>Long games, storms, and players who come and go, over a made-up network and with made-up time.</summary>
 public class OnlineLongTests(ITestOutputHelper output)
@@ -163,5 +164,146 @@ public class OnlineLongTests(ITestOutputHelper output)
         SharedTrafficTests.Run(net, all, 1);
         Assert.NotEqual(Doing.Away, guest.Cars.All[0].Doing);
         Assert.Equal((0, 0), (host.Bent[0], guest.Bent[0]));
+    }
+
+    // ------------------------------------------------------------ who comes and goes
+    /// <summary>One program, with what its player did and what it knows about the others, as the game keeps it.</summary>
+    sealed class Program(int port, string name)
+    {
+        public int Port = port;                                          // another one each time that it joins
+        public readonly ulong Who = (ulong)port;
+        public readonly string Name = name;
+        public Party? Party;
+        public string Car = "";
+        public int Hits;
+        public Dictionary<int, (Player Of, string Car, int Hits)> Sees = [];
+        double _told = double.NaN;
+
+        public void Take(string car)
+        {
+            (Car, Hits) = (car, 0);
+            Party!.Say(Kind.Car, Text(car));
+        }
+
+        public void Hit() { Hits++; Party!.Say(Kind.Hit, new byte[Bump.Size]); }
+
+        public void Step(double now, double x)
+        {
+            if (Party == null) return;
+            Party.Drives(new(x, 0, 0, 0, 0, 0, default, default, 0, 0, 0, default, 0, false, 0));
+            Party.Step(now);
+            if (Party.Over != Why.None) { Leaves(false); return; }
+            if (Party is Joining { Joined: true } && double.IsNaN(_told)) { _told = now; Take("kei"); }
+            while (Party.Next(out var h))
+            {
+                if (h.From == Party.Number) continue;
+                var of = Party[h.From]!;
+                var o = Sees.TryGetValue(h.From, out var known) && known.Of == of ? known : (of, "", 0);
+                if (h.Kind == Kind.Car) o = (of, System.Text.Encoding.UTF8.GetString(h.Data), 0);
+                if (h.Kind == Kind.Hit) o.Item3++;
+                Sees[h.From] = o;
+            }
+            foreach (int n in Sees.Keys.Where(n => Party[n] != Sees[n].Of).ToArray()) Sees.Remove(n);
+        }
+
+        /// <summary>says: or it crashes.</summary>
+        public void Leaves(bool says)
+        {
+            if (says) Party!.Dispose();
+            (Party, _told) = (null, double.NaN);
+            Sees = [];
+        }
+
+        /// <summary>Everybody it knows, with their cars.</summary>
+        public string All => string.Join(", ", Party!.There.Select(p => p.Number == Party.Number ? $"{p.Number} {Name} {Car} {Hits}" : Sees.TryGetValue(p.Number, out var o) ? $"{p.Number} {p.Name} {o.Car} {o.Hits}" : $"{p.Number} {p.Name} ?"));
+    }
+
+    /// <summary>Hundreds of times somebody comes, leaves, crashes, comes back, changes the car or is hit, often at the same moment, and the host too ends the game and begins another. A quiet moment later all know the same: who is there, with which name, car and hits.</summary>
+    [Theory, InlineData(1), InlineData(2), InlineData(3)]
+    public void All_know_who_is_there_whatever_happened(int seed)
+    {
+        var net = new Net(.04, .02, .02);
+        var luck = new Random(seed);
+        Program host = new(1, "Host"), full = new(5, "Dan");
+        Program[] guests = [new(2, "Ann"), new(3, "Bob"), new(4, "Cy"), full], all = [host, .. guests];
+        int port = 10, checks = 0, three = 0;
+        void Hosts() { host.Party = new Host(net.Wire(1), Files, host.Name); host.Take("van"); }
+        void Go(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) foreach (var p in all) p.Step(net.Now, p.Who * 10); }
+        Hosts();
+        for (int round = 0; round < 120; round++)
+        {
+            int many = luck.Next(1, 5);
+            for (int i = 0; i < many; i++)
+            {
+                var g = guests[luck.Next(guests.Length)];
+                int what = luck.Next(12);
+                if (what == 0 && luck.Next(3) == 0) { host.Leaves(luck.Next(2) == 0); Go(luck.Next(2) * .3); Hosts(); }
+                else if (g.Party == null) g.Party = Join(net, (Host)host.Party!, g.Port = port++, name: g.Name, who: g.Who);
+                else if (what < 3) g.Leaves(true);
+                else if (what < 5) g.Leaves(false);
+                else if (what < 8 && g.Party is Joining { Joined: true }) g.Take($"car{luck.Next(9)}");
+                else if (what < 11 && g.Party is Joining { Joined: true }) g.Hit();
+                else host.Hit();
+                if (luck.Next(2) == 0) Go(luck.NextDouble() * .4);           // or at the same moment as the next
+            }
+            Go(Party.Silence + 2);
+            var there = all.Where(p => p.Party != null).ToArray();
+            Assert.All(there, p => Assert.True(p.Party is Host or Joining { Joined: true }));
+            Assert.InRange(there.Length, 1, 3);
+            var truth = string.Join(", ", there.OrderBy(p => p.Party!.Number).Select(p => $"{p.Party!.Number} {p.Name} {p.Car} {p.Hits}"));
+            foreach (var p in there) Assert.Equal(truth, p.All);
+            checks += there.Length;
+            if (there.Length == 3) three++;
+        }
+        output.WriteLine($"{port - 10} times somebody joined, {checks} views compared, {three} times of three");
+        Assert.InRange(three, 20, 120);
+    }
+
+    /// <summary>The game is full, somebody asks, and one of those there leaves: the place is given on, and nobody mixes the two up.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public void Who_waits_gets_in_when_somebody_leaves(bool says)
+    {
+        var net = new Net(.04, .01, .02);
+        Program host = new(1, "Host"), a = new(2, "Ann"), b = new(3, "Bob"), c = new(4, "Cy");
+        Program[] all = [host, a, b, c];
+        void Go(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) foreach (var p in all) p.Step(net.Now, p.Who * 10); }
+        host.Party = new Host(net.Wire(1), Files, host.Name);
+        host.Take("van");
+        a.Party = Join(net, (Host)host.Party, 2, name: "Ann");
+        b.Party = Join(net, (Host)host.Party, 3, name: "Bob");
+        Go(1);
+        for (int i = 0; i < 5; i++) a.Hit();
+        Go(1);
+        if (!says) a.Leaves(false);                                      // it takes the host 5 s to believe that
+        c.Party = Join(net, (Host)host.Party, 4, name: "Cy");
+        Go(2);
+        Assert.False(((Joining)c.Party).Joined);
+        if (says) a.Leaves(true);
+        Go(says ? 1 : 3.9);
+        Assert.True(((Joining)c.Party!).Joined);
+        Go(1);
+        Assert.All(new[] { host, b, c }, p => Assert.Equal(["Host van 0", "Bob kei 0", "Cy kei 0"], p.All.Split(", ").Select(s => s[2..]).OrderBy(s => s == "Host van 0" ? 0 : s == "Bob kei 0" ? 1 : 2)));
+    }
+
+    /// <summary>Lost between the host's answer and its own first word: nobody hears of it, and the place is free again.</summary>
+    [Fact]
+    public void Who_is_lost_while_joining_leaves_nothing()
+    {
+        var net = new Net(.04);
+        var host = new Host(net.Wire(1), Files, "");
+        var a = Join(net, host, 2);
+        void Go(double seconds, params Party[] all) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) foreach (var p in all) p.Step(net.Now); }
+        Go(1, host, a);
+        for (int i = 0; i < 6; i++)                                      // each asks, the host answers, and that is the last of it
+        {
+            Join(net, host, 10 + i).Step(net.Now);
+            Go(.2, host, a);
+        }
+        Assert.Equal((2, 2), (host.There.Count(), a.There.Count()));
+        Go(5, host, a);
+        var b = Join(net, host, 30, name: "Bob");
+        Go(1, host, a, b);
+        Assert.True(b.Joined);
+        Assert.Equal("Bob", a[2]?.Name);
     }
 }
