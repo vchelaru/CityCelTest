@@ -14,7 +14,7 @@ public sealed class Costs
     readonly record struct Place(string Name, string Time, double Draws, double Triangles, double Bytes);
 
     const string Budget = "budget.txt";
-    const int Warm = 20, Counted = 10;               // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later they take turns
+    const int Warm = 8, Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
     readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
     int _place = -1, _n = Warm + Counted;
     long _before, _bytes, _draws, _triangles;

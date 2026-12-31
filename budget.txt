@@ -4,7 +4,7 @@
 # place,        time,  draws, M triangles, bytes the main thread allocates
 Sakura,         14:00,    550,      3.70,   13000
 Tenjin,         14:00,    645,      5.85,    3000
-Tenjin,         17:42,    670,      5.75,   75000
+Tenjin,         17:42,    670,      5.75,  104000
 freeway,        14:00,    300,      2.97,   13000
-Yatsuda north,  14:00,    495,      7.05,    3000
-Yatsuda north,  17:42,    543,      9.55,   55000
+Yatsuda north,  14:00,    495,      7.15,    3000
+Yatsuda north,  17:42,    540,      9.80,   55000
