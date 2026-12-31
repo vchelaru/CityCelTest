@@ -306,4 +306,106 @@ public class OnlineLongTests(ITestOutputHelper output)
         Assert.True(b.Joined);
         Assert.Equal("Bob", a[2]?.Name);
     }
+
+    // ------------------------------------------------------------ the same for all
+    /// <summary>Three players drive, are put beside each other and far apart, hit cars, press R and H, each at any time. After every one of these all have the same cars around them, with the same dents, no more than there may be, none in another one and none in a player.</summary>
+    [Theory, InlineData(1), InlineData(2)]
+    public void All_have_the_same_traffic_whatever_they_did(int seed)
+    {
+        const int cars = 24;
+        var (net, all) = SharedTrafficTests.Begin(cars, .04, .02, (new(65, 50), 0), (new(110, 60), 0), (new(150, 40), 0));
+        var luck = new Random(seed);
+        Vector2[] places = [new(65, 50), new(110, 60), new(150, 40), new(760, 30), new(300, 40), new(1300, 60)];
+        foreach (var c in all) Bends(c);
+        int seen = 0, hits = 0;
+        double worst = 0;
+        var left = new double[cars];                                     // when the host last had each
+        void Go(double seconds) => SharedTrafficTests.Run(net, all, seconds, () => { foreach (var o in all[0].Cars.All) if (o.Doing != Doing.Away) left[o.Number] = net.Now; });
+        Go(3);
+        for (int round = 0; round < 24; round++)
+        {
+            string did = "";
+            for (int i = 0; i < 2; i++)
+            {
+                int who = luck.Next(3), what = luck.Next(8);
+                var c = all[who];
+                did += $" {who}:{what}";
+                if (what < 3) c.Place(places[luck.Next(places.Length)] + new Vector2(0, 6 * who), 0);
+                else if (what == 3) { c.Car.Things!.Reset(); c.Cars.Reset(); c.Bent.Clear(); if (who == 0) c.Dents.Clear(); }        // R
+                else if (what == 4) c.Again(cars);                       // H
+                else if (what == 5) c.Input = new() { Throttle = luck.Next(2) };
+                else if (c.Cars.All.Where(o => o.Doing != Doing.Away).MinBy(o => Vector2.Distance(new((float)o.X, (float)o.Y), c.Car.State.InWorld)) is { } near && Vector2.Distance(new((float)near.X, (float)near.Y), c.Car.State.InWorld) < 60) { if (c.Hit(near.Number)) hits++; }
+                Go(luck.NextDouble() * .3);
+            }
+            Go(4);
+            foreach (var c in all)
+            {
+                var here = c.Cars.All.Where(o => o.Doing != Doing.Away).ToArray();
+                Assert.InRange(here.Length, 0, cars);
+                foreach (var o in here)
+                {
+                    var there = all[0].Cars.All[o.Number];
+                    if (Vector2.Distance(new((float)o.X, (float)o.Y), c.Car.State.InWorld) > 200) continue;
+                    if (there.Doing == Doing.Away && net.Now - left[o.Number] < 2.8) continue;            // it left where nobody looks, and the others drop what they don't hear of for 2.5 s
+                    seen++;
+                    double apart = SharedTrafficTests.Apart(o, there);
+                    worst = Math.Max(worst, apart);
+                    Assert.True(there.Doing != Doing.Away && apart < 6 && c.Shared.Came(o) % 4 == all[0].Shared.Came(there) % 4, $"round {round},{did}: car {o.Number} of player {c.Party.Number} is {apart:F1} m off, {o.Doing} and {there.Doing}, came {c.Shared.Came(o)} and {all[0].Shared.Came(there)}");
+                    Assert.True(c.Bent.GetValueOrDefault(o.Number) == all[0].Bent.GetValueOrDefault(o.Number), $"round {round},{did}: car {o.Number} of player {c.Party.Number} has {c.Bent.GetValueOrDefault(o.Number)} dents and not {all[0].Bent.GetValueOrDefault(o.Number)}");
+                    Assert.True(here.All(x => x == o || SharedTrafficTests.Apart(x, o) > 1), $"round {round},{did}: car {o.Number} of player {c.Party.Number} is in another one");
+                    Assert.True(all.All(x => Vector2.Distance(new((float)o.X, (float)o.Y), x.Car.State.InWorld) > 1), $"round {round},{did}: car {o.Number} of player {c.Party.Number} is in a player");
+                }
+            }
+        }
+        output.WriteLine($"{seen} cars compared, {hits} hits, {worst:F1} m off at most");
+        Assert.InRange(seen, 300, 100000);
+    }
+
+    // ------------------------------------------------------------ the weather
+    /// <summary>The host changes the weather slowly, then many times in a second, while packets are lost. All end with its last one, and have every lightning in its order and at about the same moment, whoever comes in the middle of it too.</summary>
+    [Fact]
+    public void A_storm_is_the_same_for_all()
+    {
+        var net = new Net(.05, .02, .05);
+        var host = new Host(net.Wire(1), Files, "");
+        List<Joining> guests = [Join(net, host, 2)];
+        var (sky, bolts) = (new Dictionary<Party, Weather>(), new Dictionary<Party, List<(int Of, double At)>>());
+        List<(int Of, double At)> struck = [];
+        var last = new Weather(18, .5f, 700, new(12, -3), 0, false, default, 50, 480, .6f, .7f, .8f);
+        double told = 0;
+        var luck = new Random(4);
+        for (int n = 0; n < 60 * 90; n++, net.Now += 1 / 60.0)
+        {
+            double t = n / 60.0;
+            if (n == 60 * 40) guests.Add(Join(net, host, 3));            // in the middle
+            bool fast = t % 30 > 20;                                     // somebody moves the sliders there
+            last = last with { Hour = (float)(18 + t / 120), Drifted = new((float)t * 12, 0) };
+            if (n % (fast ? 5 : 60) == 0) last = last with { Rain = luck.NextSingle(), Hail = luck.Next(2) == 0, Wind = new(luck.Next(5, 45), luck.Next(-9, 9)), Much = luck.NextSingle(), Most = luck.NextSingle() };
+            if (net.Now >= told) { told = net.Now + .5; host.Say(Kind.Sky, last.Bytes()); }
+            if (n % 100 == 50) { struck.Add((n, net.Now)); host.Say(Kind.Strike, new Bolt(n, false, new(900, 200), new(10, 20, 900), 12).Bytes()); }
+            foreach (Party p in guests.Prepend<Party>(host))
+            {
+                p.Step(net.Now);
+                while (p.Next(out var h))
+                {
+                    if (h.Kind == Kind.Sky) sky[p] = Weather.Read(h.Data)!.Value;
+                    if (h.Kind == Kind.Strike) (bolts.TryGetValue(p, out var l) ? l : bolts[p] = []).Add((Bolt.Read(h.Data)!.Value.Of, net.Now));
+                }
+            }
+            if (t is > 41 and < 41.01) Assert.InRange(Math.Abs(sky[guests[1]].Hour - last.Hour), 0, .02);      // who comes doesn't wait for a change
+        }
+        host.Say(Kind.Sky, last.Bytes());
+        for (int n = 0; n < 60; n++, net.Now += 1 / 60.0) foreach (Party p in guests.Prepend<Party>(host)) { p.Step(net.Now); while (p.Next(out var h)) if (h.Kind == Kind.Sky) sky[p] = Weather.Read(h.Data)!.Value; else if (h.Kind == Kind.Strike) bolts[p].Add((Bolt.Read(h.Data)!.Value.Of, net.Now)); }
+        Assert.All(guests, g => Assert.Equal(last, sky[g]));
+        Assert.Equal(struck.Select(b => b.Of), bolts[guests[0]].Select(b => b.Of));
+        Assert.Equal(struck.Where(b => b.Of >= bolts[guests[1]][0].Of).Select(b => b.Of), bolts[guests[1]].Select(b => b.Of));
+        Assert.InRange(bolts[guests[1]].Count, 28, 31);
+        var late = guests.SelectMany(g => bolts[g].Select(b => b.At - struck.First(s => s.Of == b.Of).At)).ToArray();
+        output.WriteLine($"lightning {late.Average():F2} s late, {late.Max():F2} at most");
+        Assert.InRange(late.Max(), .04, .6);
+
+        guests[0].Say(Kind.Strike, new Bolt(1, false, new(900, 200), new(10, 20, 900), 12).Bytes());
+        for (int n = 0; n < 60; n++, net.Now += 1 / 60.0) foreach (Party p in guests.Prepend<Party>(host)) { p.Step(net.Now); while (p.Next(out var h)) Assert.NotEqual(Kind.Strike, h.Kind); }
+        Assert.Equal((Why.Closed, 2), (guests[0].Over, host.There.Count()));
+    }
 }
