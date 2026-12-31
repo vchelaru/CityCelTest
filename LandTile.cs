@@ -46,6 +46,15 @@ public sealed class LandTile : IRough
     /// <summary>The small things between them, see LandThings. They are there as soon as the trees are.</summary>
     public LandTrees.Tree[] Things { get; internal set; } = [];
 
+    /// <summary>All that Steps makes, from LandKept. Nothing, when it is there already.</summary>
+    internal void Take(Corner[] corners, (int At, Corner[] Corners)[] fine, LandTrees.Tree[] trees, LandTrees.Tree[] things)
+    {
+        if (_at != null) return;
+        Fine.Clear();
+        foreach (var (at, of) in fine) Fine[at] = of;
+        (Things, _trees, _at) = (things, trees, corners);
+    }
+
     /// <summary>In short steps, see Beside. Nothing else may ask for its corners meanwhile.</summary>
     public IEnumerable<object?> Steps()
     {
