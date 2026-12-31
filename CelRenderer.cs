@@ -988,7 +988,8 @@ public sealed class CelRenderer : IDisposable
     {
         if (count == 0 || triangles == 0) return;
         places ??= _instances;
-        if (!_own.Draw(vertices, indices, places, start, from * 3, triangles, count))
+        bool theirs = !_own.Draw(vertices, indices, places, start, from * 3, triangles, count);
+        if (theirs)
         {
             _bind[0] = new VertexBufferBinding(vertices);
             _bind[1] = new VertexBufferBinding(places, start, 1);
@@ -999,7 +1000,7 @@ public sealed class CelRenderer : IDisposable
         }
         DrawCalls++;
         Triangles += triangles * count;
-        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
+        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count, theirs);
     }
 
     /// <summary>
