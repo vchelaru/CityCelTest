@@ -316,3 +316,18 @@
   under: truckbody at -4455.26,-1288.28,341.00 turn 1, hit -4456.110,-1288.334,342.329, 90.7 m away, Nishi at 6269 toward Yunohana
   view: eye=-4546.7939,-1286.0220,343.5001 way=0.983932,0.099359,-0.148341 wide=69.98 window=1280,720 mouse=757,235 hour=14.3910 car=-4540.825,-1285.419,365.766
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=840.272,336.109 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
+
+80 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4495.980,-1310.063,341.140, 12.8 m away, Yunohana.Yukemuri at 154 south
+  view: eye=-4490.9722,-1298.5852,343.6401 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=426,409 hour=14.1214 car=-4494.582,-1303.377,-126.992
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=260.066,104.027 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
+
+81 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
+  under: ground or rail at -4096.00,-1024.00,341.00 turn 0, hit -4492.622,-1305.327,341.140, 7.4 m away, Yunohana.Yukemuri at 157 south
+  view: eye=-4490.9722,-1298.5852,343.6402 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=265,569 hour=14.1336 car=-4494.582,-1303.377,-126.992
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=283.743,113.497 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
+
+82 open
+  under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 1986.123,2788.422,11.130, 29.6 m away, Asahi at 8294 toward Shinto
+  view: eye=1965.7869,2766.9983,13.5742 way=0.693511,0.705400,-0.146473 wide=69.98 window=1280,720 mouse=624,301 hour=14.1881 car=1969.993,2771.277,45.486
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=1 kind=hail falls=0 hail=1 most=0.45 begins=0 deep=550 damp=1,1 ground=3.343,1.337 drifted=401.566,160.627 flash=none last=12.25 commit=e3f644b4d0f732a7730adf2f44b78fbd912c35d1
