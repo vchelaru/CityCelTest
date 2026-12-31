@@ -332,6 +332,71 @@ public class RainTests
         Assert.Equal(0, Within(car));
     }
 
+    /// <summary>A box of a car, 4 x 1.6 x 1.4 m, with its nose along x, and places on its roof, front, back and both sides.</summary>
+    static readonly RainSkin Box = new([.. new[] { Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY }.SelectMany(f => Enumerable.Range(0, 100).Select(i => (f * new Vector3(2, .8f, .7f) + new Vector3(0, 0, .7f) + (Vector3.One - Vector3.Abs(f)) * (i / 100f - .5f), f)))]);
+
+    /// <summary>The splashes on the roof, the front, the back, the left and the right of a car at a place, over some seconds.</summary>
+    static int[] Hits(Vector3 drives, Vector2 wind, Vector3 at, IWorld world, float falls = 1)
+    {
+        var plan = Plan.Rain;
+        var rain = new Rain();
+        rain.Begin(falls, wind, plan);
+        for (int i = 0; i < 300; i++) rain.Step(Step, falls, wind, plan, default, drives);
+        var roofs = new RainRoofs();
+        roofs.Use(world, default, world, world as IRainHouses);
+        var to = new RainLine[Rain.Most(plan)];
+        var eye = at + new Vector3(-6, 0, 2);
+        var sides = new int[5];
+        for (int s = 0; s < 40; s++)
+        {
+            for (int i = 0; i < 6; i++) rain.Step(Step, falls, wind, plan, default, drives);
+            roofs.Falls(rain.Speed, rain.Speed, plan);
+            foreach (var d in to[..rain.OnCar(to, plan, eye, Box, Matrix4x4.CreateTranslation(at - eye), roofs)].Chunk(3).Select(c => c[1]))
+            {
+                var p = d.From + eye - at - new Vector3(0, 0, .7f);
+                sides[MathF.Abs(p.Z) > .7f ? 0 : p.X > 2 ? 1 : p.X < -2 ? 2 : p.Y > 0 ? 3 : 4]++;
+            }
+        }
+        return sides;
+    }
+
+    /// <summary>Standing it is the roof, driving fast the front, and never the back. Wind wets one side.</summary>
+    [Fact]
+    public void Rain_hits_the_side_of_the_car_that_it_comes_to()
+    {
+        int[] standing = Hits(default, default, default, new Bare()), fast = Hits(new(28, 0, 0), default, default, new Bare()), side = Hits(default, new(0, 15), default, new Bare());
+        Assert.True(standing[0] > 200 && standing[1..].Sum() == 0, string.Join(' ', standing));
+        Assert.True(fast[1] > fast[0] * 1.5f && fast[2..].Sum() == 0 && fast.Sum() > standing.Sum() * 2, string.Join(' ', fast));
+        Assert.True(side[4] > 200 && side[0] > 200 && side[1] + side[2] + side[3] == 0, string.Join(' ', side));
+        Assert.True(Hits(default, default, default, new Bare(), .1f)[0] < standing[0]);
+    }
+
+    /// <summary>Under a roof the car stays dry, right behind a wall only the wind's rain leaves it alone, and without rain there is nothing.</summary>
+    [Fact]
+    public void Nothing_hits_the_car_where_no_rain_falls()
+    {
+        Assert.True(Hits(default, default, new(-10, 0, 0), new Built()).Sum() > 100);
+        Assert.Equal(0, Hits(default, default, new(45, 0, 0), new Built()).Sum());
+        Assert.Equal(0, Hits(new(28, 0, 0), default, new(45, 0, 0), new Built()).Sum());
+        Assert.Equal(0, Hits(new(28, 0, 0), default, default, new Bare(), 0).Sum());
+    }
+
+    /// <summary>For the eye of a driving car the drops come from ahead, by as much as it is faster than their fall, and standing they look as they did.</summary>
+    [Fact]
+    public void Drops_slant_toward_a_driving_car()
+    {
+        var rain = After(1, default);
+        var to = new RainLine[Rain.Most(Plan.Rain)];
+        var roofs = new RainRoofs();
+        roofs.Use(new Bare(), default, rain);
+        RainLine[] For(Vector3 rides) => to[..rain.Write(to, Plan.Rain, default, Vector3.UnitX, default, roofs, default, 0, rides)];
+        var still = For(default);
+        Assert.All(still, d => Assert.Equal(0, d.Way.X, .001f));
+        var fast = For(new(27, 0, 0));
+        Assert.All(fast, d => Assert.Equal(3, d.Way.X / d.Way.Z, .01f));
+        Assert.InRange(fast[0].Way.Length() / still[0].Way.Length(), 1.3f, 2);
+    }
+
     [Fact]
     public void The_same_drive_has_the_same_rain()
     {
@@ -339,8 +404,11 @@ public class RainTests
         {
             var rain = new Rain();
             rain.Begin(0, default, Plan.Rain);
-            for (int i = 0; i < 900; i++) rain.Step(Step, i < 300 ? 1 : .4f, i < 500 ? Way * 38 : default, Plan.Rain);
-            return Seen(rain, new Roofed(), new(-4, 0, 2), Vector3.UnitX);
+            for (int i = 0; i < 900; i++) rain.Step(Step, i < 300 ? 1 : .4f, i < 500 ? Way * 38 : default, Plan.Rain, default, new(i * .03f, 0, 0));
+            var roofs = new RainRoofs();
+            roofs.Use(new Roofed(), default, rain);
+            var to = new RainLine[Rain.Most(Plan.Rain)];
+            return [.. Seen(rain, new Roofed(), new(-4, 0, 2), Vector3.UnitX), .. to[..rain.OnCar(to, Plan.Rain, new(-4, 0, 2), Box, Matrix4x4.CreateTranslation(0, 0, -2), roofs)]];
         }
         Assert.Equal(Drive(), Drive());
     }

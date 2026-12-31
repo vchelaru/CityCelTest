@@ -108,6 +108,35 @@ public sealed partial class CityGame
             }
     }
 
+    /// <summary>For PERFORMANCE.md, too: the splashes on the car, standing and at 100 km/h.</summary>
+    internal IEnumerable<string> HitCosts()
+    {
+        var plan = _cloudPlan!.Rain;
+        var to = new RainLine[Rain.Most(plan)];
+        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        Roofs();
+        foreach (float speed in new[] { 0, 28 })
+        {
+            var rain = new Rain();
+            rain.Begin(1, new(10, 4), plan);
+            var times = new List<double>();
+            int count = 0;
+            var s = _car.State;
+            var eye = new Flat3(s.Position, s.Height + 2);
+            for (int i = 0; i < 600; i++)
+            {
+                rain.Step(1 / 60f, 1, new(10, 4), plan, default, new(speed, 0, 0));
+                _roofs.Falls(rain.Speed, rain.Speed, plan);
+                _roofs.Around(eye);
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                count = rain.OnCar(to, plan, eye, skin, System.Numerics.Matrix4x4.CreateTranslation(0, 0, -2), _roofs);
+                times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+            }
+            var later = times.Skip(100).Order().ToArray();
+            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, {count / 3} splashes of {skin.Places.Length} places";
+        }
+    }
+
     static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;

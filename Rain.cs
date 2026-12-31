@@ -184,7 +184,7 @@ public sealed class Rain
             {
                 var p = _places[i] * cube + first;
                 p = middle + new Vector3(p.X >= half ? p.X - cube : p.X, p.Y >= half ? p.Y - cube : p.Y, p.Z >= half ? p.Z - cube : p.Z);
-                float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1) * Math.Clamp((far - 1) / 1.5f, 0, 1);           // none right before the eye, where one would be a beam
+                float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1) * Math.Clamp((Math.Min(far, (p + up).Length()) - 1.5f) / 2.5f, 0, 1);           // none right before the eye, where one would be a beam
                 // far beside the picture none is looked up, however wide the lens is
                 if (shows <= 0 || Vector3.Dot(p, ahead) < far * .6f - 2 || p.Z < High(p) || p.Z + up.Z < High(p + up) || car.Has(p) || car.Has(p + up)) continue;
                 var (driven, steep) = roofs.Reaches(eye + p, lee);
@@ -227,7 +227,7 @@ public sealed class Rain
             var side = Vector3.Normalize(Vector3.Cross(faces, MathF.Abs(faces.Z) < .7f ? Vector3.UnitZ : Vector3.UnitX));
             var other = Vector3.Cross(faces, side);
             float driven = -Vector3.Dot(_speed - _rides, faces), steep = -Vector3.Dot(_lee - _rides, faces);
-            if (Math.Max(driven, steep) <= 0) continue;
+            if (Math.Max(driven, steep) <= 0 || roofs.Top(eye.X + p.X, eye.Y + p.Y) > eye.Z + p.Z + .5f) continue;
             var reaches = roofs.Reaches(eye + p);
             Splash(to, _speed - _rides, driven, reaches.Driven, plan.Wide);
             Splash(to, _lee - _rides, steep, reaches.Steep * plan.LeeDrops, plan.Wide * plan.LeeWide);
@@ -236,14 +236,15 @@ public sealed class Rain
             {
                 float shows = Math.Clamp((hard / plan.HitSpeed - (random >> 16) / 65536f) * 6, 0, 1) * share * (1 - t * t);
                 if (shows <= 0) return;
-                // the water goes with the air along the car
-                var thrown = (comes + faces * hard) * plan.StreakLong;
+                // the water goes with the air along the car, flatter the faster that is
+                var thrown = (comes + faces * hard) * (plan.StreakLong * 1.5f);
+                float high = plan.HitHigh / (1 + thrown.Length() * 2.5f);
                 for (int k = 0; k < Spray; k++)
                 {
                     var (sin, cos) = MathF.SinCos((random >> 8 & 63) * .1f + k * (MathF.Tau / Spray));
-                    Vector3 Flies(float s) => ((side * cos + other * sin) * s + faces * (4 * s * (1 - s))) * plan.HitHigh + thrown * s;
+                    Vector3 Flies(float s) => ((side * cos + other * sin) * s + faces * (4 * s * (1 - s))) * high + thrown * s;
                     var low = Flies(t * .7f);
-                    to[n++] = new(p + low, wide, Flies(t * .7f + .3f) - low, plan.Strength * shows);
+                    to[n++] = new(p + low, wide, Flies(t * .7f + .3f) - low, shows);
                 }
             }
         }
