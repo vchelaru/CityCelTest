@@ -44,11 +44,38 @@ public class FarAirTests
         Assert.True(most > .4f, $"{most}");
         Assert.Equal(Haze.At(0), haze.Now);
     }
+
+    /// <summary>Mark 75. Lights of a clear night stay as they are, also in the thinner air after rain, and none gets through a haze that hides them.</summary>
+    [Fact]
+    public void Only_a_haze_thicker_than_the_default_takes_from_a_light_and_later_than_from_the_land()
+    {
+        var rain = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt"))).Rain.Haze;
+        foreach (float far in new[] { 5f, 100, 700, 4000 })
+            foreach (var haze in new[] { Haze.Default, Haze.At(0), Haze.At(.5f), Haze.Between(Haze.Default, Haze.None, .7f) }) Assert.Equal(1, FarAir.Through(haze, far, 5));
+        Assert.True(FarAir.Through(rain, 30, 5) > .93f && FarAir.Through(rain, 100, 5) > .8f, $"{FarAir.Through(rain, 30, 5)} {FarAir.Through(rain, 100, 5)}");
+        Assert.InRange(FarAir.Through(rain, 400, 5), .3f, .7f);
+        Assert.True(FarAir.Through(rain, 2000, 5) < .1f && FarAir.Through(Haze.At(2), 2000, 5) < .3f);
+        // smooth as the rain comes
+        for (float wet = 0; wet < 1; wet += .01f) Assert.InRange(FarAir.Through(Haze.Between(Haze.Default, rain, wet), 1000, 5) - FarAir.Through(Haze.Between(Haze.Default, rain, wet + .01f), 1000, 5), 0, .03f);
+    }
 }
 
 [Collection("pictures")]
 public class FarAirPictureTests
 {
+    /// <summary>Mark 75: lamps and windows kilometers away were as bright in a downpour as near ones.</summary>
+    [Fact]
+    public void In_a_downpour_near_lights_stay_and_those_two_kilometers_away_are_gone()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("lights-in-rain");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[0] > 200 && n[1] * 2 > n[0], text);
+        Assert.True(n[2] > 20 && n[3] * 10 < n[2], text);
+        Assert.True(n[4] > 100, text);                    // a graphics card once drew none of the lamps
+    }
+
     [Fact]
     public void Far_things_turn_toward_the_horizon_and_what_is_right_by_the_car_and_the_lights_of_a_city_barely_change()
     {
