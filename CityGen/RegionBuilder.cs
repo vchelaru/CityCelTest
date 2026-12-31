@@ -102,6 +102,8 @@ public sealed class RegionBuilder
         if (_mistakes.Count > 0 && _plan.Land != null) yield break;
         foreach (var f in _plan.Freeways) { Lay(f); yield return null; }
         _plan.Land?.Pass(_region.Freeways);
+        // only now, because that cuts the rivers deeper beside a road, too
+        foreach (var _ in LandRails.Lay(_region)) yield return null;
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
@@ -320,7 +322,7 @@ public sealed class RegionBuilder
         if (!on.Narrow) on = on with { Openings = Openings.Find(on) };
         _region.Freeways.Add(on);
 
-        var road = _region.Land.Add($"freeway {f.Name}");
+        var road = _region.Land.Add(LandRails.Section(f));
         foreach (var (e, s) in new[] { (f.From, 0), (f.To, line.Length) })
         {
             var (at, paved, end, way) = e.Place();
@@ -398,7 +400,6 @@ public sealed class RegionBuilder
                     road.Strips.Add(new("line", line, from + (to - from) * i / n, from + (to - from) * (i + 1) / n, side * InnerLine(Merge) - .09, side * InnerLine(Merge) + .09, side * InnerLine(Merge) - .09, side * InnerLine(Merge) + .09));
         }
         road.Rails.Add(new("barrier", line, begin, length - BarrierFrom, 0, 0));
-        if (on.Over != null) Guard(on, road);
     }
 
     /// <summary>The surface and the paint of a road without a barrier.</summary>
@@ -423,45 +424,6 @@ public sealed class RegionBuilder
                     double Line(double s) => side * Mix(LaneLine(0), (f.Half - Edge) / 2, Math.Min(s, length - s));
                     road.Strips.Add(new("line", line, t, t + 6, Line(t) - .08, Line(t) + .08, Line(t + 6) - .08, Line(t + 6) + .08));
                 }
-        Guard(f, road);
-    }
-
-    /// <summary>Rails where the ground falls away beside a road over the land: along the whole of a freeway, and on bridges. In a tunnel, walls.</summary>
-    void Guard(Freeway f, Layout.Section road)
-    {
-        const double step = 4;
-        var line = f.Line;
-        var land = _plan.Land!.Land;
-        int n = (int)Math.Ceiling(line.Length / step);
-        double At(int i) => line.Length * i / n;
-        foreach (int side in new[] { -1, 1 })
-        {
-            var kinds = Beside.Each(n, i =>
-            {
-                double s = At(i) + step / 2;
-                string kind = f.Over!.Kind(s);
-                if (kind != "" || !f.Narrow) return kind == "" ? "rail" : kind;
-                var (x, y) = line.At(s, side * (f.HalfAt(s) + 6));
-                return land.Height(x, y) < f.Z(s) - 1.6 ? "rail" : "";
-            });
-            // no short gaps
-            for (int i = 1, last = kinds[0] == "" ? -99 : 0; i < n; i++) if (kinds[i] != "") { if (i - last is > 1 and < 6) for (int k = last + 1; k < i; k++) kinds[k] = "rail"; last = i; }
-            for (int i = 0; i < n;)
-            {
-                int k = i;
-                while (k < n && kinds[k] == kinds[i] && k - i < 25) k++;
-                if (kinds[i] != "")
-                {
-                    // near the ends the road gets wider
-                    for (int m = i; m < k; m = At(m) < Merge + step || At(m) > line.Length - Merge - step ? m + 1 : k)
-                    {
-                        int to = At(m) < Merge + step || At(m) > line.Length - Merge - step ? m + 1 : k;
-                        road.Rails.Add(new(kinds[i], line, At(m), At(to), side * f.RailAt(At(m)), side * f.RailAt(At(to))));
-                    }
-                }
-                i = k;
-            }
-        }
     }
 
     void Furnish(Freeway f)
