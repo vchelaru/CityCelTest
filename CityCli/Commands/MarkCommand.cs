@@ -24,12 +24,12 @@ static class MarkCommand
         path = Path.Combine(Path.GetDirectoryName(path)!, $"{mark.Number}_again.png");
         CityGame.Take(new CityRuns(Shots(mark), Path.GetDirectoryName(path)!, mark.Hour, frames.Add, mark.Size) { Picture = path });
         var (count, all) = Flickering(frames, mark.Size, mark.Mouse);
-        return ($"{mark.Number} {mark.State} - {mark.Under}\n{count} of {all} pixels within {Around} of the mark flicker\n{path}", 0);
+        return ($"{mark.Number} {mark.State} - {mark.Under}\n{count} of {all} pixels within {Around} of the mark flicker\n{(mark.Weather is { } w ? $"weather: {w}{(w.Flashes.Length > 0 ? "\nits lightning is not drawn again" : "")}" : "the mark doesn't say its weather: drawn with that of clouds.txt")}\n{path}", 0);
     }
 
-    /// <summary>The view of the mark, then a slow move ahead.</summary>
+    /// <summary>The view of the mark in its weather, then a slow move ahead.</summary>
     public static CityRuns.Shot[] Shots(ZMark m) => Enumerable.Range(0, Frames).Select(i => m.Eye + m.Way * Step * i)
-        .Select(eye => new CityRuns.Shot("", $"mark {m.Number}", m.Car.X, m.Car.Y, m.Car.Z, Eye: eye, Target: eye + m.Way)).ToArray();
+        .Select(eye => new CityRuns.Shot("", $"mark {m.Number}", m.Car.X, m.Car.Y, m.Car.Z, Eye: eye, Target: eye + m.Way, Talk: m.Weather is { } w ? g => { g.Restore(w); return true; } : null)).ToArray();
 
     /// <summary>Pixels near the mark that change and then change back.</summary>
     public static (int Count, int All) Flickering(IReadOnlyList<Color[]> frames, Point size, Point at, int around = Around)

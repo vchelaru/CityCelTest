@@ -110,7 +110,7 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
 
 /// <summary>
 /// When lightning strikes and how bright it is. All of it follows from the steps of the car, a seed and how cloudy it is, so a recorded drive has the same strikes.
-/// The strikes of the button are left out of recordings, as all that the panel does to the sky. No graphics.
+/// Recordings name every strike, those of the button too, but a replay only makes the natural ones again. No graphics.
 /// </summary>
 public sealed class Lightning(LightningSettings settings, int seed = 7)
 {
@@ -131,6 +131,9 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
     public double Time => _steps * Car.Step;
     /// <summary>Those that still give light.</summary>
     public IReadOnlyList<Strike> Now => _now;
+
+    /// <summary>When it last flashed, on the clock of Time. Null: not yet.</summary>
+    public double? Last => _flashes.Where(t => t <= Time).Select(t => (double?)t).Max();
 
     /// <summary>Around a strike, from before it to a second after its last flash: nothing else may flash.</summary>
     public bool Near => _due.Count > 0 || _flashes.Count > 0 && Time - _flashes[^1] < Second;

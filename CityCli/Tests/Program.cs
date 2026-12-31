@@ -1422,6 +1422,25 @@ static string LightningKey(string[] folder)
         var one = seen.Single();
         lines.Add(FormattableString.Invariant($"click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
         if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
+        // with the recording on: the slider of the clouds, and a mark in the light of a strike
+        game.Record();
+        seen.Clear();                                              // its lightning begins again, with another clock
+        game.RunOneFrame();
+        game.CloudPanel.Move(0, .6f);
+        Click();
+        game.Hand = new(600, 100, 0, default, default, default, default, default);
+        typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
+        game.RunOneFrame();
+        game.Hand = default;
+        lines.Add($"marked: {ZMark.Read().Single().Weather}");
+        for (double end = game.Lightning.Time + .1; game.Lightning.Time < end; ) game.RunOneFrame();
+        game.Session!.Dispose();
+        lines.Add("recorded: " + string.Join("; ", Session.Read(game.Session.Path).Events.Where(e => e.Kind is "sky" or "haze" or "strike").Select(e => e.Text)));
+        game.Session = null;
+        // and drawn again
+        game.Sky.Begin(new(0, 680, new(1, 0)));
+        game.Restore(ZMark.Read().Single().Weather!);
+        lines.Add($"again: {game.Weather}");
         for (double end = game.Lightning.Time + 4; game.Lightning.Time < end; ) Click();
         lines.Add("hammered: " + string.Join(' ', seen.SelectMany(s => s.Flares).Select(f => f.At).Order().Select(t => FormattableString.Invariant($"{t:0.000}"))));
     }
