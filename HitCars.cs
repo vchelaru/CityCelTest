@@ -164,7 +164,9 @@ sealed class HitCars
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         if (_things.Carried(body) && IsTruck(body)) Unload(body);
         if (hit.Speed <= hit.Harmless) return;
+        SlowFrames.Did(FramePart.Physics);
         if (Bends?.Invoke(body, b) != false) Bend(body, b, true);
+        SlowFrames.Did(FramePart.Hit);
     }
 
     /// <summary>What a hit does to a car, also one that another player saw. now: false for one from before.</summary>

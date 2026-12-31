@@ -7,7 +7,7 @@ namespace CityCelTest;
 /// <summary>The drops and splashes of Rain on the graphics card, and the grains of Hail: one draw call for each that falls.</summary>
 public sealed class RainBuffers : IDisposable
 {
-    static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
+    internal static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
     static readonly RasterizerState Faces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = OperatingSystem.IsBrowser() };      // drops may be closer than the first surface
     /// <summary>After so many cells the grains that the shader paints on the ground repeat, as Cel.fx has it.</summary>
     const int Cells = 1024;

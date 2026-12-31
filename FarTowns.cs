@@ -145,8 +145,8 @@ static class FarTowns
 sealed class FarBoxes : IDisposable
 {
     readonly record struct Corner(Vector3 At, Vector3 Normal);
-    static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.Normal, 0));
-    static readonly VertexDeclaration BoxLook = new([new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
+    internal static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.Normal, 0));
+    internal static readonly VertexDeclaration BoxLook = new([new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
         new VertexElement(32, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 3), .. Enumerable.Range(0, 6).Select(i => new VertexElement(44 + 4 * i, VertexElementFormat.Color, VertexElementUsage.Color, i))]);
 
     readonly GraphicsDevice _device;
