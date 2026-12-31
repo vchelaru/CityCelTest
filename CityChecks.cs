@@ -270,7 +270,7 @@ public static class CityChecks
         }
     }
 
-    /// <summary>Things that stand in a road over the land, or in its edge. Lamps and gantries stand on the barrier.</summary>
+    /// <summary>Things that stand in a road over the land or in its edge, and what "stands" in land.txt with a part of it in a town. The city loads with them, and a car hits them. Lamps and gantries stand on the barrier.</summary>
     public static IEnumerable<Mistake> OnRoads(Region region)
     {
         var roads = new GroundMap(region.Land);
@@ -296,16 +296,29 @@ public static class CityChecks
                                 });
                                 bad.Add((Catalog.Kind(p.Name), under, deep, aside));
                             }
+                var stand = layout == region.Land ? region.Stands.Find(t => s.Title == FormattableString.Invariant($"{t.What} at {t.At.X:0},{t.At.Y:0}")) : null;
+                if (stand != null)
+                {
+                    var corners = s.Pieces.SelectMany(p => p.Solids()).SelectMany(p => p.Corners).ToArray();
+                    int town = region.Hubs.FindIndex(h => corners.Any(c => h.Bounds.Contains(c.X, c.Y)));
+                    if (town >= 0)
+                    {
+                        var b = region.Hubs[town].Bounds;
+                        var (far, way) = new[] { (b.X1 - corners.Min(c => c.X), "east"), (corners.Max(c => c.X) - b.X0, "west"), (b.Y1 - corners.Min(c => c.Y), "north"), (corners.Max(c => c.Y) - b.Y0, "south") }.Min();
+                        yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} reaches into {region.Plan.Hubs[town].Name}: {(stand.Road == "" ? $"move it {Math.Ceiling(far + .3):0} m or more to the {way}" : $"choose another place along {stand.Road}, or its other side")}"));
+                        continue;
+                    }
+                }
                 if (bad.Count == 0) continue;
                 var (name, on, most, away) = bad.MaxBy(b => b.Deep);
                 string road = on?.Plan.Name ?? "a road";
-                int number = region.Plan.Land?.Land.Stands.FindIndex(t => s.Title == FormattableString.Invariant($"{t.What} at {t.At.X:0},{t.At.Y:0}")) ?? -1;
-                if (number >= 0 && on != null)
+                if (stand != null && on != null)
                 {
-                    var (what, at, _, _) = region.Plan.Land!.Land.Stands[number];
                     static double Out(double from, double by) => Math.Abs(by) < .1 ? from : by > 0 ? Math.Ceiling(from + by) : Math.Floor(from + by);
                     double far = most + .3;
-                    yield return new(on.Plan.Line, FormattableString.Invariant($"the line 'stands {what} {at.X},{at.Y}' of land.txt puts a {name} {most:0.0} m deep into the edge of {road}: move it to {Out(at.X, away.X * far)},{Out(at.Y, away.Y * far)}"));
+                    bool beside = on.Line.Locate(stand.At.X, stand.At.Y, out double at, out double off);
+                    yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} has a {name} {most:0.0} m deep in the edge of {road}: {(stand.Road != "" ? $"choose another place along {stand.Road}, or its other side"
+                        : $"move it to {Out(stand.At.X, away.X * far)},{Out(stand.At.Y, away.Y * far)}{(beside ? $", or write 'stands {stand.What} on {road} at {at:0} {(off > 0 ? "left" : "right")}', which finds the place" : "")}")}"));
                 }
                 else yield return new(s.Order?.Line ?? s.Landmark?.Line ?? on?.Plan.Line ?? 0, FormattableString.Invariant($"{s.Title}: a {name} stands {most:0.0} m deep in the edge of {road}: move it {Math.Ceiling(most + .3):0} m or more away from the road"));
             }

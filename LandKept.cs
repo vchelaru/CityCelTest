@@ -57,6 +57,7 @@ sealed class LandKept(string folder, Region region, Palette palette)
             }
         }
         foreach (var m in region.Land.Marks.Where(m => m.Kind == "road")) { all.Append("\nmark"); Add(m.Area.X0, m.Area.Y0, m.Area.X1, m.Area.Y1); }
+        foreach (var s in region.Stands) { all.Append("\nstands"); Add(s.At.X, s.At.Y, s.Yard); }
         foreach (var r in region.Land.Rails) { all.Append("\nrail ").Append(r.Kind).Append(' ').Append(region.Freeways.FindIndex(f => f.Line == r.Line)); Add(r.S0, r.S1, r.Off0, r.Off1); }
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.Replace("\r", "").ToString())));
     }
