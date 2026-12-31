@@ -13,7 +13,6 @@ namespace CityCelTest;
 sealed class OtherCars(Party party, Car car)
 {
     const float Step = (float)Car.Step;
-    const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
     const float Alone = .12f, Back = .5f;                // s after a hit in which the other car moves by itself, and until which it comes back to what its own computer says
     const float Astray = 4, Tangled = 1.3f, Same = .3f;  // m between what is shown and what is told: too far, too far after Back while they touch, and as good as none.
                                                          // Beyond the first two the computers don't agree who is where, and it goes back through everything, or its way there would push others
@@ -84,7 +83,7 @@ sealed class OtherCars(Party party, Car car)
             return;
         }
         var mine = car.Latest;
-        told.Lead = Flat.Distance(On(told.Newest, mine.Origin), mine.Position) < Close ? 1 : 0;
+        told.Meets(Flat.Distance(On(told.Newest, mine.Origin), mine.Position), car.Motion.Velocity.Length());
         var was = o.Net;
         var net = o.Net = told.Show(_time);
         var at = On(net, mine.Origin);

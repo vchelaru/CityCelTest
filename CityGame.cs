@@ -655,7 +655,7 @@ public sealed partial class CityGame : Game, ITogether
             base.Update(time);
             return;
         }
-        StepParty(seconds);
+        StepParty();
         bool taken = GoOnJumping(seconds) || menu;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();

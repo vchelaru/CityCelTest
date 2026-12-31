@@ -15,7 +15,6 @@ namespace CityCelTest;
 sealed class SharedTraffic
 {
     const float Step = (float)Car.Step;
-    const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
     const float Farthest = 1000;                         // m from a player: beyond that no car is told
     const double Gone = 2.5, Lost = .6;                  // s without news until a car isn't there any more, and until the host takes one back
     const double Asks = .6;                              // s in which the host has to agree that a car is moved here
@@ -78,7 +77,6 @@ sealed class SharedTraffic
         (_party, _car, _others, _dents) = (party, car, others, dents);
         dents.Begin();
         if (!Tells) dents.Clear();
-        else dents.Forgot = (number, came) => party.Say(Kind.Mends, [(byte)number, (byte)(came & 3)]);        // the others only know the last bits of came, so a later one could look like it
         party.Allows = Allows;
         party.AboutTraffic = Write;
         party.OfTraffic = Read;
@@ -90,7 +88,6 @@ sealed class SharedTraffic
     /// <summary>The own traffic goes on where it is.</summary>
     public void End()
     {
-        _dents.Forgot = null;
         if (_traffic == null) return;
         if (_traffic.Told) _traffic.Listen(false);
         else foreach (var c in _traffic.All) if (c.By != 0) GoesOn(_traffic, c, _all[c.Number]);
@@ -102,6 +99,7 @@ sealed class SharedTraffic
         _time += Step;
         if (traffic != _traffic)
         {
+            if (Tells) foreach (var c in _traffic?.All ?? []) if (_all[c.Number] is { Here: true } o) IsGone(c.Number, o.Came);
             _traffic = traffic;
             _all = [.. Enumerable.Range(0, traffic?.All.Count ?? 0).Select(_ => new One())];
             if (!Tells) traffic?.Listen(true);
@@ -121,13 +119,20 @@ sealed class SharedTraffic
             bool was = o.Here && c.Doing != Doing.Away;
             if (Tells) Keep(traffic, things, c, o); else Follow(traffic, things, c, o);
             if (Tells) _came[c.Number] = c.Came;
-            if (Tells && o.Here && c.Doing == Doing.Away) _dents.Forget(c.Number, o.Came);
+            if (Tells && o.Here && (c.Doing == Doing.Away || c.Came != o.Came)) IsGone(c.Number, o.Came);
             o.Here = c.Doing != Doing.Away;
             if (!o.Here || was && Came(c) == o.Came) continue;
             o.Came = Came(c);
             _dents.Now(c.Number, o.Came);
             Renewed?.Invoke(c, _dents.Of(c.Number, o.Came), false);
         }
+    }
+
+    /// <summary>All others are told: they would see it until they have heard nothing of it for a while, and its dents could come back on a later one, because they only know the last bits of came.</summary>
+    void IsGone(int number, int came)
+    {
+        _dents.Forget(number, came);
+        _party.Say(Kind.Mends, [(byte)number, (byte)(came & 3)]);
     }
 
     // ------------------------------------------------------------ dents
@@ -188,7 +193,11 @@ sealed class SharedTraffic
     {
         if (Tells || h.Data.Length < 2) return;
         var (number, came) = (h.Data[0], (int)h.Data[1]);
-        if (h.Data.Length == 2) _dents.Forget(number, came);
+        if (h.Data.Length == 2)
+        {
+            _dents.Forget(number, came);
+            if (number < _all.Length && _all[number].Last.Came == came) _all[number].Net = null;
+        }
         else if (_dents.Remove(number, came, h.Data.AsSpan(2)) && _traffic is { } traffic && number < traffic.All.Count && _all[number].Here && Came(traffic.All[number]) == came)
             Renewed?.Invoke(traffic.All[number], _dents.Of(number, came), true);
     }
@@ -288,7 +297,7 @@ sealed class SharedTraffic
     Pose Show(Smooth net, TrafficCar c)
     {
         var here = _car.Latest.InWorld;
-        net.Lead = Math.Abs(net.Newest.X - here.X) + Math.Abs(net.Newest.Y - here.Y) < Close ? 1 : 0;
+        net.Meets(Math.Abs(net.Newest.X - here.X) + Math.Abs(net.Newest.Y - here.Y), _car.Motion.Velocity.Length());
         return net.Show(_time);
     }
 
