@@ -457,6 +457,17 @@ public sealed class CelRenderer : IDisposable
     /// <summary>xy in meters, z 0..1 over DepthRange along the sunbeams.</summary>
     internal static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
 
+    /// <summary>The place in the world that the shadow maps are around. It follows the eye in large steps, so it depends on where the eye was before, and a mark keeps it.</summary>
+    internal System.Numerics.Vector2 ShadesAround
+    {
+        get => new(_around.X + _origin.X, _around.Y + _origin.Y);
+        set
+        {
+            _around = new(value.X - _origin.X, value.Y - _origin.Y, 0);
+            AimLight();
+        }
+    }
+
     void AimLight()
     {
         var there = Matrix.CreateTranslation(-_around);
