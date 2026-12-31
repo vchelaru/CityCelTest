@@ -9,7 +9,7 @@ public sealed class WreckTests(ITestOutputHelper output)
 {
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm");
+    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm", "super");
     const float Degrees = MathF.PI / 180;
 
     /// <summary>Level, with a wall across the way at some x, or none.</summary>

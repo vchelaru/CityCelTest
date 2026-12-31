@@ -24,7 +24,7 @@ public sealed class BentCar
 
     readonly Flat3[] _pipes = [];
     /// <summary>The ends of its pipes, bent as they are.</summary>
-    public Effects.Outlet[] Outlets(CarDamage car) => Array.ConvertAll(_pipes, p => { var (at, way) = car.End(p); return new Effects.Outlet(at, way); });
+    public Effects.Outlet[] Outlets(CarDamage car) => Array.ConvertAll(_pipes, p => { var (at, way) = car.End(p, _pipes.Where(o => o != p).Select(o => Flat3.Distance(o, p) / 2).Append(.1f).Min()); return new Effects.Outlet(at, way); });
 
     /// <summary>One of the other cars.</summary>
     public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false) { }
