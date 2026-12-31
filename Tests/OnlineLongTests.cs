@@ -346,7 +346,7 @@ public class OnlineLongTests(ITestOutputHelper output)
                 {
                     var there = all[0].Cars.All[o.Number];
                     if (Vector2.Distance(new((float)o.X, (float)o.Y), c.Car.State.InWorld) > 200) continue;
-                    if (there.Doing == Doing.Away && net.Now - left[o.Number] < 2.8) continue;            // it left where nobody looks, and the others drop what they don't hear of for 2.5 s
+                    if (there.Doing == Doing.Away && net.Now - left[o.Number] < .6) continue;            // the news is on its way, maybe a second time
                     seen++;
                     double apart = SharedTrafficTests.Apart(o, there);
                     worst = Math.Max(worst, apart);

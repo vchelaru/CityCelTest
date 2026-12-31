@@ -21,9 +21,6 @@ sealed class Dents
         return true;
     }
 
-    /// <summary>Told about a car whose hits are forgotten.</summary>
-    public Action<int, int>? Forgot;
-
     /// <summary>That hit was none. False: nobody knew of it.</summary>
     public bool Remove(int number, int came, ReadOnlySpan<byte> hit)
     {
@@ -34,9 +31,7 @@ sealed class Dents
 
     public void Forget(int number, int came)
     {
-        if (!_all.TryGetValue(number, out var car) || car.Came != came) return;
-        _all.Remove(number);
-        Forgot?.Invoke(number, came);
+        if (_all.TryGetValue(number, out var car) && car.Came == came) _all.Remove(number);
     }
 
     public IReadOnlyList<byte[]> Of(int number, int came) => _all.TryGetValue(number, out var car) && car.Came == came ? car.Hits : [];
@@ -46,8 +41,8 @@ sealed class Dents
     /// <summary>Forgets what was before that time.</summary>
     public void Now(int number, int came)
     {
-        if (_all.TryGetValue(number, out var car) && car.Came != came) Forget(number, car.Came);
+        if (_all.TryGetValue(number, out var car) && car.Came != came) _all.Remove(number);
     }
 
-    public void Clear() { foreach (var (number, car) in _all.ToArray()) Forget(number, car.Came); }
+    public void Clear() => _all.Clear();
 }
