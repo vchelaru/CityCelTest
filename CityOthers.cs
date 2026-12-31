@@ -14,10 +14,12 @@ namespace CityCelTest;
 /// <summary>The cars of the other players. Each has batches of its own, with the models of the car it is, and bends by the hits that its own computer tells.</summary>
 public sealed partial class CityGame
 {
-    sealed class Other(Batch body, Batch wheels, Batch bare, Batch brakes)
+    sealed class Other(Batch body, Batch wheels, Batch bare, Batch brakes, Batch signal)
     {
         public readonly (Batch Body, Batch Wheels, Batch Bare) Batches = (body, wheels, bare);
         public readonly Batch Brakes = brakes;
+        public readonly Batch Signal = signal;
+        public (int Side, double Since) Blinks;                          // as it came last, and the time here when it began
         public int Type;                                                 // in _cars
         public string? Paint;                                            // the name of its look, as told
         public LoadSize? Load;                                           // what lies on it, as told
@@ -60,7 +62,7 @@ public sealed partial class CityGame
         for (int i = 0; i < Party.Players; i++)
         {
             var (body, wheels, bare) = _scene.Cars[_driven];
-            var other = new Other(Of(body.Model, 1), Of(wheels.Model, 4), Of(bare.Model, 4), new(body.Model, [below], false, moves: true) { Tinted = Tinted.Lamp });
+            var other = new Other(Of(body.Model, 1), Of(wheels.Model, 4), Of(bare.Model, 4), new(body.Model, [below], false, moves: true) { Tinted = Tinted.Lamp }, new(body.Model, [below], false, moves: true) { Tinted = Tinted.Lamp });
             other.Batches.Body.GlintStrength = 1;
             _others[i] = other;
             if (!before.TryGetValue(i, out var old)) { Become(other, _driven); continue; }
@@ -68,7 +70,7 @@ public sealed partial class CityGame
             (other.Paint, other.Load) = (old.Paint, old.Load);
             foreach (var hit in old.All) { other.All.Add(hit); other.New.Enqueue((hit, true)); }
         }
-        _scene.Others = [.. _others.Values.SelectMany(o => new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes })];
+        _scene.Others = [.. _others.Values.SelectMany(o => new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes, o.Signal })];
         if (show) Show(_around);
     }
 
@@ -114,11 +116,7 @@ public sealed partial class CityGame
     /// <summary>The model of a car without dents and with nothing on it, also of the one that is driven here.</summary>
     CelModel WholeOf(int type) => type == _dressed?.Car ? _dressed.Value.Whole : _scene.Cars[type].Body.Model;
 
-    static void Drop(BentLook look)
-    {
-        look.Model.Dispose();
-        look.Brakes?.Dispose();
-    }
+    static void Drop(BentLook look) => look.Dispose();
 
     /// <summary>Looks that were worked out for nothing.</summary>
     void DropLate()
@@ -176,7 +174,7 @@ public sealed partial class CityGame
                 o.Pose = null;                                           // who left
                 Whole(o);
                 var below = SceneRegion.Below(new(Vector4.Zero));
-                foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
+                foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes, o.Signal }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
                 continue;
             }
             o.Now = p;
@@ -190,6 +188,8 @@ public sealed partial class CityGame
             var lamps = p.Brakes ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
             if (lamps != null) o.Brakes.Become(lamps);
             o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);
+            if (p.Signal != o.Blinks.Side) o.Blinks = (p.Signal, _blinkClock);
+            ShowSignal(o.Signal, o.Type, o.Look, (_blinkClock - o.Blinks.Since) % TurnSignal.Beat < TurnSignal.Beat * TurnSignal.LitShare ? p.Signal : 0, body);
         }
     }
 

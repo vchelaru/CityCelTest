@@ -41,7 +41,9 @@ public static class TownEdge
         }
 
         // ---- what lies inside: later ones win
-        var streets = hub.Lands("road", "walk", "ballast", "deck").Concat(mouths).ToList();      // and the rails, which a car can drive along
+        // and the rails, which a car can drive along, and the roads on pillars with the land below them
+        var decks = hub.Decks.SelectMany(d => Enumerable.Range(0, (int)(d.Line.Length / 2) + 1).Select(i => d.Line.At(i * 2) is var (x, y) ? Plot.At(new(-1.2, -d.Edge, 1.2, d.Edge), x, y, d.Line.Degrees(i * 2)) : default));
+        var streets = hub.Lands("road", "walk", "ballast", "deck").Concat(mouths).Concat(decks).ToList();
         var kept = Grounds(hub)
             .Concat(plan.Areas.Where(a => a.Zone.Type is "park" or "plaza").Select(a => (Plot)new Rect(a.Land.X0 + plan.X, a.Land.Y0 + plan.Y, a.Land.X1 + plan.X, a.Land.Y1 + plan.Y))).ToList();
         var anchors = new List<Anchor>();

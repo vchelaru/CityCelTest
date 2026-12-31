@@ -101,9 +101,9 @@ public class OverheadRoadTests
     }
 
     /// <summary>Drives a car through points at 40 km/h. The most it was beside and above or below them, whether it touches something solid, and whether it arrives.</summary>
-    static (float Off, float High, bool Hits, bool Arrives) Drive(IWorld world, List<Vector3> p)
+    internal static (float Off, float High, bool Hits, bool Arrives) Drive(IWorld world, List<Vector3> p, float speed = 40 / 3.6f)
     {
-        const float speed = 40 / 3.6f, step = 1 / 60f;
+        const float step = 1 / 60f;
         var car = new Car(Kei, world, TinyTown.Rules);
         car.Place(new(p[0].X, p[0].Y), MathF.Atan2(p[1].Y - p[0].Y, p[1].X - p[0].X), p[0].Z);
         float off = 0, high = 0;

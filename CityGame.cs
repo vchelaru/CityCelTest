@@ -136,6 +136,8 @@ public sealed partial class CityGame : Game, ITogether
     internal MouseState Hand { get; set; }
     /// <summary>The gamepad of a hidden game.</summary>
     internal GamePadState HandPad { get; set; }
+    /// <summary>What the gamepad of a hidden game says of itself.</summary>
+    internal (string? Name, string? Id) HandPadIs { get; set; }
     /// <summary>The player used the gamepad last, and not the keys: hints name its buttons.</summary>
     internal bool ButtonsLast { get; private set; }
     const float Moved = .3f;                 // of a stick or a trigger, more than one that nobody touches
@@ -161,6 +163,7 @@ public sealed partial class CityGame : Game, ITogether
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
+            game.HandPadIs = default;
             if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
             (game._purse, game._paintJobs) = (null!, null!);
@@ -682,8 +685,10 @@ public sealed partial class CityGame : Game, ITogether
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? HandPad : Pad(out _padNow), lastPad = _pad;
         _pad = pad;
+        if (!hidden) MeetPad(_padNow);
+        else if (HandPadIs != _handPadWas) Meet((_handPadWas = HandPadIs).Name, HandPadIs.Id, "made up");
         if (keys.GetPressedKeyCount() > 0) ButtonsLast = false;
         else if (pad.Buttons != default || pad.DPad != default || Math.Max(pad.Triggers.Left, pad.Triggers.Right) > Moved || Math.Max(pad.ThumbSticks.Left.Length(), pad.ThumbSticks.Right.Length()) > Moved) ButtonsLast = true;
         ReadButtons(pad, lastPad);
@@ -709,6 +714,7 @@ public sealed partial class CityGame : Game, ITogether
         bool taken = GoOnJumping(seconds) || menu;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
+        var (signalLeft, signalRight) = (false, false);
         float lookRight = 0, lookAhead = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad);
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
@@ -743,6 +749,7 @@ public sealed partial class CityGame : Game, ITogether
                 (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down), pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                 input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
+                (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
         }
         if (_robot?.Step(seconds) is { } does) input = does;
@@ -750,6 +757,7 @@ public sealed partial class CityGame : Game, ITogether
         _day.Advance(seconds);
         Haze.Step(seconds);
         LookAround(lookRight, lookAhead, seconds);
+        StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
         if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
@@ -764,10 +772,11 @@ public sealed partial class CityGame : Game, ITogether
         InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
-    static GamePadState Pad()
+    static GamePadState Pad(out int at)
     {
-        for (int i = 0; i < GamePad.MaximumGamePadCount; i++)
-            if (GamePad.GetState(i, GamePadDeadZone.None) is { IsConnected: true } pad) return pad;
+        for (at = 0; at < GamePad.MaximumGamePadCount; at++)
+            if (GamePad.GetState(at, GamePadDeadZone.None) is { IsConnected: true } pad) return pad;
+        at = -1;
         return default;
     }
 
@@ -948,7 +957,9 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Move);
         Dress();
         SlowFrames.Did(FramePart.Dress);
-        Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        _blinkClock += seconds;
+        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -1109,7 +1120,7 @@ public sealed partial class CityGame : Game, ITogether
         if (!_free && Stage.Now?.Plain != true && !_runs.Plain)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
         if (Stage.Now != null) { }

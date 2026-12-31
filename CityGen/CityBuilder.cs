@@ -426,6 +426,7 @@ public sealed partial class CityBuilder
             foreach (var (x, y, z) in new[] { d.Through[0], d.Through[^1] })
                 if (Math.Abs((_relief?.At(x, y) ?? 0) - z) > .05) _mistakes.Add(new(d.Line, FormattableString.Invariant($"{d.Name} begins or ends at {x:0.#},{y:0.#} at a height of {z:0.##}, and the ground there is at {_relief?.At(x, y) ?? 0:0.##}")));
         }
+        PlaceRamps();
         foreach (var c in _plan.Canals)
         {
             _taken.Add(c.Area.Grow(.4));
