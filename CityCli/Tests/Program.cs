@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -1023,6 +1023,54 @@ static string RockLight()
         CityGame.Take(new CityRuns([new("", "", 160, 49.5f, 0, Talk: Flat)], "out", 21, pictures.Add) { City = region, Picture = Path.Combine("out", $"rock{pictures.Count}.png") });
     }
     return $"{pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.R > 60 && c.R > c.B + 10)}";
+}
+
+// Ground with a bank of 1 m on it, drawn as the land is and as a house: how many pixels differ, and how many the shade of the bank covers.
+static string BankShade()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("bank", 160, 54, 0, 0));
+    var corners = new List<SolidVertex>();
+    void Side(Microsoft.Xna.Framework.Vector3 n, params (float X, float Y, float Z)[] at)
+    {
+        foreach (int k in new[] { 0, 1, 2, 0, 2, 3 })
+            corners.Add(new() { Position = new(at[k].X, at[k].Y, at[k].Z), Normal = new(new(n, 0)), Light = Microsoft.Xna.Framework.Color.White, Mid = Microsoft.Xna.Framework.Color.White, Shade = Microsoft.Xna.Framework.Color.Black });
+    }
+    Side(new(0, 0, 1), (-9, -9, 1), (9, -9, 1), (9, 9, 1), (-9, 9, 1));
+    Side(new(0, 0, 1), (-3, -3, 2), (3, -3, 2), (3, 3, 2), (-3, 3, 2));
+    foreach (var (x, y) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
+    {
+        (float, float, float) At(int side, float z) => (3 * (x - y * side), 3 * (y + x * side), z);
+        Side(new(x, y, 0), At(-1, 1), At(1, 1), At(1, 2), At(-1, 2));
+    }
+    // and a pond, whose corners have its current in place of a normal
+    int land0 = corners.Count;
+    Side(default, (5, -9, 1.1f), (9, -9, 1.1f), (9, 9, 1.1f), (5, 9, 1.1f));
+    for (int i = land0; i < corners.Count; i++) corners[i] = corners[i] with { Mid = GroundPaint.Marked("water", Microsoft.Xna.Framework.Color.White) };
+    var all = corners.ToArray();
+    using (var w = new BinaryWriter(File.Create(CityFiles.Model("bank"))))
+    {
+        foreach (int n in new[] { all.Length, all.Length, 0 }) w.Write(n);
+        foreach (float n in new[] { -9f, -9, 0, 9, 9, 2 }) w.Write(n);
+        foreach (var c in all) { foreach (float n in new[] { c.Position.X, c.Position.Y, c.Position.Z }) w.Write(n); w.Write(c.Normal.PackedValue); w.Write(0); }
+        for (int i = 0; i < all.Length; i++) w.Write(i);
+        var gray = "0 #C8BEAF"u8;
+        w.Write(gray.Length);
+        w.Write(gray);
+    }
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    foreach (bool land in new[] { false, true })
+    {
+        bool Become(CityGame game)
+        {
+            game.Scene.Areas.First(b => b.Model.Name == "bank").Become(CelModel.Steps(work => work(game.GraphicsDevice), all, Enumerable.Range(0, all.Length).ToArray(), [], land ? [all.Length / 3] : null).Last(m => m != null)!);
+            return true;
+        }
+        CityGame.Take(new CityRuns([new("", "", 160, 20, 0, Eye: new(160, 53, 16), Target: new(160, 54, 0), Talk: Become)], "out", 14.4, pictures.Add) { City = region, Picture = Path.Combine("out", land ? "bank-land.png" : "bank-house.png") });
+    }
+    return $"{pictures[0].Zip(pictures[1]).Count(p => Math.Abs(p.First.G - p.Second.G) > 60)} {pictures[0].Count(c => c.G < 60)}";
 }
 
 static string HillTrees()

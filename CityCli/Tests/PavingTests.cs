@@ -40,4 +40,22 @@ public class PavingTests
         Assert.Equal(", surfaces: grass of ground or rail +0 mm lift 0 mm", Under(30));
         Assert.Equal("", ZMark.Faces(batches, new(0, 0, 5), Vector3.UnitZ, null, Folder.Materials));
     }
+
+    /// <summary>A bright stripe that something shades, and a bank with the normal of a steeper one, are in the mark itself (mark 85).</summary>
+    [Fact]
+    public void A_mark_says_what_the_light_does_there()
+    {
+        SolidVertex At(float x, float y, float z) => new() { Position = new(x, y, z), Normal = new(new(0, 0, 1, 0)) };
+        // level ground with a wall on it
+        var model = new CelModel(null, [At(-9, -9, 0), At(9, -9, 0), At(9, 9, 0), At(2, -9, 0), At(2, 9, 0), At(2, 0, 2)], [0, 1, 2, 3, 4, 5], []);
+        var batches = new[] { new Batch(model, [default], true) };
+        var sun = Vector3.Normalize(new(1, 0, 1));
+        string Light(float x, float y) => new Vector3(x, y, 5) is var eye ? ZMark.Light(batches, eye, -Vector3.UnitZ, ZMark.Find(batches, eye, -Vector3.UnitZ), sun) : "";
+        Assert.Equal(", light: faces the sun 0.71, lies 0.71, before the sun: ground or rail after 0.71 m", Light(1.5f, 0));
+        Assert.Equal(", light: faces the sun 0.71, lies 0.71, before the sun: nothing", Light(4, 0));
+        Assert.Equal("", ZMark.Light(batches, new(0, 0, 5), Vector3.UnitZ, null, sun));
+        var bank = new[] { new Batch(new CelModel(null, [At(-9, -9, 9), At(9, -9, -9), At(9, 9, -9)], [0, 1, 2], []), [default], true) };
+        var above = new Vector3(3, -1, 9);
+        Assert.StartsWith(", light: faces the sun 0.71, lies 1.00, ", ZMark.Light(bank, above, -Vector3.UnitZ, ZMark.Find(bank, above, -Vector3.UnitZ), sun));
+    }
 }

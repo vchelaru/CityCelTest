@@ -105,7 +105,7 @@ public sealed class Batch
     internal static float Farthermost = float.MaxValue;
     /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
     internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
-    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade.</summary>
+    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade. Only for the sides that the sun shines on, see CasterVS in Cel.fx.</summary>
     internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
