@@ -6,7 +6,10 @@ namespace CityCelTest;
 public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0, bool Hail = false)
 {
     /// <summary>Rain brings more clouds, and the hardest one all of them. falls: as hard as it rains now.</summary>
-    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much };
+    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much, Stormy = 1 - (1 - falls) * (1 - falls) };
+
+    /// <summary>How dark the rain alone makes the clouds and the light, 0 to 1. A light rain already does much of it.</summary>
+    internal float Stormy { get; init; }
 
     /// <summary>Much without what the rain adds. Null: no rain does.</summary>
     internal float? Dry { get; init; }
