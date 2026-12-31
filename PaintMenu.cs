@@ -42,6 +42,8 @@ public sealed class PaintMenu
         _root.AddToRoot();
     }
 
+    /// <summary>How much of a window of this shape is covered by the panel, from the right.</summary>
+    public static float Part(float aspect) => (Wide + 2 * Inside + Edge) / (720 * aspect);
     public bool Open => _root.Visible;
     /// <summary>The look that is marked, which the car in the room wears.</summary>
     public int Marked { get; private set; }
