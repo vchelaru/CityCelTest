@@ -49,6 +49,15 @@
 26. Every trip starts and ends where somebody has a reason to be: home, work, shop, school, station, field. Large towns draw more trips than small ones. [check]
 27. Morning: from homes to work and to the station. Midday: deliveries and shopping. Evening: back home. Night: almost empty, except in the center. Strong in a suburb, weak in a hamlet. [check]
 
+## The shape of a town's streets
+
+The numbers are first guesses, to be replaced by ones measured on maps of real towns.
+
+28. Streets follow what was there first: an old road, a river, a slope, the edge of the fields, the way to a shrine or a station. They bend and meet at uneven angles. A grid is one small part that was planned at one time, and the next part lies at another angle. [check]
+29. No street in a town runs straight for more than about 250 m of view. A bend, a T-junction or a building closes the view, and something new comes into sight every few seconds. A long curve with nothing new is just as boring. [check]
+30. A road overhead has a line of its own: it crosses over streets, blocks, rails or water, and is a faster way between two places far apart. It never follows the street below it for long. [check]
+31. Its ramp leaves the side of a road in a lane of its own and joins the other road beside the traffic, not at a crossing. [check]
+
 ## What a place of each size has
 
 | Place | Has | Doesn't have |

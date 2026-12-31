@@ -173,3 +173,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 ## Sakura, the first grown town
 
 The user played it and was not impressed: long curved roads are boring, the long straight ways into town too, and the same buildings repeat over and over. It is a test to learn from, probably nowhere near final. Nothing gets fixed until the user says so.
+
+## Shinto, the big downtown
+
+The user played it: an improvement, with some good things. Bad: far too much of a grid, which Japan isn't; long, boring, straight roads; the road overhead mirrors the road below it, which makes it pointless; its ramp is an intersection, which is weird. The numbers are in `TOWN-TEST.md`, the rules in `WORLD.md` 28 to 31. The next step is the tools, not mending this town.
