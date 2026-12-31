@@ -13,7 +13,7 @@ The night the player's character is born, so the story starts where their life s
 
 The parents have no garage, and that is a critical part of the story. Their names are open.
 
-- *(proposal)* It can't be failed, and there is no timer.
+- One hit of more than 5 % damage fails it (user, the number can be tuned): it fades out, says something like "Be sure to drive safely", and starts over. *(proposal)* It starts over at the drive and not at the talks, and there is no timer.
 - *(proposal)* Few turns and lit things to steer by, because it is the first time the player drives, and in the dark.
 
 ## Your 16th birthday (user, placeholder)
