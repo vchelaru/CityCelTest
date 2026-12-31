@@ -658,7 +658,7 @@ sealed class LandShape
             }
     }
 
-    /// <summary>A castle on its hill: a stone base and white floors that get smaller, each with its roof.</summary>
+    /// <summary>The castle on its hill.</summary>
     void Works()
     {
         foreach (var m in _land.Marks.Where(m => m.Name == "Castle"))
@@ -666,40 +666,7 @@ sealed class LandShape
             var top = m.At;
             for (int i = -20; i <= 20; i++) for (int k = -20; k <= 20; k++) { var q = m.At + new Spot(i * 10, k * 10); if (_land.Height(q.X, q.Y) > _land.Height(top.X, top.Y)) top = q; }
             var at = new Vector3((float)top.X, (float)top.Y, (float)_land.Height(top.X, top.Y) - _down - 7);
-            var way = Vector3.Normalize(new Vector3(1, .25f, 0));
-            Tier(at, way, 24, 19, 15, "stone", .8f);
-            float z = 15;
-            foreach (var (l, w, h) in new[] { (17f, 13f, 6f), (13.5f, 10.5f, 5.5f), (10.5f, 8f, 5f), (7.5f, 5.8f, 4.6f), (5f, 4f, 4.2f) })
-            {
-                Tier(at + Vector3.UnitZ * z, way, l, w, h, "white", 1);
-                Roof(at + Vector3.UnitZ * (z + h), way, l + 2.4f, w + 2.4f, 2.6f, l * .78f, w * .7f);
-                z += h + 1.4f;
-            }
-        }
-
-        void Tier(Vector3 at, Vector3 way, float l, float w, float h, string color, float narrow)
-        {
-            var side = new Vector3(-way.Y, way.X, 0);
-            Vector3 P(int x, int y, int z) => at + way * (l * x * (z == 1 ? narrow : 1)) + side * (w * y * (z == 1 ? narrow : 1)) + Vector3.UnitZ * (h * z);
-            foreach (var (a, b) in new[] { ((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)) })
-            {
-                Face(P(a.Item1, a.Item2, 0), P(b.Item1, b.Item2, 0), P(b.Item1, b.Item2, 1), P(a.Item1, a.Item2, 1), color);
-                Ink(P(a.Item1, a.Item2, 0), P(a.Item1, a.Item2, 1), 1, l);
-            }
-            Face(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), color);
-        }
-
-        void Roof(Vector3 at, Vector3 way, float l, float w, float h, float l1, float w1)
-        {
-            var side = new Vector3(-way.Y, way.X, 0);
-            Vector3 P(int x, int y, bool up) => at + way * ((up ? l1 : l) * x) + side * ((up ? w1 : w) * y) + Vector3.UnitZ * (up ? h : 0);
-            foreach (var (a, b) in new[] { ((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)) })
-            {
-                Face(P(a.Item1, a.Item2, false), P(b.Item1, b.Item2, false), P(b.Item1, b.Item2, true), P(a.Item1, a.Item2, true), "roof_gray");
-                Ink(P(a.Item1, a.Item2, false), P(b.Item1, b.Item2, false), 1.3f, l * 2); Ink(P(a.Item1, a.Item2, false), P(a.Item1, a.Item2, true), 1.1f, l * 2);
-            }
-            Face(P(-1, -1, true), P(1, -1, true), P(1, 1, true), P(-1, 1, true), "roof_gray");
-            Face(P(-1, 1, false), P(1, 1, false), P(1, -1, false), P(-1, -1, false), "roof_gray");
+            Castle.Shape((a, b, c, d, color) => Face(at + a, at + b, at + c, at + d, color), (a, b, width, size) => Ink(at + a, at + b, width, size));
         }
     }
 

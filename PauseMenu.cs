@@ -24,6 +24,8 @@ public interface ITogether
     Action? ShowAddress { get; }
     /// <summary>What is in the boxes: what was typed there the last time.</summary>
     string[] Typed { get; }
+    /// <summary>Whether Host would work now. If not, Lines say why.</summary>
+    bool CanHost();
     void Host();
     void Join();
     void Leave();
@@ -129,7 +131,7 @@ public sealed class PauseMenu
             }
             else if (_together != null)
             {
-                Row("Host a game", () => Go(Page.Host));
+                Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
             }
             if (_sharpness != null)

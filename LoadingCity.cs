@@ -22,6 +22,7 @@ public sealed partial class CityGame
     /// <summary>Called once, when the city is on screen.</summary>
     public Action? Loaded { get; init; }
     IEnumerator<float?>? _steps;
+    IEnumerator<string>? _draws, _nightDraws;                        // see FirstDraws. Not in a browser: there everybody would wait for them
 
     /// <summary>Milliseconds of loading between two frames. In a browser, where nothing goes on beside it, more.</summary>
     double Turn => _loading == null ? double.MaxValue : Web ? 30 : 10;
@@ -53,6 +54,7 @@ public sealed partial class CityGame
         StartRenderer(palette);
         _loading = new Loading(GraphicsDevice, _renderer, palette, Web ? Loading.Page : 0);
         _steps = LoadCity().GetEnumerator();
+        if (!Web) (_draws, _nightDraws) = (FirstDraws.Ahead(GraphicsDevice, _fx, false).GetEnumerator(), FirstDraws.Ahead(GraphicsDevice, _fx, true).GetEnumerator());
         Counted = 0;
     }
 
@@ -67,9 +69,14 @@ public sealed partial class CityGame
         long start = Stopwatch.GetTimestamp();
         while (_steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
         {
-            if (!_steps.MoveNext()) _steps = null;
+            if (!_steps.MoveNext())
+            {
+                if (_draws?.MoveNext() == true) continue;
+                _nightDraws?.Dispose();                                       // the rest waits for the next start, or for the night
+                _steps = null;
+            }
             else if (_steps.Current is { } done) Counted += done;
-            else break;
+            else if (_draws?.MoveNext() != true && _nightDraws?.MoveNext() != true) break;       // while it waits for another thread, the graphics card has nothing to do
         }
         _loading.Made(all ? 1 : Math.Min(Counted / All, .95f));
         _loading.Step((float)time.ElapsedGameTime.TotalSeconds);

@@ -157,6 +157,18 @@ public class PictureTests
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
+    /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
+    [Fact]
+    public void Host_a_game_says_at_once_who_has_the_port()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("host-port");
+        Assert.True(code == 0, text);
+        Assert.Equal(["keys: Main Host a game, names the program", "mouse: Main Host a game, names the program", "gamepad: Main Host a game, names the program", "free: Host box 0, says nothing",
+            "taken before Start: Main Resume, names the program", "Start: Main Resume, hosts",
+            "when=chosen error=AddressAlreadyInUse", "when=chosen error=AddressAlreadyInUse", "when=chosen error=AddressAlreadyInUse", "when=start error=AddressAlreadyInUse", "holders recorded: 4"], text.Split('\n'));
+    }
+
     [Fact]
     public void Map_and_shot_draw_what_they_print()
     {

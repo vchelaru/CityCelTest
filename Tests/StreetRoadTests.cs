@@ -89,7 +89,18 @@ public class StreetRoadTests
             Assert.All(pieces, p => Assert.InRange(p.Base!.Value - land.Height(p.X, p.Y), -.3, .2));
             Assert.All(pieces, p => Assert.True(new LandGround(region).InYard(p.X, p.Y), p.Name));
         }
-        Assert.Contains("can't stand", Assert.Throws<FormatException>(() => new Land(Ground("lane=3.3") + "\nstands castle 0,0")).Message);
+        Assert.Contains("can't stand", Assert.Throws<FormatException>(() => new Land(Ground("lane=3.3") + "\nstands pagoda 0,0")).Message);
+    }
+
+    [Fact]
+    public void The_castle_is_dug_into_its_hill_and_stops_cars()
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground("lane=3.3") + "\nstands castle 400,330"));
+        var region = RegionBuilder.Build(plan);
+        var castle = region.Land.Sections.SelectMany(s => s.Pieces).Single(p => p.Name == "castle");
+        foreach (var (x, y) in new[] { (-48, -38), (48, -38), (48, 38), (-48, 38) }) Assert.True(castle.Base < plan.Land.Land.Height(400 + x, 330 + y));
+        Assert.NotEmpty(Catalog.Solids("castle"));
     }
 
     [Fact]

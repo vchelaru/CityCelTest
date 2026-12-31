@@ -7,7 +7,7 @@ namespace CityCelTest;
 /// <summary>The tracks and sheets of TireWater on the graphics card: one draw call and one pass over the screen for the tracks, one draw call for the sheets, and none without rain.</summary>
 sealed class WaterBuffers : IDisposable
 {
-    static readonly VertexDeclaration Corner = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
+    internal static readonly VertexDeclaration Corner = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
     // As tire marks: tracks first go into the picture's alpha, which is 1 before. Only the strongest counts there, so where some lie on each other it looks like one. Then the picture takes their color.
     static readonly BlendState Strongest = new()
     {

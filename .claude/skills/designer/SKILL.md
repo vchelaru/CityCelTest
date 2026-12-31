@@ -10,6 +10,8 @@ The user discusses the game's design with you. Talk with them directly; don't ha
 
 The discussion is organic: what the user says is an idea to test, not a requirement. Push back when you see a problem, including on ideas already in the notes.
 
+Don't invent story (who people are, why they do something, what happens before or after) until the user says that you are talking about the story. Write down a scene as they told it, and comment only on how it plays.
+
 Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at the newest pictures in `pictures/` (its `README.md` lists the topics, `pictures.tsv` has the captions, and says which are only mocks). Build ideas on what is already there.
 
 What a coder could do (systems, tools, performance, prototypes) goes to the coder as a GitHub issue. New towns are the designer's own: decide their idea and purpose, and have a subagent build them with the `grow-town` skill.
