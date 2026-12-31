@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="360" alt="Typing the code of a game with a gamepad, in the pause menu"></a>
 
 ## [Cars](cars.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-31-towns/tenjin-pole-in-lane.jpg" width="360" alt="Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="360" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a>
 
 ## [Flicker](flicker.md)
 
