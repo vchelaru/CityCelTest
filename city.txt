@@ -116,7 +116,7 @@ road Minami   street  42,-75  -> 158,-75
 area shopping  50,55     -> 150,120
 area downtown  -30,-120  -> 230,120
 
-landmark radiotower on Minami at 100 south
+landmark radiotower on Minami at 62 south
 
 lot on Chuo at 20 north = konbini
 

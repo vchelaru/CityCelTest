@@ -104,6 +104,8 @@ public sealed class Layout
         public readonly string Title = title;
         public LotPlan? Order;                                  // the line of the plan that asks for this lot
         public LandmarkPlan? Landmark;                          // the line that asks for this landmark
+        public (Written Line, string Name)? Over;               // the line that asks for this footbridge or gate, and what it is
+        public Plot? Land;                                      // what a landmark or an ordered lot needs for itself
         public (Road Road, int Side)? On;                       // where a lot or a landmark stands
         public (double From, double To) Along;                  // where a lot begins and ends along its road, as the plan counts
         public readonly List<Piece> Pieces = new();
@@ -158,7 +160,7 @@ public sealed class Layout
         foreach (var s in Sections)
         {
             var to = moved.Add(s.Title);
-            (to.Order, to.Landmark, to.On, to.Along) = (s.Order, s.Landmark, s.On, s.Along);
+            (to.Order, to.Landmark, to.Over, to.Land, to.On, to.Along) = (s.Order, s.Landmark, s.Over, s.Land?.Moved(dx, dy), s.On, s.Along);
             to.Pieces.AddRange(s.Pieces.Select(p => p with { X = p.X + dx, Y = p.Y + dy }));
             to.Marks.AddRange(s.Marks.Select(m => m with { Area = Shift(m.Area), Top = m.Top?.Moved(new((float)dx, (float)dy, 0)), Turned = m.Turned?.Moved(dx, dy) }));
             to.Strips.AddRange(s.Strips.Select(t => t with { Line = Line(t.Line) }));

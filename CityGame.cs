@@ -951,9 +951,8 @@ public sealed partial class CityGame : Game
         float far = _onLand ? 20000 : 8000;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, far);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
-        // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
+        // on the way to a city on a hill the mountain moves to the right, so that it stands beside the avenue
         float near = _around.Regions.SelectMany(r => r.Built.Region.Hubs).Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
-        _scene.Towering.Move(0, new Copy(from + new Vector4(0, 0, -900 * (1 - near) - 15, 0)), _origin);
         var peak = _scene.Peak;
         var (sin, cos) = MathF.SinCos(-.62f * near);
         var aside = new Vector4(peak.X * cos - peak.Y * sin, peak.X * sin + peak.Y * cos, peak.Z, peak.W);

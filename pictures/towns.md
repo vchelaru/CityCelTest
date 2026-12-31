@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/shinto-tower-before-after.jpg"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="480" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a><br>
+Shinto's radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing
+
 <a href="2026-12-30-towns/island-bridge.jpg"><img src="2026-12-30-towns/island-bridge.jpg" width="480" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a><br>
 The bridge to the shrine island bends, so the island comes into view slowly
 
