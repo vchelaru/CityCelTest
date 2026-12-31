@@ -29,11 +29,15 @@ public sealed class Road
     public Written Line;                                        // of the plan
     /// <summary>The section of the town that it belongs to, or "" for a street that they share.</summary>
     public string Section => Line.Section;
-    public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "alley" => 1.4, "railway" => Railway.Half, _ => 2.4 };           // half the carriageway
-    public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, "railway" => 0, _ => .5 };          // sidewalk, on each side
+    public double Half => Class switch { "avenue" => 10.5, "main" => 6, "street" => 3.5, "quiet" or "old" => 2.5, "narrow" => 1.5, "alley" => 1.4, "railway" => Railway.Half, _ => 2.4 };           // half the carriageway
+    public double Walk => Class switch { "avenue" => 5.6, "main" => 3.4, "street" => 2.4, "quiet" or "old" => 1, "railway" or "narrow" => 0, _ => .5 };          // sidewalk, on each side
+    /// <summary>Asphalt from house to house: people walk on the strip at its edge, which is as high as the road.</summary>
+    public bool Flush => Class is "quiet" or "old" or "narrow";
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
     public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
-    public int Rank => Class switch { "avenue" or "main" => 0, "street" => 1, _ => 2 };
+    public int Rank => Class switch { "avenue" or "main" => 0, "street" or "old" => 1, _ => 2 };
+    /// <summary>Where two such roads cross, people have zebra crossings, and lights if one is a main road.</summary>
+    public bool Zebras => Rank < 2 && !Flush;
     public (double X, double Y) At(double u, double off) => Course is { } line ? line.At(u + Lead, off) : Vertical ? (C + off, u) : (u, C + off);
     /// <summary>The way it runs there.</summary>
     public (double X, double Y) Way(double u) => Course is { } line ? line.Way(u + Lead) : Vertical ? (0, 1) : (1, 0);
@@ -158,7 +162,7 @@ public sealed class Plan
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
     public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park", "plaza" };
-    public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley" };
+    public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley", "quiet", "old", "narrow" };
     public static readonly string[] TreeTypes = { "zelkova", "ginkgo", "camphor", "cherry" };
     public static string[] LandmarkTypes => new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school" }.Concat(Catalog.Own.Where(t => t.IsLandmark).Select(t => t.Name)).ToArray();
     public Written Line;                                        // of its hub line
