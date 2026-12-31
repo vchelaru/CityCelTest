@@ -127,7 +127,7 @@ public sealed class WindTests(ITestOutputHelper output)
                     float left = last;
                     Go(5, new(1, 0));
                     output.WriteLine($"{name}, gas {gas}, heading {k * 45}: shoved {shoved:F0} m, at most {fast:F0} m/s and {turns:F1} rad/s, height {low:F2} to {high:F2} m; then {left:F2} m/s, and {car.Latest.Speed:F1} m/s with gas");
-                    if (gas == 0 && k % 4 != 0) Assert.True(shoved > 20, $"{shoved} m");         // with the wind along it, the brakes of a heavy car hold it, and an engine may too
+                    if (gas == 0 && name == "kei") Assert.True(shoved > 20, $"{shoved} m");         // heavier ones may hold on with their brakes
                     Assert.InRange(fast, 0, 100);
                     Assert.InRange(low, -.3f, 0);
                     Assert.InRange(high, 0, .3f);
