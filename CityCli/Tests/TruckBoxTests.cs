@@ -1,0 +1,158 @@
+using CarPhysics;
+using CityCelTest;
+using Damage;
+using Microsoft.Xna.Framework;
+using Xunit;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+using Quaternion = System.Numerics.Quaternion;
+
+namespace CityCli.Tests;
+
+/// <summary>The boxes on a truck, which fly off when it is hit hard.</summary>
+public class TruckBoxTests
+{
+    sealed class Level : IWorld
+    {
+        public Flat PushOut(Flat c, float r) => default;
+        public (float, Surface) GroundAt(Flat point) => (0, Surface.Road);
+    }
+
+    static readonly Palette Colors = Load();
+    static Palette Load() { CityFiles.FindRoot(); return new(CityFiles.Materials); }
+    static readonly BentCar Truck = new(CityFiles.Model("truckbody"), Array.Find(Traffic.CarKind.All, k => k.Model == "truckbody")!, Colors);
+
+    /// <summary>A truck at 12, 0, with everything that the game has for hits.</summary>
+    sealed class Stand
+    {
+        public readonly Movables Things;
+        public readonly Scene Scene;
+        public readonly HitCars Hit;
+        public readonly List<Movables.Thrown> Thrown = [];
+        public readonly int Truck = Placed.Length - 1;
+        public float Hardest;
+        static readonly Placed[] Placed = [.. CityCelTest.Things.Parts, new("truck", new(12, 0), 0, 0)];
+
+        public Stand(float heading = 0)
+        {
+            Things = new([.. Placed[..^1], Placed[^1] with { Heading = heading }], CityCelTest.Things.Kinds);
+            Scene = new(_ => { }, Colors, new(0, 0, 1, 1), [], Things);
+            Hit = new(_ => { }, Things, Scene, new(_ => { }, Things, Scene)) { Dropped = Thrown.Add };
+            var hurt = Things.Hurt!;
+            Things.Hurt = (i, b) => { if (i == Truck) Hardest = Math.Max(Hardest, b.Speed); hurt(i, b); };
+        }
+
+        public Batch Bent => Assert.Single(Scene.Bent, b => b.Model.Name == "damaged car");
+        public Movables.Thrown[] Boxes => Thrown.Where(t => MathF.Abs(t.Size.X - t.Size.Z) < .02f && MathF.Abs(t.Size.X - t.Size.Y) < .02f).ToArray();
+
+        /// <summary>A car that brakes after the hit drives into it from the west, at so many km/h. own: how fast the truck drives until then.</summary>
+        public Stand Ram(float speed, float own = 0)
+        {
+            var hitter = new Hitter { Solid = CityCelTest.Things.Kinds["car"].Solid, At = new(4, 0, .5f), Turn = Quaternion.Identity, Mass = 700, Inertia = 1.2f, Velocity = new(speed / 3.6f, 0, 0) };
+            var turn = Things.Place(Truck, default).Turn;
+            var ahead = Flat3.Transform(Flat3.UnitX, turn);
+            for (int i = 0; i < 960; i++)
+            {
+                if (own > 0 && !Things.IsAwake(Truck) && Hardest == 0) Things.Drive(Truck, default, Things.Place(Truck, default).At + ahead * (own / 3.6f / 120), turn, ahead * (own / 3.6f));
+                if (Things.Step(1 / 120f, new Level(), default, ref hitter) || Things.IsAwake(Truck)) hitter.Velocity *= .985f;
+                hitter.At += hitter.Velocity / 120;
+                Hit.Follow(true);
+            }
+            return this;
+        }
+
+        /// <summary>None of them hangs over the bed or lies in it: each is on the road, or on another one.</summary>
+        public void AllLieOnTheRoad()
+        {
+            foreach (var b in Boxes)
+            {
+                var (at, turn) = Things.Place(b.Body, default);
+                float middle = (at + Flat3.Transform(new(0, 0, b.Size.Z / 2), turn)).Z;
+                Assert.InRange(middle, b.Size.Z / 2 - .02f, b.Size.Z / 2 + .02f);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_harder_hit_loosens_more_boxes_and_a_light_one_none_on_a_parked_and_on_a_driving_truck()
+    {
+        foreach (float heading in new[] { 0, MathF.PI / 2, MathF.PI })
+        {
+            var hits = Array.ConvertAll(new[] { 20f, 30, 50, 80 }, v => new Stand(heading).Ram(v));
+            int[] boxes = Array.ConvertAll(hits, h => h.Boxes.Length);
+            Assert.True(boxes[0] == 0 && boxes[1] == 0 && boxes[2] is > 0 and < 4 && boxes[3] == 4, $"{heading}: {string.Join(", ", boxes)}");
+            foreach (var h in hits) h.AllLieOnTheRoad();
+        }
+        // a truck that is stopped by a car doesn't stop its boxes: they fly on ahead, to the west
+        var met = new Stand(MathF.PI).Ram(40, 40);
+        Assert.Equal(4, met.Boxes.Length);
+        Assert.All(met.Boxes, b => Assert.True(b.Velocity.X < -5, $"{b}"));
+        met.AllLieOnTheRoad();
+    }
+
+    [Fact]
+    public void A_box_that_has_left_is_gone_from_every_picture_of_the_truck_until_it_is_whole_again()
+    {
+        static int Of(CelModel m, string color) => m.Corners.Count(c => c.Mid.PackedValue == Colors[color].Item2.PackedValue);
+        var whole = new CelModel(null, CityFiles.Model("truckbody"), Colors);
+        Assert.True(Of(whole, "wood") > 0 && Of(whole, "orange") > 0);
+        var some = new Stand().Ram(30);
+        Assert.Equal(4, Truck.Body.PartOf.Where(p => CarDamage.IsBox((int)p)).Distinct().Count());
+
+        var car = new CarDamage(Truck.Body);
+        float High(CarDamage c) => Truck.Model(null, c).Corners.Where(k => k.Position.X < .2f).Max(k => k.Position.Z);
+        Assert.True(High(car) > 1.3f);
+        car.Take(new(new(-1.65f, 0, .5f), Flat3.UnitX, 14, 1.4f, .75f));
+        Assert.True(High(car) < 1.15f, "the gates of the bed are the highest now");
+
+        // far away and in the shadow maps too
+        var hit = new Stand().Ram(80);
+        for (int c = 0; c < CelRenderer.CascadeCount; c++) Assert.Same(hit.Bent.Model, hit.Bent.Caster(c).Model);
+        for (int band = 0; band < CelRenderer.LineBands.Length; band++) Assert.Same(hit.Bent.Model, hit.Bent.At(band));
+        Assert.NotNull(some.Bent.Far);                                       // it has all of them
+        hit.Hit.Forget(hit.Truck);
+        Assert.DoesNotContain(hit.Scene.Bent, b => b.Model.Name == "damaged car");
+        hit.Things.Hurt!(hit.Truck, new(new(-1.65f, 0, .5f), Flat3.UnitX, 14, 1.4f, .75f));
+        hit.Hit.Follow(true);
+        Assert.Equal(8, hit.Boxes.Length);                                   // another truck with a load of its own
+    }
+
+    [Fact]
+    public void A_box_looks_on_the_road_as_it_did_on_the_truck_and_has_a_lower_side()
+    {
+        var car = new CarDamage(Truck.Body);
+        var before = Truck.Draw(car).Corners;
+        car.Take(new(new(-1.65f, 0, .5f), Flat3.UnitX, 14, 1.4f, .75f));
+        var boxes = car.Off.Where(CarDamage.IsBox).ToArray();
+        Assert.Equal(4, boxes.Length);
+        foreach (int box in boxes)
+        {
+            var (corners, _, edges) = Truck.Draw(car, null, box);
+            Vector3 low = new(9), high = new(-9);
+            foreach (var c in corners) (low, high) = (Vector3.Min(low, c.Position), Vector3.Max(high, c.Position));
+            var size = high - low;
+            Assert.True(size.X is > .45f and < .61f && MathF.Abs(size.X - size.Y) < .005f && MathF.Abs(size.X - size.Z) < .005f, $"{size}");
+            Assert.True(edges.Length > 0);
+            Assert.All(corners, c => Assert.Contains(before, o => (o.Light, o.Mid, o.Shade) == (c.Light, c.Mid, c.Shade)));
+            float area = 0, below = 0;
+            for (int i = 0; i < corners.Length; i += 3)
+            {
+                var across = Vector3.Cross(corners[i + 1].Position - corners[i].Position, corners[i + 2].Position - corners[i].Position);
+                area += across.Length() / 2;
+                if (across.Z < -.9f * across.Length()) below += across.Length() / 2;
+            }
+            Assert.Equal(6 * size.X * size.X, area, .02f);
+            Assert.Equal(size.X * size.X, below, .01f);
+        }
+        foreach (var bent in Traffic.CarKind.All.Where(k => k.Model != "truckbody").Select(k => new BentCar(CityFiles.Model(k.Model), k, Colors)))
+            Assert.DoesNotContain(bent.Body.PartOf, p => CarDamage.IsBox((int)p));
+    }
+
+    [Fact]
+    public void A_recorded_drive_throws_the_same_boxes()
+    {
+        var first = new Stand().Ram(65);
+        Assert.Equal(4, first.Boxes.Length);
+        foreach (var b in first.Boxes) Assert.Equal(b, Things.Thrown(name => Things.ToText(b).Split(' ').First(w => w.StartsWith(name + "="))[(name.Length + 1)..]));
+    }
+}

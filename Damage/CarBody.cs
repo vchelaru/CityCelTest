@@ -5,8 +5,8 @@ namespace Damage;
 /// <summary>What a triangle of a car is made of. Engine: the dark room below the hood, seen only while that is open.</summary>
 public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other, Engine }
 
-/// <summary>What can come loose. Body: everything that can't.</summary>
-public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe }
+/// <summary>What can come loose. Body: everything that can't. Box and those after it: the load of a truck.</summary>
+public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe, Box, Box2, Box3, Box4 }
 
 /// <summary>A triangle of the undamaged model. Color: the number of its material.</summary>
 public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 NormalA, Vector3 NormalB, Vector3 NormalC, float Lift, Stuff Stuff, int Color = 0);
@@ -72,12 +72,14 @@ public sealed class CarBody
         var piece = polygons.Select(p => Root(p.At[0])).ToArray();
         var parts = new Dictionary<int, Part>();
         Large = [];
+        var box = Part.Box;
         foreach (var g in polygons.GroupBy(p => piece[p.Of]))
         {
             Vector3 lo = new(9), hi = new(-9);
             foreach (var p in g) foreach (int i in p.At) (lo, hi) = (Vector3.Min(lo, rest[i]), Vector3.Max(hi, rest[i]));
             if ((hi - lo).Y > form.Width / 2) Large.Add(g.Key);
             parts[g.Key] = Recognize(faces[g.First().Of].Stuff, (lo + hi) / 2, hi - lo);
+            if (parts[g.Key] == Part.Box) parts[g.Key] = box++;
             // what stands on the hood goes with it as a whole
             if (parts[g.Key] == Part.Body && !Large.Contains(g.Key) && lo.X > form.HoodBack && hi.X < form.HoodFront && MathF.Max(-lo.Y, hi.Y) < form.HoodSide && lo.Z > form.Belt * .6f) parts[g.Key] = Part.Hood;
         }
@@ -297,6 +299,7 @@ public sealed class CarBody
         if (stuff == Stuff.Metal && middle.Z < .4f && middle.X < -Form.Length * .4f && size.Y < .2f) return Part.Pipe;
         // those of the sports car stand half outside, with their middle right at the side
         if (MathF.Abs(middle.Y) > Form.Width / 2 - .005f && middle.Z > Form.Belt - .05f && size.X < .3f && size.Z < .35f) return middle.Y > 0 ? Part.LeftMirror : Part.RightMirror;
+        if (stuff == Stuff.Other && size.X > .4f && MathF.Abs(size.X - size.Y) < .01f && MathF.Abs(size.X - size.Z) < .01f) return Part.Box;
         return Part.Body;
     }
 

@@ -8,21 +8,22 @@ using Quaternion = System.Numerics.Quaternion;
 
 namespace CityCelTest;
 
-/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there. It lies on the road, and can be pushed as every other thing.</summary>
+/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing.</summary>
 sealed class LostParts
 {
     /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece.</summary>
-    public sealed record Part(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat3 At, Flat3 Size);
+    public sealed record Part(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat3 At, Flat3 Size, bool Box);
 
-    readonly GraphicsDevice _graphics;
+    readonly ToGraphics _graphics;
     readonly Movables _things;
     readonly Batch[] _batches;
     readonly CelModel?[] _models;                                       // null until it is used
     readonly int _first;                                                // of its bodies in Movables
     readonly CelModel _none;
     int _next, _count;
+    const float BoxMass = 40;                                           // kg for a cubic meter, as the crate and the carton of Things
 
-    public LostParts(GraphicsDevice graphics, Movables things, Scene scene)
+    public LostParts(ToGraphics graphics, Movables things, Scene scene)
     {
         (_graphics, _things, _batches, _none) = (graphics, things, scene.Parts, scene.Pushed!.Whole("carbody"));
         _models = new CelModel?[_batches.Length];
@@ -34,22 +35,25 @@ sealed class LostParts
     {
         List<Action<GraphicsDevice>> upload = [];
         var (model, at, size) = bent.Piece(upload.Add, car, paint, p);
-        return new Part(model, upload, at, size);
+        return new Part(model, upload, at, size, CarDamage.IsBox(p));
     }).ToArray();
 
-    /// <summary>It leaves a car that is here and moves like this. Returns what the physics got, for the recording.</summary>
-    public Movables.Thrown Drop(Part part, Flat origin, Flat3 at, Quaternion turn, Flat3 velocity)
+    /// <summary>It leaves a car that is here and moves like this. push: what the hit did to its speed, for a box, which nothing holds back. Returns what the physics got, for the recording.</summary>
+    public Movables.Thrown Drop(Part part, Flat origin, Flat3 at, Quaternion turn, Flat3 velocity, Flat3 push = default)
     {
-        foreach (var work in part.Upload) work(_graphics);
+        foreach (var work in part.Upload) _graphics(work);
         int n = _next;
         _next = (_next + 1) % _batches.Length;
         _batches[n].Become(part.Model);
         _models[n]?.Dispose();
         _models[n] = part.Model;
+        // a hit that stops the truck doesn't stop its boxes
+        var before = velocity - push;
+        if (part.Box && before.Length() > .5f && Flat3.Dot(push, before) < 0) velocity -= before * (Flat3.Dot(push, before) / before.LengthSquared());
         // away from the middle of the car and up, and each one tumbles in another way
         var away = Flat3.Transform(Flat3.Normalize(part.At with { Z = 0 }), turn);
         float luck = MathF.Sin(++_count * 12.9898f) * 43758.547f % 1;
-        var thrown = new Movables.Thrown(_first + n, Flat3.Max(part.Size, new(.06f)), 1 + part.Size.Y * 3, origin, at + Flat3.Transform(part.At, turn), turn, velocity * .8f + away * 1.6f + new Flat3(0, 0, 1.8f + luck * .6f),
+        var thrown = new Movables.Thrown(_first + n, Flat3.Max(part.Size, new(.06f)), part.Box ? BoxMass * part.Size.X * part.Size.Y * part.Size.Z : 1 + part.Size.Y * 3, origin, at + Flat3.Transform(part.At, turn), turn, velocity * .8f + away * 1.6f + new Flat3(0, 0, 1.8f + luck * .6f),
             new Flat3(-away.Y, away.X, 0) * 5 + new Flat3(0, 0, luck * 5));
         _things.Throw(thrown);
         return thrown;
