@@ -77,7 +77,7 @@ static class Help
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
             """,
-            "citycli shot \"Sakura.Ekimae at 40 east\" \"Sakura.Nakasuji at 12 north\" --hour 17:45"),
+            "citycli shot \"Sakura.Ekimae at 40 ahead\" \"Sakura.Shotengai at 12 ahead\" --hour 17:45"),
         new("stage",
             "Take pictures of models put into the city by a file, such as people",
             "citycli stage <file> [--hour 17:45] [--dir <folder>]",
@@ -122,7 +122,7 @@ static class Help
             --land <file>         Another file in place of land.txt, see "check". With --after too.
             Each drive has a folder of its own, out/drives/<number>. "session" takes the recording in it.
             """,
-            "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 east\" --for 60 --hour 17:45"),
+            "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 ahead\" --for 60 --hour 17:45"),
         new("compare",
             "List what an edit of city.txt changed, with before and after pictures if you name spots",
             "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
