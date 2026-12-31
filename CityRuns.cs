@@ -335,6 +335,8 @@ public sealed class CityRuns
     /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
     public string? Car { get; init; }
     public readonly double? Hour;
+    /// <summary>--sharpness: how many pixels of the scene for each one of the picture. Null: as many as in the game.</summary>
+    public float? Super { get; set; }
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
     static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north" };
@@ -375,6 +377,7 @@ public sealed class CityRuns
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);
         if (Array.IndexOf(args, "--hour") is >= 0 and var h) Hour = Day.Clock(args[h + 1]) ?? throw new ArgumentException("--hour needs a time as 14:00");
+        if (Array.IndexOf(args, "--sharpness") is >= 0 and var u) Super = float.Parse(args[u + 1], System.Globalization.CultureInfo.InvariantCulture);
         if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
     }
 
