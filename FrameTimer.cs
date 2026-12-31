@@ -45,7 +45,7 @@ public sealed class FrameTimer(int warm, int measured)
         long bytes = GC.GetAllocatedBytesForCurrentThread() - _allocated;
         Array.Sort(_frame);
         Array.Sort(_cpu);
-        Console.WriteLine($"{name}{(wait ? " + glFinish" : "")}: frame median {_frame[measured / 2]:F2} ms, 95% {_frame[measured * 95 / 100]:F2} ms, worst {_frame[^1]:F2} ms; "
+        Console.WriteLine($"{name}{(wait ? " + glFinish" : "")}: frame mean {_frame.Average():F2} ms, median {_frame[measured / 2]:F2} ms, worst 1% {_frame[measured * 99 / 100]:F2} ms, worst {_frame[^1]:F2} ms; "
             + $"cpu draw median {_cpu[measured / 2]:F2} ms; {_draws / measured:F0} draws, {_triangles / measured / 1e6:F1} M triangles; {bytes / measured} bytes a frame");
         if (_mostDraws <= MostDraws && _mostTriangles <= MostTriangles) return;
         Console.WriteLine($"  OVER THE BUDGET of {MostDraws} draws and {MostTriangles / 1e6:F0} M triangles: up to {_mostDraws} draws and {_mostTriangles / 1e6:F1} M triangles in a frame");

@@ -5,8 +5,8 @@ using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>What a frame does, in this order. A part that comes twice, as in the mirror, counts together. Between: from one frame to the next.</summary>
-enum FramePart { Input, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Mirror, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Between }
+/// <summary>What a frame does, in this order. A part that comes twice, as in the mirror, counts together. Card: the wait for it, see FrameQueue.cs. Between: from one frame to the next.</summary>
+enum FramePart { Input, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Mirror, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Card, Between }
 
 /// <summary>
 /// Writes a line into the recording for every frame that somebody sees as a stutter, with where its time went. In all other frames it only reads the clock once
@@ -18,6 +18,7 @@ static class SlowFrames
     public const double Least = 30;
 
     static readonly double[] _parts = new double[Enum.GetValues<FramePart>().Length];
+    static FrameTimes _times = new();
     static SessionLog? _log;
     static long _began, _last;
     static double _usual = 1000 / 60.0;
@@ -30,8 +31,8 @@ static class SlowFrames
             OperatingSystem.IsBrowser() ? default : Environment.CpuUsage.TotalTime);
     }
 
-    /// <summary>A frame begins, and the one before is over.</summary>
-    public static void Begin(SessionLog? log)
+    /// <summary>A frame begins, and the one before is over. The others: of the picture, for the line of every ten seconds.</summary>
+    public static void Begin(SessionLog? log, float sharpness, int wide, int high)
     {
         if (log == null) { _log = null; return; }
         Did(FramePart.Between);
@@ -40,9 +41,10 @@ static class SlowFrames
         {
             double ms = Stopwatch.GetElapsedTime(_began, _last).TotalMilliseconds;
             if (ms > Math.Max(Least, 2 * _usual)) log.Note(Text(ms, now));
+            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high) is { } line) log.Note(line);
             _usual += (Math.Min(ms, 100) - _usual) * .02;
         }
-        else _last = Stopwatch.GetTimestamp();
+        else (_times, _last) = (new(), Stopwatch.GetTimestamp());
         (_log, _then, _began) = (log, now, _last);
         Array.Clear(_parts);
     }

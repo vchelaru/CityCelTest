@@ -60,6 +60,8 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     readonly Sharpness _sharpness;
+    FrameQueue _queue = null!;
+    internal FrameQueue Queue => _queue;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     Mirror _mirror = null!;
@@ -186,6 +188,7 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void LoadContent()
     {
+        _queue = new();
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
@@ -654,7 +657,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
-        SlowFrames.Begin(Session);
+        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -1109,6 +1112,8 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
         base.EndDraw();
         SlowFrames.Did(FramePart.Present);
+        _queue.Wait();                                                            // before the next frame reads the keys, so that steering shows soon
+        SlowFrames.Did(FramePart.Card);
     }
 
     /// <summary>Where the quest leads that shows now.</summary>

@@ -53,7 +53,7 @@ public sealed class SessionTests : IDisposable
             log.Input = new(1, .1f);
             void Frame(int ms)
             {
-                SlowFrames.Begin(log);
+                SlowFrames.Begin(log, 2, 1280, 720);
                 car.Advance(log.Input, Car.Step);
                 SlowFrames.Did(FramePart.Physics);
                 Thread.Sleep(ms);
@@ -66,7 +66,7 @@ public sealed class SessionTests : IDisposable
             made.Set();
             work.Wait();
             Frame(1);
-            SlowFrames.Begin(null);
+            SlowFrames.Begin(null, 2, 1280, 720);
             IEnumerable<string?> Wait() { made.Wait(); yield return "done"; }
         }
         var read = Session.Read(path);
