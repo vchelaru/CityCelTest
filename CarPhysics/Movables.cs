@@ -74,6 +74,7 @@ public sealed partial class Movables
     const float Smooth = .05f;                          // grip of what lies on a car. The solid of a truck is a slope over its bed, where a box must not come to rest
     const float Under = .5f;                            // the car touches something from above when it pushes this steeply down, 1 being straight
     const float Quiet = .07f, Rest = .5f;               // m/s below which something rests, and seconds until it sleeps
+    const float Leans = .5f;                            // m/s: what touches the car of another player slower than this only leans against it
     const float Fastest = 30;                           // rad/s
     const float Firm = .5f, Farthest = .26f;            // of the springs of a car: how firmly its shock absorbers hold, and radians until they are pressed together
 
@@ -688,7 +689,7 @@ public sealed partial class Movables
                     if (i == a || o.Awake && o.Order < b.Order) continue;
                     int n = Touches(b, o, dt, touches, out var to);
                     if (n == 0 || !o.Awake && b.Kind.Slight && o.Kind.Spring > 0) continue;
-                    if (!o.Awake) Wake(i, dt);
+                    if (!o.Awake && !(o.Kind.Guided && (b.Velocity - o.Velocity).Length() < Leans)) Wake(i, dt);
                     bool load = b.Kind.Spring > 0 != o.Kind.Spring > 0;
                     for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, load && MathF.Abs(touches[k].Normal.Z) > .5f ? Smooth : MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
                 }
@@ -944,7 +945,7 @@ public sealed partial class Movables
         for (int i = 0; i < _found; i++)
         {
             ref readonly var c = ref _contacts[i];
-            if (c.B == Ground || c.B == Count || _bodies[c.B].Kind.Fixed) continue;
+            if (c.B == Ground || c.B == Count || _bodies[c.B].Kind.Fixed || !_bodies[c.B].Awake) continue;
             int x = Island(c.A), y = Island(c.B);
             if (x == y) continue;
             _bodies[y].Island = x;

@@ -205,6 +205,30 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.Equal(0, a.By);
     }
 
+    /// <summary>Stuck between the two, it isn't taken from one to the other and back for ever.</summary>
+    [Theory, InlineData(0), InlineData(.3)]
+    public void A_car_between_two_that_stand_comes_to_rest(double turned)
+    {
+        var (net, all) = Begin(1, .01, 0, (new(100, 60), 0), (new(110, 60), 0));
+        var (a, b) = Ram(net, all, 1, 9);
+        Run(net, all, .8);
+        all[0].Car.Place(new((float)a.X + 5, (float)a.Y + .4f), MathF.PI + (float)turned, a.Height);
+        all[0].Car.Shove(new(-6, 0), default);
+        all[1].Input = new(.5f, 0);
+        Run(net, all, 2);
+        all[1].Input = default;
+        Run(net, all, 2);
+        int awake = 0, changes = 0, by = a.By;
+        Run(net, all, 3, () =>
+        {
+            if (all[0].Car.Things!.IsAwake(a.Body) || a.By != 0) awake++;
+            if (a.By != by) changes++;
+            by = a.By;
+        });
+        output.WriteLine($"awake in {awake} of 180 frames, {changes} times to another; gaps {a.X - all[1].Car.Latest.InWorld.X:F2} and {all[0].Car.Latest.InWorld.X - a.X:F2}");
+        Assert.Equal(0, awake);
+    }
+
     [Fact]
     public void A_car_falls_and_rolls_on_when_its_player_is_lost()
     {
