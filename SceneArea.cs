@@ -180,6 +180,7 @@ sealed class SceneRegion
         if (layout == region.Land && _built.Tiles is { } tiles)
         {
             foreach (var m in city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
+            Whole!.Sights = Enumerable.Range(0, tiles.Count).Select(i => new LandWoods.Sight(tiles.Rough, tiles.At(i).X0, tiles.At(i).Y0)).ToArray();
             Hills = city.Hills;
             var towns = new List<FarTown>();
             foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);

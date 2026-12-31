@@ -89,7 +89,11 @@ public class CullingTests
             plain.MakeRoom(room);
             var eye = new Vector3(at.X - origin.X, at.Y - origin.Y, around.Now.World.GroundAt(at).Height + height);
             // one square of far woods is looked at in each picture, so that both ways would look at different ones
-            foreach (var b in batches) b.Sight?.Look(eye + new Vector3(origin, 0));
+            foreach (var b in batches)
+            {
+                b.Sight?.Look(eye + new Vector3(origin, 0));
+                foreach (var s in b.Sights ?? []) s.Look(eye + new Vector3(origin, 0));
+            }
             var now = Look(eye, ahead, hour, origin);
             foreach (var b in batches) b.Left = 1;
             plain.Find(batches, now, null, null);
