@@ -133,11 +133,21 @@ public class SteamTests
     }
 
     [Fact]
-    public void A_storm_blows_the_steam_of_a_pool_far_beyond_it_and_keeps_it_low()
+    public void A_storm_tears_the_steam_of_a_pool_into_low_streaks_that_race_and_end_just_beyond_it()
     {
         var wind = Vector2.UnitX * 90;
-        var puffs = Enumerable.Range(0, 20).SelectMany(t => At(t * .37f, Pool, wind: wind)).ToArray();
-        Assert.True(puffs.Max(p => p.Place.X) > 20 && puffs.Max(p => p.Place.Z) < 2);
+        var air = new SteamAir();
+        air.Blow(wind, 1);
+        for (int i = 1; i < 60; i++)
+        {
+            var puffs = At(air.Clock, Pool, wind: wind);
+            Assert.All(puffs, p => Assert.True(p.Place.Z < 2 && p.Place.X < 5 + 4));
+            // each has the next one of its streak beside it along the wind
+            Assert.All(puffs.Where(p => p.Place.W > .3f), p => Assert.Contains(puffs, o => o.Info.Y != p.Info.Y && Math.Abs(o.Place.X - p.Place.X) is > .3f and < 1 && Math.Abs(o.Place.Y - p.Place.Y) < .5f));
+            air.Blow(wind, 1 + i / 60f);
+            var next = At(air.Clock, Pool, wind: wind).ToDictionary(p => p.Info.Y, p => p.Place.X);
+            Assert.All(puffs.Where(p => next.ContainsKey(p.Info.Y)), p => Assert.True((next[p.Info.Y] - p.Place.X) * 60 > 15));
+        }
     }
 
     /// <summary>Speeds in m/s, and the turn in degrees.</summary>
