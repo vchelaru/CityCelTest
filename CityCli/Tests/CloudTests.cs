@@ -313,8 +313,10 @@ public class CloudTests
     }
 
     /// <summary>Mark 73: dark sky behind pale houses, and white clouds in it.</summary>
-    [Fact]
-    public void In_the_rain_the_sky_is_as_hazy_as_the_land_and_no_cloud_is_brighter()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void In_the_rain_the_sky_is_as_hazy_as_the_land_and_no_cloud_is_brighter(bool hail)
     {
         static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
         static float Rises(float from, float to, float at) { float t = Math.Clamp((at - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
@@ -324,7 +326,7 @@ public class CloudTests
             foreach (float cloudy in new[] { 0, .2f, .4f, .6f, .75f, .9f })
                 foreach (float rain in new[] { 0, .1f, .2f, .3f, .6f, .8f, 1 })
                 {
-                    haze.Settle(rain, Plan.Rain);
+                    haze.Settle(rain, Plan.Rain, hail ? Plan.Hail.Haze : 1);
                     if (rain == 0) { Assert.Equal(0, haze.OnSky); Assert.Equal(Math.Max(cloudy, Plan.StormFrom), Plan.Dark(new CloudSky(cloudy, 0, default).Under(0))); continue; }
                     float land = haze.Shown.Most * (1 + FarAir.Low(haze.Shown).X);
                     Assert.True(haze.OnSky >= land - 1e-4f, $"{rain}: {haze.OnSky} under {land}");
