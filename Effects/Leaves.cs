@@ -22,6 +22,8 @@ public interface ILeafWorld
     Loose LooseAt(Vector2 p);
     /// <summary>The crowns around a point.</summary>
     void Crowns(Vector2 around, float reach, List<Crown> into);
+    /// <summary>The same for the bushes that a car can drive through.</summary>
+    void Bushes(Vector2 around, float reach, List<Crown> into) { }
 }
 
 /// <summary>What to draw. Place: the middle, and half the length. Turn: how it is turned, or for dust the way that it flies and how thick it is. Light: its last byte is the kind.</summary>
@@ -33,7 +35,7 @@ public struct BitCopy
 
 /// <summary>
 /// Leaves, petals, needles, twigs, paper and dust that the wind takes along, near the eye. Each comes from a crown or from loose ground, and is remembered with its own speed, which only
-/// follows the wind, so nothing jumps when that changes. In light wind they come one by one, in more wind in gusts with quiet between them, and in strong wind all the time. No graphics.
+/// follows the wind, so nothing jumps when that changes. A car that hits a tree or drives through a bush throws some too. In light wind they come one by one, in more wind in gusts with quiet between them, and in strong wind all the time. No graphics.
 /// </summary>
 public sealed class Leaves(int capacity)
 {
@@ -70,7 +72,9 @@ public sealed class Leaves(int capacity)
     bool _seen;
     int _next, _steps, _lying, _lay;
     readonly HashSet<(int, int)> _strewn = [];              // trees that have had theirs, by their place in the world
-    readonly List<Crown> _around = [];
+    readonly List<Crown> _around = [], _bushes = [];
+    Vector2 _bushesAt = new(float.NaN);
+    float _bushDue;
     Vector2 _strewnAt = new(float.NaN), _shift;
     uint _made;
     float _beat, _leavesDue, _dustDue, _paperDue, _last;
@@ -89,12 +93,12 @@ public sealed class Leaves(int capacity)
     {
         Array.Clear(_all);
         _strewn.Clear();
-        (_strewnAt, _lying) = (new(float.NaN), 0);
+        (_strewnAt, _bushesAt, _bushDue, _lying) = (new(float.NaN), new(float.NaN), 0, 0);
         (_seen, _steps, _next, _made, _beat, _leavesDue, _dustDue, _paperDue, _crownsAt) = (false, 0, 0, 0, 0, 0, 0, 0, new(float.NaN));
     }
 
     /// <summary>The trees around may be others now.</summary>
-    public void LookAgain() => _crownsAt = _strewnAt = new(float.NaN);
+    public void LookAgain() => _crownsAt = _strewnAt = _bushesAt = new(float.NaN);
 
     /// <summary>As Marks.MoveOrigin.</summary>
     public void MoveOrigin(Vector2 by)
@@ -246,6 +250,64 @@ public sealed class Leaves(int capacity)
         }
     }
 
+    // ------------------------------------------------------------ thrown by cars
+    const float ShakesFrom = 2, ShakesMost = 18;            // m/s that a hit takes from a car: the least that shakes a tree, and the most that counts
+    const float Loosen = .7f;                               // seconds until the last leaf of a hit has come off
+    const float BushesWithin = 60;                          // m from the driven car
+    const float KicksFrom = 1.5f, KicksMost = 14;           // m/s of a car in a bush
+
+    /// <summary>A car hit something at a place and lost this speed. A tree whose trunk stands within so many m of it loses leaves out of its crown.</summary>
+    public void Shake(ILeafWorld world, EffectSettings s, Vector3 at, float within, float speed)
+    {
+        float hard = Share(speed, ShakesFrom, ShakesMost);
+        if (hard == 0 || s.HitLeaves * s.LeavesAmount <= 0) return;
+        _around.Clear();
+        var place = new Vector2(at.X, at.Y);
+        world.Crowns(place, within, _around);
+        if (_around.Count == 0) return;
+        var c = _around[0];
+        foreach (var o in _around) if (Vector2.DistanceSquared(new(o.At.X, o.At.Y), place) < Vector2.DistanceSquared(new(c.At.X, c.At.Y), place)) c = o;
+        for (int k = (int)(s.HitLeaves * s.LeavesAmount * hard * (c.Falls == BitKind.Petal ? 1.5f : 1)); k > 0; k--)
+        {
+            uint n = _made + 1;
+            var (sin, cos) = MathF.SinCos(Chance(n, 4) * MathF.Tau);
+            float up = Chance(n, 5) * 1.3f - 1, wide = MathF.Sqrt(1 - up * up);
+            var way = new Vector3(cos * wide, sin * wide, up);
+            New(world, c.Falls, c.At + way * new Vector3(c.Wide, c.Wide, c.High) * (.6f + .4f * Chance(n, 8)), way * (.5f + 2.5f * hard * Chance(n, 9)) - Vector3.UnitZ * (.4f + .6f * hard) * (1 + 9 * Chance(n, 10)), SizeOf(c.Falls, n) * s.LeavesSize, c.Light, c.Shade, 14, wait: Loosen * Chance(n, 17) * Chance(n, 18));
+        }
+    }
+
+    /// <summary>A step of a car, Step seconds long: what it leaves behind in the bushes that it drives through. at: its middle on the ground. half: of its length, width and height.</summary>
+    public void Brush(ILeafWorld world, EffectSettings s, Vector3 at, Vector3 half, float heading, Vector2 velocity)
+    {
+        float speed = velocity.Length();
+        if (speed < KicksFrom || s.BushLeaves * s.LeavesAmount <= 0) return;
+        var around = new Vector2(Body.At.X, Body.At.Y);
+        if (!(Vector2.Distance(around, _bushesAt) < 8))
+        {
+            _bushes.Clear();
+            world.Bushes(around, BushesWithin, _bushes);
+            _bushesAt = around;
+        }
+        var (sin, cos) = MathF.SinCos(heading);
+        float ahead = velocity.X * cos + velocity.Y * sin < 0 ? -1 : 1, hard = Share(speed, 0, KicksMost);
+        foreach (var c in _bushes)
+        {
+            var d = c.At - at;
+            // the half of the car that comes last throws them, so that they stay behind it
+            float x = (d.X * cos + d.Y * sin) * ahead, y = d.Y * cos - d.X * sin;
+            if (x > 0 || x < -half.X - c.Wide || MathF.Abs(y) > half.Y + c.Wide * .6f || MathF.Abs(d.Z) > half.Z * 2) continue;
+            _bushDue += s.BushLeaves * s.LeavesAmount * hard * speed * Step;
+            for (; _bushDue >= 1; _bushDue--)
+            {
+                uint n = _made + 1;
+                var (sinN, cosN) = MathF.SinCos(Chance(n, 4) * MathF.Tau);
+                var off = new Vector3(cosN * c.Wide, sinN * c.Wide, (Chance(n, 5) * 2 - 1) * c.High) * MathF.Sqrt(Chance(n, 8));
+                New(world, c.Falls, c.At + off, new(velocity * (.35f + .5f * Chance(n, 9)) + new Vector2(cosN, sinN) * 3 * hard, 1.5f + 5 * hard * Chance(n, 17)), SizeOf(c.Falls, n) * s.LeavesSize, c.Light, c.Shade, 14);
+            }
+        }
+    }
+
     static float SizeOf(BitKind kind, uint n) => kind switch { BitKind.Petal => .08f, BitKind.Needle => .09f, _ => .1f } * (.75f + .5f * Chance(n, 6));
 
     /// <summary>One of the crowns, more likely one whose leaves the wind takes past the eye.</summary>
@@ -271,14 +333,14 @@ public sealed class Leaves(int capacity)
         return from + new Vector2(cos, sin) * (45 * Chance(_made, 11));
     }
 
-    void New(ILeafWorld world, BitKind kind, Vector3 at, Vector3 velocity, float size, uint light, uint shade, float life, bool lies = false)
+    void New(ILeafWorld world, BitKind kind, Vector3 at, Vector3 velocity, float size, uint light, uint shade, float life, bool lies = false, float wait = 0)
     {
         uint n = ++_made;
         // one that still flies never makes room
         int tries = 0;
         while (_all[_next].Alive) { _next = (_next + 1) % _all.Length; if (++tries == _all.Length) return; }
         ref var b = ref _all[_next];
-        b = new() { At = at, Velocity = velocity, Kind = kind, Size = size, Light = light & 0xFFFFFF | (uint)kind << 24, Shade = shade, Seed = n, Life = life, Turned = Chance(n, 20) * MathF.Tau, P = Chance(n, 23) * MathF.Tau, Q = Chance(n, 24) * MathF.Tau, Own = Chance(n, 25), Yaw = Chance(n, 30) * MathF.Tau, Alive = true };
+        b = new() { At = at, Velocity = velocity, Kind = kind, Size = size, Light = light & 0xFFFFFF | (uint)kind << 24, Shade = shade, Seed = n, Life = life, Age = -wait, Turned = Chance(n, 20) * MathF.Tau, P = Chance(n, 23) * MathF.Tau, Q = Chance(n, 24) * MathF.Tau, Own = Chance(n, 25), Yaw = Chance(n, 30) * MathF.Tau, Alive = true };
         if (lies) (b.Stays, b.Age, b.Lies, b.Flat) = (true, 1, 1, 1);
         Ground(world, ref b);
     }
@@ -365,6 +427,7 @@ public sealed class Leaves(int capacity)
             ref var b = ref _all[i];
             if (!b.Alive) continue;
             b.Age += Step;
+            if (b.Age < 0) continue;                        // it still hangs on
             if (b.Going > 0 && (b.Going += Step) > Shrink) { b.Alive = false; continue; }
             float far = Vector3.DistanceSquared(b.At, _eye);
             if (far > Farthest * Farthest) { b.Alive = false; continue; }

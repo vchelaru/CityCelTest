@@ -17,6 +17,68 @@ public sealed partial class CityGame
         var off = way with { Z = 0 };
         var (hit, along) = b.On(length, width);
         _effects.Shards.Crash(new(at + Vector3.Transform(hit, turn), off.LengthSquared() < .01f ? Vector3.UnitX : Vector3.Normalize(off), velocity, b.Speed, along, paint.Light, paint.Shade, own), _effects.Settings, _effects.Puffs, _effects.Time);
+        Shake(b, at, turn, velocity);
+    }
+
+    /// <summary>A trunk is narrow and high. at: the car, which has gone on for up to 8 steps since it touched it.</summary>
+    void Shake(in Blow b, Vector3 at, Quaternion turn, Vector3 velocity)
+    {
+        if (b.Slides != null || b.High < CarPhysics.Car.Endless || b.Wide > 4) return;
+        _effects.Leaves.Shake(_leafWorld!, _effects.Settings, at + Vector3.Transform(b.At, turn), .9f + .07f * velocity.Length(), b.Speed);
+    }
+
+    /// <summary>The driven car and those that were hit and still roll, in the bushes.</summary>
+    void BrushBushes()
+    {
+        var (leaves, moves) = (_effects.Leaves, _car.Motion.Velocity);
+        leaves.Brush(_leafWorld!, _effects.Settings, leaves.Body.At, leaves.Body.Half, leaves.Body.Heading, moves);
+        if (_car.Things is not { } things) return;
+        for (int k = 0; k < things.Awake; k++)
+        {
+            int i = things.AwakeOne(k);
+            if (things.Kind(i).Spring == 0) continue;
+            var (at, turn) = things.Place(i, _effects.Origin);
+            var (solid, ahead, speed) = (things.Kind(i).Solid, Vector3.Transform(Vector3.UnitX, turn), things.Motion(i).Velocity);
+            leaves.Brush(_leafWorld!, _effects.Settings, at, new(solid.Long, solid.Wide, .8f), MathF.Atan2(ahead.Y, ahead.X), new(speed.X, speed.Y));
+        }
+    }
+
+    /// <summary>For pictures: drives into the closest tree that loses this, or through the closest bush, from so many m away, and on until it is so many m past the place where it was. False: there is none.</summary>
+    internal bool DriveInto(BitKind? falls, float from, float past, float seconds)
+    {
+        Look(null, default);                                              // leaves far from the eye go, and it may still be where the last picture was
+        List<Crown> all = [];
+        var start = _car.Latest;
+        if (falls == null) _leafWorld!.Bushes(start.Position, 400, all); else _leafWorld!.Crowns(start.Position, 400, all);
+        foreach (var c in all.Where(c => c.Falls == (falls ?? c.Falls)).OrderBy(c => Vector2.Distance(new(c.At.X, c.At.Y), start.Position)))
+            for (int k = 0; k < 24; k++)
+            {
+                var way = new Vector2(MathF.Cos(k * MathF.Tau / 24), MathF.Sin(k * MathF.Tau / 24));
+                var trunk = new Vector2(c.At.X, c.At.Y);
+                float ground = _near.GroundAt(trunk, c.At.Z).Height;
+                bool free = _near.PushOut(trunk, .05f, ground + .6f) != Vector2.Zero != (falls == null);
+                for (float d = 1.6f; free && d < from + 2; d += .5f)
+                {
+                    float high = _near.GroundAt(trunk - way * d, ground + 1).Height;
+                    free = MathF.Abs(high - ground) < .4f && _near.PushOut(trunk - way * d, 1, high + .5f) == Vector2.Zero && (falls != null || _near.PushOut(trunk + way * d, 1, high + .5f) == Vector2.Zero);
+                }
+                // and nothing before the camera beside it
+                var side = new Vector2(-way.Y, way.X) * 9 - way * 16;
+                for (float d = .3f; free && d <= 1; d += .05f) free = _near.PushOut(trunk + side * d, 1, ground + 2) == Vector2.Zero;
+                if (!free) continue;
+                Put(trunk - way * from + _origin, MathF.Atan2(way.Y, way.X));
+                var to = trunk + _origin;
+                float speed = 0;
+                for (int n = 0; n < 1200 && Vector2.Dot(_car.Latest.InWorld - to, way) < past && _car.Latest.Speed > speed - 2; n++)
+                {
+                    speed = _car.Latest.Speed;
+                    Drive(new(1, 0), 1 / 60f);
+                }
+                Console.WriteLine($"into {falls?.ToString() ?? "a bush"} at {to}, {speed * 3.6f:0} km/h, {_effects.Leaves.All.Count(b => b.Kind == (falls ?? BitKind.Leaf) && Vector2.Distance(new(b.At.X, b.At.Y), trunk) < 7)} within 7 m");
+                for (float t = 0; t < seconds; t += 1 / 60f) Drive(default, 1 / 60f);
+                return true;
+            }
+        return false;
     }
 
     void Shatter(Shatter[] broken, Vector3 at, Quaternion turn, Vector3 velocity)

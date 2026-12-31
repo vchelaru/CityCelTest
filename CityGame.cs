@@ -836,6 +836,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
         var s = _car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        BrushBushes();
         _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
     }
 

@@ -8,6 +8,9 @@ namespace CityCelTest;
 /// <summary>What the wind finds where. Materials are those of materials.txt. No graphics.</summary>
 public static class LeafSorts
 {
+    /// <summary>The model of the bushes. They are not solid, so a car drives through them.</summary>
+    public const string Bush = "shrub";
+
     /// <summary>What falls from a piece, and the material of it. Null: nothing.</summary>
     public static (BitKind Falls, string Material)? Of(string piece) => Catalog.Kind(piece) switch
     {
