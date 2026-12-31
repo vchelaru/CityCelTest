@@ -131,6 +131,8 @@ public sealed partial class CityGame : Game, ITogether
     static CityGame? _hidden;
     /// <summary>The mouse of a hidden game.</summary>
     internal MouseState Hand { get; set; }
+    /// <summary>The same for the gamepad.</summary>
+    internal GamePadState HandPad { get; set; }
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
@@ -648,7 +650,7 @@ public sealed partial class CityGame : Game, ITogether
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = hidden ? default : Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
         _pad = pad;
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
@@ -852,6 +854,8 @@ public sealed partial class CityGame : Game, ITogether
         (_worldMap.Wide, _worldMap.Open) = (wide, open);
     }
     internal bool ShowsMap => _worldMap.Open;
+    internal MapHand MapHand => _worldMap.Hand;
+    internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 

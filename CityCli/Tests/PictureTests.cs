@@ -113,6 +113,15 @@ public class PictureTests
     }
 
     [Fact]
+    public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("map-pad");
+        Assert.True(code == 0, text);
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back"], text.Split('\n'));
+    }
+
+    [Fact]
     public void Map_and_shot_draw_what_they_print()
     {
         using var f = new Folder(here: false);

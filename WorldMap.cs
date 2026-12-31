@@ -46,7 +46,7 @@ sealed class WorldMap
         if (_shows) Hand.Resize(whole, window.X, window.Y);
         else
         {
-            var view = MapLabels.Opening(around.Regions.SelectMany(r => r.Built.Region.Hubs).Select(h => h.Bounds).ToArray(), whole, car.ToNumerics(), window.X, window.Y);
+            var view = MapLabels.Opening(around.Regions.SelectMany(r => r.Built.Region.Hubs.Zip(r.Built.Region.Plan.Hubs, MapSights.Around)).ToArray(), whole, car.ToNumerics(), window.X, window.Y);
             if (Wide > 0) view = new MapView(car.X - Wide / 2, car.Y + Wide / 2 * window.Y / window.X, window.X / Wide).Within(whole, window.X, window.Y);
             Hand.Open(view, whole, window.X, window.Y, _byPad);
         }

@@ -31,12 +31,29 @@ public static class MapSights
 
     public static IEnumerable<(double From, double To)> LongBridges(Freeway road) => Parts(road, "bridge").Where(b => b.To - b.From >= LongBridge);
 
+    /// <summary>The land under the buildings of a landmark. Null: it has none.</summary>
+    static Rect? Stands(Layout town, LandmarkPlan mark)
+    {
+        var on = town.Sections.Where(s => s.Landmark == mark).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name)).Select(p => p.ToWorld(Catalog.Footprint(p.Name))).ToArray();
+        return on.Length == 0 ? null : on.Aggregate(Both);
+    }
+
+    static Rect Both(Rect a, Rect b) => new(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1));
+
+    /// <summary>A town with its landmarks, which may stand outside of its streets.</summary>
+    public static Rect Around(Layout town, Plan plan) => plan.Landmarks.Select(m => Stands(town, m)).OfType<Rect>().Aggregate(town.Bounds, Both);
+
     public static IEnumerable<Sight> In(Region region)
     {
         for (int i = 0; i < region.Plan.Hubs.Count; i++)
         {
             var hub = region.Plan.Hubs[i];
-            foreach (var m in hub.Landmarks.Select(m => (m.Type, At: m.Road.At(m.At, 0))).OrderBy(m => m.At.X)) yield return new(m.Type, m.At.X + hub.X, m.At.Y + hub.Y, "", i);
+            foreach (var m in hub.Landmarks.OrderBy(m => m.Road.At(m.At, 0).X))
+            {
+                var (x, y) = m.Road.At(m.At, 0);
+                (x, y) = Stands(region.Hubs[i], m) is { } on ? ((on.X0 + on.X1) / 2, (on.Y0 + on.Y1) / 2) : (x + hub.X, y + hub.Y);
+                yield return new(m.Type, x, y, "", i);
+            }
         }
         foreach (var f in region.Freeways)
             foreach (var (a, b) in LongBridges(f))
@@ -107,7 +124,7 @@ public sealed class MapLabels
         if (towns.Where(t => t.Grow(30).Contains(car.X, car.Y)).OrderBy(t => t.X1 - t.X0).Cast<Rect?>().FirstOrDefault() is { } town)
         {
             (x, y) = ((town.X0 + town.X1) / 2, (town.Y0 + town.Y1) / 2);
-            scale = Math.Min(MapView.Fit(town.Grow(35), (int)free.X1, (int)free.Y1).Scale, 2.4 * unit);
+            scale = Math.Min(MapView.Fit(town.Grow(35), (int)free.X1, (int)free.Y1).Scale, 4 * unit);
         }
         else if (towns.Count > 0)
         {
@@ -149,7 +166,13 @@ public sealed class MapLabels
                 if (!_free.Overlaps(box)) continue;
                 // from close by its landmarks stand where they are, and its name has to lie on it
                 var own = sights.Where(s => s.Town == i).ToArray();
-                if (Near(box)) alone.AddRange(own);
+                if (Near(box))
+                {
+                    alone.AddRange(own);
+                    var all = MapSights.Around(region.Hubs[i], region.Plan.Hubs[i]);
+                    var (p, q) = (On((all.X0, all.Y1)), On((all.X1, all.Y0)));
+                    box = new(p.X, p.Y, q.X, q.Y);
+                }
                 towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : own));
             }
             alone.AddRange(sights.Where(s => s.Town < 0));
