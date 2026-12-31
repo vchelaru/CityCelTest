@@ -44,6 +44,7 @@ public class CarLookTests
         string Found(BentCar c) => $"{c.Body.Lamps.Length} lamps, {c.Body.Panes.Length} panes";
         Assert.Equal("""
             carbody 6 lamps, 6 panes
+            carbody_boxtruck 14 lamps, 3 panes
             carbody_offroad 8 lamps, 6 panes
             carbody_oldhatch 8 lamps, 6 panes
             carbody_sports 8 lamps, 6 panes
