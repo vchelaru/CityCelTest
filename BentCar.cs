@@ -30,13 +30,18 @@ public sealed class BentCar
     /// <summary>One of the other cars.</summary>
     public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false, car.Wheel) { }
 
-    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel)
+    /// <summary>The color of the paint of a model, in the sun and in the shade.</summary>
+    internal static (uint Light, uint Shade) PaintOf(string mesh, Palette palette)
     {
-        _wheel = new MeshFile(CityFiles.Model(wheel), palette);
         var file = new MeshFile(mesh, palette);
-        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
-        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
+        var c = file.Corners[Array.IndexOf(file.Of, Array.IndexOf(StuffOf(file, true), Stuff.Paint))];
+        return (c.Light.PackedValue, c.Shade.PackedValue);
+    }
 
+    /// <summary>What each material of a model is.</summary>
+    static Stuff[] StuffOf(MeshFile file, bool fogLamps)
+    {
+        var (v, ix) = (file.Corners, file.Index);
         var stuff = Array.ConvertAll(file.Materials, m => m switch
         {
             "glint" or "turning" => Stuff.Glint, "bumper" => Stuff.Bumper, "chrome" => Stuff.Metal, "headlamp" or "taillamp" or "amber" => Stuff.Lamp,
@@ -48,6 +53,17 @@ public sealed class BentCar
         for (int i = 0; i < ix.Length; i += 3)
             areas[file.Of[ix[i]]] += Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
         stuff[Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").MaxBy(m => areas[m])] = Stuff.Paint;
+        return stuff;
+    }
+
+    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel)
+    {
+        _wheel = new MeshFile(CityFiles.Model(wheel), palette);
+        var file = new MeshFile(mesh, palette);
+        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
+        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
+
+        var stuff = StuffOf(file, fogLamps);
         static Flat3 N(in SolidVertex c) { var n = c.Normal.ToVector4(); return new(n.X, n.Y, n.Z); }
         var faces = new Face[ix.Length / 3];
         (_colors, _materials) = (new SolidVertex[faces.Length], new string[faces.Length]);

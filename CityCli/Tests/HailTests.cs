@@ -34,6 +34,16 @@ public class HailTests
         return to[..hail.Write(to, Plan.Hail, Plan.Rain, eye, ahead, default, roofs, default)];
     }
 
+    /// <summary>A mark is drawn before the car makes a step, and clouds.txt may get another size while the game runs.</summary>
+    [Fact]
+    public void Hail_is_there_right_after_it_begins()
+    {
+        var hail = new Hail();
+        hail.Begin(1, default);
+        Assert.True(Seen(hail, new(-30, 0, 2), -Vector3.UnitX).Count(Flies) > 100);
+        Assert.NotEmpty(OnRoof(hail));
+    }
+
     static bool Flies(RainLine g) => g.Way.Length() > .01f;
 
     /// <summary>One 4 times as large falls twice as fast, and the wind slants it half as much. The real speeds: about 4 to 11 m/s below 2.5 cm, 11 to 18 up to 4.4 cm.</summary>

@@ -1252,6 +1252,8 @@ static string Play()
     Drive(3, -1, -1);
     game.ChangeTo("van");
     Drive(3, 1, .1f);
+    foreach (float speed in new[] { 1.5f, 9 }) game.Struck(new(new(1.5f, .5f, .5f), new(-1, 0, 0), speed, .2f, 9));
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == 100 && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Drive(.02f, 0, 0);
     game.Session!.Dispose();
     var path = game.Session.Path;
     game.Session = null;
@@ -1422,11 +1424,12 @@ static string LightningKey(string[] folder)
         var one = seen.Single();
         lines.Add(FormattableString.Invariant($"click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
         if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
-        // with the recording on: the slider of the clouds, and a mark in the light of a strike
+        // with the recording on: the slider of the clouds, a little hail, and a mark in the light of a strike
         game.Record();
         seen.Clear();                                              // its lightning begins again, with another clock
         game.RunOneFrame();
         game.CloudPanel.Move(0, .6f);
+        game.Sky.Set(game.Sky.Now with { Rain = .5f, Hail = true });
         Click();
         game.Hand = new(600, 100, 0, default, default, default, default, default);
         typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);

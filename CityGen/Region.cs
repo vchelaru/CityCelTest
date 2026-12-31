@@ -209,6 +209,8 @@ public sealed class Region
     public readonly List<Layout> Hubs = new();
     public readonly List<Freeway> Freeways = new();
     public readonly List<TownMouth> Mouths = new();
+    /// <summary>Landmarks and the like that a freeway took away, whole or in part. No reason not to load the city: only "citycli check" tells.</summary>
+    public readonly List<Mistake> Dropped = new();
     public required Layout Land { get; init; }
     public IEnumerable<Layout> All => Hubs.Append(Land);
     public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());

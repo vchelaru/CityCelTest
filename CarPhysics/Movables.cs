@@ -308,6 +308,9 @@ public sealed partial class Movables
     /// </summary>
     public readonly record struct Thrown(int Body, Vector3 Size, float Mass, Vector2 Origin, Vector3 At, Quaternion Turn, Vector3 Velocity, Vector3 Spin);
 
+    /// <summary>The height of a thing that isn't there. One that lies still and is thrown there sleeps at once.</summary>
+    public const float Nowhere = -1000;
+
     public void Throw(in Thrown t)
     {
         ref var b = ref _bodies[t.Body];
@@ -325,7 +328,7 @@ public sealed partial class Movables
         bool awake = b.Awake;
         b = one;
         Link(t.Body);
-        if (!awake) Wake(t.Body, 0);
+        if (!awake && t.At.Z > Nowhere) Wake(t.Body, 0);
     }
 
     /// <summary>Where the things are that move.</summary>

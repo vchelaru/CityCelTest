@@ -34,7 +34,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>What is in the picture now.</summary>
-    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning);
+    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning, _hail.Falls);
 
     /// <summary>The weather of a mark again, but without its lightning.</summary>
     internal void Restore(MarkWeather then)
@@ -43,8 +43,10 @@ public sealed partial class CityGame
         Haze.Set(then.Haze);
         Blow();
         BeginRain();
-        _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
-        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);
+        var wind = _cloudPlan!.AtGround(then.Sky.Wind);
+        _rain.Begin(then.Falls, wind, _cloudPlan.Rain);
+        _hail.Begin(then.Hail, wind);
+        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain, then.Sky.Hail ? _cloudPlan.Hail.Haze : 1);
     }
 
     (SessionLog? To, CloudSky Sky, Haze Haze) _logged;
@@ -103,9 +105,7 @@ public sealed partial class CityGame
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
         var drawn = _scene.Cars[_driven].Body.Places[0];
         var body = drawn.Turn * Matrix.CreateTranslation(drawn.Place.X - eye.X, drawn.Place.Y - eye.Y, drawn.Place.Z - eye.Z);
-        var whole = _skins[_cars[_driven].File];
-        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
-        var skin = Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null);
+        var skin = Skin();
         _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
             _free ? default : _rain.Rides, skin, body.ToNumerics());
         if (_hail.Shows(_cloudPlan.Hail)) _hailRoofs!.Around(eye.ToNumerics(), _runs.Active);

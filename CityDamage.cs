@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using CarPhysics;
 using CityGen;
@@ -10,16 +11,28 @@ namespace CityCelTest;
 /// <summary>The car that is driven bends where it is hit. Every car keeps its damage until it is repaired.</summary>
 public sealed partial class CityGame
 {
+    readonly Dictionary<string, Task<Tuple<uint, uint>>> _paints = new();
     readonly Dictionary<string, Task<BentCar>> _bends = new();           // by file: made ahead, because that takes a while
     readonly Dictionary<string, Task<RainSkin>> _skins = new();          // of the whole cars
     readonly Dictionary<string, CarDamage> _damage = new();
     readonly Dictionary<string, BentLook> _looks = new();
     readonly List<Hit> _hits = new();                                    // since the last time that the shape was worked out
+    long _struck;                                                        // when the first of them was
+    (BentLook Of, Task<RainSkin> Skin, long Began)? _skinning;                       // of a bent car, see Skin
     Task<BentLook>? _bending;                                                // off the thread that draws, because it takes longer than a frame
     (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, Shatter[] Shatters, RainSkin Skin);
+    internal sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, Shatter[] Shatters)
+    {
+        /// <summary>For the rain, maybe still of an earlier hit. Fits: it is made of this model.</summary>
+        public RainSkin? Skin;
+        public bool Fits;
+        /// <summary>Another hit or a repair came, and nobody needs its skin any more.</summary>
+        public volatile bool Over;
+        /// <summary>For the recording, until it is shown: when the first hit was, how many there were, and the milliseconds that each part took.</summary>
+        public (long Struck, int Hits, double Waited, double Prepared, double Bending, double Model)? Took;
+    }
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -30,10 +43,14 @@ public sealed partial class CityGame
         var (file, values) = _cars[_driven];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
+        _paints[file] = Beside.Do(Paint());
         _bends[file] = Beside.Do(Steps());
         var whole = _scene.Cars[_driven].Body.Model;
         _skins[file] = Beside.Do(RainSkin.Of(whole));
         if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
+
+        // the color of its chips, long before all of it can bend
+        IEnumerable<Tuple<uint, uint>> Paint() { yield return BentCar.PaintOf(CityFiles.Model(values.Body), palette).ToTuple(); }
 
         IEnumerable<BentCar?> Steps()
         {
@@ -50,12 +67,17 @@ public sealed partial class CityGame
         Finish();
         Undress();
         HitCars.Paint(palette);
-        foreach (var bend in _bends.Values) Beside.Wait(bend).Paint(palette);
+        foreach (var (file, bend) in _bends)
+        {
+            Beside.Wait(bend).Paint(palette);
+            _paints[file] = Task.FromResult(bend.Result.PaintColor().ToTuple());
+        }
         foreach (var (file, car) in _damage)
         {
             var look = Bend(file, _bends[file].Result, car, []).Last()!;
             foreach (var work in look.Upload) work(GraphicsDevice);
             look.Upload.Clear();
+            (look.Skin, _looks[file].Over) = (_looks[file].Skin, true);
             _looks[file].Model.Dispose();
             _looks[file] = look;
         }
@@ -71,20 +93,24 @@ public sealed partial class CityGame
     internal void Struck(Blow b)
     {
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
+        Session?.Hit(_cars[_driven].File, hit);
         if (hit.Speed <= hit.Harmless) return;
+        if (_hits.Count == 0) _struck = Stopwatch.GetTimestamp();
         _hits.Add(hit);
         Smash(b);
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
+        long began = Stopwatch.GetTimestamp();
         HashSet<int> before = [.. car.Off], broken = car.Broken;
         foreach (var h in hits)
         {
             car.Take(h);
             yield return null;
         }
+        long bent = Stopwatch.GetTimestamp();
         List<Action<GraphicsDevice>> upload = [];
         CelModel? model = null;
         foreach (var m in bend.ModelSteps(upload.Add, car))
@@ -92,13 +118,43 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        RainSkin? skin = null;
-        foreach (var s in RainSkin.Of(model!))
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken))
         {
-            skin = s;
-            yield return null;
+            Took = (0, hits.Length, 0, 0, Stopwatch.GetElapsedTime(began, bent).TotalMilliseconds, Stopwatch.GetElapsedTime(bent).TotalMilliseconds)
+        };
+    }
+
+    /// <summary>What the rain hits of the driven car. That of a bent one takes a while, so it is only made in rain or hail, one at a time,
+    /// and until then there is the one of an earlier hit or of the whole car.</summary>
+    RainSkin? Skin()
+    {
+        string file = _cars[_driven].File;
+        var whole = _skins[file];
+        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
+        if (Falls > 0 && Damaged is { Fits: false } bent)
+        {
+            if (_skinning == null) (_skinning, bent.Fits) = ((bent, Beside.Do(Steps(bent)), Stopwatch.GetTimestamp()), true);
+            if (_runs.Active) Beside.Wait(_skinning.Value.Skin);
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken), skin!);
+        if (_skinning is { Skin.IsCompleted: true } made)
+        {
+            if (!made.Of.Over)
+            {
+                made.Of.Skin = made.Skin.Result;
+                Session?.Skinned(made.Of.File, Stopwatch.GetElapsedTime(made.Began).TotalMilliseconds);
+            }
+            _skinning = null;
+        }
+        return Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null);
+
+        static IEnumerable<RainSkin?> Steps(BentLook bent)
+        {
+            foreach (var skin in RainSkin.Of(bent.Model, .02f))
+            {
+                yield return bent.Over ? new([]) : skin;
+                if (bent.Over) yield break;
+            }
+        }
     }
 
     internal void Repair()
@@ -107,7 +163,9 @@ public sealed partial class CityGame
         Undress();
         _hits.Clear();
         _damage.Remove(_cars[_driven].File);
-        if (_looks.Remove(_cars[_driven].File, out var look)) look.Model.Dispose();
+        if (!_looks.Remove(_cars[_driven].File, out var look)) return;
+        look.Over = true;
+        look.Model.Dispose();
     }
 
     /// <summary>Draws the car as it is bent, a frame or two after the hit.</summary>
@@ -120,14 +178,20 @@ public sealed partial class CityGame
             Hit[] hits = [.. _hits];
             _hits.Clear();
             var bend = _bends[file];
+            long struck = _struck, began = Stopwatch.GetTimestamp();
             _bending = Beside.Do(Steps());
 
             IEnumerable<BentLook?> Steps()
             {
                 var bent = Beside.Wait(bend);
+                double prepared = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                 if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
                 car.Sheds = _effects.Settings.PartsAmount;
-                foreach (var look in Bend(file, bent, car, hits)) yield return look;
+                foreach (var look in Bend(file, bent, car, hits))
+                {
+                    if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };
+                    yield return look;
+                }
             }
             if (_runs.Active) Finish();                                  // the same pictures every time
         }
@@ -137,6 +201,8 @@ public sealed partial class CityGame
         var body = _scene.Cars[_driven].Body;
         _dressed = (_driven, body.Model, look);
         body.Become(look.Model);
+        if (look.Took is { Struck: > 0 } t) Session?.Bent(file, t.Hits, Stopwatch.GetElapsedTime(t.Struck).TotalMilliseconds, t.Waited, t.Prepared, t.Bending, t.Model);
+        look.Took = null;
     }
 
     /// <summary>Waits for the shape that is being worked out, and takes it.</summary>
@@ -153,10 +219,12 @@ public sealed partial class CityGame
             if (_lost?.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed) is { } thrown) Dropped(thrown);
         if (look.Shatters.Length > 0 && look.File == _cars[_driven].File && Pose() is var pose) Shatter(look.Shatters, pose.At, pose.Turn, pose.Velocity);
         _looks.Remove(look.File, out var old);
+        look.Skin = old?.Skin;
         _looks[look.File] = look;
         Dented?.Invoke(look.Condition);
         if (old == null) return;
         if (_dressed?.Look == old) Undress();
+        old.Over = true;
         old.Model.Dispose();
     }
 
