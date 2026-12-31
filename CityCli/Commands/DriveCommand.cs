@@ -19,6 +19,7 @@ static class DriveCommand
 
     public static (string, int) Run(string[] argv)
     {
+        if (argv.Contains("--quick")) return Quick(new Arguments("drive", argv, 1, 50, "quick?", "car", "plan", "land"));
         var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land");
         float? Number(string option) => args.Get(option) is not { } text ? null
             : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
@@ -191,6 +192,77 @@ static class DriveCommand
         return (text.ToString().TrimEnd('\n'), wrong);
     }
 
+    const float Apart = 50;                                 // m between two places where the draws are counted
+    const int Driving = 50;                                 // draws more in a real drive than where the car was only put, with its traffic and people: 45 to 62 on the five roads into Shinto
+    const double Before = 500;                              // m of a road over the land that count for the town at its end
+
+    /// <summary>
+    /// Several drives without pictures: whether they arrive, what they hit, and about the most draws and triangles of a frame. A route is "<spot> -> <place>", or a town for all roads into it,
+    /// each from Before in front of it.
+    /// </summary>
+    static (string, int) Quick(Arguments args)
+    {
+        City.Open(args.Get("plan"), args.Get("land"));
+        var region = City.Build();
+        Blender.Export(City.ToExport(region));
+        var built = CityGame.Play(region);
+        var routes = new List<(string Name, CityRuns.Shot From, Vector2 To)>();
+        foreach (var asked in args.Positional)
+        {
+            var ends = asked.Split("->", StringSplitOptions.TrimEntries);
+            if (ends.Length == 2) routes.Add((asked, Spot.Read(ends[0], region), Goal(region.Plan, ends[1])));
+            else if (ends.Length == 1 && region.Plan.Hubs.Find(h => h.Name == asked) is { } hub)
+                foreach (var f in region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub))
+                    routes.Add(($"in by {f.Plan.Name}", Spot.Read(Text($"{f.Plan.Name} at {(f.Plan.To.Hub == hub ? Math.Max(f.Line.Length - Before, 10) : Math.Min(Before, f.Line.Length - 10)):0} toward {hub.Name}"), region), Goal(region.Plan, asked)));
+            else throw args.Wrong($"'{asked}': write a town, for all roads into it, or \"<spot> -> <place>\"");
+        }
+        if (routes.Find(r => r.From.Eye != null || r.From.Map || r.From.Click != null) is { Name: { } odd }) throw args.Wrong($"'{odd}': a drive begins at a spot along a road, where the car can stand");
+
+        var texts = CityFiles.CityTexts();
+        var drives = Path.Combine(CityFiles.Root, "out", "drives");
+        int number = Numbers(drives).DefaultIfEmpty().Max();
+        string car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
+        var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits)[routes.Count];
+        Parallel.For(0, routes.Count, i =>
+        {
+            var world = new World(built);
+            using var run = new DriveRun(Path.Combine(drives, Text($"{number + 1 + i}")), _ => world);
+            Begin(run, region, texts, routes[i].From, car);
+            Blow(run);
+            var (end, hits, waits) = Drive(run, new RoadMap(region), routes[i].To, null, [], null);
+            driven[i] = (run, end, hits, waits);
+        });
+
+        var counts = Counted(driven.Select(d => d.Run.Steps), built);
+        var text = new StringBuilder();
+        bool right = true;
+        for (int i = 0; i < routes.Count; i++)
+        {
+            var (run, end, hits, waits) = driven[i];
+            text.Append($"{routes[i].Name}, drive {number + 1 + i}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, end == "arrived" ? [] : waits, hits, region)).Append(Drawing(counts[i], region, "about "));
+            right &= end == "arrived" && hits.Count == 0;
+        }
+        return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
+    }
+
+    /// <summary>What it takes to draw the ways of these drives, with the car put to a place every Apart meters and the traffic that the game has there then.</summary>
+    static List<(SessionStep At, int Draws, int Triangles)>[] Counted(IEnumerable<List<SessionStep>> drives, BuiltRegion built)
+    {
+        var all = drives.Select(_ => new List<(SessionStep At, int Draws, int Triangles)>()).ToArray();
+        var places = drives.Zip(all).SelectMany(d =>
+        {
+            var last = new Vector2(float.MaxValue);
+            return d.First.Where(s =>
+            {
+                if (Vector2.Distance(s.InWorld, last) < Apart) return false;
+                last = s.InWorld;
+                return true;
+            }).Select(s => new CityRuns.Shot("", "", s.InWorld.X, s.InWorld.Y, s.Heading * 180 / MathF.PI, Height: s.Height, Drawn: r => d.Second.Add((s, r.DrawCalls + Driving, r.Triangles))));
+        }).ToArray();
+        CityGame.Take(new CityRuns(places, Path.Combine(CityFiles.Root, "out", "drives"), null) { Built = built, Traffic = true });
+        return all;
+    }
+
     static string Hit(List<SessionStep> steps, (int Step, Blow Blow) x, Region region) => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}");
 
     static string Events(List<SessionStep> steps, List<(int From, int To, string Why)> waits, List<(int Step, Blow Blow)> hits, Region region)
@@ -202,11 +274,11 @@ static class DriveCommand
     }
 
     /// <summary>Where the most is drawn, and whether that is more than a frame may have.</summary>
-    static string Drawing(List<(SessionStep At, int Draws, int Triangles)> counts, Region region)
+    static string Drawing(List<(SessionStep At, int Draws, int Triangles)> counts, Region region, string about = "")
     {
         string Place(SessionStep s) => $"at {Clock(s.Number)}, {Spot.Name(region, s.InWorld, s.Heading)}";
         var (draws, triangles) = (counts.MaxBy(c => c.Draws), counts.MaxBy(c => c.Triangles));
-        return Text($"most draws: {draws.Draws} {Place(draws.At)}\n") + Text($"most triangles: {triangles.Triangles / 1e6:0.0} M {Place(triangles.At)}\n")
+        return Text($"most draws: {about}{draws.Draws} {Place(draws.At)}\n") + Text($"most triangles: {about}{triangles.Triangles / 1e6:0.0} M {Place(triangles.At)}\n")
             + (draws.Draws <= FrameTimer.MostDraws && triangles.Triangles <= FrameTimer.MostTriangles ? "" : Text($"OVER THE BUDGET of {FrameTimer.MostDraws} draws and {FrameTimer.MostTriangles / 1e6:0} M triangles in a frame\n"));
     }
 
@@ -239,7 +311,13 @@ static class DriveCommand
         if (w.Length is 1 or 2 && plan.Hubs.Find(h => h.Name == w[0]) is { } hub && hub.Roads.Count > 0)
         {
             Vector2 On(Road r, double u) => r.At(u, 0) is var (x, y) ? new((float)(x + hub.X), (float)(y + hub.Y)) : default;
-            if (w.Length == 1) return On(hub.Roads[0], (hub.Roads[0].A + hub.Roads[0].B) / 2);
+            if (w.Length == 1)
+            {
+                // beside a crossing, not on it: only one of its turns leads over a place in there, and cars from elsewhere went around the block for it
+                var (r, meets) = (hub.Roads[0], new Crossings(hub)[hub.Roads[0]]);
+                double middle = (r.A + r.B) / 2;
+                return On(r, Enumerable.Range(0, (int)(middle - r.A)).SelectMany(i => new[] { middle + i, middle - i }).Where(u => !meets.Exists(c => Math.Abs(c.U - u) < c.Edge + 5)).DefaultIfEmpty(middle).First());
+            }
             if (hub.Landmarks.Find(l => l.Type == w[1]) is { } mark) return On(mark.Road, mark.At);
             throw new CliError($"{hub.Name} has no landmark '{w[1]}'. It has: {string.Join(", ", hub.Landmarks.Select(l => l.Type))}");
         }

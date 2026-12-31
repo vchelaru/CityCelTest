@@ -57,4 +57,31 @@ public class StreetCheckTests
         Assert.StartsWith("city.txt:2: Main has traffic lights at West and East, only 40 m apart", Assert.Single(Lights(40)));
         Assert.Empty(Lights(80));
     }
+
+    [Fact]
+    public void A_row_of_trees_with_a_gap_is_named_with_its_meters_and_the_reason()
+    {
+        var plan = RegionPlan.Parse("""
+            hub Home H at 0,0
+            road Main main -60,0 -> 60,0
+            hub Yard Y at 0,900
+            road Gate main -60,0 -> 60,0
+            freeway Path P Home.Main west -> Yard.Gate west
+            """);
+        plan.Land = new Landscape(new Land("""
+            coast 9000,-9000 9000,9000
+            plain 3 30
+            ravines 900 260 110
+            range Ridge x -3600,-2500,700,1500 -3600,4000,700,1500
+            town Home x 0,0 45 -100,-60 100,60
+            town Yard x 0,900 45 -100,-60 100,60
+            road Path x country 7 -60,0 within=60 -400,100 -500,450 -400,800 -> -60,900
+            trees Path ginkgo from=40 to=160
+            stands hamlet on Path at 100 left
+            """));
+        // the row on the right is whole
+        var wrong = CityChecks.ShortRows(RegionBuilder.Build(plan)).Select(m => m.ToString()).ToList();
+        Assert.True(wrong.Count == 1, string.Join("\n", wrong) + " are not one");
+        Assert.Matches(@"^land\.txt.*: trees Path ginkgo: none stand on the left from 77 to 116, because something else of land\.txt stands there\.", wrong[0]);
+    }
 }

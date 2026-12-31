@@ -41,6 +41,19 @@ public class PavingTests
         Assert.Equal("", ZMark.Faces(batches, new(0, 0, 5), Vector3.UnitZ, null, Folder.Materials));
     }
 
+    /// <summary>A face that is turned the wrong way is a hole in the picture, and the mark on it says so (mark 95).</summary>
+    [Fact]
+    public void A_mark_says_that_a_face_is_seen_from_its_back()
+    {
+        SolidVertex At(float x, float y, float z) => new() { Position = new(x, y, z), Normal = new(new(0, 0, 1, 0)) };
+        // a wall whose front looks toward larger x
+        var batches = new[] { new Batch(new CelModel(null, [At(2, -9, 0), At(2, 9, 0), At(2, 0, 2)], [0, 1, 2], []), [default], true) };
+        string Back(float x, Vector3 way) => new Vector3(x, 0, 1) is var eye ? ZMark.Back(batches, eye, way, ZMark.Find(batches, eye, way), Folder.Materials) : "";
+        Assert.Equal(", seen from its back, so not drawn: #000000 of ground or rail", Back(-3, Vector3.UnitX));
+        Assert.Equal("", Back(7, -Vector3.UnitX));
+        Assert.Equal("", Back(7, Vector3.UnitX));
+    }
+
     /// <summary>A bright stripe that something shades, and a bank with the normal of a steeper one, are in the mark itself (mark 85).</summary>
     [Fact]
     public void A_mark_says_what_the_light_does_there()
