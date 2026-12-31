@@ -643,9 +643,9 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
         Assert.True(Math.Abs(it.X - x) + Math.Abs(it.Y - y) > .5);
         it.Keep = false;
         run.Player = _ => new(x + 700, y, 0, 0, 3, 1.5f, default);
-        bool left = false;
-        run.Run(80, _ => left |= it.Doing == Doing.Away);
-        Assert.Equal((true, false), (left, it.Wrecked));
+        int came = it.Came;
+        run.Run(80);
+        Assert.True(it.Came != came && !it.Wrecked, "it left, and is whole wherever it comes again");
     }
 
     /// <summary>R puts all cars back.</summary>
