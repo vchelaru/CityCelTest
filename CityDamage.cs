@@ -11,6 +11,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     readonly Dictionary<string, Task<BentCar>> _bends = new();           // by file: made ahead, because that takes a while
+    readonly Dictionary<string, Task<RainSkin>> _skins = new();          // of the whole cars
     readonly Dictionary<string, CarDamage> _damage = new();
     readonly Dictionary<string, BentLook> _looks = new();
     readonly List<Hit> _hits = new();                                    // since the last time that the shape was worked out
@@ -18,7 +19,7 @@ public sealed partial class CityGame
     (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost);
+    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, RainSkin Skin);
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -30,7 +31,9 @@ public sealed partial class CityGame
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
         _bends[file] = Beside.Do(Steps());
-        if (Beside.Alone) Beside.Wait(_bends[file]);                     // while the city loads
+        var whole = _scene.Cars[_driven].Body.Model;
+        _skins[file] = Beside.Do(RainSkin.Of(whole));
+        if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
 
         IEnumerable<BentCar?> Steps()
         {
@@ -87,7 +90,13 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null));
+        RainSkin? skin = null;
+        foreach (var s in RainSkin.Of(model!))
+        {
+            skin = s;
+            yield return null;
+        }
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), skin!);
     }
 
     internal void Repair()

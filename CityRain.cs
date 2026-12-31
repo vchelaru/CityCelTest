@@ -1,4 +1,5 @@
 using CarPhysics;
+using CityGen;
 using Daylight;
 using Microsoft.Xna.Framework;
 using Flat = System.Numerics.Vector2;
@@ -35,7 +36,7 @@ public sealed partial class CityGame
             (_houses as IRainHouses)!.Around(s.Position, _origin);
             _along = _roofs.Along(at, _car.Wind);
         }
-        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, _along);
+        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, _along, new(_car.Motion.Velocity, _car.Motion.Rising));
         Haze.Weather((float)CarPhysics.Car.Step, _rain.Falls, _cloudPlan.Rain);
         Haze.Covered += (Covered() - Haze.Covered) * (1 - MathF.Exp(-(float)CarPhysics.Car.Step / .4f));
     }
@@ -63,7 +64,12 @@ public sealed partial class CityGame
         var s = _car.State;
         var v = _car.Values;
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
-        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray));      // no evening gold on them
+        var drawn = _scene.Cars[_driven].Body.Places[0];
+        var body = drawn.Turn * Matrix.CreateTranslation(drawn.Place.X - eye.X, drawn.Place.Y - eye.Y, drawn.Place.Z - eye.Z);
+        var whole = _skins[_cars[_driven].File];
+        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
+        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
+            _free ? default : _rain.Rides, Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null), body.ToNumerics());
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
@@ -100,6 +106,38 @@ public sealed partial class CityGame
                 var later = times.Skip(60).Order().ToArray();
                 yield return $"{size} m, {how}: middle {later[120]:0.00} ms, worst {later[^1]:0.00} ms, {roofs.Found} blocks in 300 pictures";
             }
+    }
+
+    /// <summary>For PERFORMANCE.md, too: the splashes on the car, standing and at 100 km/h.</summary>
+    internal IEnumerable<string> HitCosts()
+    {
+        var plan = _cloudPlan!.Rain;
+        var to = new RainLine[Rain.Most(plan)];
+        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        Roofs();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        RainSkin.Of(_scene.Cars[_driven].Body.Model).Last();
+        yield return $"its skin, beside the game: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:0} ms";
+        foreach (float speed in new[] { 0, 28 })
+        {
+            var rain = new Rain();
+            rain.Begin(1, new(10, 4), plan);
+            var times = new List<double>();
+            int count = 0;
+            var s = _car.State;
+            var eye = new Flat3(s.Position, s.Height + 2);
+            for (int i = 0; i < 600; i++)
+            {
+                rain.Step(1 / 60f, 1, new(10, 4), plan, default, new(speed, 0, 0));
+                _roofs.Falls(rain.Speed, rain.Speed, plan);
+                _roofs.Around(eye);
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                count = rain.OnCar(to, plan, eye, skin, System.Numerics.Matrix4x4.CreateTranslation(0, 0, -2), _roofs);
+                times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+            }
+            var later = times.Skip(100).Order().ToArray();
+            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, about {count * 2 / 7} splashes, {skin.Count} triangles";
+        }
     }
 
     static Flat3 Gray(Flat3 c, float share)

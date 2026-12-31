@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>The tracks and splashes of TireWater on the graphics card: one draw call and one pass over the screen for the tracks, one draw call for the splashes, and none without rain.</summary>
+/// <summary>The tracks and sheets of TireWater on the graphics card: one draw call and one pass over the screen for the tracks, one draw call for the sheets, and none without rain.</summary>
 sealed class WaterBuffers : IDisposable
 {
     static readonly VertexDeclaration Corner = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
@@ -47,13 +47,15 @@ sealed class WaterBuffers : IDisposable
     }
 
     public System.Numerics.Vector3 Color { set => _color.SetValue(new Vector4(value, 1)); }
-    /// <summary>Is there a splash?</summary>
+    /// <summary>Seconds that the picture of the car is behind the last step: the sheets stay with its wheels.</summary>
+    public float Late;
+    /// <summary>Is there a sheet?</summary>
     public bool Any => _count > _tracks;
 
     /// <summary>For the next picture.</summary>
     public void Find()
     {
-        _count = _effects.Water.Write(_corners, _effects.Settings, _effects.Time, out _tracks);
+        _count = _effects.Water.Write(_corners, _effects.Settings, _effects.Time, out _tracks, Late);
         if (_count > 0) _buffer.SetData(_corners, 0, _count, SetDataOptions.Discard);
     }
 
@@ -81,7 +83,7 @@ sealed class WaterBuffers : IDisposable
         _device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, from / 4 * 6, corners / 2);
     }
 
-    /// <summary>The splashes, after the outlines. Returns the number of draw calls.</summary>
+    /// <summary>The sheets, after the outlines. Returns the number of draw calls.</summary>
     public int Draw()
     {
         if (!Any) return 0;

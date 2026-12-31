@@ -299,13 +299,13 @@ public sealed class Clouds : IDisposable
     /// <summary>Where each cloud is for its shade: again only after the wind has moved them so far that a climb could move their shade by half a meter, more often under a low sun.</summary>
     void Raise(Vector2 way)
     {
-        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Foot, Land) && Flat.Distance(_raisedFor.Drifted, Drifted) * (1 + way.Length()) < .5f) return;
+        if ((_raisedFor.Sky.Much, _raisedFor.Sky.Dry, _raisedFor.Sky.Foot, _raisedFor.Land) == (Sky.Much, Sky.Dry, Sky.Foot, Land) && Flat.Distance(_raisedFor.Drifted, Drifted) * (1 + way.Length()) < .5f) return;
         _moved |= _raisedFor.Sky.Foot != Sky.Foot;
         _raisedFor = (Sky, Drifted, Land);
         for (int i = 0; i < _field.Length; i++)
         {
             var c = _field[i];
-            (float Up, float Size) now = (0, c.Grown(Sky.Much));
+            (float Up, float Size) now = (0, c.Grown(Sky));
             if (Land != null && now.Size > 0)
             {
                 // the shade repeats as the field does, and the land is smaller than that
@@ -425,7 +425,7 @@ public sealed class Clouds : IDisposable
         off = new(CloudField.Closest(c.At.X + drifted.X - here.X), CloudField.Closest(c.At.Y + drifted.Y - here.Y), sky.Foot + c.At.Z - height);
         if (copy % 2 == 1) off.X -= MathF.CopySign(CloudField.Tile, off.X);
         if (copy / 2 == 1) off.Y -= MathF.CopySign(CloudField.Tile, off.Y);
-        float size = c.Grown(sky.Much) * MathHelper.Clamp((1 - off.Length() / gone) * 6, 0, 1);
+        float size = c.Grown(sky) * MathHelper.Clamp((1 - off.Length() / gone) * 6, 0, 1);
         if (land != null && size > 0) off.Z += land.At(here + new Flat(off.X, off.Y), sky.Foot + c.At.Z, c.Reach * wide);
         return size;
     }
