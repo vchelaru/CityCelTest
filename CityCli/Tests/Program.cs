@@ -427,14 +427,14 @@ static string Wind()
         pieces.Add(new(model, 160, 90, 0, 20));
         CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
         {
-            g.Renderer.Clouds!.Plan.Sway = (leans, .8f, 2, 60, 150);
+            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 60, 150);
             g.Sky.Begin(g.Sky.Now.Blowing(wind));
             for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f);
             g.Drive(default, 1 / 60f);
             return true;
         });
         var pictures = new List<Microsoft.Xna.Framework.Color[]>();
-        CityGame.Take(new CityRuns([Of(0, 80, 0), Of(0, 80, 0), Of(.009f, 0, 0), Of(.009f, 12, 0), Of(.009f, 80, 0), Of(.009f, 80, 60)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "wind.png") });
+        CityGame.Take(new CityRuns([Of(0, 80, 0), Of(0, 80, 0), Of(.02f, 0, 0), Of(.02f, 12, 0), Of(.02f, 80, 0), Of(.02f, 80, 60)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "wind.png") });
         // the first picture after a load can differ in a pixel, so it doesn't count
         int Differ(int a, int b) => pictures[a + 1].Zip(pictures[b + 1]).Count(p => Math.Abs(p.First.R - p.Second.R) + Math.Abs(p.First.G - p.Second.G) + Math.Abs(p.First.B - p.Second.B) > 12);
         return $"{name} {Differ(0, 1)} {Differ(0, 2)} {Differ(0, 3)} {Differ(3, 4)}";

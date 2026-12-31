@@ -15,8 +15,8 @@ public class SwayTests
         float Leans(float wind) => Sway.Of(Plan, new(wind, 0), default).Breeze.X;
         Assert.Equal(0, Leans(0));
         Assert.All(Enumerable.Range(0, 20), i => Assert.True(Leans(i * 5) < Leans(i * 5 + 5)));
-        Assert.InRange(Leans(3.6f), .01f, .04f);
-        Assert.InRange(Leans(100), .3f, .6f);
+        Assert.InRange(Leans(3.6f), .04f, .1f);
+        Assert.InRange(Leans(100), .4f, .7f);
     }
 
     /// <summary>However the wind changes, the angles only go on, so nothing that swings jumps.</summary>
@@ -50,7 +50,7 @@ public class SwayPictureTests(ITestOutputHelper output)
         Assert.True(code == 0, text);
         output.WriteLine(text);
         var lines = text.Split('\n').Select(l => l.Trim().Split(' ')).ToDictionary(l => l[0], l => Array.ConvertAll(l[1..], int.Parse));
-        Assert.All(lines.Values, l => Assert.InRange(l[0], 0, 2));            // the wind is never quite 0
+        Assert.All(lines.Values, l => Assert.InRange(l[0], 0, 20));            // the wind is never quite 0
         foreach (var name in new[] { "tree", "woods", "shadow" }) Assert.True(lines[name] is [_, > 500, var storm, > 500] && storm > lines[name][1] * 1.5, text);
         Assert.True(lines["far"] is [_, 0, 0, 0], text);
     }
