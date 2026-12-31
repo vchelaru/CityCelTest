@@ -169,7 +169,7 @@ public class SteamTests
                 // it swings round, and never stands up on the way
                 if (from == to && to > 80 && outlet == Chimney) Assert.InRange(now.Values.Max(p => new Vector2(p.X - outlet.At.X, p.Y - outlet.At.Y).Length()), 20, 40);
             }
-            Assert.InRange(Vector2.Distance(air.Wind, after), 0, .02f * Math.Max(from, to));
+            Assert.InRange(Vector2.Distance(air.Wind, after), 0, .01f * Math.Max(from, to));
             Dictionary<float, Vector4> Now() => At(air.Clock, outlet, wind: air.Wind).ToDictionary(p => p.Info.Y, p => p.Place);
         }
     }

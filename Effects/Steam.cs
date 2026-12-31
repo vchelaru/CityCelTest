@@ -14,9 +14,10 @@ public readonly record struct SteamOutlet(Vector3 At, float Strength, Vector2 Ar
 /// </summary>
 public sealed class SteamAir
 {
-    const float Slow = 1.5f;                                // seconds in which most of a change arrives
+    const float Slow = .75f;                                // seconds. Twice that until most of a change is there
     double _clock;
-    float _time, _speed, _way;                              // the way in radians
+    float _time;
+    Vector2 _early, _late;                                  // speed, and way in radians. The late one follows the early one, so that a change also begins slowly
 
     public Vector2 Wind { get; private set; }
     public float Clock => (float)_clock;
@@ -26,10 +27,12 @@ public sealed class SteamAir
     {
         float dt = time - _time;
         float left = dt < 0 || _time == 0 ? 0 : MathF.Exp(-dt / Slow);
-        _speed = float.Lerp(wind.Length(), _speed, left);
         // it turns the short way round at full speed. Halfway between two winds that blow against each other there is none, and the steam would stand up straight
-        if (wind != Vector2.Zero) _way = MathF.Atan2(wind.Y, wind.X) - MathF.IEEERemainder(MathF.Atan2(wind.Y, wind.X) - _way, MathF.Tau) * left;
-        Wind = _speed * new Vector2(MathF.Cos(_way), MathF.Sin(_way));
+        float way = wind == Vector2.Zero ? _early.Y : MathF.Atan2(wind.Y, wind.X);
+        var to = new Vector2(wind.Length(), _early.Y + MathF.IEEERemainder(way - _early.Y, MathF.Tau));
+        _early = Vector2.Lerp(to, _early, left);
+        _late = Vector2.Lerp(_early, _late, left);
+        Wind = _late.X * new Vector2(MathF.Cos(_late.Y), MathF.Sin(_late.Y));
         _clock = left == 0 ? time : _clock + dt * Steam.Pace(Wind);
         _time = time;
     }
@@ -41,6 +44,7 @@ public static class Steam
     const float Life = 7, WideLife = 6;                     // seconds
     const float Rate = 6.24f, WideRate = .0144f;            // puffs per second, of a wide outlet per square meter
     const float Rise = 12, WideRise = 3.2f, Drift = 6, WideDrift = 3;       // meters in a life, at strength 1
+    const float Step = .7f;                                 // meters from one puff of a streak to the next
     const float Billow = 3.4f;                              // seconds from one thick part of a stack to the next
     const float FadeFrom = 220, Farthest = 320;             // meters from the eye
     const float Usual = 3.6f;                               // m/s of wind at which it drifts that far
@@ -57,15 +61,21 @@ public static class Steam
     /// </summary>
     static (Vector2 Way, float Far, float High) Blown(Vector2 wind) => wind.Length() is > 0 and var speed ? (wind / speed, MathF.Sqrt(speed / Usual), 1 / (1 + .2f * Over(wind))) : (Vector2.UnitX, 0, 1);
 
-    /// <summary>How much farther a storm takes the steam of a surface, whose puffs are few and stay low.</summary>
-    static float Torn(float high) => 2 - high;
+    /// <summary>How much farther a storm takes the steam of a surface, which stays low.</summary>
+    static float Gust(float high) => 2 - high;
+
+    /// <summary>0 to 1: how far the wind has made streaks of the steam of a surface. From about 8 m/s on, and all of it at 90.</summary>
+    static float Torn(float high) => Math.Clamp(1.6f * (.8f - high), 0, 1);
+
+    /// <summary>What makes a puff larger or smaller than others.</summary>
+    static float Varied(float c) => .5f + .9f * c;
 
     /// <summary>A ball around all that an outlet can put in the air.</summary>
     public static (Vector3 Center, float Radius) Around(in SteamOutlet o, Vector2 wind)
     {
         var (way, far, high) = Blown(wind);
         bool wide = o.Area.X > 0;
-        float rise = (wide ? WideRise : Rise) * high * o.Strength, drift = (wide ? WideDrift * Torn(high) : Drift) * far * o.Strength;
+        float rise = (wide ? WideRise : Rise) * high * o.Strength, drift = (wide ? WideDrift * Gust(high) : Drift) * far * o.Strength;
         return (o.At + new Vector3(way * drift / 2, rise / 2), new Vector3(o.Area.X, o.Area.Y, 0).Length() / 2 + new Vector2(rise, drift).Length() / 2 + 4.4f * o.Strength);
     }
 
@@ -85,17 +95,17 @@ public static class Steam
             float near = Math.Clamp((Farthest - Vector3.Distance(center, eye)) / (Farthest - FadeFrom), 0, 1);
             if (near <= 0 || !sees(center, reach)) continue;
             bool wide = o.Area.X > 0;
-            float life = wide ? WideLife : Life, pace = amount * (wide ? WideRate * o.Area.X * o.Area.Y : Rate), beat = time * pace + Chance(o.Seed, 0, 0) * 64;
-            for (int k = (int)MathF.Floor(beat - life * pace) - 1; k <= beat; k++)
+            float life = wide ? WideLife : Life, pace = amount * (wide ? WideRate * o.Area.X * o.Area.Y : Rate), beat = time * pace + Chance(o.Seed, 0, 0) * 64, torn = wide ? Torn(blown.High) : 0;
+            for (int k = (int)MathF.Floor(beat - life * pace - 4 * torn) - 1; k <= beat + 4 * torn; k++)
             {
-                float age = (beat - k - uneven * Chance(o.Seed, k, 1)) / pace / life;
+                float age = (beat - k - uneven * (1 - torn) * Chance(o.Seed, k, 1) + torn * ((k & 7) - 3.5f)) / pace / life;      // those of a streak come at once
                 if (age is < 0 or >= 1) continue;
                 if (n == copies.Length) return n;
                 float a = Chance(o.Seed, k, 2), b = Chance(o.Seed, k, 3), c = Chance(o.Seed, k, 4);
-                float full = Puff(o, blown, k, age, k / pace, wide, a, b, out var offset);
+                float full = Puff(o, blown, k, age, k / pace, wide, a, b, c, out var offset);
                 var at = o.At + offset;
                 // solid can't fade, so far away and right in front of the eye it is smaller instead
-                float radius = full * (.5f + .9f * c) * near * NearEye(at, eye, full);
+                float radius = full * Varied(c) * near * NearEye(at, eye, full);
                 if (radius < .01f) continue;
                 copies[n++] = new() { Place = new(at, radius), Info = new((float)(wide ? PuffKind.LowSteam : PuffKind.Steam), c * 97) };
             }
@@ -114,20 +124,24 @@ public static class Steam
     internal static float NearEye(Vector3 at, Vector3 eye, float radius) => Math.Clamp((Vector3.Distance(at, eye) - 1.5f) / (radius + 2), 0, 1);
 
     /// <summary>Where a puff is, from its outlet, and returns its radius before its own variation. born: seconds.</summary>
-    static float Puff(in SteamOutlet o, (Vector2 Way, float Far, float High) blown, int k, float age, float born, bool wide, float a, float b, out Vector3 offset)
+    static float Puff(in SteamOutlet o, (Vector2 Way, float Far, float High) blown, int k, float age, float born, bool wide, float a, float b, float c, out Vector3 offset)
     {
         float bulk = Bulk(age);
         var (way, far, high) = blown;
         if (wide)
         {
-            // four in a row come up at the same spot and merge there. A storm brings the next four there too, closer to one line, so that eight are a streak
-            float apart = .25f + .75f * high, joined = Math.Min(1.7f * (1 - high), 1);
-            int spot = (int)MathF.Floor(k / 4f), first = spot & ~1;
-            float x = (Spot(o.Seed, 5) - .5f) * o.Area.X + (a - .5f) * 3 * apart, y = (Spot(o.Seed, 6) - .5f) * Math.Max(o.Area.Y - 2, 0) + (b - .5f) * 2 * apart;
+            // four in a row come up at the same spot and merge there. In a storm it is a streak of eight
+            float torn = Torn(high), scattered = 1 - .9f * torn;
+            int spot = (int)MathF.Floor(k / 4f), first = spot & ~1, place = k & 7;
+            float x = (Spot(o.Seed, 5) - .5f) * o.Area.X + (a - .5f) * 3 * scattered, y = (Spot(o.Seed, 6) - .5f) * Math.Max(o.Area.Y - 2, 0) + (b - .5f) * 2 * scattered;
             var (sin, cos) = MathF.SinCos(o.Turn);
-            float Spot(uint seed, uint what) => float.Lerp(Chance(seed, spot, what), Chance(seed, first, what), joined);
-            offset = new(new Vector2(x * cos - y * sin, x * sin + y * cos) + way * (WideDrift * Torn(high) * far * o.Strength * age), WideRise * high * o.Strength * age * (.7f + .3f * b));
-            return .8f * o.Strength * bulk;
+            var blows = way * ((WideDrift * Gust(high) * far * age + torn * Step * (3.5f - place) * bulk) * o.Strength);
+            offset = new(new Vector2(x * cos - y * sin, x * sin + y * cos) + blows, WideRise * high * o.Strength * age * (.7f + .3f * b));
+            // the ends of a streak are thin, and beyond the surface it is soon gone
+            var beyond = new Vector2(Math.Abs(offset.X * cos + offset.Y * sin) - o.Area.X / 2, Math.Abs(offset.Y * cos - offset.X * sin) - o.Area.Y / 2);
+            float thick = .62f * MathF.Sqrt(MathF.Sin((place + 1) * MathF.PI / 9)) * Math.Clamp(1 - Math.Max(beyond.X, beyond.Y) / 4, 0, 1);
+            return .8f * o.Strength * bulk * float.Lerp(1, thick / Varied(c), torn);
+            float Spot(uint seed, uint what) => float.Lerp(Chance(seed, spot, what), Chance(seed, first, what), torn);
         }
         // thick and thin parts climb with the puffs they are made of. In a storm the thin ones would be gaps
         float billow = .68f + .32f * high * MathF.Sin(born * MathF.Tau / Billow + o.Seed % 7);
