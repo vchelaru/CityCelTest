@@ -18,11 +18,11 @@ Draft 2, checked against photos: [WORLD-LOOK.md](WORLD-LOOK.md) says how each ki
 
 ## Living in the city
 
-8. Whether a home has a car, and where it stands, is drawn for each home by itself from the mix of its kind of place in WORLD-LOOK.md. Old and dense places mostly have none or rent a space, newer suburbs often have an open corner, farms a yard. A closed garage is the exception everywhere. The parents of the player have no garage. [check]
+8. Whether and where a home has a car is drawn for each by itself, from the mix of its kind of place in WORLD-LOOK.md. Old and dense places mostly have none or rent a space, newer suburbs often have an open corner, farms a yard. A closed garage is the exception everywhere. The parents of the player have no garage. [check]
 9. Nobody keeps a car at the curb. It may stand on the strip between house and road. Cars at the curb are short stops at shops. [check]
 10. Around the station of a large town: shops wall to wall, homes above and behind them, small parking lots with a keeper, and bicycles. In a small town: two floors, gaps, some shops shut. [look]
 11. Shops with parking in front stand on the wide road at the edge of the town, not in the shopping street. This includes the filling station and the family restaurant. [check]
-12. Every town mixes wide, middle and small streets, with the shares in WORLD-LOOK.md. Small ones never make up most of a town. An old quarter has one main street of 5 to 7 m, lanes of about 3 m, and gutters instead of sidewalks. [check]
+12. Every town mixes wide, middle and small streets, with the shares in WORLD-LOOK.md. Small ones never make up more than half of a town. An old quarter has one main street of 5 to 7 m, lanes of about 3 m, and gutters instead of sidewalks. [check]
 
 ## Living in the country
 
