@@ -97,30 +97,160 @@ public sealed class WindTests(ITestOutputHelper output)
             }
     }
 
+    /// <summary>Flat, between walls at 60 m to all sides.</summary>
+    sealed class Yard : IWorld
+    {
+        public const float Wall = 60;
+        public Vector2 PushOut(Vector2 c, float r) => new(Out(c.X, r), Out(c.Y, r));
+        static float Out(float x, float r) => x + r > Wall ? Wall - x - r : x - r < -Wall ? r - Wall - x : 0;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+    }
+
+    static Movables Loose(params Placed[] all) => new(all, Things.Kinds) { Air = Rules.WindThings };
+    static void Step(Movables t, float seconds, IWorld world) { for (int i = 0; i < seconds * 120; i++) t.Step((float)Car.Step, world); }
+    static (Vector3, Quaternion)[] Places(Movables t) => Enumerable.Range(0, t.Count).Select(i => t.Place(i, default)).ToArray();
+
+    [Theory]
+    [InlineData("carton", 9, 14), InlineData("cone", 10, 16), InlineData("crate", 13, 18), InlineData("barrel", 15, 21), InlineData("car", 35, 45), InlineData("truck", 35, 45)]
+    public void A_loose_thing_lies_still_until_the_wind_beats_its_grip(string kind, float still, float moves)
+    {
+        float Goes(float wind)
+        {
+            var t = Loose(new Placed(kind, default, 0, .3f));
+            t.Wind = wind * Vector2.Normalize(new(1, .4f));
+            var from = t.Place(0, default).At;
+            Step(t, 3, new Yard());
+            var by = t.Place(0, default).At - from;
+            Assert.Equal(by.Length() > 0, wind > still);
+            return Vector2.Dot(new(by.X, by.Y), Vector2.Normalize(new(1, .4f)));
+        }
+        output.WriteLine($"{kind}: {Goes(moves):F1} m in 3 s at {moves} m/s, {Goes(100):F1} m at 100 m/s");
+        Assert.Equal(0, Goes(still));
+        Assert.True(Goes(moves) > .3f);
+    }
+
+    [Fact]
+    public void In_a_light_wind_all_things_do_exactly_what_they_do_in_still_air()
+    {
+        (Vector3, Quaternion)[] After(float wind)
+        {
+            var t = Loose(Things.InPlayground().Select(p => p with { Position = p.Position + new Vector2(40, 0) }).Append(new("barrel", new(0, 3), .5f, 0)).ToArray());
+            t.Wind = new(wind, 0);
+            Step(t, .5f, new Yard());
+            if (wind <= Light) Assert.Equal(0, t.Awake);
+            t.WakeAll();
+            t.Turn(t.Count - 1, new(3, 9, 0));                                 // and one that rolls
+            Step(t, 4, new Yard());
+            return Places(t);
+        }
+        Assert.Equal(After(0), After(Light));
+        Assert.NotEqual(After(0), After(Storm));
+    }
+
+    [Fact]
+    public void In_a_tornado_things_stay_inside_the_walls_and_not_all_of_them_fly_at_once()
+    {
+        var kinds = new[] { "cone", "crate", "car", "carton", "barrel", "truck" };
+        var t = Loose(Enumerable.Range(0, 300).Select(i => new Placed(kinds[i % 6], new(-50 + i % 20 * 5, -35 + i / 20 * 5), 0, i)).ToArray());
+        t.Wind = new(80, 60);
+        var yard = new Yard();
+        int most = 0, least = 999;
+        float fastest = 0;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 120 * 20; i++)
+        {
+            t.Step((float)Car.Step, yard);
+            most = Math.Max(most, t.Awake);
+            if (i > 120 * 8) least = Math.Min(least, t.Awake);
+            for (int k = 0; k < t.Awake; k++)
+            {
+                int n = t.AwakeOne(k);
+                var (at, _) = t.Place(n, default);
+                fastest = Math.Max(fastest, t.Motion(n).Velocity.Length());
+                Assert.True(MathF.Abs(at.X) < Yard.Wall + 1.5f && MathF.Abs(at.Y) < Yard.Wall + 1.5f && at.Z is > -1.5f and < 40, $"{t.Kind(n).Name} at {at} after {i / 120f:F1} s");
+            }
+        }
+        output.WriteLine($"{most} awake at most, {least} at least, {fastest:F0} m/s, {watch.Elapsed.TotalMilliseconds / 2400:F2} ms for a step");
+        Assert.InRange(most, 20, 170);                                         // 210 if the wind had no limit
+        Assert.InRange(least, 0, 80);                                          // and a heap at a wall gets quiet
+        Assert.InRange(fastest, 20, 60);
+        long bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 60; i++) t.Step((float)Car.Step, yard);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+    }
+
+    [Fact]
+    public void A_tornado_takes_parked_cars_and_those_of_the_traffic_and_a_usual_wind_none()
+    {
+        TrafficRun Blows(float wind)
+        {
+            var run = TinyTown.Run(30, things: Enumerable.Range(0, 20).Select(i => new Placed(i % 2 == 0 ? "cone" : "crate", new(59 + i % 5 * 3, 45 + i / 5 * 3), .15f, 0)));
+            run.Driver = new Car(Named("van"), TinyTown.Ground, Rules) { Things = run.Things };
+            run.Driver.Place(new(65, 41), 0);
+            run.Steers = _ => default;
+            run.Driver.Wind = wind * Vector2.Normalize(new(1, .4f));
+            int most = 0;
+            run.Run(5, _ => most = Math.Max(most, run.Things.Awake));
+            output.WriteLine($"{wind} m/s: {most} awake at most, {run.Things.PushedCount} parked cars moved, {run.Hits} cars of the traffic");
+            return run;
+        }
+        var calm = Blows(Light);
+        Assert.Equal((0, 0, 0), (calm.Hits, calm.Things.PushedCount, calm.Things.Awake));
+        var tornado = Blows(100);
+        Assert.InRange(tornado.Hits, 3, 30);
+        Assert.InRange(tornado.Things.PushedCount, 3, 30);
+        // none got into a building or below the ground
+        var town = TinyTown.Ground.Without(tornado.Things.Gone);
+        for (int i = 0; i < tornado.Things.Count + 1 + tornado.Things.PushedCount; i++)
+        {
+            if (i == tornado.Things.Count) continue;                           // the driven car
+            var (at, turn) = tornado.Things.Place(i, default);
+            if (at.Z < -50) continue;                                          // not in the world
+            var middle = at + Vector3.Transform(tornado.Things.Kind(i).Solid.Center, turn);
+            Assert.Equal(default, town.PushOut(new(middle.X, middle.Y), .05f, middle.Z));
+            Assert.True(middle.Z > town.GroundAt(new(middle.X, middle.Y)).Height, $"{tornado.Things.Kind(i).Name} at {middle}");
+        }
+    }
+
     [Fact]
     public void A_recorded_drive_in_a_wind_that_changes_repeats_exactly()
     {
         var folder = Directory.CreateTempSubdirectory("wind").FullName;
         var steps = new List<SessionStep>();
         string path;
+        (Vector3, Quaternion)[] blown;
         using (var log = new SessionLog(folder))
         {
             path = log.Path;
             var car = On(Named("kei"), default);
+            var things = new Placed[] { new("crate", new(24, 1), 0, 0), new("cone", new(25, 2), 0, 0), new("barrel", new(26, 3), 0, 0) };
+            car.Things = new(things, Things.Kinds);
             car.Stepped = c => { log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); };
             log.Uses("car", [("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))]);
             log.Uses("city", [("city.txt", "")]);
+            log.Uses("things", [("things.txt", Things.ToText(things))]);
             log.Placed("test", default, 0);
             log.Input = new(1, .1f);
-            foreach (var wind in new Vector2[] { new(3.3f, 1.3f), new(-20.1f, 14.7f), default })
+            foreach (var wind in new Vector2[] { new(3.3f, 1.3f), new(-40.1f, -4.7f), default })
             {
                 log.Blows(car.Wind = wind);
                 for (int i = 0; i < 200; i++) car.Advance(log.Input, Car.Step);
             }
+            Assert.True(car.Things.Place(0, default).At.X < 20, "the storm brought the crate");
+            blown = Places(car.Things);
         }
         var read = Session.Read(path);
         Directory.Delete(folder, true);
         Assert.Equal(steps, read.Replay(_ => new Slope(0)));
+        // the things end where they did, too
+        var again = new Driven(_ => new Slope(0));
+        int next = 0;
+        foreach (var step in read.Steps)
+        {
+            for (; next < read.Events.Count && read.Events[next].Step <= step.Number; next++) again.Take(read.Events[next]);
+            again.Car.Advance(step.Input, Car.Step);
+        }
+        Assert.Equal(blown, Places(again.Car.Things!));
         read.Events.RemoveAll(e => e.Kind == "wind");
         Assert.NotEqual(steps, read.Replay(_ => new Slope(0)));
     }
