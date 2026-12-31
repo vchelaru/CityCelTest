@@ -27,11 +27,12 @@ public class FarTownTests
         foreach (var b in now.Batches.Where(b => FarTowns.Has(Path.GetFileNameWithoutExtension(b.Model.Name))))
         {
             Assert.Equal(FarTowns.From, b.Until);
-            foreach (var middle in b.Centers)
+            for (int i = 0; i < b.Centers.Length; i++)
             {
+                var middle = b.Centers[i];
                 if (Math.Abs(middle.X + b.From.X - at.X) > 300 || Math.Abs(middle.Y + b.From.Y - at.Y) > 300) continue;
                 models++;
-                Assert.Contains(middles, m => Math.Abs(m.X - middle.X - b.From.X) < .5 && Math.Abs(m.Y - middle.Y - b.From.Y) < .5 && Math.Abs(m.Z - middle.Z) < .5 && Math.Abs(m.W - b.Radius) < .01);
+                Assert.Contains(middles, m => Math.Abs(m.X - middle.X - b.From.X) < .5 && Math.Abs(m.Y - middle.Y - b.From.Y) < .5 && Math.Abs(m.Z - middle.Z) < .5 && Math.Abs(m.W - b.RadiusOf(i)) < .01);
             }
         }
         Assert.True(models > 20, $"{models} models");

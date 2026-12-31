@@ -81,10 +81,10 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
             var from = new Vector3(b.From.X, b.From.Y, 0);
             for (int i = 0; i < b.Count; i++)
                 if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + behind)
-                    foreach (var (corner, far, _) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
+                    foreach (var (corner, far, _) in b.Model.Of(b.Places[i]).Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
                     {
                         float more = MathF.Round(MathF.Max(far - hit.Distance, 0) * 1000);
-                        faces.Add((more, Text($"{palette.NameOf(corner.Mid)} of {b.Model.Name} +{more:F0} mm lift {corner.Normal.ToVector4().W * 50:F0} mm")));
+                        faces.Add((more, Text($"{palette.NameOf(corner.Mid)} of {b.Model.Of(b.Places[i]).Name} +{more:F0} mm lift {corner.Normal.ToVector4().W * 50:F0} mm")));
                     }
         }
         return faces.Count == 0 ? "" : ", surfaces: " + string.Join("; ", faces.Select(f => f.Text));
@@ -104,7 +104,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
             var from = new Vector3(b.From.X, b.From.Y, 0);
             for (int i = 0; i < b.Count && faces == ""; i++)
                 if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + close)
-                    foreach (var (corner, _, lies) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - .002f, hit.Distance + .002f))
+                    foreach (var (corner, _, lies) in b.Model.Of(b.Places[i]).Faces(b.Places[i], eye - from, way, hit.Distance - .002f, hit.Distance + .002f))
                     {
                         var local = Vector3.Normalize(Vector3.TransformNormal(sun, b.Places[i].Back));
                         var n = corner.Normal.ToVector4();
@@ -128,7 +128,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 float ahead = Vector3.Dot(b.Centers[i] - near, way);
                 if (Vector3.DistanceSquared(b.Centers[i], near + way * ahead) > b.Radius * b.Radius) continue;
                 float d = b.Model.Hit(b.Places[i], near, way);
-                if (d < (best?.Distance ?? float.PositiveInfinity)) best = new(b.Model.Name, new(b.Places[i].Place + new Vector4(from, 0), b.Places[i].Paint, b.Places[i].Lean), eye + way * d, d);
+                if (d < (best?.Distance ?? float.PositiveInfinity)) best = new(b.Model.Of(b.Places[i]).Name, new(b.Places[i].Place + new Vector4(from, 0), b.Places[i].Paint, b.Places[i].Lean), eye + way * d, d);
             }
         }
         return best;
