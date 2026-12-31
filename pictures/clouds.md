@@ -4,6 +4,15 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/mark67-before-after.jpg"><img src="2026-12-30-clouds/mark67-before-after.jpg" width="480" alt="Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain"></a><br>
+Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain
+
+<a href="2026-12-30-clouds/mark64-before-after.jpg"><img src="2026-12-30-clouds/mark64-before-after.jpg" width="480" alt="Mark 64, before and after: the haze of the rain lies over the clouds as it does over the hills, without rain, in half and in full rain, by day, at sunset and at night"></a><br>
+Mark 64, before and after: the haze of the rain lies over the clouds as it does over the hills, without rain, in half and in full rain, by day, at sunset and at night
+
+<a href="2026-12-30-clouds/mark58-before-after.jpg"><img src="2026-12-30-clouds/mark58-before-after.jpg" width="480" alt="Mark 58, before and after: under a closed sky the land and the haze are as dark as the clouds, dry and in full rain, by day, at sunset and at night"></a><br>
+Mark 58, before and after: under a closed sky the land and the haze are as dark as the clouds, dry and in full rain, by day, at sunset and at night
+
 <a href="2026-12-30-clouds/clouds-climb-mountains.jpg"><img src="2026-12-30-clouds/clouds-climb-mountains.jpg" width="480" alt="Clouds climb over every mountain at their full size, and nearby keep their common level"></a><br>
 Clouds climb over every mountain at their full size, and nearby keep their common level
 

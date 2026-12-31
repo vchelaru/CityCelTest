@@ -23,6 +23,8 @@ static class Night
     public static float Lamps(double hour) => Step(Late(hour), 17.6, 17.9) * (1 - Step(Late(hour), 29, 29.3));
     /// <summary>Share of the windows that are lit: most in the evening, few after midnight.</summary>
     public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
+    /// <summary>1 by day and until sunset, 0 in the night.</summary>
+    public static float Day(double hour) => 1 - Step(Late(hour), 18, 20) + Step(Late(hour), 28.5, 30);
     public static float MoonStrength(double hour) => Moon ? Step(Late(hour), 19, 20) * (1 - Step(Late(hour), 28, 29)) : 0;
     public static bool Moonlit(double hour) => At(hour) && (hour > SunPath.Set || hour < SunPath.Rise);
     /// <summary>The moon stands still for now. Its disc is drawn lower than its light comes from, where the driver sees it.</summary>
