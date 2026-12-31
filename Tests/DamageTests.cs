@@ -238,7 +238,7 @@ public sealed class DamageTests
     }
 
     /// <summary>The box with two mirrors, near the windshield.</summary>
-    static readonly CarBody Mirrors = new(Form, [.. Faces(new(-1.5f, -.74f, .2f), new(1.5f, .74f, .9f)), .. Faces(new(.45f, .80f, .92f), new(.55f, 1.0f, 1.1f)), .. Faces(new(.45f, -1.0f, .92f), new(.55f, -.80f, 1.1f))], []);
+    internal static readonly CarBody Mirrors = new(Form, [.. Faces(new(-1.5f, -.74f, .2f), new(1.5f, .74f, .9f)), .. Faces(new(.45f, .80f, .92f), new(.55f, 1.0f, 1.1f)), .. Faces(new(.45f, -1.0f, .92f), new(.55f, -.80f, 1.1f))], []);
 
     [Fact]
     public void A_mirror_droops_only_from_a_hit_close_to_it_or_a_very_hard_one()
