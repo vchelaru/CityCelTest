@@ -55,7 +55,7 @@ public sealed class WorldArea
     /// <summary>One for each hub of the region, in their order, and one for the land. playground and country: what a car feels of these two, if they are hubs of the region.</summary>
     public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null) => In(new BuiltRegion(region, playground, country));
     // the squares of a land are made when they are first needed
-    static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
+    internal static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
 
     /// <summary>One of them.</summary>
     public static WorldArea Of(BuiltRegion built, int area) => Steps(built, area).Last()!;

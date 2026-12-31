@@ -22,7 +22,7 @@ static class MarkCommand
         var frames = new List<Color[]>();
         var path = ZMark.Picture(mark.Number);
         path = Path.Combine(Path.GetDirectoryName(path)!, $"{mark.Number}_again.png");
-        CityGame.Take(new CityRuns(Shots(mark), Path.GetDirectoryName(path)!, mark.Hour, frames.Add, mark.Size) { Picture = path });
+        CityGame.Take(new CityRuns(Shots(mark), Path.GetDirectoryName(path)!, mark.Hour, frames.Add, mark.Size) { Picture = path, Built = CityGame.Play(region) });
         var (count, all) = Flickering(frames, mark.Size, mark.Mouse);
         return ($"{mark.Number} {mark.State} - {mark.Under}\n{count} of {all} pixels within {Around} of the mark flicker\n{(mark.Weather is { } w ? $"weather: {w}{(w.Flashes.Length > 0 ? "\nits lightning is not drawn again" : "")}" : "the mark doesn't say its weather: drawn with that of clouds.txt")}\n{path}", 0);
     }
