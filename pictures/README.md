@@ -14,7 +14,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Multiplayer](multiplayer.md)
 
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/three-players-bad-line.jpg" width="360" alt="Three copies crash into each other and into traffic over a bad line (100 ms, 3 % lost). Each column is one computer: all see the same wrecks in the same places."></a>
+<a href="multiplayer.md"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="360" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a>
 
 ## [Clouds](clouds.md)
 
