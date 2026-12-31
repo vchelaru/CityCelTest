@@ -71,19 +71,16 @@ public sealed class Mirror : IDisposable
     {
         bool shown = _slide.Share > 0 && !covered;
         if (_root.Visible != shown) _root.Visible = shown;
-        if (!shown) { _slide.Draws(false); return; }
+        if (!shown) return;
         float unit = _device.PresentationParameters.BackBufferHeight / 720f;
         int w = Math.Max((int)MathF.Round(Wide * unit), 1), h = Math.Max((int)MathF.Round(High * unit), 1);
-        bool resized = _picture == null || _picture.Width != w || _picture.Height != h;
-        if (resized)
+        if (_picture == null || _picture.Width != w || _picture.Height != h)
         {
             _picture?.Dispose();
             _corners?.Dispose();
             _glass.Texture = _picture = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.None);
             _corners = Corners(w, h, Round * unit);
         }
-        _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
-        if (!_slide.Draws(true, resized)) return;
         // from below the roof, right before the rear window
         var (sin, cos) = MathF.SinCos(car.Heading);
         var back = new Vector3(-cos, -sin, MathF.Tan(car.Stands.X));
@@ -92,6 +89,7 @@ public sealed class Mirror : IDisposable
         const float aspect = Wide / High;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, far);
         renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows));
+        _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
     }
 
     /// <summary>From the large picture of the renderer: flipped, and with round corners.</summary>
