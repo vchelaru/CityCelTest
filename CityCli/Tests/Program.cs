@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -1298,6 +1298,7 @@ static string PausePad(string? folder)
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
     game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (FreePort(), true);                                                               // not the port of somebody who plays on this computer, and no question about the firewall
     var lines = new List<string>();
     var typed = ((ITogether)game).Typed;
     void Push(params Microsoft.Xna.Framework.Input.Buttons[] all) { foreach (var b in all) HoldPad(game, 0, button: b); }
@@ -1351,6 +1352,88 @@ static string PausePad(string? folder)
     Push(b);
     Say("B");
     lines.Add($"behind it: map {game.ShowsMap}, destination {(game.Destination == null ? "none" : "set")}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) is var far && far < .5f ? "stands" : $"is {far:0.00} m off")}, hint {game.Pause.Foot}");
+    return string.Join('\n', lines);
+}
+
+static int FreePort()
+{
+    using var wire = new Online.UdpWire(new(System.Net.IPAddress.Loopback, 0));
+    return wire.Port;
+}
+
+// Chooses Host a game while something else has the port, with the keys, the mouse and a gamepad, then when it is free, and loses it again before Start. folder: for a picture of the window.
+static string HostPort(string? folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (FreePort(), true);                                                               // not the port of somebody who plays on this computer, and no question about the firewall
+    var me = (ITogether)game;
+    var (lines, before, recordings) = (new List<string>(), game.Session, Directory.CreateTempSubdirectory("host-port").FullName);
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    void Key(Microsoft.Xna.Framework.Input.Keys key) => PressKey(game, key);
+    void Push(params Microsoft.Xna.Framework.Input.Buttons[] all) { foreach (var b in all) HoldPad(game, 0, button: b); }
+    void Say(string what)
+    {
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 8 && me.Lines.Any(l => l.Contains("Looking")); Thread.Sleep(5)) { }
+        var said = string.Join(' ', me.Lines);
+        lines.Add($"{what}: {game.Pause.Seen}, {(said.Contains($"is already using port {game.HostPort} (started ") ? "names the program" : said == "" ? "says nothing" : me.On ? "hosts" : said)}");
+    }
+    Online.UdpWire Holds() => new(new(System.Net.IPAddress.Loopback, game.HostPort));
+    using var log = game.Session = new SessionLog(recordings);
+    try
+    {
+        using (Holds())
+        {
+            Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+            Key(Microsoft.Xna.Framework.Input.Keys.Down);
+            Key(Microsoft.Xna.Framework.Input.Keys.Down);
+            Key(Microsoft.Xna.Framework.Input.Keys.Enter);
+            Say("keys");
+            if (folder != null)
+            {
+                var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, "host-port.png")));
+                game.Components.Add(see);
+                game.RunOneFrame();
+                game.Components.Remove(see);
+            }
+            Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+
+            var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+            var hand = (Mouse)(object)mouse;
+            Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+            Gum.Forms.FormsUtilities.SetCursor(mouse);
+            var (x, y) = game.Pause.Middle("Host a game");
+            hand.At = new(x, y);
+            foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
+            Say("mouse");
+            Gum.Forms.FormsUtilities.SetCursor(real);
+            Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+
+            Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
+            Say("gamepad");
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        Say("free");
+        using (Holds())
+        {
+            Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
+            Say("taken before Start");
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
+        Say("Start");
+    }
+    finally
+    {
+        me.Leave();
+        Gum.Forms.FormsUtilities.SetCursor(real);
+        if (game.Pause.Open) Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+        game.Session = before;
+        log.Dispose();
+    }
+    foreach (var l in File.ReadLines(log.Path).Where(l => l.Contains("! host blocked"))) lines.Add(string.Join(' ', l.Split(' ').Where(w => w.StartsWith("when=") || w.StartsWith("error="))));
+    lines.Add($"holders recorded: {File.ReadLines(log.Path).Count(l => l.Contains($"! port holder port={game.HostPort} id={Environment.ProcessId} "))}");
+    Directory.Delete(recordings, true);
     return string.Join('\n', lines);
 }
 

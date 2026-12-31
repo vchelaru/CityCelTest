@@ -60,6 +60,7 @@ public sealed class SessionLog : IDisposable
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
         # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it. A replay leaves these three out, too.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
+        # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 

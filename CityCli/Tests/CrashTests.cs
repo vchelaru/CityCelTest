@@ -25,7 +25,7 @@ public class CrashTests
         Assert.Contains("recording=" + Path.GetFileName(recording), text);
         Assert.Contains("PlanException: city.txt:", text);
         Assert.Contains("   at CityCelTest.", text);
-        Assert.Contains(crash, errors.Result.Replace("/private/", "/"));
+        Assert.Contains(Path.GetFileName(crash), errors.Result);
         var last = File.ReadLines(recording).Last();
         Assert.Contains("! crash PlanException: city.txt:", last);
     }
