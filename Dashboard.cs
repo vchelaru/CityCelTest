@@ -31,6 +31,15 @@ public sealed class Dashboard
     /// <summary>The colors for the next Build.</summary>
     public Palette Palette { set => _palette = value; }
     readonly ContainerRuntime _root = new();
+    /// <summary>What hardly ever changes: the faces of the dials and the key hints. Gum never draws it with the rest: it is drawn into a picture when it changes, before the scene (Keep), and the
+    /// picture is shown in its place, see "Render Targets" in Gum's docs. The needles, the gear, the lamp, the map and the clock stay with Gum.</summary>
+    readonly ContainerRuntime _kept = new();
+    readonly List<ContainerRuntime> _faces = new();
+    RenderTarget2D? _picture;
+    bool _stale = true;
+    Rectangle _hintsAt, _facesAt;
+    GumBatch? _batch;
+    readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     KeyHints _keys = null!;
     ContainerRuntime _dryKey = null!;
@@ -61,6 +70,9 @@ public sealed class Dashboard
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
         _root.HasEvents = false;
+        _kept.Dock(Dock.Fill);
+        _kept.HasEvents = false;
+        _sprites = new SpriteBatch(_device);
     }
 
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
@@ -70,7 +82,10 @@ public sealed class Dashboard
     public IEnumerable<object?> Steps(CarValues car)
     {
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
+        for (int i = _kept.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_kept.Children[i]).Parent = null;
         _low.Clear();
+        _faces.Clear();
+        _stale = true;
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
@@ -93,7 +108,7 @@ public sealed class Dashboard
         _shownGear = 1;
         MapFrame();
         yield return null;
-        _root.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
@@ -120,7 +135,7 @@ public sealed class Dashboard
         {
             _keys.Buttons = value;
             if (value == _buttons) return;
-            _buttons = value;
+            (_buttons, _stale) = (value, true);
             NameDry();
         }
     }
@@ -183,6 +198,13 @@ public sealed class Dashboard
         dial.Y = -bottom;
         _root.AddChild(dial);
         _low.Add(dial);
+        // all that stands still, at the same place
+        var face = new ContainerRuntime { Width = size, Height = size };
+        face.Anchor(Anchor.BottomRight);
+        (face.X, face.Y) = (-right, -bottom);
+        _kept.AddChild(face);
+        _faces.Add(face);
+        var on = face;
 
         Disc(middle, Ink);
         Disc(middle - 4 * thin, Color("chrome"));
@@ -191,7 +213,7 @@ public sealed class Dashboard
         if (red is var (from, to))
         {
             float a = Angle(from, top), b = Angle(to, top), r = middle - 17 * thin;
-            dial.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9 * scale, Color = Color("red") });
+            face.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9 * scale, Color = Color("red") });
         }
         int ticks = (int)MathF.Round(top / step * parts);
         var numbers = new List<TextRuntime>();                             // after all ticks: Gum draws in this order, and each change between shapes and text costs a draw
@@ -217,11 +239,12 @@ public sealed class Dashboard
             _lamp = new RectangleRuntime { Width = 34, Height = 17, CornerRadius = 5, IsFilled = true, FillColor = Color("red"), StrokeWidth = 0, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = middle, Y = middle + 62 * scale, Visible = false };
             dial.AddChild(_lamp);
         }
-        foreach (var number in numbers) dial.AddChild(number);
+        foreach (var number in numbers) face.AddChild(number);
         var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
         (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
-        dial.AddChild(label);
+        (names == null ? face : dial).AddChild(label);                     // on the lamp it changes its color
         if (names != null) _lampText = label;
+        on = dial;
 
         // ends just inside the numbers, so it never hides the one it points at
         var needle = Bar(42 * scale, 8.5f * Math.Max(scale, .6f), Color("orange"), 4 * scale);
@@ -232,12 +255,12 @@ public sealed class Dashboard
         return needle;
 
         (float X, float Y) At(float degrees, float r) => (middle + MathF.Cos(MathHelper.ToRadians(degrees)) * r, middle - MathF.Sin(MathHelper.ToRadians(degrees)) * r);
-        void Disc(float r, Color color) => dial.AddChild(new CircleRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
+        void Disc(float r, Color color) => on.AddChild(new CircleRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
         // turns around the middle of its left end
         RectangleRuntime Bar(float length, float width, Color color, float round)
         {
             var bar = new RectangleRuntime { Width = length, Height = width, XOrigin = HorizontalAlignment.Left, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = color, StrokeWidth = 0, CornerRadius = round };
-            dial.AddChild(bar);
+            on.AddChild(bar);
             return bar;
         }
     }
@@ -253,6 +276,58 @@ public sealed class Dashboard
 
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
+
+    /// <summary>At the beginning of a frame, before anything is drawn: draws what stands still into its picture again, if it changed or the window did.</summary>
+    public void Keep()
+    {
+        var size = _device.PresentationParameters;
+        if (!_stale && _picture != null && _picture.Width == size.BackBufferWidth && _picture.Height == size.BackBufferHeight || _faces.Count == 0) return;
+        if (_picture == null || _picture.Width != size.BackBufferWidth || _picture.Height != size.BackBufferHeight)
+        {
+            _picture?.Dispose();
+            _picture = new RenderTarget2D(_device, size.BackBufferWidth, size.BackBufferHeight, false, SurfaceFormat.Color, DepthFormat.None);
+        }
+        _batch ??= new GumBatch();
+        bool keys = _keys.All.Visible;
+        _keys.All.Visible = true;
+        _kept.UpdateLayout();
+        var renderer = GumService.Default.SystemManagers.Renderer;
+        _device.SetRenderTarget(_picture);
+        _device.Clear(Microsoft.Xna.Framework.Color.Transparent);
+        renderer.IsDrawingToTransparentTarget = true;                       // so that what lies over each other adds up, and the picture is laid over the scene with AlphaBlend
+        _batch.Begin();
+        _batch.Draw(_kept);
+        _batch.End();
+        renderer.IsDrawingToTransparentTarget = false;
+        _device.SetRenderTarget(null);
+        _keys.All.Visible = keys;
+        // in pixels, with room for what is drawn beyond a box: the rims of the caps and the outlines of the words
+        float unit = size.BackBufferHeight / 720f;
+        Rectangle Around(IEnumerable<GraphicalUiElement> all)
+        {
+            float left = all.Min(e => e.AbsoluteLeft) - 8, top = all.Min(e => e.AbsoluteTop) - 8, right = all.Max(e => e.AbsoluteRight) + 8, bottom = all.Max(e => e.AbsoluteBottom) + 8;
+            return Rectangle.Intersect(new((int)MathF.Floor(left * unit), (int)MathF.Floor(top * unit), (int)MathF.Ceiling((right - left) * unit) + 1, (int)MathF.Ceiling((bottom - top) * unit) + 1), new(0, 0, size.BackBufferWidth, size.BackBufferHeight));
+        }
+        (_hintsAt, _facesAt, _stale) = (Around([_keys.All]), Around(_faces), false);
+    }
+
+    /// <summary>The picture of what stands still. live: for tests, Gum draws it now instead, as it would without the picture.</summary>
+    internal void ShowKept(bool hints, bool faces, bool live = false)
+    {
+        if (live)
+        {
+            _keys.All.Visible = true;
+            _batch!.Begin();
+            _batch.Draw(_kept);
+            _batch.End();
+            return;
+        }
+        if (_picture == null || _stale) return;
+        _sprites.Begin(SpriteSortMode.Deferred, Microsoft.Xna.Framework.Graphics.BlendState.AlphaBlend, SamplerState.PointClamp);
+        if (hints) _sprites.Draw(_picture, _hintsAt, _hintsAt, Microsoft.Xna.Framework.Color.White);
+        if (faces) _sprites.Draw(_picture, _facesAt, _facesAt, Microsoft.Xna.Framework.Color.White);
+        _sprites.End();
+    }
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
     /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time. gas: 0 to 1, a full tank.</summary>
@@ -282,6 +357,7 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_others[i].X, _others[i].Y, _others[i].FillColor) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color);
         }
+        ShowKept(keys, !talking);
         if (!talking)
         {
             var middle = new Vector2(MapMiddle * unit, window.Height - MapMiddle * unit);
