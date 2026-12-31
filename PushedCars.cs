@@ -17,17 +17,25 @@ sealed class PushedCars
     }
 
     readonly Kind[] _kinds;
+    /// <summary>The trucks without boxes that have no other damage, also those of the traffic. HitCars puts them here.</summary>
+    public Batch Empty { get; private set; }
+    readonly int _others;                                            // trucks that never stood in the world
     Batch _wheels;                                                   // four for each, in the order in which they were hit
     readonly List<(Batch Batch, int At, Copy Copy)> _hidden = new();
     int _shown;                                                      // how many of the pushed ones have their copy here
 
-    public PushedCars(ToGraphics graphics, Palette palette) => (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n)), palette))),
+    /// <summary>others: the trucks among the things.</summary>
+    public PushedCars(ToGraphics graphics, Palette palette, int others = 0)
+    {
+        (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n)), palette))),
         Of(new CelModel(graphics, CityFiles.Model("wheel"), palette), 128, .6f));
+        (_others, Empty) = (others, Of(Whole("truckbody"), 32 + others));
+    }
 
     /// <summary>The body of one of the kinds, as it is before anybody hits it.</summary>
     public CelModel Whole(string model) => Array.Find(_kinds, k => Things.Model(k.Name) == model)!.Batch.Model;
 
-    public IEnumerable<Batch> Batches => _kinds.Select(k => k.Batch).Append(_wheels);
+    public IEnumerable<Batch> Batches => _kinds.Select(k => k.Batch).Append(Empty).Append(_wheels);
 
     static readonly Copy Below = SceneRegion.Below(new(Vector4.Zero));
     static Batch Of(CelModel model, int room, float glint = 1) => new(model, Enumerable.Repeat(Below, room).ToArray(), true, moves: true) { GlintStrength = glint };
@@ -52,6 +60,7 @@ sealed class PushedCars
             var kind = Array.Find(_kinds, k => k.Name == stood.Kind)!;
             kind.Cars.Add(things.Pushed(_shown));
             if (kind.Cars.Count > kind.Batch.Places.Length) (kind.Batch, grown) = (Larger(kind.Batch), true);
+            if (kind.Name == "truck" && _others + kind.Cars.Count > Empty.Places.Length) (Empty, grown) = (Larger(Empty), true);
             if ((_shown + 1) * 4 > _wheels.Places.Length) (_wheels, grown) = (Larger(_wheels), true);
             Hide(stood, areas);
         }

@@ -89,6 +89,7 @@ public sealed partial class Movables
         public Vector2 Rested;                          // the wind that gets it no farther
         public float Gets;                              // m/s along the wind over the last second or so, and at most 1
         public bool Awake, Fresh, Touched, Blown;
+        public bool Carried;                            // the wind has pushed it since it woke
         public long Cell;
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
@@ -236,6 +237,10 @@ public sealed partial class Movables
         return (at + Vector3.Transform(middle - Vector3.Transform(middle, leans) + Vector3.UnitZ * by.Z, turn), turn * leans);
     }
 
+    /// <summary>m from the car that is driven, to one of them and to a place.</summary>
+    public float FromCar(int i) => FromCar(_bodies[i].Origin, _bodies[i].At);
+    public float FromCar(Vector2 origin, Vector3 at) => Vector3.Distance(at + new Vector3(origin - _origin, 0), _bodies[Count].At);
+
     /// <summary>What everything awake counts from now.</summary>
     public Vector2 Origin => _origin;
 
@@ -376,7 +381,7 @@ public sealed partial class Movables
     void Wake(int i, float dt)
     {
         ref var b = ref _bodies[i];
-        (b.Awake, b.Still, b.Order, b.Gets) = (true, 0, _count, 1);
+        (b.Awake, b.Still, b.Order, b.Gets, b.Carried) = (true, 0, _count, 1, false);
         b.At += new Vector3(b.Origin - _origin, 0);
         (b.Origin, b.Before, b.TurnBefore) = (_origin, b.At, b.Turn);
         _awake[_count++] = i;
