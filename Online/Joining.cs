@@ -13,6 +13,8 @@ public sealed class Joining : Party
     readonly SocketAddress _host;
     readonly ulong _nonce = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));
     readonly byte[] _ask;
+    readonly Limits[] _may = [.. Enumerable.Range(0, Players).Select(_ => new Limits(3))];
+    Why _refused = Why.NoAnswer;                                         // so far
     Link? _link;
     double _began = double.NaN, _asked = double.NegativeInfinity;
     long _sent;
@@ -20,8 +22,12 @@ public sealed class Joining : Party
     public bool Joined => _link != null;
     public override long Sent => _sent + (_link?.Sent ?? 0);
 
+    /// <summary>A number for this program, by which the host knows it again after it was gone. Made up anew each time that it starts.</summary>
+    public static readonly ulong This = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));
+
     /// <param name="name">Empty: the host gives it one.</param>
-    public Joining(IWire wire, SocketAddress host, string code, Same same, string name) : base(wire)
+    /// <param name="who">See This.</param>
+    public Joining(IWire wire, SocketAddress host, string code, Same same, string name, ulong who) : base(wire)
     {
         _host = host;
         var w = new Writer(_ask = new byte[AskSize]);
@@ -29,8 +35,9 @@ public sealed class Joining : Party
         w.Int(Magic);
         w.Short(Same.Version);
         w.Long(_nonce);
-        code = code.Trim().ToUpperInvariant();
-        w.Text(code.Length <= 8 && code.All(char.IsAscii) ? code : "");
+        w.Long(who);
+        code = Host.Plain(code);
+        w.Text(code.Length <= Host.CodeLetters ? code : "");
         w.Long(same.Files);
         w.Text(name.Trim() == "" ? "" : Clean(name, 0));
     }
@@ -47,7 +54,12 @@ public sealed class Joining : Party
         if (_link == null)
         {
             if (key != _nonce) return;
-            if (kind == Packet.Refuse) Over = (Why)r.Byte() is var why and (Why.Code or Why.Version or Why.Files or Why.Full) ? why : Why.NoAnswer;
+            if (kind == Packet.Refuse)
+            {
+                var why = (Why)r.Byte();
+                if (why == Why.Full) _refused = why;                    // maybe somebody there is gone, and the host only doesn't know it yet: it asks again
+                else Over = why is Why.Code or Why.Version or Why.Files ? why : Why.NoAnswer;
+            }
             if (kind != Packet.Welcome) return;
             ulong token = r.Long();
             int number = r.Byte();
@@ -76,7 +88,7 @@ public sealed class Joining : Party
         int who = r.Byte();
         uint stamp = r.Int();
         var pose = Pose.Read(ref r);
-        if (!r.Ok || who == Number || this[who] is not { } p) return;
+        if (!r.Ok || !OnLand(pose) || who == Number || this[who] is not { } p) return;
         p.Car.Delay = who == 0 ? _link!.Delay : 2 * _link!.Delay + Every / 2;                       // of the other one's way to the host nothing is known, so as long as the own
         p.Car.Take(stamp, pose, Now);
     }
@@ -89,6 +101,7 @@ public sealed class Joining : Party
         if (!r.Ok || who >= Players) return;
         var (kind, old) = ((Kind)(what & ~IsOld), (what & IsOld) != 0);
         var data = message[Head..];
+        if (!_may[who].May(kind, Now, old)) return;
         if (kind == Kind.Comes) All[who] = new(who, Clean(Encoding.UTF8.GetString(data), who));
         else if (kind == Kind.Goes)
         {
@@ -108,7 +121,7 @@ public sealed class Joining : Party
             if (Now - _link.Heard > Silence || _link.Full) Over = Why.Lost;
             else _link.Send(Now, Poses(i => i == Number ? Own : null, -1));
         }
-        else if (Now - _began > Gives) Over = Why.NoAnswer;
+        else if (Now - _began > Gives) Over = _refused;
         else if (Now - _asked >= Asks)
         {
             _asked = Now;

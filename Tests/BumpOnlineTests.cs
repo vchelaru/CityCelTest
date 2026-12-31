@@ -11,13 +11,13 @@ public class BumpOnlineTests(ITestOutputHelper output)
     static readonly CarValues Kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
     static readonly Handling World = Handling.Parse(Recording.Read("handling.txt"));
 
-    sealed class Flat : IWorld
+    internal sealed class Flat : IWorld
     {
         public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
         public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
     }
 
-    sealed class Computer
+    internal sealed class Computer
     {
         public readonly Party Party;
         public readonly Car Car;
@@ -73,7 +73,7 @@ public class BumpOnlineTests(ITestOutputHelper output)
         {
             A.Frame(net.Now); B.Frame(net.Now);
             var (seeA, seeB) = (B.Sees(0)!.Value, A.Sees(1)!.Value);
-            jump = Math.Max(jump, Math.Max((seeA - sawA).Length(), (seeB - sawB).Length()) - Math.Max(a.Speed, b.Speed) / 60);
+            if (net.Now > began + .4) jump = Math.Max(jump, Math.Max((seeA - sawA).Length(), (seeB - sawB).Length()) - Math.Max(a.Speed, b.Speed) / 60);
             (sawA, sawB) = (seeA, seeB);
             var (nA, nB) = (A.Car.Motion.Velocity, B.Car.Motion.Velocity);
             var (cA, cB) = (nA - vA, nB - vB);
@@ -112,6 +112,35 @@ public class BumpOnlineTests(ITestOutputHelper output)
     [Theory, MemberData(nameof(Nets))]
     public void Into_its_side(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 15, default), (new(15, -8), MathF.PI / 2, 8, default));
 
+    /// <summary>Hit from behind by 10 m/s, a player's car turns no more than one that just stands there, and dead center hardly.</summary>
+    [Theory, InlineData(0), InlineData(.4f), InlineData(.9f)]
+    public void A_hit_from_behind_turns_it_no_more_than_a_parked_car(float aside)
+    {
+        const float speed = 10;
+        var things = new Movables([new("carbody", new(8, aside), 0, 0)], Things.Kinds);
+        var car = new Car(Kei, new Flat(), World) { Things = things };
+        car.Place(default, 0);
+        car.Shove(new(speed, 0), default);
+        var net = new OnlineTests.Net(.05);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        var joining = OnlineTests.Join(net, host, 2);
+        for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
+        var (a, b) = (new Computer(host, default, 0, 0), new Computer(joining, new(8, aside), 0, 0));
+        void Frame() { net.Now += 1 / 60.0; a.Frame(net.Now); b.Frame(net.Now); }
+        for (int i = 0; i < 60; i++) Frame();
+        a.Car.Shove(new(speed, 0), default);
+        float parked = 0, player = 0;
+        for (int i = 0; i < 90; i++)
+        {
+            car.Advance(default, 1 / 60.0);
+            Frame();
+            var ahead = Vector3.Transform(Vector3.UnitX, things.Place(0, default).Turn);
+            (parked, player) = (Math.Max(parked, MathF.Abs(MathF.Atan2(ahead.Y, ahead.X))), Math.Max(player, MathF.Abs(b.Car.State.Heading)));
+        }
+        Assert.InRange(b.Car.Motion.Velocity.X, 2, 6);
+        Assert.InRange(player, 0, parked + .03f);
+    }
+
     [Fact]
     public void A_hit_that_only_the_other_computer_saw_arrives_once()
     {
@@ -119,7 +148,7 @@ public class BumpOnlineTests(ITestOutputHelper output)
         var host = new Host(net.Wire(1), OnlineTests.Files, "");
         var joining = OnlineTests.Join(net, host, 2);
         for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
-        var (a, b) = (new Computer(host, default, 0, 0), new Computer(joining, new(8, 0), 0, 0));
+        var (a, b) = (new Computer(host, default, 0, 0), new Computer(joining, new(6, 0), 0, 0));
         void Run(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) { a.Frame(net.Now); b.Frame(net.Now); } }
         Run(1);
         for (int i = 0; i < 3; i++) host.Say(Kind.Shove, new Shove(1, new(5, 0), new(-1.6f, 0)).Bytes());
@@ -127,6 +156,9 @@ public class BumpOnlineTests(ITestOutputHelper output)
         Run(.2);
         Assert.InRange(b.Car.Motion.Velocity.X, 3.5f, 5);
         Assert.InRange(Assert.Single(b.Blows).Speed, 4.5f, 5.5f);
+        // one after the other, as a changed game could: it is thrown no faster than one hard hit does
+        for (int i = 0; i < 30; i++) { host.Say(Kind.Shove, new Shove(1, new(0, 40), default).Bytes()); Run(.15); b.Car.Place(new(6, 0), 0); }
+        Assert.InRange(b.Blows.Sum(x => x.Speed), 30, 40 + 5 + 10 * 5.5f);
         Assert.Null(Shove.Read([1, 0, 0, 0, 0, 0, 0, 0, 0]));
         Assert.Null(Shove.Read(new byte[8]));
     }

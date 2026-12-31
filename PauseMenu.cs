@@ -90,7 +90,8 @@ public sealed class PauseMenu
         all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
         foreach (var line in _together?.Lines ?? [])
         {
-            var text = Text(17, Color.White, line);
+            var text = Text(17, Color.White);
+            (text.IsBbCodeEnabled, text.Text) = (false, line);                  // names are in it, which others chose
             (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
             all.AddChild(text);
             y += text.GetAbsoluteHeight() + 4;
@@ -117,7 +118,7 @@ public sealed class PauseMenu
             if (_page == Page.Join)
             {
                 Box("Address of the host", "192.168.1.20", Address, 60);
-                Box("Code", "on the host's screen", Code, 8);
+                Box("Code", "on the host's screen", Code, 12);
             }
             Row(_page == Page.Host ? "Start" : "Join", () => { if (_page == Page.Host) _together!.Host(); else _together!.Join(); Go(Page.Main); });
             Row("Back", () => Go(Page.Main));

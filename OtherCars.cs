@@ -17,8 +17,9 @@ sealed class OtherCars(Party party, Car car)
     const float Alone = .12f, Back = .5f;                // s after a hit in which the other car moves by itself, and until which it comes back to what its own computer says
     const float Quiet = .1f;                             // s without touching, and a hit is over
     const float Remembers = .6f;                         // s
+    const float Touches = 7;                             // m between the middles of two cars, and how far they drive in the time that the news take comes on top
     const float Least = 1;                               // m/s that a hit has to give for the other one to be told
-    const float Hardest = 40;                            // m/s that this car takes from a hit that it didn't see
+    const float Hardest = 40;                            // m/s that this car takes from hits that it didn't see: at once, or in 4 s
 
     sealed class One(CarValues values)
     {
@@ -31,6 +32,7 @@ sealed class OtherCars(Party party, Car car)
         public float Hard;
         public readonly List<(double When, Flat Took)> Took = [];                        // by the own car
         public double Shoved = double.NegativeInfinity;
+        public Rate Shoves = new(Hardest / 4, Hardest);
     }
 
     readonly One[] _all = [.. Enumerable.Range(0, Party.Players).Select(_ => new One(car.Values))];
@@ -122,13 +124,14 @@ sealed class OtherCars(Party party, Car car)
         {
             o.Took.Add((_time, gave * (-o.Values.Mass / car.Values.Mass)));
             o.Gave += gave;
-            if (gave.Length() > o.Hard) (o.Hard, o.At) = (gave.Length(), where);
+            o.At += where * gave.Length();
+            o.Hard += gave.Length();
         }
         while (o.Took.Count > 0 && _time - o.Took[0].When > Remembers) o.Took.RemoveAt(0);
         if (o.Hard > 0 && (o.Calm > Quiet || o.Free > 2 * Quiet))
         {
-            if (o.Gave.Length() > Least) party.Say(Kind.Shove, new Shove(number, o.Gave, o.At).Bytes());
-            (o.Gave, o.Hard) = (default, 0);
+            if (o.Gave.Length() > Least) party.Say(Kind.Shove, new Shove(number, o.Gave, o.At / o.Hard).Bytes());
+            (o.Gave, o.At, o.Hard) = (default, default, 0);
         }
 
         static Pose Seen(One o) => o.Net with { X = o.Net.X + o.Off.By.X, Y = o.Net.Y + o.Off.By.Y, Heading = o.Net.Heading + o.Off.Turn };
@@ -140,12 +143,12 @@ sealed class OtherCars(Party party, Car car)
     public void Take(int from, ReadOnlySpan<byte> data)
     {
         if (Shove.Read(data) is not { } hit || hit.To != party.Number || _all[from] is not { There: true } o) return;
-        if (_time - o.Shoved < Quiet || Flat.Distance(On(o.Net, car.Latest.Origin), car.Latest.Position) > 15) return;
+        if (_time - o.Shoved < Quiet || Flat.Distance(On(o.Net, car.Latest.Origin), car.Latest.Position) > Touches + o.Net.Velocity.Length() * .3f + car.Motion.Velocity.Length() * .3f) return;
         float all = Math.Min(hit.Change.Length(), Hardest);
         var way = Flat.Normalize(hit.Change);
         float felt = 0;
         foreach (var (_, took) in o.Took) felt += Flat.Dot(took, way);
-        if (all - felt < Math.Max(all * .4f, Least)) return;
+        if (all - felt < Math.Max(all * .4f, Least) || !o.Shoves.May(_time, all - felt)) return;
         o.Shoved = _time;
         o.Took.Add((_time, way * (all - felt)));
         car.Shove(way * (all - felt), hit.At);

@@ -485,6 +485,7 @@ public sealed partial class CityGame : Game, ITogether
         ThingsBack();
         Reload();
         LoadTalks();
+        TellFiles();
     }
 
     CloudPlan? _cloudPlan;
