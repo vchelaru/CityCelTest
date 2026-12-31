@@ -766,6 +766,38 @@ float4 BitPS(BitOut i) : COLOR0
     return float4(Aired(color, i.World), 1);
 }
 
+// ------------------------------------------------------------ the small bits of a crash, see Shards.cs
+// kinds: 0 glass, 1 paint, 2 plastic, 3 spark. The corners are those of a cube from -1 to 1
+struct ShardOut
+{
+    float4 Clip : POSITION0;
+    float3 World : TEXCOORD0;
+    float4 Light : TEXCOORD1;       // and 1 for what glows
+    float3 Shade : TEXCOORD2;
+};
+
+ShardOut ShardVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 turn : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
+{
+    ShardOut o;
+    float kind = floor(light.a * 255 + .5);
+    float3 v = corner;
+    if (kind > .5) v *= kind < 1.5 ? float3(1, .62 + .25 * corner.x, .10) : kind < 2.5 ? float3(1, .22 - .14 * corner.x, .14) : float3(1, .06, .06);
+    o.World = place.xyz + Turned(v * place.w, turn);
+    o.Clip = ToClip(o.World - Eye);
+    o.Light = float4(light.rgb, kind > 2.5);
+    o.Shade = shade.rgb;
+    return o;
+}
+
+float4 ShardPS(ShardOut i) : COLOR0
+{
+    float3 n = normalize(cross(ddx(i.World), ddy(i.World)) + float3(0, 0, 1e-9));
+    n *= dot(n, Eye - i.World) < 0 ? -1 : 1;
+    float lit = (dot(n, Sun) > .1) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
+    float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light.rgb, TintLight), lit);
+    return float4(Aired(lerp(color, i.Light.rgb, i.Light.a), i.World), 1);
+}
+
 struct DustOut
 {
     float4 Clip : POSITION0;
@@ -874,6 +906,7 @@ float4 SpotPS(SpotOut i) : COLOR0
 technique Spot { pass P { VertexShader = compile vs_3_0 SpotVS(); PixelShader = compile ps_3_0 SpotPS(); } }
 technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
 technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
+technique Shards { pass P { VertexShader = compile vs_3_0 ShardVS(); PixelShader = compile ps_3_0 ShardPS(); } }
 technique Bits { pass P { VertexShader = compile vs_3_0 BitVS(); PixelShader = compile ps_3_0 BitPS(); } }
 technique Dust { pass P { VertexShader = compile vs_3_0 DustVS(); PixelShader = compile ps_3_0 DustPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }

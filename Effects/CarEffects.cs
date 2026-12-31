@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, GlassAmount, ChipsAmount, SparksAmount, CrashDust, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
@@ -48,6 +48,7 @@ public sealed class CarEffects
     public readonly Puffs Puffs = new(512, 256);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
+    public readonly Shards Shards = new(1024);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
@@ -64,6 +65,9 @@ public sealed class CarEffects
     public Outlet[]? Pipes;
 
     public CarEffects(EffectSettings settings) => Settings = settings;
+
+    /// <summary>What everything here counts from.</summary>
+    public Vector2 Origin => _origin;
 
     /// <summary>Seconds of driving so far.</summary>
     public float Time => (float)(_steps * Car.Step);
@@ -111,6 +115,7 @@ public sealed class CarEffects
         Puffs.Clear();
         Leaves.Clear();
         Water.Clear();
+        Shards.Clear();
         Array.Clear(_smoke);
         Array.Clear(_heat);
         Array.Clear(_shoved);
@@ -126,6 +131,7 @@ public sealed class CarEffects
         Puffs.MoveOrigin(origin - _origin);
         Leaves.MoveOrigin(origin - _origin);
         Water.MoveOrigin(origin - _origin);
+        Shards.MoveOrigin(origin - _origin);
         _origin = origin;
     }
 
@@ -233,6 +239,8 @@ public sealed class CarEffects
             Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke), hit);
         }
         Water.Step(car, Settings, Time);
+        if (car.Scrape is var (at, slides, off)) Shards.Scrape(at, slides, off, Settings);
+        Shards.Step(car.World, _origin);
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 

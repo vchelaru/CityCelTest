@@ -829,6 +829,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Span<float> pushed = stackalloc float[2 * half + 1];                        // meters, by circle
         bool touched = false;
         _aside = Vector2.Zero;
+        Scrape = null;
         for (int pass = 0; pass < 3; pass++)
         {
             var ahead = Direction(_heading);
@@ -842,7 +843,11 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
                     var push = _solid.PushOut(circle, radius, _rise + (reach * side * k / half - Ahead) * _along.Z);
                     if (push == Vector2.Zero) continue;
                     free = false;
-                    if (push.LengthSquared() > _aside.LengthSquared()) _aside = push;
+                    if (push.LengthSquared() > _aside.LengthSquared())
+                    {
+                        _aside = push;
+                        Scrapes(circle, radius);
+                    }
                     // It undoes the way into the obstacle, and no more: a car that got into something, or is on its way out of it, only eases out
                     var away = Vector2.Normalize(push);
                     float into = -Vector2.Dot(was + Left(ahead * (reach * side * k / half - Ahead)) * turning, away);
@@ -864,6 +869,18 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         }
         if (!touched) return;
         _velocity *= MathF.Exp(-Handling.WallDrag * dt);
+    }
+
+    /// <summary>Where the body rubs on something solid in the last step, how fast it slides over that, and the way off it. Null: nowhere. For whoever draws; nothing here depends on it.</summary>
+    public (Vector3 At, Vector3 Slides, Vector3 Off)? Scrape { get; private set; }
+
+    /// <summary>_aside: the way out of the wall that this circle touches.</summary>
+    void Scrapes(Vector2 circle, float radius)
+    {
+        var n = Vector2.Normalize(_aside);
+        var at = circle - n * radius;
+        var slides = _velocity + Left(at - (_position + Direction(_heading) * Ahead)) * _turning;
+        Scrape = (new(at, _rise + Heavy), new(slides - n * Vector2.Dot(slides, n), 0), new(n, 0));
     }
 
     /// <summary>Takes away the speed with which a part of the car runs into the wall. Off center, that also turns the car.</summary>
@@ -934,6 +951,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
                 var rubs = Speed(arm);
                 rubs -= way * Vector3.Dot(rubs, way);
                 if (Struck != null && way.Z > .5f) _fall.Add(own, Own(way), hit, Own(rubs));
+                if (way.Z > .5f) Scrape = (mass + arm, rubs, way);
                 float slides = rubs.Length();
                 if (slides > 1e-4f) Hit(arm, rubs / slides * -Math.Min(Rubs * hit, slides / Yields(arm, rubs / slides)));
             }

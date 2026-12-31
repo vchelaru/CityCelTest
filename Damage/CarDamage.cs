@@ -18,6 +18,9 @@ public enum Tone : byte { Own, Bare, Primer, Crack }
 /// <summary>A flat shape on a triangle, which goes with it when it bends. Corners: shares of the triangle's second and third corner. Rank: a repair takes the highest first.</summary>
 public readonly record struct Mark(int Triangle, Vector2 A, Vector2 B, Vector2 C, Tone Tone, float Lift, float Rank);
 
+/// <summary>A lamp or a pane that broke: its middle and half its size, seen from the car, and how many cubes of glass fall out of it.</summary>
+public readonly record struct Shatter(Vector3 At, Vector3 Half, int Many);
+
 /// <summary>
 /// What has happened to one car, and its shape because of that. The state is only the list of hits and repairs: the same ones in the same order always give the same car.
 /// </summary>
@@ -49,6 +52,24 @@ public sealed class CarDamage
     public Dictionary<int, float> Lamps { get; } = [];
     /// <summary>The panes that are cracked, by their piece.</summary>
     public HashSet<int> Cracked { get; } = [];
+    /// <summary>The lamps and panes that are broken, by their piece.</summary>
+    public HashSet<int> Broken => [.. Cracked, .. Lamps.Where(l => l.Value >= 1).Select(l => l.Key)];
+    /// <summary>Those that broke since only the ones in before were.</summary>
+    public Shatter[] Shatters(HashSet<int> before)
+    {
+        var now = Broken;
+        now.ExceptWith(before);
+        return now.Count == 0 ? [] : Body.Lamps.Concat(Body.Panes).Where(p => now.Contains(p.Piece)).Select(p =>
+        {
+            Vector3 low = new(9), high = new(-9);
+            foreach (int t in p.Triangles)
+                for (int k = 0; k < 3; k++) (low, high) = (Vector3.Min(low, Now[Body.Corners[t * 3 + k]]), Vector3.Max(high, Now[Body.Corners[t * 3 + k]]));
+            var size = high - low;
+            bool lamp = Lamps.ContainsKey(p.Piece), windshield = !lamp && size.Y > Body.Form.Width / 2 && low.X > 0;
+            // a windshield is two panes with a film between them, which holds what breaks
+            return new Shatter((low + high) / 2, size / 2, lamp ? 24 : windshield ? 16 : 60);
+        }).ToArray();
+    }
     /// <summary>What the bottom of the front corners took, left and right: from 1 on it has fallen off.</summary>
     public float[] Skirts { get; } = new float[2];
     readonly float[] _streaks = new float[5];           // bundles of scratches in front, behind, left and right, and on the roof
