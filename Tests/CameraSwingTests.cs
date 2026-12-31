@@ -62,4 +62,17 @@ public class CameraSwingTests
         Hold(swing, 0, -1, .05f);
         Assert.True(Between(Hold(swing, 1, 0, .4f), -90) < 2);
     }
+
+    [Theory]
+    [InlineData(1, 0, -90)]
+    [InlineData(-1, 0, 90)]
+    [InlineData(0, -1, 180)]
+    [InlineData(.5f, .5f, -45)]
+    [InlineData(.2f, -.2f, 0)]                // hardly pushed: a stick that rests or springs back
+    public void The_right_stick_looks_where_it_points(float right, float up, float degrees)
+    {
+        var (x, y) = CameraSwing.Toward(0, 0, right, up);
+        Assert.True(Between(Hold(new CameraSwing(), x, y), degrees) < 2);
+        Assert.Equal((0, -1), CameraSwing.Toward(0, -1, right, up));       // keys win
+    }
 }

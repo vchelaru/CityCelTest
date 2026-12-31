@@ -1,6 +1,6 @@
 namespace CityCelTest;
 
-/// <summary>How far the arrow keys have turned the driving camera around the car. No graphics.</summary>
+/// <summary>How far the arrow keys or the right stick have turned the driving camera around the car. No graphics.</summary>
 public sealed class CameraSwing
 {
     const float Quickness = 30;              // per second: after 0.2 s, 2% of the way is left
@@ -9,7 +9,13 @@ public sealed class CameraSwing
     public float Angle { get; private set; }
     float _speed;
 
-    /// <summary>right, ahead: -1 to 1, where the keys point. 0, 0 is straight ahead. Goes the short way around, and a new direction in mid-swing bends the motion without a jerk.</summary>
+    const float Pushed = .35f;               // a stick turns the view all the way at once, so a resting or springing one must not count
+
+    /// <summary>Where to look, for Turn: where the keys point, or else the right stick (right and up: 1), which counts once it is pushed a third of the way.</summary>
+    public static (float Right, float Ahead) Toward(float keysRight, float keysAhead, float stickRight, float stickUp) =>
+        keysRight != 0 || keysAhead != 0 || MathF.Sqrt(stickRight * stickRight + stickUp * stickUp) < Pushed ? (keysRight, keysAhead) : (stickRight, stickUp);
+
+    /// <summary>right, ahead: -1 to 1, where the keys or the stick point. 0, 0 is straight ahead. Goes the short way around, and a new direction in mid-swing bends the motion without a jerk.</summary>
     public void Turn(float right, float ahead, float seconds)
     {
         float target = right == 0 && ahead == 0 ? 0 : MathF.Atan2(0 - right, ahead);      // 0 - 0 is 0, but -0f would turn behind into -180 degrees
