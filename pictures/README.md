@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="360" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/fewer-town.jpg" width="360" alt="Proposal, not on main: fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %"></a>
 
 ## [Cars](cars.md)
 
