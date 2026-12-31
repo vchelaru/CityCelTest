@@ -5,6 +5,7 @@
 The logs and results are in out/tests/. HALF names the classes of the first half, the second takes every test that the first doesn't name.
 When one half takes much longer than the other, move a class: the times of the largest are at the end of what this prints."""
 import collections
+import os
 import pathlib
 import shutil
 import subprocess
@@ -27,7 +28,7 @@ RUNS = {
 def start(name):
     project, tests = RUNS[name]
     command = ["dotnet", "test", str(project), "--no-build", "-c", "Release", "--logger", f"trx;LogFileName={name}.trx", "--results-directory", str(OUT)]
-    return subprocess.Popen(command + (["--filter", tests] if tests else []), stdout=open(OUT / f"{name}.log", "w"), stderr=subprocess.STDOUT)
+    return subprocess.Popen(command + (["--filter", tests] if tests else []), stdout=open(OUT / f"{name}.log", "w"), stderr=subprocess.STDOUT, env={**os.environ, "GAMES": "1"})
 
 
 def seconds(text):
