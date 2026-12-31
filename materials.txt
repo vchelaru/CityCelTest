@@ -93,6 +93,7 @@ tyre            #5A6074 #464B5E #343849     # of the cars that move
 headlamp        #FFFFF4 #E8ECE8 #A8B0B8
 taillamp        #E8283C #C41430 #8A0C26     # deeper than the red of a red car
 plate           #FFFFFA #ECEEE4 #A8B0BC
+lime            #CCF458 #92D424 #528E20     # paint of the supercar
 blinker         #FF8C10                     # one that is on
 blinker_middle  #FFE88C
 glint           #FFFFFF                     # the reflection painted on a pane, which lets the glass show through

@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
@@ -47,6 +47,7 @@ public sealed class CarEffects
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
     public readonly Puffs Puffs = new(512, 256);
     public readonly Leaves Leaves = new(2500);
+    public readonly TireWater Water = new();
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
@@ -109,6 +110,7 @@ public sealed class CarEffects
         Marks.Clear();
         Puffs.Clear();
         Leaves.Clear();
+        Water.Clear();
         Array.Clear(_smoke);
         Array.Clear(_heat);
         Array.Clear(_shoved);
@@ -123,6 +125,7 @@ public sealed class CarEffects
         Marks.MoveOrigin(origin - _origin);
         Puffs.MoveOrigin(origin - _origin);
         Leaves.MoveOrigin(origin - _origin);
+        Water.MoveOrigin(origin - _origin);
         _origin = origin;
     }
 
@@ -229,6 +232,7 @@ public sealed class CarEffects
             float speed = car.Latest.Speed;
             Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke), hit);
         }
+        Water.Step(car, Settings, Time);
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 

@@ -374,6 +374,7 @@ public class EffectTests
     [InlineData("van", 88)]
     [InlineData("offroad", 88)]
     [InlineData("storm", 88)]
+    [InlineData("super", 100)]                                         // from 88 it stands before the longer braking is over
     [InlineData("sports", 88)]
     public void Hard_braking_smokes_more_the_longer_it_lasts(string name, float kmh)
     {
@@ -409,6 +410,7 @@ public class EffectTests
     [InlineData("offroad", 110)]
     [InlineData("storm", 100)]
     [InlineData("sports", 180)]
+    [InlineData("super", 200)]
     public void Full_steering_at_top_speed_smokes_but_calmer_turns_do_not(string name, float top)
     {
         var values = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", name + ".txt")));
@@ -432,7 +434,7 @@ public class EffectTests
         Assert.Equal(0, Turn(top, 3, t => t < .3f ? 1 : t < .6f ? -1 : 0));     // a quick lane change
         Assert.Equal(0, Turn(top, 3, _ => .5f, .4f));
         Assert.Equal(0, Turn(45, 2, _ => .6f, .3f));                            // a corner in town
-        if (name != "sports") Assert.Equal(0, Turn(20, 1.5f, _ => 1));          // whose tail comes around
+        if (name is not ("sports" or "super")) Assert.Equal(0, Turn(20, 1.5f, _ => 1));          // whose tails come around
     }
 
     /// <summary>A long pull and then a skid.</summary>
@@ -507,7 +509,7 @@ public class EffectTests
         public (float, Surface) GroundAt(Vector2 p) => (p.Y * MathF.Tan(degrees * MathF.PI / 180), Surface.Road);
     }
 
-    static readonly CarValues[] Cars = Array.ConvertAll(new[] { "kei", "sports", "offroad", "van", "storm" }, n => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", n + ".txt"))));
+    static readonly CarValues[] Cars = Array.ConvertAll(new[] { "kei", "sports", "offroad", "van", "storm", "super" }, n => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", n + ".txt"))));
 
     /// <summary>How far a point of the world is from where a place on the car is drawn.</summary>
     static float Off(Vector3 seen, Vector3 onCar, Car car)

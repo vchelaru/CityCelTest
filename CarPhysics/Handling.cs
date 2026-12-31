@@ -14,12 +14,12 @@ public sealed class CarValues
     public float ReverseSpeed, Coasting, AirDrag, AirSpeed, SteerSlow, SteerSpeed, SteerIn, SteerBack, Caster;
     public float FrontWeight, MassHeight, YawInertia, PitchInertia, RollInertia, BrakeFront, SlipPeak;
     public float Spring, Damping, WheelDrop, WheelTravel, Clearance, CurbDrag;
-    public float[] ExhaustRight = Array.Empty<float>();
+    [Signed] public float[] ExhaustRight = Array.Empty<float>();
     public float[] Gears = Array.Empty<float>();
     public float LeastPull, ReverseGear, FinalDrive, Idle, Redline, ShiftUp, ShiftDown, ShiftTime;
     // The first recordings have none of these. Without them a car is as all cars were then
     [Optional] public string Name = "Car";
-    [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1, WindTaken = 1, WindRise = 0;
+    [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1, WindTaken = 1, WindRise = 0, Downforce = 0;
     [Optional] public float RoofHeight = 1.5f, RoofBack = .88f, RoofAhead = .25f, RoofWidth = .86f, SideHeight = .85f;
 
     /// <summary>The end of one of its tailpipes, on the car.</summary>
@@ -51,6 +51,10 @@ public sealed class Handling
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class OptionalAttribute : Attribute;
 
+/// <summary>A value that may be below 0.</summary>
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class SignedAttribute : Attribute;
+
 /// <summary>Reads files such as handling.txt into the public fields of a class.</summary>
 public static class TextFile
 {
@@ -71,10 +75,10 @@ public static class TextFile
                 field.SetValue(h, w.Length == 2 ? w[1] : throw new FormatException($"{file}, line {line}: write a name and one word"));
                 continue;
             }
-            bool list = field.FieldType == typeof(float[]);
+            bool list = field.FieldType == typeof(float[]), signed = field.IsDefined(typeof(SignedAttribute), false);
             if (w.Length < 2 || w.Length > 2 && !list) throw new FormatException($"{file}, line {line}: write a name and one number");
-            var values = Array.ConvertAll(w[1..], t => float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v >= 0 ? v
-                : throw new FormatException($"{file}, line {line}: '{t}' is not a number of 0 or more"));
+            var values = Array.ConvertAll(w[1..], t => float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && (v >= 0 || signed) ? v
+                : throw new FormatException($"{file}, line {line}: '{t}' is not a number{(signed ? "" : " of 0 or more")}"));
             field.SetValue(h, list ? values : values[0]);
         }
         foreach (var (name, _) in fields.Where(f => f.Value.GetCustomAttribute<OptionalAttribute>() != null).ToArray()) fields.Remove(name);

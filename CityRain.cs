@@ -14,18 +14,29 @@ public sealed partial class CityGame
     readonly Look _wet = new();
     RainBuffers? _rainBuffers;
     RainHouses? _houses;
+    Flat _along;
+    int _wetSteps;
 
     /// <summary>As at the start of the game, and with the air as after a long time of that rain.</summary>
     internal void BeginRain()
     {
         _rain.Begin(Sky.Now.Rain, _cloudPlan!.AtGround(Sky.Now.Wind), _cloudPlan.Rain);
         Haze.Settle(Sky.Now.Rain, _cloudPlan.Rain);
+        _wetSteps = 0;
         Haze.Covered = Covered();
     }
 
     void StepRain()
     {
-        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, new(_car.Motion.Velocity, _car.Motion.Rising));
+        if (_rain.Falls > 0 && _wetSteps++ % 12 == 0)
+        {
+            Roofs();
+            var s = _car.State;
+            var at = new Flat3(s.Position.X, s.Position.Y, s.Height + 2);
+            (_houses as IRainHouses)!.Around(s.Position, _origin);
+            _along = _roofs.Along(at, _car.Wind);
+        }
+        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, _along, new(_car.Motion.Velocity, _car.Motion.Rising));
         Haze.Weather((float)CarPhysics.Car.Step, _rain.Falls, _cloudPlan.Rain);
         Haze.Covered += (Covered() - Haze.Covered) * (1 - MathF.Exp(-(float)CarPhysics.Car.Step / .4f));
     }
@@ -38,12 +49,17 @@ public sealed partial class CityGame
         return RainRoofs.Covered(_near, new(s.Position.X, s.Position.Y, s.Height + 2), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), 200);
     }
 
-    void ShowRain(Vector3 eye, Vector3 ahead)
+    void Roofs()
     {
-        _rainBuffers ??= _renderer.Rain = new RainBuffers(GraphicsDevice, _fx);
         if (_houses?.Of != _around) _houses = new(_around);
         _houses.Near = _near;
         _roofs.Use(_near, _origin, _world, _houses);
+    }
+
+    void ShowRain(Vector3 eye, Vector3 ahead)
+    {
+        _rainBuffers ??= _renderer.Rain = new RainBuffers(GraphicsDevice, _fx);
+        Roofs();
         _roofs.Around(eye.ToNumerics(), _runs.Active);
         var s = _car.State;
         var v = _car.Values;
@@ -72,15 +88,17 @@ public sealed partial class CityGame
                 rain.Begin(1, wind, plan);
                 (plan.Block, plan.Shelter) = (Math.Max(size, .5f), size == 0 ? 0 : 6);
                 var times = new List<double>();
+                Flat along = default;
                 for (int i = 0; i < 300; i++)
                 {
                     float t = i / 60f;
                     var turned = how == "gusts" ? Flat.Transform(wind * (1 + .3f * MathF.Sin(t * 5)), System.Numerics.Matrix3x2.CreateRotation(.4f * MathF.Sin(t * 3))) : wind;
-                    for (int k = 0; k < 2; k++) rain.Step(1 / 120f, 1, turned, plan);
+                    for (int k = 0; k < 2; k++) rain.Step(1 / 120f, 1, turned, plan, along);
                     var eye = new Flat3(s.Position.X, s.Position.Y + (how == "at 100 km/h" ? t * 28 : 0), s.Height + 2);
                     long began = System.Diagnostics.Stopwatch.GetTimestamp();
                     roofs.Use(_near, _origin, _world, houses);
                     roofs.Around(eye);
+                    if (i % 6 == 0) along = roofs.Along(eye, turned);
                     rain.Write(to, plan, eye, Flat3.UnitY, _origin, roofs, default);
                     times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
                 }
@@ -98,15 +116,16 @@ public sealed partial class CityGame
         return Flat3.Lerp(c, tone * bright, share);
     }
 
-    /// <summary>The colors of the day under the gray sky of the rain.</summary>
+    /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray;
-        if (gray == 0) return day;
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(_rain.Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);
         _wet.Sun = Flat3.Lerp(day.Sun, _wet.Sky[2], gray);
         (_wet.Outer, _wet.Inner) = (day.Outer with { W = day.Outer.W * (1 - gray) }, day.Inner with { W = day.Inner.W * (1 - gray) });
+        if (dim > 0) Clouds.Dim(_wet, _cloudPlan, much, dim);
         return _wet;
     }
 }

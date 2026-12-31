@@ -59,7 +59,7 @@ public sealed class Clouds : IDisposable
     public CloudSky Sky { get; set; }
     /// <summary>How far the wind has moved them.</summary>
     public Flat Drifted { get; set; }
-    /// <summary>How much of the haze of a downpour there is, see HazeNow.</summary>
+    /// <summary>How much of the haze on the land lies on them, see HazeNow.OnClouds.</summary>
     public float Wet { get; set; }
     /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
@@ -138,9 +138,8 @@ public sealed class Clouds : IDisposable
     /// <summary>Before anything takes light. origin: the point of the world that the shaders count from. Returns the number of draw calls.</summary>
     public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze)
     {
-        // all of what lies on the land is there early in the rain, as where it begins, see HazeNow
         var air = FarAir.Values(haze);
-        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * (1 - MathF.Pow(1 - Wet, 4)), _plan.Veil));
+        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Veil));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
@@ -222,6 +221,18 @@ public sealed class Clouds : IDisposable
 
     /// <summary>The color of the haze far away: under a closed sky the middle one of its clouds, so that land, clouds and sky meet in it.</summary>
     public static Vector3 Air(Look look, CloudPlan plan, float much, Vector3 open) => Vector3.Lerp(open, Colors(look, plan, much).Mid, plan.Closed(much));
+
+    /// <summary>How much of the pale horizon of a clear night is gone, 0 to 1: all of it from half a closed sky or half the haze of a downpour on. wet: see HazeNow.</summary>
+    public static float Dims(CloudPlan plan, float much, float wet, double hour) => (1 - Night.Day(hour)) * Math.Min(2 * Math.Max(wet, plan.Closed(much)), 1);
+
+    /// <summary>No band of the sky stays brighter than the middle color of the clouds, so that the haze and what is seen under the clouds are not either.</summary>
+    public static void Dim(Look look, CloudPlan plan, float much, float share)
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        var cloud = Colors(look, plan, much).Mid;
+        for (int i = 0; i < Look.Bands; i++)
+            if (Bright(look.Sky[i]) > Bright(cloud)) look.Sky[i] = Vector3.Lerp(look.Sky[i], cloud, share).ToNumerics();
+    }
 
     void Colors(Look look)
     {

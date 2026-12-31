@@ -10,7 +10,24 @@ public static class LaneSpots
     /// <summary>The closest one to a point: in the middle of a lane, along it, on the road with the whole car, clear of crossings and of everything solid. Without a world, something may stand there.</summary>
     public static (Vector2 Position, float Heading) Nearest(Region region, World? world, CarValues car, Vector2 to)
     {
-        var all = Streets(region, car.Length).Concat(Freeways(region)).Select(s => (Spot: s, Start: false, Far: Vector2.DistanceSquared(s.Position, to))).Concat(Starts(region, to)).ToArray();
+        return First(Around(region, car.Length, to).Last()!, world, car);
+    }
+
+    /// <summary>All places in lanes of the region, and how far each is from a point. Start: of a place that is no town. In short steps, see Beside.</summary>
+    internal static IEnumerable<((Vector2 Position, float Heading) Spot, bool Start, float Far)[]?> Around(Region region, float length, Vector2 to)
+    {
+        var all = new List<((Vector2 Position, float Heading) Spot, bool Start, float Far)>();
+        foreach (var s in Streets(region, length).Concat(Freeways(region)))
+        {
+            all.Add((s, false, Vector2.DistanceSquared(s.Position, to)));
+            if (all.Count % 1000 == 0) yield return null;
+        }
+        yield return [.. all, .. Starts(region, to)];
+    }
+
+    /// <summary>The closest of them that is free, as Nearest says.</summary>
+    internal static (Vector2 Position, float Heading) First(((Vector2 Position, float Heading) Spot, bool Start, float Far)[] all, World? world, CarValues car)
+    {
         bool Fits(((Vector2 Position, float Heading) Spot, bool Start, float Far) s) => s.Start || world == null || Free(world, car, s.Spot.Position, s.Spot.Heading);
         // only the closest are worth sorting, unless something stands on all of them
         float near = MathF.Pow(MathF.Sqrt(all.Min(s => s.Far)) + 60, 2);

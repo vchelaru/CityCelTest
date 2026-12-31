@@ -1416,12 +1416,13 @@ SolidIn Boxed(BoxIn i)
     return o;
 }
 
+// A box that isn't there yet shrinks to a point. Its w stays: with a 1 there, NVIDIA's driver took it to be 1 for all boxes, and divided everything they hand on by the distance
 FadeOut BoxVS(BoxIn i)
 {
     FadeOut o;
     o.Of = SolidVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 
@@ -1430,7 +1431,7 @@ NightFadeOut NightBoxVS(BoxIn i)
     NightFadeOut o;
     o.Of = NightVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 
@@ -1601,6 +1602,54 @@ float4 MistPS(SkyOut i) : COLOR0
 {
     return CloudMist;
 }
+
+// ------------------------------------------------------------ water from the tires, see WaterBuffers.cs: tracks on the road, and splashes that face the eye
+float4 WaterColor;
+
+struct WaterOut
+{
+    float4 Clip : POSITION0;
+    float4 Look : TEXCOORD0;
+    float4 Color : TEXCOORD1;
+};
+
+WaterOut WaterVS(float4 at : POSITION0, float4 look : TEXCOORD0)
+{
+    WaterOut o;
+    float3 p = at.xyz - Eye;
+    float far = length(p), splash = step(.0001, look.w);
+    p += normalize(float3(p.y, -p.x, 0) + float3(1e-5, 0, 0)) * look.x * look.w;
+    p.z += .015 * (1 - splash);
+    o.Clip = ToClip(p);
+    o.Clip.z -= Near * .15 * .06 * (1 - splash);          // as MarkVS
+    o.Look = look;
+    // a splash right before the eye would hide the road
+    o.Color = float4(lerp(WaterColor.rgb, AirColor, Thick(far, at.z)), at.w * lerp(1, saturate((far - 1.5) / 2.5), splash));
+    return o;
+}
+
+float4 WaterPS(WaterOut i) : COLOR0
+{
+    float u = abs(i.Look.x), a;
+    if (i.Look.z < 1.5)
+    {
+        // a track: pushed aside, the water stands in two light rims, which come closer as it closes
+        float w = max(fwidth(i.Look.x), .001), open = i.Look.z;
+        a = saturate((open - u) / w + .5) * lerp(.5, 1, saturate((u - open * .62) / w + .5));
+    }
+    else
+    {
+        // a crown: a bowl with a few tongues of different heights, pointed, with round valleys between them
+        float n = i.Look.z * 1.7, x = i.Look.x * 1.7 + n, tooth = abs(frac(x) * 2 - 1);
+        float top = (1 - u * u) * (.34 + .66 * tooth * tooth * (.72 + .28 * sin(floor(x + .5) * 2.4 + n)));
+        float over = min(top - i.Look.y, i.Look.y - .2 * u * u), w = max(fwidth(i.Look.y), .001);
+        a = saturate(over / w + .5) * lerp(.55, 1, saturate((.13 - top + i.Look.y) / w + .5));
+    }
+    a *= i.Color.a;
+    return float4(i.Color.rgb * a, a);
+}
+
+technique Water { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 WaterPS(); } }
 
 // ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
 float4 RainColor;

@@ -2,11 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Rain](rain.md) · [Clouds](clouds.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Rain](rain.md)
+
+<a href="rain.md"><img src="2026-12-30-rain/mark71-before-after.jpg" width="360" alt="Tenjin&#x27;s Kitsune lane at 100 % rain and 20, 38 and 65 m/s, before and after: no drop flies away from a wall any more, and between houses the rain falls steeply (mark 71)"></a>
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/mark67-before-after.jpg" width="360" alt="Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="360" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
 
 ## [Towns](towns.md)
 
@@ -23,10 +31,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="360" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/far-car-outlines.jpg" width="360" alt="Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)"></a>
 
 ## [Night](night.md)
 

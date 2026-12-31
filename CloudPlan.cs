@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "hits", "rides", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "lee", "hits", "rides", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -92,6 +92,10 @@ public sealed class CloudPlan
                 if (Rain.Hits is < 0 or > 2000 || Rain.HitTime <= 0 || Rain.HitSpeed <= 0) throw new FormatException("there can be 0 to 2000 splashes on the car, and their seconds and the speed must be above 0");
                 break;
             case "rides": Rain.Rides = N(w[1]) is >= 0 and <= 1 and var rides ? rides : throw new FormatException("it is a number from 0 to 1"); break;
+            case "lee":
+                (Rain.LeeDrops, Rain.LeeWide, Rain.LeeWind) = (N(w[1]), N(w[2]), N(w[3]));
+                if (Rain.LeeDrops is < 0 or > 1 || Rain.LeeWide <= 0 || Rain.LeeWind is < 0 or > 1) throw new FormatException("the share of the drops and of the wind goes from 0 to 1, and drops need some width");
+                break;
             case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
             case "dampness":
                 (Rain.Haze, Rain.Gray, Rain.Comes) = (new(N(w[1]), N(w[2]), N(w[3])), N(w[4]), N(w[5]));
