@@ -498,7 +498,7 @@ static class FarWindows
         foreach (var p in hub.Pieces.Where(p => p.Name.StartsWith("blade_") || p.Name.StartsWith("board_")))
             if (luck.NextDouble() < .55)
                 Point(new((float)p.X, (float)p.Y, (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z)), neon[luck.Next(neon.Length)], p.Name[1] == 'o' ? 3 : 1.5f, (float)luck.NextDouble() * .6f);
-        foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street"))
+        foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street" or "old"))
             for (double u = r.A + 8; u < r.B; u += r.Class == "avenue" ? 14 : 22)
                 foreach (int side in new[] { -1, 1 })
                 {

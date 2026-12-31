@@ -5,7 +5,7 @@ namespace Traffic;
 
 /// <summary>
 /// Makes the network of a hub from the roads and decks of its plan: lanes on the left side of every road, turns at every crossing, and spaces
-/// at the curb where the city has parked no car. Alleys are left out: two cars can't pass there.
+/// at the curb where the city has parked no car. Alleys and roads of 3 m are left out: two cars can't pass there.
 /// </summary>
 static class HubRoads
 {
@@ -61,7 +61,7 @@ static class HubRoads
         var net = new Network(plan.Name, index, -1);
         double Ground(double x, double y) => (layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0) + layout.Rise;
         var crossings = new Crossings(plan);
-        var ways = plan.Roads.Where(r => r.Class != "alley").Select(r => Of(r, plan, layout, crossings)).ToList();
+        var ways = plan.Roads.Where(r => r.Class is not ("alley" or "narrow")).Select(r => Of(r, plan, layout, crossings)).ToList();
         foreach (var rails in layout.Railways)
             foreach (var (c, i) in rails.Crossings.Select((c, i) => (c, i)))
             {
@@ -180,7 +180,7 @@ static class HubRoads
                     if (dir > 0 ? w.B < u + 6 : w.A > u - 6) continue;
                     // a deck and a freeway begin at the edge of the crossing already
                     double edge = w.Road == null || across.Count == 0 ? 0 : across.Max(o => With(o)?.Half ?? o.Half);
-                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : w.Rank < 2 && across.Exists(o => o.Road != null && o.Rank < 2) ? Zebra : Line;
+                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : (w.Road?.Zebras ?? w.Rank < 2) && across.Exists(o => o.Road is { Zebras: true }) ? Zebra : Line;
                     n.Arms.Add(new() { Way = w, Dir = dir, Pad = pad, From = u + dir * edge, Vertical = across.Select(o => With(o)?.NorthSouth).FirstOrDefault(v => v != null) ?? w.Vertical });
                     w.Ends.Add((u + dir * (edge + pad), dir, n));
                 }
@@ -211,7 +211,7 @@ static class HubRoads
         // ---- turns
         foreach (var n in nodes)
         {
-            bool lights = n.Ways.Exists(a => a.Way.Road is { } r && r.Rank < 2 && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Rank < 2 && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Rank < 2 && h.Rank < 2 && (v.Rank == 0 || h.Rank == 0)));
+            bool lights = n.Ways.Exists(a => a.Way.Road is { Zebras: true } r && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Zebras && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Zebras && h.Zebras && (v.Rank == 0 || h.Rank == 0)));
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
             if (n.Arms.Count == 1) Around(net, plan, c, n.Arms[0]);
@@ -227,11 +227,11 @@ static class HubRoads
         var w = new Way
         {
             Name = r.Name, Half = r.Half, A = r.A, B = r.B, Rank = r.Rank, Road = r, Vertical = r.Vertical,
-            Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], _ => [.95] },
-            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, _ => 20 }),
+            Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], "quiet" or "old" => [1.25], _ => [.95] },
+            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, "old" => 25, _ => 20 }),
             At = (u, off) => r.At(u, r.Vertical ? -off : off),
         };
-        if (r.Rank != 1) return w;
+        if (r.Rank != 1 || r.Flush) return w;                    // where people walk on the edge of the road nobody parks
         int left = r.Vertical ? -1 : 1;                          // the side of the plan's coordinates that is left of +u
         foreach (var p in layout.Sections.Where(s => s.Title == $"road {r.Name}").SelectMany(s => s.Pieces).Where(p => p.Name is "car" or "truck"))
         {
