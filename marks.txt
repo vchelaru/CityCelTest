@@ -289,7 +289,7 @@
   under: pole_b at -4035.00,3468.30,222.51 turn 180, hit -4034.893,3468.395,226.723, 14.9 m away, Tenjin.Kitsune at -35 south
   view: eye=-4020.3154,3470.6523,225.0061 way=-0.987306,-0.026772,-0.156555 wide=69.98 window=1280,720 mouse=520,103 hour=14.1833 car=-4026.313,3470.490,181.558
 
-73 open
+73 fixed: the open sky had no haze in the rain, and only the cloudiness made clouds gray
   under: sky
   view: eye=-4241.4604,3650.4336,228.0539 way=0.373272,0.924944,-0.071739 wide=69.98 window=1280,720 mouse=308,16 hour=14.8106 car=-4239.103,3656.276,-291.975
 
