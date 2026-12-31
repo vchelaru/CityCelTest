@@ -350,9 +350,10 @@ def far_window(self, wall, u, z, w, h, frame="chrome", *rest):
     """A window for the distance: its frame and its glass in one plane, in the colors and sizes of Site.window, so that the wall keeps its brightness."""
     o, n = wall
     r = Vector((0, 0, 1)).cross(n)
-    at = lambda a, b: o + r * (u + a) + Vector((0, 0, z + b)) + n * .06
+    at = lambda a, b, out=.06: o + r * (u + a) + Vector((0, 0, z + b)) + n * out
     a, b, A, B = w / 2, h / 2, w / 2 + .08, h / 2 + .08
-    self.m.face([at(-a, -b), at(a, -b), at(a, b), at(-a, b)], "towerglass" if w > 2.6 else "glassdark")
+    # the glass where the near one has its face: at night the place of a pane says which of its rooms are lit
+    self.m.face([at(-a, -b, .08), at(a, -b, .08), at(a, b, .08), at(-a, b, .08)], "towerglass" if w > 2.6 else "glassdark")
     for q in (((-A, -B), (A, -B), (A, -b), (-A, -b)), ((-A, b), (A, b), (A, B), (-A, B)), ((-A, -b), (-a, -b), (-a, b), (-A, b)), ((a, -b), (A, -b), (A, b), (a, b))):
         self.m.face([at(*p) for p in q], frame)
 
