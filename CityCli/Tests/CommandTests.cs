@@ -1067,6 +1067,7 @@ public class CommandTests
     {
         // a street that ends too soon to turn around in
         using var f = new Folder(Folder.Plan.Replace("hub Beta", "road Tip street 100,80 -> 100,98\nhub Beta"));
+        f.FillModels();
         Assert.Contains("write a town", f.Refuses("drive", "--quick", "Gamma"));
         var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60");
         Assert.True(code == 1, text);
