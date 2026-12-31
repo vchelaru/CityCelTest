@@ -15,11 +15,17 @@ public sealed partial class CityGame
     readonly Dictionary<string, CarDamage> _damage = new();
     readonly Dictionary<string, BentLook> _looks = new();
     readonly List<Hit> _hits = new();                                    // since the last time that the shape was worked out
+    (string File, Task<RainSkin> Skin)? _skinning;                       // of a bent car, see Skin
     Task<BentLook>? _bending;                                                // off the thread that draws, because it takes longer than a frame
     (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, RainSkin Skin);
+    internal sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost)
+    {
+        /// <summary>For the rain, maybe still of an earlier hit. Fits: it is made of this model.</summary>
+        public RainSkin? Skin;
+        public bool Fits;
+    }
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -56,6 +62,7 @@ public sealed partial class CityGame
             var look = Bend(file, _bends[file].Result, car, []).Last()!;
             foreach (var work in look.Upload) work(GraphicsDevice);
             look.Upload.Clear();
+            (look.Skin, look.Fits) = (_looks[file].Skin, _looks[file].Fits);
             _looks[file].Model.Dispose();
             _looks[file] = look;
         }
@@ -75,7 +82,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
         HashSet<int> before = [.. car.Off];
         foreach (var h in hits)
@@ -90,13 +97,27 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        RainSkin? skin = null;
-        foreach (var s in RainSkin.Of(model!))
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null));
+    }
+
+    /// <summary>What the rain hits of the driven car. That of a bent one takes 10 seconds and more, so it is only made when it rains, one at a time,
+    /// and until then there is the one of an earlier hit or of the whole car.</summary>
+    RainSkin? Skin()
+    {
+        string file = _cars[_driven].File;
+        var whole = _skins[file];
+        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
+        if (_rain.Falls > 0 && Damaged is { Fits: false } bent)
         {
-            skin = s;
-            yield return null;
+            if (_skinning == null) (_skinning, bent.Fits) = ((file, Beside.Do(RainSkin.Of(bent.Model))), true);
+            if (_runs.Active) Beside.Wait(_skinning.Value.Skin);
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), skin!);
+        if (_skinning is { Skin.IsCompleted: true } made)
+        {
+            if (_looks.TryGetValue(made.File, out var look)) look.Skin = made.Skin.Result;
+            _skinning = null;
+        }
+        return Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null);
     }
 
     internal void Repair()
@@ -149,6 +170,7 @@ public sealed partial class CityGame
         foreach (var part in look.Lost)
             if (_lost?.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed) is { } thrown) Dropped(thrown);
         _looks.Remove(look.File, out var old);
+        look.Skin = old?.Skin;
         _looks[look.File] = look;
         Dented?.Invoke(look.Condition);
         if (old == null) return;

@@ -66,10 +66,8 @@ public sealed partial class CityGame
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
         var drawn = _scene.Cars[_driven].Body.Places[0];
         var body = drawn.Turn * Matrix.CreateTranslation(drawn.Place.X - eye.X, drawn.Place.Y - eye.Y, drawn.Place.Z - eye.Z);
-        var whole = _skins[_cars[_driven].File];
-        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
         _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
-            _free ? default : _rain.Rides, Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null), body.ToNumerics());
+            _free ? default : _rain.Rides, Skin(), body.ToNumerics());
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
