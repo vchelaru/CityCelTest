@@ -46,6 +46,16 @@ public sealed class RoadMap
                 foreach (var net in freeways) more |= net.Close(g => Town(g, g.Forward), g => Town(g, !g.Forward));
                 yield return null;
             }
+            // where trucks can go: all that is wide, without what leads only to narrow ones
+            foreach (var l in hubs.Concat(freeways).SelectMany(n => n.Links)) l.Wide = !l.Narrow && l.Kind is not (LinkKind.In or LinkKind.Out);
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (var net in hubs.Concat(freeways))
+                    for (int i = net.Links.Count - 1; i >= 0; i--)
+                        if (net.Links[i] is { Wide: true } l && !(l.Leaves is { } g ? (net.Hub >= 0 ? Freeway(g) : Town(g, g.Forward)).Enter[g].Wide : l.Next.Exists(o => o.Wide))) (l.Wide, more) = (false, true);
+                yield return null;
+            }
             yield return new(region, hubs.ToArray(), freeways.ToArray());
             Network Freeway(Gate g) => freeways[g.Freeway - firstFreeway];
             Network Town(Gate g, bool second) { var f = region.Freeways[g.Freeway - firstFreeway].Plan; return hubs[region.Plan.Hubs.IndexOf((second ? f.To : f.From).Hub)]; }

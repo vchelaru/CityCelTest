@@ -22,6 +22,7 @@ public sealed partial class Cars
 {
     const float Step = (float)Car.Step;
     const int ThinksEvery = 8;                            // steps
+    const int Anywhere = -2;                              // the goal of one that finds no way to any town: onto a freeway, whichever it can
     const float Close = 40, Nowhere = -1000;               // m from the player inside which no car appears; height of those that aren't in the world
 
     /// <summary>A car or a thing as others see it: three circles in a row, and for one that may stand at an angle its corners, which are outside of those.</summary>
@@ -75,10 +76,10 @@ public sealed partial class Cars
     public static IEnumerable<Placed> Bodies(TrafficSettings set)
     {
         // most are small cars. The kinds stay together, since each is drawn as one batch
-        int n = (int)set.Cars, taxis = n / 6, trucks = n / 6;
+        int n = (int)set.Cars, taxis = n / 6, trucks = n / 6, large = (int)(n * set.DeliveryTrucks);
         for (int i = 0; i < n; i++)
         {
-            var kind = CarKind.All[i < n - taxis - trucks ? 0 : i < n - trucks ? 1 : 2];
+            var kind = CarKind.All[i >= n - large ? 3 : i >= n - large - trucks ? 2 : i >= n - large - trucks - taxis ? 1 : 0];
             yield return new(kind.Model, default, Nowhere, 0, kind.Colors[i % kind.Colors.Length]);
         }
     }
@@ -300,7 +301,7 @@ public sealed partial class Cars
             float pick = _luck.Share() * all;
             Network net = _near[0];
             foreach (var n in _near) { net = n; if ((pick -= Holds(n)) < 0) break; }
-            if (parked)
+            if (parked && !c.Kind.Wide)
             {
                 if (net.Spaces.Count == 0) continue;
                 var space = net.Spaces[_luck.Below(net.Spaces.Count)];
@@ -320,7 +321,7 @@ public sealed partial class Cars
             float s = _luck.Share() * link.Length;
             var at = link.At(s);
             double x = link.X + at.X, y = link.Y + at.Y, far = FromPlayer(x, y);
-            if (link.Kind != LinkKind.Lane || _luck.Share() * RoadMap.Longest > link.Length || far < from || far > to || !Room(x, y, 9 + link.Fastest * 1.2f)) continue;
+            if (link.Kind != LinkKind.Lane || c.Kind.Wide && !link.Wide || _luck.Share() * RoadMap.Longest > link.Length || far < from || far > to || !Room(x, y, 9 + link.Fastest * 1.2f)) continue;
             if (Full(net) || net.Freeway >= 0 && Full(Map.Hub(_router.End(net.Freeway, Forward(link))))) continue;
             c.Route.Add(link);
             (c.At, c.S) = (0, s);
@@ -411,7 +412,7 @@ public sealed partial class Cars
         for (int tries = 0; tries < 6; tries++)
         {
             int goal = here;
-            if (_luck.Share() < _set.FarTrips || tries > 3)
+            if (c.Kind.Wide || _luck.Share() < _set.FarTrips || tries > 3)
                 for (int hops = 1 + _luck.Below(2); hops > 0; hops--)
                 {
                     var on = Map.From(goal);
@@ -423,7 +424,10 @@ public sealed partial class Cars
             (c.GoalHub, c.Goal) = (goal, null);
             if (Extend(c, not)) return true;
         }
-        return false;
+        // a delivery truck can't get to every town from everywhere, but always onto some freeway
+        if (!c.Kind.Wide) return false;
+        (c.GoalHub, c.Goal) = (Anywhere, null);
+        return Extend(c, not);
     }
 
     static bool Forward(Link l)
@@ -434,6 +438,13 @@ public sealed partial class Cars
 
     /// <summary>Plans on from the end of the route: to the space that it goes to, or to the end of this hub or freeway. A freeway comes with the way through the hub behind it, since that says in which lane to arrive.</summary>
     bool Extend(TrafficCar c, Link? not)
+    {
+        if (!Plans(c, not)) return false;
+        if (c.GoalHub == Anywhere && c.Route[^1].Leaves is { } end) c.GoalHub = _router.End(end.Freeway, end.Forward);
+        return true;
+    }
+
+    bool Plans(TrafficCar c, Link? not)
     {
         _searches++;
         var last = c.Route[^1];
@@ -450,13 +461,13 @@ public sealed partial class Cars
         {
             var gate = new Gate(net.Freeway, forward, lane);
             if (from.Leaves == gate) (best = _best).Clear();
-            else if (from.Leaves != null || _router.Find(from, new(Gate: gate), out float seconds, not, enters) is not { } way) continue;
+            else if (from.Leaves != null || _router.Find(from, new(Gate: gate), out float seconds, not, enters, c.Kind.Wide) is not { } way) continue;
             else
             {
                 if (Through(c, next, next.Enter[gate], true, null, out float more) == null || seconds + more >= least) continue;
                 (least, best) = (seconds + more, _best);
                 _best.Clear();
-                _best.AddRange(_router.Find(from, new(Gate: gate), out _, not, enters)!);
+                _best.AddRange(_router.Find(from, new(Gate: gate), out _, not, enters, c.Kind.Wide)!);
                 continue;
             }
             if (Through(c, next, next.Enter[gate], true, null, out _) == null) best = null;
@@ -479,11 +490,18 @@ public sealed partial class Cars
     List<Link>? Through(TrafficCar c, Network net, Link from, bool withFrom, Link? not, out float seconds)
     {
         seconds = 0;
+        if (c.GoalHub == Anywhere)
+        {
+            foreach (var on in Map.From(net.Hub))
+                if (_router.Find(from, new(Gate: new Gate(on.Freeway, on.Forward, 0), AnyLane: true), out seconds, not, withFrom, c.Kind.Wide) is { } way) return way;
+            return null;
+        }
         if (net.Hub != c.GoalHub) return _router.Toward(net.Hub, c.GoalHub, out var first)
-            ? _router.Find(from, new(Gate: new Gate(first.Freeway, first.Forward, 0), AnyLane: true), out seconds, not, withFrom) : null;
+            ? _router.Find(from, new(Gate: new Gate(first.Freeway, first.Forward, 0), AnyLane: true), out seconds, not, withFrom, c.Kind.Wide) : null;
         if (c.Goal == null)
         {
-            if (net.Spaces.Count == 0) return null;
+            // a delivery truck doesn't park: its trip ends here, and the next one leads on
+            if (net.Spaces.Count == 0 || c.Kind.Wide) return null;
             Space? found = null;
             for (int i = 0; i < 12; i++)
             {
