@@ -8,12 +8,13 @@ namespace CityCelTest;
 /// <summary>A labeled picture of the layout from above, north up. Needs no 3D pieces.</summary>
 public static class CityMap
 {
-    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path, Network? lanes = null)
+    public static void Save(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Plan plan, Layout layout, Layout around, string path, Network? lanes = null, TownGround? ground = null)
     {
         var land = layout.Bounds.Grow(4);
         foreach (var r in Reach(layout))
             land = new(Math.Min(land.X0, r.X0 - 4), Math.Min(land.Y0, r.Y0 - 4), Math.Max(land.X1, r.X1 + 4), Math.Max(land.Y1, r.Y1 + 4));
-        float scale = Math.Min(7, 8000 / (float)Math.Max(land.X1 - land.X0, land.Y1 - land.Y0));      // no graphics card takes a much larger picture
+        if (ground != null) land = land.Grow(TownGround.Around);
+        float scale = Math.Min(7, (ground != null ? TownGround.Size : 8000) / (float)Math.Max(land.X1 - land.X0, land.Y1 - land.Y0));      // no graphics card takes a much larger picture
         int w = (int)((land.X1 - land.X0) * scale), h = (int)((land.Y1 - land.Y0) * scale) + 40;
         using var target = new RenderTarget2D(device, w, h);
         using var dot = new Texture2D(device, 1, 1);
@@ -38,6 +39,8 @@ public static class CityMap
         device.SetRenderTarget(target);
         device.Clear(new Color(112, 184, 100));
         sprites.Begin();
+        using var water = ground?.Water(device, land);
+        if (water != null) sprites.Draw(water, new Rectangle(0, 40, w, h - 40), Color.White);
         foreach (var kind in new[] { "field_rice", "field_green", "field_wheat", "field_soil", "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y", "ballast", "deck" })
         {
             foreach (var m in layout.Lands(kind))
@@ -69,8 +72,8 @@ public static class CityMap
             if (c == null) continue;
             if (kind == "tree") Box(new(p.X - 1.1, p.Y - 1.1, p.X + 1.1, p.Y + 1.1), p.Paint is ["blossom"] ? new(250, 160, 200) : c.Value);
             else foreach (var r in p.Solids()) Lie(kind is "pole" or "light" ? r.Grow(.2) : r, c.Value);
-            if (kind is "radiotower" or "crane") Text(kind, At(p.X, p.Y), Color.Black);
-            if (!Catalog.IsBuilding(p.Name)) continue;
+            if (kind is "radiotower" or "crane" && ground == null) Text(kind, At(p.X, p.Y), Color.Black);
+            if (!Catalog.IsBuilding(p.Name) || ground != null) continue;
             var body = p.ToWorld(Catalog.Walls(p.Name));
             Lie(p.ToPlot(new(-Catalog.Width(p.Name) / 2, -.05, Catalog.Width(p.Name) / 2, .6)), new Color(40, 30, 40));     // the front
             Text(kind is "zakkyo" or "office" ? "x" + p.Name.Split('x')[1].TrimEnd('a', 'b', 'c') : kind == "townhouse" ? "town" : kind == "apartment" ? "flats" : kind,
@@ -86,24 +89,24 @@ public static class CityMap
             double l = Math.Sqrt((x.X1 - x.X0) * (x.X1 - x.X0) + (x.Y1 - x.Y0) * (x.Y1 - x.Y0));
             Lie(x.X0 == x.X1 || x.Y0 == x.Y1 ? Rect.Of(x.X0, x.Y0, x.X1, x.Y1).Grow(.05) : new Plot(new(-.05, -.05, l + .05, .05), x.X0, x.Y0, (x.X1 - x.X0) / l, (x.Y1 - x.Y0) / l), Color.Black);
         }
-        if (layout.Relief is { } ground)
+        if (layout.Relief is { } hills)
         {
-            foreach (var (vertical, from, to) in ground.Walls())
-                for (double u = vertical ? ground.Land.Y0 : ground.Land.X0; u < (vertical ? ground.Land.Y1 : ground.Land.X1); u++)
-                    if (Math.Abs(vertical ? ground.At(from, u) - ground.At(to, u) : ground.At(u, from) - ground.At(u, to)) > .5)
+            foreach (var (vertical, from, to) in hills.Walls())
+                for (double u = vertical ? hills.Land.Y0 : hills.Land.X0; u < (vertical ? hills.Land.Y1 : hills.Land.X1); u++)
+                    if (Math.Abs(vertical ? hills.At(from, u) - hills.At(to, u) : hills.At(u, from) - hills.At(u, to)) > .5)
                         Box(vertical ? new(from - .4, u, to + .4, u + 1) : new(u, from - .4, u + 1, to + .4), new(120, 90, 60));
             foreach (var r in plan.Roads)
                 foreach (var o in plan.Roads.Where(o => r.Vertical && !o.Vertical && o.C >= r.A && o.C <= r.B && r.C >= o.A && r.C <= o.B))
                 {
                     var spot = At(r.C + plan.X, o.C + plan.Y);
                     sprites.Draw(dot, new Rectangle((int)spot.X - 30, (int)spot.Y - 11, 60, 22), new Color(200, 40, 60));
-                    Text($"+{ground.At(r.C + plan.X, o.C + plan.Y):0.#} m", spot, Color.White, 0, .9f);
+                    Text($"+{hills.At(r.C + plan.X, o.C + plan.Y):0.#} m", spot, Color.White, 0, .9f);
                 }
         }
         Decks(layout, sprites, dot, At, scale);
         if (lanes != null) Lanes(lanes, sprites, dot, At, scale);
         var crossings = new Crossings(plan);
-        foreach (var r in plan.Roads)
+        foreach (var r in ground == null ? plan.Roads : [])          // the numbers of the land take that room
         {
             bool Free(double u) => crossings[r].TrueForAll(c => Math.Abs(c.U - u) > c.Half + 3);
             // between two of the numbers below, and not on a crossing
@@ -134,8 +137,9 @@ public static class CityMap
             sprites.Draw(dot, new Rectangle((int)(spot.X - half.X), (int)(spot.Y - half.Y), (int)half.X * 2, (int)half.Y * 2), SectionColor(i));
             Text(name, spot, Color.White, 0, size);
         }
+        ground?.Draw(sprites, dot, font, At, scale, land, plan);
         sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
-        sprites.DrawString(font, lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks. Purple line: railing.", new Vector2(10, 10), Color.White);
+        sprites.DrawString(font, ground != null ? $"{plan.Name} on its land, north up. Numbers: height of the ground without the town, blue: of the water. Red: made level in land.txt. Orange: its slope ends." : lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks. Purple line: railing.", new Vector2(10, 10), Color.White);
         sprites.End();
         device.SetRenderTarget(null);
         using var f = File.Create(path);

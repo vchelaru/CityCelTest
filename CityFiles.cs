@@ -82,6 +82,15 @@ public static class CityFiles
         return made;
     }
 
+    /// <summary>Another land than the city's, to look at. Nothing of it is kept.</summary>
+    public static T Aside<T>(Func<T> make)
+    {
+        var folder = Kept.Folder;
+        Kept.Folder = null;
+        try { return make(); }
+        finally { Kept.Folder = folder; }
+    }
+
     /// <summary>What these texts say about how the streets were drawn, or null when they don't.</summary>
     public static Drawn? Drawn((string Name, string Text)[] texts) => texts.FirstOrDefault(t => t.Name == "drawn.txt").Text is { } text ? CityGen.Drawn.Parse(text) : null;
 

@@ -170,6 +170,8 @@ public class CommandTests
         town Beta x 900,50 32 -80,-80 230,200
         road Link x freeway 5 100,50 -> 900,50
         """;
+    /// <summary>A river 300 m south of Alpha.</summary>
+    static readonly string River = OnHills.Replace("\ntown Alpha", "\nriver Kawa x 10-20 -2000,-300,60,20 -500,-280,14,40 800,-300,8,60 2900,-300,1,60\ntown Alpha");
 
     [Fact]
     public void From_above_is_as_far_above_a_place_on_a_hill()
@@ -215,6 +217,7 @@ public class CommandTests
     [InlineData("unknown option --time", "shot", "Alpha from above", "--time", "9:00")]
     [InlineData("--out needs a value", "map", "--out")]
     [InlineData("--lanes needs a hub with roads", "map", "--lanes")]
+    [InlineData("--heights needs a hub that has a town line in land.txt", "map", "Alpha", "--heights")]
     [InlineData("only small letters", "new-building", "Bath_House")]
     [InlineData("comes with the city", "new-building", "konbini")]
     public void A_wrong_call_says_what_to_change(string says, params string[] args)
@@ -771,6 +774,36 @@ public class CommandTests
         Assert.Contains("city.txt has no mistakes", f.Run("check", "--land", "try/land.txt").Text);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "Content", "Land")));
         Assert.Contains("there is no file", f.Refuses("map", "--land", "try/nothing.txt"));
+    }
+
+    /// <summary>The ground is as if the town weren't there, and the water as it is with the town.</summary>
+    [Fact]
+    public void The_map_shows_the_ground_the_water_and_what_is_made_level()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", River);
+        City.Open();
+        var region = City.Build();
+        byte[][] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(File.ReadAllBytes).ToArray();
+        var kept = Kept();
+        var ground = TownGround.Of(region, 0)!;
+        Assert.Equal(kept, Kept());                              // nothing of the land without the town
+        var bare = new Land(string.Join('\n', River.Split('\n').Where(l => !l.StartsWith("town Alpha"))));
+        Assert.Equal(20, region.Plan.Land!.Land.Height(100, 50), .01);
+        Assert.Equal(bare.Shaped(100, 50).Z, ground.At(100, 50).Z);
+        Assert.NotInRange(ground.At(100, 50).Z, 19.5, 20.5);
+        var stream = region.Plan.Land.Land.Streams.Single();
+        var (at, level, _) = stream.Points[stream.Points.Length / 2];
+        Assert.True(ground.At(at.X, at.Y) is { Wet: true } water && Math.Abs(water.Z - level) < .1);
+        var names = ground.Waters(new(-600, -600, 900, 700), (_, _) => true).ToArray();
+        Assert.NotEmpty(names);
+        Assert.All(names, n => Assert.Matches(@"^Kawa \d+(\.\d)? m$", n.Text));
+
+        var (text, code) = f.Draw("map", "Alpha", "--heights");
+        Assert.Equal((Path.Combine(f.Root, "out", "map_Alpha_heights.png"), 0), (text, code));
+        var with = File.ReadAllBytes(text);
+        f.Write("land.txt", River.Replace("230,200\ntown Beta", "230,200 slope=60\ntown Beta"));
+        Assert.NotEqual(with, File.ReadAllBytes(f.Draw("map", "Alpha", "--heights").Text));
     }
 
     [Fact]
