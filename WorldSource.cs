@@ -55,7 +55,7 @@ public sealed class CitySource : IWorldSource
             var plan = RegionPlan.Read(texts[0].Text, new(), CityFiles.Sections(texts));
             plan.Land = CityFiles.Land(texts);
             plan.Move(a.X, a.Y);
-            plan.Hubs.Add(Playground.Plan(playground.At + a));
+            Playground.Enter(plan, playground.At + a);
             plan.Hubs.Add(Countryside.Plan(country.At + a));
             return (plan, Around(plan));
         }).ToArray();

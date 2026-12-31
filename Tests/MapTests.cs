@@ -173,6 +173,7 @@ public class MapTests
                 Assert.True(world.PushOut(p, .05f, over) == Vector2.Zero, where + " and touches something");
             }
 
+        if (region.Hubs.Exists(h => h.Start is { } s && at == new Vector2((float)s.X, (float)s.Y))) return (at, heading);     // a place that is no town has no lanes
         // in a lane of a road that runs that way, left of its middle
         bool lane = region.Freeways.Any(f => f.Line.Locate(at.X, at.Y, out double s, out double off) && Aligned(f.Line.Way(s), out int way) && Math.Min(Math.Abs(way * off - f.Lane(0, s)), Math.Abs(way * off - f.Lane(1, s))) < .05)
             || region.Plan.Hubs.Any(h => h.Roads.Any(r =>

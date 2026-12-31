@@ -37,7 +37,7 @@ public sealed class RegionPlan
     /// <summary>The land that all of it lies on, or null where it is level.</summary>
     public Landscape? Land;
     /// <summary>A town that thins out into the land around it has no railings: a car can drive on over the fields.</summary>
-    public bool Open(Plan hub) => Land != null && hub.Centers.Count > 0;
+    public bool Open(Plan hub) => hub.Pad != null || Land != null && hub.Centers.Count > 0;
     /// <summary>What drawn.txt says about its hubs.</summary>
     public Drawn? Drawn { set { foreach (var h in Hubs) h.Drawn = value; } }
 
@@ -57,9 +57,11 @@ public sealed class RegionPlan
     public static RegionPlan Read(string text, List<Mistake> mistakes, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var region = new RegionPlan();
+        var freeways = new List<(string[] Words, int Line)>();            // they can begin at the street of a section
         foreach (var (w, n) in Lines(text))
         {
-            if (w[0] is "hub" or "freeway" or "sea") region.Read(w, n, mistakes);
+            if (w[0] == "freeway") freeways.Add((w, n));
+            else if (w[0] is "hub" or "sea") region.Read(w, n, mistakes);
             else
             {
                 if (region.Hubs.Count == 0) region.Hubs.Add(new Plan { Line = n });
@@ -78,6 +80,7 @@ public sealed class RegionPlan
             hub.Sections.Add(new Written(0, file).Section);
             foreach (var (w, n) in Lines(lines)) hub.Read(w.Where(x => x != "->").ToArray(), new(n, file), mistakes);
         }
+        foreach (var (w, n) in freeways) region.Read(w, n, mistakes);
         return region;
     }
 
@@ -114,10 +117,10 @@ public sealed class RegionPlan
             if (road == null)
             {
                 if (p.Length == 2 && hub.Broken.Contains(p[1])) ok = false;       // its own line says why
-                else Bad($"write the end as {p[0]}.<main road>. Main roads of {p[0]}: {string.Join(", ", hub.Roads.Where(r => r.Class == "main").Select(r => r.Name))}");
+                else Bad($"write the end as {p[0]}.<main road or street>. Those of {p[0]}: {string.Join(", ", hub.Roads.Where(r => r.Class is "main" or "street").Select(r => r.Name))}");
                 return null;
             }
-            if (road.Class != "main") Bad($"a freeway begins at a main road, and {road.Name} is a {road.Class}");
+            if (road.Class is not ("main" or "street")) Bad($"a freeway begins at a main road, and a road with one lane each way also at a street, but {road.Name} is a {road.Class}");
             var (plus, minus) = road.Ways;
             if (side != plus && side != minus) Bad($"{road.Name} has no {side} end, only {plus} and {minus}{(road.Course == null ? "" : $", since it bends or runs at an angle: {plus} is the end at its last point, {minus} the one at its first")}");
             return new(hub, road, side == plus ? 1 : -1);
@@ -126,7 +129,7 @@ public sealed class RegionPlan
         {
             case "hub":
                 var plan = new Plan { Line = line, Name = w.Length > 1 ? w[1] : "" };
-                if (w.Length < 5 || w[3] != "at") Bad("write it as: hub <name> <name on signs> at <x,y> [seed=n] [skyline=towers|hills]");
+                if (w.Length < 5 || w[3] != "at") Bad("write it as: hub <name> <name on signs> at <x,y> [seed=n] [skyline=towers|hills] [pad=<x0,y0,x1,y1>]");
                 else
                 {
                     if (Hubs.Exists(h => h.Name == w[1])) Bad($"there are two hubs named '{w[1]}'");
@@ -136,7 +139,8 @@ public sealed class RegionPlan
                     {
                         if (o.StartsWith("seed=")) plan.Salt = o + "/";
                         else if (o is "skyline=towers" or "skyline=hills") plan.Towers = o.EndsWith("towers");
-                        else Bad($"'{o}' is not one of: seed=n, skyline=towers, skyline=hills");
+                        else if (o.StartsWith("pad=") && o[4..].Split(',') is { Length: 4 } p) (plan.Pad, _) = (Point($"{p[0]},{p[1]}"), Point($"{p[2]},{p[3]}")) is var (a0, b0) ? (Rect.Of(a0.X, a0.Y, b0.X, b0.Y), 0) : default;
+                        else Bad($"'{o}' is not one of: seed=n, skyline=towers, skyline=hills, pad=<x0,y0,x1,y1>");
                     }
                 }
                 if (!ok) _broken.Add(plan.Name);
@@ -174,14 +178,17 @@ public sealed record Freeway(FreewayPlan Plan, Curve Line)
     public double Half { get; init; } = FreewayShape.Half;
     /// <summary>Where the barrier in the middle is left out, so that a car can turn around or cross. Nothing stands from the one to the other.</summary>
     public IReadOnlyList<(double From, double To)> Openings { get; init; } = [];
+    /// <summary>What traffic drives on it, in km/h. Null: as fast as on any other.</summary>
+    public double? Speed { get; init; }
     double End(double s) => Math.Min(s, Line.Length - s);
+    Road Joins(double s) => (s * 2 < Line.Length ? Plan.From : Plan.To).Road;
 
     public double Z(double s) => Over?.At(s).Z ?? 0;
     /// <summary>Half the road surface there.</summary>
-    public double HalfAt(double s) => FreewayShape.Mix(FreewayShape.HalfAt(0), Half, End(s));
+    public double HalfAt(double s) => FreewayShape.Mix(Joins(s).Half, Half, End(s));
     public double RailAt(double s) => HalfAt(s) + FreewayShape.RailOff - FreewayShape.Half;
     /// <summary>The middle of a lane. Of a road with one lane, both are the same.</summary>
-    public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(lane, 0), Lanes == 1 ? Half / 2 : (lane + .5) * (Half - FreewayShape.Edge) / Lanes, End(s)) : FreewayShape.Lane(lane, End(s));
+    public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(Joins(s).Class == "main" ? lane : 0, 0), Lanes == 1 ? Half / 2 : (lane + .5) * (Half - FreewayShape.Edge) / Lanes, End(s)) : FreewayShape.Lane(lane, End(s));
 }
 
 /// <summary>

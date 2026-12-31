@@ -105,7 +105,15 @@ public sealed partial class CityBuilder
     /// <summary>Builds on after a mistake. The plan has at least one road.</summary>
     internal static Layout Build(Plan plan, List<Mistake> mistakes) => Steps(plan, mistakes).Last()!;
     /// <summary>The same in short steps, see Beside.</summary>
-    internal static IEnumerable<Layout?> Steps(Plan plan, List<Mistake> mistakes) => new CityBuilder(plan, mistakes).Run();
+    internal static IEnumerable<Layout?> Steps(Plan plan, List<Mistake> mistakes) => plan.Pad is { } pad ? [Bare(pad)] : new CityBuilder(plan, mistakes).Run();
+
+    /// <summary>A pad on which nothing stands yet.</summary>
+    static Layout Bare(Rect pad)
+    {
+        var layout = new Layout { Bounds = pad, Start = ((pad.X0 + pad.X1) / 2, (pad.Y0 + pad.Y1) / 2, 0) };
+        layout.Add("asphalt").Marks.Add(new("road", pad));
+        return layout;
+    }
 
     CityBuilder(Plan plan, List<Mistake> mistakes)
     {

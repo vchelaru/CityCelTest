@@ -1,0 +1,102 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using CityGen;
+using Traffic;
+using Xunit;
+
+/// <summary>A road over the land with one lane each way that begins at the end of a street and leads to an empty pad, on a small level land.</summary>
+public class StreetRoadTests
+{
+    const string Towns = """
+        hub Home H at 0,0
+        road Main main -100,0 -> 100,0
+        road Lane street 0,0 -> 20,50 -> 100,80
+        hub Yard Y at 700,300 pad=-60,-60,60,60
+        road Gate street -60,0 -> -10,0
+        freeway Path P Home.Lane ahead -> Yard.Gate west
+        """;
+    static string Ground(string lanes) => $"""
+        coast 9000,-9000 9000,9000
+        plain 3 30
+        ravines 3000 1500 1500
+        town Home x 0,0 12 -150,-60 150,130
+        town Yard x 700,300 12 -70,-70 70,70
+        road Path x country 6 {lanes} 100,80 -> 640,300
+        """;
+    static RegionPlan Plan(string lanes = "lane=3.3")
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground(lanes)));
+        return plan;
+    }
+    static readonly Region Region = RegionBuilder.Build(Plan());
+    static readonly World World = new(Region);
+    static Freeway Path => Region.Freeways.Single();
+
+    [Fact]
+    public void It_is_as_wide_as_the_street_where_it_begins()
+    {
+        Assert.Equal(Region.Plan.Hubs[0].Roads.Single(r => r.Name == "Lane").Half, Path.HalfAt(0), 3);
+        Assert.Equal(Path.Half, Path.HalfAt(Path.Line.Length / 2), 3);
+        Assert.Equal(Path.Lane(0, 0), Path.Lane(1, 0));
+    }
+
+    /// <summary>From the street over the whole road onto the pad.</summary>
+    [Fact]
+    public void Its_surface_has_no_step()
+    {
+        foreach (double side in new[] { -1.6, 0, 1.6 })
+        {
+            float? last = null;
+            void On(double x, double y)
+            {
+                var g = World.GroundAt(new((float)x, (float)y), 40);
+                Assert.Equal(Surface.Road, g.Surface);
+                if (last is { } z) Assert.True(Math.Abs(g.Height - z) < .03f, $"{z} to {g.Height} at {x:0.0},{y:0.0}, {side} aside");
+                last = g.Height;
+            }
+            var lane = Path.Plan.From;
+            for (double u = lane.Road.B - 20; u <= lane.Road.B + FreewayShape.Mouth; u += .2) { var (x, y) = lane.Road.At(u, side); On(x, y); }
+            for (double s = .1; s < Path.Line.Length; s += .2) { var (x, y) = Path.Line.At(s, side); On(x, y); }
+            for (double x = 640 - FreewayShape.Mouth; x < 690; x += .2) On(x, 300 + side);
+        }
+    }
+
+    [Fact]
+    public void Two_lanes_each_way_need_a_main_road()
+    {
+        Assert.Contains(PlanCheck.Run(Towns, null, out _, land: new(new Land(Ground("lanes=2")))), m => m.Message.Contains("Home.Lane is a street"));
+    }
+
+    [Fact]
+    public void A_freeway_without_a_land_needs_a_main_road() =>
+        Assert.Contains(PlanCheck.Run(Towns, null, out _), m => m.Message.Contains("Home.Lane is a street"));
+
+    [Fact]
+    public void An_empty_pad_has_only_its_asphalt()
+    {
+        Assert.Empty(Region.Hubs[1].Pieces);
+        Assert.Equal("road", Region.Hubs[1].Marks.Single().Kind);
+    }
+
+    /// <summary>Slowly over the road and back: each way has one lane, which leads on into the one of the street.</summary>
+    [Fact]
+    public void Traffic_drives_both_ways_in_one_lane()
+    {
+        var map = new RoadMap(Region);
+        var net = map.Freeway(0);
+        Assert.Equal(2, net.Enter.Count);
+        Assert.Equal(2, net.Links.Count(l => l.Leaves != null));
+        Assert.All(net.Links, l => Assert.InRange(l.Fastest * 3.6f, 10, 40.1f));
+        // from any lane of either place to any other
+        var all = Enumerable.Range(0, map.Hubs).Select(map.Hub).Append(net).SelectMany(n => n.Links).ToHashSet();
+        foreach (var from in net.Links)
+        {
+            var seen = new HashSet<Link> { from };
+            var open = new Queue<Link>(seen);
+            while (open.TryDequeue(out var l)) foreach (var o in l.Leaves == null ? l.Next : [map.Over(l)]) if (seen.Add(o)) open.Enqueue(o);
+            Assert.Equal(all.Count, seen.Count);
+        }
+    }
+}

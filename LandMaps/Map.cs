@@ -183,12 +183,12 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
     {
         ["Sakura"] = ("station town", "dry ground between two rivers"), ["Minato"] = ("harbor", "deep bay between two capes"), ["Shinto"] = ("downtown", "where the river leaves the gorge"),
         ["Teramachi"] = ("temples", "terrace at the foot of the holy hill"), ["Midori"] = ("suburb", "on the crest of low hills"), ["Yunohana"] = ("hot springs", "last flat ground up the valley"),
-        ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""),
+        ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Kojima"] = ("shrine island", ""),
     };
     static readonly Dictionary<string, (string Text, double Share)> Ways = new()
     {
         ["Wangan"] = ("big bridge", .42), ["Asahi"] = ("coast road", .3), ["Yunagi"] = ("freeway with offramps", .5), ["Aozora"] = ("freeway, long tunnel", .52),
-        ["Kita"] = ("foot of the mountains", .5), ["Yamate"] = ("high bridge, ridge road", .6), ["Nishi"] = ("river gorge", .5), ["Kojima"] = ("causeway to the shrine", .75), ["Tatsumi"] = ("switchbacks over the pass", .88),
+        ["Kita"] = ("foot of the mountains", .5), ["Yamate"] = ("high bridge, ridge road", .6), ["Nishi"] = ("river gorge", .5), ["Kojima"] = ("coast and shrine island", .6), ["Renshu"] = ("to the practice ground", .5), ["Furumichi"] = ("the slow old way", .4), ["Tatsumi"] = ("switchbacks over the pass", .88),
     };
 
     void Labels(SKCanvas c)
@@ -197,7 +197,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
         {
             foreach (var t in land.Towns)
             {
-                var (kind, why) = Towns[t.Name];
+                var (kind, why) = Towns.GetValueOrDefault(t.Name, ("", ""));
                 Label(c, new((t.Level.X0 + t.Level.X1) / 2, (t.Level.Y0 + t.Level.Y1) / 2), $"{t.Name} {t.Title}  {t.Z:0} m", t.Name == "Yatsuda" ? 14 : 19, 0xFF7A0C10, (float)((t.Level.X1 - t.Level.X0) / 2 / _m / _u) + 6, why == "" ? kind : $"{kind}: {why}");
             }
         }
@@ -249,7 +249,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
         if (level > 2)
             foreach (var r in roads)
             {
-                var (what, share) = Ways[r.Plan.Name];
+                var (what, share) = Ways.GetValueOrDefault(r.Plan.Name, ("", .5));
                 Label(c, r.Points[(int)(r.Points.Length * share)].At, $"{r.Plan.Name} {r.Plan.Title}", 14, Color(r.Plan.Name), 10, $"{what}\n{r.Length / 1000:0.0} km, up {r.Climb.Up:0} m, down {r.Climb.Down:0} m");
             }
         foreach (var r in land.Rivers)
