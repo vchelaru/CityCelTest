@@ -27,7 +27,7 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost, Flat3 Push);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -110,7 +110,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint));
+        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -137,12 +137,13 @@ sealed class HitCars
         foreach (var work in look.Upload) _graphics(work);
         look.Upload.Clear();
         var (at, turn) = _things.Place(car.Body, _things.Origin);
-        foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity));
+        foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity, Flat3.Transform(look.Push, turn)));
         car.Look?.Model.Dispose();
         car.Look = look;
         var batch = _batches[car.Place];
         batch.Become(look.Model);
-        batch.Far = _kinds[Things.Model(_things.Kind(car.Body).Name)].Whole;
+        // the whole one has all boxes
+        batch.Far = car.Damage.Off.Any(CarDamage.IsBox) ? null : _kinds[Things.Model(_things.Kind(car.Body).Name)].Whole;
         _things.Again(car.Body);
     }
 
