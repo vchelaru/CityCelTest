@@ -144,7 +144,7 @@ public static class LandTrees
         // free: from the edge of the strip beside a road, and from water. It stands where the land is as it was, neither cut nor filled
         double? Foot(double x, double y, double free)
         {
-            if (!land.Contains(x, y) || ground.InTown(x, y, 14) || Playground.Near(x, y)) return null;
+            if (!land.Contains(x, y) || ground.InTown(x, y, 14) || ground.InYard(x, y) || Playground.Near(x, y)) return null;
             var g = ground.At(x, y);
             if (g.Beside < Landscape.Verge + free || g.Bank < free + 3 || g.Land > g.High - .2 || g.Low > g.Land + .2) return null;
             if (tile.At(x, y)?.Height is not { } z) return null;

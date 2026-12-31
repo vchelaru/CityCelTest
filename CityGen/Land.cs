@@ -41,6 +41,8 @@ public sealed partial class Land
     public readonly List<Lake> Lakes = new();
     /// <summary>Even slopes, as old landslides leave them: from a place and its height down to another, and half their width.</summary>
     public readonly List<(Spot A, double Za, Spot B, double Zb, double Half)> Slopes = new();
+    /// <summary>What stands by itself on the land, and which way it faces, as a Piece turns. Yard: nothing else grows so near.</summary>
+    public readonly List<(string What, Spot At, int Turn, double Yard)> Stands = new();
     public readonly List<Town> Towns = new();
     public readonly List<RoadPlan> Roads = new();
     public readonly List<Mark> Marks = new();
@@ -127,6 +129,10 @@ public sealed partial class Land
                         if (!Roads.Exists(r => r.Name == w[1])) throw new FormatException($"there is no road {w[1]} above this line");
                         if (!Plan.TreeTypes.Append("cedars").Contains(w[2])) throw new FormatException($"'{w[2]}' is not a sort of trees: there are {string.Join(", ", Plan.TreeTypes)} and cedars");
                         Rows[w[1]] = w[2];
+                        break;
+                    case "stands":
+                        double yard = w[1] switch { "farm" => 17, "grove" => 23, "torii" => 8, _ => throw new FormatException($"'{w[1]}' can't stand on the land by itself: there are farm, grove and torii") };
+                        Stands.Add((w[1], At(w[2]), w.Length > 3 ? (int)Number(w[3]) : 0, yard));
                         break;
                     case "view": Marks.Add(new(w[0], w[1], w[2], At(w[3]), At(w[4]))); break;
                     case "peak" or "pass" or "place": Marks.Add(new(w[0], w[1], w[2], At(w[3]), default)); break;

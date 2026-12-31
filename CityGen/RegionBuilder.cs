@@ -101,7 +101,11 @@ public sealed class RegionBuilder
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
         foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
-        if (_plan.Land != null) foreach (var h in _region.Hubs) { Settle(h); yield return null; }
+        if (_plan.Land != null)
+        {
+            foreach (var h in _region.Hubs) { Settle(h); yield return null; }
+            foreach (var s in _plan.Land.Land.Stands) { Stand(s.What, s.At, s.Turn); yield return null; }
+        }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
 
@@ -144,6 +148,35 @@ public sealed class RegionBuilder
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) == "hill" || !hub.Bounds.Contains(p.X, p.Y) && land.Shore(p.X, p.Y) < 5);
             for (int i = 0; i < s.Pieces.Count; i++)
                 if (s.Pieces[i] is { Base: null } p && !hub.Bounds.Contains(p.X, p.Y)) s.Pieces[i] = p with { Base = land.Height(p.X, p.Y) + GroundMap.Curb - hub.Rise };
+        }
+    }
+
+    /// <summary>What stands by itself on the land, see "stands" in land.txt. Its front faces as a piece does: turn 0 to the south.</summary>
+    void Stand(string what, Spot at, int turn)
+    {
+        var land = _plan.Land!.Land;
+        var s = _region.Land.Add(FormattableString.Invariant($"{what} at {at.X:0},{at.Y:0}"));
+        void P(string name, double x, double y, double wide, int more = 0, params string[] paint)
+        {
+            var (dx, dy) = Piece.Rotate(x, y, turn);
+            var (px, py) = (at.X + dx, at.Y + dy);
+            // on the lowest ground under it, and in the sea on the water: the rest of its foot is under it
+            double low = new[] { (0.0, 0.0), (-wide, -wide), (wide, -wide), (-wide, wide), (wide, wide) }.Min(o => land.Height(px + o.Item1, py + o.Item2));
+            s.Pieces.Add(new Piece(name, px, py, 0, (turn + more + 360) % 360, paint) { Base = Math.Max(low, -.8) + GroundMap.Curb });
+        }
+        switch (what)
+        {
+            case "farm":                                                                // as those along the streets of a town that thins out
+                P("machiya_74", -4.6, -6, 4, 0, "wall_cream", "roof_gray");
+                P("kura", 5.6, -6, 3);
+                P("shed", 5, 5, 2);
+                P("truck", 1, -9, 1, 90);
+                foreach (int i in new[] { -1, 1 }) P($"tree_{(i < 0 ? 1 : 2)}_14", i * 9, 9, .5, 0, "leaf");
+                break;
+            case "grove":
+                for (int i = 0; i < 18; i++) P($"tree_{1 + i % 2}_{(i % 5 == 4 ? 10 : 14)}", Math.Cos(i * 2.4) * 4.4 * Math.Sqrt(i), Math.Sin(i * 2.4) * 4.4 * Math.Sqrt(i), .5, i * 50, "leaf");
+                break;
+            case "torii": P("torii", 0, 0, 0); break;
         }
     }
 
