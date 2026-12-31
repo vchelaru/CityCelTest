@@ -78,6 +78,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     (Flat3 Car, Flat3 Eye)? _last;                                   // where they were the last time
     int _jumps, _landed;                                             // how often the car or the camera jumped, and up to which of these everything is there
     public Around? Now { get; private set; }
+    /// <summary>Everything around the car is there since it last jumped.</summary>
+    internal bool AllThere => _landed == _jumps;
     int _jobs, _finished;                                            // of the first load. A model counts 1, and an area, which takes longer, 20
     /// <summary>How much of the first load is made, 0 to 1.</summary>
     public float Made => _jobs == 0 ? 0 : (float)_finished / _jobs;
@@ -95,12 +97,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - Math.Min(6 * Math.Max(at.Eye.Z - 20, 0), Beside.Alone ? HigherInBrowser : float.MaxValue));
 
     // ------------------------------------------------------------ preparing, on any thread. Every step is short; true: it waits for the source
-    /// <summary>moving: where things still move, which need their ground. jumps: how many there were before it began.</summary>
-    IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving, int jumps)
+    /// <summary>moving: where things still move, which need their ground. jumps: how many there were before it began. jumped: nothing is there yet since the last of them, and the game waits for it.</summary>
+    IEnumerable<bool> Prepare((Flat3 Car, Flat3 Eye) at, Flat[] moving, int jumps, bool jumped)
     {
         bool first = _parts.Count == 0;
         // what a car stands on first, so that a jump waits for no more than that
-        if (!first) foreach (bool wait in Fill(at, Solid, Solid, moving, false)) yield return wait;
+        if (!first) foreach (bool wait in Fill(at, Solid, Solid, moving, jumped)) yield return wait;
         foreach (bool wait in Fill(at, Near, Far, moving, first)) yield return wait;
         _work.Enqueue(_ => _landed = jumps);
     }
@@ -173,8 +175,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         Interlocked.Add(ref _finished, counts);
     }
 
-    /// <summary>first: nothing is there yet, and all of it is made at once.</summary>
-    IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving, bool first)
+    /// <summary>atOnce: the game waits for it, so all processors make it.</summary>
+    IEnumerable<bool> Fill((Flat3 Car, Flat3 Eye) at, float near, float far, Flat[] moving, bool atOnce)
     {
         ToGraphics? graphics = device == null ? null : _work.Enqueue;
         _models ??= new PieceModels(graphics, palette);
@@ -209,7 +211,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             var woods = missing.Where(m => far == Far && m.Index > part.Task.Result.Region.Hubs.Count && m.Far > Complete(part.Task.Result, m.Index) && m.Far <= LandWoods.Reach && (m.Area.Woods == null || m.Area.Thin && m.Far < LandWoods.Thin))
                 .OrderBy(m => m.Far).Select(m => (m.Index, Woods(part, m.Index, m.Far > LandWoods.Thin + Keep))).ToArray();
             changed |= copies.Length + own.Length + woods.Length > 0;
-            if (first)
+            if (atOnce)
             {
                 // nobody drives yet, so all processors can work on it
                 IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
@@ -307,7 +309,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         if (_done is var (car, eye) && Flat3.Distance(car, at.Car) <= slack && Flat3.Distance(eye, at.Eye) <= slack) return true;
         _done = at;
         var moving = things?.AwakeAt() ?? [];
-        var prepare = Prepare(at, moving, _jumps);
+        var prepare = Prepare(at, moving, _jumps, _landed != _jumps);
         if (Beside.Alone) _steps = prepare.GetEnumerator();
         else _thread = Task.Run(() => { foreach (bool wait in prepare) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
         return false;
@@ -343,6 +345,13 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         while (all || Now?.Has(new(car.X, car.Y), Solid) != true)
             if (Go((car, eye), double.MaxValue, 0)) return;
             else _thread?.Wait(1);
+    }
+
+    /// <summary>The same as Need, one short turn in each frame. True: it is there.</summary>
+    public bool Comes(Flat3 at)
+    {
+        Look((at, at));
+        return Now?.Has(new(at.X, at.Y), Solid) == true || Go((at, at), 4, 0);
     }
 
     /// <summary>The same as Need for everything, in turns of so many milliseconds. After each, how much is made.</summary>

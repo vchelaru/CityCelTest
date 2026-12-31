@@ -152,7 +152,7 @@ sealed class WorldMap
             sprites.Draw(dot, (a + b) / 2, null, color, MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(.5f), new Vector2(Vector2.Distance(a, b) + 2 * more, wide), SpriteEffects.None, 0);
     }
 
-    static readonly Color Ink = new(26, 28, 44);
+    public static readonly Color Ink = new(26, 28, 44), Yellow = new(255, 220, 40);
 
     /// <summary>A yellow arrowhead with a dark edge that points right.</summary>
     public static Texture2D Arrow(GraphicsDevice device)
@@ -171,7 +171,7 @@ sealed class WorldMap
             for (int k = 0; k < parts * parts; k++)
             {
                 float x = i % size + (k % parts + .5f) / parts - size / 2, y = i / size + (k / parts + .5f) / parts - size / 2;
-                if (Inside(x, y, 0)) sum += (Inside(x, y, 5) ? new Color(255, 220, 40) : new Color(26, 28, 44)).ToVector4();
+                if (Inside(x, y, 0)) sum += (Inside(x, y, 5) ? Yellow : Ink).ToVector4();
             }
             pixels[i] = new Color(sum / (parts * parts));
         }
