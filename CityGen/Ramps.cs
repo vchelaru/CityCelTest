@@ -26,8 +26,9 @@ public sealed partial class CityBuilder
 
             double From(RampSide s) => s.Half + Deck.Parapet + Ramp.Half;          // from the middle of the other road to the middle of the ramp
             IEnumerable<(double X, double Y, double Z)> Beside(RampSide s, (double A, double B) along) =>
-                Enumerable.Range(0, 6).Select(i => along.A + (along.B - along.A) * i / 5).Select(u => s.At(u, From(s)) is var (x, y) ? (x, y, s.Height(u)) : default);
-            var through = Beside(from, leaves).Concat(plan.Via).Concat(Beside(to, joins)).ToArray();
+                Enumerable.Range(0, 11).Select(i => along.A + (along.B - along.A) * i / 10).Select(u => s.At(u, From(s)) is var (x, y) ? (x, y, s.Height(u)) : default);
+            var (begins, ends) = (Beside(from, leaves).ToArray(), Beside(to, joins).ToArray());
+            var through = begins.Concat(plan.Via.Length > 0 ? plan.Via : Between(begins[^2], begins[^1], ends[0], ends[1])).Concat(ends).ToArray();
             (double, double) Heading((double X, double Y, double Z) a, (double X, double Y, double Z) b) => Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)) is var l ? ((b.X - a.X) / l, (b.Y - a.Y) / l) : default;
             Deck deck;
             try { deck = new Deck(plan.Name, Ramp.Half, 0, through, Heading(through[0], through[1]), Heading(through[^2], through[^1]), false); }
@@ -71,6 +72,24 @@ public sealed partial class CityBuilder
                 while (Math.Abs(end - start) < length / 2 && Low(end + way) < GroundMap.Curb + .03) end += way;
                 foot.Strips.Add(new("road", deck.Line, Math.Min(start, end), Math.Max(start, end), -deck.Edge, deck.Edge, -deck.Edge, deck.Edge));
             }
+        }
+    }
+
+    /// <summary>
+    /// Points on the way of a ramp for which the plan names none: from b, where it comes from a, to c, where it goes on to d. One even bend, or two when it only
+    /// moves to the side, and a height that begins and ends level.
+    /// </summary>
+    static IEnumerable<(double X, double Y, double Z)> Between((double X, double Y, double Z) a, (double X, double Y, double Z) b, (double X, double Y, double Z) c, (double X, double Y, double Z) d)
+    {
+        static (double X, double Y) Way((double X, double Y, double Z) p, (double X, double Y, double Z) q) => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y)) is var l ? ((q.X - p.X) / l, (q.Y - p.Y) / l) : default;
+        var (from, to) = (Way(a, b), Way(c, d));
+        // a quarter of a circle has its handles this far out
+        double far = Math.Sqrt((c.X - b.X) * (c.X - b.X) + (c.Y - b.Y) * (c.Y - b.Y)), handle = .39 * far;
+        int n = Math.Max((int)(far / 12), 2);
+        for (int i = 1; i < n; i++)
+        {
+            double t = (double)i / n, u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
+            yield return (w0 * b.X + w1 * (b.X + from.X * handle) + w2 * (c.X - to.X * handle) + w3 * c.X, w0 * b.Y + w1 * (b.Y + from.Y * handle) + w2 * (c.Y - to.Y * handle) + w3 * c.Y, b.Z + (c.Z - b.Z) * t * t * (3 - 2 * t));
         }
     }
 
