@@ -104,6 +104,7 @@ public sealed partial class Movables
         public bool Met;                                // of a guest: the driven car touched it, pushed it by this in kg m/s, around its middle by this, and at these places
         public Vector2 Gave, GaveAt;
         public float GaveTurn, GavePush;
+        public bool Passes;                             // of a guest, see Pass
 
         public readonly Vector3 VelocityAt(Vector3 arm) => Velocity + Vector3.Cross(Spin, arm);
         public readonly Vector3 OutAt(Vector3 arm) => Out + Vector3.Cross(SpinOut, arm);
@@ -575,6 +576,7 @@ public sealed partial class Movables
     {
         ref readonly var c = ref _bodies[Count];
         ref var b = ref _bodies[i];
+        if (b.Passes) return;
         int n = Touches(car, axes, b, pace, dt, touches, out var to, out bool moves);
         if (n == 0) return;
         if (!b.Awake && !b.Kind.Fixed)
@@ -690,7 +692,7 @@ public sealed partial class Movables
                 for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next)
                 {
                     ref var o = ref _bodies[i];
-                    if (i == a || o.Awake && o.Order < b.Order) continue;
+                    if (i == a || o.Passes || o.Awake && o.Order < b.Order) continue;
                     int n = Touches(b, o, dt, touches, out var to);
                     if (n == 0 || !o.Awake && b.Kind.Slight && o.Kind.Spring > 0) continue;
                     if (!o.Awake && !(o.Kind.Guided && (b.Velocity - o.Velocity).Length() < Leans)) Wake(i, dt);
