@@ -97,4 +97,13 @@ public class LostPartTests
             }
         }
     }
+
+    /// <summary>What the rain hits of a bent car takes 10 seconds and more, in hundreds of steps. Nobody waits for that to see the damage.</summary>
+    [Theory, InlineData("super"), InlineData("kei")]
+    public void The_bent_car_is_ready_a_few_steps_after_the_hit(string name)
+    {
+        var bent = All.First(c => c.Name == name).Car;
+        var hit = new Hit(new(bent.Body.Form.Length / 2, 0, .5f), -Flat3.UnitX, 9);
+        Assert.InRange(CityGame.Bend(name, bent, new(bent.Body), [hit]).TakeWhile(look => look == null).Count(), 1, 5);
+    }
 }
