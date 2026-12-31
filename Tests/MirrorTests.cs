@@ -34,4 +34,18 @@ public class MirrorTests
         mirror.Away();
         Assert.Equal(0, mirror.Share);
     }
+
+    [Fact]
+    public void Its_picture_is_drawn_in_every_second_frame_and_at_once_when_it_comes_or_changes_its_size()
+    {
+        var mirror = new MirrorSlide();
+        string Frames(string frames) => string.Concat(frames.Select(f => mirror.Draws(f != '-', f == 's') ? 'd' : '.'));
+        Assert.Equal("d.d.", Frames("++++"));
+        Assert.Equal("d.", Frames("++"));
+        Assert.Equal("d..d.", Frames("+--++"));
+        Assert.Equal("ddd.", Frames("+ss+"));
+        Frames("-+");
+        mirror.Away();
+        Assert.Equal("d", Frames("+"));
+    }
 }
