@@ -18,7 +18,7 @@ namespace CityCelTest;
 /// </summary>
 sealed class HitCars
 {
-    public const int Most = 24;
+    public const int Most = CarEffects.Wrecks;
 
     sealed class One(int body, int place, CarDamage damage)
     {
@@ -29,12 +29,12 @@ sealed class HitCars
         public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
         public float Left = 100;                                        // its condition after all hits so far, before their shape is ready
         public bool Wreck;
-        public Flat Due;                                             // shares of the next flame and of the next puff of smoke
+        public float Due;                                            // share of the next ball of its fire
         public Task<Look>? Work;
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -253,7 +253,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
+        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood);
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -328,13 +328,14 @@ sealed class HitCars
     /// <summary>How far it hangs down for good: pitch and roll.</summary>
     public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
-    const float Hood = .36f;                                             // of its length: where the hood is, or was. A truck has none, and burns behind its nose
-
     bool Burns(One car)
     {
         const float within = 300;                                        // m from the driven car
         return car.Look is { Burns: true } && _things.FromCar(car.Body) <= within;
     }
+
+    /// <summary>A car without one never burns, because its cabin is where the fire would be. It only smokes.</summary>
+    static bool HasHood(CarForm f) => f.HoodFront - f.HoodBack > .4f;
 
     /// <summary>The light of those fires, see NightLights.Fires. It flickers, each in its own way.</summary>
     public void Shine(List<Vector4> fires, Flat origin, CarEffects effects)
@@ -342,9 +343,9 @@ sealed class HitCars
         fires.Clear();
         foreach (var car in _cars.Values)
         {
-            if (!Burns(car)) continue;
+            if (!Burns(car) || !HasHood(car.Damage.Body.Form)) continue;
             var (at, turn) = _things.Place(car.Body, origin);
-            at += Flat3.Transform(new(car.Damage.Body.Form.Length * Hood, 0, 0), turn);
+            at += Flat3.Transform(new(car.Damage.Body.Form.HoodBack, 0, 0), turn);
             float t = effects.Time + car.Body * 1.7f;
             fires.Add(new(at.X, at.Y, at.Z, Math.Min(effects.Settings.FireAmount, 1) * (1 + .07f * MathF.Sin(t * 9) + .05f * MathF.Sin(t * 23))));
         }
@@ -357,8 +358,24 @@ sealed class HitCars
         {
             if (!Burns(car)) continue;
             var f = car.Damage.Body.Form;
-            var (at, turn) = _things.Place(car.Body, effects.Origin);
-            effects.Burn(at + Flat3.Transform(new(f.Length * Hood, 0, f.Belt - .24f), turn), Flat3.Transform(new(f.Length * .08f, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), _things.Motion(car.Body).Velocity, ref car.Due);
+            var (at, turn) = _things.Leaning(car.Body, effects.Origin, sag: Sag(car.Body));
+            Flat3 ahead = Flat3.Transform(Flat3.UnitX, turn), left = Flat3.Transform(Flat3.UnitY, turn), up = Flat3.Transform(Flat3.UnitZ, turn);
+            at -= up * car.Look!.Down;
+            float top = at.Z + (up.Z * f.Roof + MathF.Abs(ahead.Z) * f.Length + MathF.Abs(left.Z) * f.Width + MathF.Abs(up.Z) * f.Roof) / 2;
+            var velocity = _things.Motion(car.Body).Velocity;
+            if (HasHood(f))
+            {
+                // in front of the windshield, wherever that is now, and smaller where little is left of the hood
+                var (back, front) = car.Look.Hood;
+                float half = f.Width * Math.Clamp((front - back) * .6f, .16f, .3f);
+                effects.Puffs.Fires!.Guard(car.Place, at + ahead * back, ahead, top);
+                effects.Burn(car.Place, at + ahead * (back + half * .8f) + up * (f.Belt - .04f - half * .3f), ahead * (half * .4f), left * half, f.Width * .3f, velocity, true, ref car.Due);
+                continue;
+            }
+            // only smoke, from beside a front corner: ahead of the windshield it would hide the cabin, and seem to come out of it. If it lies on its side, the upper one
+            var side = left.Z < -.5f ? -left : left;
+            effects.Puffs.Fires!.Guard(car.Place, at + side * (f.Width / 2), side, top);
+            effects.Burn(car.Place, at + ahead * ((f.FrontAxle + f.Length / 2) / 2) + side * (f.Width / 2 + .3f) + up * .3f, side * .1f, ahead * .3f, .4f, velocity, false, ref car.Due);
         }
     }
 

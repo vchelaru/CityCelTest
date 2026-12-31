@@ -116,6 +116,25 @@ public sealed class CarDamage
     }
     /// <summary>How the body hangs on its bent springs, in radians. x: left side up, y: nose down.</summary>
     public Vector2 Sag { get; private set; }
+    /// <summary>What is left of the hood, from the foot of the windshield to the front, as x of the car. A car without one has less than nothing.</summary>
+    public (float Back, float Front) Hood
+    {
+        get
+        {
+            var (f, back, front) = (Body.Form, float.MinValue, float.MinValue);
+            for (int t = 0; t < Body.Triangles; t++)
+            {
+                if (Gone(t)) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int i = Body.Corners[t * 3 + k];
+                    if (Body.StuffOf[t] is Stuff.Glass or Stuff.Glint && Body.Rest[i].Z > f.Belt - .1f) back = Math.Max(back, Now[i].X);
+                    else if (Body.PartOf[i] is Part.Body or Part.Hood && MathF.Abs(Body.Rest[i].Y) < f.HoodSide && Body.Rest[i].Z > f.Belt - .25f) front = Math.Max(front, Now[i].X);
+                }
+            }
+            return (back, front);
+        }
+    }
     /// <summary>The hood stands open.</summary>
     public bool Open => Loose[(int)Part.Hood] > .45f;
     /// <summary>100 to 0.</summary>

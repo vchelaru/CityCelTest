@@ -723,27 +723,26 @@ struct BallOut
     float3 Normal : TEXCOORD0;
     float3 Light : TEXCOORD1;       // exhaust is a little gray
     float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows, and 2 for that of a hood, whose shaded side is pale
-    float4 Shade : TEXCOORD3;       // w: 1 for a flame, which has its own light
+    float4 Shade : TEXCOORD3;       // w: how hot a fire is there, less the higher up. Far below 0 for all else
 };
 
 float3 BallAt(float3 n, float4 place, float kind, float radius)
 {
-    // a flame is a drop that points up
-    float flame = abs(kind - 5) < .5, thin = 1 - .75 * flame * saturate(n.z);
-    return place.xyz - Eye + n * float3(thin, thin, (abs(kind - 3) < .5 ? .75 : 1) + 1.1 * flame * saturate(n.z)) * radius;
+    return place.xyz - Eye + n * float3(1, 1, abs(kind - 3) < .5 ? .75 : 1) * radius;
 }
 
-// light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
+// info: kind, and for a fire the height that it burns from. light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
 BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
 {
     BallOut o;
     o.Clip = ToClip(BallAt(n, place, info.x, place.w));
     o.Normal = n;
-    float flame = abs(info.x - 5) < .5, soot = info.x > 5.5;
-    o.Light = soot ? float3(.27, .26, .30) : abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
-    o.Shade = float4(soot ? float3(.15, .14, .18) : float3(.80, .84, .91), flame);
+    bool fire = info.x > 4.5;       // and its smoke
+    o.Light = fire ? float3(.27, .26, .30) : abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
+    o.Shade = float4(fire ? float3(.15, .14, .18) : float3(.80, .84, .91), -9);
     if (light.a > .5) { o.Light = light.rgb; o.Shade.rgb = shade.rgb; }
     o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (abs(info.x - 4) < .5));
+    if (fire) o.Shade.w = .9 - .75 * (o.World.z - info.y);
     return o;
 }
 
@@ -764,10 +763,11 @@ float4 BallPS(BallOut i) : COLOR0
     float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
     if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
     float3 color = lerp(Tint(i.Shade.rgb, TintShade), Tint(i.Light, TintLight), lit);
-    // yellow where one looks into it, and red at its rim
-    float into = dot(n, normalize(Eye - i.World.xyz));
-    float3 fire = into > .86 ? float3(1, .90, .42) : into > .55 ? float3(1, .62, .14) : float3(.95, .30, .10);
-    return float4(Aired(lerp(color, fire, i.Shade.w), i.World.xyz), 1);
+    // a fire shines on the underside of each of its balls, in a crescent whose hollow side is up
+    float heat = i.Shade.w - .43 * n.z - .24 * dot(n, normalize(Eye - i.World.xyz));
+    float3 bands = saturate((heat - float3(.16, .33, .62)) / max(fwidth(heat), .001) + .5);
+    color = lerp(lerp(lerp(color, float3(.43, .14, .16), bands.x), float3(.78, .26, .12), bands.y), float3(.94, .54, .16), bands.z);
+    return float4(Aired(color, i.World.xyz), 1);
 }
 
 float4 BallInkPS(float air : TEXCOORD0) : COLOR0

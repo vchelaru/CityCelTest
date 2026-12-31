@@ -635,7 +635,7 @@ public class EffectTests
         }
     }
 
-    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars.</summary>
+    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars. A fire holds together at first, see A_fire_holds_together.</summary>
     [Fact]
     public void Every_puff_drifts_with_the_wind_that_pushes_the_car()
     {
@@ -645,7 +645,7 @@ public class EffectTests
             var car = new Car(Kei, new Level(), World) { Wind = wind };
             car.Place(Vector2.Zero, 0);
             effects.Step(car);
-            foreach (var kind in Enum.GetValues<PuffKind>()) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
+            foreach (var kind in Enum.GetValues<PuffKind>()) if (kind != PuffKind.Fire) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
             effects.Puffs.Others!.Add(default, default, PuffKind.Smoke, 1, .3f, effects.Time);
             var copies = new PuffCopy[effects.Puffs.Capacity];
             return copies[..effects.Puffs.Write(copies, effects.Time + after, Above)].Select(c => new Vector2(c.Place.X, c.Place.Y)).ToArray();
@@ -654,7 +654,7 @@ public class EffectTests
             foreach (var after in new[] { .1f, .6f })
             {
                 var drift = At(wind, after).Zip(At(default, after), (blown, still) => blown - still).ToArray();
-                Assert.True(drift.Length >= 6, "all of them, and exhaust as long as it lasts");
+                Assert.True(drift.Length >= 5, "all of them, and exhaust as long as it lasts");
                 // at first the air has to take it along, and it never overtakes the wind
                 Assert.All(drift, d => Assert.InRange(Vector2.Dot(d, wind) / wind.LengthSquared(), after * (after < .3f ? .1f : .5f), after));
                 Assert.All(drift, d => Assert.InRange(MathF.Abs(d.X * wind.Y - d.Y * wind.X) / wind.LengthSquared(), 0, .001f));
@@ -705,45 +705,75 @@ public class EffectTests
         }
     }
 
-    static CarEffects Fire(int steps, float amount = 1, float smoke = 1, Vector2 wind = default)
+    /// <summary>A small car that burned for so many seconds. The last one is what shows then.</summary>
+    static (CarEffects Effects, PuffCopy[] Balls) Fire(float seconds, float amount = 1, float smoke = 1, Vector2 wind = default, bool burns = true, float after = 0)
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt"));
         foreach (var (name, x) in new[] { ("fire_amount", amount), ("fire_smoke", smoke) }) text = System.Text.RegularExpressions.Regex.Replace(text, $@"(?m)^({name}\s+)\S+", $"${{1}}{x.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         var effects = new CarEffects(EffectSettings.Parse(text));
-        effects.Puffs.Wind = wind;
-        Vector2 due = default;
-        for (int i = 0; i < steps; i++) effects.Burn(default, new(.3f, 0, 0), new(0, .5f, 0), default, ref due);
-        return effects;
+        var car = new Car(Kei, new Level(), World) { Wind = wind };
+        car.Place(new(0, 40), 0);
+        float due = 0;
+        for (int i = 0; i < seconds * 120; i++) { effects.Step(car); Burn(effects, 0, burns, ref due); }
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        return (effects, copies[..effects.Puffs.Write(copies, effects.Time + after, Above)].Where(c => c.Info.X == (float)PuffKind.Fire).ToArray());
     }
 
-    static PuffCopy[] Of(CarEffects effects, PuffKind kind, float time)
+    static void Burn(CarEffects effects, int wreck, bool burns, ref float due) => effects.Burn(wreck, new(0, 0, .7f), new(.15f, 0, 0), new(0, .4f, 0), .45f, default, burns, ref due);
+
+    /// <summary>As BallPS: the warmest place of a ball is below.</summary>
+    static bool Hot(PuffCopy c) => .9f - .75f * (c.Place.Z - c.Place.W - c.Info.Y) + .5f > .16f;
+
+    [Fact]
+    public void A_wreck_burns_below_and_smokes_above_and_the_smoke_goes_with_the_wind()
     {
-        var copies = new PuffCopy[effects.Puffs.Capacity];
-        return copies[..effects.Puffs.Write(copies, time, Above)].Where(c => c.Info.X == (float)kind).ToArray();
+        PuffCopy[] still = Fire(5).Balls, blown = Fire(5, wind: new(4, 0)).Balls;
+        Assert.InRange(still.Length, 12, 32);
+        Assert.True(still.Count(Hot) > 5 && still.Count(c => !Hot(c)) > 5);
+        Assert.All(still.Where(Hot), c => Assert.True(c.Place.Z < 3, $"{c.Place}"));
+        Assert.All(still, c => Assert.True(MathF.Abs(c.Place.X) < 1.2f, $"{c.Place}"));
+        Assert.True(blown.Max(c => c.Place.X) > still.Max(c => c.Place.X) + 2);
+        // each has its amount
+        Assert.DoesNotContain(Fire(5, amount: 0).Balls, Hot);
+        Assert.DoesNotContain(Fire(5, burns: false).Balls, Hot);
+        Assert.True(Fire(5, amount: 1.5f).Balls.Where(Hot).Max(c => c.Place.Z) > still.Where(Hot).Max(c => c.Place.Z) + .4f);
+        Assert.True(Fire(5, smoke: .5f).Balls.Max(c => c.Place.Z) < still.Max(c => c.Place.Z) - .8f);
+    }
+
+    /// <summary>What burns is one mass and no pile of balls: each reaches far into another one, in every moment and wind.</summary>
+    [Fact]
+    public void A_fire_holds_together()
+    {
+        foreach (float wind in new[] { 0f, 3.6f, 9 })
+            for (float at = 4; at < 5; at += .13f)
+            {
+                var hot = Fire(at, wind: new(wind, 0)).Balls.Where(Hot).ToArray();
+                List<PuffCopy> mass = [hot[^1]];
+                for (int i = 0; i < mass.Count; i++) mass.AddRange(hot.Where(c => !mass.Contains(c) && Apart(c, mass[i]) < .8f).ToArray());
+                Assert.True(mass.Count == hot.Length, $"wind {wind}, {at:F1} s: {mass.Count} of {hot.Length}");
+            }
+        static float Apart(PuffCopy a, PuffCopy b) => Vector3.Distance(new(a.Place.X, a.Place.Y, a.Place.Z), new(b.Place.X, b.Place.Y, b.Place.Z)) / (a.Place.W + b.Place.W);
     }
 
     [Fact]
-    public void A_wreck_burns_with_black_smoke_that_rises_and_goes_with_the_wind()
+    public void A_fire_goes_out_when_the_wreck_is_gone()
     {
-        PuffCopy[] still = Of(Fire(120), PuffKind.Soot, 2), blown = Of(Fire(120, wind: new(5, 0)), PuffKind.Soot, 2);
-        Assert.True(still.Length > 4 && Of(Fire(120), PuffKind.Flame, .2f).Length > 15);
-        Assert.All(still, p => Assert.True(p.Place.Z > 2.5f && MathF.Abs(p.Place.X) < 1.5f, $"{p.Place}"));
-        Assert.True(blown.Average(p => p.Place.X) > still.Average(p => p.Place.X) + 3);
-        // each has its amount
-        Assert.Equal((0, still.Length), (Of(Fire(120, amount: 0), PuffKind.Flame, .2f).Length, Of(Fire(120, amount: 0), PuffKind.Soot, 2).Length));
-        Assert.Empty(Of(Fire(120, smoke: 0), PuffKind.Soot, 2));
+        Assert.Equal(2, Fire(.1f).Balls.Length);                             // those that stay
+        Assert.Empty(Fire(.1f, after: .2f).Balls);
+        Assert.Empty(Fire(5, after: 5).Balls);
     }
 
     [Fact]
     public void Fires_never_take_the_place_of_other_puffs_and_make_no_garbage()
     {
-        var effects = Fire(0);
-        effects.Puffs.Add(default, default, PuffKind.Exhaust, .8f, .1f, 0);
-        var due = new Vector2[8];
-        void Burn() { for (int i = 0; i < 1200; i++) for (int k = 0; k < 8; k++) effects.Burn(default, new(.3f, 0, 0), new(0, .5f, 0), default, ref due[k]); }
-        Assert.Equal(0, Allocations.Least(Burn));
-        Assert.True(effects.Puffs.Fires!.Made > effects.Puffs.Fires.Capacity);
+        var effects = Fire(0).Effects;
+        effects.Puffs.Add(default, default, PuffKind.Exhaust, .8f, .1f, effects.Time);
+        var due = new float[8];
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        void Go() { for (int i = 0; i < 2400; i++) for (int k = 0; k < 8; k++) Burn(effects, k, true, ref due[k]); effects.Puffs.Write(copies, effects.Time, Above); }
+        Assert.Equal(0, Allocations.Least(Go));
+        Assert.True(effects.Puffs.Fires!.Made > 512);
         Assert.Equal((1, 0), (effects.Puffs.Made, effects.Puffs.Others!.Made));
-        Assert.Single(Of(effects, PuffKind.Exhaust, .3f));
+        Assert.Single(copies[..effects.Puffs.Write(copies, effects.Time + .3f, Above)], c => c.Info.X == (float)PuffKind.Exhaust);
     }
 }
