@@ -79,7 +79,7 @@ def compare():
                     if a in ("True", "False") and a != b: says.append(f"hail {a}, at the host {b}")
                     continue
                 if abs(float(a) - float(b)) > max(.03, abs(float(b)) * .02): says.append(f"weather {name} {a}, at the host {b}")
-            me = guest["players"].get(i) or next((p for p in guest["players"].values() if p[6] == "own"), None)
+            me = next((p for p in guest["players"].values() if p[6] == "own"), None)           # not number i: whoever joins first is 1
             same = far = 0
             if me:
                 for n, h in host["cars"].items():
