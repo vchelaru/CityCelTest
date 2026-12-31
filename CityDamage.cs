@@ -126,6 +126,7 @@ public sealed partial class CityGame
             {
                 var bent = Beside.Wait(bend);
                 if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
+                car.Sheds = _effects.Settings.PartsAmount;
                 foreach (var look in Bend(file, bent, car, hits)) yield return look;
             }
             if (_runs.Active) Finish();                                  // the same pictures every time

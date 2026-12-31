@@ -8,7 +8,7 @@ using Quaternion = System.Numerics.Quaternion;
 
 namespace CityCelTest;
 
-/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing. When there are too many, the one that is farthest from the car goes.</summary>
+/// <summary>What fell off a car: a mirror, a bumper, a corner, the hood, a strip or the cap of a wheel, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing. When there are too many, the one that is farthest from the car goes.</summary>
 sealed class LostParts
 {
     /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece. Shared: others have the same model, and it stays when this one goes.</summary>
@@ -35,7 +35,7 @@ sealed class LostParts
     public static Part[] Of(BentCar bent, CarDamage car, HashSet<int> before, (Color, Color, Color)? paint) => car.Off.Where(p => !before.Contains(p)).Select(p =>
     {
         List<Action<GraphicsDevice>> upload = [];
-        var (model, at, size) = bent.Piece(upload.Add, car, paint, p);
+        var (model, at, size) = p >= CarDamage.Cap ? bent.Cap(upload.Add, p - CarDamage.Cap) : bent.Piece(upload.Add, car, paint, p);
         return new Part(model, upload, at, size, CarDamage.IsBox(p));
     }).ToArray();
 

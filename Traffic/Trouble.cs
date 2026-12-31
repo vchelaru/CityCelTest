@@ -373,7 +373,7 @@ public sealed partial class Cars
         _shapeCount = _cars.Length + 1;
         for (int i = 0; i < _first && _shapeCount < _shapes.Length; i++)
         {
-            if (_bodies.Kind(i).Fixed) continue;            // the lights of the crossing say when to wait for those
+            if (_bodies.Kind(i).Fixed || _bodies.Kind(i).Slight) continue;            // the lights of the crossing say when to wait for those
             var begins = _bodies.Begins(i);
             var (at, turn) = _bodies.Place(i, Car.Near(begins.Position));
             var from = begins.Position - Car.Near(begins.Position);

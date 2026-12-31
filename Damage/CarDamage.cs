@@ -70,17 +70,24 @@ public sealed class CarDamage
             return new Shatter((low + high) / 2, size / 2, lamp ? 24 : windshield ? 16 : 60);
         }).ToArray();
     }
+    /// <summary>What each Trim took: from 1 on it has fallen off.</summary>
+    public float[] Trims { get; } = new float[(int)Trim.Wing + 1];
+    /// <summary>How easily trims and the caps of the wheels fall off, 0 for never.</summary>
+    public float Sheds { get; set; } = 1;
     /// <summary>What the bottom of the front corners took, left and right: from 1 on it has fallen off.</summary>
     public float[] Skirts { get; } = new float[2];
     readonly float[] _streaks = new float[5];           // bundles of scratches in front, behind, left and right, and on the roof
     /// <summary>It has fallen off.</summary>
-    public bool Gone(int triangle) => Body.Skirt[triangle] is >= 0 and var k && Skirts[k] >= 1 || Fallen(Body.PartOf[Body.Corners[triangle * 3]]);
-    bool Fallen(Part part) => part switch { Part.LeftMirror or Part.RightMirror => Loose[(int)part] >= 1.7f, Part.FrontBumper or Part.RearBumper => Loose[(int)part] >= 2.6f, >= Part.Box => Loose[(int)part] >= 1, _ => false };
+    public bool Gone(int triangle) => Body.TrimOf[triangle] is >= 0 and var trim && Trims[(int)trim] >= 1 || Body.Skirt[triangle] is >= 0 and var k && Skirts[k] >= 1 || Fallen(Body.PartOf[Body.Corners[triangle * 3]]);
+    bool Fallen(Part part) => part switch { Part.LeftMirror or Part.RightMirror => Loose[(int)part] >= 1.7f, Part.FrontBumper or Part.RearBumper => Loose[(int)part] >= 1.6f, Part.Hood => Loose[(int)part] >= 1.1f, Part.Pipe => Loose[(int)part] >= 3, >= Part.Box => Loose[(int)part] >= 1, _ => false };
     /// <summary>What has fallen off: of each piece a number, which PieceOf gives for its triangles.</summary>
-    public IEnumerable<int> Off => Enum.GetValues<Part>().Where(Fallen).Select(p => (int)p).Concat(Enumerable.Range(0, 2).Where(k => Skirts[k] >= 1).Select(k => Corner + k));
+    public IEnumerable<int> Off => Enum.GetValues<Part>().Where(Fallen).Select(p => (int)p).Concat(Enumerable.Range(0, 2).Where(k => Skirts[k] >= 1).Select(k => Corner + k))
+        .Concat(Enumerable.Range(0, Trims.Length).Where(k => Trims[k] >= 1).Select(k => First + k)).Concat(Enumerable.Range(0, 4).Where(k => Sheds > 0 && Wheels[k] >= 1).Select(k => Cap + k));
     public static bool IsBox(int piece) => piece is >= (int)Part.Box and <= (int)Part.Box4;
-    const int Corner = 100;
-    public int PieceOf(int triangle) => Body.Skirt[triangle] is >= 0 and var k ? Corner + k : (int)Body.PartOf[Body.Corners[triangle * 3]];
+    const int Corner = 100, First = 200;
+    /// <summary>The number of the first wheel's cap, which is a piece of the wheel.</summary>
+    public const int Cap = 300;
+    public int PieceOf(int triangle) => Body.TrimOf[triangle] is >= 0 and var trim && (Trims[(int)trim] >= 1 || Body.PartOf[Body.Corners[triangle * 3]] == Part.Body) ? First + (int)trim : Body.Skirt[triangle] is >= 0 and var k ? Corner + k : (int)Body.PartOf[Body.Corners[triangle * 3]];
     /// <summary>What each wheel took, front left, front right, rear left, rear right: from 1 on its cap is gone.</summary>
     public float[] Wheels { get; } = new float[4];
     /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
@@ -122,6 +129,7 @@ public sealed class CarDamage
         for (int i = 0; i < Wheels.Length; i++) Wheels[i] *= left;
         for (int i = 0; i < _streaks.Length; i++) _streaks[i] *= left;
         for (int i = 0; i < 2; i++) Skirts[i] *= left;
+        for (int i = 0; i < Trims.Length; i++) Trims[i] *= left;
         Condition = 100 - (100 - Condition) * left;
         if (left < .01f)
         {
@@ -333,6 +341,15 @@ public sealed class CarDamage
             for (int t = 0; t < _body.Triangles; t++)
                 if (_body.Skirt[t] is >= 0 and var k) hit[k] = Math.Max(hit[k], Near(_body.Corners[t * 3]));
             for (int k = 0; k < 2; k++) _car.Skirts[k] += hit[k] * _depth * 1.9f;
+            Span<float> trims = stackalloc float[_car.Trims.Length];
+            for (int t = 0; t < _body.Triangles; t++)
+                if (_body.TrimOf[t] is >= 0 and var trim && !_car.Fallen(_body.PartOf[_body.Corners[t * 3]])) trims[(int)trim] = Math.Max(trims[(int)trim], Near(_body.Corners[t * 3]));
+            for (int k = 0; k < trims.Length; k++)
+            {
+                // some are held better than others
+                float give = (Trim)k switch { Trim.RearPlate or Trim.FrontPlate => 7, Trim.Wing => 3, Trim.Grille => 5, Trim.LeftStrip or Trim.RightStrip => 5, _ => 4.4f };
+                _car.Trims[k] += trims[k] * _depth * give * (.7f + .6f * Random(_seed, k + 500)) * _car.Sheds;
+            }
             // the jolt goes through the whole car, so that a hit in front shows behind too
             float jolt = Math.Max(0, _hit.Speed - 6);
             float leftward = MathF.Abs(_hit.At.Y) < _body.Form.Width * .2f || _half > 1 && MathF.Abs(_way.Y) < .2f ? Random(_seed, 77) - .5f : _hit.At.Y;
@@ -636,7 +653,7 @@ public sealed class CarDamage
         for (int k = 1; k < Loose.Length; k++)
         {
             float open = Math.Clamp((Loose[k] - .45f) / .75f, 0, 1);
-            if (open <= 0 || (Part)k >= Part.Box || Fallen((Part)k)) continue;
+            if (open <= 0 || (Part)k >= Part.Box || Fallen((Part)k) && (Part)k != Part.Pipe) continue;
             float side = _side[k] >= 0 ? 1 : -1;
             var middle = Vector3.Zero;
             int count = 0;
