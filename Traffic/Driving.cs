@@ -483,7 +483,7 @@ public sealed partial class Cars
         var shift = c.Route[c.At + 1];
         // it asks once, and again when it is there
         if (_searches > 0 || to > c.Speed * .3f + 1 && (_step / ThinksEvery + c.Number) % 16 != 0) return false;
-        return Turn(c, c.GoalHub, c.Goal, shift) || Turn(c, _router.End(shift.Network.Freeway, Forward(c.Route[c.At])), null, shift) || NewWay(c, shift);
+        return Turn(c, c.GoalHub, c.Goal, shift) || Turn(c, _router.End(shift.Network.Freeway, Forward(c.Route[c.At])), null, shift) || NewWay(c, shift) || Turn(c, Anywhere, null, shift);
     }
 
     bool Beside(TrafficCar c)

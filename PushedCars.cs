@@ -109,7 +109,7 @@ sealed class PushedCars
         var (at, turn) = things.Place(car, origin, share);
         var of = things.Kind(car).Wheels;
         for (int i = 0; i < of.Length; i++)
-            wheels.Move(n * 4 + i, hit.Wheel(car, i, at + System.Numerics.Vector3.Transform(of[i] with { Z = Traffic.CarKind.WheelRadius }, turn), turn, System.Numerics.Quaternion.Identity, origin), origin);
+            wheels.Move(n * 4 + i, hit.Wheel(car, i, at + System.Numerics.Vector3.Transform(of[i] with { Z = things.Kind(car).WheelRadius }, turn), turn, System.Numerics.Quaternion.Identity, origin), origin);
     }
 
     void Uncover()

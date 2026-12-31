@@ -20,6 +20,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public float GripAcross { get; init; } = .5f;
     /// <summary>Of a car: how often its body swings on its springs in a second, when a hit or its sliding tires make it lean. 0: it is stiff.</summary>
     public float Spring { get; init; }
+    /// <summary>Of a car on its wheels: how much harder the wind pushes it than others of its size, as with a tall flat side.</summary>
+    public float Catches { get; init; } = 1;
     /// <summary>Nothing moves it: a train. It is only where Drive puts it, pushes what is in its way, and never wakes.</summary>
     public bool Fixed { get; init; }
 }

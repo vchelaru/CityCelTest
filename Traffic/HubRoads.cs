@@ -11,6 +11,7 @@ static class HubRoads
 {
     const double Zebra = 4.9, Line = 1.2;                       // m from the edge of a crossing to where a car waits
     const double Parked = 2.6, Shy = .85, Swing = 9;            // the middle of a car at the curb; of one that drives past it; m to get in and out
+    const double Broad = 1.1;                                   // m from the middle of the road, at least, for the middle of a truck
     const double Open = 25;                                     // m from the last crossing to the end of a street, at least, for cars to go there
     const double Stop = 2;                                      // m from the rails to the line on the road, see CityBuilder.PlaceLevelCrossing
     const double Between = 28;                                  // m from one space to the next
@@ -293,14 +294,16 @@ static class HubRoads
             var (x, y) = w.At(u, off);
             return new((float)x, (float)y, (float)(w.Height?.Invoke(u) ?? ground(x, y)));
         }
+        // beside a parked car, or where even two small ones only just pass each other
+        bool Narrow(double a, double b) => w.Rank > 1 || Enumerable.Range(0, (int)Math.Abs(b - a) + 2).Any(i => Math.Abs(Off(a + (b - a) * i / ((int)Math.Abs(b - a) + 1))) < Broad);
         Vector3[] Points(double a, double b, Func<double, double> off, double step)
         {
             int n = Math.Max((int)Math.Ceiling(Math.Abs(b - a) / step), 1);
             return Enumerable.Range(0, n + 1).Select(i => a + (b - a) * i / n).Select(u => Point(u, off(u))).ToArray();
         }
-        Link New(LinkKind kind, Vector3[] points, Gate? leaves = null)
+        Link New(LinkKind kind, Vector3[] points, Gate? leaves = null, bool narrow = false)
         {
-            var l = new Link(kind, w.Name, kind == LinkKind.Lane ? w.Speed : Kmh(15), plan.X, plan.Y, points) { Leaves = leaves, Rank = w.Rank, Vertical = w.Vertical, Side = kind == LinkKind.In ? 1 : kind == LinkKind.Out ? -1 : 0 };
+            var l = new Link(kind, w.Name, kind == LinkKind.Lane ? w.Speed : Kmh(15), plan.X, plan.Y, points) { Leaves = leaves, Rank = w.Rank, Vertical = w.Vertical, Side = kind == LinkKind.In ? 1 : kind == LinkKind.Out ? -1 : 0, Narrow = narrow };
             net.Links.Add(l);
             return l;
         }
@@ -320,7 +323,7 @@ static class HubRoads
             {
                 // straight on through a crossing of its own
                 var from = links[^1].Link;
-                var turn = new Link(LinkKind.Turn, w.Name, w.Speed, plan.X, plan.Y, Points(a, b, Off, .5)) { From = from, Rank = w.Rank, Vertical = w.Vertical };
+                var turn = new Link(LinkKind.Turn, w.Name, w.Speed, plan.X, plan.Y, Points(a, b, Off, .5)) { From = from, Rank = w.Rank, Vertical = w.Vertical, Narrow = Narrow(a, b) };
                 from.Next.Add(turn);
                 net.Links.Add(turn);
                 over.Turns.Add(turn);
@@ -331,7 +334,7 @@ static class HubRoads
             for (int k = 0; k < parts; k++)
             {
                 double p = a + (b - a) * k / parts, q = k + 1 == parts ? b : a + (b - a) * (k + 1) / parts;
-                var l = New(LinkKind.Lane, Points(p, q, Off, 1), q == stop && last == null ? w.Out![lane] : null);
+                var l = New(LinkKind.Lane, Points(p, q, Off, 1), q == stop && last == null ? w.Out![lane] : null, Narrow(p, q));
                 if (links.Count > 0) links[^1].Link.Next.Add(l);
                 links.Add((p, q, l));
             }
@@ -398,7 +401,8 @@ static class HubRoads
                         if (i > 0) at += Vector2.Distance(p, points[i - 1]);
                         return new Vector3(p.X, p.Y, deck ? end.Z + (start.Z - end.Z) * at / length : (float)ground(p.X, p.Y));
                     }).ToArray();
-                    var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Across = side == 0 ? Math.Sign(k - lane) : 0, Rank = a.Way.Rank, Vertical = a.Vertical };
+                    var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Across = side == 0 ? Math.Sign(k - lane) : 0, Rank = a.Way.Rank, Vertical = a.Vertical,
+                        Narrow = side > 0 && deck };                // its wall begins at the corner
                     turn.Next.Add(next);
                     link.Next.Add(turn);
                     net.Links.Add(turn);
@@ -415,7 +419,7 @@ static class HubRoads
         var (p, q, way) = (link.At(link.Length), next.At(0), link.Way(link.Length));
         Vector3 middle = (p + q) / 2, side = p - middle, ahead = new Vector3(way.X, way.Y, 0) * side.Length();
         var points = Enumerable.Range(0, steps + 1).Select(i => MathF.SinCos(MathF.PI * i / steps) is var (sin, cos) ? middle + side * cos + ahead * sin : default).ToArray();
-        var turn = new Link(LinkKind.Turn, a.Way.Name, a.Way.Speed, plan.X, plan.Y, points) { From = link, Side = -1, Around = true, Rank = a.Way.Rank, Vertical = a.Vertical };
+        var turn = new Link(LinkKind.Turn, a.Way.Name, a.Way.Speed, plan.X, plan.Y, points) { From = link, Side = -1, Around = true, Narrow = true, Rank = a.Way.Rank, Vertical = a.Vertical };
         turn.Next.Add(next);
         link.Next.Add(turn);
         net.Links.Add(turn);

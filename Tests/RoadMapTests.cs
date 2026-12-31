@@ -14,6 +14,8 @@ public class RoadMapTests(ITestOutputHelper output)
     static readonly Network[] Hubs = Enumerable.Range(0, Map.Hubs).Where(i => Map.Plan(i).Roads.Count > 0).Select(Map.Hub).ToArray();
     static readonly Network[] All = Hubs.Concat(Enumerable.Range(0, Map.Freeways).Select(Map.Freeway)).ToArray();
 
+    static readonly World Ground = new(City);
+
     static IEnumerable<Link> On(Link l) => l.Leaves == null ? l.Next : [Map.Over(l)];
     static string Name(Link l) => $"{l.Network.Name}.{l.Road} {l.Kind} {l.Number} from {l.X + l.At(0).X:0.0},{l.Y + l.At(0).Y:0.0} to {l.X + l.At(l.Length).X:0.0},{l.Y + l.At(l.Length).Y:0.0}";
 
@@ -101,7 +103,7 @@ public class RoadMapTests(ITestOutputHelper output)
         foreach (var n in All)
         {
             var origin = Car.Near(new((float)n.Links[0].X, (float)n.Links[0].Y));
-            var world = new World(City).From(origin);
+            var world = Ground.From(origin);
             foreach (var l in n.Links)
                 for (float s = 0; s <= l.Length; s += 1)
                 {
@@ -115,6 +117,49 @@ public class RoadMapTests(ITestOutputHelper output)
                 }
         }
         Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(30)));
+    }
+
+    /// <summary>On its roads a delivery truck keeps its wheels on the asphalt, and touches neither parked cars nor anything at a corner, nor anything above. And it gets from most towns to the next ones.</summary>
+    [Fact]
+    public void Delivery_trucks_have_room_on_all_roads_that_they_use()
+    {
+        var truck = CarKind.All.Single(k => k.Wide);
+        var bad = new List<string>();
+        foreach (var n in All)
+        {
+            var origin = Car.Near(new((float)n.Links[0].X, (float)n.Links[0].Y));
+            var world = Ground.From(origin);
+            var before = n.Links.Where(l => l.Wide).SelectMany(l => l.Next.Select(o => (From: l, To: o))).ToLookup(p => p.To, p => p.From);
+            foreach (var l in n.Links.Where(l => l.Wide))
+            {
+                // the links before and after it matter only at its ends
+                Vector2 from = new((float)(l.X - origin.X), (float)(l.Y - origin.Y));
+                Link[] into = [.. before[l].DefaultIfEmpty(l)], on = [.. l.Next.Where(o => o.Wide).DefaultIfEmpty(l)];
+                var found = into.Select(b => Touches(world, from, l, b, on[0], 0, 4)).Append(Touches(world, from, l, into[0], on[0], 4, l.Length - 4)).Concat(on.Select(a => Touches(world, from, l, into[0], a, Math.Max(l.Length - 4, 0), l.Length)));
+                bad.AddRange(found.OfType<string>().Distinct().Select(what => $"{Name(l)}: {what}"));
+            }
+        }
+        var towns = Hubs.Where(h => h.Links.Exists(l => l.Wide)).Select(h => h.Name).ToArray();
+        output.WriteLine($"{All.Sum(n => n.Links.Count(l => l.Wide))} of {All.Sum(n => n.Links.Count)} links, in {string.Join(", ", towns)}");
+        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(30)));
+        Assert.True(towns.Length >= Hubs.Length * 2 / 3, $"{towns.Length} of {Hubs.Length} towns");
+
+        string? Touches(IWorld world, Vector2 from, Link l, Link b, Link a, float first, float last)
+        {
+            Vector3 At(float s) => s < 0 && b != l ? b.At(b.Length + s) : s > l.Length && a != l ? a.At(s - l.Length) : l.At(s);
+            for (float s = first; s < Math.Min(last, l.Length); s += 1)
+            {
+                Vector3 front = At(s + truck.Front), rear = At(s + truck.Rear), along = Vector3.Normalize(front - rear), middle = rear - along * truck.Rear;
+                Vector2 ahead = Vector2.Normalize(new(along.X, along.Y)), left = new(-ahead.Y, ahead.X), at = from + new Vector2(middle.X, middle.Y);
+                foreach (var w in truck.Body.Wheels)
+                    if (world.GroundAt(at + ahead * w.X + left * w.Y, middle.Z + along.Z * w.X + .5f).Surface is not Surface.Road and var on) return $"a wheel on {on} at {s:0}";
+                for (float x = truck.Tail; x < truck.Nose + .1f; x += truck.Length / 6)
+                    foreach (int side in new[] { 1, -1 })
+                        foreach (float z in new[] { .4f, 2.8f })
+                            if (world.PushOut(at + ahead * x + left * side * truck.Half, .02f, middle.Z + along.Z * x + z) != default) return $"touches something at {s:0}, {x:0.0} m ahead, side {side}, {z} m up";
+            }
+            return null;
+        }
     }
 
     /// <summary>Japan drives on the left: the middle of the road is on the right of every lane.</summary>
@@ -242,7 +287,7 @@ public class RoadMapTests(ITestOutputHelper output)
         foreach (var (hub, road) in new[] { (0, "Main"), (1, "Gate") })
         {
             var turn = map.Hub(hub).Links.Single(l => l.Around && l.Road == road);
-            foreach (var kind in CarKind.All)
+            foreach (var kind in CarKind.All.Where(k => !k.Wide))
             {
                 var one = new TrafficRun(region, world, TinyTown.Settings(12, 1), turn.X + turn.At(0).X, turn.Y + turn.At(0).Y, map: map);
                 var car = one.Cars.All.First(c => c.Kind == kind);

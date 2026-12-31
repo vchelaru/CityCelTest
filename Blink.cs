@@ -19,6 +19,7 @@ static class Blink
         (new(.475f, .619f, .515f, .678f, 1.510f, 1.487f, .022f, .017f, false), new(.432f, .648f, .606f, .692f, -1.534f, -1.524f, .022f, .018f, true)),
         (new(.528f, .688f, .515f, .678f, 1.960f, 1.937f, .024f, .017f, false), new(.480f, .720f, .606f, .692f, -2.034f, -2.024f, .024f, .018f, true)),
         (new(.504f, .634f, .51f, .69f, 1.658f, 1.646f, .022f, .018f, false), new(.533f, .634f, .408f, .552f, -1.642f, -1.642f, .017f, .012f, false)),
+        (new(.774f, .911f, .652f, .860f, 3.060f, 3.053f, .018f, .018f, true), new(.590f, .716f, .734f, .911f, -3.110f, -3.110f, .018f, .018f, true)),
     ];
 
     /// <summary>The number of the model of a kind of car, for the left (1) or the right (-1).</summary>
