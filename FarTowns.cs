@@ -28,7 +28,7 @@ sealed class FarTown(Layout hub, Flat from, FarTown.Box[] boxes)
 
 /// <summary>
 /// Beyond some distance the buildings of a town are drawn as boxes, by day and by night. Each has the average colors of its model from the side and from above, so that nobody sees it change.
-/// A building changes on its own, at the distance where the culling leaves out its model: see Until in Batch and BoxIn in Cel.fx.
+/// A building changes on its own, before the distance where the culling leaves out its model. On the way there both are drawn, each with a share of the pixels, as trees do: see Batch.Boxed and BoxIn in Cel.fx.
 /// </summary>
 static class FarTowns
 {
@@ -154,7 +154,7 @@ sealed class FarBoxes : IDisposable
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly EffectPass _day, _night;
-    readonly EffectParameter _at, _small, _color;
+    readonly EffectParameter _at, _small, _color, _soft, _keep;
     VertexBuffer? _boxes;                                            // of all towns, one after the other
     FarTown[] _towns = [];
     IReadOnlySet<Layout> _there = new HashSet<Layout>();
@@ -166,7 +166,7 @@ sealed class FarBoxes : IDisposable
     {
         _device = device;
         (_day, _night) = (fx.Techniques["Boxes"].Passes[0], fx.Techniques["NightBoxes"].Passes[0]);
-        (_at, _small, _color) = (fx.Parameters["TownAt"], fx.Parameters["TownSmall"], fx.Parameters["TownColor"]);
+        (_at, _small, _color, _soft, _keep) = (fx.Parameters["TownAt"], fx.Parameters["TownSmall"], fx.Parameters["TownColor"], fx.Parameters["TownSoft"], fx.Parameters["Keep"]);
         // a box without its bottom: 1 to each side, and from 0 to 1 high
         var corners = new List<Corner>();
         (float X, float Y)[] around = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
@@ -204,11 +204,13 @@ sealed class FarBoxes : IDisposable
             var shift = new Vector3(t.From.X - origin.X, t.From.Y - origin.Y, 0);
             var around = new BoundingSphere(t.Around.Center + shift, t.Around.Radius + t.Largest);
             bool there = _there.Contains(t.Hub);
-            // all of its models are close enough
-            if (there && Vector3.Distance(around.Center, eye) + around.Radius < Math.Min(FarTowns.From, t.Smallest * (1 + smallest)) || view.Contains(around) == ContainmentType.Disjoint) continue;
+            // none of its models is on the way to a box yet
+            if (there && Vector3.Distance(around.Center, eye) + around.Radius < Math.Min(FarTowns.From, t.Smallest * (1 + smallest)) * (1 - 2 * Batch.Soft) || view.Contains(around) == ContainmentType.Disjoint) continue;
             _at.SetValue(new Vector4(shift, there ? FarTowns.From : 0));
             _small.SetValue(1 + smallest);
             _color.SetValue(color);
+            _soft.SetValue(2 * Batch.Soft);
+            _keep.SetValue(-1f);
             (night ? _night : _day).Apply();
             (_bind[0], _bind[1]) = (new(_corners), new(_boxes, from, 1));
             _device.SetVertexBuffers(_bind);
