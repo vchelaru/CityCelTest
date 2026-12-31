@@ -946,11 +946,16 @@ public sealed class CelRenderer : IDisposable
     /// <summary>
     /// Puts what stands on the ground in order by its closest copy, then the ground, so that the graphics card doesn't color what something closer covers later. The picture is the same.
     /// One entry for each draw, as the levels of a batch are far apart. Returns how many.
+    /// What stands is drawn kind by kind, the kind with the closest thing first: all that Solids draws with the same uniforms and states. Between two kinds MonoGame has to draw,
+    /// which costs several times as much as OwnDraws, and cars among houses changed the kind at every turn.
     /// </summary>
     int NearFirst(Batch[] batches)
     {
-        if (_order.Length < batches.Length * LineBands.Length) _order = new ulong[batches.Length * LineBands.Length];
-        int n = 0;
+        if (_order.Length < batches.Length * LineBands.Length) (_order, _kind) = (new ulong[batches.Length * LineBands.Length], new byte[batches.Length * LineBands.Length]);
+        Span<int> kinds = stackalloc int[Kinds];
+        Span<float> nearest = stackalloc float[Kinds];
+        Span<byte> rank = stackalloc byte[Kinds];
+        int n = 0, count = 0;
         for (int i = 0; i < batches.Length; i++)
         {
             var b = batches[i];
@@ -964,13 +969,35 @@ public sealed class CelRenderer : IDisposable
                 float near = float.MaxValue;
                 for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++)
                     if (b.ViewCount[k] > 0) (copies, near) = (copies + b.ViewCount[k], Math.Min(near, b.Near[k]));
-                if (b.Full > 0 || copies > 0) _order[n++] = (ulong)BitConverter.SingleToUInt32Bits(ground > 0 ? ground : b.Own ? 0 : stands ? b.NearRun : near) << 32 | (uint)i << 8 | (uint)first;
+                if (b.Full == 0 && copies == 0) continue;
+                float far = ground > 0 ? ground : b.Own ? 0 : stands ? b.NearRun : near;
+                int kind = Kinds;                                     // the ground: after everything, in the order it had
+                if (ground == 0)
+                {
+                    int key = HashCode.Combine((int)b.Tinted, b.GlintStrength, b.Own, b.Moves, b.Model.Land, b.Model.Car || b.Tinted == Tinted.Lamp);
+                    for (kind = 0; kind < count && kinds[kind] != key; kind++) { }
+                    if (kind == Kinds) kind--;                      // more kinds than there is room for: the last ones are drawn mixed, as all were before
+                    else if (kind == count) (kinds[count++], nearest[kind]) = (key, far);
+                    nearest[kind] = Math.Min(nearest[kind], far);
+                }
+                _kind[n] = (byte)kind;
+                // a positive float sorts as its bits do, also without the last four
+                _order[n++] = (ulong)(BitConverter.SingleToUInt32Bits(far) >> 4) << 32 | (uint)i << 8 | (uint)first;
                 if (b.Full > 0) break;
             }
         }
+        for (int k = 0; k < count; k++)
+        {
+            rank[k] = 0;
+            for (int o = 0; o < count; o++) if (nearest[o] < nearest[k] || nearest[o] == nearest[k] && o < k) rank[k]++;
+        }
+        for (int k = 0; k < n; k++) _order[k] |= (ulong)(_kind[k] == Kinds ? Kinds : rank[_kind[k]]) << 60;
         Array.Sort(_order, 0, n);
         return n;
     }
+
+    const int Kinds = 15;
+    byte[] _kind = [];
 
     /// <summary>A draw of outlines may carry so many edges more than its copies need, in all.</summary>
     internal const int ExtraEdges = 3000;
