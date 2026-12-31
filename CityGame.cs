@@ -224,6 +224,10 @@ public sealed partial class CityGame : Game, ITogether
         var handling = Load("handling.txt", Handling.Parse) ?? throw new FormatException(_problem);
         var values = LoadCars(_runs.Car ?? handling.Car);
 
+        // ---- the clouds, which need nothing else
+        var clouds = _map != null || _mapOnly ? null : Load("clouds.txt", CloudPlan.Parse) ?? throw new FormatException(_problem);
+        var shapes = clouds == null ? null : Beside.Do(Clouds.Make(clouds, ReadPalette()));
+
         // ---- layers 1 and 2, with the land that they stand on
         while (_begun is { IsCompleted: false }) yield return null;
         var (texts, source, built) = _begun?.GetAwaiter().GetResult() ?? BeginCity();
@@ -275,7 +279,7 @@ public sealed partial class CityGame : Game, ITogether
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
-        if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
+        if (!TakeClouds(clouds!, shapes) || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
@@ -520,10 +524,15 @@ public sealed partial class CityGame : Game, ITogether
     bool LoadClouds()
     {
         if (Load("clouds.txt", CloudPlan.Parse) is not { } plan) return false;
-        if (_cloudText == _texts["clouds.txt"]) return true;
+        return _cloudText == _texts["clouds.txt"] || TakeClouds(plan, null);
+    }
+
+    /// <summary>begun: what another thread makes of this plan already.</summary>
+    bool TakeClouds(CloudPlan plan, Task<Clouds.Parts>? begun)
+    {
         try
         {
-            var clouds = new Clouds(GraphicsDevice, _fx, plan, ReadPalette());
+            var clouds = new Clouds(GraphicsDevice, _fx, begun == null ? Clouds.Make(plan, ReadPalette()).Last()! : Beside.Wait(begun));
             _renderer.Clouds?.Dispose();
             _renderer.Clouds = clouds;
             LiftClouds();
