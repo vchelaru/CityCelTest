@@ -483,28 +483,39 @@ public sealed class RegionBuilder
 
     // ------------------------------------------------------------ making room
     /// <summary>Is a spot closer than margin to the surface of any freeway?</summary>
-    bool InTheWay(double x, double y, double margin)
+    bool InTheWay(double x, double y, double margin) => Taker(x, y, margin) != null;
+
+    Freeway? Taker(double x, double y, double margin)
     {
-        foreach (var m in _region.Mouths) if (m.Area.Grow(margin).Contains(x, y)) return true;
+        foreach (var m in _region.Mouths) if (m.Area.Grow(margin).Contains(x, y)) return m.On;
         foreach (var f in _region.Freeways)
-            if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + margin) return true;
-        return false;
+            if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + margin) return f;
+        return null;
     }
 
-    bool InTheWay(Plot plot, double margin)
+    bool InTheWay(Plot plot, double margin) => Taker(plot, margin) != null;
+
+    Freeway? Taker(Plot plot, double margin)
     {
         var r = plot.Box;
         int nx = (int)Math.Ceiling((r.X1 - r.X0) / 3), ny = (int)Math.Ceiling((r.Y1 - r.Y0) / 3);
         for (int i = 0; i <= nx; i++)
             for (int j = 0; j <= ny; j++)
-                if (plot.ToLand(r.X0 + (r.X1 - r.X0) * i / Math.Max(nx, 1), r.Y0 + (r.Y1 - r.Y0) * j / Math.Max(ny, 1)) is var (x, y) && InTheWay(x, y, margin)) return true;
-        return false;
+                if (plot.ToLand(r.X0 + (r.X1 - r.X0) * i / Math.Max(nx, 1), r.Y0 + (r.Y1 - r.Y0) * j / Math.Max(ny, 1)) is var (x, y) && Taker(x, y, margin) is { } f) return f;
+        return null;
     }
 
     /// <summary>Takes out what stands on a freeway: whole lots, and everything else piece by piece. Nothing else in the hub changes.</summary>
     IEnumerable<object?> Clear(int hub)
     {
         var layout = _region.Hubs[hub];
+        foreach (var s in layout.Sections)
+            if (s.Land is { } land && Taker(land, .5) is { } road)
+            {
+                if (s.Landmark is { } m) _mistakes.Add(new(m.Line, $"{road.Plan.Name} runs through the land of the {m.Type}: move it along {m.Road.Name}"));
+                // a lot with a building goes as a whole, below. One without loses its things one by one
+                else if (s.Order is { } o && !s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))) _mistakes.Add(new(o.Line, $"{road.Plan.Name} runs through the land of this {o.Type}: move it along {o.Road.Name}"));
+            }
         layout.Sections.RemoveAll(s =>
         {
             bool gone = s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && InTheWay(p.ToPlot(Catalog.Footprint(p.Name)), 1.3));
@@ -522,7 +533,7 @@ public sealed class RegionBuilder
         };
         foreach (var s in layout.Sections)
         {
-            s.Pieces.RemoveAll(Blocks);
+            if (s.Pieces.RemoveAll(Blocks) > 0 && s.Over is { } over) _mistakes.Add(new(over.Line, $"a freeway runs where this {over.Name} stands: move it further from the end of the road"));
             foreach (var m in _region.Mouths)
             {
                 var room = m.Area.Grow(.5);
