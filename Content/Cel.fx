@@ -1437,12 +1437,27 @@ float Grains(float2 at, float2 right, float2 down, float times, float pixel)
     return white;
 }
 
+// The bridges and freeways above the ground, see HailDecks.cs: 1 and the height of the underside, or 0 and 0
+float4 DecksAt;                     // xy: where the renderer's point is in the map, zw: the middle of the map, from that point
+texture DeckMap;
+sampler2D DeckSampler = sampler_state
+{
+    Texture = <DeckMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Wrap; AddressV = Wrap;
+};
+
+// How much a deck covers a place. The road on the deck is higher than its underside
+float Covered(float3 at)
+{
+    float2 d = tex2D(DeckSampler, at.xy / 256 + DecksAt.xy).rg, away = abs(at.xy - DecksAt.zw);
+    return d.x * step(at.z * d.x, d.y - .5 * d.x) * step(max(away.x, away.y), 127);
+}
+
 // How white a place is. Grains are round, so the flatter the eye looks along the ground, the more of it they hide: it gets whiter all the way from the car to far away.
 float Hailed(float3 at, float3 n, bool dry)
 {
     float3 to = at - Eye;
     float far = length(to), pixel = far / PixelsPerMeter, flat = max(-dot(to, n) / far, .003);
-    float share = smoothstep(.55, .8, n.z) * dry;
+    float share = smoothstep(.55, .8, n.z) * dry * (1 - Covered(at));
     float2 p = at.xy / HailLies.z + HailLies.xy, right = ddx(p), down = ddy(p);
     // each step has cells twice as wide, so that none gets smaller than a few pixels, and one step turns into the next
     float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = exp2(min(floor(step1), 9));

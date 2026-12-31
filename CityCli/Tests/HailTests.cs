@@ -74,6 +74,26 @@ public class HailTests
         Assert.InRange(Math.Min(moved, 1024 - moved), 0, .01);
     }
 
+    /// <summary>A freeway 8 m up, from x 40 to 50, all along y.</summary>
+    static (float, float)? Freeway(double x, double y) => x is >= 40 and < 50 ? (8, 7) : null;
+
+    /// <summary>The road under a deck is clean, and the one on top of it and those beside it are white, also after the eye went on, and none stays where the eye jumped to.</summary>
+    [Fact]
+    public void Ground_under_a_deck_is_clean()
+    {
+        var decks = new HailDecks();
+        void See(double x, Func<double, double, (float, float)?> deck, int pictures = 400) { for (int i = 0; i < pictures; i++) decks.Follow(x, 3, this, deck, (_, _, _, _) => { }); }
+        See(0, Freeway);
+        Assert.False(decks.Waits);
+        Assert.Equal((1, 0, 0, 0), (decks.Covers(45, 0, 0), decks.Covers(45, 0, 8), decks.Covers(30, 0, 0), decks.Covers(60, 0, 0)));
+        // 60 m farther: the rest of the map comes in, and what repeats after 256 m is another place
+        See(60, Freeway);
+        Assert.Equal((1, 0, 0), (decks.Covers(45, 0, 0), decks.Covers(30, 0, 0), decks.Covers(170, 0, 0)));
+        // a jump: nothing of before, also in the first picture
+        See(60 + 512, (_, _) => null, 1);
+        Assert.Equal(0, decks.Covers(45 + 512, 0, 0));
+    }
+
     static bool Flies(RainLine g) => g.Way.Length() > .01f;
 
     /// <summary>One 4 times as large falls twice as fast, and the wind slants it half as much. The real speeds: about 4 to 11 m/s below 2.5 cm, 11 to 18 up to 4.4 cm.</summary>
