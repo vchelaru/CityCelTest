@@ -96,7 +96,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
     public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
 
-    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => _night = Night.On && args.Contains("--night");
+    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot) = (Night.On && args.Contains("--night"), RobotFrom(args));
 
     /// <summary>--night: it begins at 21:00 on the freeway to Tenjin, and the clock stands still. T goes on to the next time.</summary>
     readonly bool _night;
@@ -693,6 +693,7 @@ public sealed partial class CityGame : Game, ITogether
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
             }
         }
+        if (_robot?.Step(seconds) is { } does) input = does;
         if (_storyView.Talks || Together && taken) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
         _day.Advance(seconds);
         Haze.Step(seconds);
@@ -1027,6 +1028,7 @@ public sealed partial class CityGame : Game, ITogether
         DrawJump();
         if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
+        _robot?.Drawn();
         base.Draw(time);
     }
 

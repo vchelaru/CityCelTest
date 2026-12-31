@@ -37,6 +37,7 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
     public void Send(double now, ReadOnlySpan<byte> loose)
     {
         int next = 0;
+        bool lost = _out.Count > 0 && now - _out[0].Sent >= Again;       // then all after it came too early to be taken, and are sent again with it. Each at its own time, they would come too early every time
         do                                                              // more than one packet only while there are many messages
         {
             var w = new Writer(_packet);
@@ -51,7 +52,7 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
             for (; next < Math.Min(_out.Count, Ahead); next++)
             {
                 var (bytes, sent) = _out[next];
-                if (now - sent < Again) continue;
+                if (!lost && now - sent < Again) continue;
                 if (w.Left < bytes.Length + 5) break;
                 w.Byte((byte)Section.Message);
                 w.Short((ushort)(bytes.Length + 2));

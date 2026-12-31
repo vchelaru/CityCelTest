@@ -128,7 +128,7 @@ sealed class SharedTraffic
 
     // ------------------------------------------------------------ dents
     /// <summary>The how manieth time a car is in the world. The others only know the last two bits of it.</summary>
-    int Came(TrafficCar c) => Tells ? c.Came : _all[c.Number].Last.Came;
+    public int Came(TrafficCar c) => Tells ? c.Came : _all[c.Number].Last.Came;
 
     static byte[] Dent(TrafficCar c, int came, byte[] hit) => [(byte)c.Number, (byte)(came & 3), .. hit];
 
