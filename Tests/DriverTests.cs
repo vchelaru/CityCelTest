@@ -74,29 +74,41 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         Assert.All(run.Steps.Skip(120 * 10), s => Assert.InRange(s.Motion.Velocity.Length() / Kmh, 39, 41));
     }
 
-    /// <summary>One parked car at its curb, and one that comes toward it and would be beside that one at the same time.</summary>
+    /// <summary>
+    /// One parked car at its curb, and one that comes toward it and would be beside that one at the same time. A taxi (4) is wider: where both have moved
+    /// over, before the parked car or behind it, the two would stand in front of each other for good.
+    /// </summary>
     [Theory]
-    [InlineData(3.5f)]
-    [InlineData(4f)]
-    public void Beside_a_parked_car_it_lets_an_oncoming_one_pass_first(float after)
+    [InlineData(3.5f, 1)]
+    [InlineData(4f, 1)]
+    [InlineData(3.5f, 4)]
+    [InlineData(4.5f, 4)]
+    public void Beside_a_parked_car_it_lets_an_oncoming_one_pass_first(float after, int who)
     {
-        using var run = Begin(new(63.3f, 6), MathF.PI / 2, 2);
+        using var run = Begin(new(63.3f, 6), MathF.PI / 2, 6);
         var driver = new Driver(Map, run.Traffic, new(65, 90), 40 * Kmh, run.Car);
         var cars = run.Traffic!;
         run.Go(driver.Next(run.Car));
         var links = cars.Map.Hub(0);
         var space = links.Spaces.Where(s => s.In.Road == "Naka" && s.In.Way(0).Y > .9f && s.In.Y + s.In.At(s.In.Length).Y is > 25 and < 50).First();
         double parked = space.In.Y + space.In.At(space.In.Length).Y;
-        cars.Put(cars.All[0], space.In.Length, 0, space.In);
-        (cars.All[0].Doing, cars.All[0].Until) = (Doing.Parked, long.MaxValue);
+        // the others stand in other streets
+        var elsewhere = links.Spaces.Where(s => s.In.Road != "Naka").Take(6).ToArray();
+        for (int i = 0; i < 6; i++)
+        {
+            var at = i == 0 ? space.In : elsewhere[i].In;
+            cars.Put(cars.All[i], at.Length, 0, at);
+            (cars.All[i].Doing, cars.All[i].Until) = (Doing.Parked, long.MaxValue);
+        }
+        var other = cars.All[who];
         var lane = links.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == "Naka" && l.Way(0).Y < -.9f).MinBy(l => l.Closest(66, parked + 12).Far)!;
         for (int i = 0; i < 120 * after; i++) run.Go(driver.Next(run.Car));
-        cars.Put(cars.All[1], lane.Closest(66, parked + 22).S, 8, lane, lane.Next[0]);
+        cars.Put(other, lane.Closest(66, parked + 22).S, 8, lane, lane.Next[0]);
         bool beside = false;
         for (int i = 0; i < 120 * 30 && !driver.Arrived; i++)
         {
             run.Go(driver.Next(run.Car));
-            beside |= Math.Abs(run.Car.Latest.InWorld.Y - parked) < 3 && Math.Abs(cars.All[1].Y - parked) < 3 && cars.All[1].Doing == Doing.Driving;
+            beside |= Math.Abs(run.Car.Latest.InWorld.Y - parked) < 3 && Math.Abs(other.Y - parked) < 3 && other.Doing == Doing.Driving;
         }
         Assert.True(driver.Arrived && !beside, $"arrived {driver.Arrived}, three beside each other {beside}");
     }
