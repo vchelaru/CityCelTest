@@ -1710,13 +1710,13 @@ static string PaintShop(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     var (lines, menu) = (new List<string>(), game.PaintMenu);
     void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
-    // the slots of the driven car, and how much of its model has the red of the small car in its colors: a dented one is drawn with its own
+    // with how many hundred pixels of the picture have the red of the small car, and the teal and the black of two looks
     void See(string name)
     {
-        var body = game.Scene.Cars[game.Driven].Body;
-        var red = game.Scene.Palette["red"].Mid;
-        int paint = body.Model.Corners.Count(c => (c.Mid.R, c.Mid.G, c.Mid.B) == (red.R, red.G, red.B) && c.Mid.A is 1 or 2);
-        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; paint {body.Places[0].Paint.X:0} {body.Places[0].Paint.Y:0}, red {paint > 0}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
+        Frames(1);
+        var pixels = CityCelTest.Capture.Pixels(game.GraphicsDevice);
+        int Are(string material) => game.Scene.Palette[material] is var (a, b, c) ? pixels.Count(p => new[] { a, b, c }.Any(m => (p.R, p.G, p.B) == (m.R, m.G, m.B))) / 100 : 0;
+        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; red {Are("red")}, teal {Are("teal")}, black {Are("black")}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
         if (folder.Length == 0) return;
         Frames(2);
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], $"{lines.Count:00}_{name}.png"));
