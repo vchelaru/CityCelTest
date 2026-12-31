@@ -257,7 +257,6 @@ public sealed partial class CityGame : Game
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
         if (!LoadClouds()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
-        BeginRain();
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
@@ -275,6 +274,7 @@ public sealed partial class CityGame : Game
         yield return 40;
         if (_night) _day.Set(21);
         Begin("start");
+        BeginRain();                                                         // it asks what is over the car
         yield return 10;
     }
 
