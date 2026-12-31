@@ -105,18 +105,38 @@ static class DriveCommand
             same &= Vector2.Distance(game.Car.InWorld, s.InWorld) < .05f + s.Motion.Velocity.Length() * (float)Car.Step;
             return true;
         })).ToArray();
+        // between them, what it takes to draw the way
+        var counts = new List<(SessionStep At, int Draws, int Triangles)>();
+        var measured = run.Steps.Skip(from).Where((s, i) => s.Number % CityRuns.Every == 0 || i == all - 1).ToArray();
+        var counted = measured.Select(s => new CityRuns.Shot("", "", 0, 0, 0, Stays: true, Talk: game =>
+        {
+            again.Go(game, s.Number - again.Step);
+            game.Settle();
+            return true;
+        }, Drawn: r => counts.Add((s, r.DrawCalls, r.Triangles))));
+        var places = shots.Zip(shown).Concat(counted.Zip(measured)).OrderBy(p => p.Second.Number).Select(p => p.First).ToArray();
         var sheet = Path.Combine(folder, "sheet.png");
-        CityGame.Take(new CityRuns(shots, folder, hour) { Traffic = true, Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
+        CityGame.Take(new CityRuns(places, folder, hour) { Traffic = true, Cell = i => Array.IndexOf(shots, places[i]), Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
 
         var text = new StringBuilder($"{sheet}\n{run.Path}\n");
         text.Append(Report(run.Steps, from, end, region));
         foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, run.Steps[a - 1].InWorld, run.Steps[a - 1].Heading)}\n"));
         text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, run.Steps[x.Step - 1].InWorld, run.Steps[x.Step - 1].Heading)}\n"))));
+        text.Append(Drawing(counts, region));
         if (!same) text.Append("the pictures are NOT of this drive: in the game the car went another way\n");
         text.Append("pictures, each also as a file of its own:\n");
         foreach (var s in shots) text.Append($"  {s.Name}.png  {s.Label}\n");
         text.Append(Text($"go on from here: --after {Path.GetFileName(folder)}"));
         return (text.ToString(), 0);
+    }
+
+    /// <summary>Where the most is drawn, and whether that is more than a frame may have.</summary>
+    static string Drawing(List<(SessionStep At, int Draws, int Triangles)> counts, Region region)
+    {
+        string Place(SessionStep s) => $"at {Clock(s.Number)}, {Spot.Name(region, s.InWorld, s.Heading)}";
+        var (draws, triangles) = (counts.MaxBy(c => c.Draws), counts.MaxBy(c => c.Triangles));
+        return Text($"most draws: {draws.Draws} {Place(draws.At)}\n") + Text($"most triangles: {triangles.Triangles / 1e6:0.0} M {Place(triangles.At)}\n")
+            + (draws.Draws <= FrameTimer.MostDraws && triangles.Triangles <= FrameTimer.MostTriangles ? "" : Text($"OVER THE BUDGET of {FrameTimer.MostDraws} draws and {FrameTimer.MostTriangles / 1e6:0} M triangles in a frame\n"));
     }
 
     static float Kmh(SessionStep s) => s.Motion.Velocity.Length() * 3.6f;

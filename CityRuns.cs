@@ -27,10 +27,11 @@ public sealed class CityRuns
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
     /// Street: a road of that town instead, the meters along it, and whether it drives toward smaller ones. Then X is how far left of its lane's middle, and Degrees counts from the way of the road.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
+    /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null);
 
     static readonly Shot[] Places =
     {
@@ -375,7 +376,8 @@ public sealed class CityRuns
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
     const int Times = 5;
     readonly string? _driveFile;
-    readonly int _every = 240;
+    public const int Every = 240;
+    readonly int _every = Every;
     readonly double[] _ms = new double[Times], _cpu = new double[Times];
     Again? _drive;
     int _time = Times - 1;
@@ -706,6 +708,7 @@ public sealed class CityRuns
             int run = _n / _timer.Length;
             if (run < Benches.Length) _timer.Frame(_n % _timer.Length, Benches[run], run % 2 == 1, start, renderer);
         }
+        else if (_dir != null && _shot >= 0 && _shot < _shots.Length && _shots[_shot].Drawn is { } drawn) { if (_wait < 2) drawn(renderer); }        // the first after a jump draws more than any while driving
         else if (_dir != null && _wait == 1 && _shot < _shots.Length)
         {
             _seen?.Invoke(Capture.Pixels(device));
