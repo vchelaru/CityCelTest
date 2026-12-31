@@ -138,15 +138,9 @@ public class PictureTests
     public void The_recording_says_how_long_frames_took_also_when_one_waits_for_many()
     {
         var times = new CityCelTest.FrameTimes();
-        long ms = System.Diagnostics.Stopwatch.Frequency / 1000, now = ms;
         string? line = null;
-        for (int i = 0; line == null; i++)
-        {
-            long began = now;
-            now += (i % 10 == 9 ? 210 : 10) * ms;
-            line = times.Add(began + 8 * ms, began + 9 * ms, now, .5f, 1280, 720);
-        }
-        Assert.Equal("frames mean=30.1 worst1%=210.0 longest=210.0 main=8.0 shown=1.0 card=21.1 sharpness=0.5 window=1280x720", line);
+        for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720);
+        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 sharpness=0.5 window=1280x720", line);
     }
 
     [Fact]

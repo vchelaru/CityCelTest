@@ -371,7 +371,7 @@ public sealed class CelRenderer : IDisposable
     readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
-    static readonly VertexDeclaration PlaceDeclaration = new(
+    internal static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
         new VertexElement(32, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 3));
     static readonly bool Clip = OperatingSystem.IsBrowser();                     // MonoGame can't turn it off there: the page does, see index.html
@@ -460,6 +460,17 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>xy in meters, z 0..1 over DepthRange along the sunbeams.</summary>
     internal static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
+
+    /// <summary>The place in the world that the shadow maps are around. It follows the eye in large steps, so it depends on where the eye was before, and a mark keeps it.</summary>
+    internal System.Numerics.Vector2 ShadesAround
+    {
+        get => new(_around.X + _origin.X, _around.Y + _origin.Y);
+        set
+        {
+            _around = new(value.X - _origin.X, value.Y - _origin.Y, 0);
+            AimLight();
+        }
+    }
 
     void AimLight()
     {
@@ -559,6 +570,7 @@ public sealed class CelRenderer : IDisposable
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
 
+        SlowFrames.Did(FramePart.Find);
         // ---- shadows: every cascade side by side in one texture
         _device.SetRenderTarget(_shadow);
         bool some = Array.IndexOf(_old, true) >= 0 || small != null;          // the others stay
@@ -591,6 +603,7 @@ public sealed class CelRenderer : IDisposable
             if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
         }
 
+        SlowFrames.Did(FramePart.Shadows);
         // ---- the scene
         int w = _size.X, h = _size.Y;
         float super = small == null ? Super : Math.Clamp(Super, 1, 2);
@@ -717,13 +730,16 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = AllFaces;
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
+        SlowFrames.Did(FramePart.Solids);
         DrawCalls += effects?.DrawMarks() ?? 0;
+        SlowFrames.Did(FramePart.Marks);
         if (Clouds != null)
         {
             DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super, projection.M43 / (projection.M33 + 1), small != null);
             Triangles += Clouds.Triangles;
             _device.RasterizerState = AllFaces;
         }
+        SlowFrames.Did(FramePart.Clouds);
         _device.DepthStencilState = DepthStencilState.DepthRead;
         (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);
@@ -740,6 +756,7 @@ public sealed class CelRenderer : IDisposable
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
+        SlowFrames.Did(FramePart.Sky);
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
@@ -778,10 +795,13 @@ public sealed class CelRenderer : IDisposable
                 }
         }
 
+        SlowFrames.Did(FramePart.Lines);
         if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
+        SlowFrames.Did(FramePart.Finish);
         if (small == null) DrawCalls += Rain?.Draw() ?? 0;
+        SlowFrames.Did(FramePart.Rain);
 
         if (Clouds is { Mist: > 0 })
         {

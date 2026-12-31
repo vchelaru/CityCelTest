@@ -39,6 +39,48 @@ public sealed class SessionTests : IDisposable
         Assert.Equal(8, logs.Select(l => l.Path).Distinct().Count());
     }
 
+    [Fact]
+    public void A_slow_frame_says_where_its_time_went_and_a_replay_leaves_it_out()
+    {
+        var steps = new List<SessionStep>();
+        string path;
+        using (var log = new SessionLog(_folder))
+        {
+            path = log.Path;
+            var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules)) { Stepped = c => { log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); } };
+            log.Uses("car", new[] { ("handling.txt", Rules), ("cars/kei.txt", CarText) });
+            log.Uses("city", new[] { ("city.txt", "") });
+            log.Input = new(1, .1f);
+            void Frame(int ms)
+            {
+                SlowFrames.Begin(log, 2, 1280, 720);
+                car.Advance(log.Input, Car.Step);
+                SlowFrames.Did(FramePart.Physics);
+                Thread.Sleep(ms);
+                SlowFrames.Did(FramePart.Shards);
+            }
+            for (int i = 0; i < 5; i++) Frame(1);
+            using var made = new ManualResetEventSlim();
+            var work = CityGen.Beside.Do(Wait());
+            Frame(150);
+            made.Set();
+            work.Wait();
+            Frame(1);
+            SlowFrames.Begin(null, 2, 1280, 720);
+            IEnumerable<string?> Wait() { made.Wait(); yield return "done"; }
+        }
+        var read = Session.Read(path);
+        var slow = read.Events.Where(e => e.Kind == "slow" && e.Value("parts")!.Contains("shards:1")).MaxBy(e => int.Parse(e.Value("ms")!));
+        Assert.True(slow != null, "there should be a line about the slow frame");
+        Assert.Equal(steps.Count, slow.Step);                            // right after the step of that frame, which is the last but one
+        Assert.InRange(int.Parse(slow.Value("ms")!), 145, 5000);
+        Assert.Contains("String", slow.Value("beside"));
+        foreach (var name in new[] { "usual", "jit", "methods", "jitbeside", "methodsbeside", "pause", "cpu" }) Assert.True(int.Parse(slow.Value(name)!) >= 0, name);
+        Assert.Contains("# \"slow\"", File.ReadAllText(path));
+        Assert.Equal(steps, read.Steps);
+        Assert.Equal(steps, read.Replay(_ => new Land()));
+    }
+
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
     List<SessionStep> Drive(out Session read)
     {

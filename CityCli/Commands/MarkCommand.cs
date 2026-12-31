@@ -29,7 +29,12 @@ static class MarkCommand
 
     /// <summary>The view of the mark in its weather, then a slow move ahead.</summary>
     public static CityRuns.Shot[] Shots(ZMark m) => Enumerable.Range(0, Frames).Select(i => m.Eye + m.Way * Step * i)
-        .Select(eye => new CityRuns.Shot("", $"mark {m.Number}", m.Car.X, m.Car.Y, m.Car.Z, Eye: eye, Target: eye + m.Way, Talk: m.Weather is { } w ? g => { g.Restore(w); return true; } : null)).ToArray();
+        .Select(eye => new CityRuns.Shot("", $"mark {m.Number}", m.Car.X, m.Car.Y, m.Car.Z, Eye: eye, Target: eye + m.Way, Talk: g =>
+        {
+            if (m.Weather is { } w) g.Restore(w);
+            if (m.Shades is { } around) g.Renderer.ShadesAround = around;
+            return true;
+        })).ToArray();
 
     /// <summary>Pixels near the mark that change and then change back.</summary>
     public static (int Count, int All) Flickering(IReadOnlyList<Color[]> frames, Point size, Point at, int around = Around)
