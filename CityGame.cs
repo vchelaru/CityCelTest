@@ -309,7 +309,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
-        _carPictures ??= new CarPictures(GraphicsDevice);
+        _carPictures ??= new CarPictures(GraphicsDevice, Whole);
         _paintMenu ??= new PaintMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);

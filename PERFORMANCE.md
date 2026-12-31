@@ -144,6 +144,7 @@ From Enter after `dotnet run -c Release` until the car can be driven, on a Ryzen
 | What | Saved | Kept? |
 |---|---|---|
 | Gum's source generator `GumElementRootGenerator` is left out of the build (`CityCelTest.csproj`). It looks up every name in the code twice, for `gumcli pack`, which needs a Gum project | build after a changed line of the game's C#: 12.1, 10.2 and 13.4 s to 5.5, 7.4 and 5.0, in turns | kept. Gum's hints about renamed things (GUM001 to GUM003) go with it |
+| Building the region: a town asks for the lots and streets near a place (`Taken`, `Touch` in `CityBuilder.cs`) instead of going through all of them, and the towns, tree rows and railings are made side by side (`Beside.Each`) | the region 10.3 to about 4.5 s, the whole start about 5 s *(hidden starts in turns, 3 each)* | kept. The same city, bit for bit |
 
 What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on a busy Mac *(rough)*. Vertices: the same into a picture of 32 x 18.
 

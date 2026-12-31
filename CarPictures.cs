@@ -6,9 +6,9 @@ namespace CityCelTest;
 
 /// <summary>
 /// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
-/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed.
+/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed. whole: a car without its dents, whose colors are not in its model.
 /// </summary>
-sealed class CarPictures(GraphicsDevice device) : IDisposable
+sealed class CarPictures(GraphicsDevice device, Func<int, CelModel> whole) : IDisposable
 {
     /// <summary>In units of 1/720 of the window's height. The texture has twice as many pixels, which makes the lines finer and does for large windows.</summary>
     public const int Wide = 230, High = 100;
@@ -39,7 +39,7 @@ sealed class CarPictures(GraphicsDevice device) : IDisposable
         had.Picture?.Dispose();
         var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
         float Number(string? material) => material == null ? 0 : scene.Palette.Number(material) + 1;
-        Photograph(renderer, scene.Cars[number].Body.Model, scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
+        Photograph(renderer, whole(number), scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
         _all[key] = (_materials, picture);
         return true;
     }
