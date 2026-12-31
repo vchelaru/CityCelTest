@@ -83,37 +83,57 @@ public class TireWaterTests
         return to[..e.Water.Write(to, Settings, e.Time, out _, late)].Where(v => v.Look.Z >= 1).ToArray();
     }
 
-    /// <summary>One shape for each wheel that starts at the outer edge of its tire: none in the middle of the track, and none left behind on the road.</summary>
-    [Fact]
-    public void Sheets_stay_with_the_wheels_and_go_outward()
+    /// <summary>The rim of the front left tire's water, the newest first, one for each step.</summary>
+    static Vector3[] Rim(CarEffects e)
     {
-        for (double seconds = 6; seconds < 6.3; seconds += .1)
-        {
-            var (e, car) = Drive(1, seconds: seconds, gas: 1);
-            var all = Sheets(e);
-            float edge = (Kei.Track + Kei.TireWidth) / 2;
-            foreach (var v in all)
-            {
-                Assert.InRange(MathF.Abs(v.At.Y - car.Latest.Position.Y), edge - .02f, edge + 1.2f);
-                Assert.InRange(v.At.Z, -.001f, .7f);
-            }
-            foreach (var foot in all.Where(v => v.Look.X == 0)) Assert.Contains(car.Contacts.ToArray(), w => Vector2.Distance(w.Position, new(foot.At.X, foot.At.Y)) < Kei.TireWidth);
-            Assert.Equal(4, all.Where(v => v.Look is { X: 0, Y: 0 }).Select(v => v.At).Distinct().Count());
-        }
+        var rim = Sheets(e).Where(v => v.Look.Y == 1).Select(v => new Vector3(v.At.X, v.At.Y, v.At.Z)).ToArray();
+        int n = 1;
+        while (n < rim.Length && rim[n].X <= rim[n - 1].X) n++;
+        return rim[..n].Distinct().ToArray();
     }
 
     [Fact]
-    public void A_sheet_rises_behind_the_hubcap_and_ends_wide()
+    public void Thrown_water_flies_by_itself_and_is_gone_in_a_third_of_a_second()
     {
         var (e, car) = Drive(1, seconds: 8, gas: 1);
-        var rear = Sheets(e).Where(v => v.At.Y > car.Latest.Position.Y).OrderByDescending(v => v.At.X).ToArray();
-        var wheel = car.Contacts[2];
+        const float dt = 1 / 60f;
+        var way = new List<Vector3>();
+        // what left the tire in the last step, frame by frame
+        for (int i = 0; i < 11; i++)
+        {
+            way.Add(Rim(e)[2 * i] + new Vector3(car.Latest.Origin, 0));
+            car.Advance(new(1, 0), dt);
+        }
+        for (int i = 2; i < way.Count; i++)
+        {
+            var bends = (way[i] - 2 * way[i - 1] + way[i - 2]) / dt / dt;
+            // to a fifth of a millimeter in a frame
+            if (way[i].Z > .03f && way[i - 2].Z > .03f) Assert.True(Vector3.Distance(bends, new(0, 0, -14)) < .8f, $"{i}: {bends}");
+        }
+        var speed = (way[^1] - way[0]) / (dt * (way.Count - 1));
+        Assert.InRange(car.Latest.Speed - speed.X, 4, 11.5f);
+        Assert.InRange(speed.Y, 1.5f, 5);
+        Assert.InRange(way.Max(p => p.Z), .08f, .6f);
+        Assert.InRange(Rim(e).Length, 20, .36f / (float)Car.Step);
+    }
+
+    /// <summary>None in the middle of the track, and all of it from the outer edge of a tire, behind the hubcap.</summary>
+    [Fact]
+    public void Water_leaves_the_outer_edge_of_the_tires_and_goes_outward()
+    {
+        var (e, car) = Drive(1, seconds: 8, gas: 1);
+        float edge = (Kei.Track + Kei.TireWidth) / 2;
+        var all = Sheets(e);
+        foreach (var v in all)
+        {
+            Assert.InRange(MathF.Abs(v.At.Y - car.Latest.Position.Y), edge - .02f, edge + 1.6f);
+            Assert.InRange(v.At.Z, -.001f, .7f);
+        }
+        Assert.True(Vector2.Distance(new(all[0].At.X, all[0].At.Y), car.Contacts[0].Position) < Kei.TireWidth);
         // of a wheel 60 % is the hubcap
-        float cap = Kei.WheelRadius * .6f;
-        foreach (var v in rear.Where(v => v.At.X < wheel.Position.X + .1f))
-            Assert.True(Vector2.Distance(new(v.At.X, v.At.Z), new(wheel.Position.X, wheel.Height + Kei.WheelRadius)) > cap, $"{v.At} {v.Look}");
-        var end = rear.Where(v => v.Look.X == 1).ToArray();
-        Assert.True(Vector4.Distance(end.First(v => v.Look.Y == 0).At, end.First(v => v.Look.Y == 1).At) > .35f);
+        var wheel = car.Contacts[2];
+        foreach (var v in all.Where(v => MathF.Abs(v.At.X - wheel.Position.X) < Kei.WheelRadius && v.At.Y > car.Latest.Position.Y && v.At.Y < car.Latest.Position.Y + edge + .3f))
+            Assert.True(Vector2.Distance(new(v.At.X, v.At.Z), new(wheel.Position.X, wheel.Height + Kei.WheelRadius)) > Kei.WheelRadius * .6f, $"{v.At} {v.Look}");
     }
 
     /// <summary>The picture of the car is up to a step behind, 0.2 m at 100 km/h.</summary>
@@ -126,31 +146,13 @@ public class TireWaterTests
     }
 
     [Fact]
-    public void The_rim_moves_smoothly()
-    {
-        var (e, car) = Drive(1, seconds: 8, gas: 1);
-        float[] Rim() => Sheets(e).Where(v => v.Look.Y == 1).Select(v => v.At.Z).ToArray();
-        var before = Rim();
-        float most = 0;
-        for (int i = 0; i < 60; i++)
-        {
-            car.Advance(new(1, 0), 1 / 60.0);
-            var now = Rim();
-            float step = before.Zip(now, (a, b) => MathF.Abs(a - b)).Max();
-            Assert.True(step < .02f, $"{step} m in a frame");
-            (before, most) = (now, Math.Max(most, step));
-        }
-        Assert.True(most > .003f);
-    }
-
-    [Fact]
     public void The_wind_leans_the_sheets()
     {
         float Side(float wind)
         {
             var (e, car) = Drive(1, seconds: 4, gas: 1);
             car.Wind = new(0, wind);
-            for (int i = 0; i < 5; i++) car.Advance(new(1, 0), 1 / 60.0);
+            for (int i = 0; i < 20; i++) car.Advance(new(1, 0), 1 / 60.0);
             return Sheets(e).Average(v => v.At.Y) - car.Latest.Position.Y;
         }
         Assert.True(Side(12) > Side(0) + .02f);
@@ -166,7 +168,10 @@ public class TireWaterTests
         Assert.InRange(Tracks(e).Max(v => v.At.W) / full, .4f, .6f);
         e.Water.Rain = 0;
         Assert.Empty(Tracks(e));
-        for (int i = 0; i < 60; i++) car.Advance(new(1, 0), 1 / 60.0);
+        // what is in the air still falls
+        for (int i = 0; i < 6; i++) car.Advance(new(1, 0), 1 / 60.0);
+        Assert.NotEmpty(Sheets(e));
+        for (int i = 0; i < 40; i++) car.Advance(new(1, 0), 1 / 60.0);
         Assert.Empty(Seen(e));
         // in the next rain nothing is left of the first
         e.Water.Rain = 1;
