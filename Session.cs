@@ -14,6 +14,7 @@ public sealed class Session
     {
         public string Kind => Text.Split(' ')[0];
         public string? Value(string name) => Text.Split(' ').FirstOrDefault(w => w.StartsWith(name + "="))?[(name.Length + 1)..];
+        public Vector2 Wind => Value("blows")!.Split(',') is var to ? new(Number(to[0]), Number(to[1])) : default;
         public (Vector2 Position, float Heading, float Height) Place => Value("at")!.Split(',') is var at ? (new(Number(at[0]), Number(at[1])), Number(Value("heading")!), Number(Value("height") ?? "0")) : default;
     }
 
@@ -138,6 +139,7 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
             _stepped = 0;
         }
         else if (e.Kind == "part") Car.Things!.Throw(Things.Thrown(e.Value));
+        else if (e.Kind == "wind") Car.Wind = e.Wind;
         else if (e.Kind == "placed") Car.Place(e.Place.Position, e.Place.Heading, e.Place.Height);
     }
 }
