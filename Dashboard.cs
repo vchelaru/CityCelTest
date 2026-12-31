@@ -45,7 +45,7 @@ public sealed class Dashboard
     ContainerRuntime _dry = null!;                                              // what to do without gas
     RectangleRuntime _lamp = null!;
     RectangleRuntime _speed = null!, _rpm = null!, _gas = null!;
-    TextRuntime _gear = null!, _clock = null!;
+    TextRuntime _lampText = null!, _gear = null!, _clock = null!;
     float _speedTop, _rpmTop;
     int _shownGear, _shownTime;
 
@@ -74,7 +74,7 @@ public sealed class Dashboard
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
         yield return null;
         // on top of the other small one, so that all of them take no more of the width than before
-        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, "gas", (0, Low), Margin + Size * .6f - 3, GasNames);
+        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, "gas", (.02f, Low), Margin + Size * .6f - 3, GasNames);
         yield return null;
         _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
         yield return null;
@@ -180,13 +180,17 @@ public sealed class Dashboard
         {
             bool major = i % parts == 0;
             float value = i * step / parts, a = Angle(value, top), length = (major ? 13 : 7) * scale;
-            var tick = Bar(length, (major ? 4 : 2.5f) * thin, Microsoft.Xna.Framework.Color.White, 0);
-            (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
-            tick.Rotation = a;
+            string? name = major ? names?[i / parts] : null;                 // it stands in place of its tick
+            if (name is null or "")
+            {
+                var tick = Bar(length, (major ? 4 : 2.5f) * thin, Microsoft.Xna.Framework.Color.White, 0);
+                (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
+                tick.Rotation = a;
+            }
             if (!major) continue;
-            var number = Text(names?[i / parts] ?? ((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
+            var number = Text(name ?? ((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
             (number.XOrigin, number.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-            (number.X, number.Y) = At(a, middle - 43 * scale);
+            (number.X, number.Y) = At(a, name == null ? middle - 43 * scale : middle - 25 * thin);
             dial.AddChild(number);
         }
         if (names != null)
@@ -197,9 +201,10 @@ public sealed class Dashboard
         var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
         (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
         dial.AddChild(label);
+        if (names != null) _lampText = label;
 
         // ends just inside the numbers, so it never hides the one it points at
-        var needle = Bar(42 * scale, 8.5f * scale, Color("orange"), 4 * scale);
+        var needle = Bar(42 * scale, 8.5f * Math.Max(scale, .6f), Color("orange"), 4 * scale);
         (needle.X, needle.Y) = (middle, middle);
         (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
         Disc(12 * scale, Ink);
@@ -219,6 +224,9 @@ public sealed class Dashboard
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _keys.Visible;
+
+    /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
+    internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
 
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
@@ -264,7 +272,7 @@ public sealed class Dashboard
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
         _gas.Rotation = Angle(gas, 1);
         bool lit = gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6;
-        if (_lamp.Visible != lit) _lamp.Visible = lit;
+        if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
         bool dry = gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];

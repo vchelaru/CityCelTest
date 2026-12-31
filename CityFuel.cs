@@ -22,6 +22,7 @@ public sealed partial class CityGame
         NoteGas();
     }
 
+    internal string GasShown => _dashboard.GasShown;
     internal void FillTank() => AddGas(TankSize);
 
     /// <summary>The driven car has its own tank from here on. The automatic runs never run dry, nor does a car whose file has no tank.</summary>
