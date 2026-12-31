@@ -228,6 +228,30 @@ public class RainTests
         Assert.Equal(Haze.At(level), haze.Now);
     }
 
+    /// <summary>Step by step while the game runs, for rain that starts, grows, and stops again. What the haze hides at 1 km, on the land and on low clouds.</summary>
+    [Fact]
+    public void The_haze_on_land_and_clouds_comes_and_goes_together_without_a_jump()
+    {
+        var rain = new Rain();
+        rain.Begin(0, default, Plan.Rain);
+        var haze = new HazeNow();
+        haze.Settle(0, Plan.Rain);
+        (float Land, float Clouds) Hides() => (1 - MathF.Exp(Math.Min(haze.Shown.Begins - 1000, 0) / haze.Shown.Deep)) * haze.Shown.Most is var land ? (land, land * haze.OnClouds) : default;
+        float dry = Hides().Land;
+        var before = Hides();
+        foreach (var (wanted, seconds) in new[] { (.3f, 20), (1, 20), (0, 30), (1, 5), (0, 5) })
+            for (int i = 0; i < seconds * 120; i++)
+            {
+                rain.Step(Step, wanted, default, Plan.Rain);
+                haze.Weather(Step, rain.Falls, Plan.Rain);
+                var now = Hides();
+                Assert.True(Math.Abs(now.Land - before.Land) < .005f && Math.Abs(now.Clouds - before.Clouds) < .005f, $"{wanted}, step {i}: {before} to {now}");
+                Assert.True(haze.Wet < .5f || now.Clouds > now.Land * .9f, $"{wanted}, step {i}: {now}");
+                Assert.True(haze.Wet > 0 || now.Clouds == 0 && now.Land <= dry, $"{wanted}, step {i}: {now}");
+                before = now;
+            }
+    }
+
     [Fact]
     public void Rain_brings_clouds_and_leaves_the_slider_of_the_clouds_alone()
     {
