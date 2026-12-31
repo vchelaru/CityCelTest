@@ -94,7 +94,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Out of the car
 
-- Likely: when the player parks at a place, the view changes to a small scene, like a yard, a shop counter or a dinner table, where they talk and choose. They don't walk around the city.
+- Decided: every place is entered the same way. The player stops in a circle on the ground and presses Enter, and the view cuts to a small fixed scene, like a yard, a shop counter or a dinner table, where they talk and choose. They never walk, and leaving puts them back in the car where they stopped.
 - Mocks of what characters look like are needed first. That comes later.
 
 ## Rags to riches
