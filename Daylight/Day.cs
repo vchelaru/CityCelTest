@@ -27,6 +27,8 @@ public sealed class Day
     public float FarTowns { get; private set; }
     /// <summary>The clock stands still from now on.</summary>
     public void Hold() => Minutes = 0;
+    /// <summary>The clock stands still as long as this is set.</summary>
+    public bool Stands;
     /// <summary>The colors now.</summary>
     public Look Look { get; } = new();
 
@@ -69,7 +71,7 @@ public sealed class Day
             Set(Hour + go);
             return;
         }
-        if (Minutes <= 0) return;
+        if (Minutes <= 0 || Stands) return;
         double days = seconds / (Minutes * 60), sunny = SunPath.Set - SunPath.Rise, dark = 24 - sunny, hour = Hour;
         double gap = Whole ? _night : Gap;
         while (days > 0)
