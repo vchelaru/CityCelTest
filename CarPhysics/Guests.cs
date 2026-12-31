@@ -62,6 +62,13 @@ public sealed partial class Movables
         (b.Awake, b.Fresh, b.Before, b.TurnBefore, b.LeanBefore, b.LeanSpeed) = (false, true, b.At, b.Turn, b.Lean, default);
     }
 
+    /// <summary>One that was moved by Drive goes on by itself from there, as fast as it was.</summary>
+    public void Let(int i, float turning)
+    {
+        if (!_bodies[i].Awake) Wake(i, 0);
+        _bodies[i].Spin = new(0, 0, turning);
+    }
+
     /// <summary>Brings one that is awake closer to this motion over the ground. share: 0 not at all, 1 all the way.</summary>
     public void Steer(int i, Vector2 velocity, float turning, float share)
     {

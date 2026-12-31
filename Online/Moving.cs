@@ -7,7 +7,7 @@ public enum Does : byte { Drives, Parked, Hit, Lies }
 
 /// <summary>
 /// One car of the traffic at one moment. Signal: 1 left, -1 right, 0 none. Came: another number after every time that it came into the world. By: the player whose computer moves it,
-/// 0 for the host. X, Y: in the world. Steer: of its front wheels.
+/// 0 for the host. Of one that was hit, Signal counts how often that player's computer began to move it: -1, 0, 1, -1 and so on. X, Y: in the world. Steer: of its front wheels.
 /// </summary>
 public readonly record struct Moving(int Number, Does Does, int Signal, int Came, int By, double X, double Y, float Height, float Heading, float Pitch, float Roll, Vector3 Velocity, float Turning, float Steer)
 {
