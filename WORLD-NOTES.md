@@ -6,7 +6,7 @@ Counted on 31 December 2026 in the finished map (commit ceea3ed), with a throwaw
 
 | Fault | How often | Cause |
 |---|---|---|
-| Homes with no place for a car (seen) | 1,321 of 1,323. The other two are farms in Sakura with a truck in the yard | `PlaceBuilding` in `CityGen/CityBuilder.cs`: lots are as wide as the house, 9 to 11 m, and closed by a wall |
+| Homes with no place for a car (seen) | 1,057 of 1,323. 264 are `townhouse`, which has a shut garage front on every copy, and two are farms in Sakura with a truck in the yard | `PlaceBuilding` in `CityGen/CityBuilder.cs`: lots are as wide as the house, 9 to 11 m, and closed by a wall |
 | Homes with no parking lot within 150 m | 733 of 1,323: half of Sakura (336 of 668), and all homes in Midori, Teramachi, Yunohana and Minato | Lots come only from gaps (`Density.cs`) or `landmark carpark` |
 | Farms and hamlets on the open land with nothing leading there (seen) | 11 of 11, from 17 to 142 m from the middle of the road | `Stand` in `CityGen/RegionBuilder.cs` puts down buildings only. 3 of 11 also face away from the road by more than 50 degrees |
 | Teahouses and shrines on the land without a path or a place to stop | 8 of 8 | the same |
