@@ -1,0 +1,9 @@
+<!-- For all projects of this folder: what .NET does at every build, for nothing here. Tests/Directory.Build.props takes this one along. -->
+<Project>
+  <PropertyGroup>
+    <!-- Only the browser build uses a workload, and looking for the installed ones took a quarter of the time of reading the projects. -->
+    <MSBuildEnableWorkloadResolver Condition="!$(MSBuildProjectName.StartsWith('CityWeb'))">false</MSBuildEnableWorkloadResolver>
+    <!-- SessionLog reads the commit from the assembly it is in. In the others it only made every commit compile all of them again. -->
+    <EnableSourceControlManagerQueries Condition="'$(MSBuildProjectName)' != 'CityCelTest' and '$(MSBuildProjectName)' != 'Tests' and !$(MSBuildProjectName.StartsWith('CityWeb'))">false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

@@ -187,6 +187,8 @@ public sealed class Batch
     (float, CelModel, CelModel?, CelModel?) _levels;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
+    /// <summary>For each entry of ViewCount: meters from the eye to the middle of the closest copy.</summary>
+    internal readonly float[] Near = new float[CelRenderer.LineBands.Length + 3];
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 3], ViewCount = new int[CelRenderer.LineBands.Length + 3];       // the last three: trees that change from Model to Far, and from Far to Farthest, or buildings from Far to a box, and trees to Distant
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
@@ -650,7 +652,14 @@ public sealed class CelRenderer : IDisposable
         effects?.Prepare();
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
+        bool counts = Coloring != null && small == null;
+        if (counts) Coloring!.Begin();
         Solids(false);
+        if (counts)
+        {
+            Coloring!.End();
+            Colorings = 1.0 / across / down / big.MultiSampleCount;
+        }
         if (small == null) FarOnes();
         Fading();
         _device.BlendState = Glass;
@@ -662,8 +671,10 @@ public sealed class CelRenderer : IDisposable
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
-            foreach (var b in batches)
+            int parts = glass ? batches.Length : NearFirst(batches);
+            for (int n = 0; n < parts; n++)
             {
+                var (b, part) = glass ? (batches[n], 0) : (batches[(int)(_order[n] >> 8 & 0xffffff)], (int)(_order[n] & 0xff));
                 _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
@@ -690,12 +701,12 @@ public sealed class CelRenderer : IDisposable
                     continue;
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
-                for (int k = 0; k < LineBands.Length;)
+                for (int k = part, first = k; k < LineBands.Length && (glass || first == part); first = k)
                 {
-                    int n = 0, first = k;
-                    for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) n += b.ViewCount[k];
+                    int copies = 0;
+                    for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) copies += b.ViewCount[k];
                     var model = b.At(first);
-                    if (model.Sections.Length == 0 || n == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], n, glass ? model.Reflections : 0);
+                    if (model.Sections.Length == 0 || copies == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], copies, glass ? model.Reflections : 0);
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
             }
@@ -870,6 +881,39 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
+
+    /// <summary>For --costs: counts the samples that the solids of the main picture color. Times Colorings: how often a pixel is colored on average, those of the sky with 0.</summary>
+    internal OcclusionQuery? Coloring;
+    internal double Colorings { get; private set; }
+
+    ulong[] _order = [];                     // what is drawn: from the top a distance (a positive float sorts as its bits do), the number of its batch, and its first level of detail
+
+    /// <summary>
+    /// Puts what stands on the ground in order by its closest copy, then the ground, so that the graphics card doesn't color what something closer covers later. The picture is the same.
+    /// One entry for each draw, as the levels of a batch are far apart. Returns how many.
+    /// </summary>
+    int NearFirst(Batch[] batches)
+    {
+        if (_order.Length < batches.Length * LineBands.Length) _order = new ulong[batches.Length * LineBands.Length];
+        int n = 0;
+        for (int i = 0; i < batches.Length; i++)
+        {
+            var b = batches[i];
+            // the finer land lies on the ground of a town, and the woods far away stand behind both
+            float ground = b.Full > 0 ? 3e9f : b.Model.Sections.Length > 0 ? 1e9f : b.Model.Ground ? 2e9f : 0;
+            for (int k = 0; k < LineBands.Length;)
+            {
+                int first = k, copies = 0;
+                float near = float.MaxValue;
+                for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++)
+                    if (b.ViewCount[k] > 0) (copies, near) = (copies + b.ViewCount[k], Math.Min(near, b.Near[k]));
+                if (b.Full > 0 || copies > 0) _order[n++] = (ulong)BitConverter.SingleToUInt32Bits(ground > 0 ? ground : b.Own ? 0 : near) << 32 | (uint)i << 8 | (uint)first;
+                if (b.Full > 0) break;
+            }
+        }
+        Array.Sort(_order, 0, n);
+        return n;
+    }
 
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {

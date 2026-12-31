@@ -187,6 +187,18 @@ public class PictureTests
         if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
     }
 
+    [Fact]
+    public void The_mouse_does_everything_on_the_pages_for_playing_together()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join", "mouse");
+        Assert.True(code == 0, text);
+        const string noName = "says Type your name first, in English letters or digits.";
+        Assert.Equal([$"a game without a name: Join box 0, {noName}", "full: Join box 0, says 3 play there already.", "the box again: Join box 0, says 3 play there already.",
+            "Back, name 4 letters: Main Resume", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True"], text.Split('\n'));
+    }
+
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
     [Fact]
     public void Host_a_game_says_at_once_who_has_the_port()

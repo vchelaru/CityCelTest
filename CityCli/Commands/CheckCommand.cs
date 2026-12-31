@@ -30,7 +30,10 @@ static class CheckCommand
             if (only != null && region.Plan.Hubs[i].Name != only) continue;
             var lots = region.Hubs[i].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line).ToList();
             lines.AddRange(lots.Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[i].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}")));
-            if (only != null) lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
+            if (only == null) continue;
+            lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
+            lines.AddRange(Repeats.Report(region, i, section));
+            lines.AddRange(missing.Length == 0 ? DrawEstimate.Report(region, i, section) : ["draws: not estimated, because models are not exported yet"]);
         }
         lines.Add(missing.Length > 0
             ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
