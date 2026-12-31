@@ -22,11 +22,22 @@ public class SameWorldTests
     public void The_land_counts_as_it_was_read_and_not_as_the_file_is_later()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Content", "Land");
-        byte[] Read(string name) => SHA256.HashData(File.ReadAllBytes(Path.Combine(folder, name + ".bin")).AsSpan(SHA256.HashSizeInBytes));
+        byte[] Read(string name) => SHA256.HashData(File.ReadAllBytes(Path.Combine(folder, name + ".bin")));
         var region = RegionTests.Region;                                 // built from these files
         Assert.True(region.Freeways.Count > 5);
         Assert.All(region.Freeways.Select(f => "road_" + f.Plan.Name).Append("ravines"), n => Assert.Equal(Read(n), Kept.Used(n)));
         Assert.NotEqual(SameWorld.Land(region), SameWorld.Land(RegionTests.Fixed));             // which has no such roads
+    }
+
+    /// <summary>A merge of two branches that both changed the code of the land leaves the lines of both in hashes.txt, and none is of the merged code. The game then makes the land at every start, for half a minute.</summary>
+    [Fact]
+    public void The_lands_files_are_those_of_this_code()
+    {
+        string[] Lines(params string[] path) => File.ReadAllLines(Path.Combine([AppContext.BaseDirectory, .. path]));
+        var region = RegionTests.Region;                                 // reads them, and writes those again that are out of date
+        var names = region.Freeways.Select(f => "road_" + f.Plan.Name).Append("ravines").ToHashSet();
+        var stale = Lines("Content", "Land", Kept.Hashes).Where(l => names.Contains(l.Split(' ')[0])).Except(Lines("committed", Kept.Hashes)).Select(l => l.Split(' ')[0]);
+        Assert.True(!stale.Any(), $"Content/Land is not of this code: run `citycli check` and commit what it changes there. {string.Join(", ", stale)}");
     }
 
     [Fact]

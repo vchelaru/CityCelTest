@@ -136,6 +136,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Tenjin has the least room left. Its trees were the largest cost until hidden woods were skipped by group. Now it is mostly buildings. | Group everything by place, and skip a hidden group before looking at its parts. Plan simple far buildings before a larger city *(inferred)*. | `OcclusionTests`, and `--bench` with the limits in `FrameTimer.cs` |
 | Low sun was the heaviest time of day, because far trees cast full shadows. | Measure at sunset too. Far trees cast simple shadows, and none where a mountain shades them. | `HillShadeTests` |
 | The browser loaded slowly. It interprets LINQ and generic calls over structs. | Use plain loops in code that runs for every square of the land. | No test. `CityWeb/check.mjs` prints the time. |
+| Each file of `Content/Land` began with the hash of the code that made it. Any branch that touched land code rewrote all 15, and two such branches met in 15 files that git can't merge, on most merges of a day. | A made file that is committed holds only its result. What it was made from goes into a text file beside it (`hashes.txt`, one line a file, merged by git with `merge=union`), with a hash of the file, so that a line and a file that don't belong together are found. | `KeptTests.Other_code_with_the_same_result_changes_a_line_of_text_and_no_file`, and `SameWorldTests.The_lands_files_are_those_of_this_code` for a merge that left them out of date |
 
 ## Keep
 

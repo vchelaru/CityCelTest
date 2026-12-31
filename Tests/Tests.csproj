@@ -42,7 +42,9 @@
     <None Include="../buildings/*.txt" LinkBase="buildings" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../city.txt;../drawn.txt;../land.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../towns/**/*.txt" LinkBase="towns" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Content/Land/*.bin" LinkBase="Content/Land" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Content/Land/*" LinkBase="Content/Land" CopyToOutputDirectory="PreserveNewest" />
+    <!-- As it is committed, for The_lands_files_are_those_of_this_code: a run writes the one above again when it is out of date -->
+    <None Include="../Content/Land/hashes.txt" Link="committed/hashes.txt" CopyToOutputDirectory="Always" />
     <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Content/Models/City/*body*.mesh;../Content/Models/City/wheel*.mesh" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../handling.txt" CopyToOutputDirectory="PreserveNewest" />
