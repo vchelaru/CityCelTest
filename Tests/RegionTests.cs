@@ -108,6 +108,10 @@ public class RegionTests(ITestOutputHelper output)
     [Fact]
     public void No_river_stands_over_the_ground_beside_it() => Assert.Empty(CityChecks.Raised(Region.Plan));
 
+    /// <summary>6.1 of 57 km did: kept 2.5 m over the sea also far from it, held at a town's height while the land fell away, and with a rail on a wall wherever the land lay 1.6 m lower.</summary>
+    [Fact]
+    public void No_road_stands_on_a_bank_without_a_reason() => Assert.Empty(CityChecks.Banks(Region));
+
     [Fact]
     public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));
 

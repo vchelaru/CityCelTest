@@ -486,7 +486,16 @@ public sealed class CelRenderer : IDisposable
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
 
-    public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
+    /// <summary>colors: light, mid and shade of each paint, one after the other. The shader gets the three of a paint in one vector, see Paints in Cel.fx.</summary>
+    public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(Packed(colors));
+
+    internal static Vector4[] Packed(Vector4[] colors)
+    {
+        static float One(Vector4 c) => MathF.Round(c.X * 255) + 256 * MathF.Round(c.Y * 255) + 65536 * MathF.Round(c.Z * 255);       // a float holds it exactly
+        var packed = new Vector4[colors.Length / 3];
+        for (int i = 0; i < packed.Length; i++) packed[i] = new(One(colors[i * 3]), One(colors[i * 3 + 1]), One(colors[i * 3 + 2]), 0);
+        return packed;
+    }
 
     /// <summary>xy in meters, z 0..1 over DepthRange along the sunbeams.</summary>
     internal static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
@@ -609,6 +618,7 @@ public sealed class CelRenderer : IDisposable
         {
             if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
+            if (Tally != null) _pass = "shadow " + c;
             if (some) Empty();
             _device.BlendState = BlendState.Opaque;
             _device.DepthStencilState = DepthStencilState.Default;
@@ -691,6 +701,7 @@ public sealed class CelRenderer : IDisposable
 
         void Solids(bool glass)
         {
+            if (Tally != null) _pass = glass ? "glass" : "solid";
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -753,6 +764,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
+            if (Tally != null) _pass = "fading";
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -830,6 +842,7 @@ public sealed class CelRenderer : IDisposable
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
+            if (Tally != null) _pass = contour ? "lines of cars" : "lines";
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
             _outline.Apply();
@@ -948,7 +961,12 @@ public sealed class CelRenderer : IDisposable
         _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
+        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
     }
+
+    /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
+    internal static DrawTally? Tally;
+    string _pass = "";
 
     /// <summary>Empties the shadow map that is drawn next, and only that one. Clear empties all of the texture.</summary>
     void Empty()
