@@ -215,7 +215,7 @@ public sealed class Batch
     internal bool Joined { get; private set; }
     Fronts.Front _front;
     /// <summary>One of its copies for the model that it shares.</summary>
-    internal Copy Shared(Copy copy) => Joined ? new(copy.Place, _front.Paint, _front.Width) : copy;
+    internal Copy Shared(Copy copy) => Joined && !Culling.Apart ? new(copy.Place, _front.Paint, _front.Width) : copy;
 
     /// <summary>All shop fronts of these batches, whose models are parts of this one. fronts: which part, for each.</summary>
     internal Batch(CelModel model, Batch[] sources, Fronts.Front[] fronts) : this(model, Array.Empty<Copy>(), true)
