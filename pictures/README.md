@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Cars](cars.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-31-cars/packages-on-all-cars.jpg" width="360" alt="Mock: a package on every car, in three sizes, strapped down with a net or ropes. The large one sticks out of the van. Not in the game yet"></a>
 
 ## [Multiplayer](multiplayer.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="360" alt="A delivery truck tipped over by a side wind of 38 m/s"></a>
 
 ## [Towns](towns.md)
 

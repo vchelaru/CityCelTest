@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-cars/packages-on-all-cars.jpg"><img src="2026-12-31-cars/packages-on-all-cars.jpg" width="480" alt="Mock: a package on every car, in three sizes, strapped down with a net or ropes. The large one sticks out of the van. Not in the game yet"></a><br>
+Mock: a package on every car, in three sizes, strapped down with a net or ropes. The large one sticks out of the van. Not in the game yet
+
 ## 2026-12-30
 
 <a href="2026-12-30-cars/delivery-truck-wind.jpg"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="480" alt="A delivery truck tipped over by a side wind of 38 m/s"></a><br>
