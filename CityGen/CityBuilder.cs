@@ -1118,11 +1118,12 @@ public sealed partial class CityBuilder
                 P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", 0, 0);
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets
                 int edge = corner != 0 ? corner : dice.Chance("edge", .5) ? 1 : -1;
-                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), first = dice.Below("word", Words.Length), color = dice.Below("color", SignColors.Length);
+                // every other word is another model, and a town that thins out is seen from end to end
+                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), words = Thins(r) ? 9 : Words.Length, first = dice.Below("word", words), color = dice.Below("color", SignColors.Length);
                 for (int i = 0; i < signs; i++)
                 {
                     var (board, ink) = SignColors[(color + i) % SignColors.Length];
-                    P($"blade_{Words[(first + i * 5) % Words.Length]}", edge * (w / 2 - .25), 0, 5.2 + i * 2.62, 0, board, ink);
+                    P($"blade_{Words[(first + i * 5) % words]}", edge * (w / 2 - .25), 0, 5.2 + i * 2.62, 0, board, ink);
                 }
                 if (w > 6.5 && dice.Chance("vending", .4)) P(dice.Of("vending", "vending_red", "vending_blue"), w / 2 - .58, -.78);
                 break;
@@ -1348,6 +1349,13 @@ public sealed partial class CityBuilder
             var (x, y) = f.Road.At(f.At, 0);
             var s = _layout.Add($"footbridge {f.Road.Name}/{Whole(f.At)}");
             s.Pieces.Add(new($"footbridge_{Whole(f.Road.Half * 10)}", x, y, 0, f.Road.Vertical ? 0 : (90 + f.Road.Turn(f.At) + 360) % 360));
+        }
+        foreach (var g in _plan.Gates)
+        {
+            // its posts stand on the sidewalks, behind the railing
+            var (x, y) = g.Road.At(g.At, 0);
+            int turn = g.Road.Vertical ? (g.Way > 0 ? 0 : 180) : ((g.Way > 0 ? 270 : 90) + g.Road.Turn(g.At) + 360) % 360;
+            _layout.Add($"gate {g.Road.Name}/{Whole(g.At)}").Pieces.Add(new($"arch_{Whole((g.Road.Half + Math.Min(g.Road.Walk, 1)) * 10)}_{g.Text}", x, y, 0, turn));
         }
         foreach (var a in _plan.Areas.Where(a => a.Zone.Type == "plaza"))
         {

@@ -1,0 +1,20 @@
+# A filling station: an office with a workshop under one flat roof, and a wide canopy over the pumps. Its model is in gasstand.py. Meters.
+land    30 21        # its own piece of land: along the road, and away from it. No other building comes here
+width   21           # of the building, along the road
+depth   6.5          # away from the road
+front   13           # between the sidewalk and the front wall: the forecourt
+paving  pave_concrete
+
+put     car          9.5 9.5   turn=90 color=yellow
+put     vending_red  1.2 12.3
+put     tree_1_7   -13.4 18.6  color=blossom
+put     tree_2_7    13.4 18.6  color=blossom
+
+# What stops a car. It drives between the pumps and under the canopy.
+solid   -10.5 0  10.5 6.5  tall
+solid   -7.9 -6.6  -4.1 -5.4         # the two rows of pumps, with the pillars of the canopy
+solid   -0.9 -6.6  2.9 -5.4
+solid   -13.55 -11.65  -13.05 -11.15   # the sign
+
+# It has a simpler model for the distance.
+far

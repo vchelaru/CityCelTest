@@ -1,0 +1,24 @@
+# A family restaurant with parking in front of it. Its model is in diner.py. Meters.
+land    34 26        # its own piece of land: along the road, and away from it. No other building comes here
+width   20           # of the building, along the road
+depth   11           # away from the road
+front   13.5         # between the sidewalk and the front wall: the parking
+paving  pave_concrete
+
+put     car         -11.4 9.4  turn=90 color=white
+put     car          -5.8 9.4  turn=90 color=blue
+put     car           5.6 9.4  turn=90 color=pink
+put     truck        11.4 9.0  turn=90
+put     tree_1_7    -14.5 15   color=blossom
+put     tree_2_7     14.5 15   color=blossom
+put     tree_1_10    13.5 22
+put     tree_2_10   -13.5 22
+
+# What stops a car. It drives on the parking.
+solid   -10 0  10 11  tall
+solid   -10 -1.5  -3 -.7             # the hedges in front of the windows
+solid   3 -1.5  10 -.7
+solid   14.7 -12.7  15.3 -12.1         # the sign
+
+# It has a simpler model for the distance.
+far
