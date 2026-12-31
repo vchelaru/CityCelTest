@@ -57,4 +57,44 @@ public class LostPartTests
         foreach (var (name, bent) in All)
             Assert.Equal((name, string.Join(", ", CanFall.Where(p => name != "truckbody" || p != Part.RearBumper))), (name, string.Join(", ", Has(bent.Body).Intersect(CanFall))));
     }
+
+    /// <summary>The numbers of cars/ and the models say the same, and a pipe that was hit still blows from its end.</summary>
+    [Fact]
+    public void Each_tailpipe_of_a_car_ends_where_its_file_says_and_stays_its_end_when_it_is_bent()
+    {
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
+            foreach (var (name, bent) in All.Where(c => c.Name.Split(' ')[0] == Path.GetFileNameWithoutExtension(file)))
+            {
+                var b = bent.Body;
+                // the corners around the end of each pipe
+                var rings = Enumerable.Range(0, b.Triangles).Where(t => b.StuffOf[t] == Stuff.Metal).SelectMany(t => new[] { t * 3, t * 3 + 1, t * 3 + 2 }.Select(c => (Piece: b.Piece[t], Corner: b.Corners[c])))
+                    .Where(c => MathF.Abs(b.Rest[c.Corner].X + values.ExhaustBack) < .01f && b.Rest[c.Corner].Z < .5f).Distinct().GroupBy(c => c.Piece, c => c.Corner).OrderByDescending(g => g.Average(i => b.Rest[i].Y)).ToArray();
+                Assert.Equal((name, rings.Length), (name, values.ExhaustRight.Length));
+
+                void Check(CarDamage car, float close)
+                {
+                    foreach (var (pipe, ring) in bent.Outlets(car).Zip(rings))
+                    {
+                        Flat3 low = new(9), high = new(-9);
+                        foreach (int i in ring) (low, high) = (Flat3.Min(low, car.Now[i]), Flat3.Max(high, car.Now[i]));
+                        Assert.True(Flat3.Distance((low + high) / 2, pipe.At) < close, $"{name}: {pipe.At}, but the pipe ends at {(low + high) / 2}");
+                    }
+                }
+                var car = new CarDamage(b);
+                Check(car, .01f);
+                foreach (var (pipe, i) in bent.Outlets(car).Select((p, i) => (p, i)))
+                    Assert.True(Flat3.Distance(pipe.At, values.Exhaust(i)) < .01f && pipe.Way.X < -.99f, $"{name}: {pipe}");
+
+                for (int h = 0; h < 5; h++) car.Take(new(new(-values.Length / 2, h % 2 == 0 ? -.5f : .3f, .5f), Flat3.UnitX, 9, 1.4f, .75f));
+                Check(car, b.Has(Part.Pipe) ? .02f : .04f);                // the off-road car's bends with the body instead of hanging
+                foreach (var (pipe, i) in bent.Outlets(car).Select((p, i) => (p, i)))
+                {
+                    Assert.True(Flat3.Distance(pipe.At, values.Exhaust(i)) > .05f, $"{name}: {pipe} did not move");
+                    if (b.Has(Part.Pipe)) Assert.True(pipe.Way.Z < -.1f, $"{name}: {pipe} does not hang");
+                }
+            }
+        }
+    }
 }

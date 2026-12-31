@@ -505,39 +505,97 @@ public class EffectTests
         public (float, Surface) GroundAt(Vector2 p) => (p.Y * MathF.Tan(degrees * MathF.PI / 180), Surface.Road);
     }
 
-    /// <summary>Let go across a slope the car leans, and falls on its side. The pipe stays as far from each wheel as on level ground.</summary>
+    static readonly CarValues[] Cars = Array.ConvertAll(new[] { "kei", "sports", "offroad", "van" }, n => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", n + ".txt"))));
+
+    /// <summary>How far a point of the world is from where a place on the car is drawn.</summary>
+    static float Off(Vector3 seen, Vector3 onCar, Car car)
+    {
+        var s = car.Latest.Drawn(car.Values);
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
+        return Vector3.Distance(seen, new Vector3(s.Position, s.Height) + Vector3.Transform(onCar, turn));
+    }
+
+    const float Young = .02f;                   // seconds after which a new puff is large enough to show
+
+    /// <summary>Lets it go across a slope for a second, where it leans and falls on its side, and gives each new puff.</summary>
+    static void Fall(CarValues values, float slope, float heading, CarEffects effects, Action<Car> step, Action<Car, Vector3> puff)
+    {
+        var car = new Car(values, new Bank(slope), World);
+        car.Place(Vector2.Zero, heading * MathF.PI / 180);
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        car.Stepped = c =>
+        {
+            int before = effects.Puffs.Made;
+            step(c);
+            int made = effects.Puffs.Made - before, n = effects.Puffs.Write(copies, effects.Time + Young, Above, false);
+            for (int i = n - made; i < n; i++) puff(c, new(copies[i].Place.X, copies[i].Place.Y, copies[i].Place.Z));
+        };
+        for (int i = 0; i < 90; i++) car.Advance(new(0, 0), 1 / 60.0);
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(28, 0)]                         // falls to the right
     [InlineData(28, 180)]                       // to the left
     [InlineData(20, 90)]                        // uphill
     [InlineData(28, 45)]
-    public void The_exhaust_comes_out_of_the_pipe_however_the_car_leans(float slope, float heading)
+    public void The_exhaust_comes_out_of_every_pipe_however_the_car_leans(float slope, float heading)
     {
-        var car = new Car(Kei, new Bank(slope), World);
-        car.Place(Vector2.Zero, heading * MathF.PI / 180);
-        var effects = new CarEffects(Settings);
-        var copies = new PuffCopy[effects.Puffs.Capacity];
-        int puffs = 0, seen = 0;
-        car.Stepped = c =>
+        foreach (var v in Cars)
         {
-            effects.Step(c);
-            int n = effects.Puffs.Write(copies, effects.Time + .01f, Above, false);
-            if (n > puffs)
+            var effects = new CarEffects(Settings);
+            var seen = new int[v.ExhaustRight.Length];
+            Fall(v, slope, heading, effects, effects.Step, (c, puff) =>
             {
-                var puff = copies[n - 1].Place;
-                for (int i = 0; i < 4; i++)
-                {
-                    var onCar = new Vector3((i < 2 ? Kei.Wheelbase : -Kei.Wheelbase) / 2 + Kei.AxlesAhead, (i % 2 == 0 ? Kei.Track : -Kei.Track) / 2, Kei.WheelRadius);
-                    float usual = Vector3.Distance(onCar, new(-Kei.ExhaustBack, -Kei.ExhaustRight, Kei.ExhaustHeight));
-                    float now = Vector3.Distance(c.Latest.Wheel(i, Kei).Center, new(puff.X, puff.Y, puff.Z));
-                    Assert.True(MathF.Abs(now - usual) < .1f, $"{now:F2} m from wheel {i} and not {usual:F2}, roll {c.Latest.Roll:F2}, pitch {c.Latest.Pitch:F2}");
-                }
+                int pipe = Enumerable.Range(0, seen.Length).MinBy(i => Off(puff, v.Exhaust(i), c));
+                Assert.True(Off(puff, v.Exhaust(pipe), c) < .04f, $"{v.Name}: {Off(puff, v.Exhaust(pipe), c):F2} m off, roll {c.Latest.Roll:F2}, pitch {c.Latest.Pitch:F2}");
+                seen[pipe]++;
+            });
+            Assert.True(seen.Min() > 2 && seen.Max() - seen.Min() <= 1, $"{v.Name}: {string.Join(" and ", seen)}");
+        }
+    }
+
+    [Fact]
+    public void A_bent_pipe_blows_from_its_end_and_the_way_that_it_points()
+    {
+        var effects = new CarEffects(Settings) { Pipes = [new(new(-1.5f, -.3f, .1f), -Vector3.UnitZ), new(new(-1.4f, .5f, .2f), Vector3.UnitY)], Sag = new(.05f, -.05f) };
+        var car = new Car(Kei, new Level(), World);
+        car.Place(Vector2.Zero, 0);
+        car.Stepped = effects.Step;
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        Vector3 down = default, left = default;
+        int seen = 0;
+        for (int i = 0; i < 600; i++)
+        {
+            int before = effects.Puffs.Made;
+            car.Advance(new(0, 0), Car.Step);
+            if (effects.Puffs.Made == before) continue;
+            Vector3 At(float after) { var p = copies[effects.Puffs.Write(copies, effects.Time + after, Above, false) - 1].Place; return new(p.X, p.Y, p.Z); }
+            Vector3 first = At(Young), moves = At(.1f) - first;
+            // hung to the left side up and the nose up, a pipe behind on the right is lower
+            if (first.Y < 0) { Assert.InRange(Vector3.Distance(first, new(-1.5f, -.3f, .1f - 1.5f * .05f - .3f * .05f)), 0, .03f); down += moves; }
+            else { Assert.InRange(Vector3.Distance(first, new(-1.4f, .5f, .2f - 1.4f * .05f + .5f * .05f)), 0, .03f); left += moves; }
+            seen++;
+        }
+        Assert.True(seen > 20);
+        Assert.True(down.Z < -MathF.Abs(down.X) && down.Z < -MathF.Abs(down.Y), $"{down}");
+        Assert.True(left.Y > MathF.Abs(left.X) && left.Y > MathF.Abs(left.Z), $"{left}");
+    }
+
+    [Theory, InlineData(28, 0), InlineData(28, 180), InlineData(20, 90)]
+    public void Steam_comes_out_of_the_hood_of_a_car_that_leans(float slope, float heading)
+    {
+        foreach (var v in Cars)
+        {
+            int seen = 0;
+            var effects = new CarEffects(Settings);
+            Fall(v, slope, heading, effects, c => effects.Fume(c, 1), (c, puff) =>
+            {
+                float off = Off(puff, new(v.Length * .4f, v.Width * .3f, v.SideHeight), c);
+                Assert.True(off < .2f, $"{v.Name}: {off:F2} m off, roll {c.Latest.Roll:F2}");         // the puffs of a cloud are .11 m apart
                 seen++;
-            }
-            puffs = n;
-        };
-        for (int i = 0; i < 120; i++) car.Advance(new(0, 0), 1 / 60.0);
-        Assert.True(seen > 5);
+            });
+            Assert.True(seen > 9);
+        }
     }
 }

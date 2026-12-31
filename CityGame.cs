@@ -734,8 +734,7 @@ public sealed partial class CityGame : Game
         _stepped++;
         _trainBodies?.Move(Clock, car.Latest.InWorld.X, car.Latest.InWorld.Y);
         MovePeople(Traffic.Player.Of(car));
-        _effects.Step(car);
-        Fume(car);
+        Smoke(car);
         Session?.Step(car);
         Sky.Step((float)CarPhysics.Car.Step);                                              // with the car, so that a recorded drive has the same clouds
     }

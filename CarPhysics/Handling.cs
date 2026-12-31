@@ -10,16 +10,20 @@ public sealed class CarValues
     public float TopSpeed, Acceleration, Braking, Grip, RearSlide, GripLoss, SteerAtSpeed, CurbKick;
     public string Body = "", Wheel = "";
     public float Length, Width, Wheelbase, Track, AxlesAhead, WheelRadius, TireWidth;
-    public float ExhaustBack, ExhaustRight, ExhaustHeight, CameraDistance, CameraHeight;
+    public float ExhaustBack, ExhaustHeight, CameraDistance, CameraHeight;
     public float ReverseSpeed, Coasting, AirDrag, AirSpeed, SteerSlow, SteerSpeed, SteerIn, SteerBack, Caster;
     public float FrontWeight, MassHeight, YawInertia, PitchInertia, RollInertia, BrakeFront, SlipPeak;
     public float Spring, Damping, WheelDrop, WheelTravel, Clearance, CurbDrag;
+    public float[] ExhaustRight = Array.Empty<float>();
     public float[] Gears = Array.Empty<float>();
     public float LeastPull, ReverseGear, FinalDrive, Idle, Redline, ShiftUp, ShiftDown, ShiftTime;
     // The first recordings have none of these. Without them a car is as all cars were then
     [Optional] public string Name = "Car";
     [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1;
     [Optional] public float RoofHeight = 1.5f, RoofBack = .88f, RoofAhead = .25f, RoofWidth = .86f, SideHeight = .85f;
+
+    /// <summary>The end of one of its tailpipes, on the car.</summary>
+    public Vector3 Exhaust(int pipe) => new(-ExhaustBack, -ExhaustRight[pipe], ExhaustHeight);
 
     Vector3[]? _corners;
     /// <summary>
