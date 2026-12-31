@@ -339,6 +339,18 @@ public class CloudPictureTests
         Assert.True(n[2] == 0 && n[3] > 2000, text);
     }
 
+    /// <summary>The user: "the hills in the background get foggy when the rain turns on, but the clouds themselves do not".</summary>
+    [Fact]
+    public void Rain_hides_low_clouds_as_much_as_the_land_under_them()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("rain-veil");
+        Assert.True(code == 0, text);
+        var left = text.Split(' ').Select(int.Parse).ToArray();          // percent of the contrast: of the land, the clouds over it, and those high up
+        Assert.True(Math.Abs(left[0] - left[1]) < 20, text);          // the haze lies a little thicker in low valleys
+        Assert.True(left[2] > left[1] + 5 && left[2] < 70, text);
+    }
+
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>
     [Fact]
     public void Inside_of_a_cloud_there_is_only_mist()

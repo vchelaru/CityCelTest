@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -592,6 +592,74 @@ static string Smoke()
     return Enumerable.Range(430, 130).Sum(y => Enumerable.Range(780, 220).Count(x => picture[y * 1280 + x] is var c && c.R < 45 && c.G is > 90 and < 125 && c.B is > 100 and < 140)).ToString();
 }
 
+// A shop, and the car before it with a strip of white dust between them. By how many percent the dust veils the lines of the shop, its walls right beside those lines, and the line around the roof of the car.
+static string Dust()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("konbini", 160, 78, 0, 0));
+    var settings = Effects.EffectSettings.Parse(File.ReadAllText("effects.txt"));
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityRuns.Shot With(float dust) => new("", "", 160, 50, 0, Eye: new(160, 42, 2.6f), Target: new(160, 60, 2.2f), Talk: g =>
+    {
+        settings.DustAmount = dust;
+        var (leaves, from) = (g.CarEffects.Leaves, g.Car.InWorld - g.Car.Position);
+        leaves.Clear();
+        for (int i = 0; i < 120; i++) leaves.Move(new DustStrip(56 - from.Y, 64 - from.Y), settings, new(30, 0), new(160 - from.X, 42 - from.Y, 2.6f), g.CarEffects.Time);
+        return true;
+    });
+    CityGame.Take(new CityRuns([With(0), With(0), With(4)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "dust.png") });
+    // the first picture after a load can differ in a pixel, so it doesn't count
+    int Sum(int picture, int x, int y) => pictures[picture][y * 1280 + x] is var c ? c.R + c.G + c.B : 0;
+    float Veil(int x, int y) => 100f * (Sum(2, x, y) - Sum(1, x, y)) / (765 - Sum(1, x, y));
+    (List<float> lines, List<float> walls, List<float> car) = ([], [], []);
+    for (int y = 302; y < 400; y++)
+        for (int x = 480; x < 800; x++)
+        {
+            if (Sum(1, x, y) >= 200) continue;
+            foreach (int beside in new[] { x - 3, x + 3 })
+            {
+                if (Sum(1, beside, y) is not (> 300 and < 690)) continue;
+                lines.Add(Veil(x, y));
+                walls.Add(Veil(beside, y));
+            }
+        }
+    for (int y = 445; y < 456; y++)
+        for (int x = 480; x < 680; x++) if (Sum(1, x, y) < 200) car.Add(Veil(x, y));
+    return FormattableString.Invariant($"{lines.Average():0} {walls.Average():0} {car.Average():0}");
+}
+
+// A shop behind the circle of a spot, and the car before it. By how many percent the rim covers the lines of the shop, its walls right beside those lines, and the line around the front of the car.
+static string Circle()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("konbini", 164, 78, 0, 0));
+    var book = Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityRuns.Shot With(Stories.StoryBook talks) => new("", "", 155, 50, 0, Eye: new(160, 42, 1.2f), Target: new(160, 60, 1.2f), Talk: g => { g.Story.Book = talks; g.Story.Drive(g.Car.InWorld, 0); return true; });
+    CityGame.Take(new CityRuns([With(Stories.StoryBook.Empty), With(Stories.StoryBook.Empty), With(book)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "circle.png") });
+    // the first picture after a load can differ in a pixel, so it doesn't count
+    bool Ink(int x, int y) => pictures[1][y * 1280 + x] is var c && c.R < 75 && c.G < 75 && c.B < 75;
+    int Red(int picture, int x, int y) => pictures[picture][y * 1280 + x].R;
+    float Veil(int x, int y) => 100f * (Red(2, x, y) - Red(1, x, y)) / (245 - Red(1, x, y));
+    (List<float> lines, List<float> walls, List<float> car) = ([], [], []);
+    for (int y = 364; y < 384; y++)
+        for (int x = 592; x < 890; x++)
+            foreach (int beside in new[] { x - 3, x + 3 })
+            {
+                if (!Ink(x, y) || Ink(beside, y) || Red(1, beside, y) >= 180) continue;
+                lines.Add(Veil(x, y));
+                walls.Add(Veil(beside, y));
+            }
+    // the front of the car: ink with the bright ground right beside it
+    for (int y = 385; y < 450; y++)
+        for (int x = 200; x < 282; x++) if (Ink(x, y) && Red(1, x + 3, y) > 100 && Red(1, x + 5, y) > 100) car.Add(Veil(x, y));
+    return FormattableString.Invariant($"{lines.Average():0} {walls.Average():0} {car.Average():0}");
+}
+
 // An empty city in the low sun, then with a mountain in the west that stands high over the sun, one that hides it up to a little over its middle, and one that just hides it: how many pixels of the ground are in warm light, and how strong the rays of the sun are in percent.
 static string Hill()
 {
@@ -733,6 +801,32 @@ static string ClosedSky()
         return $"{pictures.Take(6).Sum(p => sky.Count(i => p[i].B - p[i].R > 60))} {sky.Count(i => pictures[0][i] != pictures[6][i])}";
     }
     return $"{Under(.4f)} {Under(1)}";
+}
+
+// Land far away with clouds low over it, and clouds high up, without rain and in the haze of a downpour without its drops: how much of the contrast of each is left, in percent.
+static string RainVeil()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var eye = new Microsoft.Xna.Framework.Vector3(160, 50, 60);
+    foreach (float up in new[] { .04f, .8f })
+        foreach (float rain in new[] { 0f, 1 })
+        {
+            CityRuns.Shot shot = new("", "", 160, 50, 0, Eye: eye, Target: eye + new Microsoft.Xna.Framework.Vector3(1, 0, up) * 100, Talk: g =>
+            {
+                g.Sky.Begin(new(1, 300, new(11, 4.5f), rain));
+                g.Renderer.Clouds!.Plan.Rain.Drops = g.Renderer.Clouds.Plan.Rain.Splashes = 0;
+                g.BeginRain();
+                return true;
+            });
+            CityGame.Take(new CityRuns([shot], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", $"veil{up}{rain}.png") });
+        }
+    // from one pixel to the one beside it, so that a smooth haze counts nothing
+    float Contrast(int picture, int top, int bottom) => Enumerable.Range(top, bottom - top).Sum(y => Enumerable.Range(400, 480).Sum(x => { var (a, b) = (pictures[picture][y * 1280 + x], pictures[picture][y * 1280 + x + 1]); return Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B); }));
+    float Left(int from, int top, int bottom) => 100 * Contrast(from + 1, top, bottom) / Contrast(from, top, bottom);
+    return FormattableString.Invariant($"{Left(0, 400, 480):F0} {Left(0, 320, 360):F0} {Left(2, 480, 600):F0}");
 }
 
 static string UnderClouds()
@@ -1423,4 +1517,13 @@ public class Mouse : System.Reflection.DispatchProxy
         if (method.ReturnType == typeof(bool)) return name == Button || name == "PrimaryDown" && Button == "PrimaryPush" || name == "PrimaryClickNoSlide" && Button == "PrimaryClick";
         return method.ReturnType.IsValueType && method.ReturnType != typeof(void) ? Activator.CreateInstance(method.ReturnType) : null;
     }
+}
+
+/// <summary>Level ground that gives white dust in a strip.</summary>
+sealed class DustStrip(float from, float to) : Effects.ILeafWorld
+{
+    public CarPhysics.GroundPoint GroundAt(System.Numerics.Vector2 p, float below) => new(0, CarPhysics.Surface.Grass);
+    public bool IsSolid(System.Numerics.Vector3 p) => false;
+    public Effects.Loose LooseAt(System.Numerics.Vector2 p) => p.Y > from && p.Y < to ? new(1, 0xFFFFFFFF, 0xFFFFFFFF, false) : default;
+    public void Crowns(System.Numerics.Vector2 around, float reach, List<Effects.Crown> into) { }
 }

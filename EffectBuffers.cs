@@ -170,7 +170,7 @@ public sealed class EffectBuffers : IDisposable
 
     /// <summary>
     /// Steam, tire smoke and exhaust. After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
-    /// whole stack is left as its outline. Leaves in the wind come last. Returns the number of draw calls.
+    /// whole stack is left as its outline. Leaves in the wind come last, without the dust, see DrawDust. Returns the number of draw calls.
     /// </summary>
     public int DrawPuffs()
     {
@@ -184,6 +184,11 @@ public sealed class EffectBuffers : IDisposable
         DrawCopies(_ball, _ballIndex, _count);
         return 2 + _leaves.Draw();
     }
+
+    public bool HasDust => _leaves.HasDust;
+
+    /// <summary>Dust in the wind, after the outlines. Returns the number of draw calls.</summary>
+    public int DrawDust() => _leaves.DrawDust();
 
     /// <summary>A ball of radius 1.</summary>
     static (VertexBuffer, IndexBuffer) Ball(GraphicsDevice device)

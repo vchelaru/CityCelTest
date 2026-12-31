@@ -16,6 +16,8 @@ public sealed class SpotMesh
     /// <summary>xyz, and w: below 0 on the ground, or how far up the rim, from 0 to 1.</summary>
     public readonly List<Vector4> Vertices = new();
     public readonly List<int> Index = new();
+    /// <summary>How many of Index are paint on the ground. The rim comes after them.</summary>
+    public int Ground { get; private set; }
     readonly Spot _spot;
     readonly World _world;                                // counted from the spot
     readonly float _cell;
@@ -65,6 +67,7 @@ public sealed class SpotMesh
                 if (Beside(i, j) is var z && !float.IsNaN(z)) Square(new Vector2(i, j) * _cell, _cell, z);
                 yield return false;
             }
+        Ground = Index.Count;
         int around = (int)MathF.Ceiling(MathF.Tau * _spot.Radius / Edge);
         Vector3? last = null;
         for (int k = 0; k <= around; k++)
