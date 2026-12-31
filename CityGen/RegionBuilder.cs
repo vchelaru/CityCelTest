@@ -100,7 +100,9 @@ public sealed class RegionBuilder
         CheckHubs();
         CheckLand();
         if (_mistakes.Count > 0 && _plan.Land != null) yield break;
-        foreach (var f in _plan.Freeways) { Lay(f); yield return null; }
+        // finding their ways takes long, and none needs another
+        if (Beside.Alone) foreach (var f in _plan.Freeways) { Lay(f, Way(f)); yield return null; }
+        else foreach (var (f, on) in _plan.Freeways.Zip(Beside.Each(_plan.Freeways.Count, i => Way(_plan.Freeways[i])))) Lay(f, on);
         _plan.Land?.Pass(_region.Freeways);
         // only now, because that cuts the rivers deeper beside a road, too
         foreach (var _ in LandRails.Lay(_region)) yield return null;
@@ -313,13 +315,17 @@ public sealed class RegionBuilder
         return new Curve(points, aOut, (-bOut.X, -bOut.Y));
     }
 
-    void Lay(FreewayPlan f)
+    Freeway Way(FreewayPlan f)
     {
         var (a, aOut) = EndOf(f.From);
         var (b, bOut) = EndOf(f.To);
         var on = _plan.Land?.Lay(f, (a.X + aOut.X * Mouth, a.Y + aOut.Y * Mouth), aOut, (b.X + bOut.X * Mouth, b.Y + bOut.Y * Mouth), bOut) ?? new Freeway(f, LineOf(f));
+        return on.Narrow ? on : on with { Openings = Openings.Find(on) };
+    }
+
+    void Lay(FreewayPlan f, Freeway on)
+    {
         var line = on.Line;
-        if (!on.Narrow) on = on with { Openings = Openings.Find(on) };
         _region.Freeways.Add(on);
 
         var road = _region.Land.Add(LandRails.Section(f));

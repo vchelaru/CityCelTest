@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -80,7 +80,7 @@ static string Between(string spot, string[] pairs)
     }));
 }
 
-// Opens the map, changes city.txt to another file and loads it as H does while the map is open, and clicks at 960,310. Then opens the map while driving.
+// Opens the map, changes city.txt to another file and loads it as H does while the map is open, and puts the car at 960,310. Then opens the map while driving.
 static string OpenMap(string file)
 {
     var map = new CityRuns.Shot("", "", 0, 0, 0, Map: true);
@@ -94,7 +94,7 @@ static string OpenMap(string file)
         File.Copy(file, "city.txt", true);
         game.Reload();
     }) { Picture = Path.Combine("out", "first.png") });
-    game.ClickMap(game.OnMap(new(960, 310)));
+    game.JumpTo(new(960, 310));
     var landed = game.Car;
     static bool Sea(Microsoft.Xna.Framework.Color[] map) => map.Count(p => p == new Microsoft.Xna.Framework.Color(60, 130, 210)) > 5000;
 
@@ -1182,13 +1182,13 @@ static string Wiper()
     return string.Join(' ', pictures.Select(p => Enumerable.Range(440, 65).Sum(y => Enumerable.Range(560, 170).Count(x => p[y * 1280 + x] is var c && c.R is > 70 and < 130 && c.B > 140))));
 }
 
-// Clicks on the playground on the map. Then drives onto a ramp and onto the bridge there, and each time loads the city as H does and drives on a little.
+// Puts the car on the playground. Then drives onto a ramp and onto the bridge there, and each time loads the city as H does and drives on a little.
 static string PlaygroundH()
 {
     City.Open();
     var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null));
     var at = Playground.InCity;
-    game.ClickMap(game.OnMap(at + new System.Numerics.Vector2(100, 20)));
+    game.JumpTo(at + new System.Numerics.Vector2(100, 20));
     var landed = game.Car;
     var lines = new List<string> { FormattableString.Invariant($"car at {landed.InWorld.X - at.X:0.#},{landed.InWorld.Y - at.Y:0.#} heading {landed.Heading:0.#}") };
     foreach (var (x, y, seconds, gas) in new[] { (-45, 27, 3.8f, 1f), (-68, -45, 4.4f, .6f) })
@@ -1205,86 +1205,229 @@ static string PlaygroundH()
     return string.Join('\n', lines);
 }
 
-// Clicks with the mouse on a place of the open map, until the car is there. frame: after each frame, how long it took in ms.
-static void ClickOn(CityGame game, System.Numerics.Vector2 place, Action<double>? frame = null)
+// Holds the sticks and a button of a gamepad for so many seconds, one frame at least, and lets go.
+static void HoldPad(CityGame game, double seconds, float x = 0, float y = 0, float right = 0, Microsoft.Xna.Framework.Input.Buttons button = 0)
 {
-    var at = game.OnMap(place);
-    game.Hand = new(at.X, at.Y, 0, Microsoft.Xna.Framework.Input.ButtonState.Pressed, default, default, default, default);
-    var before = game.Car.InWorld;
-    for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.Car.InWorld == before || game.Cover > 0) && all.Elapsed.TotalSeconds < 60; )
-    {
-        var one = System.Diagnostics.Stopwatch.StartNew();
-        game.RunOneFrame();
-        game.Hand = default;
-        frame?.Invoke(one.Elapsed.TotalMilliseconds);
-    }
+    var down = Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+    game.HandPad = new(new Microsoft.Xna.Framework.Input.GamePadThumbSticks(new(x, y), new(0, right)), default, new(button), new(default, button == Microsoft.Xna.Framework.Input.Buttons.DPadDown ? down : default, default, default));
+    var held = System.Diagnostics.Stopwatch.StartNew();
+    do game.RunOneFrame(); while (held.Elapsed.TotalSeconds < seconds);
+    game.HandPad = default;
+    game.RunOneFrame();
 }
 
-// Clicks on the map with the mouse, on a street and then far from any, and in the next frame clicks elsewhere and presses R and M. For each click: how many pixels of the ring there are around it before the click and in the first
-// frame after it, how many of its frames have the car where it was, whether the picture ever got brighter again before the car was there, how far from the place it stands then, and whether the map is still open.
-// With a folder, or - for none, and places: only clicks on those, with a picture of every frame, and how long it took.
-static string MapClick(string[] a)
+// Uses the map and the window of the pause with a gamepad: Back opens the map, the left stick moves the ring and not the car, B and Back close it, and Restart is a row of the pause.
+static string MapPad()
 {
     City.Open();
-    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = a.Length > 0 });
-    game.ShowMap(false);
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
     game.Runs = new CityRuns(Array.Empty<string>());
-    var keys = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
     var lines = new List<string>();
-    var pixels = new Microsoft.Xna.Framework.Color[1280 * 720];
-    int shots = 0;
-    // the picture is still there while the game draws its components
-    var see = new Seen(game, () => { if (a.Length == 0) game.GraphicsDevice.GetBackBufferData(pixels); else if (a[0] != "-") CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(a[0], $"{shots++:000}.png")); });
-    game.Components.Add(see);
-    try
-    {
-        foreach (var place in a.Length > 0 ? a[1..] : ["160,50", "100,-160"])
-        {
-            see.Visible = a.Length == 0;
-            var to = place.Split(',').Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is var p ? new System.Numerics.Vector2(p[0], p[1]) : default;
-            for (var settle = System.Diagnostics.Stopwatch.StartNew(); a.Length > 0 && (settle.Elapsed.TotalSeconds < 1 || !game.AllThere); ) game.RunOneFrame();
-            PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
-            game.RunOneFrame();
-            var (at, before) = (game.OnMap(to), game.Car.InWorld);
-            see.Visible = true;
-            int Ring() => Enumerable.Range(0, 80 * 80).Select(i => (X: at.X - 40 + i % 80, Y: at.Y - 40 + i / 80)).Count(q => q.X is >= 0 and < 1280 && q.Y is >= 0 and < 720 && pixels[q.Y * 1280 + q.X] is { R: > 245, G: > 210 and < 230, B: < 60 });
-            double Light() => pixels.Average(c => c.R + c.G + c.B);
-            int none = Ring(), first = -1, frames = 0;
-            double light = Light(), there = 0;
-            bool brighter = false;
-            var times = new List<double>();
-            ClickOn(game, to, ms =>
-            {
-                times.Add(ms);
-                if (there == 0 && game.Car.InWorld != before) there = times.Sum();
-                if (a.Length > 0) return;
-                if (first < 0) first = Ring();
-                if (there == 0)
-                {
-                    frames++;
-                    brighter |= Light() > light + 1;
-                    light = Light();
-                }
-                keys.Clear();
-                if (times.Count > 1) return;
-                keys.AddRange([Microsoft.Xna.Framework.Input.Keys.R, Microsoft.Xna.Framework.Input.Keys.M]);
-                game.Hand = new(300, 300, 0, Microsoft.Xna.Framework.Input.ButtonState.Pressed, default, default, default, default);
-            });
-            game.RunOneFrame();
-            lines.Add(a.Length == 0 ? FormattableString.Invariant($"{none} {first} {frames} {brighter} {System.Numerics.Vector2.Distance(game.Car.InWorld, to):0} {game.ShowsMap}")
-                : FormattableString.Invariant($"{place}: there after {there:0} ms, faded in after {times.Sum():0}. The longest frames: {string.Join(' ', times.Order().TakeLast(5).Select(t => t.ToString("0")))}"));
-        }
-    }
-    finally
-    {
-        game.Components.Remove(see);
-        keys.Clear();
-        game.Hand = default;
-    }
+    void Push(Microsoft.Xna.Framework.Input.Buttons b) => HoldPad(game, 0, button: b);
+    void Say(string what) => lines.Add($"{what}: map {game.ShowsMap}, pause {game.Pause.Open}");
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    Say("Back");
+    var (car, ring) = (game.Car.InWorld, game.MapHand.Ring);
+    HoldPad(game, .3, x: .8f);
+    lines.Add($"stick: ring {(game.MapHand.Ring.X > ring.X + 20 ? "moves" : "stands")}, car {(game.Car.InWorld == car ? "stands" : "drives")}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.B);
+    Say("B");
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    Say("Back twice");
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Start);
+    Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+    Push(Microsoft.Xna.Framework.Input.Buttons.A);
+    Say("Restart");
+    lines.Add($"car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) > 3 ? "is back" : "stays")}");
+    // in a circle, whose talk Enter begins
+    var place = game.Story.Book.Spots[0].Place;
+    game.Put(new(place.X, place.Y), 0);
+    HoldPad(game, .3);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    Push(Microsoft.Xna.Framework.Input.Buttons.A);
+    lines.Add($"Enter and A on the map: talks {(game.Story.Talk != null)}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.A | Microsoft.Xna.Framework.Input.Buttons.B);
+    lines.Add($"A while B closes it: map {game.ShowsMap}, talks {(game.Story.Talk != null)}");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"Enter after it: talks {(game.Story.Talk != null)}");
     return string.Join('\n', lines);
 }
 
-// Plays with the recording on: from the start, after a click on the map, after changes to the car's file and city.txt that H loads, and with another car. Says which file it is in.
+// In the real city: pictures of the ring of the gamepad in Yunohana and on the whole land, beside the sign of the paint shop and on it.
+static string MapRing(string folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var place = game.Story.Book.Spots.First(s => s.Opens == "paint_shop").Place;
+    game.Put(place + new System.Numerics.Vector2(40, 0), 0);
+    HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
+    void See(string name)
+    {
+        HoldPad(game, 1);
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
+    void To(System.Numerics.Vector2 at)
+    {
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 10 && at - game.MapHand.Ring is var off && off.Length() > 6; )
+        {
+            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
+            HoldPad(game, 0, off.X, -off.Y);
+        }
+    }
+    System.Numerics.Vector2 Sign() => game.MapTargets.First(t => t.Name == "Paint shop").At;
+    foreach (var where in new[] { "town", "land" })
+    {
+        To(Sign() + new System.Numerics.Vector2(70, 50));
+        See($"ring-{where}-beside");
+        To(Sign());
+        See($"ring-{where}-on");
+        HoldPad(game, 4, right: -1);
+    }
+    // with the mouse, from Sakura: the wheel out, a drag, and a click on the Playground
+    string on = $"on {game.MapHand.On?.Name}";
+    HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.B);
+    game.Put(Spot.Read("Sakura.Ekimae at 600 ahead", game.Region) is var sakura ? new(sakura.X, sakura.Y) : default, 0);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+    void Hand(float x, float y, bool down = false, int wheel = -240)
+    {
+        game.Hand = new((int)x, (int)y, wheel, down ? Microsoft.Xna.Framework.Input.ButtonState.Pressed : default, default, default, default, default);
+        game.RunOneFrame();
+    }
+    foreach (int wheel in new[] { 0, -240 }) for (int i = 0; i < 200; i++) Hand(640, 360, wheel: wheel);
+    for (int x = 640; x <= 760; x += 10) Hand(x, 360, true);
+    Hand(760, 360);
+    var playground = game.OnMap(Playground.InCity);
+    Hand(playground.X, playground.Y, true);
+    for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 3; ) Hand(playground.X, playground.Y);
+    See("mouse-destination");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.OemMinus, 3);
+    See("mouse-far");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+    See("mouse-street");
+    game.Hand = default;
+    return on;
+}
+
+// How long the frames of the open map take in a window of 1920 x 1080 of the real city, from each place: while it zooms all the way out and back in, and moves.
+static string MapTimes(string[] places)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1920, 1080)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var lines = new List<string>();
+    foreach (var place in places)
+    {
+        var shot = Spot.Read(place, game.Region);
+        game.Put(new(shot.X, shot.Y), 0);
+        for (var settle = System.Diagnostics.Stopwatch.StartNew(); settle.Elapsed.TotalSeconds < 1 || !game.AllThere; ) game.RunOneFrame();
+        void Run(string name, int frames, float x = 0, float right = 0, Microsoft.Xna.Framework.Input.Buttons button = 0)
+        {
+            var times = new List<double>();
+            for (int i = 0; i < frames; i++)
+            {
+                game.HandPad = new(new Microsoft.Xna.Framework.Input.GamePadThumbSticks(new(x, 0), new(0, right)), default, new(i == 0 ? button : 0), default);
+                var one = System.Diagnostics.Stopwatch.StartNew();
+                game.RunOneFrame();
+                FrameTimer.Finish();
+                times.Add(one.Elapsed.TotalMilliseconds);
+                while (one.Elapsed.TotalMilliseconds < 16.6) Thread.SpinWait(50);
+            }
+            times.Sort();
+            lines.Add(FormattableString.Invariant($"{place}, {name}: median {times[frames / 2]:0.0} ms, longest {string.Join(' ', times.TakeLast(4).Select(t => t.ToString("0.0")))}"));
+        }
+        Run("opens", 10, button: Microsoft.Xna.Framework.Input.Buttons.Back);
+        Run("zooms out", 180, right: -1);
+        Run("zooms in", 180, right: 1);
+        Run("moves", 180, x: 1);
+        Run("closes", 2, button: Microsoft.Xna.Framework.Input.Buttons.B);
+    }
+    game.HandPad = default;
+    return string.Join('\n', lines);
+}
+
+// Sets a destination with a click on the map, removes it with a click on its flag, sets it again and arrives. Then the same with the gamepad while a quest leads somewhere else.
+static string MapGoal()
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var lines = new List<string>();
+    var start = new System.Numerics.Vector2(110, 48);
+    game.Put(start, 0);
+    void Wait(double seconds) { for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < seconds; ) game.RunOneFrame(); }
+    void Click(System.Numerics.Vector2 place, bool twice = false)
+    {
+        var at = game.OnMap(place);
+        foreach (var button in Enumerable.Repeat(new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default }, twice ? 2 : 1).SelectMany(b => b))
+        {
+            game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
+            game.RunOneFrame();
+        }
+        Wait(.5);
+    }
+    static string At(System.Numerics.Vector2? p) => p is { } d ? FormattableString.Invariant($"{d.X:0},{d.Y:0}") : "none";
+    void Say(string what) => lines.Add($"{what}: destination {At(game.Destination)}, line {At(game.LineTo)}, map {game.ShowsMap}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, start) < 1 ? "stands" : "is elsewhere")}");
+    try
+    {
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Click(new(190, 70));                                                         // beside the road
+        Say("click");
+        Click(game.Destination ?? default);
+        Say("on its flag");
+        Click(new(190, 70));
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        game.Put(game.Destination ?? default, 0);
+        Wait(.1);
+        Say("there");
+        game.Put(start, 0);
+        game.Story.Start("begin");
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.StoryView.Talks || all.Elapsed.TotalSeconds < .2) && all.Elapsed.TotalSeconds < 5; ) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+        Wait(.5);
+        Say("quest");
+        HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
+        HoldPad(game, .7, x: 1);
+        HoldPad(game, .5, button: Microsoft.Xna.Framework.Input.Buttons.A);
+        lines.Add($"A: {(game.Destination != null && game.LineTo == game.Destination ? "the line leads there" : "wrong")}");
+        var own = game.Destination ?? default;
+        HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.B);
+        game.Put(own, 0);
+        Wait(.5);
+        Say("there, with the quest");
+        void Fast(string what)
+        {
+            for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.ShowsMap || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; ) game.RunOneFrame();
+            Say(what);
+            lines.Add($"at the closest road: {System.Numerics.Vector2.Distance(game.Car.InWorld, new(198, 70)) < 8}");
+        }
+        game.Put(start, 0);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Click(new(190, 70), twice: true);
+        Fast("double click");
+        game.Put(start, 0);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Click(new(190, 70));
+        HoldPad(game, .1, x: .3f);
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 10 && game.OnMap(new(190, 70)) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
+        {
+            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
+            HoldPad(game, 0, off.X, -off.Y);
+        }
+        HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X);
+        Fast("X");
+    }
+    finally { game.Hand = default; }
+    return string.Join('\n', lines);
+}
+
+// Plays with the recording on: from the start, after the car was put elsewhere, after changes to the car's file and city.txt that H loads, and with another car. Says which file it is in.
 static string Play()
 {
     City.Open();
@@ -1294,8 +1437,7 @@ static string Play()
     game.Record();
     void Drive(float seconds, float gas, float steer) { for (float t = 0; t < seconds; t += 1 / 50f) game.Drive(new(gas, steer), 1 / 50f); }
     Drive(3, 1, .2f);
-    PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
-    ClickOn(game, Playground.InCity);
+    game.JumpTo(Playground.InCity);
     Drive(9, 1, 0);
     File.WriteAllText("cars/kei.txt", Regex.Replace(File.ReadAllText("cars/kei.txt"), @"^(grip\s+)\S+", "${1}5", RegexOptions.Multiline));
     File.AppendAllText("city.txt", "\n# changed\n");

@@ -148,6 +148,7 @@ From Enter after `dotnet run -c Release` until the car can be driven, on a Ryzen
 | Building the region: a town asks for the lots and streets near a place (`Taken`, `Touch` in `CityBuilder.cs`) instead of going through all of them, and the towns, tree rows and railings are made side by side (`Beside.Each`) | the region 10.3 to about 4.5 s, the whole start about 5 s *(hidden starts in turns, 3 each)* | kept. The same city, bit for bit |
 | The ground around the car: the blocks of each square, the squares of the far land, the roads between the towns and their railings are made side by side while the game starts (`Sections` in `LandMesh.cs`, `Own` in `SceneArea.cs`); one of these jobs kept all others waiting for 2 s | this part 7.4 to about 4.3 s, the whole start about 2.5 s *(hidden starts in turns, 3 each, one pair in a busy moment)* | kept. The same triangles in the same order |
 | Settings of .NET for the start: larger first generation, server or not concurrent garbage collector, `RetainVM`, no `TieredPGO`, `QuickJitForLoops` | within the noise, the last one 2 to 3 s slower *(2 turns)* | dropped |
+| The ways of the roads between the towns are found side by side (`Way` in `RegionBuilder.cs`) | the region about 4.6 to 3.8 s *(hidden starts in turns, 3 each, the last pair in a busy moment)* | kept. The same city |
 
 What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on a busy Mac *(rough)*. Vertices: the same into a picture of 32 x 18.
 

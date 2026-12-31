@@ -19,6 +19,20 @@ public readonly record struct MapView(double X0, double Y1, double Scale)
     /// <summary>The land on a picture of this size.</summary>
     public Rect Seen(int width, int height) => new(X0, Y1 - height / Scale, X0 + width / Scale, Y1);
 
+    /// <summary>So much closer. The land under this pixel stays there.</summary>
+    public MapView Zoom(Vector2 at, double by) => new(X0 + at.X / Scale * (1 - 1 / by), Y1 - at.Y / Scale * (1 - 1 / by), Scale * by);
+
+    /// <summary>The land goes along by so many pixels.</summary>
+    public MapView Move(Vector2 by) => new(X0 - by.X / Scale, Y1 + by.Y / Scale, Scale);
+
+    /// <summary>The closest one that shows nothing outside of what another one shows on a picture of the same size.</summary>
+    public MapView Within(MapView whole, int width, int height)
+    {
+        if (Scale <= whole.Scale) return whole;
+        double right = whole.X0 + width / whole.Scale - width / Scale, bottom = whole.Y1 - height / whole.Scale + height / Scale;
+        return this with { X0 = Math.Clamp(X0, whole.X0, right), Y1 = Math.Clamp(Y1, bottom, whole.Y1) };
+    }
+
     /// <summary>All hubs and freeways, and some land around them. beside: how much.</summary>
     public static Rect Around(Region region, double? beside = null)
     {

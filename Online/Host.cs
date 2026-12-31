@@ -10,7 +10,7 @@ public sealed class Host : Party
     const string Letters = "ACDEFGHJKLMNPQRTUVWXY34679";                // none that looks like another
     internal const int CodeLetters = 8;                                 // 200 billion codes: whoever tries a million in a second needs a day for half of them
     const int Answers = 10;                                             // in a second, to those who are refused. The right code always gets in
-    const double Quiet = 5;                                             // s after which a player who is silent makes room for a new one: longer than H takes
+    const double Quiet = 5;                                             // s after which a player who is silent makes room for a new one
     const int MostAsking = 8;
     const double Fastest = 70;                                          // m/s that a car goes in the long run, also one that a storm carries
     const double Stuck = 3;                                             // s after which one that goes on elsewhere without a word is believed
@@ -253,6 +253,11 @@ public sealed class Host : Party
             if (Now - g.Link.Heard > Silence || g.Link.Full) { g.Link.Bye(); Leaves(n); continue; }
             g.Link.Send(Now, Poses(i => i == 0 ? Own : _guests[i]?.Pose, n));
         }
+    }
+
+    private protected override void SayAlive()
+    {
+        foreach (var g in _guests) g?.Link.Lives();
     }
 
     public override void Dispose()
