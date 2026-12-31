@@ -4,6 +4,18 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-cars/supercar-driving.jpg"><img src="2026-12-30-cars/supercar-driving.jpg" width="480" alt="The supercar on the freeway, as the driver sees it"></a><br>
+The supercar on the freeway, as the driver sees it
+
+<a href="2026-12-30-cars/supercar-side.jpg"><img src="2026-12-30-cars/supercar-side.jpg" width="480" alt="The supercar from the side"></a><br>
+The supercar from the side
+
+<a href="2026-12-30-cars/supercar-front.jpg"><img src="2026-12-30-cars/supercar-front.jpg" width="480" alt="The supercar from the front, with the sports car behind it"></a><br>
+The supercar from the front, with the sports car behind it
+
+<a href="2026-12-30-cars/supercar-behind.jpg"><img src="2026-12-30-cars/supercar-behind.jpg" width="480" alt="The supercar from behind, beside the sports car"></a><br>
+The supercar from behind, beside the sports car
+
 <a href="2026-12-30-cars/far-car-outlines.jpg"><img src="2026-12-30-cars/far-car-outlines.jpg" width="480" alt="Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)"></a><br>
 Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)
 

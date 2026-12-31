@@ -153,23 +153,23 @@ sealed class HitCars
         if (hit.Speed <= hit.Harmless) return;
         if (!_cars.TryGetValue(body, out var car))
         {
-            if (_free.Count == 0) MakeRoom(body);
+            if (_free.Count == 0 && !MakeRoom(body)) return;
             _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(hit);
     }
 
-    /// <summary>The one that is farthest from this one becomes whole, but a truck stays without boxes.</summary>
-    void MakeRoom(int body)
+    /// <summary>The one that is farthest from the car becomes whole, but a truck stays without boxes. False when this one is farther than all.</summary>
+    bool MakeRoom(int body)
     {
-        var far = _cars.Values.MaxBy(c => Flat.Distance(Where(c.Body), Where(body)))!;
+        var far = _cars.Values.MaxBy(c => _things.FromCar(c.Body))!;
+        if (_things.FromCar(far.Body) < _things.FromCar(body)) return false;
         bool empty = far.Boxless || far.Damage.Off.Any(CarDamage.IsBox);
         Forget(far.Body);
         if (empty) Empty(far.Body);
+        return true;
     }
-
-    Flat Where(int body) => _things.Place(body, default).At is var at ? new(at.X, at.Y) : default;
 
     /// <summary>In short steps, see Beside.</summary>
     static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint, bool unloads = false)

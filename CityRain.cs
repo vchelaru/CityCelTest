@@ -1,6 +1,7 @@
 using CarPhysics;
 using Daylight;
 using Microsoft.Xna.Framework;
+using Flat = System.Numerics.Vector2;
 using Flat3 = System.Numerics.Vector3;
 
 namespace CityCelTest;
@@ -11,28 +12,76 @@ public sealed partial class CityGame
     readonly RainRoofs _roofs = new();
     readonly Look _wet = new();
     RainBuffers? _rainBuffers;
+    RainHouses? _houses;
 
     /// <summary>As at the start of the game, and with the air as after a long time of that rain.</summary>
     internal void BeginRain()
     {
         _rain.Begin(Sky.Now.Rain, _cloudPlan!.AtGround(Sky.Now.Wind), _cloudPlan.Rain);
         Haze.Settle(Sky.Now.Rain, _cloudPlan.Rain);
+        Haze.Covered = Covered();
     }
 
     void StepRain()
     {
         _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain);
         Haze.Weather((float)CarPhysics.Car.Step, _rain.Falls, _cloudPlan.Rain);
+        Haze.Covered += (Covered() - Haze.Covered) * (1 - MathF.Exp(-(float)CarPhysics.Car.Step / .4f));
+    }
+
+    /// <summary>How many meters of roof there are ahead of the car.</summary>
+    float Covered()
+    {
+        if (_rain.Falls == 0) return 0;
+        var s = _car.State;
+        return RainRoofs.Covered(_near, new(s.Position.X, s.Position.Y, s.Height + 2), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), 200);
     }
 
     void ShowRain(Vector3 eye, Vector3 ahead)
     {
         _rainBuffers ??= _renderer.Rain = new RainBuffers(GraphicsDevice, _fx);
-        _roofs.Use(_near, _origin, _world);
+        if (_houses?.Of != _around) _houses = new(_around);
+        _houses.Near = _near;
+        _roofs.Use(_near, _origin, _world, _houses);
+        _roofs.Around(eye.ToNumerics(), _runs.Active);
         var s = _car.State;
         var v = _car.Values;
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
         _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray));      // no evening gold on them
+    }
+
+    /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
+    internal IEnumerable<string> RainCosts(float[] sizes)
+    {
+        var plan = _cloudPlan!.Rain;
+        var to = new RainLine[Rain.Most(plan)];
+        var s = _car.State;
+        foreach (float size in sizes)
+            foreach (string how in new[] { "first", "steady", "gusts", "at 100 km/h" })
+            {
+                var roofs = new RainRoofs();
+                IRainHouses houses = new RainHouses(_around) { Near = _near };
+                var rain = new Rain();
+                Flat wind = new(35, 15);
+                rain.Begin(1, wind, plan);
+                (plan.Block, plan.Shelter) = (Math.Max(size, .5f), size == 0 ? 0 : 6);
+                var times = new List<double>();
+                for (int i = 0; i < 300; i++)
+                {
+                    float t = i / 60f;
+                    var turned = how == "gusts" ? Flat.Transform(wind * (1 + .3f * MathF.Sin(t * 5)), System.Numerics.Matrix3x2.CreateRotation(.4f * MathF.Sin(t * 3))) : wind;
+                    for (int k = 0; k < 2; k++) rain.Step(1 / 120f, 1, turned, plan);
+                    var eye = new Flat3(s.Position.X, s.Position.Y + (how == "at 100 km/h" ? t * 28 : 0), s.Height + 2);
+                    long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                    roofs.Use(_near, _origin, _world, houses);
+                    roofs.Around(eye);
+                    rain.Write(to, plan, eye, Flat3.UnitY, _origin, roofs, default);
+                    times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+                }
+                if (how == "first") { yield return $"{size} m, first picture: {times[0]:0.00} ms, worst of the next 30 {times[1..31].Max():0.00} ms"; continue; }
+                var later = times.Skip(60).Order().ToArray();
+                yield return $"{size} m, {how}: middle {later[120]:0.00} ms, worst {later[^1]:0.00} ms, {roofs.Found} blocks in 300 pictures";
+            }
     }
 
     static Flat3 Gray(Flat3 c, float share)

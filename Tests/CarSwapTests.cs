@@ -12,7 +12,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly string[] Names = ["kei", "offroad", "sports", "van", "storm"];
+    static readonly string[] Names = ["kei", "offroad", "sports", "van", "storm", "super"];
     static readonly string RulesText = Recording.Read("handling.txt");
     static readonly Handling Rules = Handling.Parse(RulesText);
     static readonly Playground Place = new(Vector2.Zero);
@@ -112,6 +112,8 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
     /// <summary>What hangs over the roof of one is inside the next.</summary>
     [Theory]
     [InlineData("sports", 1.3f, false)]
+    [InlineData("super", 1.2f, false)]
+    [InlineData("super", 1.05f, true)]
     [InlineData("kei", 1.3f, true)]
     [InlineData("kei", 1.7f, false)]
     [InlineData("van", 1.7f, true)]

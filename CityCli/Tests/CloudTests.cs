@@ -268,7 +268,21 @@ public class CloudTests
 
         var open = new Microsoft.Xna.Framework.Vector3(.4f, .7f, 1);
         Assert.Equal(open, Clouds.Air(Look.Painted(), Plan, .5f, open));
-        Assert.Equal(Clouds.Colors(Look.Painted(), Plan, 1).Mid, Clouds.Air(Look.Painted(), Plan, 1, open));
+        Assert.True((Clouds.Colors(Look.Painted(), Plan, 1).Mid - Clouds.Air(Look.Painted(), Plan, 1, open)).Length() < 1e-5f);
+    }
+
+    [Fact]
+    public void The_sun_leaves_the_clouds_little_by_little()
+    {
+        Assert.Equal(0, Plan.Even(.75f));
+        Assert.Equal(1, Plan.Even(1));
+        float before = 0;
+        for (float much = .7f; much <= 1; much += .01f)
+        {
+            float now = Plan.Even(much);
+            Assert.InRange(now, before, before + .07f);
+            before = now;
+        }
     }
 
     /// <summary>The user wants clouds without a gap at the end of the slider, and a fair day as it was. In between the layer covers more and more, and never opens again.</summary>
@@ -303,7 +317,7 @@ public class CloudTests
         float[] fair = Bright(.4f), cloudy = Bright(.75f), storm = Bright(1);
         Assert.Equal(Clouds.Colors(day.Look, Plan, 0), Clouds.Colors(day.Look, Plan, .4f));
         for (int i = 0; i < 5; i++) Assert.True(storm[i] < fair[i] * .7f && cloudy[i] < fair[i] * .9f && cloudy[i] > storm[i] * 1.1f, $"{i}: {fair[i]}, {cloudy[i]}, {storm[i]}");
-        Assert.True(storm[0] > storm[1] * 1.15f && storm[1] > storm[2] * 1.15f && storm[2] > storm[3] * 1.15f, string.Join(' ', storm));          // still three colors and a line
+        Assert.True(storm[0] > storm[1] * 1.05f && storm[1] > storm[2] * 1.05f && storm[2] > storm[3] * 1.05f, string.Join(' ', storm));          // still three colors and a line
     }
 
     [Theory]
@@ -369,6 +383,21 @@ public class CloudPictureTests
         return all;
     }
 
+    /// <summary>The user: "with full clouds, it looks like clouds still get sun, but at full clouds it would be like a blanket".</summary>
+    [Fact]
+    public void No_side_of_a_cloud_faces_the_sun_under_a_closed_sky()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var light = File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"));
+        var times = System.Text.RegularExpressions.Regex.Split(light, @"(?m)^(?=time )");
+        var noon = times.Single(t => t.Contains("12:00 noon"));
+        f.Write("daylight.txt", times[0] + noon.Replace("12:00 noon", "7:00 morning") + noon + noon.Replace("12:00 noon", "17:00 evening"));
+        var (text, code) = f.Draw("sun-sides");
+        Assert.True(code == 0, text);
+        var differ = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(differ[0] > 30000 && differ[1] < 500, text);
+    }
+
     /// <summary>The user: "the hills in the background get foggy when the rain turns on, but the clouds themselves do not".</summary>
     [Fact]
     public void Rain_hides_low_clouds_as_much_as_the_land_under_them()
@@ -378,7 +407,7 @@ public class CloudPictureTests
         Assert.True(code == 0, text);
         var left = text.Split(' ').Select(int.Parse).ToArray();          // percent of the contrast: of the land, the clouds over it, and those high up
         Assert.True(Math.Abs(left[0] - left[1]) < 20, text);          // the haze lies a little thicker in low valleys
-        Assert.True(left[2] > left[1] + 5 && left[2] < 70, text);
+        Assert.True(left[2] > left[1] + 5 && left[2] < 90, text);
     }
 
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>

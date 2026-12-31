@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -83,6 +83,10 @@ public sealed class CloudPlan
                 (Rain.Streaks, Rain.StreakLong, Rain.StreakSlides) = (Range(w[1]), N(w[2]), N(w[3]));
                 if (Rain.Streaks.From < 0 || Rain.Streaks.To <= Rain.Streaks.From) throw new FormatException("the wind of the whole streaks must be stronger than that of the first");
                 break;
+            case "shelter":
+                (Rain.Block, Rain.Shelter, Rain.Edge) = (N(w[1]), N(w[2]), N(w[3]));
+                if (Rain.Block is < .5f or > 4 || Rain.Shelter is < 0 or > 40 || Rain.Edge <= 0) throw new FormatException("blocks have 0.5 to 4 m, walls shelter 0 to 40 m behind them, and the edge needs some width");
+                break;
             case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
             case "dampness":
                 (Rain.Haze, Rain.Gray, Rain.Comes) = (new(N(w[1]), N(w[2]), N(w[3])), N(w[4]), N(w[5]));
@@ -101,6 +105,7 @@ public sealed class CloudPlan
                 StormFrom = N(w[1]);
                 for (int i = 0; i < 4; i++) StormColors[i] = Hex(w[i + 2]);
                 break;
+            case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
             case "veil": Veil = N(w[1]); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
@@ -128,6 +133,16 @@ public sealed class CloudPlan
 
     /// <summary>How far such a sky is closed: 0 up to a fair day, 1 without a gap.</summary>
     public float Closed(float much) => Math.Clamp((much - Cover.From) / (1 - Cover.From), 0, 1);
+
+    /// <summary>From where on clouds have no side toward the sun, and how much of their contrast is left without one.</summary>
+    public (float From, float Contrast, float Night) Blanket;
+
+    /// <summary>How much the light on the clouds comes from everywhere, 0 to 1.</summary>
+    public float Even(float much)
+    {
+        float t = Math.Clamp((much - Blanket.From) / (1 - Blanket.From), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
 
     /// <summary>The light on the land under a closed sky: how much is left, and how gray it is.</summary>
     public (float Left, float Gray) Gloom;

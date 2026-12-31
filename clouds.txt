@@ -12,6 +12,7 @@ rain     0               # when the game begins: 0 none, 1 a downpour
 drops    8000  20  5-9  0.35-0.9  0.014  #E6F0FA  0.75 # how many there are in a downpour, and up to how many m from the eye. How fast they fall in m/s and how long they are drawn in m, each in the lightest rain and in a downpour. How wide in m, their color, and how much they cover, 0 to 1
 splashes 400  0.25  0.09 # how many at a time in a downpour, how many seconds one takes, and how high it gets in m
 streaks  5-29  0.012  0.01 # wind throws a splash ahead. Between which winds at the ground in m/s it turns from a crown into a flat streak on the road. How long that streak is and how far it slides on, both as the seconds in which the wind goes as far: 0.012 is 0.35 m in a wind of 29 and 0.72 m in one of 60
+shelter  1  6  1           # rain doesn't come through houses, bridges and hills. It is found out for blocks of so many m, 0.5 to 4. Slanting rain is back so many m behind a wall, 0: nowhere, and from the middle of that on it begins. More of them leave narrow streets without rain in a storm. And how soft its upper edge is, in m
 light    0.3             # how soon a light rain shows in drops and haze: 1 half as much of both in half the rain, closer to 0 the sooner. With 0.3, 30 % of rain has 70 % of both
 dampness 8  45  0.92  0.85  12 # the haze of a downpour: from how many m on, over how many m it gets thick, and how much it hides far away, 0 to 1. It hides where the drops end. How gray the sky gets, 0 to 1. And in how many seconds all that comes and goes
 washed   0.7  240        # how much clearer than usual the air is after a downpour, 0 to 1, and for how many seconds: the usual haze comes back slowly
@@ -54,8 +55,9 @@ rows     2500-4000  0.8
 colors   #FFFFFF #D6EBFF #9EC7F7 #6893D9
 steps    0.42 0.02       # how much a side must face the sun to be light, and not to be dark: 1 straight at it, -1 away
 storm    0.5  #8C96A6 #667184 #434D5F #2B3342 # the same four colors when the sky is 1, a storm. Up to the first number they are those above, and from there they turn into these little by little. The mist in a cloud goes with them
+blanket  0.75 0.5 0.9    # from the first number of sky on, clouds lose their side toward the sun, and at 1 the light comes from everywhere: only what hangs lower is darker. And how much of the contrast between their colors, and of their line, is left then: by day, and at night
 gloom    0.76 0.28       # the light on land, houses and cars under a closed sky by day: how much of it is left, and how gray it is, 0 to 1. It gets there as the sky closes. The night stays as it is
-veil     0.45           # the haze of the rain lies over the clouds too. Low over the land they have as much of it as a hill that is as far away, and high overhead only this share
+veil     0.25           # the haze of the rain lies over the clouds too. Low over the land they have as much of it as a hill that is as far away, and high overhead only this share
 cover    0.5  500  0.05 0.1 # a closed layer over the clouds: from this number of sky on it grows out of them, and at 1 it hides all of the sky. Meters over their foot, where it hangs. And how steep a lump of it must be toward the sun for the step between and for the light side: more is darker
 land     600  30        # clouds climb over mountains, over so many meters of their way, and keep so many meters between their foot and the land. A shorter way hugs the mountain closer
 mist     60   60        # close to a cloud and inside of it the whole picture turns into its color, near and far alike: from so many meters before it, half at its surface, and all so many meters inside

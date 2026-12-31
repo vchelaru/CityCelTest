@@ -308,6 +308,22 @@ public sealed class CelModel : IDisposable
         return Hit(eye, way, 0, _index.Length);
     }
 
+    /// <summary>The height of this copy at a place, or the lowest number where it isn't.</summary>
+    internal float Top(in Copy copy, float x, float y)
+    {
+        const float over = 10;
+        var back = copy.Back;
+        var way = Vector3.TransformNormal(-Vector3.UnitZ, back);
+        var from = Vector3.TransformNormal(new(x - copy.Place.X, y - copy.Place.Y, Box.Max.Z + over), back);
+        var ray = new Ray(from, way);
+        if (ray.Intersects(Box) == null) return float.MinValue;
+        float near = float.PositiveInfinity;
+        for (int i = 0; i < _parts.Length; i++)
+            if (i % Many == 0 && ray.Intersects(_wholes[i / Many]) == null) i += Many - 1;
+            else if (ray.Intersects(_parts[i]) is { } far && far < near) near = Math.Min(near, Hit(from, way, i * Part, Math.Min((i + 1) * Part, _index.Length)));
+        return near == float.PositiveInfinity ? float.MinValue : copy.Place.Z + Box.Max.Z + over - near;
+    }
+
     /// <summary>The corners of a triangle, counterclockwise from the side it is drawn on.</summary>
     internal (Vector3 A, Vector3 B, Vector3 C) Triangle(int i) => (_corners[_index[i * 3]], _corners[_index[i * 3 + 1]], _corners[_index[i * 3 + 2]]);
 

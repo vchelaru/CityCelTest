@@ -265,6 +265,10 @@
   under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 6023.620,4248.724,5.000, 36.2 m away, Asahi at 1382 toward Shinto
   view: eye=6055.4253,4265.8789,7.5018 way=-0.893799,-0.423223,-0.148340 wide=69.98 window=1920,1129 mouse=888,455 hour=14.2592 car=6050.002,4263.311,205.338
 
-67 open
+67 fixed: clouds had a side toward the sun under a closed sky too; there the light now comes from everywhere
   under: sky
   view: eye=-4558.7363,-1289.5612,343.5016 way=0.988334,0.034512,-0.148341 wide=69.98 window=1280,720 mouse=939,36 hour=14.1469 car=-4552.740,-1289.352,2.000
+
+68 open
+  under: sky
+  view: eye=-2782.2546,-2948.3892,178.7763 way=0.749642,-0.624627,-0.218812 wide=69.98 window=1280,720 mouse=100,126 hour=2.8045 car=-2777.645,-2952.230,-39.802

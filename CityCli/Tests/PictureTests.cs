@@ -93,6 +93,25 @@ public class PictureTests
         Assert.Equal("map open: stands, closed: drives", lines[2]);
     }
 
+    /// <summary>With the real mouse, once on a street and once far from any. A second click, R and M in the next frame change nothing.</summary>
+    [Fact]
+    public void A_click_on_the_map_shows_a_ring_at_once_and_fades_to_the_car_at_the_new_place()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("map-click");
+        Assert.True(code == 0, text);
+        var clicks = text.Split('\n').Select(l => l.Split(' ')).ToArray();
+        Assert.Equal(2, clicks.Length);
+        foreach (var c in clicks)
+        {
+            Assert.True(int.Parse(c[1]) > int.Parse(c[0]) + 200, text);                // the ring, in the first frame after the click. The arrow of the car is as yellow
+            Assert.True(int.Parse(c[2]) >= 4, text);                                   // the map fades out over some frames
+            Assert.Equal(("False", "False"), (c[3], c[5]));                            // always darker, and then the map is closed
+        }
+        Assert.InRange(int.Parse(clicks[0][4]), 0, 10);
+        Assert.InRange(int.Parse(clicks[1][4]), 60, 250);
+    }
+
     [Fact]
     public void Map_and_shot_draw_what_they_print()
     {
