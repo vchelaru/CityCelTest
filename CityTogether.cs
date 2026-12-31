@@ -182,6 +182,7 @@ public sealed partial class CityGame
         {
             var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy]).Place;
             game.Restart(town, 0, "jump");
+            town = game._car.State.InWorld;                              // beside it when another player stands there
             game.Repair();
             var luck = new Random(2);
             for (var since = Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 3;)
