@@ -672,7 +672,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push) || _pause.Open;
+        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {
             _aiming = false;

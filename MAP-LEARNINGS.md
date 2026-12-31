@@ -109,6 +109,12 @@ The tests are in `Tests` and `CityCli/Tests`.
 | The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
 | After a car turned around on a freeway, the route line still led back along the other side, 5 m away. | Being close to the line is not enough: look for a new way when the car drives against it. | `RouteTests.After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives` |
 
+### The map on M
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| A sign or name that has room beside a town on the whole land covers something once the map can be zoomed: a temple under the name of its town, icons in the middle of a street. | Place names and signs anew for each zoom, and close by put a landmark's sign on its own building. Look at a town, a road and the whole land. | `MapTests.Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign` for the whole land; close by only pictures |
+
 ### Performance
 
 | What and why | Next time | Guarded by |

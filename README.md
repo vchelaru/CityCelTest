@@ -35,7 +35,7 @@ A gamepad can be plugged in at any time, and the keys keep working. The hints on
 Up to three players drive in one city, each on their own computer. It belongs to the one who hosts; the others come and leave whenever they want.
 
 1. The host presses Esc, chooses Host a game and Start, then tells the others the code and the address that the window shows (Show my address).
-2. The others press Esc, choose Join a game and type both in. All need the same version of the game and the same text files.
+2. The others press Esc, choose Join a game and type both in. With a gamepad, A on a box opens letters to choose from: A types, X erases, B is done. All need the same version of the game and the same text files.
 
 Windows asks the host once whether the game may use the network: allow private networks. It works within one house. Over the internet the host's router has to pass on UDP port 47800.
 

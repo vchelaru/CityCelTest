@@ -160,6 +160,22 @@ public sealed class DamageTests
         On(blow, y => y * side is > -.3f and < .8f);
     }
 
+    /// <summary>A post, a corner or the end of a wall, wherever and from whichever side it hits: the ends of what it touches may meet, but for the rounding.</summary>
+    [Fact]
+    public void Something_narrow_can_hit_anywhere()
+    {
+        var random = new Random(1);
+        float Any(float most) => (random.NextSingle() * 2 - 1) * most;
+        for (int i = 0; i < 100_000; i++)
+        {
+            float way = Any(MathF.PI);
+            var (at, along) = new Blow(new(Any(4), Any(3), .5f), new(MathF.Cos(way), MathF.Sin(way), 0), 8, random.NextSingle() * 1.5f, 1).On(3.2f, 1.4f);
+            Assert.InRange(at.X, -1.6f, 1.6f);
+            Assert.InRange(at.Y, -.7f, .7f);
+            Assert.InRange(along, 0, .8f);
+        }
+    }
+
     [Fact]
     public void A_car_that_is_hit_off_center_is_hit_on_itself()
     {
