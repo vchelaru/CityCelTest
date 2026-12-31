@@ -125,6 +125,17 @@ sealed class Folder : IDisposable
         return (answer[0].Trim(), int.Parse(answer[1]));
     }
 
+    /// <summary>The same in a game that has just started. Slow, so only for what a start changes.</summary>
+    public string DrawAnew(params string[] args)
+    {
+        using var game = Start(typeof(Folder).Assembly.Location);
+        game.StandardInput.WriteLine(JsonSerializer.Serialize(args.Prepend(Root)));
+        game.StandardInput.Close();
+        var text = JsonSerializer.Deserialize<string[]>(game.StandardOutput.ReadLine()!)![0];
+        game.WaitForExit();
+        return text;
+    }
+
     Process Start(string program, params string[] args)
     {
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = args.Length > 0, RedirectStandardInput = true };

@@ -156,14 +156,35 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_gamepad_types_an_address_and_a_code_and_joins()
+    public void A_gamepad_types_an_address_and_joins()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("pause-pad");
         Assert.True(code == 0, text);
-        Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Join, down: Join box 1", "A: Join types 1", "up from the first letter 0: Join types 1", "held: goes on",
-            "address 127.0.0.1, B: Join box 2", "code ACDE7, B: Join Join", "Join, asks the host: Main Resume", "B: closed",
+        Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Type an address: Address box 0", "A: Address types 1", "up from the first letter 0: Address types 1", "held: goes on",
+            "address 127.0.0.1, B: Address Join", "Join, asks the host: Address Cancel", "B cancels: Address box 0", "B, B, B: closed",
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
+    }
+
+    /// <summary>For a picture of each page: the command "join" with "keys" or "pad" and a folder, see Program.cs. Two of its waits take their time: a host that doesn't answer is asked for 6 s.</summary>
+    [Theory, InlineData("keys"), InlineData("pad")]
+    public void Joins_from_the_list_and_at_an_address_with_a_code_and_hosts(string with)
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join", with);
+        Assert.True(code == 0, text);
+        const string noName = "says Type your name first, in English letters or digits.";
+        Assert.Equal(["Join a game: Join box 0", $"no name: Join box 0, {noName}",
+            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (another version of the game), Victor's game, 1 of 3 players",
+            "full: Join Ben's game, 3 of 3 players", "chosen: Join Ben's game, 3 of 3 players, says 3 play there already.", "joined without a code: True, closed, at the host Victor, ZOEQ",
+            "again: name ZOEQ", "Type an address: Address box 0", "wrong address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.",
+            "wants a code: Code box 0", "none typed: Code box 0, says Type the code first.", "wrong code: Code box 0, says The code is wrong. The host sees it in the window of Esc.",
+            "joined with the code: True, closed, at the host Victor, ZOEQ", "asks: Address Cancel, says Asking the host...",
+            "nobody there: Address box 0, says Nobody answers there. Is the address right, does somebody host, and does that computer's firewall let the game through?", "still typed: 127.0.0.1",
+            "back twice: Main Resume", $"hosts without a name: Host box 0, {noName}", "Start: Main Resume", "Players: ZOEQ (you)", "recorded: all", "names in it: 0"], text.Split('\n'));
+        // different people play at one computer
+        Assert.DoesNotContain(Directory.GetFiles(f.Root, "*.txt", SearchOption.AllDirectories), t => File.ReadAllText(t).Contains("ZOEQ"));
+        if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
