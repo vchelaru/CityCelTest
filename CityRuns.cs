@@ -763,7 +763,7 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
-        if (_costs != null) { _costs.AfterDraw(device); return; }
+        if (_costs != null) { _costs.AfterDraw(device, renderer); return; }
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
