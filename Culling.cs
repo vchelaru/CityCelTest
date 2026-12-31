@@ -403,6 +403,7 @@ sealed class Culling
     {
         const float large = 50;                                         // pixels from the middle of a copy to its edge: smaller ones hide little
         _hidden.Begin(viewProjection, eye, _now.Aspect);
+        if (Measure.Has("noocc")) return;
         foreach (var b in batches)
         {
             if (b.Trees || b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
