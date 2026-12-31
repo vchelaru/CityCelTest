@@ -123,7 +123,7 @@ public static class CityFiles
     /// <summary>Throws when a model isn't there that this is drawn with.</summary>
     public static void CheckModels(Region region, params CarValues[] cars)
     {
-        var missing = Pieces(region, cars).Where(n => !File.Exists(Model(n))).ToArray();
+        var missing = Pieces(region, cars).Where(n => Catalog.Kind(n) != "castle" && !File.Exists(Model(n))).ToArray();
         if (missing.Length > 0)
             throw new FileNotFoundException($"{missing.Length} pieces have no model yet ({string.Join(", ", missing.Take(6))}...). Build them with the Blender command in README.md, or take a picture with citycli, which does it by itself.");
     }
@@ -137,6 +137,6 @@ public static class CityFiles
     public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>
     {
         var model = new FileInfo(Model(n));
-        return !model.Exists || Catalog.OwnType(n) != null && new[] { ".py", ".txt" }.Any(e => File.GetLastWriteTimeUtc(Path.Combine(Buildings, n + e)) > model.LastWriteTimeUtc);
+        return Catalog.Kind(n) != "castle" && !model.Exists || Catalog.OwnType(n) != null && new[] { ".py", ".txt" }.Any(e => File.GetLastWriteTimeUtc(Path.Combine(Buildings, n + e)) > model.LastWriteTimeUtc);
     }).ToArray();
 }

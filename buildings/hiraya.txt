@@ -1,0 +1,13 @@
+# A low shop of one floor. Its model is in hiraya.py. Meters.
+width   6.3
+depth   7.6
+beside  0.3
+front   0.1
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    wood wall_cream white stone
+roof    roof_gray roof_blue roof_brown black
+
+# It has a simpler model for the distance.
+far

@@ -786,7 +786,7 @@ float4 BitPS(BitOut i) : COLOR0
     float lit = (nl > -.25) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
     float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light, TintLight), lit);
     // the line around it, where it is large enough to read
-    float line_ = LineScale * Super, edge = (1 - abs(i.At.y)) * i.At.z;
+    float line_ = LineScale * 2, edge = (1 - abs(i.At.y)) * i.At.z;
     edge = min(edge, i.At.w > .5 ? (1 - abs(i.At.x)) * i.At.z * 1.4 : edge);
     color = lerp(color, Ink, saturate(line_ * 1.1 - edge + .5) * saturate(i.At.z / line_ / 5 - 1));
     return float4(Aired(color, i.World), 1);
@@ -1428,7 +1428,7 @@ float3 HailWhite;                   // x: how many times as large as they are th
 float Grains(float2 at, float2 right, float2 down, float times, float pixel)
 {
     float2 p = at / times, cell = floor(p - .5);
-    float turns = right.x * down.y - right.y * down.x, white = 0, least = pixel * Super * 1.3;
+    float turns = right.x * down.y - right.y * down.x, white = 0, least = pixel * max(Super, 1) * 1.3;
     turns = times * (turns < 0 ? -1 : 1) / max(abs(turns), 1e-9);
     for (int k = 0; k < 4; k++)                     // those of the four closest cells
     {
@@ -1831,7 +1831,7 @@ float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : T
     float3 p = from.xyz + way.xyz * corner.y;                          // from the eye
     float3 aside = cross(way.xyz, p);
     aside /= max(length(aside), 1e-5);
-    float wide = max(from.w, length(p) / PixelsPerMeter * Super);      // never slimmer than a pixel, but then paler
+    float wide = max(from.w, length(p) / PixelsPerMeter * max(Super, 1));      // never slimmer than a pixel, but then paler
     color = float4(RainLit(p, way.w), way.w * max(from.w / wide, .35));
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
@@ -1846,7 +1846,7 @@ struct HailOut { float4 Clip : POSITION0; float4 Color : TEXCOORD0; float4 At : 
 
 HailOut HailVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2)
 {
-    float pixel = length(from.xyz) / PixelsPerMeter, wide = max(from.w, pixel * Super * 1.3), more = wide * .5 + pixel;
+    float pixel = length(from.xyz) / PixelsPerMeter, wide = max(from.w, pixel * max(Super, 1) * 1.3), more = wide * .5 + pixel;
     float3 look = normalize(from.xyz), aside = cross(way.xyz, look);
     aside /= max(length(aside), 1e-8);
     float3 along = cross(look, aside);
@@ -1860,7 +1860,7 @@ HailOut HailVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : 
 
 float4 HailPS(HailOut i) : COLOR0
 {
-    float y = i.At.y - clamp(i.At.y, 0, i.At.z), inside = i.At.w - length(float2(i.At.x, y)), width = LineScale * Super;
+    float y = i.At.y - clamp(i.At.y, 0, i.At.z), inside = i.At.w - length(float2(i.At.x, y)), width = LineScale * 2;
     float3 color = lerp(i.Color.rgb, i.Color.rgb * float3(.72, .8, .92), saturate(-y - i.At.w * .25 + .5));
     color = lerp(color, Ink, saturate(width - inside + .5) * saturate(i.At.w / width - 2));
     return float4(color, i.Color.a * saturate(inside + .5));
@@ -1890,7 +1890,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     color = lerp(color, lerp(lerp(CloudLight, CloudMid, low.x), CloudDark, low.y), CloudEven);
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
-    color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
+    color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * 2), smoothstep(2500, 7000, d)));
     color = lerp(color, AirColor, CloudHaze(d, ray.z));
     // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
     float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
