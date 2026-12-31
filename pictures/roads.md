@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/banks-without-a-reason.jpg"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="480" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a><br>
+Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00
+
 <a href="2026-12-31-roads/elevated-frame.jpg"><img src="2026-12-31-roads/elevated-frame.jpg" width="480" alt="One frame of it from the side, with its two columns behind the railing"></a><br>
 One frame of it from the side, with its two columns behind the railing
 

@@ -42,6 +42,40 @@ public static class PlanCheck
         plan.Land = land;
         plan.Drawn = drawn;
         plan.Move(x, y);
+        Colors(plan, colors, mistakes);
+        Region? region = null;
+        foreach (var step in RegionBuilder.Steps(plan, mistakes))
+        {
+            region = step;
+            if (step == null) yield return null;
+        }
+        yield return mistakes.Count == 0 ? region : null;
+    }
+
+    /// <summary>One hub with nothing around it, on level ground, and what is wrong in its own lines: long before the whole region is there. alone is null when it can't be built.</summary>
+    public static IReadOnlyList<Mistake> Town(string name, string text, IReadOnlySet<string>? colors, out Region? alone, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null)
+    {
+        var mistakes = new List<Mistake>();
+        var plan = RegionPlan.Read(text, mistakes, sections);
+        plan.Drawn = drawn;
+        Colors(plan, colors, mistakes);
+        var hub = plan.Hubs.Find(h => h.Name == name)!;
+        int next = plan.Hubs.Select(h => h.Line.Line).Where(n => n > hub.Line.Line).DefaultIfEmpty(int.MaxValue).Min();
+        mistakes.RemoveAll(m => m.Line.File == "" ? m.Line.Line < hub.Line.Line || m.Line.Line >= next : !m.Line.File.StartsWith($"{RegionPlan.Towns}{name}/"));
+        alone = null;
+        if (!hub.Incomplete && plan.Placed(hub))
+        {
+            var layout = CityBuilder.Build(hub, mistakes).Moved(hub.X, hub.Y);
+            var only = new RegionPlan();
+            only.Hubs.Add(hub);
+            alone = new Region { Plan = only, Land = new Layout { Bounds = layout.Bounds } };
+            alone.Hubs.Add(layout);
+        }
+        return InOrder(mistakes);
+    }
+
+    static void Colors(RegionPlan plan, IReadOnlySet<string>? colors, List<Mistake> mistakes)
+    {
         if (colors != null)
         {
             void Known(Written line, IEnumerable<string>? names)
@@ -56,12 +90,5 @@ public static class PlanCheck
                 foreach (var lot in hub.Lots) Known(lot.Line, lot.Options.Where(o => o.Key is "wall" or "roof").Select(o => o.Value));
             }
         }
-        Region? region = null;
-        foreach (var step in RegionBuilder.Steps(plan, mistakes))
-        {
-            region = step;
-            if (step == null) yield return null;
-        }
-        yield return mistakes.Count == 0 ? region : null;
     }
 }

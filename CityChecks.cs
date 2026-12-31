@@ -21,7 +21,7 @@ public static class CityChecks
         // none needs another, so all go at once
         Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
         var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(map)),
-            Ask(() => CutOff(map)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
+            Ask(() => CutOff(map)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
@@ -29,6 +29,13 @@ public static class CityChecks
         found.AddRange(escapes.GetAwaiter().GetResult());
         found.AddRange(drive.GetAwaiter().GetResult());
         return found.OrderBy(m => m.Line).ToList();
+    }
+
+    /// <summary>What shows when a town is looked at by itself, see PlanCheck.Town. Run finds all of it too. land: that of the whole plan.</summary>
+    public static List<Mistake> Town(Region alone, Landscape? land)
+    {
+        var world = new World(alone);
+        return Faceless(alone).Concat(OffLevel(alone.Plan, land)).Concat(Blocked(alone, world)).Concat(CloseCrossings(new RoadMap(alone))).OrderBy(m => m.Line).ToList();
     }
 
     /// <summary>Places along all roads between the towns.</summary>
@@ -67,11 +74,13 @@ public static class CityChecks
     }
 
     /// <summary>Streets that run past the ground that land.txt makes level for their town.</summary>
-    public static IEnumerable<Mistake> OffLevel(RegionPlan plan)
+    public static IEnumerable<Mistake> OffLevel(RegionPlan plan) => OffLevel(plan, plan.Land);
+
+    static IEnumerable<Mistake> OffLevel(RegionPlan plan, Landscape? on)
     {
         foreach (var hub in plan.Hubs)
         {
-            if (plan.Land?.Town(hub.Name)?.Level is not { } land) continue;
+            if (on?.Town(hub.Name)?.Level is not { } land) continue;
             // as the plan and the town line count
             var level = new Rect(land.X0 - hub.X, land.Y0 - hub.Y, land.X1 - hub.X, land.Y1 - hub.Y);
             foreach (var road in hub.Roads)
@@ -282,6 +291,58 @@ public static class CityChecks
             }
         }
     }
+
+    /// <summary>
+    /// Stretches of road on the ground that stand on a bank for no reason that a driver can see: 4 m beside its strip the ground lies over 1.6 m lower on both sides, steeper than the bank that a car can drive down,
+    /// with no bridge that it is as high as within 300 m, no other road within 30 m, no water within 60 m, no sea within 80 m, no ravine under it, no town, no hillside that it runs along, no hollow that it crosses, and not as steep as it may be. From, to and the highest in meters.
+    /// </summary>
+    public static IEnumerable<(Freeway Road, double From, double To, double High)> HighBanks(Region region)
+    {
+        if (region.Plan.Land == null) yield break;
+        const double beside = 4, most = 1.6, step = 2, ramp = 300, sea = 80;
+        var (ground, land) = (new LandGround(region), region.Plan.Land.Land);
+        foreach (var f in region.Freeways)
+        {
+            double grade = region.Plan.Land.Land.Roads.Find(r => r.Name == f.Plan.Name)?.Grade ?? 1;
+            double Bank(double s)
+            {
+                if (f.Over!.Kind(s) != "") return 0;
+                double z = f.Z(s), out_ = f.HalfAt(s) + Landscape.Verge + beside, low = 1e9;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var (x, y) = f.Line.At(s, side * out_);
+                    low = Math.Min(low, z - ground.At(x, y).Z);
+                    if (low <= most || ground.InTown(x, y, f.Narrow ? 0 : 100)) return 0;       // a freeway comes to its town on a ramp
+                }
+                // it runs along a hillside: a little further out the land on one side is as high as the road
+                foreach (int side in new[] { -1, 1 }) if (f.Line.At(s, side * (out_ + 16)) is var (x, y) && ground.Natural(x, y).Z > z - .5) return 0;
+                // it crosses a hollow: within 60 m before and after, the land under it is as high as the road
+                bool High(int way) { for (double t = 8; t <= 60; t += 4) if (f.Line.At(Math.Clamp(s + way * t, 0, f.Line.Length)) is var (x, y) && ground.Natural(x, y).Z > f.Z(s + way * t) - .5) return true; return false; }
+                if (High(-1) && High(1)) return 0;
+                // the ramp of a bridge: close to it, or no lower than it
+                for (double t = -ramp; t <= ramp; t += 4)
+                    if (s + t > 0 && s + t < f.Line.Length && f.Over.Kind(s + t) == "bridge" && (Math.Abs(t) <= 60 || f.Z(s + t) > z - .5)) return 0;
+                // it climbs as steeply as it may, and the land is steeper
+                if (Math.Abs(f.Over.At(s).Slope) > .8 * grade) return 0;
+                var (px, py) = f.Line.At(s);
+                foreach (var o in region.Freeways) if (o != f && o.Line.Distance(px, py, 30) < 30) return 0;
+                for (double off = -60; off <= 60; off += 3) { var (x, y) = f.Line.At(s, off); if (land.Shaped(x, y).Bank < 0) return 0; }
+                if (land.Shore(px, py) < sea) return 0;
+                for (double t = -10; t <= 10; t += 2) if (f.Line.At(Math.Clamp(s + t, 0, f.Line.Length)) is var (x, y) && land.Ground(x, y, true) is var (g, water) && water > g) return 0;
+                return low;
+            }
+            double from = -1, high = 0;
+            for (double s = 0; s <= f.Line.Length + step; s += step)
+            {
+                double bank = s <= f.Line.Length ? Bank(s) : 0;
+                if (bank > 0) { if (from < 0) from = s; high = Math.Max(high, bank); }
+                else if (from >= 0) { yield return (f, from, s, high); (from, high) = (-1, 0); }
+            }
+        }
+    }
+
+    public static IEnumerable<Mistake> Banks(Region region) => HighBanks(region).Where(b => b.To - b.From >= 6)
+        .Select(b => new Mistake(b.Road.Plan.Line, FormattableString.Invariant($"{b.Road.Plan.Name} stands on a bank up to {b.High:0.0} m high from {b.From:0} to {b.To:0} m, with nothing beside it that it has to be higher than: no water, no road, no ravine. A road over the land lies as high as the land beside it")));
 
     /// <summary>Things that stand in a road over the land or in its edge, and what "stands" in land.txt with a part of it in a town. The city loads with them, and a car hits them. Lamps and gantries stand on the barrier.</summary>
     public static IEnumerable<Mistake> OnRoads(Region region)

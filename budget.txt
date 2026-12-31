@@ -2,10 +2,10 @@
 # A change that needs more: first look for a cheaper way (README.md, Speed). Then raise the number here in the same commit, and say in PERFORMANCE.md what it buys.
 # Something got cheaper: lower it, so that the gain isn't lost again unseen.
 # place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored
-Sakura,         14:00,    350,      3.45,    3000,    1.58
-Tenjin,         14:00,    536,      5.93,    3000,    1.46
-Tenjin,         17:42,    554,      5.88,    5000,    1.46
-freeway,        14:00,    247,      2.50,    3000,    1.19
-Yatsuda north,  14:00,    438,      7.05,    3000,    1.37
-Yatsuda north,  17:42,    481,      9.70,    5000,    1.37
-Sakura.Nishi_ura 50 ahead, 14:00,    300,      2.86,    3000,    1.70
+Sakura,         14:00,    326,      3.35,    3000,    1.58
+Tenjin,         14:00,    510,      5.87,    3000,    1.46
+Tenjin,         17:42,    530,      5.82,    5000,    1.46
+freeway,        14:00,    246,      2.48,    3000,    1.19
+Yatsuda north,  14:00,    435,      7.00,    3000,    1.37
+Yatsuda north,  17:42,    480,      9.62,    5000,    1.37
+Sakura.Nishi_ura 50 ahead, 14:00,    290,      2.83,    3000,    1.70
