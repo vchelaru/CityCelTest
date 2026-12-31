@@ -19,7 +19,8 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
 
     DriveRun Begin(Vector2 at, float heading, int cars, int seed = 1)
     {
-        var traffic = Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|seed)(\s+)\S+", m => $"{m.Groups[1]}{m.Groups[2]}{(m.Groups[1].Value == "cars" ? cars : seed)}");
+        // as many as asked for: a limit by the lanes nearby would move them all into the town
+        var traffic = Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|seed|\w+_each)(\s+)\S+", m => $"{m.Groups[1]}{m.Groups[2]}{m.Groups[1].Value switch { "cars" => cars, "seed" => seed, _ => 0 }}");
         var run = Run();
         run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", TinyTown.Text)],
             Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic)), traffic, at, heading, w => ((World)w).StreetAt(at));
