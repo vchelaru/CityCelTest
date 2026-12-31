@@ -29,6 +29,9 @@ public sealed class HazeNow
 
     public void Set(Haze haze) => (Now, _to, _seconds) = (haze, haze, 0);
 
+    /// <summary>Where a glide goes, or else what is there now.</summary>
+    public Haze To => _to;
+
     /// <summary>From what shows now, also in the middle of another glide.</summary>
     public void Glide(Haze haze, float seconds) => (_from, _to, _passed, _seconds) = (Now, haze, 0, seconds);
 

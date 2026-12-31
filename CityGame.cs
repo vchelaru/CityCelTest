@@ -671,11 +671,12 @@ public sealed partial class CityGame : Game, ITogether
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (Pressed(Keys.F)) Repair();
-            if (Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
-            if (Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
-            if (Pressed(Keys.T)) _day.Next();
-            if (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight)) _day.Shift(1);
-            if (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft)) _day.Shift(-1);
+            if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
+            if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
+            if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
+            if (OwnSky && Pressed(Keys.T)) _day.Next();
+            if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(1);
+            if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-1);
             if (Pressed(Keys.C) || Pushed(Buttons.Y))
             {
                 _free = !_free;
@@ -783,6 +784,7 @@ public sealed partial class CityGame : Game, ITogether
         var (car, clouds) = (_car.Latest.InWorld, _renderer.Clouds!);
         var eye = Eye(car);
         Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car);
+        TellStrike(strike);
         Session?.Note("strike " + MarkWeather.Text(strike));
     }
 

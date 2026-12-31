@@ -57,6 +57,9 @@ public sealed class Day
         _glideLeft = GlideTime;
     }
 
+    /// <summary>Glides to this hour, the shorter way.</summary>
+    public void Toward(double hour) => (_glide, _glideLeft) = (Math.IEEERemainder(hour - Hour, 24), GlideTime);
+
     public void Advance(double seconds)
     {
         if (_glideLeft > 0)

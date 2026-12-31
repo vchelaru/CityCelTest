@@ -39,7 +39,7 @@ Windows asks the host once whether the game may use the network: allow private n
 
 To try it on one computer, start the game two or three times with `dotnet run -c Release -- --local --size 900x560` and join `127.0.0.1`. With `--local` the host can only be reached from the same computer, and Windows asks nothing.
 
-Crates and other loose things, people, quests and traffic are each player's own for now.
+The time, the weather and the lightning are the host's, so only the keys and panels there change them. Crates and other loose things, people, quests and traffic are each player's own for now.
 
 ## Files to edit
 

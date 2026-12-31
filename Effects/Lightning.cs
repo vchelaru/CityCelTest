@@ -33,6 +33,10 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
     /// <summary>Where it is brightest, from Where, z over the sea.</summary>
     public Vector3 Heart { get; private set; }
     public BoltLine[] Bolt { get; private set; } = [];
+    /// <summary>All of it follows from this number.</summary>
+    public int Seed => seed;
+    /// <summary>How high the end of the bolt is, over the sea.</summary>
+    public float Ground { get; private set; }
     /// <summary>From whoever sees it, when it struck.</summary>
     public float Meters { get; private set; }
     /// <summary>When its thunder arrives, on the clock of Lightning.Time. The game has no sound yet: one begins here.</summary>
@@ -44,7 +48,7 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
     /// <summary>A bolt from the top, which counts from where, down to the ground.</summary>
     public void Put(Vector2 where, Vector3 top, float ground, float meters, float wide)
     {
-        (Where, Heart, Meters) = (where, top, meters);
+        (Where, Heart, Meters, Ground) = (where, top, meters, ground);
         if (!inside) Bolt = Jagged(top, new(0, 0, ground), wide, Luck(1));
     }
 
@@ -121,6 +125,8 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
     const int Each = 120;                                             // steps, which is a second: one natural strike at most
 
     public LightningSettings Settings = settings;
+    /// <summary>Somebody else says when it strikes, with Tell.</summary>
+    public bool Told;
     readonly List<double> _flashes = new();                           // when it flashes, in order: the last ones, and those to come
     readonly List<Strike> _now = new();
     readonly Queue<(double At, int Of)> _due = new();
@@ -160,12 +166,15 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
         _steps++;
         if (_now.Count > 0) _now.RemoveAll(s => s.Ends <= Time);
         uint second = (uint)(_steps / Each);
-        if (cloudy > Settings.FromCloudy && _steps % Each == Mixed(second, 1) % Each && Mixed(second, 2) / (double)uint.MaxValue < PerMinute(cloudy, rain) / 60) _due.Enqueue((Time + Ahead, (int)Mixed(second, 3)));
+        if (!Told && cloudy > Settings.FromCloudy && _steps % Each == Mixed(second, 1) % Each && Mixed(second, 2) / (double)uint.MaxValue < PerMinute(cloudy, rain) / 60) _due.Enqueue((Time + Ahead, (int)Mixed(second, 3)));
         return _due.Count > 0 && Time >= _due.Peek().At ? Flash(_due.Dequeue().Of, false, 0) : null;
     }
 
     /// <summary>The button: one bolt now. Null when that would flash too often. others: how often something else flashed in the last second.</summary>
     public Strike? Ask(int others) => Flash((int)Mixed((uint)++_asked, 4), true, others);
+
+    /// <summary>One that strikes on another computer. Null when that would flash too often here.</summary>
+    public Strike? Tell(int of, bool asked, int others) => Flash(of, asked, others);
 
     Strike? Flash(int of, bool asked, int others)
     {

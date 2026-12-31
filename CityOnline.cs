@@ -92,6 +92,7 @@ public sealed partial class CityGame
     {
         bool painted = Me > 0;
         InactiveSleepTime = _sleeps;
+        _lightning.Told = false;
         _party?.Dispose();
         (_party, _looksUp, _arrives, _address) = (null, null, false, null);
         _why.Clear();
@@ -149,7 +150,8 @@ public sealed partial class CityGame
         }
         if (!joined && party is Joining { Joined: true })
         {
-            _arrives = true;
+            _arrives = _lightning.Told = _skyIsNew = true;
+            _hazePanel.Open = _cloudPanel.Open = false;
             _pause.Show(false);
             Session?.Note("joined");
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -158,6 +160,11 @@ public sealed partial class CityGame
             Repaint(_scene.Palette);                                     // the car has another color here
         }
         while (party.Next(out var h)) Happens(h);
+        if (party is Host && _partyTime >= _skyAt)
+        {
+            _skyAt = _partyTime + SkyEach;
+            party.Say(Kind.Sky, TheWeather().Bytes());
+        }
         if (_arrives && _jump == null && party[0]?.Car is { Any: true } host)
         {
             _arrives = false;
@@ -184,6 +191,8 @@ public sealed partial class CityGame
         {
             case Kind.Comes: if (!h.Old && h.From != Me) Notify($"{name} is here"); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
+            case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
+            case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Car or Kind.Hit or Kind.Mended when h.From != Me: OtherDid(h); break;
         }
     }
@@ -208,6 +217,55 @@ public sealed partial class CityGame
         bool brakes = input.Stop && MathF.Abs(s.Speed) > .3f || input.Throttle < 0 && s.Speed > .5f || input.Throttle > 0 && s.Speed < -.5f;
         _party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, m.Rising), m.Turning,
             s.WheelAngle, s.WheelSpin, s.Wheels - new System.Numerics.Vector4(s.Height), s.Held, brakes, _put));
+    }
+
+    // ------------------------------------------------------------ the time and the weather, which are the host's
+    const double SkyEach = .5;                                           // s
+    double _skyAt;
+    bool _skyIsNew;                                                      // it was another one here so far: no gliding
+
+    /// <summary>The time and the weather are for this computer to change.</summary>
+    bool OwnSky => _party is not Joining;
+
+    Online.Weather TheWeather()
+    {
+        var (sky, haze, air) = (Sky.Now, Haze.Now, Haze.Air);
+        return new((float)_day.Hour % 24, sky.Much, sky.Foot, sky.Wind, sky.Rain, sky.Hail, Sky.Drifted, haze.Begins, haze.Deep, haze.Most, air.Damp, air.Washed);
+    }
+
+    /// <summary>Everything goes on by itself here too, so there is little to correct, and that is done softly.</summary>
+    void Follow(in Online.Weather w)
+    {
+        const float glides = .6f;                                        // s, longer than from one word of the host to the next
+        const double close = .02;                                        // hours
+        var sky = new CloudSky(w.Much, w.Foot, w.Wind, w.Rain, w.Hail);
+        var haze = new Haze(w.Begins, w.Deep, w.Most);
+        if (_skyIsNew)
+        {
+            _skyIsNew = false;
+            _day.Set(w.Hour);
+            Sky.Set(sky);
+            Haze.Set(haze);
+            Haze.Settle((w.Damp, w.Washed), _cloudPlan!.Rain, sky.Hail ? _cloudPlan.Hail.Haze : 1);
+        }
+        double off = Math.IEEERemainder(w.Hour - _day.Hour, 24);
+        if (Math.Abs(off) > close) _day.Toward(w.Hour);
+        if (sky != Sky.To) Sky.Glide(sky, glides);
+        if (haze != Haze.To) Haze.Glide(haze, glides);
+        Sky.Near(w.Drifted);
+    }
+
+    void TellStrike(Effects.Strike s)
+    {
+        if (_party is Host host) host.Say(Kind.Strike, new Bolt(s.Seed, s.Asked, s.Where, s.Heart, s.Ground).Bytes());
+    }
+
+    /// <summary>In the same place of the world as at the host.</summary>
+    void Strikes(in Bolt b)
+    {
+        if (_lightning.Tell(b.Of, b.Asked, _rays.Flashed) is not { } strike) return;
+        strike.Put(b.Where, b.Heart, b.Ground, Flat.Distance(b.Where, _car.Latest.InWorld), _lightning.Settings.BoltWidth);
+        Session?.Note("strike " + MarkWeather.Text(strike));
     }
 
     // ------------------------------------------------------------ words on the screen
