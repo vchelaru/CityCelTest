@@ -9,6 +9,7 @@ import math
 from mathutils import Vector
 
 import japan
+import kit
 from kit import Mesh, arches, between, carve, groove, pillar, rounded, rr, shoulder, side, window
 
 WHEELS = {                                       # radius, width, size of the rim, spokes
