@@ -32,6 +32,8 @@ public class PaintShopTests
         Assert.Equal("True", said["hit inside"]);
         Has("hit_inside", ">[Pizza blue Owned]");
         Assert.Equal("Plain red, Your color, Your color", said["first look"]);
+        Has("in the shop alone", "open True, time goes on False, dented False");
+        Has("in the shop together", "open True, time goes on True, dented True");
         // the car is where it stopped, and in the colors that it has or tries
         string At(string step) => Regex.Match(said[step], @"at \S+ \S+,").Value;
         Assert.All(new[] { "street", "left_with_another_tried", "dented_left" }, s => Assert.Equal(At("circle"), At(s)));
@@ -42,5 +44,6 @@ public class PaintShopTests
         foreach (string outside in new[] { "street", "left_with_another_tried", "dented", "dented_left" }) Less("circle", outside, "teal");
         Less("bought", "dented_tried", "black");
         Less("dented_left", "dented_tried", "black");
+        Less("before_choosing", "chosen_while_bending", "black");
     }
 }
