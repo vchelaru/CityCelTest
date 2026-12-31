@@ -408,4 +408,26 @@ public class OnlineLongTests(ITestOutputHelper output)
         for (int n = 0; n < 60; n++, net.Now += 1 / 60.0) foreach (Party p in guests.Prepend<Party>(host)) { p.Step(net.Now); while (p.Next(out var h)) Assert.NotEqual(Kind.Strike, h.Kind); }
         Assert.Equal((Why.Closed, 2), (guests[0].Over, host.There.Count()));
     }
+
+    /// <summary>Hits go on while somebody joins, so some are on their way right then: they too arrive once, in the same order.</summary>
+    [Fact]
+    public void Who_joins_while_a_car_is_hit_has_every_dent_once()
+    {
+        for (int k = 0; k < 12; k++)
+        {
+            var (net, all) = SharedTrafficTests.Begin(1, .04, .02, (new(100, 60), 0), (new(110, 60), 0));
+            SharedTrafficTests.Run(net, all, 1 + k * .023);
+            all[1].Place(new((float)all[0].Cars.All[0].X, (float)all[0].Cars.All[0].Y - 4), 0);
+            SharedTrafficTests.Run(net, all, .3);
+            int n = 0;
+            void Hits() { if (++n % 8 == 0) all[n / 8 % 2].Shared.Hit(all[n / 8 % 2].Cars.All[0], new(new(1, 0, .5f), new(-1, 0, 0), 5 + n * .01f, 1, 1, null)); }
+            SharedTrafficTests.Run(net, all, 1, Hits);
+            var late = new Computer(Join(net, (Host)all[0].Party, 9), 1, new(105, 60), 0);
+            SharedTrafficTests.Run(net, all = [.. all, late], 1.5, Hits);
+            SharedTrafficTests.Run(net, all, 2);
+            var dents = all.Select(c => c.Dents.Of(0, c.Shared.Came(c.Cars.All[0])).Select(h => Bump.Read(h)!.Value.Speed).ToArray()).ToArray();
+            Assert.InRange(dents[0].Length, 15, 25);
+            Assert.All(dents, d => Assert.Equal(dents[0], d));
+        }
+    }
 }
