@@ -37,6 +37,7 @@
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
 #   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
 # footbridge <road> at <x or y>
+# gate <road> at <x or y> <the way of those who read it> = <text>          an arch over the road with a greeting, where a town begins
 # railway <x,y> -> <x,y> [-> ...]
 #   One track in a smooth line through the points. The word station in place of a point is the track behind the hub's station:
 #   railway -340,-105 -> -45,-23 -> station -> 130,-21 -> 430,-60. Every street that it meets gets a level crossing by itself.

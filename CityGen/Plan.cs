@@ -129,6 +129,8 @@ public sealed record DeckPlan(string Name, double Half, double Walk, (double X, 
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
 public sealed record FootbridgePlan(Road Road, double At, Written Line);
+/// <summary>An arch over a road with a greeting. Way: 1 when those who drive toward larger positions read it.</summary>
+public sealed record GatePlan(Road Road, double At, int Way, string Text, Written Line);
 /// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
 public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
@@ -171,6 +173,7 @@ public sealed class Plan
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
     public readonly List<FootbridgePlan> Footbridges = new();
+    public readonly List<GatePlan> Gates = new();
     public readonly List<RailwayPlan> Railways = new();
     /// <summary>How its streets were drawn before they changed, or null.</summary>
     public Drawn? Drawn;
@@ -374,13 +377,22 @@ public sealed class Plan
                 if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } under) Bad(Missing(w[1]));
                 else if (ok) Footbridges.Add(new(under, spanned, line));
                 break;
+            case "gate":
+                if (!Shape(w.Length == 6 && w[2] == "at", "gate <road> at <x or y> <the way of those who read it> = <text without spaces>")) break;
+                double gated = Number(w[3]);
+                if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } entered) { Bad(Missing(w[1])); break; }
+                One(w[4], entered.Ways.Plus, entered.Ways.Minus);
+                if (w[5].Length > 12 || w[5].IndexOfAny(['_', '/']) >= 0) Bad("the text of a gate has 12 letters at most, without _ and /");
+                if (gated < entered.A || gated > entered.B) Bad(FormattableString.Invariant($"{entered.Name} runs from {entered.A:0.#} to {entered.B:0.#}, so no gate can stand at {gated:0.#}"));
+                if (ok) Gates.Add(new(entered, gated, w[4] == entered.Ways.Plus ? 1 : -1, w[5], line));
+                break;
             case "railway":
                 if (!Shape(w.Length >= 3 && w.Count(p => p == "station") <= 1, "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
                 var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
                 break;
         }
     }
