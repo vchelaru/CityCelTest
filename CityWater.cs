@@ -7,6 +7,7 @@ public sealed partial class CityGame
     /// <summary>The water that the tires leave and throw up has the color of the drops, and is brighter at night, where the road is dark.</summary>
     void ShowWater()
     {
+        _effectBuffers.WaterLate = (float)CarPhysics.Car.Step * (1 - _car.Share);
         if (_effects.Water.Wet <= 0) return;
         var c = Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan!.Rain.Color), _cloudPlan.Rain.Gray);
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
