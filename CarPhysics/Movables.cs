@@ -74,6 +74,7 @@ public sealed partial class Movables
     const float Smooth = .05f;                          // grip of what lies on a car. The solid of a truck is a slope over its bed, where a box must not come to rest
     const float Under = .5f;                            // the car touches something from above when it pushes this steeply down, 1 being straight
     const float Quiet = .07f, Rest = .5f;               // m/s below which something rests, and seconds until it sleeps
+    const float Held = .02f, Gives = .01f;              // share of its weight from which on something holds a thing that sleeps, and m that this may move before the thing wakes
     const float Leans = .5f;                            // m/s: what touches the car of another player slower than this only leans against it
     const float Fastest = 30;                           // rad/s
     const float Firm = .5f, Farthest = .26f;            // of the springs of a car: how firmly its shock absorbers hold, and radians until they are pressed together
@@ -101,6 +102,7 @@ public sealed partial class Movables
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
         public int Island;
+        public bool Leaning;                            // it sleeps on or against something in _holds
         public bool Met;                                // of a guest: the driven car touched it, pushed it by this in kg m/s, around its middle by this, and at these places
         public Vector2 Gave, GaveAt;
         public float GaveTurn, GavePush;
@@ -131,6 +133,9 @@ public sealed partial class Movables
         public bool Below;                              // under the car: it only moves out
     }
 
+    /// <summary>What holds one that sleeps, and where that was then.</summary>
+    readonly record struct Hold(int One, int By, Solid Solid, Vector2 Origin, Vector3 At, Quaternion Turn);
+
     const int Ground = -1;
     readonly Placed[] _placed;
     readonly IReadOnlyDictionary<string, MovableKind> _kinds;
@@ -145,6 +150,7 @@ public sealed partial class Movables
     Contact[] _contacts = new Contact[1024], _old = new Contact[1024];
     int _found, _was;
     readonly Dictionary<long, int> _first = new(1024);  // of the old contacts with each key
+    readonly List<Hold> _holds = new();                 // what each one that sleeps lies on or leans against, but for the ground
     readonly int[] _fixed;                              // those that nothing moves. They are in no cell, since they are few and large
     readonly float _widestPlaced, _widestKind;
     float _widest;
@@ -191,6 +197,7 @@ public sealed partial class Movables
         _gone.Clear();
         _first.Clear();
         _cells.Clear();
+        _holds.Clear();
         for (int i = 0; i < _placed.Length; i++)
         {
             var p = _placed[i];
@@ -308,6 +315,7 @@ public sealed partial class Movables
     {
         ref var b = ref _bodies[i];
         (b.Before, b.TurnBefore, b.LeanBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn, b.Lean);
+        b.Leaning = false;
         b.Lean = b.Lean.LengthSquared() < 1e-8f ? default : b.Lean * .97f;                  // what was left of it on a slope
         (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh, b.Rested) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true, default);
         if (b.Kind.Fixed || Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
@@ -400,7 +408,7 @@ public sealed partial class Movables
     void Wake(int i, float dt)
     {
         ref var b = ref _bodies[i];
-        (b.Awake, b.Still, b.Order, b.Gets, b.Carried, b.Left) = (true, 0, _count, 1, false, false);
+        (b.Awake, b.Still, b.Order, b.Gets, b.Carried, b.Left, b.Leaning) = (true, 0, _count, 1, false, false, false);
         b.At += new Vector3(b.Origin - _origin, 0);
         (b.Origin, b.Before, b.TurnBefore) = (_origin, b.At, b.Turn);
         _awake[_count++] = i;
@@ -449,6 +457,7 @@ public sealed partial class Movables
         }
         (_old, _contacts, _was, _found) = (_contacts, _old, _found, 0);
         bool blows = Air * Wind.LengthSquared() > _lightest;
+        if (_holds.Count > 0) Drop(car);
         if (blows) Lift(car.At);
         for (int k = 0; k < _count; k++)
         {
@@ -958,6 +967,7 @@ public sealed partial class Movables
             _bodies[x].Still = Math.Min(_bodies[x].Still, _bodies[y].Still);
         }
         int left = 0;
+        bool slept = false;
         for (int k = 0; k < _count; k++)
         {
             int i = _awake[k];
@@ -971,13 +981,61 @@ public sealed partial class Movables
             (b.Awake, b.Fresh, b.Velocity, b.Spin, b.Before, b.TurnBefore) = (false, true, default, default, b.At, b.Turn);
             (b.LeanBefore, b.LeanSpeed) = (b.Lean, default);
             if (b.Blown) b.Rested = Wind;
+            slept = true;
         }
         _count = left;
+        if (slept) Lay(dt);
 
         int Island(int i)
         {
             while (_bodies[i].Island != i) i = _bodies[i].Island;
             return i;
+        }
+    }
+
+    /// <summary>Notes what holds those that fell asleep in this step.</summary>
+    void Lay(float dt)
+    {
+        for (int i = 0; i < _found; i++)
+        {
+            ref readonly var c = ref _contacts[i];
+            if (c.B == Ground || c.Push <= 0) continue;
+            float push = (c.Normal * c.Push + c.Along * c.PushAlong + c.Across * c.PushAcross).Length();
+            By(c.A, c.B, push);
+            if (c.B != Count && !_bodies[c.B].Kind.Fixed) By(c.B, c.A, push);
+        }
+
+        void By(int one, int by, float push)
+        {
+            ref var b = ref _bodies[one];
+            if (b.Awake || b.Kind.Guided || push < Held * b.Kind.Mass * Gravity * dt) return;
+            b.Leaning = true;
+            ref readonly var o = ref _bodies[by];
+            var hold = new Hold(one, by, by == Count ? _hitter! : o.Kind.Solid, by == Count ? _origin : o.Origin, o.At, o.Turn);
+            if (_holds.Count == 0 || _holds[^1] != hold) _holds.Add(hold);
+        }
+    }
+
+    /// <summary>Wakes those that sleep on or against something that isn't there any more: a car that drove away, or one that was pushed aside.</summary>
+    void Drop(in Hitter car)
+    {
+        int left = 0;
+        for (int k = 0; k < _holds.Count; k++)
+        {
+            var h = _holds[k];
+            if (!_bodies[h.One].Leaning) continue;      // it woke, or somebody steers it
+            if (Moved(h, car)) Wake(h.One, 0);
+            else _holds[left++] = h;
+        }
+        _holds.RemoveRange(left, _holds.Count - left);
+
+        bool Moved(in Hold h, in Hitter car)
+        {
+            ref readonly var o = ref _bodies[h.By];
+            var (origin, at, turn, solid) = h.By == Count ? (_origin, car.At, car.Turn, car.Solid) : (o.Origin, o.At, o.Turn, o.Kind.Solid);
+            if (solid != h.Solid) return true;          // another car, or none
+            float same = Quaternion.Dot(turn, h.Turn), turned = 2 * MathF.Sqrt(Math.Max(1 - same * same, 0)) * solid.Radius;
+            return Vector3.Distance(at + new Vector3(origin - h.Origin, 0), h.At) + turned > Gives;
         }
     }
 }
