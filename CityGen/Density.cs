@@ -284,6 +284,6 @@ public sealed partial class CityBuilder
         }
     }
 
-    /// <summary>How likely a tree is: groves with open land between them, and some trees behind the houses.</summary>
-    double Wooded(double x, double y) => Lump("groves", x, y, 85) > .64 ? .42 : .025 + .1 * Density(x, y, "");
+    /// <summary>How likely a tree is: groves with open land between them, and some trees behind the houses. Few alone on open land: they are most of the triangles of such a town.</summary>
+    double Wooded(double x, double y) => Lump("groves", x, y, 85) > .64 ? .36 : .01 + .1 * Density(x, y, "");
 }

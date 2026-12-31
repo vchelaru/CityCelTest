@@ -740,8 +740,8 @@ def stone_lantern(name, x, y, size=1.0):
     m.build(name, "buildings", loc=(x, y, ground_z(x, y)))
 
 
-def street_arch(name, y, half, title="ひだまり商店街"):
-    """Arch over the entrance of a shopping street."""
+def street_arch(name, y, half, title="ひだまり商店街", back=""):
+    """Arch over the entrance of a shopping street, or of a town. back: what those read who leave."""
     s = Site(name, (0, y, 0))
     n = 18
     for a in (-1, 1):
@@ -750,13 +750,14 @@ def street_arch(name, y, half, title="ひだまり商店街"):
         s.m.ball((a * half, 0, 5.75), .30, "yellow", 1, 8, 14)
     low = [(-half + 2 * half * i / n, 4.75 + 1.05 * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)]
     s.m.prism(low + [(x, z + 1.05) for x, z in low[::-1]], -.12, .12, "vermilion")
-    k = len(title)
-    for i, ch in enumerate(title):
-        u = (i - (k - 1) / 2) * (2 * half * .86 / k)
-        z = 5.275 + 1.05 * (1 - (u / half) ** 2)
-        c = Vector((u, -.12, z))
-        s.m.cyl(c, c + Vector((0, -.05, 0)), .44, "white", seg=20)
-        s.text((Vector((0, -.17, 0)), Vector((0, -1, 0))), ch, u, z, .72, .72, "red", .012)
+    for way, words in ((-1, title), (1, back)):
+        k = len(words)
+        for i, ch in enumerate(words):
+            u = (i - (k - 1) / 2) * (2 * half * .86 / k)
+            z = 5.275 + 1.05 * (1 - (u / half) ** 2)
+            c = Vector((-way * u, way * .12, z))
+            s.m.cyl(c, c + Vector((0, way * .05, 0)), .44, "white", seg=20)
+            s.text((Vector((0, way * .17, 0)), Vector((0, way, 0))), ch, u, z, .72, .72, "red", .012)
     s.done()
 
 

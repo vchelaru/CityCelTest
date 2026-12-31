@@ -412,7 +412,7 @@ def piece(name):
     elif kind == "lantern":
         japan.stone_lantern(name, 0, 0, 1.05)
     elif kind == "arch":
-        japan.street_arch(name, 0, size(a[0]))
+        japan.street_arch(name, 0, size(a[0]), *([a[1], "またどうぞ"] if len(a) > 1 else []))
     elif kind == "office":
         w, rest = a[0].split("x")
         hubs.office(name, size(w), int(rest[:-1]), rest[-1])

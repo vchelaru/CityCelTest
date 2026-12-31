@@ -3,6 +3,18 @@ road Sakura_lane lane -100,220 -> -170,140 -> -190,-5
 road Nishi_ura   lane -54,62 -> -115,72 -> -193,60
 road Yaoya       lane -115,72 -> -108,40 -> -92,8
 
+# the way in from Shinto: a gate, what stands beside a road into a town with fields between, then a row of cherry trees, and closed rows from Sakura_lane on
+area houses   -560,-40 -> -400,40 built=.45 apartment=0
+area shopping -400,-40 -> -178,30 zakkyo=3 ramen=1.4 house=2 townhouse=2 machiya=2
+gate Ekimae at 9 ahead = ようこそ桜町へ
+trees Ekimae cherry from=126 to=252
+landmark gasstand on Ekimae at 46 left
+landmark diner on Ekimae at 92 right
+lot on Ekimae centered at 112 left = konbini
+lot on Ekimae centered at 125 left = ramen
+lot on Ekimae centered at 262 left = adhouse
+lot on Ekimae centered at 336 left = konbini
+
 area houses -178,30 -> -72,170 built=.7
 area houses -420,-40 -> -80,470 built=.8
 
