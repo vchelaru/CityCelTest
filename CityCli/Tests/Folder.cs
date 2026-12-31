@@ -86,7 +86,7 @@ sealed class Folder : IDisposable
         foreach (var file in now.Keys.Union(_models.Files.Keys))
         {
             bool had = _models.Files.TryGetValue(file, out var before), has = now.TryGetValue(file, out var after);
-            bool own = !had && (after.Item1 == 0 || File.Exists(Path.Combine(Root, "buildings", Path.GetFileNameWithoutExtension(file) + ".txt")));
+            bool own = !had && (after.Item1 == EmptyModel.File.Length || File.Exists(Path.Combine(Root, "buildings", Path.GetFileNameWithoutExtension(file) + ".txt")));
             if (had && has && before == after || !had && !own) continue;
             File.Delete(Path.Combine(Root, file));
             if (File.Exists(Path.Combine(Real, file))) File.Copy(Path.Combine(Real, file), Path.Combine(Root, file));
