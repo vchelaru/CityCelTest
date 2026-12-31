@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/a-dry-at-night.jpg"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="480" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a><br>
+Out of gas at night: the car rolls out, and the game says that F fills the tank
+
+<a href="2026-12-31-maps-and-interface/gauge.jpg"><img src="2026-12-31-maps-and-interface/gauge.jpg" width="480" alt="The gas gauge: full, half, low with its blinking lamp, empty by day and by night, and after F"></a><br>
+The gas gauge: full, half, low with its blinking lamp, empty by day and by night, and after F
+
 <a href="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg" width="480" alt="Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a><br>
 Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)
 

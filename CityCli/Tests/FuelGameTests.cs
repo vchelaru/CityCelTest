@@ -24,7 +24,8 @@ public class FuelGameTests
             condition: 100
             F_at_night: 27.0 of 27 l, shows 1.00
             pedal: drives True
-            recorded: 11
+            H_with_a_smaller_tank: 10.0 of 10 l, shows 1.00
+            recorded: 12
             """, told.Text, ignoreLineEndingDifferences: true);
     }
 }
