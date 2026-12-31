@@ -6,8 +6,12 @@ road Saka  narrow -150,195 -> -140,260 -> -110,337
 road Yu    quiet -30,100 -> -40,190 -> 0,250 -> 0,330
 road Neko  narrow -40,190 -> 30,200 -> 104,204
 road Tani  quiet -180,85 -> -176,42 -> -120,22 -> -78,45 -> -68,80 -> -65.3,113.2
+# beside the ramp of the elevated road
+road Kokashita_nishi lane -330,29 -> -250,29 -> -176,42
 
+area harbor -326,5 -> -184,38      warehouse=3 workshop=5 yard=5
 area houses -365,5 -> 22,320      homes=city apartment=3 townhouse=3 house=5 zakkyo=.6 sangai=1 walls=wall_cream,white,wall_gray,wood,wall_mint
 
 landmark carpark on Ura at 120 left
+landmark carpark on Kokashita_nishi at 75 right
 landmark shrine on Ido at 50 left
