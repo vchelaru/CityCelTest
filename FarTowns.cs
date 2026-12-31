@@ -39,10 +39,15 @@ static class FarTowns
 
     public static bool Has(string piece) => Catalog.IsBuilding(piece) || Catalog.Kind(piece) == "tower";
 
-    /// <summary>In short steps, see Beside. place: where the copy of a piece stands, counted from a point.</summary>
-    public static IEnumerable<FarTown?> Of(Region region, Palette palette, Flat from, Func<Layout, Piece, Vector4> place)
+    /// <summary>In short steps, see Beside. place: where the copy of a piece stands, counted from a point. atOnce: the game waits for it, so the models are read on all processors.</summary>
+    public static IEnumerable<FarTown?> Of(Region region, Palette palette, Flat from, Func<Layout, Piece, Vector4> place, bool atOnce = false)
     {
         var shapes = new Dictionary<string, Shape>();
+        if (atOnce && !Beside.Alone)
+        {
+            var names = region.Hubs.SelectMany(h => h.Pieces).Select(p => p.Name).Distinct().Where(Has).ToArray();
+            shapes = names.Zip(Beside.Each(names.Length, i => new Shape(names[i], palette))).ToDictionary();
+        }
         foreach (var hub in region.Hubs)
         {
             var boxes = new List<FarTown.Box>();

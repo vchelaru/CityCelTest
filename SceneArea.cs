@@ -202,7 +202,7 @@ sealed class SceneRegion
             IEnumerable<Batch?> Far()
             {
                 var towns = new List<FarTown>();
-                foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);
+                foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place, atOnce)) if (t == null) yield return null; else towns.Add(t);
                 Towns = towns.ToArray();
             }
 
