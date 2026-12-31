@@ -79,26 +79,10 @@ public sealed class Clouds : IDisposable
     /// <summary>For no clouds.</summary>
     public static void None(Effect fx) => fx.Parameters["CloudWay"].SetValue(Vector4.Zero);
 
-    /// <summary>All that takes long and needs no graphics, so that another thread can make it.</summary>
-    internal sealed record Parts(CloudPlan Plan, CloudField.Cloud[] Field, CloudShape[] Shapes, CloudCover Cover);
-
-    internal static IEnumerable<Parts?> Make(CloudPlan plan, Palette palette)
+    public Clouds(GraphicsDevice device, Effect fx, CloudPlan plan, Palette palette)
     {
-        var field = new CloudField(plan).Clouds;
-        yield return null;
-        var shapes = new CloudShape[plan.Models.Count];
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            shapes[i] = plan.Models[i] is { Large: not null } m ? new CloudShape(m, 100 + i * 7) : new CloudShape(Files(plan.Models[i].Name, palette));
-            yield return null;
-        }
-        yield return new(plan, field, shapes, new CloudCover(plan, field));
-    }
-
-    internal Clouds(GraphicsDevice device, Effect fx, Parts parts)
-    {
-        var plan = parts.Plan;
-        (_device, _plan, Sky, _field, _shapes) = (device, plan, plan.Sky, parts.Field, parts.Shapes);
+        (_device, _plan, Sky, _field) = (device, plan, plan.Sky, new CloudField(plan).Clouds);
+        _shapes = plan.Models.Select((m, i) => m.Large != null ? new CloudShape(m, 100 + i * 7) : new CloudShape(Files(m.Name, palette))).ToArray();
         _corners = new VertexBuffer[_shapes.Length * CloudShape.Count];
         _indices = new IndexBuffer[_corners.Length];
         for (int i = 0; i < _corners.Length; i++)
@@ -130,7 +114,7 @@ public sealed class Clouds : IDisposable
         p["CloudMap"].SetValue(_shade);
         (_layer, _layerShade, _coverFrom, _coverLook) = (Pass("CloudCover"), Pass("CloudCoverShade"), p["CoverFrom"], p["CoverLook"]);
         (_wet, _even, _onSky) = (p["CloudWet"], p["CloudEven"], p["SkyWet"]);
-        _cover = parts.Cover;
+        _cover = new(plan, _field);
         (_coverMap = new(device, CloudCover.N, CloudCover.N, false, SurfaceFormat.HalfVector2)).SetData(Array.ConvertAll(_cover.Map, m => new HalfVector2(m.X, m.Y)));
         p["CoverMap"].SetValue(_coverMap);
     }
