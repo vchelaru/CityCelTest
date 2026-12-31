@@ -59,6 +59,12 @@ public sealed partial class CityGame
         Counted = 0;
     }
 
+    /// <summary>For an automatic run about the drive: the first draws that loading does otherwise.</summary>
+    internal void DrawAhead()
+    {
+        foreach (string _ in FirstDraws.Ahead(GraphicsDevice, _fx, false, Web)) { }
+    }
+
     /// <summary>In every frame until the ring is full.</summary>
     void GoOnLoading(GameTime time)
     {
