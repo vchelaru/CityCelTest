@@ -177,7 +177,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
         var dull = all.Where(s => s.Seconds >= Least).ToList();
         if (dull.Count == 0) return Text($"something new came into view at least every {MathF.Ceiling(all[0].Seconds):0} s\n");
         string Where(int i) => CityCli.Spot.Name(region, way[i].Step.InWorld, way[i].Step.Heading);
-        return Text($"nothing new came into view for {Least:0} s or more, {dull.Count} times{(dull.Count > most ? $", the longest {most}" : "")}:\n")
+        return Text($"nothing new came into view for {Least:0} s or more, {(dull.Count == 1 ? "once" : $"{dull.Count} times")}{(dull.Count > most ? $", the longest {most}" : "")}:\n")
             + string.Concat(dull.Take(most).Select(s => Text($"  {s.Seconds:0} s, {clock(way[s.From].Step.Number)} to {clock(way[s.To].Step.Number)}: from {Where(s.From)} to {Where(s.To)}, then {(s.Then == "" ? "the drive ended" : s.Then)}\n")));
     }
 }
