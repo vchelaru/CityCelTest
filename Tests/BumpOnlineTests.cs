@@ -101,6 +101,9 @@ public class BumpOnlineTests(ITestOutputHelper output)
     public void Into_a_standing_car(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 15, default), (new(15, 0), 0, 0, default));
 
     [Theory, MemberData(nameof(Nets))]
+    public void Into_a_standing_car_at_120(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 33, default), (new(30, 0), 0, 0, default));
+
+    [Theory, MemberData(nameof(Nets))]
     public void Head_on(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 15, default), (new(30, 0), MathF.PI, 15, default));
 
     [Theory, MemberData(nameof(Nets))]
@@ -141,6 +144,29 @@ public class BumpOnlineTests(ITestOutputHelper output)
         Assert.InRange(player, 0, parked + .03f);
     }
 
+    /// <summary>R while the two push each other: the things begin again, and the other car is still where it is.</summary>
+    [Fact]
+    public void The_other_car_stays_when_the_things_begin_again()
+    {
+        var net = new OnlineTests.Net(.02);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        var joining = OnlineTests.Join(net, host, 2);
+        for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
+        var (a, b) = (new Computer(host, new(500, 300), 0, 0), new Computer(joining, new(506, 300), 0, 0));
+        void Frame() { net.Now += 1 / 60.0; a.Frame(net.Now); b.Frame(net.Now); }
+        for (int i = 0; i < 60; i++) Frame();
+        a.Car.Shove(new(9, 0), default);
+        for (int i = 0; i < 60 && !a.Car.Things!.IsAwake(a.Car.Things.GuestAt(1)); i++) Frame();
+        Assert.True(a.Car.Things!.IsAwake(a.Car.Things.GuestAt(1)));
+        a.Car.Things.Reset();
+        a.Car.Place(new(480, 300), 0);
+        for (int i = 0; i < 30; i++)
+        {
+            Frame();
+            Assert.InRange((a.Sees(1)!.Value - b.At).Length(), 0, 1.5f);
+        }
+    }
+
     [Fact]
     public void A_hit_that_only_the_other_computer_saw_arrives_once()
     {
@@ -148,17 +174,24 @@ public class BumpOnlineTests(ITestOutputHelper output)
         var host = new Host(net.Wire(1), OnlineTests.Files, "");
         var joining = OnlineTests.Join(net, host, 2);
         for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
-        var (a, b) = (new Computer(host, default, 0, 0), new Computer(joining, new(6, 0), 0, 0));
+        var (a, b) = (new Computer(host, new(-7, 3), 0, 0), new Computer(joining, new(6, 0), 0, 0));
         void Run(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) { a.Frame(net.Now); b.Frame(net.Now); } }
+        Run(1);
+        a.Car.Shove(new(9, 0), default);                                                       // past the other one
         Run(1);
         for (int i = 0; i < 3; i++) host.Say(Kind.Shove, new Shove(1, new(5, 0), new(-1.6f, 0)).Bytes());
         host.Say(Kind.Shove, new Shove(2, new(0, 30), default).Bytes());                       // for somebody else
         Run(.2);
         Assert.InRange(b.Car.Motion.Velocity.X, 3.5f, 5);
         Assert.InRange(Assert.Single(b.Blows).Speed, 4.5f, 5.5f);
-        // one after the other, as a changed game could: it is thrown no faster than one hard hit does
+        // made up, while both stand
+        a.Car.Place(new(6, 3), 0);
+        b.Car.Place(new(6, 0), 0);
+        Run(1.5);
+        b.Blows.Clear();
         for (int i = 0; i < 30; i++) { host.Say(Kind.Shove, new Shove(1, new(0, 40), default).Bytes()); Run(.15); b.Car.Place(new(6, 0), 0); }
-        Assert.InRange(b.Blows.Sum(x => x.Speed), 30, 40 + 5 + 10 * 5.5f);
+        Assert.NotEmpty(b.Blows);
+        Assert.All(b.Blows, x => Assert.InRange(x.Speed, 0, 5));
         Assert.Null(Shove.Read([1, 0, 0, 0, 0, 0, 0, 0, 0]));
         Assert.Null(Shove.Read(new byte[8]));
     }

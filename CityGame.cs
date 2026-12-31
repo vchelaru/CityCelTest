@@ -409,7 +409,7 @@ public sealed partial class CityGame : Game, ITogether
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = TellDent, Sheds = () => _effects.Settings.PartsAmount };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount };
         PrepareDamage();
         if (_party != null) MakeOthers(false);
         _trains?.Dispose();
@@ -601,7 +601,6 @@ public sealed partial class CityGame : Game, ITogether
         _car.Things.Reset();
         _scene.Pushed!.Back();
         _hitCars!.Clear();
-        BendAgain();
         _lost!.Clear();
         _traffic?.Reset();
         _stepped = 0;

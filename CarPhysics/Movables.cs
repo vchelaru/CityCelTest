@@ -178,9 +178,13 @@ public sealed partial class Movables
     public HashSet<(double X, double Y)> Gone => _gone;
     public MovableKind Kind(int i) => _bodies[i].Kind;
 
+    /// <summary>How often everything began again.</summary>
+    public int Resets { get; private set; }
+
     /// <summary>Everything back to where it began, asleep.</summary>
     public void Reset()
     {
+        Resets++;
         (_count, _found, _was, _all, _widest, _steps, _asked) = (0, 0, 0, Count + 1, _widestPlaced, 0, (double.MaxValue, 0));
         _hit.Clear();
         _gone.Clear();

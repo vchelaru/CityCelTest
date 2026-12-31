@@ -15,7 +15,7 @@ public enum Kind : byte
     /// <summary>Hour, clouds and haze.</summary>
     Sky,
     Strike,
-    /// <summary>A car of the traffic was hit: its number, and the hit, see Bump.</summary>
+    /// <summary>A car of the traffic was hit: its number, how often it came into the world as in Moving, and the hit, see Bump.</summary>
     Dent,
     /// <summary>What the host's city is made of now, as in Same.</summary>
     Files,
@@ -33,7 +33,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 4;
+    public const ushort Version = 5;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -82,6 +82,8 @@ public abstract class Party : IDisposable
     public Adds? AboutTraffic;
     /// <summary>What another one told about it.</summary>
     public Heard? OfTraffic;
+    /// <summary>At the host: whether what this player says goes to the others. Null: all of it.</summary>
+    public Func<int, Kind, byte[], bool>? Allows;
     const int MostTraffic = 700;                                        // bytes in a packet
 
     private protected Party(IWire wire) => Wire = wire;
@@ -108,17 +110,23 @@ public abstract class Party : IDisposable
     public void Say(Kind kind, ReadOnlySpan<byte> data)
     {
         var message = Message(Number, kind, Stamp, data);
-        if (kind is not (Kind.Car or Kind.Hit)) { if (_limits.May(kind, Now)) Tell(message); return; }
-        if (kind == Kind.Car) _waits.Clear();
+        if (kind is not (Kind.Car or Kind.Hit or Kind.Dent)) { if (_limits.May(kind, Now)) Tell(message); return; }
+        if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] != Kind.Dent);
         if (_waits.Count < MostHits + 1) _waits.Add(message);
         SayWaiting();
     }
 
     void SayWaiting()
     {
-        int n = 0;
-        while (n < _waits.Count && _limits.May((Kind)_waits[n][1], Now)) Tell(_waits[n++]);
-        _waits.RemoveRange(0, n);
+        bool own = true, traffic = true;                                 // of each of the two, the first that has to wait keeps back those behind it
+        for (int i = 0; i < _waits.Count && (own || traffic); i++)
+        {
+            var kind = (Kind)_waits[i][1];
+            ref bool goes = ref kind == Kind.Dent ? ref traffic : ref own;
+            if (!goes || !(goes = _limits.May(kind, Now))) continue;
+            Tell(_waits[i]);
+            _waits.RemoveAt(i--);
+        }
     }
 
     private protected abstract void Tell(byte[] message);

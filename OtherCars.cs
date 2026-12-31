@@ -19,6 +19,9 @@ sealed class OtherCars(Party party, Car car)
     const float Remembers = .6f;                         // s
     const float Touches = 7;                             // m between the middles of two cars, and how far they drive in the time that the news take comes on top
     const float Least = 1;                               // m/s that a hit has to give for the other one to be told
+    const double Lately = 1;                             // s: the hit that the news are about was in these
+    const double Steady = .3;                            // s over which the other car's speed is measured, and not believed
+    const float Bounces = 1.3f, Margin = 3;              // times the speed at which the two met, and m/s on top: more than that no hit gives
     const float Hardest = 40;                            // m/s that this car takes from hits that it didn't see: at once, or in 4 s
 
     sealed class One(CarValues values)
@@ -31,12 +34,15 @@ sealed class OtherCars(Party party, Car car)
         public Flat Gave, At;                            // the hit that goes on
         public float Hard;
         public readonly List<(double When, Flat Took)> Took = [];                        // by the own car
+        public readonly Queue<(double When, double X, double Y)> Was = [];              // told, in the last Steady
+        public readonly Queue<(double When, float Speed)> Meets = [];                   // how fast the two came closer to each other, in the last moments
         public double Shoved = double.NegativeInfinity;
         public Rate Shoves = new(Hardest / 4, Hardest);
     }
 
     readonly One[] _all = [.. Enumerable.Range(0, Party.Players).Select(_ => new One(car.Values))];
     Movables? _things;
+    int _resets;                                         // of those, when the others were put there
     double _time;
 
     /// <summary>What somebody drives from now on.</summary>
@@ -55,10 +61,10 @@ sealed class OtherCars(Party party, Car car)
     {
         _time += Step;
         if (car.Things is not { } things) return;
-        if (_things != things || things.Guests == 0)
+        if (_things != things || things.Guests == 0 || _resets != things.Resets)
         {
             things.SetGuests([.. _all.Select(o => Movables.Guest(o.Values))]);
-            _things = things;
+            (_things, _resets) = (things, things.Resets);
             foreach (var o in _all) o.There = o.Awake = false;
         }
         for (int n = 0; n < _all.Length; n++) if (n != party.Number) Move(n, _all[n], things, things.GuestAt(n));
@@ -86,6 +92,15 @@ sealed class OtherCars(Party party, Car car)
             things.Settle(body);
             (o.Off, o.Awake, o.There) = (default, false, true);
         }
+        if (put) { o.Was.Clear(); o.Meets.Clear(); }
+        while (o.Was.TryPeek(out var first) && _time - first.When > Steady + Step / 2)
+        {
+            o.Was.Dequeue();
+            var way = mine.Position - at;
+            if (way.Length() > .1f) o.Meets.Enqueue((_time, Flat.Dot(new Flat((float)(net.X - first.X), (float)(net.Y - first.Y)) / (float)(_time - first.When) - car.Motion.Velocity, Flat.Normalize(way))));
+        }
+        o.Was.Enqueue((_time, net.X, net.Y));
+        while (o.Meets.TryPeek(out var old) && _time - old.When > Lately) o.Meets.Dequeue();
         bool awake = things.IsAwake(body);
         if (awake && !o.Awake) (o.Free, o.Calm) = (0, 0);
         bool met = things.Met(body, out var gave, out var where);
@@ -144,7 +159,9 @@ sealed class OtherCars(Party party, Car car)
     {
         if (Shove.Read(data) is not { } hit || hit.To != party.Number || _all[from] is not { There: true } o) return;
         if (_time - o.Shoved < Quiet || Flat.Distance(On(o.Net, car.Latest.Origin), car.Latest.Position) > Touches + o.Net.Velocity.Length() * .3f + car.Motion.Velocity.Length() * .3f) return;
-        float all = Math.Min(hit.Change.Length(), Hardest);
+        float met = 0;
+        foreach (var (_, speed) in o.Meets) met = Math.Max(met, speed);
+        float all = Math.Min(hit.Change.Length(), Math.Min(met * Bounces + Margin, Hardest));
         var way = Flat.Normalize(hit.Change);
         float felt = 0;
         foreach (var (_, took) in o.Took) felt += Flat.Dot(took, way);
