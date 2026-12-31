@@ -4,6 +4,15 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/island-bridge.jpg"><img src="2026-12-30-towns/island-bridge.jpg" width="480" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a><br>
+The bridge to the shrine island bends, so the island comes into view slowly
+
+<a href="2026-12-30-towns/old-road-cherries.jpg"><img src="2026-12-30-towns/old-road-cherries.jpg" width="480" alt="The old road from Sakura to Shinto: under the cherry trees"></a><br>
+The old road from Sakura to Shinto: under the cherry trees
+
+<a href="2026-12-30-towns/old-road-shrine.jpg"><img src="2026-12-30-towns/old-road-shrine.jpg" width="480" alt="The old road from Sakura to Shinto: a shrine grove stands ahead where the road turns away"></a><br>
+The old road from Sakura to Shinto: a shrine grove stands ahead where the road turns away
+
 <a href="2026-12-30-towns/sakura-by-day.jpg"><img src="2026-12-30-towns/sakura-by-day.jpg" width="480" alt="The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h"></a><br>
 The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h
 

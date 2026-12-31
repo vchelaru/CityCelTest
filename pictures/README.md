@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/sakura-by-day.jpg" width="360" alt="The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h"></a>
+<a href="towns.md"><img src="2026-12-30-towns/island-bridge.jpg" width="360" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a>
 
 ## [Clouds](clouds.md)
 
