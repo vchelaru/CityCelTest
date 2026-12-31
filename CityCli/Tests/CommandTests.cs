@@ -473,6 +473,17 @@ public class CommandTests
         Assert.Contains(Look(Folder.Plan.Replace("road Side street 60,0 -> 60,80", "road Side street 60,0 -> 60,30").Replace("lot on", "# lot on")), m => m.Line == 4 && m.Message.StartsWith("Back in Alpha joins no road"));
     }
 
+    [Fact]
+    public void Check_follows_the_lanes_of_traffic()
+    {
+        using var f = new Folder();
+        City.Open();
+        PlanCheck.Run(Folder.Plan, null, out var region);
+        var (values, handling) = City.Car();
+        for (int i = 0; i < 3; i++) region!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + 2, 50 + 58 + i, 0, 0));
+        Assert.Contains(CityChecks.Run(region!, values, handling), m => m.Line == 3 && m.Message.StartsWith("a car on Side hits something at 6") && m.Message.EndsWith("In the way: vending"));
+    }
+
     /// <summary>Something in the way that the plan can't cause by itself.</summary>
     [Fact]
     public void Check_finds_what_blocks_a_street_or_a_freeway()
