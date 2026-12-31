@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Cars](cars.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
 
 ## [Clouds](clouds.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="360" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/far-car-outlines.jpg" width="360" alt="Before and after: the outline of a car shrinks with it beyond 57 m, so cars far away are no longer mostly black (issue #2)"></a>
 
 ## [Night](night.md)
 

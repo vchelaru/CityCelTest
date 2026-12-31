@@ -586,10 +586,9 @@ public sealed class CarDamage
         float Area(int t) => Vector3.Cross(b.Rest[b.Corners[t * 3 + 1]] - b.Rest[b.Corners[t * 3]], b.Rest[b.Corners[t * 3 + 2]] - b.Rest[b.Corners[t * 3]]).Length();
     }
 
-    /// <summary>Where the end of a pipe is now, and which way it points. whole: its middle on the undamaged car.</summary>
-    public (Vector3 At, Vector3 Way) End(Vector3 whole)
+    /// <summary>Where the end of a pipe is now, and which way it points. whole: its middle on the undamaged car. wide: around that, without the next pipe.</summary>
+    public (Vector3 At, Vector3 Way) End(Vector3 whole, float wide)
     {
-        const float wide = .06f;
         var b = Body;
         Vector3 at = default, way = default;
         float all = 0;

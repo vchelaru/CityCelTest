@@ -9,9 +9,9 @@ using Xunit.Abstractions;
 public partial class FourCarsTests(ITestOutputHelper output)
 {
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van"), Storm = Read("storm");
-    static readonly CarValues[] All = [Kei, Sports, Offroad, Van, Storm];
-    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm");
+    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van"), Storm = Read("storm"), Super = Read("super");
+    static readonly CarValues[] All = [Kei, Sports, Offroad, Van, Storm, Super];
+    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm", "super");
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
     static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
@@ -197,6 +197,28 @@ public partial class FourCarsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_supercar_leaves_the_sports_car_behind_on_a_road_and_is_lost_on_grass()
+    {
+        Assert.InRange(Top(Super), Top(Sports) + 100, 335);
+        Assert.True(Seconds(Super, 98) < Seconds(Sports, 98) * .65f && Stops(Super, 98) < Stops(Sports, 98), $"{Seconds(Super, 98):0.0} s, {Stops(Super, 98):0.0} m");
+        float Grass(CarValues v) => Until(On(new Land(Surface.Grass), v), new(1, 0), c => Kmh(c) >= 50);
+        float Bend(CarValues v, Surface on)                                    // how far it turns in a second at 50 km/h
+        {
+            var car = At(v, 50, new Land(on));
+            float from = car.Latest.Heading;
+            for (int i = 0; i < 120; i++) car.Advance(new(0, 1), Car.Step);
+            return car.Latest.Heading - from;
+        }
+        output.WriteLine(string.Join("\n", All.Select(v => $"{v.Name}: 50 km/h after {Seconds(v, 50):0.0} s, on grass {Grass(v):0.0}; turns {Bend(v, Surface.Road):0.00}, on grass {Bend(v, Surface.Grass):0.00}")));
+        foreach (float kmh in new[] { 200f, 300, 325 })
+        {
+            var car = At(Super, kmh);
+            output.WriteLine($"{kmh} km/h after {Seconds(Super, kmh):0.0} s and {car.Latest.InWorld.X:0} m");
+        }
+        foreach (var v in new[] { Kei, Sports, Offroad, Van, Storm }) Assert.True(Bend(Super, Surface.Grass) < Bend(v, Surface.Grass) * .95f, v.Name);
+    }
+
+    [Fact]
     public void The_sports_car_slides_when_pushed_and_catches_itself()
     {
         var s = Slide(Sports, 100, -1);
@@ -248,7 +270,7 @@ public partial class FourCarsTests(ITestOutputHelper output)
     }
 
     // ------------------------------------------------------------ and all of them everywhere
-    /// <summary>A step at 215 km/h is half a meter, and the thinnest wall is 20 cm.</summary>
+    /// <summary>A step at 330 km/h is 76 cm, and the thinnest wall is 20 cm. The circles along the car hold it: up to 700 km/h none of the cars got through.</summary>
     [Theory]
     [MemberData(nameof(Names))]
     public void No_wall_lets_it_through_at_top_speed(string name)
