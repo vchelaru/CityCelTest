@@ -429,7 +429,7 @@ static string Wind()
         if (model == "") region.All.SelectMany(l => l.Sections).First().Wires.Add(new(160, 75, 160, 105));
         CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
         {
-            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 6000);
+            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 10000);
             g.Renderer.Clouds.Plan.Wires = (12, leans * 5);
             g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
             for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);

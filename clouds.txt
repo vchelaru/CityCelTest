@@ -4,7 +4,7 @@
 sky      0.4  680        # 0 none, 0.4 a fair day, 1 a cloudy one with long banks. And meters over the sea where they begin; mountains reach 400 to 1900
 wind     1,0.4  12       # where it blows to: 1,0 east, 0,1 north. And how fast the clouds and their shadows move, in m/s
 ground   0.3  12-90      # how much of that wind there is at the ground, where it pushes the car: 0 none, 1 all of it. It grows to all of it while the clouds go from 12 to 90 m/s: a light wind of 12 up there is 3.6 down here, and a storm is as strong. The panel on K sets the wind at the ground
-sway     0.02  0.5 2 6000  # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And how far it is seen: so many m from the eye for each m that a tree leans for each m of height. It fades out before, where a tree bends by less than 2 pixels: 400 m in a light wind of 3.6, 1900 at 25, 3000 at 60
+sway     0.02  0.5 2 10000 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And how far it is seen: so many m from the eye for each m that a tree leans for each m of height. It fades out before, where a tree of 10 m bends by about a pixel. It ends 670 m away in a light wind of 3.6, 3200 at 25, and 5000 at 60, as far as there are trees
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
 # ---- rain. Its slider is on the panel on K, too
