@@ -672,7 +672,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push) || _pause.Open;
+        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {
             _aiming = false;
@@ -900,6 +900,7 @@ public sealed partial class CityGame : Game, ITogether
     internal CarState Car => _car.State;
     internal bool ShowsKeys => _dashboard.ShowsKeys;
     internal string Hints => _dashboard.Hints;
+    internal string DryKey => _dashboard.DryKey;
     internal bool ShowsFlyKeys => _flyKeys!.All.Visible;
     internal FlyCamera Fly => _fly;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";

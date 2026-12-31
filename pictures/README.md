@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Roads](roads.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="360" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a>
 
 ## [Towns](towns.md)
 
@@ -20,9 +24,9 @@ Click a topic to see all its pictures, newest first.
 
 <a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="360" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a>
 
-## [Maps and interface](maps-and-interface.md)
+## [Roads](roads.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="360" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a>
+<a href="roads.md"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="360" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a>
 
 ## [Flicker](flicker.md)
 
@@ -39,10 +43,6 @@ Click a topic to see all its pictures, newest first.
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="360" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
