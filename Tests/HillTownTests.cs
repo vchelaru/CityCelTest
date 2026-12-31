@@ -124,6 +124,29 @@ public class HillTownTests(ITestOutputHelper output)
         Assert.InRange(kinds.Count, 1, 110);
     }
 
+    /// <summary>A face is drawn from its front only: a wall of stone is seen from the lower ground, or from the water of its canal.</summary>
+    [Fact]
+    public void Walls_of_stone_show_their_front_to_the_lower_side()
+    {
+        int walls = 0, banks = 0;
+        foreach (var layout in City.Hubs.Where(h => h.Relief != null))
+        {
+            var works = Works.Steps(layout).Last()!;
+            foreach (var f in works.Faces.Where(f => f.Color == "stone"))
+            {
+                var n = Vector3.Normalize(Vector3.Cross(new(f.C.X - f.A.X, f.C.Y - f.A.Y, f.C.Z - f.A.Z), new(f.D.X - f.B.X, f.D.Y - f.B.Y, f.D.Z - f.B.Z)));
+                Assert.InRange(n.Z, -.01f, .01f);
+                double x = (f.A.X + f.B.X + f.C.X + f.D.X) / 4 + works.At.X, y = (f.A.Y + f.B.Y + f.C.Y + f.D.Y) / 4 + works.At.Y;
+                bool bank = layout.Canals.Exists(c => c.Area.Grow(.01).Contains(x, y));
+                if (bank) Assert.True(layout.Canals.Exists(c => c.Area.Contains(x + n.X * .5, y + n.Y * .5)), $"the bank at {x:0},{y:0} turns its back to the water");
+                else Assert.True(layout.Relief!.At(x + n.X * .5, y + n.Y * .5) < layout.Relief.At(x - n.X * .5, y - n.Y * .5), $"the wall at {x:0},{y:0} turns its back to the lower ground");
+                _ = bank ? banks++ : walls++;
+            }
+        }
+        output.WriteLine($"{walls} pieces of wall, {banks} of banks");
+        Assert.True(walls > 20 && banks > 4);
+    }
+
     [Fact]
     public void A_road_over_a_wall_is_a_mistake()
     {

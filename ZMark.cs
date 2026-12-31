@@ -116,6 +116,29 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         return $", light: {faces}before the sun: {(before == null ? "nothing" : Text($"{before.Name} after {before.Distance - back:F2} m"))}";
     }
 
+    /// <summary>
+    /// For a hole in something: Find also hits a face from behind, which is not drawn, since every model is drawn from its front only. Then the face is turned the wrong way,
+    /// and the picture shows what lies behind it.
+    /// </summary>
+    public static string Back(IEnumerable<Batch> batches, Vector3 eye, Vector3 way, Hit? hit, Palette palette)
+    {
+        const float close = .002f;
+        if (hit == null) return "";
+        string back = "";
+        foreach (var b in batches)
+        {
+            var from = new Vector3(b.From.X, b.From.Y, 0);
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (Vector3.Distance(b.Centers[i] + from, hit.At) > b.Radius + close) continue;
+                var model = b.Model.Of(b.Places[i]);
+                if (model.Faces(b.Places[i], eye - from, way, hit.Distance - close, hit.Distance + close).Any()) return "";
+                foreach (var (corner, _, _) in model.Faces(b.Places[i], eye - from, way, hit.Distance - close, hit.Distance + close, true)) { back = $", seen from its back, so not drawn: {palette.NameOf(corner.Mid)} of {model.Name}"; break; }
+            }
+        }
+        return back;
+    }
+
     public static Hit? Find(IEnumerable<Batch> batches, Vector3 eye, Vector3 way)
     {
         Hit? best = null;
