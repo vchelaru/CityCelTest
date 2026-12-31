@@ -17,6 +17,7 @@ WHEELS = {                                       # radius, width, size of the ri
     "van": (.30, .18, .58, 8),
     "storm": (.36, .26, .54, 6),
     "super": (.34, .28, .80, 5),
+    "oldhatch": (.28, .17, .64, 8),
 }
 
 
@@ -41,7 +42,7 @@ def wheel(name, car):
         for i in range(spokes):                  # holes in the rim, so it can be seen turning
             a = i * math.tau / spokes
             c = Vector((math.cos(a), 0, math.sin(a))) * r * rim * .66
-            m.cyl(c + Vector((0, y(.012), 0)), c + Vector((0, y(.016), 0)), r * rim * (.24 if car != "van" else .13), "black", seg=8)
+            m.cyl(c + Vector((0, y(.012), 0)), c + Vector((0, y(.016), 0)), r * rim * (.24 if spokes < 8 else .13), "black", seg=8)
     if car in ("offroad", "storm"):              # blocks of the tread
         for i in range(14):
             a = i * math.tau / 14
@@ -575,4 +576,77 @@ def super(name):
                [(.68, s * 1.10 - .10, .94), (.76, s * 1.10 - .08, .93), (.76, s * 1.10 + .08, .93), (.68, s * 1.10 + .10, .94)], paint)
     carve(ob, name, None, holes, seams)
     d.build(name + "_details", "cars")
+    return {}
+
+
+HATCH_DOOR = .445, .955
+
+
+def oldhatch(name):
+    """An old hatchback with three doors: low and boxy, large windows between thin pillars, a level waistline and an upright tail with wide lamps."""
+    paint, W, axles, r = "faded", .82, (-1.16, 1.20), WHEELS["oldhatch"][0]
+    waist = lambda x: .80 - .020 * (x - .95)
+    body = Mesh()
+    body.prism([(-1.88, .24), (1.84, .22), (1.94, .34), (1.92, .62), (.95, waist(.95)), (-1.88, waist(-1.88)), (-1.94, .74), (-1.94, .36)], -W, W, paint)
+    ob = body.build(name + "_body", "cars", .045, None, 4)
+    arches(ob, name, None, paint, W, axles, r, .016, .055)
+    below(name, axles, 3.4, 1.18, .20, .52, .56)
+
+    d, holes, seams, sills, panes, frames = (Mesh() for _ in range(6))
+    T, top, z0, x0, x1 = W - .13, 1.33, .79, -1.85, 1.00
+    cab, rear, front, sides = cabin(name, paint, corners(x0, x1, W - .02, z0), corners(-1.38, .16, T, top), .05)
+    glass(d, panes, front, rr(.045, .09, .955, .92, .03, .05), paint, "glass", .18, .84)
+    glass(d, panes, rear, rr(.07, .16, .93, .90, .03, .05), paint, "glass", .24, .82)
+    for s in (-1, 1):
+        f, flip = ((lambda u: u), 1) if s < 0 else ((lambda u: 1 - u), -1)
+        for pane in ([(.065, .17), (.425, .17), (.425, .89), (.065, .89)], [(.465, .17), (.935, .17), (.925, .89), (.465, .89)]):
+            glass(d, panes, sides[s], [(f(u), v) for u, v in pane][::flip], paint, v0=.24, v1=.82)
+        for u in HATCH_DOOR:
+            pillar(frames, sides[s], s, u, paint)
+    carve(cab, name + "_cabin", None, panes, frames)
+    d.solid(rear, [(.50, .20), (.74, .27), (.74, .31), (.50, .24)], "black", -.012, -.038)          # the wiper
+
+    # ---- tail: lamps as wide as they can be, a dark panel between them with the plate, the lock of the hatch above
+    tail = [(-1.94, W, .47), (-1.94, -W, .47), (-1.94, -W, .74), (-1.94, W, .74)]
+    for flip in (lambda u: u, lambda u: 1 - u):
+        part = lambda a, b, mat, out: d.solid(tail, rounded(min(flip(a), flip(b)), .14, max(flip(a), flip(b)), .98, .008, .05), mat, out, -.05)
+        part(.030, .215, "taillamp", .024)
+        part(.222, .300, "amber", .018)
+    d.solid(tail, rounded(.308, .14, .692, .98, .008, .05), "trim", .012, -.05)
+    d.solid(tail, rounded(.39, .24, .61, .86, .006, .04), "plate", .024, -.03)
+    d.box((-1.925, 0, .80), (.05, .20, .035), "trim")
+    bars = Mesh()
+    bars.box((-1.95, 0, .385), (.17, 2 * W + .04, .17), "bumper")
+    bars.box((1.94, 0, .37), (.17, 2 * W + .04, .19), "bumper")
+    bars.build(name + "_bumpers", "cars", .025)
+
+    # ---- nose: low, with wide lamps, blinkers at the corners and a thin grille
+    nose = [(1.94, -W, .46), (1.94, W, .46), (1.92, W, .62), (1.92, -W, .62)]
+    for u, v in ((.085, .285), (.715, .915)):
+        d.solid(nose, rounded(u, .10, v, .96, .010, .08), "headlamp", .020, -.05)
+    for u, v in ((.025, .078), (.922, .975)):
+        d.solid(nose, rounded(u, .10, v, .96, .008, .08), "amber", .014, -.05)
+    holes.solid(nose, rr(.30, .16, .70, .90, .01, .08), "black", .05, -.045, "black")
+    d.solid(nose, [(.302, .46), (.698, .46), (.698, .62), (.302, .62)], "trim", -.010, -.04)
+    d.solid([(2.025, -W, .28), (2.025, W, .28), (2.025, W, .46), (2.025, -W, .46)], rounded(.28, .24, .72, .62, .01, .06), "black", .006, -.03)
+
+    # ---- sides
+    for s in (-1, 1):
+        door = [x0 + (x1 - x0) * u for u in HATCH_DOOR]
+        door[1] = .83
+        for x in door:
+            shoulder(seams, x, s, W, .29, waist(x), .045, paint)
+        groove(sills, [(door[0], s * W, .29), (door[1], s * W, .29)], (0, s, 0), (0, 0, 1), paint)
+        for a, b in ((-.76, door[0] - .012), (door[0] + .012, door[1] - .012)):
+            d.solid(side(s, a, b, W, .50, .55), [(0, 0), (1, 0), (1, 1), (0, 1)], "trim", .014)
+        d.solid(side(s, door[0] + .07, door[0] + .22, W, .70, .745), rounded(0, 0, 1, 1, .08, .22), "trim", .024)
+        d.box((.72, s * (W + .03), .87), (.05, .12, .04), "trim")
+        d.box((.71, s * (W + .15), .93), (.10, .19, .13), "trim")
+        d.box((-1.52, s * (W - .09), .25), (.025, .16, .20), "black")          # mud flaps
+    d.cyl((.10, -T + .10, top - .02), (-.30, -T + .10, top + .26), .006, "trim", seg=6)          # the aerial
+    carve(ob, name, None, holes, seams, sills)
+    even = ob.modifiers.new("Even", "WEIGHTED_NORMAL")
+    even.weight = 100
+    d.build(name + "_details", "cars")
+    pipes(name, -2.08, .24, (-.50,), .035)
     return {}

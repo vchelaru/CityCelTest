@@ -4,6 +4,21 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-cars/seven-cars-menu.jpg"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="480" alt="The menu with all seven cars"></a><br>
+The menu with all seven cars
+
+<a href="2026-12-30-cars/hatchback-driving.jpg"><img src="2026-12-30-cars/hatchback-driving.jpg" width="480" alt="The old hatchback in town, as the driver sees it"></a><br>
+The old hatchback in town, as the driver sees it
+
+<a href="2026-12-30-cars/hatchback-side.jpg"><img src="2026-12-30-cars/hatchback-side.jpg" width="480" alt="The old hatchback from the side"></a><br>
+The old hatchback from the side
+
+<a href="2026-12-30-cars/hatchback-front.jpg"><img src="2026-12-30-cars/hatchback-front.jpg" width="480" alt="The old hatchback from the front, with the small car behind it"></a><br>
+The old hatchback from the front, with the small car behind it
+
+<a href="2026-12-30-cars/hatchback-behind.jpg"><img src="2026-12-30-cars/hatchback-behind.jpg" width="480" alt="The old hatchback from behind, beside the small car"></a><br>
+The old hatchback from behind, beside the small car
+
 <a href="2026-12-30-cars/supercar-driving.jpg"><img src="2026-12-30-cars/supercar-driving.jpg" width="480" alt="The supercar on the freeway, as the driver sees it"></a><br>
 The supercar on the freeway, as the driver sees it
 

@@ -45,6 +45,7 @@ public class CarLookTests
         Assert.Equal("""
             carbody 6 lamps, 6 panes
             carbody_offroad 8 lamps, 6 panes
+            carbody_oldhatch 8 lamps, 6 panes
             carbody_sports 8 lamps, 6 panes
             carbody_storm 12 lamps, 6 panes
             carbody_super 4 lamps, 6 panes
