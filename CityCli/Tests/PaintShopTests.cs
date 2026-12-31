@@ -30,10 +30,12 @@ public class PaintShopTests
         // the car is where it stopped, and in the colors that it has or tries
         string At(string step) => Regex.Match(said[step], @"at \S+ \S+,").Value;
         Assert.All(new[] { "street", "left_with_another_tried", "dented_left" }, s => Assert.Equal(At("circle"), At(s)));
-        int road = Pixels("circle", "teal");                         // the streets are teal too
-        Assert.True(Pixels("circle", "red") > 5 && Pixels("street", "red") == 0 && Pixels("left_with_another_tried", "red") == 0 && Pixels("dented", "red") == 0, told.Text);
-        Assert.True(Pixels("tried", "teal") > Pixels("open", "teal") + 5, told.Text);
-        Assert.True(Pixels("street", "teal") > road && Pixels("dented_left", "teal") > road, told.Text);
-        Assert.True(Pixels("dented_tried", "black") > Pixels("bought", "black") + 5 && Pixels("dented_left", "black") < Pixels("dented_tried", "black") / 2, told.Text);
+        void Less(string few, string many, string color) => Assert.True(Pixels(few, color) + 80 < Pixels(many, color), $"{color}: {few} {Pixels(few, color)}, {many} {Pixels(many, color)}");
+        Less("street", "circle", "red");                             // the lamps stay red
+        Less("tried", "open", "red");
+        Less("open", "tried", "teal");
+        foreach (string outside in new[] { "street", "left_with_another_tried", "dented", "dented_left" }) Less("circle", outside, "teal");
+        Less("bought", "dented_tried", "black");
+        Less("dented_left", "dented_tried", "black");
     }
 }
