@@ -1772,6 +1772,30 @@ static string PaintShop(string[] folder)
     PressKey(game, escape);
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+
+    // another car, whose pictures are made after it has left tire marks, at night in thick haze and rain
+    game.ChangeTo("van");
+    game.Haze.Set(Haze.At(2));
+    game.Sky.Set(game.Sky.Now with { Rain = 1 });
+    game.Day.Set(1);
+    var way = folder.Length > 0 ? new System.Numerics.Vector2(1, 0) : new(0, 1);                   // along the street, in the city and in the tiny town
+    game.Put(at - way * 14, MathF.Atan2(way.Y, way.X));
+    for (int i = 0; i < 400 && (i < 50 || game.Car.Speed > .1f); i++) { game.Drive(new(System.Numerics.Vector2.Dot(at - game.Car.InWorld, way) > 7 ? 1 : -1, 0), 1 / 50f); if (i % 10 == 0) game.RunOneFrame(); }
+    Frames(90);
+    PressKey(game, enter);
+    PressKey(game, d);
+    Press(enter, "van");
+    string Clear(CarPhysics.CarValues car, string body, string roof)
+    {
+        var picture = game.CarPictures[car, (body, roof)]!;
+        var pixels = new Microsoft.Xna.Framework.Color[picture.Width * picture.Height];
+        picture.GetData(pixels);
+        return $"{pixels.Count(p => p.A < 255)} pixels see-through, {pixels.Count(p => p.PackedValue != pixels[0].PackedValue) > 5000}";
+    }
+    lines.Add("pictures: " + string.Join("; ", new[] { ("wall_cream", "wood"), ("teal", "white"), ("black", "yellow"), ("blue", "white"), ("pink", "white") }.Select(l => Clear(game.Values, l.Item1, l.Item2))));
+    PressKey(game, escape);
+    Press(Microsoft.Xna.Framework.Input.Keys.G, "cars_after_van");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     return string.Join('\n', lines);
 }
 
