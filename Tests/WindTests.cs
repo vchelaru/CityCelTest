@@ -92,12 +92,17 @@ public sealed class WindTests(ITestOutputHelper output)
         return (most, end);
     }
 
-    /// <summary>Stands for 10 s in a wind from this side, in degrees from its nose: how far it is moved.</summary>
-    static float Shoved(CarValues values, float wind, float degrees)
+    /// <summary>Stands for 10 s in a wind from this side, in degrees from its nose: how far it is moved, and how many degrees it leans at most.</summary>
+    static (float Moved, float Leans) Shoved(CarValues values, float wind, float degrees)
     {
         var car = On(values, wind * new Vector2(MathF.Cos(degrees * MathF.PI / 180), MathF.Sin(degrees * MathF.PI / 180)));
-        for (int i = 0; i < 1200; i++) car.Advance(default, Car.Step);
-        return car.Latest.InWorld.Length();
+        float leans = 0;
+        for (int i = 0; i < 1200; i++)
+        {
+            car.Advance(default, Car.Step);
+            leans = Math.Max(leans, MathF.Max(MathF.Abs(car.Latest.Roll), MathF.Abs(car.Latest.Pitch)) * 180 / MathF.PI);
+        }
+        return (car.Latest.InWorld.Length(), leans);
     }
 
     [Fact]
@@ -106,12 +111,22 @@ public sealed class WindTests(ITestOutputHelper output)
         const float strong = 61, strongest = 90;                               // m/s where EF3 begins, and EF5
         CarValues small = Named("kei"), storm = Named("storm");
         foreach (var (name, values) in Cars)
-            output.WriteLine($"{name}: at 60 km/h in {strong} m/s, 2 s: {Holds(values, strong, 0).End:F2} m aside without steering, at most {Holds(values, strong, .3f).Most:F2} and in the end {Holds(values, strong, .3f).End:F2} m with a little; parked in {strongest} m/s, 10 s: {string.Join(", ", new[] { 0f, 45, 90, 180 }.Select(d => $"{Shoved(values, strongest, d):F3} m at {d} degrees"))}");
+            output.WriteLine($"{name}: at 60 km/h, 2 s: {string.Join("; ", new[] { strong, strongest }.Select(w => $"in {w} m/s {Holds(values, w, 0).Most:F2} m aside without steering, {Holds(values, w, .3f).Most:F2} with a little, {Holds(values, w, .6f).Most:F2} with more"))}; parked in {strongest} m/s, 10 s: {string.Join(", ", new[] { 0f, 45, 90, 180 }.Select(d => (d, Is: Shoved(values, strongest, d))).Select(s => $"{s.Is.Moved:F3} m and {s.Is.Leans:F1} degrees from {s.d}"))}");
         Assert.InRange(Holds(storm, strong, 0).Most, 0, .5f);                  // its weight alone doesn't do that
         Assert.InRange(Holds(storm, strong, .3f).Most, 0, .15f);
         Assert.True(Holds(small, strong, .3f).Most > 1.5f);
-        foreach (float degrees in new[] { 0f, 45, 90, 135, 180 }) Assert.InRange(Shoved(storm, strongest, degrees), 0, .02f);
-        Assert.True(Shoved(small, strongest, 90) > 20);
+        foreach (float degrees in new[] { 0f, 45, 90, 135, 180 }) Assert.InRange(Shoved(storm, strongest, degrees).Moved, 0, .02f);
+        Assert.True(Shoved(small, strongest, 90).Moved > 20);
+    }
+
+    [Fact]
+    public void The_strongest_wind_is_felt_in_the_storm_chaser_too()
+    {
+        const float strongest = 90;
+        var storm = Named("storm");
+        Assert.InRange(Holds(storm, strongest, 0).Most, 1.5f, 3);               // out of its lane
+        Assert.InRange(Holds(storm, strongest, .3f).Most, .4f, 1);              // and steering keeps it there
+        Assert.InRange(Shoved(storm, strongest, 90).Leans, 3, 5);              // parked, it leans on its springs
     }
 
     /// <summary>In 20 seconds. rise: a level road, a hill in a town, and a steep one.</summary>

@@ -168,18 +168,23 @@ public sealed class Clouds : IDisposable
         return 4;
     }
 
-    /// <summary>The light side takes the color of the hour, and the dark one that of the shadows.</summary>
     void Colors(Look look)
     {
-        var cold = System.Numerics.Vector4.Lerp(look.Clouds, look.Shadow, .62f);
-        Vector3 light = Look.Apply(look.Clouds, _plan.Colors[0]), mid = Look.Apply(System.Numerics.Vector4.Lerp(look.Clouds, cold, .45f), _plan.Colors[1]);
-        _light.SetValue(Vector3.Lerp(light, Vector3.One, .25f * MathHelper.Clamp(light.X * 2 - 1, 0, 1)));
-        _mid.SetValue(mid);
-        var dark = (Vector3)Look.Apply(cold, _plan.Colors[2]) * MathHelper.Lerp(1, _plan.Cloudy, MathHelper.Clamp((Sky.Much - _plan.CloudyFrom) / (1 - _plan.CloudyFrom), 0, 1));
-        _dark.SetValue(dark);
-        MistColor = Vector3.Lerp(mid, dark, .25f);
-        _rim.SetValue((Vector3)Look.Apply(cold, _plan.Colors[3]));
+        var c = Colors(look, _plan, Sky.Much);
+        _light.SetValue(c.Light);
+        _mid.SetValue(c.Mid);
+        _dark.SetValue(c.Dark);
+        _rim.SetValue(c.Rim);
+        MistColor = c.Mist;
         _steps.SetValue((Vector2)_plan.Steps);
+    }
+
+    /// <summary>The light side takes the color of the hour, and the dark one that of the shadows.</summary>
+    internal static (Vector3 Light, Vector3 Mid, Vector3 Dark, Vector3 Rim, Vector3 Mist) Colors(Look look, CloudPlan plan, float much)
+    {
+        var cold = System.Numerics.Vector4.Lerp(look.Clouds, look.Shadow, .62f);
+        Vector3 light = Look.Apply(look.Clouds, plan.Color(0, much)), mid = Look.Apply(System.Numerics.Vector4.Lerp(look.Clouds, cold, .45f), plan.Color(1, much)), dark = Look.Apply(cold, plan.Color(2, much));
+        return (Vector3.Lerp(light, Vector3.One, .25f * MathHelper.Clamp(light.X * 2 - 1, 0, 1)), mid, dark, Look.Apply(cold, plan.Color(3, much)), Vector3.Lerp(mid, dark, .25f));
     }
 
     /// <summary>How much of the picture is mist for an eye this far from the closest cloud, less than 0 inside: none until so many meters before it, half at its surface, and all of it so many meters inside.</summary>

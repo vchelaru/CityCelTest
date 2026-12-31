@@ -37,15 +37,7 @@ public sealed class SliderPanel
         _palette = palette;
         Panel(_all, 14, palette);
         Tab(_all, 18, -18, 18, palette).Text = title;
-        var reset = new Button { Text = "Reset", Width = 90 };
-        var look = (ButtonVisual)reset.Visual;
-        (look.HeightUnits, look.Height) = (DimensionUnitType.Absolute, 28);
-        (look.BackgroundColor, look.ForegroundColor) = (palette["orange"].Mid, Ink);
-        (look.TextInstance.Font, look.TextInstance.IsBold, look.TextInstance.FontSize) = (Latin, true, 15);
-        reset.Visual.Anchor(Anchor.BottomLeft);
-        (reset.X, reset.Y) = (Edge, -20);
-        reset.Click += (_, _) => usual();
-        _all.AddChild(reset.Visual);
+        Press("Reset", Edge, 90, usual);
         var foot = Text(15, palette["chrome"].Mid, $"{key}: close");
         foot.Anchor(Anchor.BottomRight);
         (foot.X, foot.Y) = (-Edge, -25);
@@ -56,6 +48,20 @@ public sealed class SliderPanel
         _all.HasEvents = true;                                                  // the mouse on it is for nothing behind it
         _all.Visible = false;
         _all.AddToRoot();
+    }
+
+    /// <summary>A button at the lower edge.</summary>
+    void Press(string text, float x, float width, Action act)
+    {
+        var button = new Button { Text = text, Width = width };
+        var look = (ButtonVisual)button.Visual;
+        (look.HeightUnits, look.Height) = (DimensionUnitType.Absolute, 28);
+        (look.BackgroundColor, look.ForegroundColor) = (_palette["orange"].Mid, Ink);
+        (look.TextInstance.Font, look.TextInstance.IsBold, look.TextInstance.FontSize) = (Latin, true, 15);
+        button.Visual.Anchor(Anchor.BottomLeft);
+        (button.X, button.Y) = (x, -20);
+        button.Click += (_, _) => act();
+        _all.AddChild(button.Visual);
     }
 
     /// <summary>V.</summary>
@@ -69,10 +75,11 @@ public sealed class SliderPanel
         return panel;
     }
 
-    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to.</summary>
-    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading)
+    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to. strike: what the button Lightning does.</summary>
+    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading, Action strike)
     {
         var panel = new SliderPanel(palette, "Clouds and rain", "K", 422, () => sky.Set(plan().Sky));
+        panel.Press("Lightning", Edge + 100, 110, strike);
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
         panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);
         panel.Turns("Wind direction", heading, () => sky.Now.Wind, way => sky.Set(sky.Now.Toward(way)));

@@ -18,12 +18,12 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
-| K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the rain, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says |
+| K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the rain, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says Lightning: one strikes ahead at once, but no more than 3 flashes in a second |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
 | F | | repair the car |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `traffic.txt`, `people.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -37,6 +37,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
 - `clouds.txt`: the clouds: models, sizes, how many, how high, colors, and the wind, with the share of it that reaches the ground and how trees and grass bend and power lines swing in it. The rain too: its drops, its haze, and how long the air stays clear after it. Press H to see a change.
+- `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.

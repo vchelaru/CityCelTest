@@ -25,16 +25,17 @@ public sealed class CloudPlan
     public float RowsCount;
     public readonly List<Model> Models = new();
     public readonly List<Size> Sizes = new();
-    public readonly Vector3[] Colors = new Vector3[4];
+    /// <summary>The light side, the step between, the dark side and the line: of a fair day, and of a storm.</summary>
+    public readonly Vector3[] Colors = new Vector3[4], StormColors = new Vector3[4];
     public Vector2 Steps;
-    public float Cloudy, CloudyFrom, MistFrom, MistFull, Shadow, NoShadow;
+    public float StormFrom, MistFrom, MistFull, Shadow, NoShadow;
     /// <summary>How clouds climb over mountains, see CloudLift: over how many meters of their way, and the meters that stay free under them.</summary>
     public (float Way, float Gap) Land;
 
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -92,7 +93,10 @@ public sealed class CloudPlan
             case "rows": (Rows, RowsCount) = (Range(w[1]), N(w[2])); break;
             case "colors": for (int i = 0; i < 4; i++) Colors[i] = Hex(w[i + 1]); break;
             case "steps": Steps = new(N(w[1]), N(w[2])); break;
-            case "cloudy": (Cloudy, CloudyFrom) = (N(w[1]), N(w[2])); break;
+            case "storm":
+                StormFrom = N(w[1]);
+                for (int i = 0; i < 4; i++) StormColors[i] = Hex(w[i + 2]);
+                break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
             case "shadow": (Shadow, NoShadow) = (N(w[1]), N(w[2])); break;
@@ -111,6 +115,9 @@ public sealed class CloudPlan
         string Word(string name) => Array.IndexOf(w, name) is > 0 and var i ? w[i + 1] : throw new FormatException($"'{name}' is missing");
         float Of(string name, float? without = null) => without is { } o && !w.Contains(name) ? o : N(Word(name));
     }
+
+    /// <summary>One of Colors, as it is when the sky is so cloudy.</summary>
+    public Vector3 Color(int i, float much) => Vector3.Lerp(Colors[i], StormColors[i], Math.Clamp((much - StormFrom) / (1 - StormFrom), 0, 1));
 
     /// <summary>The wind at the ground under clouds that move like this: never more than theirs, and always more when they are faster.</summary>
     public Vector2 AtGround(Vector2 clouds) => clouds * Share(clouds.Length());

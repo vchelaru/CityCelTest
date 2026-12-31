@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -129,7 +129,7 @@ static string Mirror()
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
 }
 
-// The mirror under a sky full of clouds, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
+// The mirror under many clouds that are still white, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
 static string MirrorClouds()
 {
     City.Open();
@@ -137,7 +137,7 @@ static string MirrorClouds()
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     CityRuns.Shot Under(float much) => new("", "", 160, 50, 0, Seconds: 2, Throttle: 1, Seconds2: 3, Throttle2: -1, Talk: g => { g.Sky.Begin(new(much, 300, default)); return true; });
-    CityGame.Take(new CityRuns([Under(1), Under(0)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "mirror-clouds.png") });
+    CityGame.Take(new CityRuns([Under(.5f), Under(0)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "mirror-clouds.png") });
     var sky = Enumerable.Range(30, 40).SelectMany(y => Enumerable.Range(400, 480).Select(x => y * 1280 + x)).ToArray();
     return $"{sky.Count(i => pictures[0][i].B < 150)} {sky.Count(i => pictures[0][i] != pictures[1][i])}";
 }
@@ -491,8 +491,13 @@ static string WindLook(string[] a)
     CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at.Length > 3 ? 90 : at[2], Eye: at.Length > 3 ? new(at[0], at[1], at[2]) : null, Target: at.Length > 3 ? new(at[3], at[4], at[5]) : default, In: a[0], Talk: g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
-        for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f, wind);
-        g.Drive(default, 1 / 60f);
+        // leaves fly around the eye, and need the time that they take to come there
+        if (at.Length > 3 && g.Region.Plan.Hubs.Find(h => h.Name == a[0]) is { } hub)
+        {
+            var from = new Microsoft.Xna.Framework.Vector3((float)hub.X, (float)hub.Y, (float)hub.Rise);
+            g.Look(from + new Microsoft.Xna.Framework.Vector3(at[0], at[1], at[2]), from + new Microsoft.Xna.Framework.Vector3(at[3], at[4], at[5]));
+        }
+        for (int i = 0; i < 60 * seconds; i++) g.Drive(default, 1 / 60f);
         return true;
     });
     int n = 0;
@@ -1103,6 +1108,44 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     PressKey(game, key);
     See("again");
+}
+
+// K, a click on Lightning, and then many as fast as they go. When it flashed after each.
+static string LightningKey(string[] folder)
+{
+    City.Open();
+    var region = City.Build();
+    var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)));
+    game.ShowMap(false);
+    game.Runs = new CityRuns(Array.Empty<string>());
+    game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
+    var key = Microsoft.Xna.Framework.Input.Keys.K;
+    var lines = new List<string>();
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    var seen = new HashSet<Effects.Strike>();
+    void Click()
+    {
+        ((Mouse)(object)mouse).At = new(1023, 494);
+        foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); seen.UnionWith(game.Lightning.Now); }
+    }
+    PressKey(game, key);
+    try
+    {
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        game.RunOneFrame();
+        lines.Add($"open: {game.CloudPanel.Open} {game.Lightning.Now.Count}");
+        var sky = game.Sky.Now;
+        Click();
+        var one = seen.Single();
+        lines.Add(FormattableString.Invariant($"click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
+        if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
+        for (double end = game.Lightning.Time + 4; game.Lightning.Time < end; ) Click();
+        lines.Add("hammered: " + string.Join(' ', seen.SelectMany(s => s.Flares).Select(f => f.At).Order().Select(t => FormattableString.Invariant($"{t:0.000}"))));
+    }
+    finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
+    PressKey(game, key);
+    return string.Join('\n', lines);
 }
 
 // C, then the keys of the free camera, and C again. Where each moves it, and turns it to.

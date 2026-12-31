@@ -794,8 +794,10 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     /// </summary>
     Vector2 Blown(Vector2 wind, Vector2 moving)
     {
+        const float strong = 61, strongest = 90;             // m/s where EF3 begins, and EF5
+        float taken = Values.WindTaken + Values.WindRise * Math.Clamp((Wind.Length() - strong) / (strongest - strong), 0, 1);
         var through = wind - moving;
-        return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass) * Values.WindTaken;
+        return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass) * taken;
     }
 
     void Shift(float speed, float dt)

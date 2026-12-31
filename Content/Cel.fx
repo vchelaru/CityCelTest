@@ -676,6 +676,88 @@ float4 BallInkPS(float air : TEXCOORD0) : COLOR0
     return float4(lerp(Ink, AirColor, air), 1);
 }
 
+// ------------------------------------------------------------ leaves, petals, needles, twigs, paper and dust in the wind, see Leaves.cs
+// kinds: 0 leaf, 1 petal, 2 needle, 3 twig, 4 paper, 5 dust
+struct BitOut
+{
+    float4 Clip : POSITION0;
+    float3 World : TEXCOORD0;
+    float4 At : TEXCOORD1;          // along and across, -1 to 1; pixels from the middle to the side; 1 where the ends are straight
+    float3 Light : TEXCOORD2;
+    float3 Shade : TEXCOORD3;
+};
+
+float3 Turned(float3 v, float4 q) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+
+BitOut BitVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 turn : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
+{
+    BitOut o;
+    float kind = floor(light.a * 255 + .5), u = corner.x, side = corner.y;
+    float leaf = kind < .5, petal = kind > .5 && kind < 1.5, thin = kind > 1.5 && kind < 3.5, paper = kind > 3.5;
+    // a leaf is widest before its middle and pointed at its tip, a petal is round and wide at its tip
+    float wide = leaf * .62 * (1 - u * u) * (1 - .3 * u) + petal * .75 * sqrt(saturate(1 - u * u)) * (1 + .35 * u) + thin * .09 * (1.2 - u * .5) + paper * .72;
+    // folded along its middle and bent, so that its sides have different light
+    float3 v = float3(u, side * wide, (leaf * .45 + petal * .5) * abs(side) * wide - (1 - thin) * .22 * u * u + paper * .16 * sin(u * 3 + side)) * place.w;
+    float3 at = place.xyz + Turned(v, turn);
+    o.World = at;
+    o.Clip = ToClip(at - Eye);
+    o.At = float4(u, side, max(wide, .001) * place.w * PixelsPerMeter / max(length(at - Eye), .1), paper);
+    o.Light = light.rgb;
+    o.Shade = shade.rgb;
+    return o;
+}
+
+float4 BitPS(BitOut i) : COLOR0
+{
+    float3 n = normalize(cross(ddx(i.World), ddy(i.World)) + float3(0, 0, 1e-9));
+    n *= dot(n, Eye - i.World) < 0 ? -1 : 1;
+    float nl = dot(n, Sun);
+    // light comes through a leaf, so only a side that is turned far away is dark
+    float lit = (nl > -.25) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
+    float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light, TintLight), lit);
+    // the line around it, where it is large enough to read
+    float line_ = LineScale * Super, edge = (1 - abs(i.At.y)) * i.At.z;
+    edge = min(edge, i.At.w > .5 ? (1 - abs(i.At.x)) * i.At.z * 1.4 : edge);
+    color = lerp(color, Ink, saturate(line_ * 1.1 - edge + .5) * saturate(i.At.z / line_ / 5 - 1));
+    return float4(Aired(color, i.World), 1);
+}
+
+struct DustOut
+{
+    float4 Clip : POSITION0;
+    float3 World : TEXCOORD0;
+    float4 At : TEXCOORD1;          // -1 to 1; how thick; a number of its own
+    float3 Light : TEXCOORD2;
+    float3 Shade : TEXCOORD3;
+};
+
+// A flat cloud that faces the eye and is drawn out the way it flies
+DustOut DustVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 turn : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
+{
+    DustOut o;
+    float3 view = normalize(place.xyz - Eye), way = turn.xyz / max(length(turn.xyz), .01);
+    float3 along = way - view * dot(way, view), flat_ = normalize(cross(view, float3(0, 0, 1)) + float3(1e-5, 0, 0));
+    float seen = length(along);
+    along = seen > .15 ? along / seen : flat_;
+    o.World = place.xyz + (along * corner.x * (1 + 1.6 * seen) + cross(along, view) * corner.y * .62) * place.w;
+    o.Clip = ToClip(o.World - Eye);
+    o.At = float4(corner.xy, turn.w, place.w * 40);
+    o.Light = light.rgb;
+    o.Shade = shade.rgb;
+    return o;
+}
+
+float4 DustPS(DustOut i) : COLOR0
+{
+    float2 p = i.At.xy;
+    float angle = atan2(p.y, p.x), r = length(p) * (1.12 + .1 * sin(angle * 3 + i.At.w) + .07 * sin(angle * 5 - i.At.w));
+    // two flat steps, the inner one thicker
+    float soft = max(fwidth(r), .001);
+    float a = (saturate((1 - r) / soft + .5) * .5 + saturate((.62 - r) / soft + .5) * .5) * i.At.z * .5;
+    float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light, TintLight), OverHills(i.World) * SunStrength * .8);
+    return float4(Aired(color, i.World) * a, a);
+}
+
 // ------------------------------------------------------------ streaks of light from the sun, see SunRays
 float4 StreakFrom[6];               // where each begins, in heights of the picture from its middle, and its direction
 float4 StreakShape[6];              // length, half width, widening, brightness with the side of the soft edge as its sign
@@ -748,6 +830,8 @@ float4 SpotPS(SpotOut i) : COLOR0
 technique Spot { pass P { VertexShader = compile vs_3_0 SpotVS(); PixelShader = compile ps_3_0 SpotPS(); } }
 technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
 technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
+technique Bits { pass P { VertexShader = compile vs_3_0 BitVS(); PixelShader = compile ps_3_0 BitPS(); } }
+technique Dust { pass P { VertexShader = compile vs_3_0 DustVS(); PixelShader = compile ps_3_0 DustPS(); } }
 technique Mark { pass P { VertexShader = compile vs_3_0 MarkVS(); PixelShader = compile ps_3_0 MarkPS(); } }
 technique Darken { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 DarkenPS(); } }
 technique Streak { pass P { VertexShader = compile vs_3_0 StreakVS(); PixelShader = compile ps_3_0 StreakPS(); } }
@@ -1328,6 +1412,41 @@ technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); Pixe
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
 
+// ------------------------------------------------------------ lightning, see Bolts.cs
+float4 FlashAt;                     // where a flash is brightest, w: 1 / meters that it lights up the clouds around it
+float4 FlashLight;                  // its color, w: how bright it is now, 0 to 1. 0: there is none
+
+// c: a color of a cloud at a place of the world. Two flat steps around the flash, with waves in their edges. For everything that clouds are drawn with
+float3 Flashed(float3 c, float3 world)
+{
+    float3 d = (world - FlashAt.xyz) * FlashAt.w;
+    float far = length(d * float3(1, 1, 1.3)) + .10 * sin(d.x * 9 + d.z * 7) * sin(d.y * 8 - d.z * 5), w = max(fwidth(far), .0005);
+    float2 on = saturate((float2(1, .5) * (.5 + .5 * FlashLight.w) - far) / w + .5);
+    return lerp(c, lerp(FlashLight.rgb, 1, on.y), (on.x * .5 + on.y * .5) * saturate(FlashLight.w * 1.4));
+}
+
+struct BoltOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : TEXCOORD0;
+};
+
+// position: from the eye
+BoltOut BoltVS(float3 position : POSITION0, float4 color : COLOR0)
+{
+    BoltOut o;
+    o.Clip = ToClip(position);
+    o.Color = color;
+    return o;
+}
+
+float4 BoltPS(BoltOut i) : COLOR0
+{
+    return float4(i.Color.rgb, MarkRoom);
+}
+
+technique Bolt { pass P { VertexShader = compile vs_3_0 BoltVS(); PixelShader = compile ps_3_0 BoltPS(); } }
+
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
@@ -1370,7 +1489,7 @@ float4 CloudPS(CloudOut i) : COLOR0
     // its foot is dark, and its top a little lighter than the sun alone would make it
     float tone = dot(n, Sun) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
     float3 c = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((tone - CloudSteps.x) / w + .5)), saturate((tone - CloudSteps.y) / w + .5));
-    return float4(CloudFar(c, i.P), MarkRoom);
+    return float4(CloudFar(Flashed(c, i.P + Eye), i.P), MarkRoom);
 }
 
 // The line around it: the same model a little larger, seen from inside. It fades with the distance
