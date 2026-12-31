@@ -137,10 +137,12 @@ public sealed partial class CityGame
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         Session?.Hit(_cars[_driven].File, hit);
         if (hit.Speed <= hit.Harmless) return;
+        SlowFrames.Did(FramePart.Physics);
         TellHit(hit);
         if (_hits.Count == 0) _struck = Stopwatch.GetTimestamp();
         _hits.Add(hit);
         Smash(b);
+        SlowFrames.Did(FramePart.Hit);
     }
 
     /// <summary>In short steps, see Beside.</summary>
@@ -267,13 +269,16 @@ public sealed partial class CityGame
         if (_bending == null) return;
         var look = Beside.Wait(_bending);
         _bending = null;
+        SlowFrames.Did(FramePart.Dress);
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
+        SlowFrames.Did(FramePart.Upload);
         var s = _car.State.Drawn(_car.Values);
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
         foreach (var part in look.Lost)
             if (_lost?.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed) is { } thrown) Dropped(thrown);
         if (look.Shatters.Length > 0 && look.File == _cars[_driven].File && Pose() is var pose) Shatter(look.Shatters, pose.At, pose.Turn, pose.Velocity);
+        SlowFrames.Did(FramePart.Fall);
         _looks.Remove(look.File, out var old);
         look.Skin = old?.Skin;
         _looks[look.File] = look;

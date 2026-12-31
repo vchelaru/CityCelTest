@@ -998,7 +998,7 @@ public class CommandTests
         var (replay, same) = f.Run("session", "--replay");
         Assert.Contains("the replay is exact", replay);
         Assert.Equal(0, same);
-        Assert.Equal(21, f.Run("session", "--around", "700").Text.Split('\n').Length);
+        Assert.Equal(21, f.Run("session", "--around", "700").Text.Split('\n').Count(l => !l.Contains(" ! slow ")));
 
         // a recording from before the last two values were written
         var lines = File.ReadAllLines(path);

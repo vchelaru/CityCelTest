@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// <summary>The circles of the spots around the car. Each is made once, over some frames, and again when the ground around the car was loaded anew.</summary>
 public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) : IDisposable
 {
-    static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0));
+    internal static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0));
     const double Most = .001;                             // seconds of a frame
 
     sealed class Circle(Spot spot)

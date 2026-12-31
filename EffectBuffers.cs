@@ -7,9 +7,9 @@ namespace CityCelTest;
 /// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke, exhaust and steam are two more, and one for each shadow map that tire smoke shows in.</summary>
 public sealed class EffectBuffers : IDisposable
 {
-    static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
+    internal static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
         new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 0));
-    static readonly VertexDeclaration PuffDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
+    internal static readonly VertexDeclaration PuffDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
         new VertexElement(16, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 2));
     // Marks first take their strength off the picture's alpha, which stops at 0: that is the cap. Then the picture is darkened by what is left.
     static readonly BlendState Collect = new()
@@ -184,7 +184,7 @@ public sealed class EffectBuffers : IDisposable
     /// </summary>
     public int DrawPuffs()
     {
-        if (_count == 0) return _leaves.Draw() + _shards.Draw();
+        if (_count == 0) return Small();
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _ballInk.Apply();
@@ -192,7 +192,17 @@ public sealed class EffectBuffers : IDisposable
         _device.DepthStencilState = DepthStencilState.Default;
         _ballFill.Apply();
         DrawCopies(_ball, _ballIndex, _count);
-        return 2 + _leaves.Draw() + _shards.Draw();
+        return 2 + Small();
+
+        int Small()
+        {
+            SlowFrames.Did(FramePart.Puffs);
+            int calls = _leaves.Draw();
+            SlowFrames.Did(FramePart.Leaves);
+            calls += _shards.Draw();
+            SlowFrames.Did(FramePart.Shards);
+            return calls;
+        }
     }
 
     /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>
