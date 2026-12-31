@@ -40,10 +40,10 @@ public class SwayTests
 public class SwayPictureTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Close trees and their shadows bend, more in more wind, and go on swinging. Without wind the picture is that of a game without all this, and so is a tree 175 m away in any wind.
+    /// Trees and their shadows bend, more in more wind, and go on swinging. Without wind the picture is that of a game without all this. A tree 600 m away bends in a storm too: a far row stood straight until the car came near. In a light wind that would not be seen.
     /// </summary>
     [Fact]
-    public void Only_close_trees_bend_and_only_in_wind()
+    public void Trees_bend_as_far_as_it_is_seen_and_only_in_wind()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("wind");
@@ -53,6 +53,6 @@ public class SwayPictureTests(ITestOutputHelper output)
         Assert.All(lines.Values, l => Assert.InRange(l[0], 0, 20));            // the wind is never quite 0
         foreach (var name in new[] { "tree", "woods", "shadow" }) Assert.True(lines[name] is [_, > 500, var storm, > 500] && storm > lines[name][1] * 1.5, text);
         Assert.True(lines["wires"] is [_, 0, > 1000, > 500], text);                       // they hang still in a light wind
-        Assert.True(lines["far"] is [_, 0, 0, 0], text);
+        Assert.True(lines["far"] is [_, 0, > 5, _], text);
     }
 }
