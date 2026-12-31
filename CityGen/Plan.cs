@@ -121,8 +121,9 @@ public sealed class Road
     }
 }
 
-/// <summary>What stands along a road by itself. Often: how often the plan wants some types, as "kura=0 ryokan=2" in the order of the names, and "" for the usual mix.</summary>
-public sealed record Zone(string Type, string Often = "");
+/// <summary>What stands along a road by itself. Often: how often the plan wants some types, as "kura=0 ryokan=2" in the order of the names, and "" for the usual mix.
+/// Homes: how the homes there stand, one of CityBuilder.HomeKinds, or "" for all in one line.</summary>
+public sealed record Zone(string Type, string Often = "", string Homes = "");
 /// <summary>A road on pillars, through points with a height.</summary>
 public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, Written Line);
 /// <summary>A row of large trees on each side of a road, from one place on it to another.</summary>
@@ -272,12 +273,13 @@ public sealed class Plan
                 else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }
                 break;
             case "area":
-                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [walls=color,...] [roofs=color,...] [type=how often]"))
+                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [homes=<{string.Join('|', CityBuilder.HomeKinds)}>] [walls=color,...] [roofs=color,...] [type=how often]"))
                 {
                     One(w[1], AreaTypes);
                     var (p, q) = (Point(w[2]), Point(w[3]));
                     var often = new SortedDictionary<string, double>(StringComparer.Ordinal);
                     double built = 1;
+                    string homes = "";
                     string[]? walls = null, roofs = null;
                     foreach (var o in w.Skip(4))
                     {
@@ -285,6 +287,11 @@ public sealed class Plan
                         if (PaintOf(o) is { } paint)
                         {
                             if (kv[0] == "walls") walls = paint; else roofs = paint;
+                            continue;
+                        }
+                        if (kv[0] == "homes")
+                        {
+                            One(homes = kv.ElementAtOrDefault(1) ?? "", CityBuilder.HomeKinds.ToArray());
                             continue;
                         }
                         if (kv[0] == "built")
@@ -296,7 +303,7 @@ public sealed class Plan
                         One(kv[0], LotTypes.Select(t => t.Name).ToArray());
                         if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
                     }
-                    var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
+                    var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))), homes);
                     if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
                     if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built) { Walls = walls, Roofs = roofs });
                 }

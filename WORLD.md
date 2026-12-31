@@ -71,7 +71,6 @@ Every town shows within ten seconds something that no other town has. [look]
 
 ## Missing in the tools
 
-- A yard or an open space for a car on a house's own lot. The only place for a car at a home is the shut garage front of `townhouse`, the same on every copy.
 - A track or side road that leaves a road between towns, and a gap in its guard rail.
 - A way in for what `stands` in `land.txt`, and for the valley in `Countryside.cs`.
 - A farm track of 3 m, and a street wider than a lane without sidewalks.
