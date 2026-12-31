@@ -19,7 +19,7 @@ public sealed class Playground
     public static readonly Vector2 InCity = new(2450, -1850);
     /// <summary>Where a click on the map puts the car: on the run-up, facing the big jump.</summary>
     public static readonly (Vector2 Position, float Heading) Start = (new(-60, 0), 0);
-    static readonly Rect Pad = new(-75, -250, 185, 225);
+    static readonly Rect Pad = new(-205, -250, 185, 225);
     /// <summary>m. Cars leave it fast, off the ramps and over its edge: around it nothing stands that stops one.</summary>
     public const double Free = 100;
     /// <summary>Is a place of the land on it or that close to it?</summary>
@@ -116,6 +116,8 @@ public sealed class Playground
         yield return null;
 
         foreach (var _ in Levels()) yield return null;
+        Bowl();
+        yield return null;
 
         void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
@@ -386,6 +388,100 @@ public sealed class Playground
             foreach (var v in new[] { a, b }) if (v.Z > ground + .05f) Edges.Add((v with { Z = ground }, v - lower, n, n));
             Terrain.Side(a, b, ground);
         }
+    }
+
+    // ------------------------------------------------------------ the derby
+    /// <summary>The middle of the bowl for the demolition derby, west of the start, and half the width and length of its level floor.</summary>
+    public static readonly Vector2 Derby = new(-140, -60);
+    public const float DerbyWide = 41, DerbyLong = 61;
+    /// <summary>Where its pillars stand, from its middle: with open lanes between them, and none in the way in.</summary>
+    public static readonly Vector2[] DerbyPillars = [new(-14, 8), new(14, -8), new(24, 30), new(-24, 30), new(24, -30), new(-24, -30), new(0, 46), new(0, -46)];
+
+    /// <summary>A point of an oval around the middle of the bowl, that is this share of the floor's size.</summary>
+    public static Vector2 OnDerby(float angle, float share = 1) => Derby + new Vector2(DerbyWide * MathF.Cos(angle), DerbyLong * MathF.Sin(angle)) * share;
+
+    /// <summary>
+    /// An oval bowl: the asphalt is its floor, and all around a bank rises as a piece of a circle, up to 45 degrees at its rim. It is open in the east,
+    /// toward the start. On the floor stand a few pillars, and Things has what is pushed around between them.
+    /// </summary>
+    void Bowl()
+    {
+        const int around = 120, parts = 8, gate = 2;                                                       // pieces of the bank, and those left out on each side of the way in
+        const float radius = 20, steepest = MathF.PI / 4, stripe = .6f;
+        Vector3 Out(int i)
+        {
+            float t = i * MathF.Tau / around;
+            return new(Vector2.Normalize(new(MathF.Cos(t) / DerbyWide, MathF.Sin(t) / DerbyLong)), 0);
+        }
+        Vector3 At(int i, float k)
+        {
+            var (s, c) = MathF.SinCos(steepest * k / parts);
+            return new Vector3(OnDerby(i * MathF.Tau / around), 0) + Out(i) * (radius * s) + Vector3.UnitZ * (radius * (1 - c));
+        }
+        Vector3 Light(int i, int k)
+        {
+            var (s, c) = MathF.SinCos(steepest * k / parts);
+            return -Out(i) * s + Vector3.UnitZ * c;
+        }
+        for (int i = gate; i < around - gate; i++)
+        {
+            for (int k = 0; k < parts; k++)
+            {
+                Vector3 a = At(i, k), b = At(i, k + 1), c = At(i + 1, k + 1), d = At(i + 1, k);
+                Terrain.Surface(a, b, c, d);
+                Faces.Add(new(a, b, c, d, Top, .01f, new[] { Light(i, k), Light(i, k + 1), Light(i + 1, k + 1), Light(i + 1, k) }));
+                if (i == gate) Outside(a, b);
+                if (i == around - gate - 1) Outside(c, d);
+                // a thin line up the bank every 10 pieces
+                if (i % 10 == 0 && i > gate)
+                {
+                    var x = Vector3.Normalize(d - a) * .06f;
+                    Faces.Add(new(a - x, b - x, b + x, a + x, "paint", .03f));
+                }
+            }
+            Outside(At(i, parts), At(i + 1, parts));
+            string color = i / 5 % 2 == 0 ? "red" : "white";
+            Faces.Add(new(At(i, parts - stripe), At(i, parts), At(i + 1, parts), At(i + 1, parts - stripe), color, .03f));
+            Faces.Add(new(At(i, 0), At(i, .25f), At(i + 1, .25f), At(i + 1, 0), "yellow", .03f));
+            Show(i / 5 % 2 == 0 ? "red" : "blue", new Slab(At(i, 0), At(i, parts), At(i + 1, parts), At(i + 1, 0), false));
+        }
+        // dashes on the floor, on an oval inside the bank
+        for (int i = 0; i < 96; i += 2)
+        {
+            float a = i * MathF.Tau / 96, b = (i + 1) * MathF.Tau / 96;
+            Faces.Add(new(new(OnDerby(a, .9f - .004f), 0), new(OnDerby(a, .9f + .004f), 0), new(OnDerby(b, .9f + .004f), 0), new(OnDerby(b, .9f - .004f), 0), "paint", .03f));
+        }
+        foreach (var p in DerbyPillars) Post(Derby + p, 1.2f, 6);
+
+        // a and b: an upper edge, with the outside to the right
+        void Outside(Vector3 a, Vector3 b)
+        {
+            if (a.Z < .01f && b.Z < .01f) return;
+            Vector3 c = a with { Z = 0 }, d = b with { Z = 0 };
+            var n = Up(c, d, b, a);
+            Faces.Add(new(c, d, b, a, Wall));
+            Edges.Add((a, b, Vector3.UnitZ, n));
+            Terrain.Side(a, b);
+        }
+    }
+
+    /// <summary>A pillar with eight sides that stands free on the asphalt, with a yellow band at the height of a car. Solid.</summary>
+    void Post(Vector2 at, float half, float high)
+    {
+        const int sides = 8;
+        const float band = 1.2f;
+        Vector3 Corner(int i, float z) => new(at.X + half * MathF.Cos((i + .5f) * MathF.Tau / sides), at.Y + half * MathF.Sin((i + .5f) * MathF.Tau / sides), z);
+        for (int i = 0; i < sides; i++)
+        {
+            Vector3 a = Corner(i, 0), b = Corner(i + 1, 0), c = Corner(i + 1, high), d = Corner(i, high), n = Up(a, b, c, d), last = Up(Corner(i - 1, 0), a, d, Corner(i - 1, high));
+            Faces.Add(new(a, b, c, d, Wall));
+            Faces.Add(new(a, b, Corner(i + 1, band), Corner(i, band), i % 2 == 0 ? "yellow" : "paint", .02f));
+            Faces.Add(new(new(at, high), d, c, new(at, high), Top));
+            Edges.Add((a, d, n, last));
+            Edges.Add((d, c, n, Vector3.UnitZ));
+            Terrain.Side(d, c);
+        }
+        Show("red", Corner(1, high), Corner(5, high));
     }
 
     // ------------------------------------------------------------ levels

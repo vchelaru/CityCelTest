@@ -264,6 +264,23 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         Assert.True(bytes - usual < 5000, $"{bytes - usual} bytes");           // the outline of the car, once
     }
 
+    // the derby is for hitting each other: what lies in it may be driven through at any speed
+    [Theory]
+    [InlineData(12, 18, 90)]            // into a wall of crates
+    [InlineData(-12, 28, 0)]            // into a pyramid of crates
+    [InlineData(22, 0, 180)]            // into barrels
+    public void Nothing_that_lies_in_the_derby_harms_the_car(float x, float y, float degrees)
+    {
+        var t = Of(Things.InPlayground().Where(p => Vector2.Distance(p.Position, Playground.Derby) < Playground.DerbyLong).ToArray());
+        var car = Coming(t, new Level(), Playground.Derby + new Vector2(x, y), degrees * Degrees, 22);
+        float worst = 0;
+        car.Struck = b => worst = Math.Max(worst, b.Speed);
+        for (int i = 0; i < 120 * 3; i++) car.Advance(new(1, 0), Frame);
+        output.WriteLine($"the hardest hit took {worst:0.00} m/s, {t.Awake} things moved");
+        Assert.True(t.Awake > 8, "it should drive into a pile");
+        Assert.True(worst <= new Damage.Hit(default, default, worst, 1, 1).Harmless, $"a hit of {worst:0.0} m/s bends the car");
+    }
+
     [Fact]
     public void Nothing_is_allocated_while_things_fly()
     {
