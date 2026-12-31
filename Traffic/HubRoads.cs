@@ -32,6 +32,7 @@ static class HubRoads
             return ((p.X - q.X) / l, (p.Y - q.Y) / l);
         }
         public Func<double, double>? Height;                     // of a deck
+        public Func<double, double, double?>? Over;              // the same at a place, or null beside it
         public Road? Road;
         public bool Vertical;
         public Gate?[]? Out;                                     // of the short piece where a freeway begins. Null: this lane does not go on
@@ -108,7 +109,7 @@ static class HubRoads
             var way = new Way
             {
                 Name = d.Name, Half = d.Half, A = 0, B = deck.Line.Length, Lanes = [d.Half > 3.9 ? d.Half / 2 : 1.6], Rank = 1, Speed = Kmh(d.Half > 3.9 ? 50 : 30),
-                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z + layout.Rise,
+                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z + layout.Rise, Over = (x, y) => deck.Over(x, y) + layout.Rise,
             };
             ways.Add(way);
             foreach (double s in new[] { 0, deck.Line.Length })
@@ -389,18 +390,14 @@ static class HubRoads
                     if (side == 0 && !(k == Math.Min(lane, m - 1) || lane == count - 1 && k > lane)) continue;
                     if (arm.Out[k] is not { } next) continue;
                     var start = next.At(0);
-                    bool deck = a.Way.Height != null || arm.Way.Height != null;
+                    var (from, onto) = (a.Way.Over, arm.Way.Over);
+                    bool deck = from != null || onto != null;
                     // on a bent road the turn begins and ends at the crossing itself: a line straight on from the stop line would run over the curb
                     var (before, after) = (Edge(a, new(end.X, end.Y), way), Edge(arm, new(start.X, start.Y), next.Way(0)));
                     var points = Path(before[^1].At, before[^1].Way, after[^1].At, after[^1].Way, side, side < 0 && n.Arms.Count == 2 ? 7 : 12, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
                     points = before.SkipLast(1).Select(p => p.At).Concat(points).Concat(after.SkipLast(1).Reverse().Select(p => p.At)).ToList();
-                    float length = 0, at = 0;
-                    for (int i = 1; i < points.Count; i++) length += Vector2.Distance(points[i], points[i - 1]);
-                    var solid = points.Select((p, i) =>
-                    {
-                        if (i > 0) at += Vector2.Distance(p, points[i - 1]);
-                        return new Vector3(p.X, p.Y, deck ? end.Z + (start.Z - end.Z) * at / length : (float)ground(p.X, p.Y));
-                    }).ToArray();
+                    // a deck begins at the edge of the crossing, so the car is on the road first and then on its ramp
+                    var solid = points.Select(p => new Vector3(p.X, p.Y, (float)(from?.Invoke(p.X, p.Y) ?? onto?.Invoke(p.X, p.Y) ?? ground(p.X, p.Y)))).ToArray();
                     var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Across = side == 0 ? Math.Sign(k - lane) : 0, Rank = a.Way.Rank, Vertical = a.Vertical,
                         Narrow = side > 0 && deck };                // its wall begins at the corner
                     turn.Next.Add(next);
