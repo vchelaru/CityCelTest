@@ -674,7 +674,7 @@ public sealed partial class CityMesh
                 before = _i.Count / 3;
                 if (_e.Count == 0) return [];
                 var lines = _e.ToArray();
-                _e = new();
+                _e.Clear();
                 return CelModel.Steps(graphics, [], [], lines);
             }
             for (double from = 0; from < f.Line.Length; from += chunk)

@@ -562,7 +562,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
         if (args.Contains("--costs")) _costs = new() { Reverse = args.Contains("--reverse"), List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
-        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null, args.Contains("--alone"));
+        if (args.Contains("--alone")) CityGen.Beside.BeAlone();              // as in a browser
+        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null);
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         Bench = _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;

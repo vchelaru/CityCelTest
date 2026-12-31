@@ -11,10 +11,9 @@ public sealed class TownMemory
     long _most;
     readonly string[] Places;
 
-    public TownMemory(string? places, bool alone)
+    public TownMemory(string? places)
     {
         Places = places?.Split(',') ?? ["Sakura", "Shinto", "Tenjin", "Shinto", "Sakura", "Shinto", "Tenjin", "Sakura"];
-        if (alone) CityGen.Beside.BeAlone();
         if (!OperatingSystem.IsBrowser()) new Thread(() => { while (true) { _most = Math.Max(_most, GC.GetTotalMemory(false)); Thread.Sleep(5); } }) { IsBackground = true }.Start();
     }
 
