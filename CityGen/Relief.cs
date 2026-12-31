@@ -160,14 +160,18 @@ public sealed record Canal(Rect Area, double Water);
 /// <summary>A railing on the ground. Shut: nothing gets over it, however fast or high.</summary>
 public sealed record Fence(double X0, double Y0, double X1, double Y1, bool Shut = false);
 
-/// <summary>What carries a deck: a column with a beam on top. Way: of the deck there, in degrees.</summary>
+/// <summary>What carries a deck: a column with a beam on top. Way: of the deck there, in degrees. Right and Left: of a frame over a road, from the middle of the deck to its two columns.</summary>
 public sealed record Pier(double X, double Y, double Ground, double Top, double Half, double Degrees, double Right = 0, double Left = 0)
 {
-    public Rect Leg(double across) { var (sin, cos) = Math.SinCos(Degrees * Math.PI / 180); return new Rect(X - sin * across - Column, Y + cos * across - Column, X - sin * across + Column, Y + cos * across + Column); }
-    /// <summary>One column in the middle, or two beside a road that runs below.</summary>
-    public Rect[] Legs => Left == 0 ? [Area] : [Leg(-Right), Leg(Left)];
     public const double Column = .9;                             // half its width
+    public const double Beam = 1.6, Clear = 4.5;                 // of a frame: how thick its beam is, and the room below it for trucks
     public Rect Area => new(X - Column, Y - Column, X + Column, Y + Column);
+    public bool Frame => Left > 0;
+    /// <summary>A column of a frame, this far to the left of the middle of the deck.</summary>
+    public Plot Leg(double across) => Plot.At(new(-Column, across - Column, Column, across + Column), X, Y, Degrees);
+    public Plot[] Legs => Frame ? [Leg(-Right), Leg(Left)] : [Area];
+    /// <summary>The land below the beam of a frame.</summary>
+    public Plot Across => Plot.At(new(-Column, -Right - Column, Column, Left + Column), X, Y, Degrees);
 }
 
 /// <summary>A road on pillars, or on solid ground where it is low. It bends through points that each have a height.</summary>
