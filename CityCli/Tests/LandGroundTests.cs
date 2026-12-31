@@ -797,19 +797,21 @@ public class LandGroundTests
     public void ARowOfTreesAlongAPartOfARoadHasNoGapsAndEndsThere()
     {
         var tiles = Tiles.Value;
-        var (name, row) = tiles.Look.Rows.Single(r => r.Value.From > 0);
-        var line = Real.Value.Freeways.Single(f => f.Plan.Name == name).Line;
-        var near = new List<(double S, double Off)>();
-        for (int k = 0; k < tiles.Count; k++)
-            if (tiles.At(k) is var at && Enumerable.Range(0, (int)(line.Length / 20)).Any(i => line.At(i * 20) is var (x, y) && at.Grow(20).Contains(x, y)))
-                foreach (var t in tiles[k].Trees)
-                    if (t.Model.StartsWith($"crown_{row.Sort}") && line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < 15) near.Add((s, off));
-        foreach (int side in new[] { -1, 1 })
+        foreach (var (name, row) in tiles.Look.Rows.Where(r => r.Value.From > 0))
         {
-            var along = near.Where(t => t.Off * side > 0).Select(t => t.S).Order().ToArray();
-            Assert.InRange(along[0], row.From - 10, row.From + 25);
-            Assert.InRange(along[^1], row.To - 25, row.To + 10);
-            Assert.All(along.Zip(along.Skip(1)), p => Assert.True(p.Second - p.First < 30, $"no tree from {p.First:0} to {p.Second:0}"));
+            var line = Real.Value.Freeways.Single(f => f.Plan.Name == name).Line;
+            var near = new List<(double S, double Off)>();
+            for (int k = 0; k < tiles.Count; k++)
+                if (tiles.At(k) is var at && Enumerable.Range(0, (int)(line.Length / 20)).Any(i => line.At(i * 20) is var (x, y) && at.Grow(20).Contains(x, y)))
+                    foreach (var t in tiles[k].Trees)
+                        if (t.Model.StartsWith($"crown_{row.Sort}") && line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < 15) near.Add((s, off));
+            foreach (int side in new[] { -1, 1 })
+            {
+                var along = near.Where(t => t.Off * side > 0).Select(t => t.S).Order().ToArray();
+                Assert.InRange(along[0], row.From - 10, row.From + 25);
+                Assert.InRange(along[^1], row.To - 25, row.To + 10);
+                Assert.All(along.Zip(along.Skip(1)), p => Assert.True(p.Second - p.First < 30, $"no tree from {p.First:0} to {p.Second:0}"));
+            }
         }
     }
 
