@@ -1640,15 +1640,14 @@ float4 WaterOverPS() : COLOR0
     return float4(WaterColor.rgb, 1);
 }
 
-// a sheet: clear, with a bright rim, all flat. Its end is round and scalloped, and gets thin there. Drops are round and as bright as the rim
+// a sheet: clear, with a bright rim, all flat. It ends where its water has no life left, at its edges sooner, so that what comes apart is round. Drops are round and as bright as the rim
 float4 SplashPS(WaterOut i) : COLOR0
 {
     float up = i.Look.y, across = 2 * up - 1;
-    float turns = sqrt(saturate(1 - across * across * across * across));       // it turns into the rim without a corner
-    float left = (.5 + .5 * turns - .36 * pow(1 - up, 4) - .05 * turns * (1 - abs(sin(3.14159 * (3.5 * up - i.Look.z)))) - i.Look.x) * 1.8;   // to the end, in the measure of up
-    float inside = min((1 - i.Look.w - up), left - .6 * i.Look.w * up);
+    float left = (i.Look.x - .25 * across * across * across * across - .1 * (1 - abs(sin(3.14159 * (2.5 * up + 2 * i.Look.z))))) * 1.6;           // to the end, in the measure of up
+    float inside = min(1 - i.Look.w - up, left - .6 * i.Look.w * up);
     float bright = saturate(.5 - inside / max(fwidth(inside), .001));
-    float sheet = lerp(.3 * (1 - .6 * smoothstep(.5, 1, i.Look.x)), 1 - .35 * smoothstep(.6, 1, i.Look.x), bright) * saturate(left / max(fwidth(left), .001) + .5);
+    float sheet = lerp(.22 * saturate(.25 + left * 2), .9, bright) * saturate(left / max(fwidth(left), .001) + .5);
     float r = length(i.Look.xy), drop = saturate((1 - r) / max(fwidth(r), .001) + .5);
     float a = (i.Look.z < 0 ? drop : sheet) * i.Color.a;
     return float4(i.Color.rgb * a, a);
