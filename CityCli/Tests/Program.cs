@@ -365,7 +365,7 @@ static string TreeSwitch()
         var middle = new Microsoft.Xna.Framework.Vector3(160 - (model.Box.Min.X + model.Box.Max.X) / 2, 90 - (model.Box.Min.Y + model.Box.Max.Y) / 2, (model.Box.Min.Z + model.Box.Max.Z) / 2);
         float radius = new Batch(model, [default], true, part: true, trees: true).Radius;
         var way = Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .16f));
-        foreach (float at in CityFiles.HasFarthest(sort) ? new float[] { 250, 500 } : [250])
+        foreach (float at in new[] { 250f, 500, 1000 }.Where(at => at < 500 || (at < 1000 ? CityFiles.HasFarthest(sort) : LandWoods.For(sort) != null)))
         {
             // turned by half a circle, so its distance counts as it is
             var shots = steps.SelectMany(s => new[] { -.02f, .02f }.Select(more => at / Batch.Sooner * (1 + Batch.Soft * (2 * s - 1)) + more)).Append(at / Batch.Sooner * .9f).Append(at / Batch.Sooner * 1.1f)
@@ -395,7 +395,7 @@ static string TreeSwitch()
     return string.Join('\n', lines);
 }
 
-// Woods of one sort from their shaded side, from 330 and 900 m away: how bright they are on average with the light models that are drawn there, and with the full ones, in hundredths.
+// Woods of one sort from their shaded side, from 330, 900 and 1400 m away: how bright they are on average with the light models that are drawn there, and with the full ones, in hundredths.
 static string TreeLight()
 {
     City.Open();
@@ -403,13 +403,13 @@ static string TreeLight()
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
     var lines = new List<string>();
-    foreach (var sort in new[] { "woods_1", "cedars", "crown_camphor_1_12" })
+    foreach (var sort in new[] { "woods_1", "woods_2", "cedars", "tree_1_14", "tree_2_14", "crown_cherry_1_8", "crown_camphor_1_12" })
     {
         pieces.Clear();
         for (int x = 0; x < 12; x++)
             for (int y = 0; y < 12; y++) pieces.Add(new(sort, 80 + x * 14, 10 + y * 14, 0, (x * 70 + y * 130) % 360));
         var way = Microsoft.Xna.Framework.Vector3.Normalize(new(.5f, .62f, .12f));
-        var shots = new[] { 330, 900 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: new Microsoft.Xna.Framework.Vector3(157, 87, 6) + way * d, Target: new(157, 87, 6))).ToArray();
+        var shots = new[] { 330, 900, 1400 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: new Microsoft.Xna.Framework.Vector3(157, 87, 6) + way * d, Target: new(157, 87, 6))).ToArray();
         var pictures = new List<Microsoft.Xna.Framework.Color[]>();
         foreach (float far in new[] { float.MaxValue, 200 })
         {
@@ -419,7 +419,7 @@ static string TreeLight()
         Batch.Farthermost = float.MaxValue;
         // where the trees stand in the picture
         int Bright(Microsoft.Xna.Framework.Color[] p, int wide, int high) => (int)(Enumerable.Range(360 - high, 2 * high).Average(y => Enumerable.Range(640 - wide, 2 * wide).Average(x => p[y * 1280 + x] is var c ? c.R + c.G + c.B : 0)) * 100);
-        lines.Add($"{sort} {Bright(pictures[0], 150, 14)} {Bright(pictures[2], 150, 14)} {Bright(pictures[1], 60, 5)} {Bright(pictures[3], 60, 5)}");
+        lines.Add($"{sort} {Bright(pictures[0], 150, 14)} {Bright(pictures[3], 150, 14)} {Bright(pictures[1], 60, 5)} {Bright(pictures[4], 60, 5)} {Bright(pictures[2], 38, 3)} {Bright(pictures[5], 38, 3)}");
     }
     return string.Join('\n', lines);
 }

@@ -39,7 +39,7 @@ public class CullingTests
             if (b.Full > 0) { if (b.Shown > 0) all.Add($"{n} woods {b.Shown} {b.Round}"); continue; }
             for (int k = 0; k < b.ViewCount.Length; k++)
                 if (b.ViewCount[k] > 0) all.Add($"{n} {b.Model.Name} view {k} {b.ViewCount[k]} {Hash(places.Slice(b.ViewStart[k], b.ViewCount[k]))}");
-            // the last two of ViewCount take their triangles from the levels, too
+            // the last three of ViewCount take their triangles from the levels, too
             if (b.ViewCount.Sum() > 0) all.Add($"{n} levels {string.Join(' ', b.LodEdges)}, {string.Join(' ', b.LodTriangles)}, {string.Join(' ', b.LodReflections)} runs {(b.Model.Sections.Length > 0 ? string.Join(' ', b.Runs) : "")}");
             for (int c = 0; c < b.ShadowMaps && b.CastsShadow; c++)
                 if (b.ShadowCount[c] > 0) all.Add($"{n} {b.Model.Name} shadow {c} {b.ShadowCount[c]} {Hash(places.Slice(b.ShadowStart[c], b.ShadowCount[c]))} runs {(b.Model.Sections.Length > 0 ? string.Join(' ', b.ShadowRuns[c]) : "")}");
@@ -96,7 +96,7 @@ public class CullingTests
             var expected = Found(batches, plain.Places, plain.Closest);
             copies += plain.Count;
             hidden += plain.LeftOut;
-            fading += batches.Sum(b => b.ViewCount[^1] + b.ViewCount[^2]);
+            fading += batches.Sum(b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3]);
             foreach (var b in batches) b.Left = 1;                        // the first way took some of it
             culling.Find(batches, now, null, null);
             var found = Found(batches, culling.Places, culling.Closest);

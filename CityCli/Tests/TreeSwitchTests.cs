@@ -22,7 +22,9 @@ public class TreeSwitchTests
             int most = int.Parse(l[3]), all = int.Parse(l[5]), full = int.Parse(l[6]), both = int.Parse(l[7]), light = int.Parse(l[8]);
             Assert.True(full > light && light > 0 && both > light, string.Join(' ', l));                      // it did change there
             // up to 8%, and 12 to 24% at once. A crown has many small clumps in several greens: up to 28%, and 34 to 50% at once
-            Assert.True(all > 100 && most < all * (l[0].StartsWith("crown") ? .31 : .10), string.Join(' ', l));
+            // from 1000 m away a tree has no more than 100 pixels: up to 24%, and 21 to 122% at once
+            bool distant = l[2] == "1000";
+            Assert.True(all > (distant ? 10 : 100) && most < all * (distant ? .26 : l[0].StartsWith("crown") ? .31 : .10), string.Join(' ', l));
         }
     }
 
@@ -31,7 +33,7 @@ public class TreeSwitchTests
     public void Far_trees_are_as_dark_on_their_shaded_side_as_close_ones()
     {
         foreach (var l in Lines("tree-light"))
-            for (int i = 1; i < 5; i += 2) Assert.InRange(double.Parse(l[i]) / double.Parse(l[i + 1]), .93, 1.05);         // cedars were 1.10 and 1.36, the farthest woods 1.06
+            for (int i = 1; i < 7; i += 2) Assert.InRange(double.Parse(l[i]) / double.Parse(l[i + 1]), .93, 1.05);         // cedars were 1.10 and 1.36, the farthest woods 1.06
     }
 
     /// <summary>The light models throw the shadows of trees that are not close. Where they stood out of the full one it had dark patches with straight edges.</summary>

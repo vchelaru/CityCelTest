@@ -113,8 +113,8 @@ sealed class Culling
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
                         if (b.Small && counts > CelRenderer.LineBands[CelRenderer.FarBand] * (1 + Batch.Soft)) continue;
                         while (counts >= CelRenderer.LineBands[k]) k++;
-                        for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
-                            if (Math.Abs(counts / CelRenderer.LineBands[CelRenderer.FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null || b.Small)) k = CelRenderer.LineBands.Length + c;
+                        for (int c = 0; c < 3 && b.Trees && b.Far != null; c++)
+                            if (Math.Abs(counts / CelRenderer.LineBands[CelRenderer.FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || c == 1 && (b.Farthest != null || b.Small) || c == 2 && b.Distant != null)) k = CelRenderer.LineBands.Length + c;
                         if (small == null && Batch.Boxed(Vector3.Distance(center, eye), end) > 0) k = CelRenderer.LineBands.Length + 1;
                         (_found[all], _band[all++]) = (i, (byte)k);
                     }
@@ -155,7 +155,7 @@ sealed class Culling
     int TakeView(Batch b, Vector3 shift, int at)
     {
         b.FindLevels(_now.PixelsPerMeter);
-        Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 2];
+        Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 3];
         next.Clear();
         for (int n = b.Found.Start; n < b.Found.End; n++) next[_band[n]]++;
         for (int k = 0; k < next.Length; k++)
