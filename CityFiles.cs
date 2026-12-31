@@ -134,7 +134,7 @@ public static class CityFiles
     public static bool HasFarthest(string piece) => Catalog.Kind(piece) is "woods" or "cedars";
     public static bool IsTree(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
     /// <summary>A simpler model from 250 m on, far_ and its name: trees, things on open ground, our own buildings that say "far", and the kinds that a large town has hundreds of.</summary>
-    public static bool HasFar(string piece) => IsTree(piece) || LandThings.Is(piece) || Catalog.OwnType(piece) is { Far: true } || Catalog.Kind(piece) is "zakkyo" or "ramen" or "blade";
+    public static bool HasFar(string piece) => IsTree(piece) || LandThings.Is(piece) || Catalog.OwnType(piece) is { Far: true } || Catalog.Kind(piece) is "zakkyo" or "ramen" or "blade" or "shop";
 
     /// <summary>Those without a model, and those of the buildings folder whose files are others than the model was made from. Never by the times of the files: git gives them new ones.</summary>
     public static string[] ToExport(IEnumerable<string> pieces)
