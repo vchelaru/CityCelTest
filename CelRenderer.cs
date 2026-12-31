@@ -297,11 +297,11 @@ public sealed class Batch
         Runs.Clear();
         NearRun = float.MaxValue;
         var at = eye - shift + new Vector3(From.X, From.Y, 0);          // in the world
-        int looked = -1, looks = 2;
+        int looked = -1, looks = 2, gap = 0;
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
         for (int i = 0; i < Model.Sections.Length; i++)
         {
-            if (Hidden?[i] == true) continue;
+            if (Hidden?[i] == true) { gap = 0; continue; }
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
@@ -315,15 +315,19 @@ public sealed class Batch
                 }
                 if (sights[i].HidesGround(at)) continue;
             }
-            Add(Runs, p);
+            Add(Runs, p, gap);
+            gap = GapTriangles;
             NearRun = Math.Min(NearRun, Math.Max(Vector3.Distance(center, eye) - p.Radius, 0));
         }
         _look = looks == 0 ? looked + 1 : 0;
     }
 
-    static void Add(List<(int First, int Count)> runs, in CelModel.Section p)
+    /// <summary>Two runs with so many triangles between them become one draw, which costs more than those triangles do. Never across a hidden section: there something finer stands.</summary>
+    internal const int GapTriangles = 16000;
+
+    static void Add(List<(int First, int Count)> runs, in CelModel.Section p, int gap = 0)
     {
-        if (runs.Count > 0 && runs[^1] is var (first, count) && first + count == p.First) runs[^1] = (first, count + p.Count);
+        if (runs.Count > 0 && runs[^1] is var (first, count) && p.First >= first + count && p.First - first - count <= gap) runs[^1] = (first, p.First + p.Count - first);
         else runs.Add((p.First, p.Count));
     }
 
@@ -589,6 +593,7 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         _glintFrom.SetValue((float)(((double)origin.X + origin.Y) * .055 % 1));
+        Unbind(_device);
         var viewProjection = view * projection;
         const float jump = 512;                                       // seldom, because the texels of the shadow maps shift with it
         if (Math.Abs(eye.X - _around.X) > jump * .75f || Math.Abs(eye.Y - _around.Y) > jump * .75f)
@@ -990,6 +995,17 @@ public sealed class CelRenderer : IDisposable
         Triangles += triangles * count;
         Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
     }
+
+    /// <summary>
+    /// Takes away the textures that whoever drew before has left in the slots. A shader sets the slots it reads and leaves the others as they are. MonoGame's OpenGL keeps how a texture
+    /// is read with the texture, so one that is left in two slots which read differently is set up again for each of them at every draw, about 10 calls each: the interface's
+    /// white point stayed in three slots through all shadow maps.
+    /// </summary>
+    internal static void Unbind(GraphicsDevice device)
+    {
+        for (int i = 0; i < Slots; i++) if (device.Textures[i] != null) device.Textures[i] = null;
+    }
+    const int Slots = 16;
 
     /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
     internal static DrawTally? Tally;

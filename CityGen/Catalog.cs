@@ -6,10 +6,17 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle", "culvert" };
+        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "planter", "shopbench", "cumulus", "castle", "culvert" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
-        "boat", "ship", "containers_1", "containers_2", "containers_3" };
+        "boat", "ship", "containers_1", "containers_2", "containers_3", "planter", "shopbench" };
+    /// <summary>What gives way to a car and to a strong wind and stands before a house: never a part of the house's model. Any building of the buildings folder can put these before its front wall.</summary>
+    public static readonly string[] Loose = { "planter", "shopbench" };
+    public static bool IsLoose(string name) => Array.IndexOf(Loose, name) >= 0;
+
+    /// <summary>The loose things that belong to a building, wherever it is placed. Measured as the building.</summary>
+    public static IEnumerable<Thing> Before(string building) =>
+        Kind(building) == "machiya" ? new[] { new Thing("shopbench", -Width(building) * .25, -.45, 0, "") } : OwnType(building) is { IsLandmark: false } own ? own.Things : Enumerable.Empty<Thing>();
     static Dictionary<string, BuildingType> _own = new();
 
     /// <summary>The types of the buildings folder, which every layout from now on may use.</summary>
@@ -119,6 +126,8 @@ public static class Catalog
             case "trawler": return Enumerable.Range(-3, 7).Select(i => Box(i * 1.3, 0, .9, .9)).ToArray();
             case "rowboat": return Enumerable.Range(-2, 5).Select(i => Box(i * .8, 0, .6, .6)).ToArray();
             case "vending": return new[] { Box(0, .36, .53, .36) };
+            case "planter": return new[] { Box(0, 0, .65, .2) };
+            case "shopbench": return new[] { Box(0, 0, .7, .2) };
             case "railsignal": return new[] { Box(.32, 0, .42, .24) };       // the mast, and the box that holds the barrier
             case "railgate": return new[] { Box(0, 0, .24, .24) };
             case "edge": return new[] { Box(0, 0, .5, part[1] == "hedge" ? .3 : .12) };
