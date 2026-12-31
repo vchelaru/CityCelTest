@@ -31,6 +31,13 @@ public static class CityChecks
         return found.OrderBy(m => m.Line).ToList();
     }
 
+    /// <summary>What shows when a town is looked at by itself, see PlanCheck.Town. Run finds all of it too. land: that of the whole plan.</summary>
+    public static List<Mistake> Town(Region alone, Landscape? land)
+    {
+        var world = new World(alone);
+        return Faceless(alone).Concat(OffLevel(alone.Plan, land)).Concat(Blocked(alone, world)).Concat(CloseCrossings(new RoadMap(alone))).OrderBy(m => m.Line).ToList();
+    }
+
     /// <summary>Places along all roads between the towns.</summary>
     static IEnumerable<Vector2> Middles(Region region) => region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 8) + 1).Select(i => f.Line.At(i * 8) is var (x, y) ? new Vector2((float)x, (float)y) : default));
 
@@ -67,11 +74,13 @@ public static class CityChecks
     }
 
     /// <summary>Streets that run past the ground that land.txt makes level for their town.</summary>
-    public static IEnumerable<Mistake> OffLevel(RegionPlan plan)
+    public static IEnumerable<Mistake> OffLevel(RegionPlan plan) => OffLevel(plan, plan.Land);
+
+    static IEnumerable<Mistake> OffLevel(RegionPlan plan, Landscape? on)
     {
         foreach (var hub in plan.Hubs)
         {
-            if (plan.Land?.Town(hub.Name)?.Level is not { } land) continue;
+            if (on?.Town(hub.Name)?.Level is not { } land) continue;
             // as the plan and the town line count
             var level = new Rect(land.X0 - hub.X, land.Y0 - hub.Y, land.X1 - hub.X, land.Y1 - hub.Y);
             foreach (var road in hub.Roads)

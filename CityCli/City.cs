@@ -35,6 +35,14 @@ static class City
         return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
     }
 
+    /// <summary>One hub by itself and what is wrong in its lines, before the rest is built.</summary>
+    public static IReadOnlyList<Mistake> Town(string hub, out Region? alone)
+    {
+        var texts = CityFiles.CityTexts();
+        var mistakes = PlanCheck.Town(hub, texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), CityFiles.Sections(texts));
+        return mistakes.Count > 0 || alone == null ? mistakes : CityChecks.Town(alone, CityFiles.Land(texts));
+    }
+
     /// <summary>For commands that need a plan without mistakes. file, land: as for Check.</summary>
     public static Region Build(string? file = null, string? land = null) => Check(out var region, file, land) is { Count: > 0 } mistakes
         ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => Text(m, file)))) : region!;

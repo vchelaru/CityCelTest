@@ -2,6 +2,7 @@ using CityCli;
 
 try
 {
+    Cli.Early = Console.WriteLine;
     var (text, code) = Cli.Run(args);
     Console.WriteLine(text);
     return code;
