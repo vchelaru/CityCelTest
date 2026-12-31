@@ -240,6 +240,7 @@ public sealed partial class LandWays : IRough
     readonly Freeway[] _roads;
     readonly (Plot At, double Z)[] _mouths;
     readonly Rect[] _towns;
+    readonly HashSet<int> _squares;                                 // Curve.Square, where one of the roads or mouths can be. In a town that is nearly nowhere, and every wheel asks
     readonly (double S, bool Ahead)[][] _portals;                    // of each road
     readonly (double S0, double S1)[][] _barriers;                   // of each road
     readonly bool[][,] _guarded;                                     // of each road, by Part meters: right and left
@@ -250,6 +251,7 @@ public sealed partial class LandWays : IRough
         _roads = region.Freeways.ToArray();
         _mouths = region.Mouths.Select(m => (m.Area, m.Z)).ToArray();
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
+        _squares = _roads.SelectMany(f => f.Line.Squares).Concat(_mouths.SelectMany(m => Curve.SquaresOf(m.At.Grow(Landscape.Verge).Around))).ToHashSet();
         _portals = _roads.Select(f => f.Over!.Portals.ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
         _barriers = _roads.Select(f => region.Land.Rails.Where(r => r.Line == f.Line && r.Kind == "barrier").Select(r => (r.S0, r.S1)).ToArray()).ToArray();
@@ -267,6 +269,7 @@ public sealed partial class LandWays : IRough
 
     public GroundPoint? At(double x, double y, float below)
     {
+        if (!_squares.Contains(Curve.Square(x, y))) return null;
         GroundPoint? best = null;
         foreach (var f in _roads)
         {
@@ -324,6 +327,7 @@ public sealed partial class LandWays : IRough
 
     public Vector2 PushOut(double x, double y, float radius, float height)
     {
+        if (!_squares.Contains(Curve.Square(x, y))) return Vector2.Zero;
         for (int k = 0; k < _roads.Length; k++)
         {
             var f = _roads[k];
