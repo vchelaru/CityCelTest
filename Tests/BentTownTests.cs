@@ -18,6 +18,30 @@ public class BentTownTests
     static Vector2 At(double x, double y) => new((float)x, (float)y);
     static IEnumerable<Plot> Footprints(Layout town) => town.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => Plot.At(Catalog.Footprint(p.Name), p.X, p.Y, p.Turn));
 
+    /// <summary>The ground finds its roads by squares. What it says must be what going through all of them says, also at the edges and outside of the town.</summary>
+    [Fact]
+    public void The_ground_finds_every_road_and_walk()
+    {
+        foreach (var town in new[] { Town, TinyTown.Region.Hubs[0] })
+        {
+            var map = new GroundMap(town);
+            var strips = town.Strips.GroupBy(s => s.Line).ToArray();
+            bool Any(string[] kinds, double x, double y) => town.Marks.Any(m => kinds.Contains(m.Kind) && m.Area.Contains(x, y)) || strips.Any(g => g.Key.Locate(x, y, out double s, out double off) && g.Any(t =>
+                kinds.Contains(t.Kind) && s >= t.S0 && s <= t.S1 && (s - t.S0) / (t.S1 - t.S0) is var f && off >= t.Right0 + (t.Right1 - t.Right0) * f && off <= t.Left0 + (t.Left1 - t.Left0) * f));
+            var r = map.Reach.Grow(20);
+            int roads = 0;
+            for (double x = r.X0; x < r.X1; x += 2.3)
+                for (double y = r.Y0; y < r.Y1; y += 2.3)
+                {
+                    bool road = Any(["road"], x, y);
+                    roads += road ? 1 : 0;
+                    Assert.True(road == map.IsRoad(x, y), $"road at {x:0.0},{y:0.0}");
+                    Assert.True(Any(["walk"], x, y) == map.IsWalk(x, y), $"walk at {x:0.0},{y:0.0}");
+                }
+            Assert.True(roads > 200);
+        }
+    }
+
     // ---- the plan
     [Fact]
     public void A_road_goes_through_all_its_points()
