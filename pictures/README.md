@@ -10,11 +10,11 @@ Click a topic to see all its pictures, newest first.
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/car-splashes-strip.jpg" width="360" alt="Splashes on the car over half a second, before and after: each one now begins at a new random point, so none sprays like a sprinkler"></a>
+<a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
 
 ## [Cars](cars.md)
 
-<a href="cars.md"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="360" alt="The menu with all seven cars"></a>
+<a href="cars.md"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="360" alt="A delivery truck tipped over by a side wind of 38 m/s"></a>
 
 ## [Towns](towns.md)
 

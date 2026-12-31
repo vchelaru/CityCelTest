@@ -86,7 +86,7 @@ public sealed class Rain
     /// <summary>Every step of the car. wind: at the ground, in m/s. along: what there is of it along the street. rides: the speed of the car.</summary>
     public void Step(float seconds, float rain, Vector2 wind, RainPlan plan, Vector2 along = default, Vector3 rides = default)
     {
-        Falls = rain > Falls ? Math.Min(Falls + seconds / Rises, rain) : Math.Max(Falls - seconds / Rises, rain);
+        Falls = Toward(Falls, rain, seconds);
         _speed += (Goes(plan, Falls, wind) - _speed) * (1 - MathF.Exp(-seconds / Eases));
         _rides += (rides - _rides) * (1 - MathF.Exp(-seconds / Follows));
         // in the lee it stays steep in any wind
@@ -97,6 +97,9 @@ public sealed class Rain
         for (int i = 0; i < 3; i++) (_moved[i], _leeMoved[i]) = ((_moved[i] + _speed[i] * (double)seconds) % Cube(plan), (_leeMoved[i] + _lee[i] * (double)seconds) % Cube(plan));
         _time += seconds;
     }
+
+    /// <summary>How hard it falls a step later, when it is to fall that hard.</summary>
+    internal static float Toward(float falls, float to, float seconds) => to > falls ? Math.Min(falls + seconds / Rises, to) : Math.Max(falls - seconds / Rises, to);
 
     /// <summary>The most lines that Write and OnCar make.</summary>
     public static int Most(RainPlan plan) => plan.Drops + (int)MathF.Ceiling(plan.Drops * plan.LeeDrops) + (plan.Splashes * Spray + plan.Hits * MostSpray) * 2;
@@ -258,9 +261,9 @@ public sealed class Rain
     }
 
     /// <summary>One of the numbers that belong to a random one, 0 to 1. They have nothing to do with each other.</summary>
-    static float Chance(uint random, int which) => (Mixed(random + (uint)(which + 1) * 0x9E3779B9u) >> 8) / 16777216f;
+    internal static float Chance(uint random, int which) => (Mixed(random + (uint)(which + 1) * 0x9E3779B9u) >> 8) / 16777216f;
 
-    static uint Mixed(uint x)
+    internal static uint Mixed(uint x)
     {
         x = (x ^ x >> 16) * 0x45d9f3b;
         x = (x ^ x >> 16) * 0x45d9f3b;

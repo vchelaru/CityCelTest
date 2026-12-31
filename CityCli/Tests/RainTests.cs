@@ -550,8 +550,10 @@ public class RainPictureTests
         Assert.True(code == 0, text);
         var said = text.Split('\n').Select(l => l.Trim().Split(": ", 2)).Where(l => l[0] != "clouds, marks").ToDictionary(l => l[0], l => l[1]);
         Assert.StartsWith("open True", said["clouds, open"]);
-        Assert.EndsWith("Rain = 0 }", said["clouds, open"]);
-        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        Assert.EndsWith("Rain = 0, Hail = False }", said["clouds, open"]);
+        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(',')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        // a click on each of the two circles
+        foreach (var (name, hail) in new[] { ("rain", false), ("hail", true), ("rain again", false), ("hail again", true) }) Assert.EndsWith($"Hail = {hail} }}", said["clouds, " + name]);
         Assert.Equal(said["clouds, open"], said["clouds, reset"]);
         Assert.StartsWith("open False", said["clouds, again"]);
     }
