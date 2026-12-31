@@ -455,7 +455,7 @@ static string RainKey(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
     var lines = new List<string>();
-    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 96 + 50), name =>
+    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 78 + 50), name =>
     {
         if (folder.Length == 0 || name is not ("clouds open" or "clouds rain" or "clouds reset")) return;
         for (int i = 0; i < 90; i++) game.Drive(default, 1 / 60f);
@@ -1209,7 +1209,7 @@ static string Story(string[] folder)
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
     Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 96 + 50), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 78 + 50), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");

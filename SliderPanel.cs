@@ -154,7 +154,7 @@ public sealed class SliderPanel
     {
         _dial = new(_palette, Head(name), heading, now, set) { Box = { X = 170, Y = _next } };
         _all.AddChild(_dial.Box);
-        Takes(Dial.Size + 12);
+        Takes(Dial.Size - 6);
     }
 
     /// <summary>
