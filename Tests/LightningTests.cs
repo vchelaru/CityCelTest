@@ -64,7 +64,7 @@ public class LightningTests(ITestOutputHelper output)
         var run = new Shown(new(), new(), new());
         for (int i = 0; i < steps; i++)
         {
-            foreach (var s in new[] { press(i) ? all.Ask() : null, all.Step(cloudy, 1) })
+            foreach (var s in new[] { press(i) ? all.Ask(0) : null, all.Step(cloudy, 1) })
                 if (s != null) { Put(s, 400 + 37 * i % 900); run.Times.AddRange(s.Flares.Select(f => f.At)); }
             run.Light.Add(all.Light(1));
             run.Bolts.Add(all.Now.Select(s => s.Width(all.Time)).DefaultIfEmpty().Max());
@@ -96,6 +96,41 @@ public class LightningTests(ITestOutputHelper output)
             }
     }
 
+    /// <summary>The streaks of the sun blink along poles, and lightning strikes by itself and by the button. Each has 3 flashes in a second at its worst.</summary>
+    [Fact]
+    public void With_the_streaks_of_the_sun_it_never_flashes_more_than_three_times_in_a_second_either()
+    {
+        const int Steps = 2;                                          // of the car in a frame
+        var (worst, how, struck, blinked) = (0, "", 0, 0);
+        var view = Matrix4x4.CreateLookAt(Vector3.Zero, -Vector3.UnitY, Vector3.UnitZ);
+        foreach (float often in new[] { 0f, 6, 60 })
+            foreach (int press in new[] { 1, 7, 45, 80, 170, 100000 })
+                foreach (float pole in new[] { .3f, .7f, 1.1f, 1.9f, 3.1f })
+                {
+                    var (all, rays) = (new Lightning(Settings(often, 1)), new SunRays());
+                    var (times, streaks) = (new List<double>(), new List<float>());
+                    for (int i = 0; i < 60 * 40; i++)
+                    {
+                        var strikes = new List<Strike?> { i % press == press / 2 ? all.Ask(rays.Flashed) : null };
+                        for (int k = 0; k < Steps; k++) strikes.Add(all.Step(1, 1));
+                        foreach (var s in strikes)
+                            if (s != null) { Put(s); times.AddRange(s.Flares.Select(f => f.At)); struck++; }
+                        float t = i / 60f;
+                        rays.Step(t % pole < pole * .4f ? 0 : 1, new(.995f, 0, .1f), .19f, view, new(.7f, .39f), 1, Steps * (float)Car.Step, all.Near);
+                        streaks.Add(rays.Rays.Sum(r => r.Bright) / 2.7f);
+                    }
+                    var blinks = Flashes(streaks, .3f);
+                    blinked += blinks.Count;
+                    times.AddRange(blinks.Select(i => (i + 1) * Steps * Car.Step));
+                    times.Sort();
+                    for (int i = 0; i < times.Count; i++)
+                        if (times.Count(t => t >= times[i] && t < times[i] + 1) is var n && n > worst) (worst, how) = (n, $"at {times[i]:F1} s, {often} a minute, pressed every {press} frames, a pole every {pole} s");
+                }
+        output.WriteLine($"{worst} {how}, {struck} strikes, {blinked} of the streaks");
+        Assert.True(worst <= 3, $"{worst} flashes in a second {how}");
+        Assert.True(struck > 1000 && blinked > 500, $"{struck} strikes, {blinked} of the streaks");
+    }
+
     /// <summary>A recording has only the steps of the car, so the button is not in it.</summary>
     [Fact]
     public void A_drive_that_is_repeated_has_the_same_strikes_and_is_as_calm()
@@ -124,7 +159,7 @@ public class LightningTests(ITestOutputHelper output)
     [Fact]
     public void A_close_one_is_brighter_than_a_far_one_and_brighter_at_night()
     {
-        float Light(float meters, float dark) { var all = new Lightning(Settings()); Put(all.Ask(), meters); return all.Light(dark); }
+        float Light(float meters, float dark) { var all = new Lightning(Settings()); Put(all.Ask(0), meters); return all.Light(dark); }
         Assert.True(Light(500, 1) > 1.5f * Light(4000, 1));
         Assert.True(Light(500, 1) > 1.5f * Light(500, 0));
         Assert.True(Light(4000, 0) > .05f);
@@ -133,7 +168,7 @@ public class LightningTests(ITestOutputHelper output)
     [Fact]
     public void Thunder_comes_as_much_later_as_sound_takes()
     {
-        var s = new Lightning(Settings()).Ask()!;
+        var s = new Lightning(Settings()).Ask(0)!;
         Put(s, 3430);
         Assert.Equal(10, s.ThunderAt - s.At, .001);
     }
@@ -143,7 +178,7 @@ public class LightningTests(ITestOutputHelper output)
     {
         for (int i = 0; i < 40; i++)
         {
-            var s = new Lightning(Settings(), i).Ask()!;
+            var s = new Lightning(Settings(), i).Ask(0)!;
             s.Put(default, new(80, -50, 700), 20, 900, 7);
             Assert.Equal((new Vector3(80, -50, 700), new Vector3(0, 0, 20)), (s.Bolt[0].Points[0], s.Bolt[0].Points[^1]));
             Assert.InRange(s.Bolt.Length, 6, 20);

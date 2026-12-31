@@ -1463,6 +1463,8 @@ float2 CloudSteps;                  // how much a side must face the sun to be l
 float4 CloudMist;                   // the color of the mist inside, w: how much of the picture it is
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
+float4 CoverFrom;                   // xy: where the eye is in the field, z: how high over it the layer is, both for the size of the field, w: how closed it is, 1.1 times that
+
 struct CloudOut
 {
     float4 Clip : POSITION0;
@@ -1490,7 +1492,7 @@ float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
     c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
-    return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
+    return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
 float4 CloudPS(CloudOut i) : COLOR0
@@ -1573,6 +1575,52 @@ float4 RainPS(float strength : TEXCOORD0) : COLOR0
 }
 
 technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }
+
+// ---- the closed layer over the clouds, see CloudCover.cs. In place of the sky, after sun, moon and stars
+float4 CoverLook;                   // x, y: how steep a lump is that is not dark, and one that is light, zw: a little to the side, toward the sun
+texture CoverMap;
+sampler2D CoverSampler = sampler_state
+{
+    Texture = <CoverMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Wrap; AddressV = Wrap;
+};
+
+float4 CoverPS(SkyOut i) : COLOR0
+{
+    float3 ray = normalize(i.Ray);
+    float up = max(ray.z, .01), d = CoverFrom.z / up;
+    float2 at = CoverFrom.xy + ray.xy * d, c = tex2D(CoverSampler, at).rg;
+    d /= CloudFrom.z;
+    float steep = c.g - tex2D(CoverSampler, at + CoverLook.zw).g, w = max(fwidth(steep), .0005), edge = CoverFrom.w - c.r, e = max(fwidth(c.r), .0002);
+    float3 color = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((steep - CoverLook.y) / w + .5)), saturate((steep - CoverLook.x) / w + .5));
+    color = Flashed(color, Eye + ray * d);
+    // the line around a gap, as around a cloud
+    color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
+    color = lerp(color, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
+    float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
+    return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));
+}
+
+// Into the map of the shade: where the layer stands before the sun
+struct CoverShadeOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; };
+
+CoverShadeOut CoverShadeVS(float3 corner : POSITION0)
+{
+    CoverShadeOut o;
+    o.Clip = float4(corner.x, -corner.y, .5, 1);
+    o.At = corner.xy * .5 + .5 + CoverLook.xy;
+    return o;
+}
+
+float4 CoverShadePS(CoverShadeOut i) : COLOR0
+{
+    float inside = .3 + (CoverFrom.w - tex2D(CoverSampler, i.At).r) * 3;         // .3 at the outline, as of a cloud
+    clip(inside);
+    return float4(inside, 1, 0, 1);
+}
+
+technique CloudCover { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 CoverPS(); } }
+technique CloudCoverShade { pass P { VertexShader = compile vs_3_0 CoverShadeVS(); PixelShader = compile ps_3_0 CoverShadePS(); } }
 
 technique CloudNear { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudNearPS(); } }
 technique CloudLineNear { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLineNearPS(); } }

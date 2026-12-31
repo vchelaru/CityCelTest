@@ -485,7 +485,7 @@ public sealed class CelRenderer : IDisposable
         _ringInner.SetValue((Vector4)look.Inner * new Vector4(1, 1, 1, rings));
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
-        _airColor.SetValue(FarAir.Color(look, hour));
+        _airColor.SetValue(Clouds?.Air(look, FarAir.Color(look, hour)) ?? FarAir.Color(look, hour));
         _airLow.SetValue(FarAir.Low(Haze));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
@@ -702,6 +702,7 @@ public sealed class CelRenderer : IDisposable
             DrawCalls += Night!.DrawStars();
             _device.BlendState = BlendState.Opaque;
         }
+        DrawCalls += Clouds?.DrawCover(origin, eye, _sunNow, _screen) ?? 0;
         DrawCalls += Bolts?.Draw(origin, eye, projection.M22 * 360) ?? 0;
 
         _aloft.SetValue(0f);
