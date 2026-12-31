@@ -363,7 +363,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -434,7 +434,7 @@ public sealed class CelRenderer : IDisposable
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
-        (_depths, _near, _riding) = (p["Depths"], p["Near"], p["Riding"]);
+        (_depths, _near, _riding, _sunk) = (p["Depths"], p["Near"], p["Riding"], p["Sunk"]);
         p["Super"].SetValue((float)Super);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
@@ -580,7 +580,14 @@ public sealed class CelRenderer : IDisposable
                     }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
-                    else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                    else
+                    {
+                        _sunk.SetValue(Batch.SetLand);
+                        _caster.Apply();
+                        foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                        _sunk.SetValue(0f);
+                        _caster.Apply();
+                    }
                 }
             _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there

@@ -151,12 +151,27 @@ public sealed class LandGround(Region region)
     /// <summary>How far the bank of a road has come down there. off: from the middle of the road, beside: from the edge of its strip.</summary>
     double Down(int road, double s, double off, double beside)
     {
+        var (slope, beyond) = Slopes(road, s, off);
+        return Math.Min(beside, Eased) * slope + Math.Max(beside - Eased, 0) * beyond;
+    }
+
+    /// <summary>How steeply the bank of a road falls: right beside the strip, and from Eased on.</summary>
+    (double Near, double Beyond) Slopes(int road, double s, double off)
+    {
         const double steep = 4, eased = 1 / 3.0;
         var held = _held[road];
-        if (held.Length == 0) return beside * .75;                     // a freeway, with rails all along
+        if (held.Length == 0) return (.75, .75);                       // a freeway, with rails all along
         int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
-        double slope = eased + (steep - eased) * Math.Min(held[i, side], held[i + 1, side]);
-        return Math.Min(beside, Eased) * slope + Math.Max(beside - Eased, 0) * steep;
+        return (eased + (steep - eased) * Math.Min(held[i, side], held[i + 1, side]), steep);
+    }
+
+    /// <summary>How steeply the bank of the closest road falls there.</summary>
+    public double Falls(double x, double y)
+    {
+        var (beside, f, s, off) = Road(x, y);
+        if (f == null) return 0;
+        var (near, beyond) = Slopes(Array.IndexOf(_roads, f), s, off);
+        return beside - Landscape.Verge < Eased ? near : beyond;
     }
 
     /// <summary>Whether the ground beside a narrow road lies too low for its bank to end on it, or is water, so that a rail has to stand there.</summary>
