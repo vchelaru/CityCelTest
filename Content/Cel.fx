@@ -1487,11 +1487,20 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     return o;
 }
 
+float4 CloudWet;                    // the haze of the rain on them, as Air is on the land, w: how much of it there is high overhead. z is 0 without rain
+
+// How much haze lies over a cloud. In rain as much as over a hill at the same distance, and less high up, so that the large shapes stay
+float CloudHaze(float d, float up)
+{
+    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z * lerp(1, CloudWet.w, smoothstep(.04, .22, up));
+    return max((1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z, wet);
+}
+
 // Far away they turn into the haze, and at their end into the sky behind them
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    c = lerp(c, AirColor, CloudHaze(d, p.z / d));
     return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
@@ -1595,7 +1604,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
-    color = lerp(color, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    color = lerp(color, AirColor, CloudHaze(d, ray.z));
     // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
     float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
     return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));

@@ -47,7 +47,7 @@ public sealed class Clouds : IDisposable
     readonly CloudCover _cover;
     readonly Texture2D _coverMap;
     float _shadeClosed;                                             // how closed the sky was when the shade was drawn
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook;
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook, _wet;
     readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
@@ -59,6 +59,8 @@ public sealed class Clouds : IDisposable
     public CloudSky Sky { get; set; }
     /// <summary>How far the wind has moved them.</summary>
     public Flat Drifted { get; set; }
+    /// <summary>How much of the haze of a downpour there is, see HazeNow.</summary>
+    public float Wet { get; set; }
     /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
     public CloudPlan Plan => _plan;
@@ -109,6 +111,7 @@ public sealed class Clouds : IDisposable
         (_beam, _shift, _mist) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"]);
         p["CloudMap"].SetValue(_shade);
         (_layer, _layerShade, _coverFrom, _coverLook) = (Pass("CloudCover"), Pass("CloudCoverShade"), p["CoverFrom"], p["CoverLook"]);
+        _wet = p["CloudWet"];
         _cover = new(plan, _field);
         (_coverMap = new(device, CloudCover.N, CloudCover.N, false, SurfaceFormat.HalfVector2)).SetData(Array.ConvertAll(_cover.Map, m => new HalfVector2(m.X, m.Y)));
         p["CoverMap"].SetValue(_coverMap);
@@ -133,8 +136,11 @@ public sealed class Clouds : IDisposable
     }
 
     /// <summary>Before anything takes light. origin: the point of the world that the shaders count from. Returns the number of draw calls.</summary>
-    public int Prepare(Flat origin, Vector3 sun, Look look)
+    public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze)
     {
+        // all of what lies on the land is there early in the rain, as where it begins, see HazeNow
+        var air = FarAir.Values(haze);
+        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * (1 - MathF.Pow(1 - Wet, 4)), _plan.Veil));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
