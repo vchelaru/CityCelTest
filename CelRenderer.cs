@@ -646,7 +646,14 @@ public sealed class CelRenderer : IDisposable
         effects?.Prepare();
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
+        bool counts = Coloring != null && small == null;
+        if (counts) Coloring!.Begin();
         Solids(false);
+        if (counts)
+        {
+            Coloring!.End();
+            Colorings = 1.0 / across / down / big.MultiSampleCount;
+        }
         if (small == null) FarOnes();
         Fading();
         _device.BlendState = Glass;
@@ -868,6 +875,10 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
+
+    /// <summary>For --costs: counts the samples that the solids of the main picture color. Times Colorings: how often a pixel is colored on average, those of the sky with 0.</summary>
+    internal OcclusionQuery? Coloring;
+    internal double Colorings { get; private set; }
 
     ulong[] _order = [];                     // what is drawn: from the top a distance (a positive float sorts as its bits do), the number of its batch, and its first level of detail
 
