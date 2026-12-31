@@ -466,20 +466,20 @@ static string RainKey(string[] folder)
     return string.Join('\n', lines);
 }
 
-// Pictures of places from the driving camera: a file name for them, then for each a place, how hard it rains and the wind at the ground.
+// Pictures of places: a file name for them and the hour, then for each a place, how hard it rains, the wind at the ground and, for another view than the driving camera's, how many meters the eye is ahead of the car, left of it and up.
 static string RainLook(string[] a)
 {
     City.Open();
     float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     var region = City.Build();
     int n = 0;
-    CityGame.Take(new CityRuns(a[1..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Talk = g =>
+    CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 3 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2]))) with { Rain = N(w[1]) });
         g.BeginRain();
         for (int i = 0; i < 30; i++) g.Drive(default, 1 / 60f);
         return true;
-    } }).ToArray(), "out", 14, p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
+    } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
     return "ok";
 }
 

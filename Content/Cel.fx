@@ -1549,19 +1549,24 @@ float4 MistPS(SkyOut i) : COLOR0
 // ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
 float4 RainColor;
 
-float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float strength : TEXCOORD0) : POSITION0
+float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float4 color : TEXCOORD0) : POSITION0
 {
     float3 p = from.xyz + way.xyz * corner.y;                          // from the eye
     float3 aside = cross(way.xyz, p);
     aside /= max(length(aside), 1e-5);
     float wide = max(from.w, length(p) / PixelsPerMeter * Super);      // never slimmer than a pixel, but then paler
-    strength = way.w * max(from.w / wide, .35);
+    // the headlights shine on it, as on the road in NightColor. By day they are lost in its own color
+    float3 d = p + Eye - BeamAt;
+    float ahead = dot(d.xy, BeamWay.xy), y = max(abs(dot(d.xy, float2(-BeamWay.y, BeamWay.x))) - .5, 0) / (.27 * max(ahead, .05));
+    float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
+    float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
+    color = float4(lerp(RainColor.rgb * lerp(1, max(way.w, 1), night), float3(1, .96, .78), lit * .8), way.w * max(from.w / wide, .35));
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
 
-float4 RainPS(float strength : TEXCOORD0) : COLOR0
+float4 RainPS(float4 color : TEXCOORD0) : COLOR0
 {
-    return float4(RainColor.rgb, strength);
+    return color;
 }
 
 technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }

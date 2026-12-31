@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -79,6 +79,10 @@ public sealed class CloudPlan
             case "splashes":
                 (Rain.Splashes, Rain.SplashTime, Rain.SplashHigh) = ((int)N(w[1]), N(w[2]), N(w[3]));
                 if (Rain.Splashes is < 0 or > 4000 || Rain.SplashTime <= 0) throw new FormatException("there can be 0 to 4000 splashes, and they need some time");
+                break;
+            case "streaks":
+                (Rain.Streaks, Rain.StreakLong, Rain.StreakSlides) = (Range(w[1]), N(w[2]), N(w[3]));
+                if (Rain.Streaks.From < 0 || Rain.Streaks.To <= Rain.Streaks.From) throw new FormatException("the wind of the whole streaks must be stronger than that of the first");
                 break;
             case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
             case "dampness":
