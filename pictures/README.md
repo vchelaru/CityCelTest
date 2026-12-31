@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Playground](playground.md) · [Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Playground](playground.md)
+
+<a href="playground.md"><img src="2026-12-31-playground/derby-driving.jpg" width="360" alt="Derby arena mock, driving on the floor between pillars and things to push"></a>
 
 ## [Towns](towns.md)
 
@@ -95,7 +99,3 @@ Click a topic to see all its pictures, newest first.
 ## [Countryside](countryside.md)
 
 <a href="countryside.md"><img src="2026-12-28-countryside/yatsuda-straight-from-above.jpg" width="360" alt="All of Yatsuda straight from above"></a>
-
-## [Playground](playground.md)
-
-<a href="playground.md"><img src="2026-12-28-playground/barrels.jpg" width="360" alt="Into the barrels"></a>
