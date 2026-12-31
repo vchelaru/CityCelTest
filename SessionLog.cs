@@ -52,6 +52,7 @@ public sealed class SessionLog : IDisposable
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
+        # "wind": how it blows at the ground from there on, m/s along x and y.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -118,6 +119,8 @@ public sealed class SessionLog : IDisposable
 
     public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(PlacedText(by, position, heading, height));
     public static string PlacedText(string by, Vector2 position, float heading, float height) => string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}");
+
+    public void Blows(Vector2 wind) => Note(string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}"));
 
     /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
     public void Uses(string what, IEnumerable<(string Name, string Text)> files)

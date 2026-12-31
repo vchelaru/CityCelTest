@@ -237,6 +237,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public Handling Handling = handling;
     /// <summary>The world, counted from 0,0.</summary>
     public IWorld World { get => _world; set { _world = value.Without(_things?.Gone); Look(); } }
+    /// <summary>At the ground, m/s along x and y. How hard it pushes is in Handling.</summary>
+    public Vector2 Wind;
     IWorld _world = world, _near = world, _solid = world;       // near: the same, counted from _origin. solid: what of it stops the car, which is less when it has things to push
     Vector2 _origin;                                    // of the numbers below. Floats are fine close to it and coarse far away, so it follows the car
     Vector2 _position, _velocity;                       // middle of the car, from _origin; velocity of its center of mass
@@ -437,13 +439,16 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Vector2 ahead = Direction(_heading), left = Left(ahead);
         var (speed, sideways) = (Moving().X, Moving().Y);
         var hill = new Vector2(-_along.Z, -_across.Z) * Gravity;            // what gravity does along the plane
+        var wind = Blown(new(Vector2.Dot(Wind, ahead), Vector2.Dot(Wind, left)), new(speed, sideways));
+        bool runs = speed > 2;
+        var pushed = hill + new Vector2(wind.X, runs ? 0 : wind.Y);         // what the brakes and the tires hold a car against. One that runs holds the wind from the side by its slip alone
         float throttle = input.Stop ? 0 : Math.Clamp(input.Throttle, -1, 1);
 
         // ---- pedals
         _climbs += (hill.X - _climbs) * (1 - MathF.Exp(-dt / 2));
         float drive = 0, brake = 0, engineBrake = 0;
-        // a hill that pushes the car against its gear turns no engine: the clutch is open then
-        bool free = throttle == 0 && hill.X * _gear < -Rolling && speed * _gear < .05f;
+        // a hill or a wind that pushes the car against its gear turns no engine: the clutch is open then
+        bool free = throttle == 0 && pushed.X * _gear < -Rolling && speed * _gear < .05f;
         if (throttle == 0) engineBrake = free ? Rolling : h.Coasting;
         else if (throttle * speed < -.05f) brake = h.Braking * MathF.Abs(throttle);
         else
@@ -454,9 +459,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         if (input.Stop) brake = h.Braking * .7f;
         // On a hill, a car that has all but stopped parks until the engine pulls more than the hill does. The brakes hold what is left of the hill,
         // and each axle brakes for the weight on it, as each holds its share
-        bool weak = throttle == 0 || drive * hill.X < 0 && MathF.Abs(drive) < MathF.Abs(hill.X);
-        bool parks = weak && MathF.Abs(hill.X) > Rolling && Moving().Length() < Parks;
-        if (parks) (hill.X, brake) = (hill.X + drive, h.Braking);
+        bool weak = throttle == 0 || drive * pushed.X < 0 && MathF.Abs(drive) < MathF.Abs(pushed.X);
+        bool parks = weak && MathF.Abs(pushed.X) > Rolling && Moving().Length() < Parks;
+        if (parks) (hill.X, pushed.X, brake) = (hill.X + drive, pushed.X + drive, h.Braking);
         float toFront = parks ? h.FrontWeight : h.BrakeFront;
         _gas = drive != 0 ? MathF.Abs(throttle) : 0;
         Shift(speed, dt);
@@ -464,7 +469,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
 
         // ---- steering: less lock the faster it goes; the wheels also turn a little into a slide by themselves
         float lockAngle = float.Lerp(h.SteerSlow, h.SteerAtSpeed, Math.Clamp(MathF.Sqrt(MathF.Abs(speed) / Math.Max(h.SteerSpeed * Kmh, .1f)), 0, 1)) * Degrees;
-        float slide = speed > 2 ? MathF.Atan2(sideways - ToRear * _turning, speed) : 0;
+        float slide = runs ? MathF.Atan2(sideways - ToRear * _turning, speed) : 0;
         float target = Math.Clamp(Math.Clamp(input.Steer, -1, 1) * lockAngle + slide * h.Caster, -h.SteerSlow * Degrees, h.SteerSlow * Degrees);
         _steer = Turned(_steer, target);
         _drawn = Turned(_drawn, Math.Clamp(input.Steer, -1, 1) * h.SteerSlow * Degrees);
@@ -476,16 +481,21 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
 
         // ---- tires
         _shifted += (-_pull.X * h.MassHeight / Values.Wheelbase - _shifted) * (1 - MathF.Exp(-dt / .06f));
+        float rearHolds = 1.17f - .16f * h.RearSlide;
         var front = Axle(0, Gravity * h.FrontWeight + _shifted, new Vector2(speed, sideways + ToFront * _turning), _steer,
-            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, hill, brake > 0 ? h.FrontWeight : 1, dt);
+            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, pushed, brake > 0 ? h.FrontWeight : 1, dt);
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
-            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), 1.17f - .16f * h.RearSlide, hill, 1 - h.FrontWeight, dt);
+            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, dt);
         _pull = front + rear;
         float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
-        var push = _along * (_pull.X + air + uphill) + _across * _pull.Y;
+        var push = _along * (_pull.X + air + uphill + wind.X) + _across * (_pull.Y + wind.Y);
         _velocity += (ahead * push.X + left * push.Y) * dt;
         _riseSpeed += push.Z * dt;
         _turning += (front.Y * ToFront - rear.Y * ToRear) / Inertia * dt;
+        // The wind pushes where it drives the car aside without turning it. That is far back when the front wheels follow a slide by themselves, and so hold little of it
+        float onFront = Math.Clamp(h.FrontWeight + _shifted / Gravity, .1f, .9f);
+        float frontHolds = onFront * (runs ? 1 - h.Caster : 1), backHolds = (1 - onFront) * (runs ? rearHolds : 1);
+        _turning += wind.Y * (frontHolds * ToFront - backHolds * ToRear) / (frontHolds + backHolds) / Inertia * dt;
         Ride(dt);
 
         // ---- the middle of the car moves with the center of mass and swings around it
@@ -777,6 +787,15 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         if (x <= 1) return Values.AirDrag * x * x;
         float past = (speed - even) / (limit - even);
         return Values.AirDrag + (most - Values.AirDrag) * MathF.Pow(past, 5);
+    }
+
+    /// <summary>
+    /// What a wind changes, ahead and left. Drag grows with the square of the speed through the air, and this is what it is more or less than in still air, where Air has all of it.
+    /// </summary>
+    Vector2 Blown(Vector2 wind, Vector2 moving)
+    {
+        var through = wind - moving;
+        return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass);
     }
 
     void Shift(float speed, float dt)
