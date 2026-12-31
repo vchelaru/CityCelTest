@@ -1611,7 +1611,7 @@ float4 MistPS(SkyOut i) : COLOR0
     return CloudMist;
 }
 
-// ------------------------------------------------------------ water from the tires, see WaterBuffers.cs: tracks on the road, and splashes that face the eye
+// ------------------------------------------------------------ water from the tires, see WaterBuffers.cs: tracks on the road, and sheets with drops beside the tires
 float4 WaterColor;
 
 struct WaterOut
@@ -1625,8 +1625,9 @@ WaterOut WaterVS(float4 at : POSITION0, float4 look : TEXCOORD0)
 {
     WaterOut o;
     float3 p = at.xyz - Eye;
-    float far = length(p), splash = step(.0001, look.w);
-    p += normalize(float3(p.y, -p.x, 0) + float3(1e-5, 0, 0)) * look.x * look.w;
+    float far = length(p), splash = step(.5, abs(look.z)), drop = step(look.z, -.5);
+    float3 right = normalize(float3(p.y, -p.x, 0) + float3(1e-5, 0, 0));
+    p += (right * look.x + normalize(cross(right, p)) * look.y) * look.w * drop;
     p.z += .015 * (1 - splash);
     o.Clip = ToClip(p);
     o.Clip.z -= Near * .15 * .06 * (1 - splash);          // as MarkVS
@@ -1647,13 +1648,17 @@ float4 WaterOverPS() : COLOR0
     return float4(WaterColor.rgb, 1);
 }
 
-// a crown: a bowl with a few tongues of different heights, pointed, with round valleys between them
+// a sheet: clear, with a bright rim, all flat. Its end is round and scalloped, and gets thin there. Drops are round and as bright as the rim
 float4 SplashPS(WaterOut i) : COLOR0
 {
-    float u = abs(i.Look.x), n = i.Look.z * 1.7, x = i.Look.x * 1.7 + n, tooth = abs(frac(x) * 2 - 1);
-    float top = (1 - u * u) * (.34 + .66 * tooth * tooth * (.72 + .28 * sin(floor(x + .5) * 2.4 + n)));
-    float over = min(top - i.Look.y, i.Look.y - .2 * u * u), w = max(fwidth(i.Look.y), .001);
-    float a = saturate(over / w + .5) * lerp(.55, 1, saturate((.13 - top + i.Look.y) / w + .5)) * i.Color.a;
+    float up = i.Look.y, across = 2 * up - 1;
+    float turns = sqrt(saturate(1 - across * across * across * across));       // it turns into the rim without a corner
+    float left = (.5 + .5 * turns - .36 * pow(1 - up, 4) - .05 * turns * (1 - abs(sin(3.14159 * (3.5 * up - i.Look.z)))) - i.Look.x) * 1.8;   // to the end, in the measure of up
+    float inside = min((1 - i.Look.w - up), left - .6 * i.Look.w * up);
+    float bright = saturate(.5 - inside / max(fwidth(inside), .001));
+    float sheet = lerp(.3 * (1 - .6 * smoothstep(.5, 1, i.Look.x)), 1 - .35 * smoothstep(.6, 1, i.Look.x), bright) * saturate(left / max(fwidth(left), .001) + .5);
+    float r = length(i.Look.xy), drop = saturate((1 - r) / max(fwidth(r), .001) + .5);
+    float a = (i.Look.z < 0 ? drop : sheet) * i.Color.a;
     return float4(i.Color.rgb * a, a);
 }
 

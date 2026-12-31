@@ -115,6 +115,9 @@ public sealed partial class CityGame
         var to = new RainLine[Rain.Most(plan)];
         var skin = Beside.Wait(_skins[_cars[_driven].File]);
         Roofs();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        RainSkin.Of(_scene.Cars[_driven].Body.Model).Last();
+        yield return $"its skin, beside the game: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:0} ms";
         foreach (float speed in new[] { 0, 28 })
         {
             var rain = new Rain();
@@ -133,11 +136,11 @@ public sealed partial class CityGame
                 times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
             }
             var later = times.Skip(100).Order().ToArray();
-            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, {count / 3} splashes of {skin.Places.Length} places";
+            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, about {count * 2 / 7} splashes, {skin.Count} triangles";
         }
     }
 
-    static Flat3 Gray(Flat3 c, float share)
+    internal static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
         // a plain gray looks brown beside the blue of the night

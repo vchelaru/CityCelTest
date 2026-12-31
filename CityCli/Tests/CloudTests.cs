@@ -282,7 +282,7 @@ public class CloudTests
             day.Set(hour);
             var look = new Look();
             look.Blend(day.Look, day.Look, 0);
-            float much = new CloudSky(cloudy, 0, default).Under(rain).Much;
+            float much = Plan.Dark(new CloudSky(cloudy, 0, default).Under(rain));
             Clouds.Dim(look, Plan, much, Clouds.Dims(Plan, much, Plan.Rain.Shows(rain), hour));
             return look;
         }
@@ -290,7 +290,7 @@ public class CloudTests
             foreach (var (cloudy, rain) in new[] { (.4f, .3f), (.4f, .58f), (.4f, 1), (.75f, 0), (1, 0), (1, 1) })
             {
                 var look = Under(hour, cloudy, rain);
-                float cloud = Bright(Clouds.Colors(look, Plan, cloudy + (1 - cloudy) * rain).Mid.ToNumerics()) + .001f;
+                float cloud = Bright(Clouds.Colors(look, Plan, Plan.Dark(new CloudSky(cloudy, 0, default).Under(rain))).Mid.ToNumerics()) + .001f;
                 Assert.All(look.Sky, band => Assert.True(Bright(band) <= cloud, $"{hour} {cloudy} {rain}: {Bright(band)} over {cloud}"));
                 Assert.True(Bright(FarAir.Color(look, hour).ToNumerics()) <= cloud);
             }
@@ -300,6 +300,44 @@ public class CloudTests
             var look = Under(hour, cloudy, rain);
             Assert.Equal(day.Look.Sky, look.Sky);
         }
+    }
+
+    /// <summary>Mark 73: dark sky behind pale houses, and white clouds in it.</summary>
+    [Fact]
+    public void In_the_rain_the_sky_is_as_hazy_as_the_land_and_no_cloud_is_brighter()
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        static float Rises(float from, float to, float at) { float t = Math.Clamp((at - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
+        var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"))).With(Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "night.txt"))));
+        var TMP = new List<string>();
+        var haze = new HazeNow();
+        foreach (double hour in new[] { 2.8, 7, 14.8, 17.5, 21 })
+            foreach (float cloudy in new[] { 0, .2f, .4f, .6f, .75f, .9f })
+                foreach (float rain in new[] { 0, .1f, .2f, .3f, .6f, .8f, 1 })
+                {
+                    haze.Settle(rain, Plan.Rain);
+                    if (rain == 0) { Assert.Equal(0, haze.OnSky); Assert.Equal(Math.Max(cloudy, Plan.StormFrom), Plan.Dark(new CloudSky(cloudy, 0, default).Under(0))); continue; }
+                    float land = haze.Shown.Most * (1 + FarAir.Low(haze.Shown).X);
+                    Assert.True(haze.OnSky >= land - 1e-4f, $"{rain}: {haze.OnSky} under {land}");
+                    day.Set(hour);
+                    var look = new Look();
+                    look.Blend(day.Look, day.Look, 0);
+                    for (int i = 0; i < Look.Bands; i++) look.Sky[i] = CityGame.Gray(look.Sky[i], haze.Wet * Plan.Rain.Gray);
+                    var now = new CloudSky(cloudy, 0, default).Under(rain);
+                    float dark = Plan.Dark(now), storm = now.Stormy;
+                    Clouds.Dim(look, Plan, dark, Clouds.Dims(Plan, dark, haze.Wet, hour));
+                    var air = Clouds.Air(look, Plan, dark, FarAir.Color(look, hour));
+                    var light = Clouds.Colors(look, Plan, dark).Light;
+                    float cloud = Bright(light.ToNumerics()) * Clouds.Kept(look, Plan, light, air, dark, haze.OnClouds, haze.OnSky, storm);
+                    // the light side of a cloud that is close, before the sky at each height
+                    foreach (float up in new[] { 0, .1f, .2f, .4f, .7f, 1 })
+                    {
+                        float sky = float.Lerp(Bright(look.Sky[(int)Math.Min(up * 20, Look.Bands - 1)]), Bright(air.ToNumerics()), haze.OnSky * float.Lerp(1, Plan.SkyVeil * Clouds.Rains(storm), Rises(.15f, .8f, up)));
+                        float seen = float.Lerp(cloud, Bright(air.ToNumerics()), haze.OnClouds * float.Lerp(1, Plan.Veil, Rises(.04f, .22f, up)));
+                        if (seen > sky + .02f) TMP.Add($"{hour} h, sky {cloudy}, rain {rain}, up {up}: cloud {seen}, sky {sky}");//
+                    }
+                }
+        Assert.True(TMP.Count == 0, string.Join("\n", TMP));
     }
 
     [Fact]

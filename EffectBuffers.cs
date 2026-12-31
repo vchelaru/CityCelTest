@@ -194,6 +194,9 @@ public sealed class EffectBuffers : IDisposable
     /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>
     public System.Numerics.Vector3 WaterColor { set => _water.Color = value; }
 
+    /// <summary>As WaterBuffers.Late.</summary>
+    public float WaterLate { set => _water.Late = value; }
+
     /// <summary>Is there anything for DrawDust?</summary>
     public bool HasDust => _leaves.HasDust || _water.Any;
 

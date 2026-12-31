@@ -56,7 +56,7 @@ public readonly record struct DryBox(Vector3 At, Vector2 Nose, Vector3 Size)
 public sealed class Rain
 {
     /// <summary>Lines of one splash.</summary>
-    const int Spray = 3;
+    const int Spray = 3, MostSpray = 5;                // on the road, and at the most on the car
     const float Eases = .4f, Follows = .15f, Rises = 1.2f;            // seconds in which the drops take a new wind, in which their lines and the splashes on the car take its speed, and in which the hardest rain begins or ends
     readonly double[] _moved = new double[3], _leeMoved = new double[3];          // since the start, within the cube
     double _time;
@@ -99,7 +99,7 @@ public sealed class Rain
     }
 
     /// <summary>The most lines that Write and OnCar make.</summary>
-    public static int Most(RainPlan plan) => plan.Drops + (int)MathF.Ceiling(plan.Drops * plan.LeeDrops) + (plan.Splashes + plan.Hits) * Spray * 2;
+    public static int Most(RainPlan plan) => plan.Drops + (int)MathF.Ceiling(plan.Drops * plan.LeeDrops) + (plan.Splashes * Spray + plan.Hits * MostSpray) * 2;
 
     /// <summary>
     /// The drops and splashes to draw now. eye: from origin. ahead: where it looks to, 1 long. late: seconds that the picture is behind the last step. rides: the speed of the eye.
@@ -219,11 +219,15 @@ public sealed class Rain
         for (int i = 0; i < hits; i++)
         {
             double turn = time + i * .618;
-            float t = (float)(turn - Math.Floor(turn));
             uint random = Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
-            var place = skin.Places[random % skin.Places.Length];
+            // each is another one: its place, when it begins and how long it takes, its size, its lines and how they turn
+            float life = .5f + .5f * Chance(random, 0), t = ((float)(turn - Math.Floor(turn)) - (1 - life) * Chance(random, 1)) / life;
+            if (t is < 0 or > 1) continue;
+            var place = skin.Place(Chance(random, 2), Chance(random, 3), Chance(random, 4));
             var faces = Vector3.TransformNormal(place.Faces, body);
             var p = Vector3.Transform(place.At, body) + faces * .01f;
+            float hit = Chance(random, 5), size = .6f + .8f * Chance(random, 6), turned = Chance(random, 7) * MathF.Tau;
+            int spray = 2 + (int)(Chance(random, 8) * (MostSpray - 1));
             var side = Vector3.Normalize(Vector3.Cross(faces, MathF.Abs(faces.Z) < .7f ? Vector3.UnitZ : Vector3.UnitX));
             var other = Vector3.Cross(faces, side);
             float driven = -Vector3.Dot(_speed - _rides, faces), steep = -Vector3.Dot(_lee - _rides, faces);
@@ -234,15 +238,17 @@ public sealed class Rain
 
             void Splash(Span<RainLine> to, Vector3 comes, float hard, float share, float wide)
             {
-                float shows = Math.Clamp((hard / plan.HitSpeed - (random >> 16) / 65536f) * 6, 0, 1) * share * (1 - t * t);
+                float shows = Math.Clamp((hard / plan.HitSpeed - hit) * 6, 0, 1) * share * (1 - t * t);
                 if (shows <= 0) return;
                 // the water goes with the air along the car, flatter the faster that is
-                var thrown = (comes + faces * hard) * (plan.StreakLong * 1.5f);
-                float high = plan.HitHigh / (1 + thrown.Length() * 2.5f);
-                for (int k = 0; k < Spray; k++)
+                var thrown = (comes + faces * hard) * (plan.StreakLong * 1.5f * size);
+                float high = plan.HitHigh * size / (1 + thrown.Length() * 2.5f);
+                for (int k = 0; k < spray; k++)
                 {
-                    var (sin, cos) = MathF.SinCos((random >> 8 & 63) * .1f + k * (MathF.Tau / Spray));
-                    Vector3 Flies(float s) => ((side * cos + other * sin) * s + faces * (4 * s * (1 - s))) * high + thrown * s;
+                    // not evenly around, and not all as far
+                    var (sin, cos) = MathF.SinCos(turned + (k + .6f * Chance(random, 9 + k)) * (MathF.Tau / spray));
+                    float goes = .6f + .8f * Chance(random, 9 + MostSpray + k);
+                    Vector3 Flies(float s) => ((side * cos + other * sin) * s + faces * (4 * s * (1 - s))) * (high * goes) + thrown * (s * goes);
                     var low = Flies(t * .7f);
                     to[n++] = new(p + low, wide, Flies(t * .7f + .3f) - low, shows);
                 }
@@ -250,6 +256,9 @@ public sealed class Rain
         }
         return n;
     }
+
+    /// <summary>One of the numbers that belong to a random one, 0 to 1. They have nothing to do with each other.</summary>
+    static float Chance(uint random, int which) => (Mixed(random + (uint)(which + 1) * 0x9E3779B9u) >> 8) / 16777216f;
 
     static uint Mixed(uint x)
     {

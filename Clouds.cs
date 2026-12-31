@@ -141,7 +141,7 @@ public sealed class Clouds : IDisposable
     public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze, Vector3 airColor)
     {
         var air = FarAir.Values(haze);
-        _onSky.SetValue(new Vector2(OnSky, _plan.SkyVeil));
+        _onSky.SetValue(new Vector2(OnSky, _plan.SkyVeil * Rains(Sky.Stormy)));
         _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Veil));
         var (way, longer) = Way(sun);
         origin -= Drifted;
@@ -238,13 +238,16 @@ public sealed class Clouds : IDisposable
 
     static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
 
+    /// <summary>The first tenth of the rain turns white clouds and a blue sky gray little by little, 0 to 1. stormy: see CloudSky.</summary>
+    internal static float Rains(float stormy) => MathHelper.SmoothStep(0, 1, Math.Min(stormy / .19f, 1));
+
     /// <summary>How much of their brightness clouds keep in the rain, so that none is brighter than the hazy sky around it, also where that is darkest. light: their brightest color. wet, onSky: see HazeNow.OnClouds and OnSky.</summary>
-    internal static float Kept(Look look, CloudPlan plan, Vector3 light, Vector3 air, float dark, float wet, float onSky)
+    internal static float Kept(Look look, CloudPlan plan, Vector3 light, Vector3 air, float dark, float wet, float onSky, float stormy)
     {
         if (wet == 0) return 1;
-        float veil = wet * plan.Veil, sky = MathHelper.Lerp(look.Sky.Min(c => Bright(c)), Bright(air), onSky * plan.SkyVeil), most = (sky - Bright(air) * veil) / (1 - veil);
+        float veil = wet * plan.Veil, sky = MathHelper.Lerp(look.Sky.Min(c => Bright(c)), Bright(air), onSky * plan.SkyVeil * Rains(stormy)), most = (sky - Bright(air) * veil) / (1 - veil);
         // under a closed sky there is none of it to see
-        float share = MathHelper.SmoothStep(0, 1, Math.Min(wet * 1.5f, 1)) * (1 - plan.Closed(dark));
+        float share = Rains(stormy) * (1 - plan.Closed(dark));
         return MathHelper.Lerp(1, Math.Min(most / Bright(light), 1), share);
     }
 
@@ -252,8 +255,17 @@ public sealed class Clouds : IDisposable
     {
         float dark = _plan.Dark(Sky);
         var c = Colors(look, _plan, dark);
-        float kept = Kept(look, _plan, c.Light, air, dark, Wet, OnSky);
-        (c.Light, c.Mid, c.Dark, c.Rim, c.Mist) = (c.Light * kept, c.Mid * kept, c.Dark * kept, c.Rim * kept, c.Mist * kept);
+        float kept = Kept(look, _plan, c.Light, air, dark, Wet, OnSky, Sky.Stormy);
+        if (kept < 1)
+        {
+            // a darker white alone is brown before a blue gray sky
+            Vector3 Less(Vector3 c) => Vector3.Lerp(c, air * (Bright(c) / Bright(air)), Math.Min((1 - kept) * 2.5f, 1)) * kept;
+            // and in a drizzle their shade is only a little darker, or it would look like a storm
+            float soft = Rains(Sky.Stormy) * MathHelper.SmoothStep(.65f, 0, MathHelper.Clamp((Sky.Stormy - .19f) / .32f, 0, 1)) * (1 - _plan.Closed(dark));
+            var lit = Less(c.Light);
+            Vector3 Shade(Vector3 c) => Vector3.Lerp(Less(c), lit, soft);
+            c = (lit, Shade(c.Mid), Shade(c.Dark), Shade(c.Rim), Shade(c.Mist));
+        }
         _light.SetValue(c.Light);
         _mid.SetValue(c.Mid);
         _dark.SetValue(c.Dark);
