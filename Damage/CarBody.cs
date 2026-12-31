@@ -8,6 +8,9 @@ public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other
 /// <summary>What can come loose. Body: everything that can't. Box and those after it: the load of a truck.</summary>
 public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe, Box, Box2, Box3, Box4 }
 
+/// <summary>What the model has as pieces of its own, and falls off as a whole without hanging first. Strips: the trim or the skirt along a side. Lips: of the wheel arches.</summary>
+public enum Trim : sbyte { None = -1, RearPlate, FrontPlate, LeftStrip, RightStrip, Grille, FrontLeftLip, FrontRightLip, RearLeftLip, RearRightLip, Wing }
+
 /// <summary>A triangle of the undamaged model. Color: the number of its material.</summary>
 public readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, Vector3 NormalA, Vector3 NormalB, Vector3 NormalC, float Lift, Stuff Stuff, int Color = 0);
 
@@ -41,6 +44,7 @@ public sealed class CarBody
     public readonly int[] Around, AroundFrom;          // the triangles at each corner
     public readonly HashSet<int> Large;                // pieces that are longer than half the car is wide, without the lips of the wheel arches
     public readonly sbyte[] Skirt;                     // of each triangle: the bottom of the front corner, before the wheel. 0: the left one, 1: the right one, -1: neither
+    public readonly Trim[] TrimOf;                     // each triangle's
     /// <summary>The triangles of each lamp and of each pane, with the number of its piece.</summary>
     public readonly (int Piece, int[] Triangles)[] Lamps, Panes;
     public int Triangles => Source.Length;
@@ -72,6 +76,7 @@ public sealed class CarBody
         var piece = polygons.Select(p => Root(p.At[0])).ToArray();
         var parts = new Dictionary<int, Part>();
         Large = [];
+        var trims = new Dictionary<int, Trim>();
         var box = Part.Box;
         foreach (var g in polygons.GroupBy(p => piece[p.Of]))
         {
@@ -79,6 +84,7 @@ public sealed class CarBody
             foreach (var p in g) foreach (int i in p.At) (lo, hi) = (Vector3.Min(lo, rest[i]), Vector3.Max(hi, rest[i]));
             if ((hi - lo).Y > form.Width / 2) Large.Add(g.Key);
             parts[g.Key] = Recognize(faces[g.First().Of].Stuff, (lo + hi) / 2, hi - lo);
+            trims[g.Key] = parts[g.Key] == Part.Body ? Loosely(faces[g.First().Of].Stuff, (lo + hi) / 2, hi - lo) : Trim.None;
             if (parts[g.Key] == Part.Box) parts[g.Key] = box++;
             // what stands on the hood goes with it as a whole
             if (parts[g.Key] == Part.Body && !Large.Contains(g.Key) && lo.X > form.HoodBack && hi.X < form.HoodFront && MathF.Max(-lo.Y, hi.Y) < form.HoodSide && lo.Z > form.Belt * .6f) parts[g.Key] = Part.Hood;
@@ -147,7 +153,7 @@ public sealed class CarBody
                 continue;
             }
             foreach (int i in p.At) partOf[i] = part;
-            low = part == Part.Body && faces[p.Of].Stuff is Stuff.Paint or Stuff.Dark && middle.X > form.FrontAxle + form.WheelRadius * .8f && MathF.Abs(middle.Y) > form.Width * .3f && middle.Z < form.Belt * .53f ? (sbyte)(middle.Y > 0 ? 0 : 1) : (sbyte)-1;
+            low = part == Part.Body && trims[piece[p.Of]] == Trim.None && faces[p.Of].Stuff is Stuff.Paint or Stuff.Dark && middle.X > form.FrontAxle + form.WheelRadius * .8f && MathF.Abs(middle.Y) > form.Width * .3f && middle.Z < form.Belt * .53f ? (sbyte)(middle.Y > 0 ? 0 : 1) : (sbyte)-1;
             Add(p.At, p, faces[p.Of].Stuff);
         }
         int Copy(int key, int of, Part part)
@@ -204,6 +210,7 @@ public sealed class CarBody
         _has = Corners.Select(i => PartOf[i]).ToHashSet();
         Normals = normals.Select(Vector3.Normalize).ToArray();
         Skirt = skirt.ToArray();
+        TrimOf = Array.ConvertAll(Piece, p => trims[p]);
         Lamps = Of(Stuff.Lamp);
         Panes = Of(Stuff.Glass);
         (int, int[])[] Of(Stuff what) => Enumerable.Range(0, Triangles).Where(t => StuffOf[t] == what).GroupBy(t => Piece[t]).Select(g => (g.Key, g.ToArray())).ToArray();
@@ -301,6 +308,23 @@ public sealed class CarBody
         if (MathF.Abs(middle.Y) > Form.Width / 2 - .005f && middle.Z > Form.Belt - .05f && size.X < .3f && size.Z < .35f) return middle.Y > 0 ? Part.LeftMirror : Part.RightMirror;
         if (stuff == Stuff.Other && size.X > .4f && MathF.Abs(size.X - size.Y) < .01f && MathF.Abs(size.X - size.Z) < .01f) return Part.Box;
         return Part.Body;
+    }
+
+    Trim Loosely(Stuff stuff, Vector3 middle, Vector3 size)
+    {
+        var f = Form;
+        bool left = middle.Y > 0, side = MathF.Abs(middle.Y) > f.Width * .44f && size.Y < .15f, end = MathF.Abs(middle.X) > f.Length * .42f;
+        if (stuff == Stuff.Lamp || stuff == Stuff.Glass || stuff == Stuff.Glint) return Trim.None;
+        if (side && size.X is > 1.1f and < 1.9f && size.Z < .36f && middle.Z < f.Belt * .8f) return left ? Trim.LeftStrip : Trim.RightStrip;
+        if (side && size.X is > .7f and < 1.1f && size.Z is > .3f and < .6f)
+        {
+            if (MathF.Abs(middle.X - f.FrontAxle) < .1f) return left ? Trim.FrontLeftLip : Trim.FrontRightLip;
+            if (MathF.Abs(middle.X - f.RearAxle) < .1f) return left ? Trim.RearLeftLip : Trim.RearRightLip;
+        }
+        if (stuff == Stuff.Other && end && size.X < .1f && size.Y is > .25f and < .5f && size.Z is > .1f and < .22f) return middle.X > 0 ? Trim.FrontPlate : Trim.RearPlate;
+        if (middle.X > f.Length * .42f && size.X < .05f && size.Y is > .28f and < 1 && size.Z < .035f) return Trim.Grille;
+        if (stuff == Stuff.Paint && middle.X < -f.Length * .42f && middle.Z > f.Belt && size.X < .4f && size.Z < .25f && (size.Y > f.Width * .8f || size.Y < .1f)) return Trim.Wing;
+        return Trim.None;
     }
 
     IEnumerable<float> Planes(int axis)

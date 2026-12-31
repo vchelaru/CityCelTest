@@ -11,6 +11,7 @@ namespace CityCelTest;
 /// <summary>The car that is driven bends where it is hit. Every car keeps its damage until it is repaired.</summary>
 public sealed partial class CityGame
 {
+    readonly Dictionary<string, Task<Tuple<uint, uint>>> _paints = new();
     readonly Dictionary<string, Task<BentCar>> _bends = new();           // by file: made ahead, because that takes a while
     readonly Dictionary<string, Task<RainSkin>> _skins = new();          // of the whole cars
     readonly Dictionary<string, CarDamage> _damage = new();
@@ -42,10 +43,14 @@ public sealed partial class CityGame
         var (file, values) = _cars[_driven];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
+        _paints[file] = Beside.Do(Paint());
         _bends[file] = Beside.Do(Steps());
         var whole = _scene.Cars[_driven].Body.Model;
         _skins[file] = Beside.Do(RainSkin.Of(whole));
         if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
+
+        // the color of its chips, long before all of it can bend
+        IEnumerable<Tuple<uint, uint>> Paint() { yield return BentCar.PaintOf(CityFiles.Model(values.Body), palette).ToTuple(); }
 
         IEnumerable<BentCar?> Steps()
         {
@@ -62,7 +67,11 @@ public sealed partial class CityGame
         Finish();
         Undress();
         HitCars.Paint(palette);
-        foreach (var bend in _bends.Values) Beside.Wait(bend).Paint(palette);
+        foreach (var (file, bend) in _bends)
+        {
+            Beside.Wait(bend).Paint(palette);
+            _paints[file] = Task.FromResult(bend.Result.PaintColor().ToTuple());
+        }
         foreach (var (file, car) in _damage)
         {
             var look = Bend(file, _bends[file].Result, car, []).Last()!;
@@ -177,6 +186,7 @@ public sealed partial class CityGame
                 var bent = Beside.Wait(bend);
                 double prepared = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                 if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
+                car.Sheds = _effects.Settings.PartsAmount;
                 foreach (var look in Bend(file, bent, car, hits))
                 {
                     if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };

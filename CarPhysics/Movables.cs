@@ -24,6 +24,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public float Catches { get; init; } = 1;
     /// <summary>Nothing moves it: a train. It is only where Drive puts it, pushes what is in its way, and never wakes.</summary>
     public bool Fixed { get; init; }
+    /// <summary>A small thing that fell off a car: it makes no car move that nothing else has hit, and traffic drives over it.</summary>
+    public bool Slight { get; init; }
 }
 
 /// <summary>One thing where it begins. Position: from 0,0. Height: of what it stands on. Color: for whoever draws it.</summary>
@@ -306,10 +308,13 @@ public sealed partial class Movables
     /// </summary>
     public readonly record struct Thrown(int Body, Vector3 Size, float Mass, Vector2 Origin, Vector3 At, Quaternion Turn, Vector3 Velocity, Vector3 Spin);
 
+    /// <summary>The height of a thing that isn't there. One that lies still and is thrown there sleeps at once.</summary>
+    public const float Nowhere = -1000;
+
     public void Throw(in Thrown t)
     {
         ref var b = ref _bodies[t.Body];
-        var kind = b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z) };
+        var kind = b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z), Slight = t.Size.X * t.Size.Y * t.Size.Z < .03f };
         var one = Asleep(kind, t.Origin, default, 0);
         (one.Turn, one.TurnBefore, one.Axes) = (t.Turn, t.Turn, Turned.Of(t.Turn));
         one.At = one.Before = t.At + Vector3.Transform(kind.Solid.Center, t.Turn);
@@ -323,7 +328,7 @@ public sealed partial class Movables
         bool awake = b.Awake;
         b = one;
         Link(t.Body);
-        if (!awake) Wake(t.Body, 0);
+        if (!awake && t.At.Z > Nowhere) Wake(t.Body, 0);
     }
 
     /// <summary>Where the things are that move.</summary>
@@ -672,7 +677,7 @@ public sealed partial class Movables
                     ref var o = ref _bodies[i];
                     if (i == a || o.Awake && o.Order < b.Order) continue;
                     int n = Touches(b, o, dt, touches, out var to);
-                    if (n == 0) continue;
+                    if (n == 0 || !o.Awake && b.Kind.Slight && o.Kind.Spring > 0) continue;
                     if (!o.Awake) Wake(i, dt);
                     bool load = b.Kind.Spring > 0 != o.Kind.Spring > 0;
                     for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, load && MathF.Abs(touches[k].Normal.Z) > .5f ? Smooth : MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));

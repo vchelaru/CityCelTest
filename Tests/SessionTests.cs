@@ -63,6 +63,37 @@ public sealed class SessionTests : IDisposable
     }
 
     [Fact]
+    public void A_drive_into_a_part_that_fell_off_and_is_taken_away_later_repeats_exactly()
+    {
+        var steps = new List<SessionStep>();
+        string path;
+        using (var log = new SessionLog(_folder))
+        {
+            path = log.Path;
+            var things = Things.Parts.ToArray();
+            var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules)) { Things = new(things, Things.Kinds), Stepped = c => { log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); } };
+            log.Uses("car", new[] { ("handling.txt", Rules), ("cars/kei.txt", CarText) });
+            log.Uses("city", new[] { ("city.txt", "") });
+            log.Uses("things", new[] { ("things.txt", Things.ToText(things)) });
+            log.Placed("test", new(300, 300), 0);
+            car.Place(new(300, 300), 0);
+            void Throw(Movables.Thrown t) { car.Things!.Throw(t); log.Note(Things.ToText(t)); }
+            void Go(float gas, int count) { log.Input = new(gas, 0); for (int i = 0; i < count; i++) car.Advance(log.Input, Car.Step); }
+            Go(1, 60);
+            Throw(new(30, new(1.2f, 1.1f, .15f), 4, new(300, 300), new(14, .2f, .6f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, .3f), new(1, .5f, 2), new(2, 3, 1)));
+            Go(1, 400);
+            Go(0, 400);
+            Assert.False(car.Things!.IsAwake(30));
+            Assert.True(car.Things.Place(30, new(300, 300)).At.X > 16, "the car should push it");
+            Throw(new(30, new(.06f), 1, default, new(0, 0, Movables.Nowhere), Quaternion.Identity, default, default));
+            Go(1, 120);
+        }
+        var read = Session.Read(path);
+        Assert.Equal(steps, read.Steps);
+        Assert.Equal(steps, read.Replay(_ => new Land()));
+    }
+
+    [Fact]
     public void A_drive_over_a_move_of_the_origin_repeats_exactly_and_shows_no_jump()
     {
         var steps = new List<SessionStep>();

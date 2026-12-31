@@ -8,7 +8,7 @@ using Quaternion = System.Numerics.Quaternion;
 
 namespace CityCelTest;
 
-/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing. When there are too many, the one that is farthest from the car goes.</summary>
+/// <summary>What fell off a car: a mirror, a bumper, a corner, the hood, a strip or the cap of a wheel, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing. When there are too many, the one that is farthest from the car goes, and each one goes that lies more than 100 m from it.</summary>
 sealed class LostParts
 {
     /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece. Shared: others have the same model, and it stays when this one goes.</summary>
@@ -22,11 +22,12 @@ sealed class LostParts
     readonly int _first;                                                // of its bodies in Movables
     readonly CelModel _none;
     int _count;
+    const float Farthest = 100;                                         // m
     const float BoxMass = 40;                                           // kg for a cubic meter, as the crate and the carton of Things
 
     public LostParts(ToGraphics graphics, Movables things, Scene scene)
     {
-        (_graphics, _things, _batches, _none) = (graphics, things, scene.Parts, scene.Pushed!.Whole("carbody"));
+        (_graphics, _things, _batches, _none) = (graphics, things, scene.Parts[..Math.Min(scene.Parts.Length, Enumerable.Range(0, things.Count).Count(i => things.Begins(i).Kind == Things.Part))], scene.Pushed!.Whole("carbody"));
         (_models, _shared) = (new CelModel?[_batches.Length], new bool[_batches.Length]);
         _first = Enumerable.Range(0, things.Count).First(i => things.Begins(i).Kind == Things.Part);
     }
@@ -35,7 +36,7 @@ sealed class LostParts
     public static Part[] Of(BentCar bent, CarDamage car, HashSet<int> before, (Color, Color, Color)? paint) => car.Off.Where(p => !before.Contains(p)).Select(p =>
     {
         List<Action<GraphicsDevice>> upload = [];
-        var (model, at, size) = bent.Piece(upload.Add, car, paint, p);
+        var (model, at, size) = p >= CarDamage.Cap ? bent.Cap(upload.Add, p - CarDamage.Cap) : bent.Piece(upload.Add, car, paint, p);
         return new Part(model, upload, at, size, CarDamage.IsBox(p));
     }).ToArray();
 
@@ -76,8 +77,19 @@ sealed class LostParts
         (_models[n], _shared[n]) = (model, shared);
     }
 
+    /// <summary>Told what the physics got when one goes because it is far away, for the recording.</summary>
+    public Action<Movables.Thrown>? Left;
+
     public void Follow(bool all, Flat origin, float share)
     {
+        for (int n = 0; n < _batches.Length; n++)
+            if (_models[n] != null && !_things.IsAwake(_first + n) && _things.FromCar(_first + n) > Farthest)
+            {
+                var gone = new Movables.Thrown(_first + n, new(.06f), 1, default, new(0, 0, Movables.Nowhere), Quaternion.Identity, default, default);
+                _things.Throw(gone);
+                Left?.Invoke(gone);
+                Take(n);
+            }
         for (int n = 0; n < _batches.Length; n++)
         {
             if (_models[n] == null || !_things.Moved(_first + n) && !all) continue;
@@ -89,10 +101,12 @@ sealed class LostParts
     /// <summary>None of them is there any more.</summary>
     public void Clear()
     {
-        for (int n = 0; n < _batches.Length; n++)
-        {
-            Put(n, null, false);
-            _batches[n].Move(0, SceneRegion.Below(new(Vector4.Zero)), _batches[n].From);
-        }
+        for (int n = 0; n < _batches.Length; n++) Take(n);
+    }
+
+    void Take(int n)
+    {
+        Put(n, null, false);
+        _batches[n].Move(0, SceneRegion.Below(new(Vector4.Zero)), _batches[n].From);
     }
 }

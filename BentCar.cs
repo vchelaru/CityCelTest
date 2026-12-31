@@ -14,27 +14,34 @@ public sealed class BentCar
     readonly SolidVertex[] _colors;                                     // of each triangle of the model
     readonly string[] _materials;                                       // of each triangle, too
     readonly Line[] _lines;
+    readonly MeshFile _wheel;
     (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
     /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
     public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, car, palette, CityGen.Beside.Alone) { }
 
-    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
+    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true, car.Wheel) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
 
     readonly Flat3[] _pipes = [];
     /// <summary>The ends of its pipes, bent as they are.</summary>
     public Effects.Outlet[] Outlets(CarDamage car) => Array.ConvertAll(_pipes, p => { var (at, way) = car.End(p, _pipes.Where(o => o != p).Select(o => Flat3.Distance(o, p) / 2).Append(.1f).Min()); return new Effects.Outlet(at, way); });
 
     /// <summary>One of the other cars.</summary>
-    public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false) { }
+    public BentCar(string mesh, Traffic.CarKind car, Palette palette) : this(mesh, Form(car), palette, CarBody.Coarse, false, car.Wheel) { }
 
-    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps)
+    /// <summary>The color of the paint of a model, in the sun and in the shade.</summary>
+    internal static (uint Light, uint Shade) PaintOf(string mesh, Palette palette)
     {
         var file = new MeshFile(mesh, palette);
-        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
-        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
+        var c = file.Corners[Array.IndexOf(file.Of, Array.IndexOf(StuffOf(file, true), Stuff.Paint))];
+        return (c.Light.PackedValue, c.Shade.PackedValue);
+    }
 
+    /// <summary>What each material of a model is.</summary>
+    static Stuff[] StuffOf(MeshFile file, bool fogLamps)
+    {
+        var (v, ix) = (file.Corners, file.Index);
         var stuff = Array.ConvertAll(file.Materials, m => m switch
         {
             "glint" or "turning" => Stuff.Glint, "bumper" => Stuff.Bumper, "chrome" => Stuff.Metal, "headlamp" or "taillamp" or "amber" => Stuff.Lamp,
@@ -46,6 +53,17 @@ public sealed class BentCar
         for (int i = 0; i < ix.Length; i += 3)
             areas[file.Of[ix[i]]] += Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
         stuff[Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").MaxBy(m => areas[m])] = Stuff.Paint;
+        return stuff;
+    }
+
+    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel)
+    {
+        _wheel = new MeshFile(CityFiles.Model(wheel), palette);
+        var file = new MeshFile(mesh, palette);
+        var (v, ix, e) = (file.Corners, file.Index, file.Edges);
+        NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
+
+        var stuff = StuffOf(file, fogLamps);
         static Flat3 N(in SolidVertex c) { var n = c.Normal.ToVector4(); return new(n.X, n.Y, n.Z); }
         var faces = new Face[ix.Length / 3];
         (_colors, _materials) = (new SolidVertex[faces.Length], new string[faces.Length]);
@@ -286,9 +304,31 @@ public sealed class BentCar
         {
             ref var c = ref file.Corners[i];
             string own = file.Materials[file.Of[i]];
-            if (own is "hub" or "bumper") (c.Light, c.Mid, c.Shade) = palette[own == "hub" ? "bumper" : "black"];
+            if (own is "hub" or "chrome" or "trim" or "bumper") (c.Light, c.Mid, c.Shade) = palette[own == "bumper" ? "black" : "bumper"];
         }
         return new(graphics, file.Corners, file.Index, file.Edges);
+    }
+
+    /// <summary>The cap of a wheel, as Piece. It is as flat as it was made: what tears it off is the wheel that leans.</summary>
+    public (CelModel Model, Flat3 At, Flat3 Size) Cap(ToGraphics? graphics, int wheel)
+    {
+        float side = wheel % 2 == 0 ? 1 : -1;
+        var tire = _wheel.Are("tyre", "tire");
+        List<SolidVertex> corners = [];
+        for (int i = 0; i < _wheel.Index.Length; i += 3)
+        {
+            var three = new[] { _wheel.Index[i], _wheel.Index[i + 1], _wheel.Index[i + 2] };
+            if (tire[_wheel.Of[three[0]]] || three.Any(c => _wheel.Corners[c].Position.Y * side < .05f)) continue;
+            foreach (int c in three) corners.Add(_wheel.Corners[c]);
+            foreach (int c in three.Reverse()) corners.Add(_wheel.Corners[c] with { Normal = Pack(new(0, -side, 0), 0), Light = _broken.Light, Mid = _broken.Mid, Shade = _broken.Shade });
+        }
+        var box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position));
+        var edges = _wheel.Edges.Where(e => box.Contains(e.A) != ContainmentType.Disjoint && box.Contains(e.B) != ContainmentType.Disjoint).ToArray();
+        var at = new Vector3(0, (box.Min.Y + box.Max.Y) / 2, box.Min.Z);
+        var all = corners.Select(c => c with { Position = c.Position - at }).ToArray();
+        for (int i = 0; i < edges.Length; i++) edges[i] = edges[i] with { A = edges[i].A - at, B = edges[i].B - at };
+        var f = Body.Form;
+        return (CelModel.Bent(graphics, all, 0, edges), new(wheel < 2 ? f.FrontAxle : f.RearAxle, side * f.WheelSide + at.Y, f.WheelRadius + at.Z), (box.Max - box.Min).ToNumerics());
     }
 
     static NormalizedShort4 Pack(Flat3 n, float lift) => new(new Vector4(n.X, n.Y, n.Z, lift / .05f));

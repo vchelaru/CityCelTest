@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, GlassAmount, ChipsAmount, SparksAmount, CrashDust, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
@@ -48,7 +48,7 @@ public sealed class CarEffects
     public readonly Puffs Puffs = new(512, 256);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
-    public readonly Shards Shards = new(1024);
+    public readonly Shards Shards = new(1024, 2500);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
@@ -240,7 +240,7 @@ public sealed class CarEffects
         }
         Water.Step(car, Settings, Time);
         if (car.Scrape is var (at, slides, off)) Shards.Scrape(at, slides, off, Settings);
-        Shards.Step(car.World, _origin);
+        Shards.Step(car.World, _origin, car.Latest.Position);
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 

@@ -568,6 +568,22 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
         Assert.All(cars, c => Assert.True(c.Trips > 0 || c.Took > 0 && c.Stands < 30, c.Why));
     }
 
+    /// <summary>A strip that fell off a car is driven over, also while it still flies. A hood is something to drive around.</summary>
+    [Theory]
+    [InlineData(1.4f, .05f, .06f, false)]
+    [InlineData(1.3f, 1.1f, .15f, true)]
+    public void SmallPartsOnTheRoadHoldNobodyUp(float length, float width, float height, bool waits)
+    {
+        var run = TinyTown.Run(1, 1, TinyTown.Far("part"));
+        var it = run.Put(0, "Omote", 75, 1.6, 0);
+        var at = TinyTown.At(run.Lane("Omote", 90, 1.6, 0));
+        var origin = Car.Near(new((float)at.X, (float)at.Y));
+        run.Things.Throw(new(0, new(length, width, height), 2, origin, new((float)(at.X - origin.X), (float)(at.Y - origin.Y), at.Z + .5f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1), new(-3, 0, 2), default));
+        var (held, hit) = (false, false);
+        run.Run(15, _ => { held |= it.Why is "something lies in its way" or "drives around something"; hit |= it.Doing == Doing.Hit; });
+        Assert.Equal((waits, false), (held, hit && !waits));
+    }
+
     /// <summary>Along a freeway with full gas, into everybody. Whom it hits flies, but nothing gets lost or stays in something, and afterwards the others drive on.</summary>
     [Fact]
     public void EachCarMayRamTheOthersAtFullSpeed()
