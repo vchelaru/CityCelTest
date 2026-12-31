@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/mark64-before-after.jpg" width="360" alt="Mark 64, before and after: the haze of the rain lies over the clouds as it does over the hills, without rain, in half and in full rain, by day, at sunset and at night"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/mark67-before-after.jpg" width="360" alt="Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain"></a>
 
 ## [Towns](towns.md)
 

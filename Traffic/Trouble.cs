@@ -257,10 +257,14 @@ public sealed partial class Cars
 
     static readonly float[] Ahead = [5, 8, 12, 17];       // m ahead
 
+    /// <summary>Would the wind carry it off again somewhere on its way?</summary>
+    bool Storms(TrafficCar c) => _bodies.Strain(c.Body, true) >= 1;
+
     /// <summary>Back to a lane, once it stands still.</summary>
     void GetBack(TrafficCar c)
     {
         if (_bodies.IsAwake(c.Body)) { c.HitAt = _step; return; }
+        if (Storms(c)) { (c.HitAt, c.Stands, c.Why) = (_step, 0, "waits for the wind to drop"); return; }
         float still = c.Stands = (_step - c.HitAt) * Step;
         if (still < 1.5f) return;
         if (still > Hopeless && Unseen(c)) { TakeAway(c, $"after a bump: {c.Why}"); return; }
