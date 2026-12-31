@@ -32,7 +32,7 @@ public class CarLookTests
         {
             string name = Path.GetFileNameWithoutExtension(file);
             var widths = new MeshFile(file, Folder.Materials).Edges.Select(e => e.Width).ToHashSet();
-            bool car = name.Contains("body") || name.StartsWith("wheel") || name is "car" or "taxi" or "truck";
+            bool car = name.Contains("body") || name.StartsWith("wheel") || name.StartsWith("load") || name is "car" or "taxi" or "truck";
             Assert.True(car ? widths.SetEquals([0f]) : !widths.Contains(0), $"{name}: {string.Join(", ", widths)}");
         }
     }

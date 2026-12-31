@@ -2,11 +2,11 @@ using System.Numerics;
 
 namespace Damage;
 
-/// <summary>What a triangle of a car is made of. Engine: the dark room below the hood, seen only while that is open.</summary>
-public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other, Engine }
+/// <summary>What a triangle of a car is made of. Engine: the dark room below the hood, seen only while that is open. Load: what it carries for a quest.</summary>
+public enum Stuff : byte { Paint, Bumper, Metal, Lamp, Glass, Glint, Dark, Other, Engine, Load }
 
-/// <summary>What can come loose. Body: everything that can't. Box and those after it: the load of a truck.</summary>
-public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe, Box, Box2, Box3, Box4 }
+/// <summary>What can come loose. Body: everything that can't. The boxes: the load of a truck. Load: that of a quest, which bends with the car and never falls off.</summary>
+public enum Part : byte { Body, Hood, FrontBumper, RearBumper, LeftMirror, RightMirror, Pipe, Box, Box2, Box3, Box4, Load }
 
 /// <summary>What the model has as pieces of its own, and falls off as a whole without hanging first. Strips: the trim or the skirt along a side. Lips: of the wheel arches.</summary>
 public enum Trim : sbyte { None = -1, RearPlate, FrontPlate, LeftStrip, RightStrip, Grille, FrontLeftLip, FrontRightLip, RearLeftLip, RearRightLip, Wing }
@@ -80,6 +80,7 @@ public sealed class CarBody
         var box = Part.Box;
         foreach (var g in polygons.GroupBy(p => piece[p.Of]))
         {
+            if (faces[g.First().Of].Stuff == Stuff.Load) { (parts[g.Key], trims[g.Key]) = (Part.Load, Trim.None); continue; }
             Vector3 lo = new(9), hi = new(-9);
             foreach (var p in g) foreach (int i in p.At) (lo, hi) = (Vector3.Min(lo, rest[i]), Vector3.Max(hi, rest[i]));
             if ((hi - lo).Y > form.Width / 2) Large.Add(g.Key);

@@ -14,21 +14,21 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
 | M | | map of the whole land. Click: put the car on the nearest road there; a ring shows where, and M and R wait until it is there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
-| G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
-| Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
-| Enter | | in the circle of a shop: go in. Esc leaves. The gas station and the repair shop are on Yukemuri, the main road of Yunohana: Enter fills the tank, or repairs the car |
-| Enter | | in the circle of the paint shop, in front of the white storehouse on Yubatake in Yunohana: go in. W, A, S, D or the arrow keys choose a look, Enter buys it or puts on one you own, Esc leaves. With the mouse, a click on a card does the same |
-| J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
+| G | X | another car. A, D, the d-pad or the left stick choose, Enter or A drives it from where the car stands, G, X or B: not |
+| Enter, 1 to 4 | A | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The d-pad marks an answer. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
+| Enter | A | in the circle of a shop: go in. Esc or B leaves. The gas station and the repair shop are on Yukemuri, the main road of Yunohana: Enter fills the tank, or repairs the car |
+| Enter | A | in the circle of the paint shop, in front of the white storehouse on Yubatake in Yunohana: go in. W, A, S, D, the arrow keys, the d-pad or the left stick choose a look, Enter or A buys it or puts on one you own, Esc or B leaves. With the mouse, a click on a card does the same |
+| J | left shoulder button | all quests. W, S and Enter: which one shows while driving. J again, or B: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
 | K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the precipitation, rain or hail, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says Lightning: one strikes ahead at once, but no more than 3 flashes in a second |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
-| F | | repair the car and fill its tank |
+| F | d-pad down | repair the car and fill its tank |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
-A gamepad can be plugged in at any time, and the keys keep working.
+A gamepad can be plugged in at any time, and the keys keep working. The hints on the screen name the buttons or the keys, whichever were used last.
 
 ## Playing together
 
@@ -106,7 +106,8 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
    Make its parts with the helpers in `art/kit.py`: `window` for glass in a hole, `groove` for the seam of a door, `solid` for lamps, plates and handles, each in its own material of `materials.txt`. Damage and the lights at night find `taillamp`, `headlamp`, `amber`, `plate`, `glass` and `glassdark` by these names. Paint no lines: `Content/Cel.fx` draws them, `CarContour` wide around the car and `CarInside` on it.
    Let the function end with `return kit.coat(paint)`: it makes the body and the roof two areas for the paint shop.
 3. Set `body`, `wheel` and the sizes in the car's file to what the model has.
-4. Add its name to `Names` in `Tests/FourCarsTests.cs`: every car there drives into walls and over curbs, ramps and decks at top speed. Add its lamps and panes to `CityCli/Tests/CarLookTests.cs`.
+4. Say in `CARS` of `art/loads.py` where a package lies on its roof and where the ropes end, and build `load_<name>_small`, `_medium` and `_large` the same way. A step of a quest puts one there with `carries`.
+5. Add its name to `Names` in `Tests/FourCarsTests.cs`: every car there drives into walls and over curbs, ramps and decks at top speed. Add its lamps and panes to `CityCli/Tests/CarLookTests.cs`.
 
 ## Speed
 

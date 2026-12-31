@@ -99,9 +99,9 @@ public sealed class CarDamage
     /// <summary>100 to 0.</summary>
     public float Condition { get; private set; } = 100;
 
-    public CarDamage(CarBody body, IEnumerable<Event>? events = null)
+    public CarDamage(CarBody body, IEnumerable<Event>? events = null, float sheds = 1)
     {
-        Body = body;
+        (Body, Sheds) = (body, sheds);
         (_shift, _touched) = (new Vector3[body.Rest.Length], new bool[body.Rest.Length]);
         (Now, Faces, Normals) = ((Vector3[])body.Rest.Clone(), (Vector3[])body.FaceNormals.Clone(), (Vector3[])body.Normals.Clone());
         foreach (var e in events ?? [])
@@ -294,7 +294,7 @@ public sealed class CarDamage
         {
             foreach (var part in Enum.GetValues<Part>())
             {
-                if (part < Part.LeftMirror || !_body.Has(part)) continue;
+                if (part is < Part.LeftMirror or Part.Load || !_body.Has(part)) continue;
                 var sum = Vector3.Zero;
                 int count = 0;
                 for (int i = 0; i < _body.Rest.Length; i++) if (_body.PartOf[i] == part) { sum += _car._shift[i]; count++; }

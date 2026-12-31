@@ -153,7 +153,7 @@ public sealed partial class CityGame
     {
         var plan = _cloudPlan!.Rain;
         var to = new RainLine[Rain.Most(plan)];
-        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        var skin = Beside.Wait(_skins[(_cars[_driven].File, _load)]);
         Roofs();
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         RainSkin.Of(_scene.Cars[_driven].Body.Model).Last();
@@ -185,7 +185,7 @@ public sealed partial class CityGame
     {
         var (plan, rain) = (_cloudPlan!.Hail, _cloudPlan.Rain);
         var to = new RainLine[Hail.Most(plan, rain)];
-        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        var skin = Beside.Wait(_skins[(_cars[_driven].File, _load)]);
         var eye = new Flat3(_car.State.Position, _car.State.Height + 2);
         foreach (var wind in new Flat[] { new(3, 1), new(35, 15) })
         {

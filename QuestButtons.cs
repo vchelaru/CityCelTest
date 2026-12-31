@@ -3,20 +3,17 @@ namespace CityCelTest;
 /// <summary>The list of all quests with the gamepad.</summary>
 public sealed partial class StoryView
 {
-    bool _buttons;
+    bool _named;                                                                // the buttons, below the list
     /// <summary>For tests.</summary>
     internal string Foot => _list.Foot.Text!;
 
-    /// <summary>The gamepad was used last, so the words name its buttons.</summary>
-    public bool Buttons
+    /// <summary>The words below the list name the buttons of the gamepad, or the keys.</summary>
+    public void NameButtons(bool on)
     {
-        get => _buttons;
-        set
-        {
-            if (!value && _buttons && Lists) FillList();
-            _buttons = value;
-            if (value && Lists) _list.Foot.Text = _list.Foot.Text!.Replace("W, S:", "D-pad:").Replace("Enter:", "A:").Replace("J:", "B:");
-        }
+        if (!Lists) return;
+        if (_named && !on) FillList();
+        _named = on;
+        if (on) _list.Foot.Text = _list.Foot.Text!.Replace("W, S:", "D-pad:").Replace("Enter:", "A:").Replace("J:", "B:");
     }
 
     /// <summary>LB opens and closes the list, B closes it, and A shows the marked quest while driving. Whether it was for the list.</summary>

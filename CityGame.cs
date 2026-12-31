@@ -124,6 +124,11 @@ public sealed partial class CityGame : Game, ITogether
     static CityGame? _hidden;
     /// <summary>The mouse of a hidden game.</summary>
     internal MouseState Hand { get; set; }
+    /// <summary>The gamepad of a hidden game.</summary>
+    internal GamePadState HandPad { get; set; }
+    /// <summary>The player used the gamepad last, and not the keys: hints name its buttons.</summary>
+    internal bool ButtonsLast { get; private set; }
+    const float Moved = .3f;                 // of a stick or a trigger, more than one that nobody touches
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
@@ -277,6 +282,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_runs.Hour is { } hour) _day.Set(hour);
         _storyView.Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = Enter;
+        _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
         yield return 40;
         if (_night) _day.Set(21);
@@ -647,7 +653,9 @@ public sealed partial class CityGame : Game, ITogether
         (_keys, _mouse) = (keys, mouse);
         GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
         _pad = pad;
-        ReadButtons(keys, pad, lastPad);
+        if (keys.GetPressedKeyCount() > 0) ButtonsLast = false;
+        else if (pad.Buttons != default || pad.DPad != default || Math.Max(pad.Triggers.Left, pad.Triggers.Right) > Moved || Math.Max(pad.ThumbSticks.Left.Length(), pad.ThumbSticks.Right.Length()) > Moved) ButtonsLast = true;
+        ReadButtons(pad, lastPad);
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
         float seconds = (float)time.ElapsedGameTime.TotalSeconds;
@@ -720,7 +728,7 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>Gives the keys and the pad to a shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last)) || ChooseCar(keys, last));
+        InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad()
