@@ -61,6 +61,7 @@
     <SiteFile Include="../buildings/*.txt" Link="wwwroot/Content/City/buildings/%(Filename)%(Extension)" />
     <SiteFile Include="../towns/**/*.txt" Link="wwwroot/Content/City/towns/%(RecursiveDir)%(Filename)%(Extension)" />
     <SiteFile Include="../talks/*.txt" Link="wwwroot/Content/City/talks/%(Filename)%(Extension)" />
+    <SiteFile Include="../quests/*.csv" Link="wwwroot/Content/City/quests/%(Filename)%(Extension)" />
     <SiteFile Include="../cars/*.txt" Link="wwwroot/Content/City/cars/%(Filename)%(Extension)" />
     <SiteFile Include="../Content/Land/*" Link="wwwroot/Content/City/Content/Land/%(Filename)%(Extension)" />
     <SiteFile Include="../Content/Models/City/*" Link="wwwroot/Content/City/Content/Models/City/%(Filename)%(Extension)" />

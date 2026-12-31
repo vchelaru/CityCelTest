@@ -236,7 +236,7 @@ public sealed partial class StoryView
     void ShowQuest()
     {
         var quest = _tell > 0 ? _over : _story.Current;
-        _quest.All.Visible = quest != null && !Lists;
+        _quest.All.Visible = quest != null && !Lists && !_story.Stages;
         if (quest == null) return;
         Write(_quest.Title, quest.Title);
         bool failed = _story.State(quest.Name) == QuestState.Failed;

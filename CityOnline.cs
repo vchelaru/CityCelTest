@@ -153,6 +153,7 @@ public sealed partial class CityGame
 
     internal void Begin(Party party)
     {
+        _story.Leave();
         _party?.Dispose();
         _party = party;
         party.KeepAlive();
