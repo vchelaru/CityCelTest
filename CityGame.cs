@@ -18,7 +18,7 @@ namespace CityCelTest;
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
 /// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
-public sealed partial class CityGame : Game
+public sealed partial class CityGame : Game, ITogether
 {
     internal static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
     (Flat Position, float Heading) _start = Start;                    // or in another plan the lane that is closest to the middle of its first town
@@ -157,6 +157,7 @@ public sealed partial class CityGame : Game
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
         Content.RootDirectory = "Content";
         Window.Title = "City cel test";
@@ -193,6 +194,7 @@ public sealed partial class CityGame : Game
     protected override void Dispose(bool disposing)
     {
         Session?.Dispose();
+        _party?.Dispose();
         base.Dispose(disposing);
     }
 
@@ -306,7 +308,7 @@ public sealed partial class CityGame : Game
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice);
-        _pause ??= new PauseMenu(palette, Web ? null : Exit);
+        _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -409,6 +411,7 @@ public sealed partial class CityGame : Game
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
         _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Sheds = () => _effects.Settings.PartsAmount };
         PrepareDamage();
+        if (_party != null) MakeOthers(false);
         _trains?.Dispose();
         _trainBodies = things == null ? null : new(things);
         _trains = new(work => work(GraphicsDevice), palette);
@@ -610,6 +613,7 @@ public sealed partial class CityGame : Game
         Need(position);
         float height = on ?? _world.StreetAt(position);
         Session?.Placed(by, position, heading, height);
+        _put++;
         _car.Place(position, heading, height);
         _mirror.Away();
         Recenter();
@@ -640,17 +644,20 @@ public sealed partial class CityGame : Game
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        if (IsActive && _pause.Keys(keys, last, pad, lastPad) || _pause.Open)
+        bool menu = IsActive && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
+        if (menu && !Together)
         {
             _aiming = false;
             base.Update(time);
             return;
         }
-        if (GoOnJumping(seconds)) { base.Update(time); return; }
+        StepParty(seconds);
+        bool taken = GoOnJumping(seconds) || menu;
+        if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
-        bool taken = IsActive && Screens(keys, last, pad, lastPad);
-        if (IsActive && Pressed(Keys.H) && !Web) LoadFiles();                                   // also while somebody talks: the talk begins again
+        taken = taken || IsActive && Screens(keys, last, pad, lastPad);
+        if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Begin("R"); _worldMap.Open = false; }
@@ -658,7 +665,8 @@ public sealed partial class CityGame : Game
             if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) BeginJump(mouse.Position);
         }
         _aiming = false;
-        if (Waits) { base.Update(time); return; }                                               // everything, the car too
+        if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
+        taken |= Waits;
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
@@ -682,11 +690,12 @@ public sealed partial class CityGame : Game
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
             }
         }
-        if (_storyView.Talks) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
+        if (_storyView.Talks || Together && taken) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
         _day.Advance(seconds);
         Haze.Step(seconds);
         LookAround(lookRight, lookAhead, seconds);
         Drive(input, seconds);
+        TellPose(input);
         if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
@@ -858,19 +867,8 @@ public sealed partial class CityGame : Game
     {
         var s = _car.State;
         Dress();
-        var sag = Damaged?.Sag ?? default;
-        var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
-        var body = pose.Drawn(_car.Values);
-        _scene.Cars[_driven].Body.Move(0, new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(0, 0, 0, body.Pitch), body.Roll), _origin);
-        for (int i = 0; i < 4; i++)
-        {
-            var w = pose.Wheel(i, _car.Values);
-            bool bare = Damaged?.Bare[i] == true;
-            float leans = (Damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
-            var (on, off) = bare ? (_scene.Cars[_driven].Bare, _scene.Cars[_driven].Wheels) : (_scene.Cars[_driven].Wheels, _scene.Cars[_driven].Bare);
-            on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
-            off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
-        }
+        Put(s, _car.Values, Damaged, _scene.Cars[_driven], PaintNumber(Me));
+        FollowOthers();
         if (_car.Things is { } things)
         {
             _hitCars!.Follow(_runs.Active);
@@ -897,6 +895,26 @@ public sealed partial class CityGame : Game
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
         _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
+    }
+
+    /// <summary>Draws a car there. paint: 0 for the color of its model. Returns the copy of its body.</summary>
+    Copy Put(in CarState s, CarValues values, BentLook? damaged, (Batch Body, Batch Wheels, Batch Bare) to, float paint)
+    {
+        var sag = damaged?.Sag ?? default;
+        var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
+        var body = pose.Drawn(values);
+        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(paint, 0, 0, body.Pitch), body.Roll);
+        to.Body.Move(0, copy, _origin);
+        for (int i = 0; i < 4; i++)
+        {
+            var w = pose.Wheel(i, values);
+            bool bare = damaged?.Bare[i] == true;
+            float leans = (damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
+            var (on, off) = bare ? (to.Bare, to.Wheels) : (to.Wheels, to.Bare);
+            on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
+            off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
+        }
+        return copy;
     }
 
     HitCars? _hitCars;
@@ -936,9 +954,10 @@ public sealed partial class CityGame : Game
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps());
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
+            DrawNotice();
             DrawJump();
             if (paused) _pause.Draw(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -962,7 +981,7 @@ public sealed partial class CityGame : Game
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
@@ -982,7 +1001,7 @@ public sealed partial class CityGame : Game
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps());
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys, paused);
         if (Stage.Now != null) { }
@@ -998,6 +1017,8 @@ public sealed partial class CityGame : Game
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
+        DrawNames(view * projection);
+        DrawNotice();
         DrawJump();
         if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);

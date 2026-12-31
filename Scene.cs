@@ -33,6 +33,8 @@ sealed class Scene : IDisposable
     public readonly Batch[] Bent = [];
     /// <summary>For LostParts, one for each.</summary>
     public readonly Batch[] Parts = [];
+    /// <summary>The cars of the other players, while there are any.</summary>
+    public Batch[] Others = [];
     public Batch[] Batches { get; private set; } = [];
 
     /// <summary>For each kind of person one for each of their pictures, with room for all people of that kind.</summary>
@@ -78,7 +80,7 @@ sealed class Scene : IDisposable
     public static int Traffic(Movables? things) => things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
 
     /// <summary>Draws these batches of areas from now on.</summary>
-    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. _always]; }
+    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. _always]; }
 
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
     public void PutAway(int car)

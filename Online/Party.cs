@@ -1,0 +1,160 @@
+using System.Net;
+using System.Text;
+
+namespace Online;
+
+/// <summary>What the players tell each other for certain. From Sky on only the host does.</summary>
+public enum Kind : byte
+{
+    /// <summary>The car that somebody drives from now on: the name of its file. It is whole.</summary>
+    Car = 1,
+    /// <summary>The car was hit, see Hits.</summary>
+    Hit,
+    /// <summary>The car is whole again.</summary>
+    Mended,
+    /// <summary>Hour, clouds and haze.</summary>
+    Sky,
+    Strike,
+    Comes, Goes,
+}
+
+/// <summary>Why somebody is not, or no longer, in a game.</summary>
+public enum Why : byte { None, Code, Version, Files, Full, NoAnswer, Lost, Closed }
+
+/// <summary>Something that a player did. Old: before this computer was there.</summary>
+public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool Old);
+
+/// <summary>What both computers must have the same of.</summary>
+/// <param name="Files">A hash of everything that the city is made of.</param>
+public readonly record struct Same(ulong Files)
+{
+    /// <summary>Another number whenever a packet or a message changes.</summary>
+    public const ushort Version = 1;
+}
+
+/// <summary>One of those in the game.</summary>
+public sealed class Player(int number, string name)
+{
+    public int Number => number;
+    public string Name => name;
+    /// <summary>Where the car is, for everybody but the one at this computer.</summary>
+    public Smooth Car { get; } = new();
+    internal readonly Queue<(Happening What, uint Stamp, double Came)> Did = new();
+}
+
+/// <summary>A game that several play, each at a computer of their own. One is the host, and the others only talk to that one. Whoever has it calls Step in every frame.</summary>
+public abstract class Party : IDisposable
+{
+    /// <summary>How many can play, with the host.</summary>
+    public const int Players = 3;
+    public const int Port = 47800, LongestName = 16, LongestData = Link.LongestMessage - Head;
+    /// <summary>Seconds without a word until somebody is gone.</summary>
+    public const double Silence = 8;
+    /// <summary>s between two packets.</summary>
+    public const double Every = 1 / 30.0;
+    protected const int Head = 6;                                       // of a message: who, what, when
+    protected const byte IsOld = 128;
+    const int MostToDo = 8192;
+    internal const uint Magic = 0x59544943;
+
+    private protected readonly IWire Wire;
+    protected readonly Player?[] All = new Player?[Players];
+    protected double Now { get; private set; }
+    double _sent = double.NegativeInfinity;
+    readonly byte[] _in = new byte[2048], _loose = new byte[Link.Packet];
+    readonly SocketAddress _from = new(System.Net.Sockets.AddressFamily.InterNetwork);
+    private protected (uint Stamp, Pose Pose)? Own;
+
+    private protected Party(IWire wire) => Wire = wire;
+
+    /// <summary>Of the one at this computer, 0 for the host.</summary>
+    public int Number { get; protected set; }
+    /// <summary>Everybody who is there, also the one at this computer.</summary>
+    public IEnumerable<Player> There => All.Where(p => p != null)!;
+    public Player? this[int number] => (uint)number < Players ? All[number] : null;
+    /// <summary>Why it is over, if it is.</summary>
+    public Why Over { get; protected set; }
+    /// <summary>Bytes that this computer has sent, with what UDP and IP add.</summary>
+    public abstract long Sent { get; }
+
+    uint Stamp => (uint)(long)(Now * 1000);
+
+    /// <summary>Where the own car is now.</summary>
+    public void Drives(in Pose pose) => Own = (Stamp, pose);
+
+    /// <summary>Tells all others.</summary>
+    public void Say(Kind kind, ReadOnlySpan<byte> data) => Tell(Message(Number, kind, Stamp, data));
+
+    private protected abstract void Tell(byte[] message);
+    private protected abstract void Take(ReadOnlySpan<byte> packet, SocketAddress from);
+    private protected abstract void Send();
+
+    protected static byte[] Message(int from, Kind kind, uint stamp, ReadOnlySpan<byte> data, bool old = false)
+    {
+        var bytes = new byte[Head + data.Length];
+        var w = new Writer(bytes);
+        w.Byte(from);
+        w.Byte((byte)kind | (old ? IsOld : 0));
+        w.Int(stamp);
+        w.Bytes(data);
+        return bytes;
+    }
+
+    /// <summary>now: in seconds, the time that the cars go by.</summary>
+    public void Step(double now)
+    {
+        Now = now;
+        if (Over != Why.None) return;
+        for (int i = 0; i < 1000 && Wire.Receive(_in, _from) is >= 0 and var n; i++) if (n > 0) Take(_in.AsSpan(0, n), _from);
+        if (Over != Why.None || now - _sent < Every) return;
+        _sent = now - _sent > 2 * Every ? now : _sent + Every;
+        Send();
+    }
+
+    /// <summary>What the others did, each thing when their car is seen to do it.</summary>
+    public bool Next(out Happening what)
+    {
+        foreach (var p in There)
+            if (p.Did.TryPeek(out var next) && (next.What.Old || p.Car.Sees(next.Stamp) || Now - next.Came > 1))
+            {
+                what = p.Did.Dequeue().What;
+                return true;
+            }
+        what = default;
+        return false;
+    }
+
+    private protected bool Did(Player p, Kind kind, ReadOnlySpan<byte> data, uint stamp, bool old)
+    {
+        if (p.Did.Count >= MostToDo) return false;
+        p.Did.Enqueue((new(p.Number, kind, data.ToArray(), old), stamp, Now));
+        return true;
+    }
+
+    /// <summary>The poses of all but one, as sections.</summary>
+    private protected ReadOnlySpan<byte> Poses(Func<int, (uint Stamp, Pose Pose)?> of, int but)
+    {
+        var w = new Writer(_loose);
+        Span<byte> one = stackalloc byte[Pose.Size + 5];
+        for (int i = 0; i < Players; i++)
+        {
+            if (i == but || of(i) is not var (stamp, pose)) continue;
+            var o = new Writer(one);
+            o.Byte(i);
+            o.Int(stamp);
+            pose.Write(ref o);
+            Link.Put(ref w, Section.Pose, o.Written);
+        }
+        return w.Written;
+    }
+
+    /// <summary>In letters that everybody can read, and not too long.</summary>
+    internal static string Clean(string name, int number)
+    {
+        var clean = new StringBuilder();
+        foreach (char c in name.Trim()) if (clean.Length < LongestName && c is >= ' ' and <= '~') clean.Append(c);
+        return clean.ToString().Trim() is { Length: > 0 } some ? some : $"Player {number + 1}";
+    }
+
+    public virtual void Dispose() => Wire.Dispose();
+}

@@ -10,6 +10,8 @@ namespace CityCelTest;
 /// <summary>The keys that a player needs and what they do, in a column above the round map. Without a plate: an outline keeps the words readable on any street.</summary>
 static class KeyHints
 {
+    static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
+
     public static readonly (string Key, string Text)[] Driving =
     {
         ("M", "Map"),
@@ -21,6 +23,7 @@ static class KeyHints
         ("C", "Camera"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        ("Esc", Menu),
     };
 
     /// <summary>With the free camera: how it flies, and which of the other keys work then too.</summary>
@@ -40,6 +43,7 @@ static class KeyHints
         ("T", "Time"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        ("Esc", Menu),
     };
 
     const int Outline = 3;

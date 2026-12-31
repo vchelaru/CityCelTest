@@ -27,6 +27,7 @@
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
+    <ProjectReference Include="../Online/Online.csproj" />
     <ProjectReference Include="../Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>

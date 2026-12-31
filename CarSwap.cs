@@ -9,19 +9,20 @@ public static class CarSwap
     const float Farthest = 14, Apart = .5f;                  // m
     const float Soon = 1.5f;                                 // s in which no car of the traffic drives into it at another place
 
-    /// <summary>As close to the car as the other one can stand: on its wheels, in nothing solid, in no car of the traffic and not just before one, and with nothing solid between. Null: nowhere near.</summary>
-    public static (Vector2 Position, float Heading, float Height)? Spot(Car car, CarValues other)
+    /// <summary>As close to the car as the other one can stand: on its wheels, in nothing solid, in no car of the traffic and not just before one, and with nothing solid between. Null: nowhere near. nearest: at least so far away, and rather behind it, when the car itself stays.</summary>
+    public static (Vector2 Position, float Heading, float Height)? Spot(Car car, CarValues other, float nearest = 0)
     {
         var s = car.Latest;
         var probe = new Car(other, car.World, car.Handling) { Things = car.Things };
         var near = car.World.From(s.Origin);
         // a car on its roof has its bottom up
         float top = s.Height + 1, ground = near.GroundAt(s.Position, top).Height;
-        for (float far = 0; far <= Farthest; far += Apart)
+        for (float far = nearest; far <= nearest + Farthest; far += Apart)
         {
             int ways = far == 0 ? 1 : 16;
-            for (int i = 0; i < ways; i++)
+            for (int k = 0; k < ways; k++)
             {
+                int i = nearest == 0 ? k : ways / 2 + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);          // from behind to both sides
                 var to = far * new Vector2(MathF.Cos(s.Heading + i * MathF.Tau / ways), MathF.Sin(s.Heading + i * MathF.Tau / ways));
                 if (Way(near, s.Position, to, ground) is not { } height) continue;
                 probe.Place(s.Position + to, s.Heading, height, s.Origin);

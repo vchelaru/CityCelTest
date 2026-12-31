@@ -1,4 +1,6 @@
 using Gum.DataTypes;
+using Gum.Forms.Controls;
+using Gum.Forms.DefaultVisuals.V3;
 using Gum.GueDeriving;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
@@ -11,36 +13,49 @@ using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
 
-/// <summary>The window that Esc opens over whatever is on screen. Everything stands still behind it. Drawn with Gum, like the screen with the cars.</summary>
+/// <summary>What the window of Esc needs to know about playing together, and what it can do about it.</summary>
+public interface ITogether
+{
+    /// <summary>Hosting, joined, or about to be.</summary>
+    bool On { get; }
+    /// <summary>What there is to say while it is on, or why it is over.</summary>
+    IReadOnlyList<string> Lines { get; }
+    /// <summary>To show the address of this computer. Null when that is no use, or done.</summary>
+    Action? ShowAddress { get; }
+    /// <summary>What is in the boxes: what was typed there the last time.</summary>
+    string[] Typed { get; }
+    void Host();
+    void Join();
+    void Leave();
+}
+
+/// <summary>The window that Esc opens over whatever is on screen. Everything stands still behind it, but not in a game with others. Drawn with Gum, like the screen with the cars.</summary>
 public sealed class PauseMenu
 {
-    const float Edge = 26, Each = 58;
+    const float Edge = 26, Each = 58, Line = 24;
+    public const int Name = 0, Address = 1, Code = 2;                           // in Typed
+
+    enum Page { Main, Host, Join }
 
     readonly ContainerRuntime _root = Bare();
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
-    readonly List<(RectangleRuntime Mark, TextRuntime Text, Action Do)> _rows = new();
+    readonly List<(RectangleRuntime? Mark, TextRuntime? Text, TextBox? Box, Action Do)> _rows = new();
     readonly Palette _palette;
+    readonly Action? _exit;
+    readonly ITogether? _together;
+    ContainerRuntime? _all;
+    Page _page;
     int _chosen;
+    string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself.</summary>
-    public PauseMenu(Palette palette, Action? exit)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join.</summary>
+    public PauseMenu(Palette palette, Action? exit, ITogether? together = null)
     {
-        _palette = palette;
+        (_palette, _exit, _together) = (palette, exit, together);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
-        var all = Bare();
-        _root.AddChild(all);
-        Panel(all, 16, palette);
-        Tab(all, 22, -22, 24, palette).Text = "Paused";
-        Row(all, "Resume", () => Open = false);
-        if (exit != null) Row(all, "Exit", exit);
-        (all.Width, all.Height) = (430, 88 + _rows.Count * Each);
-        all.Anchor(Anchor.Center);
-        var foot = Text(15, palette["chrome"].Mid, _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume");
-        all.AddChild(foot);
-        foot.Anchor(Anchor.Bottom);
-        foot.Y = -20;
+        Make();
     }
 
     public bool Open { get; private set; }
@@ -48,21 +63,107 @@ public sealed class PauseMenu
     internal void Show(bool open)
     {
         Open = open;
+        Go(Page.Main);
+    }
+
+    void Go(Page page)
+    {
+        _page = page;
+        Make();
         Choose(0);
     }
 
-    void Row(ContainerRuntime all, string name, Action action)
+    string Says => $"{_page} {_together?.On} {_together?.ShowAddress != null} {string.Join('\n', _together?.Lines ?? [])}";
+
+    void Make()
     {
-        int number = _rows.Count;
-        var row = new ContainerRuntime { X = Edge, Y = 36 + number * Each, Width = -2 * Edge, WidthUnits = DimensionUnitType.RelativeToParent, Height = Each - 6 };
-        all.AddChild(row);
-        var mark = Fill(row, 0, 10, _palette["indigo"].Mid);
-        var text = Text(23, Color.White, name);
-        row.AddChild(text);
-        text.Anchor(Anchor.Center);
-        row.Click += (_, _) => action();
-        row.RollOn += (_, _) => Choose(number);
-        _rows.Add((mark, text, action));
+        _made = Says;
+        foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
+        _rows.Clear();
+        if (_all != null) _all.Parent = null;
+        var all = _all = Bare();
+        _root.AddChild(all);
+        Panel(all, 16, _palette);
+        bool on = _together?.On == true;
+        Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join => "Join a game", _ => on ? "Playing together" : "Paused" };
+        float y = 36;
+        all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
+        foreach (var line in _together?.Lines ?? [])
+        {
+            var text = Text(17, Color.White, line);
+            (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
+            all.AddChild(text);
+            y += text.GetAbsoluteHeight() + 4;
+        }
+        if (y > 36) y += 8;
+        if (_page == Page.Main)
+        {
+            Row("Resume", () => Open = false);
+            if (on)
+            {
+                if (_together!.ShowAddress is { } show) Row("Show my address", show);
+                Row("Leave the game", _together.Leave);
+            }
+            else if (_together != null)
+            {
+                Row("Host a game", () => Go(Page.Host));
+                Row("Join a game", () => Go(Page.Join));
+            }
+            if (_exit != null) Row("Exit", _exit);
+        }
+        else
+        {
+            Box("Your name", "Player", Name, Online.Party.LongestName);
+            if (_page == Page.Join)
+            {
+                Box("Address of the host", "192.168.1.20", Address, 60);
+                Box("Code", "on the host's screen", Code, 8);
+            }
+            Row(_page == Page.Host ? "Start" : "Join", () => { if (_page == Page.Host) _together!.Host(); else _together!.Join(); Go(Page.Main); });
+            Row("Back", () => Go(Page.Main));
+        }
+        all.Height = y + 52;
+        all.Anchor(Anchor.Center);
+        var foot = Text(15, _palette["chrome"].Mid, _page != Page.Main ? "Up, Down: choose     Enter: go on     Esc: back" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume");
+        all.AddChild(foot);
+        foot.Anchor(Anchor.Bottom);
+        foot.Y = -20;
+        Choose(Math.Min(_chosen, _rows.Count - 1));
+
+        ContainerRuntime Place()
+        {
+            var row = new ContainerRuntime { X = Edge, Y = y, Width = -2 * Edge, WidthUnits = DimensionUnitType.RelativeToParent, Height = Each - 6 };
+            all.AddChild(row);
+            y += Each;
+            return row;
+        }
+        void Row(string name, Action action)
+        {
+            int number = _rows.Count;
+            var row = Place();
+            var mark = Fill(row, 0, 10, _palette["indigo"].Mid);
+            var text = Text(23, Color.White, name);
+            row.AddChild(text);
+            text.Anchor(Anchor.Center);
+            row.Click += (_, _) => action();
+            row.RollOn += (_, _) => { if (_rows[_chosen].Box == null) Choose(number); };          // not while somebody types
+            _rows.Add((mark, text, null, action));
+        }
+        void Box(string name, string hint, int typed, int most)
+        {
+            int number = _rows.Count;
+            var row = Place();
+            var text = Text(18, Color.White, name);
+            row.AddChild(text);
+            text.Anchor(Anchor.Left);
+            var box = new TextBox { Width = 270, Height = 40, MaxLength = most, Placeholder = hint, Text = _together!.Typed[typed] };
+            box.Visual.Anchor(Anchor.Right);
+            ((TextBoxVisual)box.Visual).BackgroundColor = Ink;
+            box.TextChanged += (_, _) => _together.Typed[typed] = box.Text ?? "";
+            box.GotFocus += (_, _) => { if (_chosen != number) Choose(number); };
+            row.AddChild(box.Visual);
+            _rows.Add((null, null, box, () => Choose(number + 1)));
+        }
     }
 
     void Choose(int row)
@@ -70,8 +171,15 @@ public sealed class PauseMenu
         _chosen = row;
         for (int i = 0; i < _rows.Count; i++)
         {
-            _rows[i].Mark.FillColor = i == row ? _palette["orange"].Mid : _palette["indigo"].Mid;
-            _rows[i].Text.Color = i == row ? Ink : Color.White;
+            var (mark, text, box, _) = _rows[i];
+            if (box != null)
+            {
+                bool on = i == row && Open;
+                if (box.IsFocused != on) box.IsFocused = on;
+                continue;
+            }
+            mark!.FillColor = i == row ? _palette["orange"].Mid : _palette["indigo"].Mid;
+            text!.Color = i == row ? Ink : Color.White;
         }
     }
 
@@ -82,10 +190,14 @@ public sealed class PauseMenu
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool was = Open;
         if (Pressed(Key.Escape) || Pushed(Buttons.Start))
-            Show(!was);
+        {
+            if (was && _page != Page.Main) Go(Page.Main);
+            else Show(!was);
+        }
         else if (was)
         {
-            int by = (Pressed(Key.S) || Pressed(Key.Down) || Pushed(Buttons.DPadDown) ? 1 : 0) - (Pressed(Key.W) || Pressed(Key.Up) || Pushed(Buttons.DPadUp) ? 1 : 0);
+            bool types = _rows[_chosen].Box != null;
+            int by = (Pressed(Key.S) && !types || Pressed(Key.Down) || Pushed(Buttons.DPadDown) ? 1 : 0) - (Pressed(Key.W) && !types || Pressed(Key.Up) || Pushed(Buttons.DPadUp) ? 1 : 0);
             if (by != 0) Choose((_chosen + by + _rows.Count) % _rows.Count);
             if (Pressed(Key.Enter) || Pushed(Buttons.A)) _rows[_chosen].Do();
         }
@@ -95,6 +207,7 @@ public sealed class PauseMenu
     /// <summary>Over the finished picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>
     public void Draw(GameTime time)
     {
+        if (_made != Says) Make();
         GumService.Default.Update(time, _root);
         var canvas = (GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
         if (canvas != _canvas)                                                  // Gum follows the size of the window only with what is in its own root

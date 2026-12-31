@@ -15,7 +15,7 @@
     <EmbeddedResource Include="LandFar.cs;LandLook.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Online/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
@@ -24,6 +24,7 @@
     <ProjectReference Include="Damage/Damage.csproj" />
     <ProjectReference Include="Effects/Effects.csproj" />
     <ProjectReference Include="Traffic/Traffic.csproj" />
+    <ProjectReference Include="Online/Online.csproj" />
     <ProjectReference Include="Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>

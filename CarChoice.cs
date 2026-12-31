@@ -88,6 +88,7 @@ public sealed partial class CityGame
         _driven = to;
         _dashboard.Build(_car.Values = _cars[to].Values);
         PrepareDamage();
+        TellCar();
     }
 
     /// <summary>For a recorded drive: the car of this file, if there still is one.</summary>
