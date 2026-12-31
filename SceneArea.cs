@@ -97,18 +97,23 @@ sealed class SceneRegion
             }
     }
 
+    float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
+
     Batch Of(string piece, IEnumerable<Piece> copies, float rise)
     {
         string kind = Catalog.Kind(piece);
         var (model, far, farthest) = _models[piece];
-        return new(model, copies.Select(p => ToCopy(p, _stepped.Contains(p) ? .008f : 0, rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
+        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
+            Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
         };
     }
 
     /// <summary>The whole land roughly, with a section for each of its squares.</summary>
     public Batch? Whole { get; private set; }
+    /// <summary>Its towns, for where they are too far away for their models.</summary>
+    public FarTown[] Towns { get; private set; } = [];
     /// <summary>The heights of the whole land, for the shade of its mountains.</summary>
     public HillShade? Hills { get; private set; }
 
@@ -172,6 +177,9 @@ sealed class SceneRegion
         {
             foreach (var m in city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
             Hills = city.Hills;
+            var towns = new List<FarTown>();
+            foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);
+            Towns = towns.ToArray();
             foreach (var m in city.Roads(_graphics)) yield return Fixed(m, false, rise);
             foreach (var m in city.Alongside(_graphics)) yield return Fixed(m, true, rise);
             yield break;

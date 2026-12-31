@@ -9,7 +9,7 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>What there is of the world at one moment. It never changes: another one takes its place, between two frames.</summary>
-sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns, HillShade? hills)
+sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns, FarTown[] farTowns, HillShade? hills)
 {
     /// <summary>Of the closest region that lies on a land.</summary>
     public HillShade? Hills => hills;
@@ -19,6 +19,8 @@ sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete
     public SteamOutlet[] Steam => steam;
     /// <summary>The hubs whose buildings are among the batches.</summary>
     public IReadOnlySet<Layout> Towns => towns;
+    /// <summary>All towns of these regions, as boxes.</summary>
+    public FarTown[] FarTowns => farTowns;
     /// <summary>Those that at least the copies are drawn of.</summary>
     public IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> Regions => regions;
 
@@ -257,7 +259,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
-            _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet(),
+            _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet(), _parts.Values.SelectMany(p => p.Scene.Towns).ToArray(),
             wanted.Select(r => _parts[r.Index].Scene.Hills).FirstOrDefault(h => h != null));
         yield return false;
         _work.Enqueue(_ =>

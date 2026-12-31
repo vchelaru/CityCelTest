@@ -61,6 +61,8 @@ public sealed class Batch
     public CelModel? Farthest;
     /// <summary>Its copies are trees: each changes its model at a distance of its own, so that no border runs over a hill, and has Copy.Leaning.</summary>
     public readonly bool Trees;
+    /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
+    public float Until = float.MaxValue;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
     public bool Small;
     /// <summary>For the woods far away, see LandWoods: the share of all trees that its copies are. They are one group, and those that are drawn first come first. 0: another batch.</summary>
@@ -173,7 +175,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
-        (FarShadows, Farthest, Trees, Small, ShadowMaps) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps));
+        (FarShadows, Farthest, Trees, Small, ShadowMaps, Until) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps), parts[0].Until);
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -316,6 +318,10 @@ public sealed class CelRenderer : IDisposable
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
+    /// <summary>The towns that are too far away for their models.</summary>
+    internal readonly FarBoxes Towns;
+    /// <summary>What they turn to with the distance, and w: how far, 0 to 1.</summary>
+    public Vector4 TownColor { get; set; }
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
@@ -373,6 +379,7 @@ public sealed class CelRenderer : IDisposable
         _streaks = new RayStreaks(device, fx);
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
+        Towns = new FarBoxes(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
         (_keep, _contour, _behind) = (p["Keep"], p["Contour"], p["Behind"]);
@@ -399,6 +406,7 @@ public sealed class CelRenderer : IDisposable
         _streaks.Dispose();
         Hills.Dispose();
         Clouds?.Dispose();
+        Towns.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
 
@@ -550,6 +558,7 @@ public sealed class CelRenderer : IDisposable
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         Solids(false);
+        if (small == null) FarOnes();
         Fading();
         _device.BlendState = Glass;
         _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
@@ -595,6 +604,19 @@ public sealed class CelRenderer : IDisposable
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
             }
+        }
+
+        void FarOnes()
+        {
+            _device.DepthStencilState = NoCars;
+            _tintLight.SetValue(_tints[0]);
+            _tintMid.SetValue(_tints[1]);
+            _tintShade.SetValue(_tints[2]);
+            _aloft.SetValue(0f);
+            _air.SetValue(FarAir.Values(Haze));
+            if (_night) Night!.Own(false);
+            DrawCalls += Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super / Culling.Smallest, TownColor, _night);
+            Triangles += Towns.Triangles;
         }
 
         // trees that change their model: first the one that goes, then the one that comes

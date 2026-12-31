@@ -107,7 +107,7 @@ The world is a list of regions (`WorldSource.cs`), and each is built when somebo
 - A parked car is part of its area until something hits it. Then `Movables` has it (`IWorld.Standing`, `PushedCars.cs`), until R or H.
 - The roads of the traffic are made one region at a time too (`RoadMap.cs`).
 
-Not ready yet: cities more than 4000 m away aren't drawn, and up to there they are drawn building by building.
+A building more than 3400 m away, or too small to be seen as its model, is a box in its average colors, with one draw for each town (`FarTowns.cs`). `fartowns` in `daylight.txt` says how far they turn to one color.
 
 ## Checks
 

@@ -28,6 +28,8 @@ sealed class Culling
     public List<Vector4> SidesOf(int c) => Late(c) ? _wideSides : Sides;
     bool Late(int c) => _now.Old != null && FarMaps.Has(c);
     const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
+    /// <summary>Pixels from the middle of a copy to its edge. Smaller ones are left out.</summary>
+    public const float Smallest = 2.5f;
     Sights _now;
     int[] _found = [];                       // the copies in view, batch by batch, and their level of detail
     byte[] _band = [];
@@ -60,7 +62,6 @@ sealed class Culling
     {
         _now = now;
         var (viewProjection, eye, pixelsPerMeter) = (now.ViewProjection, now.Eye, now.PixelsPerMeter);
-        const float smallest = 2.5f;                                    // pixels from the middle of a copy to its edge
         View.Matrix = viewProjection;
         var view = new Planes(View);
         int at = 0;
@@ -77,7 +78,7 @@ sealed class Culling
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
-                float last = Math.Min(b.Radius * pixelsPerMeter / smallest, small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
+                float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / Smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -138,7 +139,7 @@ sealed class Culling
             else
             {
                 at = TakeView(b, shift, at);
-                if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, smallest);
+                if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, Smallest);
             }
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_now.Night) { Array.Clear(b.ShadowCount); continue; }

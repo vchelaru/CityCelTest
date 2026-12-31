@@ -23,6 +23,8 @@ public sealed class Day
     /// <summary>Strength of the headlights, and how many meters they reach.</summary>
     public float Headlights { get; private set; } = 1;
     public float Reach { get; private set; } = 54;
+    /// <summary>How far faraway towns turn to one color, 0 to 1.</summary>
+    public float FarTowns { get; private set; }
     /// <summary>The clock stands still from now on.</summary>
     public void Hold() => Minutes = 0;
     /// <summary>The colors now.</summary>
@@ -87,7 +89,7 @@ public sealed class Day
         return this;
     }
 
-    /// <summary>"start", "minutes", "night", "lamplight" and "headlights", then one block for every "time". Every line of a block must be there once.</summary>
+    /// <summary>"start", "minutes", "night", "lamplight", "headlights" and "fartowns", then one block for every "time". Every line of a block must be there once.</summary>
     public static Day Parse(string text)
     {
         var day = new Day();
@@ -111,6 +113,7 @@ public sealed class Day
             if (w[0] == "night") { day._night = Number(1) is > 0 and < 1 ? Number(1) : throw Bad("write a number between 0 and 1"); continue; }
             if (w[0] == "lamplight") { day.LampLight = (float)Number(1); continue; }
             if (w[0] == "headlights") { (day.Headlights, day.Reach) = ((float)Number(1), Math.Max((float)Number(2), 5)); continue; }
+            if (w[0] == "fartowns") { day.FarTowns = Math.Clamp((float)Number(1), 0, 1); continue; }
             if (w[0] == "time")
             {
                 if (missing.Count > 0) throw Bad($"the time before this one has no {string.Join(", ", missing)}");

@@ -119,6 +119,5 @@ The tests are in `Tests` and `CityCli/Tests`.
 - A world perhaps 20 times as large, with places the user designs.
 - One really large city with tall buildings and streets that look grown, in place of small grids.
 - Scenic routes between cities.
-- Faraway cities on the horizon: see `TODO.md`.
 - Buildings modeled on real ones in Japan.
 - Roads to the places that have none: the shrine island (`Kojima` is only a line in `land.txt`), the off-road valley and the playground.
