@@ -2,15 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/signal-dashboard.jpg" width="360" alt="A green arrow above the speedometer blinks with the turn signal"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-31-cars/signal-close.jpg" width="360" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a>
 
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2026-12-31-roads/ramp-7-above.jpg" width="360" alt="Ramp, test town: where it joins the road overhead, from above"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/hints-xbox-vs-nintendo.jpg" width="360" alt="The key hints with an Xbox gamepad and with one of Nintendo: L for LB, - for Back, + for Start"></a>
 
 ## [Towns](towns.md)
 
@@ -39,10 +43,6 @@ Click a topic to see all its pictures, newest first.
 ## [Wrecks and damage](wrecks-and-damage.md)
 
 <a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="360" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-31-cars/van-large.jpg" width="360" alt="In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash"></a>
 
 ## [Hail ground](hail-ground.md)
 
