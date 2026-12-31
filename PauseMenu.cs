@@ -95,8 +95,8 @@ public sealed class PauseMenu
     internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? "D-pad: choose     A: go on     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
         : _page != Page.Main ? _rows.Count > 1 ? "Up, Down: choose     Enter: go on     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
-    /// <summary>For tests: the middle of the row with this text.</summary>
-    internal (float X, float Y) Middle(string row) => _rows.First(r => r.Text?.Text == row).Text!.Parent is GraphicalUiElement r ? ((r.AbsoluteLeft + r.AbsoluteRight) / 2, (r.AbsoluteTop + r.AbsoluteBottom) / 2) : default;
+    /// <summary>For tests: the middle of the row with this text, or with "" of the box.</summary>
+    internal (float X, float Y) Middle(string row) => (row == "" ? _rows[0].Box!.Visual : _rows.First(r => r.Text?.Text == row).Text!.Parent) is GraphicalUiElement r ? ((r.AbsoluteLeft + r.AbsoluteRight) / 2, (r.AbsoluteTop + r.AbsoluteBottom) / 2) : default;
 
     internal void Show(bool open)
     {

@@ -66,6 +66,7 @@ sealed class Occlusion
     {
         const float least = 16;                                  // cells
         var turn = copy.Turn;
+        Copies++; Walls += walls.Length;
         var place = new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z);
         var from = Vector3.TransformNormal(_eye - place, Matrix.Transpose(turn));             // the eye, as the model sees it
         var all = new Rows(turn, place, _view);
@@ -132,6 +133,7 @@ sealed class Occlusion
             area += a.GetElement(0) * b.GetElement(1) - a.GetElement(1) * b.GetElement(0);
         }
         if (MathF.Abs(area) < 8) return;
+        Fills++;
         // 1 / distance is a plane on the screen: taken from the three corners that span the most
         Vector3 p = Point(_corners[0]), q = default, r = default;
         float most = 0;
@@ -203,12 +205,21 @@ sealed class Occlusion
     [MethodImpl(Fast)]
     bool Hides(Vector3 middle, Vector3 half, in Rows all)
     {
+        Tests++;
+        bool hides = Hides2(middle, half, all);
+        if (hides) Hidden++;
+        return hides;
+    }
+    public static int Tests, Hidden, Middle, Cells, Walls, Fills, Copies;
+    [MethodImpl(Fast)]
+    bool Hides2(Vector3 middle, Vector3 half, in Rows all)
+    {
         var c = all.Of(middle);
         float ahead = c.GetElement(3);
         // most of what is in view is found out by the cell in its middle
         if (ahead < Start) return false;
         int column = (int)((c.GetElement(0) / ahead + 1) * Wide / 2), line = (int)((1 - c.GetElement(1) / ahead) * _high / 2);
-        if (column >= 0 && column < Wide && line >= 0 && line < _high && _near[line * Wide + column] * ahead < 1) return false;
+        if (column >= 0 && column < Wide && line >= 0 && line < _high && _near[line * Wide + column] * ahead < 1) { Middle++; return false; }
         Four x = all.A * half.X, y = all.B * half.Y, z = all.C * half.Z;
         float closest = ahead - MathF.Abs(x.GetElement(3)) - MathF.Abs(y.GetElement(3)) - MathF.Abs(z.GetElement(3));
         closest -= .15f + closest * .01f;
@@ -222,6 +233,7 @@ sealed class Occlusion
         int x0 = Math.Max((int)MathF.Floor((left + 1) * Wide / 2) - 1, 0), x1 = Math.Min((int)MathF.Floor((right + 1) * Wide / 2) + 2, Wide);
         int y0 = Math.Max((int)MathF.Floor((1 - high) * _high / 2) - 1, 0), y1 = Math.Min((int)MathF.Floor((1 - low) * _high / 2) + 2, _high);
         float nearest = 1 / closest;
+        Cells += (x1 - x0) * (y1 - y0);
         var nears = Vector128.Create(nearest);
         ref float cells = ref MemoryMarshal.GetArrayDataReference(_near);
         for (int r = y0; r < y1; r++)

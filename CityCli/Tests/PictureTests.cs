@@ -123,6 +123,15 @@ public class PictureTests
     }
 
     [Fact]
+    public void Gums_grouped_order_draws_every_screen_of_the_interface_with_the_same_pixels_and_fewer_draws()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("orderers");
+        Assert.True(code == 0, text);
+        Assert.Equal(["BatchKeyGroupedOrderer", .. new[] { "driving", "clouds", "haze", "car", "pause", "flying", "map" }.Select(s => $"{s}: 0 pixels differ of many, fewer draws")], text.Split('\n'));
+    }
+
+    [Fact]
     public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
@@ -185,6 +194,18 @@ public class PictureTests
         // different people play at one computer
         Assert.DoesNotContain(Directory.GetFiles(f.Root, "*.txt", SearchOption.AllDirectories), t => File.ReadAllText(t).Contains("ZOEQ"));
         if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
+    }
+
+    [Fact]
+    public void The_mouse_does_everything_on_the_pages_for_playing_together()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join", "mouse");
+        Assert.True(code == 0, text);
+        const string noName = "says Type your name first, in English letters or digits.";
+        Assert.Equal([$"a game without a name: Join box 0, {noName}", "full: Join box 0, says 3 play there already.", "the box again: Join box 0, says 3 play there already.",
+            "Back, name 4 letters: Main Resume", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True"], text.Split('\n'));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
