@@ -178,6 +178,8 @@ lot on Yukemuri at 70 north = ryokan
 lot on Yukemuri at 100 north = ryokan
 lot on Yukemuri at 125 south = ramen
 lot on Yukemuri at 28 north = kura
+lot on Yukemuri at 100 south = workshop wall=wall_cream
+landmark gasstand on Yukemuri at 148 south
 lot on Yunokami at 60 north = ryokan
 lot on Yunokami at 110 north = ryokan
 lot on Yunokami at 148 north = townhouse

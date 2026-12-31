@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/a-dry-at-night.jpg"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="480" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a><br>
+Out of gas at night: the car rolls out, and the game says that F fills the tank
+
+<a href="2026-12-31-maps-and-interface/gauge.jpg"><img src="2026-12-31-maps-and-interface/gauge.jpg" width="480" alt="The gas gauge: full, half, low with its blinking lamp, empty by day and by night, and after F"></a><br>
+The gas gauge: full, half, low with its blinking lamp, empty by day and by night, and after F
+
 <a href="2026-12-31-maps-and-interface/route-line-arrows.jpg"><img src="2026-12-31-maps-and-interface/route-line-arrows.jpg" width="480" alt="Extra for the line to a quest&#x27;s goal: small arrows that run toward the goal, four moments (mock; not built)"></a><br>
 Extra for the line to a quest's goal: small arrows that run toward the goal, four moments (mock; not built)
 

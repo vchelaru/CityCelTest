@@ -11,8 +11,8 @@ public sealed partial class CityGame
     internal double GasLiters => _car.Tank?.Liters ?? TankSize;
     /// <summary>What fits into it.</summary>
     internal float TankSize => _car.Values.Tank;
-    /// <summary>0 to 1, also when a car's file has a smaller tank since it was filled.</summary>
-    float GasShare => _car.Tank is { } tank ? (float)Math.Min(tank.Liters / TankSize, 1) : 1;
+    /// <summary>0 to 1.</summary>
+    float GasShare => _car.Tank is { } tank ? (float)(tank.Liters / TankSize) : 1;
 
     /// <summary>Puts gas into the driven car, as much as fits.</summary>
     internal void AddGas(double liters)
@@ -30,6 +30,7 @@ public sealed partial class CityGame
     {
         if (_runs.Active || _robot != null || TankSize == 0) { _car.Tank = null; return; }
         if (!_tanks.TryGetValue(DrivenFile, out var tank)) _tanks[DrivenFile] = tank = new(TankSize);
+        tank.Liters = Math.Min(tank.Liters, TankSize);                   // H may have made it smaller
         _car.Tank = tank;
         NoteGas();
     }

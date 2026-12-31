@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/route-line-arrows.jpg" width="360" alt="Extra for the line to a quest&#x27;s goal: small arrows that run toward the goal, four moments (mock; not built)"></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="360" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a>
 
 ## [Multiplayer](multiplayer.md)
 
