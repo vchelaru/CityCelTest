@@ -1,6 +1,6 @@
 # How the world works
 
-Draft 2, checked against photos: [WORLD-LOOK.md](WORLD-LOOK.md) says how each kind of place looks. Rules for everyone who builds a town, a road or a scene.
+[WORLD-LOOK.md](WORLD-LOOK.md) says how each kind of place looks, from photos. Rules for everyone who builds a town, a road or a scene.
 [check]: a tool can tell from the plan. [look]: a person has to look. Distances are starting points.
 
 ## First of all
@@ -39,6 +39,7 @@ Draft 2, checked against photos: [WORLD-LOOK.md](WORLD-LOOK.md) says how each ki
 20. Each road leads into one of the next kind up or down: track or lane, street, main road, road between towns. A house never opens onto a freeway. [check]
 21. A road between towns has a side road at least every 1 km where people live or farm. A freeway has none between its exits. [check]
 22. The width fits the use: 3 m for a farm track, 4 to 5 m for a lane of homes, 7 m for a street with traffic both ways, four lanes and more in the center of large towns. Between towns either two wide lanes, as most real ones have, or four, because our narrow ones once felt dangerous (MAP-LEARNINGS.md, Roads). [check]
+    A route that everybody has to take is comfortable to drive. Tight lanes and blind corners are places a driver chooses to go into, with something worth finding there. [look]
 23. Raised sidewalks belong to town centers and to the wide road with shops. Streets of homes have a painted line or a gutter. All of it ends where the buildings end. [check]
 24. Every road bridge joins two places somebody goes between, over something that has to be crossed: water, rails, a road, or a drop of over 6 m. A ditch gets a slab or a pipe. [check]
 25. In a small town the shopping street may be the old through road. A larger town has a newer road around it. [check]

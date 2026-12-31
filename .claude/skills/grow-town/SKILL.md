@@ -7,6 +7,8 @@ description: "Turning a square town into one that looks grown, in phases, and im
 
 Many towns will be made this way, so each one has to be easier than the last. `TOWN-TEST.md` has the results, plans and logs of all of them. The commands are in the `citycli` skill, and lessons about the land in `MAP-LEARNINGS.md`.
 
+Before the sketch, read `WORLD.md`, the rules for how the world works, and in `WORLD-LOOK.md` the kinds of place that the town has. Every building, road and bridge follows them. The towns built before them don't, so don't copy their streets.
+
 ## Working order
 
 1. Read the ground first: level land, rivers, and the roads that already arrive. `citycli map <hub> --heights` shows them up to 500 m around the town, and `Land.Ground` in `CityGen/Land.cs` gives height and water anywhere.
