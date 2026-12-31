@@ -86,6 +86,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | The two far shadow maps, 42 to 420 m, take turns (`FarMaps.cs`), with and without in turns on a busy Mac | Tenjin 0.8 ms, there at 17:42 0.75, Yatsuda north 0.55, there at 17:42 0.7, Sakura not measurable *(rough)*. 9 to 20 % fewer triangles, 40 to 110 fewer draws | kept. On a drive with traffic at 14:00, 17:42 and 21:00 only thin rims of far shadows differ, 1 pixel wide |
 | Shadow maps use one corner for each place of a model (`CelModel.ByPlace`), where sides and colors meet in several | 0.09 to 0.16 ms in Tenjin, at Yatsuda north and in Ekimae, at 14:00 and 17:42 *(shadow draws repeated 8 times, with and without in turns, then divided by 8)* | kept. The same triangles and the same picture; 5 MB more on the card, 0.1 s of loading on all threads together. Not for the land, for its memory |
 | Trees more than 250 m away throw shadows into the two closest maps with their simpler model | 0.75 million triangles at Yatsuda north, 17:42, under 0.1 on drives over the Tatsumi pass and into Tenjin. At most 0.07 ms there *(repeated in the same way)* | dropped, more draws and code for one place. Triangles in the shadow maps are cheap now: a million of them is about 0.1 ms, so fewer of them is no longer worth work |
+| The dashboard skips Gum's update and layout while nothing changes | it takes 0.025 ms, and a needle that swings adds 0.01 *(stopwatch, main thread)*. Drawing it takes 0.4: 132 elements, 50 draws, no garbage | not built, nothing to gain. The estimate of 0.3 ms was for all of the dashboard, and the picture under it is new in every frame, so it has to be drawn |
 | Clearing a part of a render target | | not possible: MonoGame switches the scissor off for `Clear`, and all of it is emptied. A sprite at the far depth does it, see `CelRenderer.Empty` |
 | Shadows of trees that reach the ground before they come into view, found by following the beam over the land | 0.2 million triangles more at Yatsuda north, 17:42; nothing in Tenjin | dropped, too little for the code |
 | The grown Sakura in place of the old square one, both with `--drive` in turns, three rounds, the least of each spot *(rough: other programs ran)* | street 9.3 ms before and 8.6 now, main thread 5.7 and 4.4; at the edge, looking in, 9.0 and 9.3. Draws 620 and 560 in the street, 719 and 699 at most. Triangles 3.4 and 4.4 million in the street, 3.7 and 9.9 at most, on Ekimae 200 m from the east end | kept, not slower. The 9.9 million are close to the cap of 10 |
@@ -114,8 +115,9 @@ In this order. Each saving is for the place named.
 |---|---|---|---|---|
 | 1 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
 | 2 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 3 | The dashboard skips Gum's update and layout in frames where nothing changed | up to 0.3 ms of the main thread *(estimate)* | none | small |
-| 4 | Near land in the shadow maps without the cuts for colors: 0.2 to 0.5 million triangles fewer | about 0.1 ms *(estimate)* | nearly none | small |
+| 3 | The dials add all ticks first and then all numbers. Gum draws them in the order they were added, and changes between shapes and text 25 times in a frame | part of the 0.4 ms of the main thread that drawing the dashboard takes; how much is not known | none, if nothing lies over something else in another way | small |
+
+Near land in the shadow maps without the cuts for colors was on this list: 0.2 to 0.5 million triangles fewer. That is under 0.05 ms, see the shadow maps above.
 
 Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
@@ -130,7 +132,7 @@ Nothing about the groups is fixed. One table in the code says which work is in w
 | Work | Turns? | How late it may be | Why |
 |---|---|---|---|
 | The two far shadow maps, 42 to 420 m | built | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same. Both are drawn at once after a jump, a fast turn, a step of the sun, or when the city around changes |
-| Dashboard and round map | yes | 2 frames, 33 ms | needles move slowly on the screen. Not while a needle swings fast |
+| Dashboard and round map | no | 0 | working it out takes under 0.04 ms, and drawing it is needed in every frame |
 | Sun on the car, for the streaks of light | yes, but it is cheap since `8dfe39d` | 3 frames, 50 ms | the streaks fade in and out anyway |
 | The shade of clouds, where mountains lift them | built, but by distance and not in a group: again when a climb could have moved it by half a meter | 0.5 m of drift under a high sun, 42 ms at 12 m/s, less under a low one | drifting itself only shifts where the shade is read. A cloud climbs up to about 1 m for each on its way, and a low sun throws its shade farther |
 | Light in haze, when it exists | yes | 2 frames, 33 ms | it is soft and changes slowly |
