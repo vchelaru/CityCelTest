@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -767,6 +767,100 @@ static string BurnsAndR()
     })], "out", null, _ => { }) { Picture = Path.Combine("out", "fire.png") });
     return text.Trim();
 }
+
+// The game plays with one that has no picture, over a line in memory. Pump: lets both talk for so many seconds of the real time, by which players go.
+static string BurnsWith(Func<CityGame, Dictionary<System.Net.SocketAddress, Queue<(byte[], System.Net.SocketAddress)>>, Action<string>, bool> play)
+{
+    City.Open();
+    var said = new List<string>();
+    CityGame.Take(new CityRuns([new("", "", 115, 80, 0, Talk: g => { g.JumpTo(new(-1850, -3700)); return play(g, [], said.Add); })], "out", null, _ => { }) { Picture = Path.Combine("out", "fire.png") });
+    return string.Join("\n", said);
+}
+
+static System.Net.SocketAddress At(int port) => new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, port).Serialize();
+
+static List<Online.Blaze?> Pump(CityGame g, Online.Party other, double seconds)
+{
+    var step = typeof(CityGame).GetMethod("StepParty", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+    var told = new List<Online.Blaze?>();
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+    while (clock.Elapsed.TotalSeconds < seconds)
+    {
+        step.Invoke(g, null);
+        other.Step(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
+        while (other.Next(out var h)) if (h.Kind == Online.Kind.Blaze) told.Add(h.Data.Length == 0 ? null : Online.Blaze.Read(h.Data)!);
+        Thread.Sleep(4);
+    }
+    return told;
+}
+
+static bool LightsACedar(CityGame g)
+{
+    var around = (Around)typeof(CityGame).GetField("_around", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(g)!;
+    var cedars = around.Batches.First(b => b.Trees && b.Model.Name == "cedars");
+    return cedars.Places.Any(c => g.SetsOnFire(new System.Numerics.Vector2(c.Place.X, c.Place.Y) + cedars.From, true));
+}
+
+static void Goes(CityGame g, float seconds) { for (int n = 0; n < 60 * seconds; n++) g.Drive(default, 1 / 60f); }
+
+static string BurnsAsHost() => BurnsWith((g, net, say) =>
+{
+    static string Fires(IEnumerable<Online.Blaze?> all) => string.Join(" ", all.Select(b => b == null ? "whole" : FormattableString.Invariant($"{b.Trees.Length}@{b.Age:0}{(float.IsFinite(b.Rain) ? " rain" : "")}")));
+    var same = new Online.Same(g.FilesHash());
+    var host = new Online.Host(new LineInMemory(net, At(1)), same, "a");
+    g.Begin(host);
+    LightsACedar(g);
+    Goes(g, 20);
+    int trees = g.Wildfires[0].Trees!.Length;
+    using var guest = new Online.Joining(new LineInMemory(net, At(2)), At(1), host.Code, same, "b", 2);
+    var told = Pump(g, guest, 1);
+    say($"newcomer: {told.Count} of {trees == told[0]!.Trees.Length}, {told[0]!.Age > 18}");
+    var asks = new Online.Blaze(-1850 * 4, -2900 * 4, 1, new(3, 1), 500, 400, [new(-1850 * 4, -2900 * 4, 1, new(.5f, -.25f, 812.34f), 9, 2, 0), new(-1850 * 4 + 12, -2900 * 4, 0, new(0, 0, -1.5f), 7, 2, 9)]);
+    guest.Say(Online.Kind.Blaze, asks.Bytes());
+    say($"asked: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}, at {g.Wildfires[^1].Trees![0].Fuel.At.Z} and {g.Wildfires[^1].Trees![1].Fuel.At.Z}");
+    guest.Say(Online.Kind.Blaze, asks.Bytes());
+    say($"again: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}");
+    g.Sky.Set(g.Sky.Now with { Much = 1, Rain = 1 });
+    Goes(g, 30);
+    say($"rain: {Pump(g, guest, 1).Count(b => float.IsFinite(b!.Rain))}");
+    guest.Say(Online.Kind.Blaze, (asks with { X = asks.X + 800, Trees = [asks.Trees[0] with { X = asks.X + 800 }] }).Bytes());
+    say($"asked in the rain: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}");
+    g.BeginAgain();
+    say($"R: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}");
+    return true;
+});
+
+static string BurnsAsGuest() => BurnsWith((g, net, say) =>
+{
+    var same = new Online.Same(g.FilesHash());
+    using var host = new Online.Host(new LineInMemory(net, At(1)), same, "a");
+    LightsACedar(g);
+    Goes(g, 1);
+    say($"own: {g.Wildfires.Count}");
+    g.Begin(new Online.Joining(new LineInMemory(net, At(2)), At(1), host.Code, same, "b", 2));
+    Pump(g, host, 1);
+    say($"joined: {host.There.Count()}, {g.Wildfires.Count}");
+    g.JumpTo(new(-1850, -3700));
+    LightsACedar(g);
+    Goes(g, 1);
+    var asked = Pump(g, host, 1);
+    say($"asks: {asked.Count}, burns {g.Wildfires.Count}");
+    host.Say(Online.Kind.Blaze, asked[0]!.Bytes());
+    Pump(g, host, .5);
+    Goes(g, 40);
+    var around = (Around)typeof(CityGame).GetField("_around", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(g)!;
+    int Burnt() => around.Batches.Where(b => b.Trees).Sum(b => b.Places.Count(c => c.Lean >= 4));
+    say($"told: {g.Wildfires.Count}, burnt {Burnt() > 0}, all {g.Wildfires[0].Trees!.Length == asked[0]!.Trees.Length}");
+    g.BeginAgain();
+    say($"R: {g.Wildfires.Count}");
+    g.JumpTo(new(-1850, -3700));
+    around = (Around)typeof(CityGame).GetField("_around", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(g)!;
+    say($"still burnt {Burnt() > 0}");
+    host.Say(Online.Kind.Blaze, []);
+    Pump(g, host, .5);
+    say($"host's R: {g.Wildfires.Count}, burnt {Burnt()}");
+    return true;
+});
 
 // A road without houses, with a cherry and two bushes. How many petals the cherry loses in a hit, how many leaves the car throws up in the first bush, and in the second
 // one a car that something pushes.
@@ -3291,5 +3385,23 @@ sealed class NoWire : Online.IWire
 {
     public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to) { }
     public int Receive(Span<byte> packet, System.Net.SocketAddress from) => -1;
+    public void Dispose() { }
+}
+
+/// <summary>A line between two players in this program.</summary>
+sealed class LineInMemory(Dictionary<System.Net.SocketAddress, Queue<(byte[] Bytes, System.Net.SocketAddress From)>> net, System.Net.SocketAddress own) : Online.IWire
+{
+    public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to)
+    {
+        if (!net.TryGetValue(to, out var there)) net[to] = there = [];
+        there.Enqueue((packet.ToArray(), own));
+    }
+    public int Receive(Span<byte> packet, System.Net.SocketAddress from)
+    {
+        if (!net.TryGetValue(own, out var here) || !here.TryDequeue(out var p)) return -1;
+        p.Bytes.CopyTo(packet);
+        p.From.Buffer.Span[..from.Size].CopyTo(from.Buffer.Span);
+        return p.Bytes.Length;
+    }
     public void Dispose() { }
 }

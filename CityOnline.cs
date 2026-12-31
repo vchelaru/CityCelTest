@@ -283,6 +283,7 @@ public sealed partial class CityGame
             _hostHas = FilesHash();                                      // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
             ShareTraffic();
+            AllWhole();
             _pause.Show(false);
             Session?.Note("joined");
             int basic = _cars.FindIndex(c => c.File == Basic);
