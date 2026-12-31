@@ -3,7 +3,7 @@
 | Town | Planned | First drive | Finished | Buildings | Twins: same model and colors within 60 m | Same model within 60 m | Most draws | The user's verdict |
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
-| Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 291 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
+| Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
 
 # Jokamachi, the castle town
 
@@ -24,7 +24,7 @@ First deliveries: rice from Kome to a brewery on Bizen, sake from there to the i
 - 07:32 to 09:23 is 1:51. From 08:52 on, half an hour went into faults that `check` doesn't report and tests do (issue 36). Run the map tests as soon as the roads are laid.
 - The castle was in none of the first 11 pictures through town. It shows now because it stands where the streets point and is twice the real size.
 - Four plain new fronts did more against repetition than colors: with 0 % twins, a row of one model in many colors still looked alike.
-- A script gave each lot its kind and colors: another kind when its neighbor has the same one, other colors when a house within 60 m has them. Its lines are at the end of each section's file.
+- A script gave each lot its kind and colors: another kind when its neighbor has the same one, other colors when a house within 60 m has them. `varied` on the hub line does that now, and the 134 lines of the script are gone: 0 % twins, and no pair of the same kind side by side where the script left three.
 
 # Sakura as a grown town: plan and log
 
