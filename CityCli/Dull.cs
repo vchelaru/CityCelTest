@@ -97,7 +97,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
             var at = new Vector2((float)(p.X + dx), (float)(p.Y + dy));
             sights.Add(new(kind, new(at, ground(at)), high(p.Name), Math.Max(high(p.Name) * Times, (float)Math.Min(half * Times, Aside)), own));
         }
-        var stands = region.Plan.Land?.Land.Stands.Select(s => FormattableString.Invariant($"{s.What} at {s.At.X:0},{s.At.Y:0}")).ToHashSet() ?? [];
+        var stands = region.Stands.Select(s => FormattableString.Invariant($"{s.What} at {s.At.X:0},{s.At.Y:0}")).ToHashSet();
         for (int i = 0; i <= region.Hubs.Count; i++)
         {
             bool town = i < region.Hubs.Count;

@@ -15,9 +15,11 @@ static class Help
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
-            around a town lifts over the ground beside them, buildings that face no sidewalk,
+            around a town lifts over the ground beside them, buildings that face no sidewalk, things that "stands" in land.txt puts on a road or into a town,
             roads that no car can reach, every freeway driven both ways, and models that stop a car where only low ground is
             to be seen.
+            To put something beside a road over the land, write in land.txt how far along and on which side. It finds the place and faces the road:
+              stands teahouse on Minami at 1080 left       Also farm, hamlet, grove, shrine, wayside, tree and torii. The meters are those of "shot" and "drive".
             For a freeway that bends too tightly it searches via points that work, and says so when it finds none.
             It writes nothing. A missing model is no mistake in the plan, but counts for the exit code: "shot" exports it.
             Without mistakes it also prints where every ordered lot begins and ends along its road, and its middle.

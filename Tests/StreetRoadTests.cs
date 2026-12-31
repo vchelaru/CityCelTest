@@ -92,6 +92,80 @@ public class StreetRoadTests
         Assert.Contains("can't stand", Assert.Throws<FormatException>(() => new Land(Ground("lane=3.3") + "\nstands pagoda 0,0")).Message);
     }
 
+    static Region Bending(string stands, string through = "330,60 360,190")
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground("lane=3.3").Replace("-> 640,300", $"{through} -> 640,300") + stands));
+        return RegionBuilder.Build(plan);
+    }
+
+    /// <summary>In the tightest bend of the road, on its inside and its outside.</summary>
+    [Fact]
+    public void What_stands_beside_a_road_faces_it_and_is_clear_of_it()
+    {
+        double bend = Math.Round(Bending("").Freeways.Single().Line.Tightest().S);
+        string[] whats = ["farm", "hamlet", "teahouse", "wayside", "shrine", "grove", "tree", "torii"];
+        var region = Bending(string.Concat(whats.SelectMany(w => new[] { "left", "right" }.Select(side => FormattableString.Invariant($"\nstands {w} on Path at {bend} {side}")))));
+        var road = region.Freeways.Single();
+        Assert.True(road.Line.Tightest().Radius < 80, $"{road.Line.Tightest()}");
+        Assert.Equal(whats.Length * 2, region.Stands.Count);
+        foreach (var s in region.Stands)
+        {
+            var (x, y) = road.Line.At(bend);
+            var (dx, dy) = Piece.Rotate(0, -1, s.Turn);
+            var to = (new Spot(x, y) - s.At).Unit;
+            Assert.True(dx * to.X + dy * to.Y > .999, $"{s} looks to {dx:0.00},{dy:0.00}, the road is at {to.X:0.00},{to.Y:0.00}");
+            Assert.True(road.Line.Locate(s.At.X, s.At.Y, out _, out double off, 60) == false || off * s.Side > 0, $"{s} is on the other side");
+            // its yard touches the strip beside the road and is not farther off than a bend asks for
+            double beside = road.Line.Distance(s.At.X, s.At.Y, 60) - road.Half - Landscape.Verge - s.Yard;
+            Assert.InRange(beside, -.3, .8);
+        }
+        Assert.Empty(CityChecks.Reaching(region));
+    }
+
+    /// <summary>Between the two arms of a road that turns back, the closest place to one arm may be too near to the other.</summary>
+    [Fact]
+    public void It_moves_away_from_its_road_until_the_other_arm_is_clear_too()
+    {
+        var region = Bending("\nstands castle on Path at 150 left\nstands castle on Path at 250 left\nstands castle on Path at 350 right", "within=60 420,60 440,110 300,150 330,230");
+        var road = region.Freeways.Single();
+        double room = road.Half + Landscape.Verge + 60;
+        Assert.All(region.Stands, s =>
+        {
+            var (x, y) = road.Line.At(s.S);
+            Assert.True((new Spot(x, y) - s.At).Length > room + 1, $"{s} did not move");
+            Assert.True(road.Line.Distance(s.At.X, s.At.Y, 70) > room - .3, $"{s} is too near");
+        });
+    }
+
+    [Fact]
+    public void Check_names_what_reaches_into_a_road_or_a_town()
+    {
+        var region = Bending("\nstands farm 700,350\nstands wayside 330,64\nstands tree 200,-300");
+        var wrong = CityChecks.Reaching(region).ToList();
+        Assert.Equal(2, wrong.Count);
+        Assert.Equal("land.txt", wrong[0].Line.File);
+        Assert.Contains("the farm at 700,350 reaches into Yard", wrong[0].Message);
+        Assert.Contains("the wayside at 330,64 reaches into Path", wrong[1].Message);
+        Assert.Equal(wrong[0].Line.Line + 1, wrong[1].Line.Line);
+    }
+
+    [Fact]
+    public void Past_the_end_of_its_road_it_is_left_out_and_check_tells()
+    {
+        var region = Bending("\nstands farm on Path at 5000 left");
+        Assert.Empty(region.Stands);
+        Assert.Contains("m long", Assert.Single(CityChecks.Dropped(region)).Message);
+    }
+
+    [Theory]
+    [InlineData("stands farm on Nowhere at 100 left", "no road Nowhere")]
+    [InlineData("stands farm on Path at 100", "at <m> <left|right>")]
+    [InlineData("stands farm on Path at 100 north", "at <m> <left|right>")]
+    [InlineData("stands farm on Path at far left", "at <m> <left|right>")]
+    public void A_line_that_is_wrong_says_how_it_should_be(string line, string says) =>
+        Assert.Contains(says, Assert.Throws<FormatException>(() => new Land(Ground("lane=3.3") + "\n" + line)).Message);
+
     [Fact]
     public void The_castle_is_dug_into_its_hill_and_stops_cars()
     {

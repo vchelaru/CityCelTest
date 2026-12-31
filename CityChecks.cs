@@ -13,7 +13,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Reaching(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -118,6 +118,25 @@ public static class CityChecks
                 while (s < f.Line.Length && f.Line.At(from ? s : f.Line.Length - s) is var (x, y) && ground.Contains(x, y)) s++;
                 if (s > edge) yield return new(f.Plan.Line, FormattableString.Invariant($"{f.Plan.Name} runs {s:0} m over the ground of {e.Hub.Name}, which covers it: lead {e.Road.Name} on to the edge of the town, {s:0} m farther"));
             }
+    }
+
+    /// <summary>What "stands" in land.txt with a part of it on a road or in a town. The city loads with it, and a car hits it.</summary>
+    public static IEnumerable<Mistake> Reaching(Region region)
+    {
+        foreach (var s in region.Stands)
+        {
+            string title = FormattableString.Invariant($"{s.What} at {s.At.X:0},{s.At.Y:0}");
+            // around the edges of all that is solid, every meter or closer
+            var edges = region.Land.Sections.Where(l => l.Title == title).SelectMany(l => l.Pieces).SelectMany(p => p.Solids()).SelectMany(p => p.Corners is var c ? Enumerable.Range(0, 4).SelectMany(i =>
+            {
+                var (a, b) = (new Spot(c[i].X, c[i].Y), new Spot(c[(i + 1) % 4].X, c[(i + 1) % 4].Y));
+                int n = (int)Math.Ceiling((b - a).Length);
+                return Enumerable.Range(0, n).Select(k => a + (b - a) * ((double)k / n));
+            }) : []).ToArray();
+            var into = region.Freeways.Where(f => Array.Exists(edges, e => f.Line.Distance(e.X, e.Y, f.Half) < f.Half)).Select(f => f.Plan.Name)
+                .Concat(region.Hubs.Zip(region.Plan.Hubs).Where(h => Array.Exists(edges, e => h.First.Bounds.Contains(e.X, e.Y))).Select(h => h.Second.Name)).ToArray();
+            if (into.Length > 0) yield return new(new(s.Line, "land.txt"), $"the {title} reaches into {string.Join(" and ", into)}: {(s.Road == "" ? $"move it away, or let the tool find the place with stands {s.What} on <road> at <m> <left|right>" : $"choose another place along {s.Road}, or its other side")}");
+        }
     }
 
     /// <summary>Crossings so close together that traffic has no lanes between them.</summary>

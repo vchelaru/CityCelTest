@@ -124,6 +124,7 @@ public sealed class LandGround(Region region)
 {
     readonly Land _land = region.Plan.Land!.Land;
     readonly Freeway[] _roads = region.Freeways.ToArray();
+    readonly List<Land.Stand> _stands = region.Stands;
     readonly (Rect At, double Rise)[] _towns = region.Hubs.Select(h => (h.Bounds, h.Rise)).ToArray();
     public Rect Bounds => _land.Bounds;
     /// <summary>The short pieces of road between the end of a town's main road and the road over the land.</summary>
@@ -199,7 +200,7 @@ public sealed class LandGround(Region region)
     /// <summary>Where something of land.txt stands by itself.</summary>
     public bool InYard(double x, double y)
     {
-        foreach (var s in _land.Stands) if ((s.At - new Spot(x, y)).Length < s.Yard) return true;
+        foreach (var s in _stands) if ((s.At - new Spot(x, y)).Length < s.Yard) return true;
         return false;
     }
 
