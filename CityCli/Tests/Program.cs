@@ -1423,11 +1423,11 @@ static string LightningKey(string[] folder)
         lines.Add(FormattableString.Invariant($"click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
         if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
         // with the recording on: the slider of the clouds, a little hail, and a mark in the light of a strike
-        game.Sky.Set(game.Sky.Now with { Rain = .5f, Hail = true });
         game.Record();
         seen.Clear();                                              // its lightning begins again, with another clock
         game.RunOneFrame();
         game.CloudPanel.Move(0, .6f);
+        game.Sky.Set(game.Sky.Now with { Rain = .5f, Hail = true });
         Click();
         game.Hand = new(600, 100, 0, default, default, default, default, default);
         typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
