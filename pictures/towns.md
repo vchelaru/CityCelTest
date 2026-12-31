@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/jokamachi-stone-lanterns.jpg"><img src="2026-12-31-towns/jokamachi-stone-lanterns.jpg" width="480" alt="Stone lanterns in the walls of Jokamachi&#x27;s samurai quarter at 19:30, before and after: Ban both ways and Sakura"></a><br>
+Stone lanterns in the walls of Jokamachi's samurai quarter at 19:30, before and after: Ban both ways and Sakura
+
 <a href="2026-12-31-towns/jokamachi-lanes-driven.jpg"><img src="2026-12-31-towns/jokamachi-lanes-driven.jpg" width="480" alt="From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura"></a><br>
 From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura
 
