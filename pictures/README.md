@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="360" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a>
 
 ## [Multiplayer](multiplayer.md)
 
 <a href="multiplayer.md"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="360" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg" width="360" alt="Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a>
 
 ## [Clouds](clouds.md)
 

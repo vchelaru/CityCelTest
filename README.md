@@ -21,7 +21,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
 | K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the precipitation, rain or hail, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says Lightning: one strikes ahead at once, but no more than 3 flashes in a second |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
-| F | | repair the car |
+| F | | repair the car and fill its tank |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
@@ -45,7 +45,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 ## Files to edit
 
 - `city.txt`: the plan. A large town can have its sections in files of their own, `towns/<hub>/<section>.txt`. Each `hub` is a town with its own roads, areas, landmarks and single lots, in its own coordinates, so changing its position moves all of it. Each `freeway` joins two towns through a few points. The land between them is filled in by itself. Press H to see a change: the car stays where it is, or goes back to the start if something stands there now. With a mistake, the old city stays and the reason is on screen.
-- `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives. Press H to see a change, even while driving.
+- `cars/`: a file for each car: how it drives, its size and its model. Start with the basic group at the top; every value there has a range. `spring` and `damping` there set how far and how gently the body leans and dives, and `tank` and `tank_lasts` how much gas fits in and how far it goes. Press H to see a change, even while driving.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, how hard the wind pushes, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
 - `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.

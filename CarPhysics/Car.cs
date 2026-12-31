@@ -240,6 +240,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public IWorld World { get => _world; set { _world = value.Without(_things?.Gone); Look(); } }
     /// <summary>At the ground, m/s along x and y. How hard it pushes is in Handling.</summary>
     public Vector2 Wind;
+    /// <summary>The gas that the engine uses up. Null: it never runs dry.</summary>
+    public Tank? Tank;
     IWorld _world = world, _near = world, _solid = world;       // near: the same, counted from _origin. solid: what of it stops the car, which is less when it has things to push
     Vector2 _origin;                                    // of the numbers below. Floats are fine close to it and coarse far away, so it follows the car
     Vector2 _position, _velocity;                       // middle of the car, from _origin; velocity of its center of mass
@@ -444,6 +446,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         bool runs = speed > 2;
         var pushed = hill + new Vector2(wind.X, runs ? 0 : wind.Y);         // what the brakes and the tires hold a car against. One that runs holds the wind from the side by its slip alone
         float throttle = input.Stop ? 0 : Math.Clamp(input.Throttle, -1, 1);
+        bool dry = Tank is { Dry: true };
+        if (dry && throttle * speed >= -.05f) throttle = 0;                // the engine is off, and only the brakes still work
 
         // ---- pedals
         _climbs += (hill.X - _climbs) * (1 - MathF.Exp(-dt / 2));
@@ -469,6 +473,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         float toFront = parks ? h.FrontWeight : h.BrakeFront;
         _gas = drive != 0 ? MathF.Abs(throttle) : 0;
         Shift(speed, dt);
+        if (dry) _rpm = Math.Min(_rpm, Turns(_gear, speed));               // only the wheels still turn it
         float air = free ? -MathF.Sign(speed) * Air(MathF.Abs(speed)) : -Air(speed);        // in reverse gear Air is the engine's limit too
 
         // ---- steering: less lock the faster it goes; the wheels also turn a little into a slide by themselves
@@ -492,6 +497,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, Gravity * (1 - DownFront) * pressed, dt);
         _pull = front + rear;
         float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
+        Tank?.Burn(h, dry ? 0 : MathF.Abs(drive) + uphill, speed, dt);
         var push = _along * (_pull.X + air + uphill + wind.X) + _across * (_pull.Y + wind.Y);
         _velocity += (ahead * push.X + left * push.Y) * dt;
         _riseSpeed += push.Z * dt;
@@ -757,8 +763,10 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     float Ratio(int gear) => gear < 0 ? Values.ReverseGear : Values.Gears[gear - 1];
 
     /// <summary>Engine speed that goes with a road speed in a gear.</summary>
-    float Rpm(int gear, float speed) =>
-        Math.Clamp(MathF.Abs(speed) / (2 * MathF.PI * Values.WheelRadius) * 60 * Ratio(gear) * Values.FinalDrive, Values.Idle, Values.Redline);
+    float Rpm(int gear, float speed) => Math.Clamp(Turns(gear, speed), Values.Idle, Values.Redline);
+
+    /// <summary>What the wheels alone would turn the engine.</summary>
+    float Turns(int gear, float speed) => MathF.Abs(speed) / (2 * MathF.PI * Values.WheelRadius) * 60 * Ratio(gear) * Values.FinalDrive;
 
     /// <summary>Acceleration in a gear at full throttle. The engine is strongest in the middle of its range.</summary>
     float Pull(int gear, float speed)
