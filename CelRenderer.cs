@@ -361,7 +361,7 @@ public sealed class CelRenderer : IDisposable
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
     readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
-    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
+    readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
         new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
@@ -426,7 +426,8 @@ public sealed class CelRenderer : IDisposable
         (_lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade) = (p["LightView"], p["Sun"], p["SunStrength"], p["ShadeAt"], p["Fade"], p["TintLight"], p["TintMid"], p["TintShade"]);
         (_ringSize, _ringOuter, _ringInner) = (p["RingSize"], p["RingOuter"], p["RingInner"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
-        (_air, _airColor, _airLow) = (p["Air"], p["AirColor"], p["AirLow"]);
+        (_air, _airColor, _airLow, _lightAir) = (p["Air"], p["AirColor"], p["AirLow"], p["LightAir"]);
+        p["ClearAir"].SetValue(new Vector4(FarAir.Values(Haze.Default), FarAir.Low(Haze.Default).X));
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
@@ -494,6 +495,7 @@ public sealed class CelRenderer : IDisposable
         if (Clouds != null) _airNow = CityCelTest.Clouds.Air(look, Clouds.Plan, Clouds.Plan.Dark(Clouds.Sky), _airNow);
         _airColor.SetValue(_airNow);
         _airLow.SetValue(FarAir.Low(Haze));
+        _lightAir.SetValue(FarAir.Values(FarAir.Lights(Haze)));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
@@ -542,7 +544,7 @@ public sealed class CelRenderer : IDisposable
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
-        if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
+        if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze);
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
         else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze, _airNow);
@@ -627,7 +629,7 @@ public sealed class CelRenderer : IDisposable
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
                     _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
-                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values(Haze));     // they belong to the sky
+                    _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values(b.Tinted == Tinted.Lamp ? FarAir.Lights(Haze) : Haze));     // clouds belong to the sky
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
