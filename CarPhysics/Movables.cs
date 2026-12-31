@@ -89,7 +89,7 @@ public sealed partial class Movables
         public Vector2 Rested;                          // the wind that gets it no farther
         public float Gets;                              // m/s along the wind over the last second or so, and at most 1
         public bool Awake, Fresh, Touched, Blown;
-        public bool Carried;                            // the wind has pushed it since it woke
+        public bool Carried, Left;                      // the wind has pushed it since it woke; the wind has others that are closer to the car
         public long Cell;
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
@@ -171,7 +171,7 @@ public sealed partial class Movables
     /// <summary>Everything back to where it began, asleep.</summary>
     public void Reset()
     {
-        (_count, _found, _was, _all, _widest, _steps, _next) = (0, 0, 0, Count + 1, _widestPlaced, 0, 0);
+        (_count, _found, _was, _all, _widest, _steps, _asked) = (0, 0, 0, Count + 1, _widestPlaced, 0, (double.MaxValue, 0));
         _hit.Clear();
         _gone.Clear();
         _first.Clear();
@@ -381,7 +381,7 @@ public sealed partial class Movables
     void Wake(int i, float dt)
     {
         ref var b = ref _bodies[i];
-        (b.Awake, b.Still, b.Order, b.Gets, b.Carried) = (true, 0, _count, 1, false);
+        (b.Awake, b.Still, b.Order, b.Gets, b.Carried, b.Left) = (true, 0, _count, 1, false, false);
         b.At += new Vector3(b.Origin - _origin, 0);
         (b.Origin, b.Before, b.TurnBefore) = (_origin, b.At, b.Turn);
         _awake[_count++] = i;
@@ -541,7 +541,7 @@ public sealed partial class Movables
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
         float pace = (car.Velocity.Length() + MathF.Abs(car.Turning) * car.Solid.Radius) * dt;
         for (int k = Around(car.At, car.Solid.Radius + pace) - 1; k >= 0; k--)
-            if (Stands(k)) Keep(k, Touches(car, axes, _bodies[_all], pace, dt, touches, out _, out bool moves) > 0 && moves);
+            if (Stands(_standing[k])) Keep(_standing[k], Touches(car, axes, _bodies[_all], pace, dt, touches, out _, out bool moves) > 0 && moves);
         float reach = car.Solid.Radius + _widest + pace + .5f;
         for (int x = Index(_origin.X, car.At.X - reach); x <= Index(_origin.X, car.At.X + reach); x++)
             for (int y = Index(_origin.Y, car.At.Y - reach); y <= Index(_origin.Y, car.At.Y + reach); y++)
@@ -615,9 +615,8 @@ public sealed partial class Movables
     }
 
     /// <summary>Makes a body of one of them behind all others, to look at. False when it is one already.</summary>
-    bool Stands(int k)
+    bool Stands(in Standing s)
     {
-        var s = _standing[k];
         if (_all == _bodies.Length || _gone.Contains(s.Key)) return false;
         var origin = Car.Near(new((float)s.X, (float)s.Y));
         _bodies[_all] = Asleep(_kinds[s.Kind], origin, new((float)(s.X - origin.X), (float)(s.Y - origin.Y), s.Height), s.Heading);
@@ -625,10 +624,9 @@ public sealed partial class Movables
     }
 
     /// <summary>From now on it is a thing like all others, asleep, and no part of the world any more. Or it stays one.</summary>
-    void Keep(int k, bool hit)
+    void Keep(in Standing s, bool hit = true)
     {
         if (!hit) return;
-        var s = _standing[k];
         _hit.Add(s);
         _gone.Add(s.Key);
         _widest = Math.Max(_widest, _bodies[_all].Kind.Solid.Radius);
@@ -663,7 +661,7 @@ public sealed partial class Movables
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
         float pace = (b.Velocity.Length() + b.Spin.Length() * b.Kind.Solid.Radius) * dt;
         for (int k = Around(b.At, b.Kind.Solid.Radius + pace) - 1; k >= 0; k--)
-            if (Stands(k)) Keep(k, Touches(b, _bodies[_all], dt, touches, out _) > 0);
+            if (Stands(_standing[k])) Keep(_standing[k], Touches(b, _bodies[_all], dt, touches, out _) > 0);
         float reach = b.Kind.Solid.Radius + _widest + pace + .5f;
         for (int x = Index(_origin.X, b.At.X - reach); x <= Index(_origin.X, b.At.X + reach); x++)
             for (int y = Index(_origin.Y, b.At.Y - reach); y <= Index(_origin.Y, b.At.Y + reach); y++)
