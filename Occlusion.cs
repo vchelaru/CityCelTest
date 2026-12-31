@@ -17,7 +17,7 @@ namespace CityCelTest;
 /// </summary>
 sealed class Occlusion
 {
-    const int Wide = 320;                                        // cells across the view
+    static readonly int Wide = int.Parse(Environment.GetEnvironmentVariable("OCC_WIDE") ?? "320"); static readonly float LeastCells = float.Parse(Environment.GetEnvironmentVariable("OCC_LEAST") ?? "16");                                        // cells across the view
     const float Start = .1f;                                     // meters ahead: walls are cut off there
     const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
     int _high;
@@ -64,7 +64,7 @@ sealed class Occlusion
     [MethodImpl(Fast)]
     public void Add(CelModel.Wall[] walls, in Copy copy)
     {
-        const float least = 16;                                  // cells
+        float least = LeastCells;                                  // cells
         var turn = copy.Turn;
         Copies++; Walls += walls.Length;
         var place = new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z);
