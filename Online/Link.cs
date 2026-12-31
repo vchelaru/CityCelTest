@@ -65,6 +65,19 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
         while (next < Math.Min(_out.Count, Ahead) && next < 64);
     }
 
+    /// <summary>Only that this computer is still there: a packet without sections and times. Any thread may call it. Sent doesn't count it.</summary>
+    public void Lives()
+    {
+        var w = new Writer(stackalloc byte[21]);
+        w.Byte((byte)Online.Packet.Data);
+        w.Long(Token);
+        w.Short(_expects);
+        w.Int(0);
+        w.Int(0);
+        w.Short(0);
+        wire.Send(w.Written, To);
+    }
+
     public void Raw(ReadOnlySpan<byte> packet)
     {
         wire.Send(packet, To);
