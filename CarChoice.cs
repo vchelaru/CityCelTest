@@ -92,6 +92,7 @@ public sealed partial class CityGame
         _driven = to;
         _dashboard.Build(_car.Values = _cars[to].Values);
         PrepareDamage();
+        TakeTank();
         TellCar();
     }
 
