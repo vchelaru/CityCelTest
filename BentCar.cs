@@ -23,6 +23,7 @@ public sealed class BentCar
     readonly Line[] _lines;
     readonly MeshFile _wheel, _bareWheel;
     (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
+    Color _blinker, _blinkerMiddle;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
     /// <summary>The car that is driven. load: the model of what it carries. In a browser as coarse as the others, because the thread that draws works it out.</summary>
@@ -96,7 +97,8 @@ public sealed class BentCar
     /// <summary>In the colors that materials.txt has now.</summary>
     internal void Paint(Palette palette)
     {
-        (_bare, _broken, _crack, _primer) = (palette["bare_metal"], palette["black"], palette["cracked_glass"], palette["primer"]);
+        (_bare, _broken, _crack, _primer, _blinker) = (palette["bare_metal"], palette["black"], palette["cracked_glass"], palette["primer"], palette["blinker"].Light);
+        _blinkerMiddle = palette["blinker_middle"].Light;
         for (int t = 0; t < _colors.Length; t++)
         {
             ref var c = ref _colors[t];
@@ -384,6 +386,60 @@ public sealed class BentCar
         {
             if (_materials[Body.Source[t]] != "taillamp" || car.Gone(t) || car.Lamps.GetValueOrDefault(Body.Piece[t]) >= 1) continue;
             for (int k = 0; k < 3; k++) corners.Add(new() { Position = car.Now[Body.Corners[t * 3 + k]] + car.Normals[t * 3 + k] * .004f, Normal = Pack(car.Normals[t * 3 + k], Body.Lift[t] + .015f), Light = lit, Mid = lit, Shade = lit });
+        }
+        return corners.Count == 0 ? null : new(graphics, corners.ToArray(), [.. Enumerable.Range(0, corners.Count)], []);
+    }
+
+    /// <summary>
+    /// The lamps that blink on one side, 1 left and -1 right, and still work, as they are lit. At the nose and at the tail it is what is amber there, and where a car has no amber,
+    /// the outer half of its headlamp or its tail lamp. As on the cars of the traffic, the middle of a lit lamp is brighter
+    /// than a lamp at rest, so that it is the one that looks lit by day too. Null when none works.
+    /// </summary>
+    internal CelModel? Signal(ToGraphics? graphics, CarDamage car, int side)
+    {
+        var corners = new List<SolidVertex>();
+        float ends = Body.Rest.Max(r => MathF.Abs(r.X)) * .6f;                // further out than this is the nose or the tail, and not a light on the roof
+        Span<(Flat3 At, Flat3 Normal, float In)> all = stackalloc (Flat3, Flat3, float)[3], cut = stackalloc (Flat3, Flat3, float)[4];
+        for (int end = -1; end < 2; end += 2)
+        {
+            int[] Of(string material) => [.. Enumerable.Range(0, Body.Triangles).Where(t => _materials[Body.Source[t]] == material && Body.Rest[Body.Corners[t * 3]] is var r && r.Y * side > 0 && r.X * end > ends)];
+            var lamp = Of("amber");
+            float from = 0;                                                     // to the side: what lights up begins here
+            if (lamp.Length == 0)
+            {
+                lamp = Of(end > 0 ? "headlamp" : "taillamp");
+                if (lamp.Length == 0) continue;
+                var across = lamp.SelectMany(t => Enumerable.Range(0, 3).Select(k => MathF.Abs(Body.Rest[Body.Corners[t * 3 + k]].Y))).ToArray();
+                from = (across.Min() + across.Max()) / 2;
+            }
+            int first = corners.Count;
+            foreach (int t in lamp)
+            {
+                if (car.Gone(t) || car.Lamps.GetValueOrDefault(Body.Piece[t]) >= 1) continue;
+                for (int k = 0; k < 3; k++) all[k] = (car.Now[Body.Corners[t * 3 + k]], car.Normals[t * 3 + k], MathF.Abs(Body.Rest[Body.Corners[t * 3 + k]].Y) - from);
+                // what of the triangle is outside of the line
+                int count = 0;
+                for (int k = 0; k < 3; k++)
+                {
+                    var (a, b) = (all[k], all[(k + 1) % 3]);
+                    if (a.In >= 0) cut[count++] = a;
+                    if (a.In >= 0 != b.In >= 0 && a.In / (a.In - b.In) is var share) cut[count++] = (Flat3.Lerp(a.At, b.At, share), Flat3.Normalize(Flat3.Lerp(a.Normal, b.Normal, share)), 0);
+                }
+                for (int k = 1; k + 1 < count; k++)
+                    foreach (var (at, normal, _) in (ReadOnlySpan<(Flat3, Flat3, float)>)[cut[0], cut[k], cut[k + 1]])
+                        corners.Add(new() { Position = at + normal * .004f, Normal = Pack(normal, Body.Lift[t] + .015f), Light = _blinker, Mid = _blinker, Shade = _blinker });
+            }
+            // the same shape once more at 0.6 of its size, a little before it
+            int count0 = corners.Count - first;
+            if (count0 == 0) continue;
+            var middle = Vector3.Zero;
+            for (int i = first; i < first + count0; i++) middle += corners[i].Position / count0;
+            for (int i = first; i < first + count0; i++)
+            {
+                var n = corners[i].Normal.ToVector4();
+                var at = corners[i].Position;                                   // smaller across and upward only, or it would lie inside the lamp
+                corners.Add(corners[i] with { Position = new Vector3(at.X + end * .004f, middle.Y + (at.Y - middle.Y) * .6f, middle.Z + (at.Z - middle.Z) * .6f), Normal = Pack(new Flat3(n.X, n.Y, n.Z), n.W * .05f + .01f), Light = _blinkerMiddle, Mid = _blinkerMiddle, Shade = _blinkerMiddle });
+            }
         }
         return corners.Count == 0 ? null : new(graphics, corners.ToArray(), [.. Enumerable.Range(0, corners.Count)], []);
     }

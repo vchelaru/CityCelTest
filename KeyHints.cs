@@ -18,6 +18,7 @@ sealed class KeyHints
         ("J", "Quests"),
         ("G", "Car"),
         ("F", "Repair, fill up"),
+        ("Q E", "Turn signals"),
         ("R", "Restart"),
         ("T", "Time"),
         ("C", "Camera"),
@@ -50,9 +51,10 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] DrivingButtons =
     {
         ("Back", "Map"),
-        ("LB", "Quests"),
+        ("D-pad up", "Quests"),
         ("X", "Car"),
         ("D-pad down", "Repair, fill up"),
+        ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Start", Menu),
     };
