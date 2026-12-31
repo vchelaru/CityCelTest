@@ -22,7 +22,7 @@ public class TunnelMouthTests
     }
 
     /// <summary>The triangles around a place, counted from it.</summary>
-    sealed class Around(Vector3 middle, float reach)
+    internal sealed class Around(Vector3 middle, float reach)
     {
         readonly List<(Vector3 A, Vector3 AB, Vector3 AC)> _all = new();
         /// <summary>The lines there, in the world.</summary>

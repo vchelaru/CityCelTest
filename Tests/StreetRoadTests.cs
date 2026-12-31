@@ -80,6 +80,20 @@ public class StreetRoadTests
         Assert.Equal("road", Region.Hubs[1].Marks.Single().Kind);
     }
 
+    /// <summary>The fields of an open town lie over its whole ground, a rectangle around its streets. Another street that reaches farther makes that larger than the end of the first.</summary>
+    [Fact]
+    public void A_road_that_begins_inside_the_ground_of_an_open_town_is_found()
+    {
+        Region With(string more)
+        {
+            var plan = RegionPlan.Parse(Towns.Replace("hub Home H at 0,0\n", "hub Home H at 0,0\ncenter 0,0 dense=20 reach=60\n" + more));
+            plan.Land = new Landscape(new Land(Ground("lane=3.3")));
+            return RegionBuilder.Build(plan);
+        }
+        Assert.Empty(CityChecks.Buried(With("")));
+        Assert.Contains("over the ground of Home, which covers it: lead Lane on to the edge", CityChecks.Buried(With("road Far street 100,0 -> 160,0\nroad Up street 160,0 -> 160,125\n")).Single().Message);
+    }
+
     /// <summary>Slowly over the road and back: each way has one lane, which leads on into the one of the street.</summary>
     [Fact]
     public void Traffic_drives_both_ways_in_one_lane()

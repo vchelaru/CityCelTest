@@ -13,7 +13,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -60,6 +60,21 @@ public static class CityChecks
                 if (far > .05) yield return new(road.Line, FormattableString.Invariant($"{road.Name} runs {far:0.#} m past the level ground of {hub.Name} in the {way}. Shorten it, or make that ground larger in the line 'town {hub.Name}' of land.txt: it goes from {level.X0:0.#},{level.Y0:0.#} to {level.X1:0.#},{level.Y1:0.#}, and this street needs {needs.X0:0.#},{needs.Y0:0.#} to {needs.X1:0.#},{needs.Y1:0.#}"));
             }
         }
+    }
+
+    /// <summary>Roads out of an open town that begin inside its ground, a rectangle around all of its streets: its fields lie over them there.</summary>
+    public static IEnumerable<Mistake> Buried(Region region)
+    {
+        const double edge = 12;                                                      // the short piece at the town reaches about as far as its ground
+        foreach (var f in region.Freeways)
+            foreach (var (e, from) in new[] { (f.Plan.From, true), (f.Plan.To, false) })
+            {
+                if (!region.Plan.Open(e.Hub)) continue;
+                var ground = region.Hubs[region.Plan.Hubs.IndexOf(e.Hub)].Bounds.Grow(-1);
+                double s = 0;
+                while (s < f.Line.Length && f.Line.At(from ? s : f.Line.Length - s) is var (x, y) && ground.Contains(x, y)) s++;
+                if (s > edge) yield return new(f.Plan.Line, FormattableString.Invariant($"{f.Plan.Name} runs {s:0} m over the ground of {e.Hub.Name}, which covers it: lead {e.Road.Name} on to the edge of the town, {s:0} m farther"));
+            }
     }
 
     /// <summary>Crossings so close together that traffic has no lanes between them.</summary>
