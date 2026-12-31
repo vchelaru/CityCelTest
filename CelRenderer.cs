@@ -105,7 +105,7 @@ public sealed class Batch
     internal static float Farthermost = float.MaxValue;
     /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
     internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
-    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade.</summary>
+    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade. Only for the sides that the sun shines on, see CasterVS in Cel.fx.</summary>
     internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
@@ -366,7 +366,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     internal static readonly VertexDeclaration PlaceDeclaration = new(
@@ -437,7 +437,7 @@ public sealed class CelRenderer : IDisposable
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
-        (_depths, _near, _riding, _super) = (p["Depths"], p["Near"], p["Riding"], p["Super"]);
+        (_depths, _near, _riding, _sunk, _super) = (p["Depths"], p["Near"], p["Riding"], p["Sunk"], p["Super"]);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
 
@@ -594,7 +594,14 @@ public sealed class CelRenderer : IDisposable
                     }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
-                    else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                    else
+                    {
+                        _sunk.SetValue(Batch.SetLand);
+                        _caster.Apply();
+                        foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                        _sunk.SetValue(0f);
+                        _caster.Apply();
+                    }
                 }
             _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there

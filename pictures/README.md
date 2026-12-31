@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Roads](roads.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/mark85-bank-light.jpg" width="360" alt="Mark 85: the bank beside Furumichi, before with a sunny stripe between it and its shadow, after gentle and lit as it lies"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Hail ground](hail-ground.md)
 
 <a href="hail-ground.md"><img src="2026-12-31-hail-ground/on-freeway.jpg" width="360" alt="The road on top of the freeway stays white (left before, right after)"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="360" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a>
 
 ## [Flicker](flicker.md)
 
