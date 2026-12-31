@@ -913,6 +913,7 @@ public sealed partial class CityGame : Game, ITogether
     internal Day Day => _day;
     internal CarState Car => _car.State;
     internal bool ShowsKeys => _dashboard.ShowsKeys;
+    internal Dashboard Dashboard => _dashboard;
     internal string Hints => _dashboard.Hints;
     internal string DryKey => _dashboard.DryKey;
     internal bool ShowsFlyKeys => _flyKeys!.All.Visible;
@@ -1022,6 +1023,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        _dashboard.Keep();
         _renderer.Super = _runs.Super ?? _sharpness.Now;
         bool paused = _pause.Open;
         _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
