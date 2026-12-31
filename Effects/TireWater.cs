@@ -23,7 +23,7 @@ public sealed class TireWater
     const float SlideFull = 5;                      // m/s of a tire that slides to its outer side, at which that adds the most
     const float Eases = .12f;                       // seconds in which a sheet takes a new size
     const float Least = .015f;                      // a smaller one is none
-    const int Along = 24, Up = 5, Loose = 9;        // pieces of a sheet along it and up, and its drops
+    const int Along = 16, Up = 4, Loose = 9;        // pieces of a sheet along it and up, and its drops
     const float Runs = 7;                           // radians a second of the waves along the rim
     const float Roof = 1;                           // m: what is higher than this over the tire keeps the rain off the road
 
