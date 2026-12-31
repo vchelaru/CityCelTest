@@ -1,4 +1,4 @@
-# Tire marks, tire smoke, exhaust and steam. Edit, save, and press H in the running app to load it again. No rebuild. 0 turns a thing off.
+# Tire marks, tire smoke, exhaust, steam, and leaves and dust in the wind. Edit, save, and press H in the running app to load it again. No rebuild. 0 turns a thing off.
 # name            value     unit      what it does
 
 mark_darkness     0.22    # 0 to 1    0 to 0.4.    How much the ground darkens where marks lie on top of each other. One hard slide gives about half.

@@ -75,8 +75,22 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
     /// <summary>Whether a car at a place is on the same ground as the circle, and not on a deck above it or a street below.</summary>
     public bool Holds(Spot spot, System.Numerics.Vector2 car, float height) => Find(spot)?.Mesh?.Floor(car - spot.Place) is { } z && MathF.Abs(z - height) < 1.5f;
 
-    /// <summary>After the sky and before the outlines. Returns the number of draw calls.</summary>
-    public int Draw(System.Numerics.Vector2 origin)
+    public bool HasRims
+    {
+        get
+        {
+            for (int i = 0; i < _all.Count; i++) if (_all[i].Vertices != null) return true;
+            return false;
+        }
+    }
+
+    /// <summary>The paint on the ground, after the sky and before the outlines, which stay on top of it. Returns the number of draw calls.</summary>
+    public int DrawGround(System.Numerics.Vector2 origin) => Draw(origin, false);
+
+    /// <summary>The rims, after the outlines: they are see-through and stand up, so lines behind them would be drawn on top. Returns the number of draw calls.</summary>
+    public int DrawRims(System.Numerics.Vector2 origin) => Draw(origin, true);
+
+    int Draw(System.Numerics.Vector2 origin, bool rims)
     {
         int calls = 0;
         device.BlendState = BlendState.AlphaBlend;
@@ -86,13 +100,15 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
         {
             var c = _all[i];
             if (c.Vertices == null) continue;
+            var (from, count) = rims ? (c.Mesh!.Ground, c.Index!.IndexCount - c.Mesh.Ground) : (0, c.Mesh!.Ground);
+            if (count == 0) continue;
             var at = c.Spot.Place - origin;
             _at.SetValue(new Vector3(at.X, at.Y, 0));
             _radius.SetValue(c.Spot.Radius);
             _pass.Apply();
             device.SetVertexBuffer(c.Vertices);
             device.Indices = c.Index;
-            device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, c.Index!.IndexCount / 3);
+            device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, from, count / 3);
             calls++;
         }
         return calls;

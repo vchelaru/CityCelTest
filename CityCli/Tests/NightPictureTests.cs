@@ -35,4 +35,17 @@ public class NightPictureTests
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 5000, text);
     }
+
+    /// <summary>
+    /// Whether a window is lit is drawn from its number and that of its building, which an RTX 5060 gave each pixel a little differently: whole panes were
+    /// speckled and flickered. A Radeon shows none of it, so there this passes either way.
+    /// </summary>
+    [Fact]
+    public void Each_window_is_lit_or_dark_as_a_whole()
+    {
+        using var f = new Folder(File.ReadAllText(Path.Combine(Folder.Real, "Tests", "tiny_town.txt")), here: false);
+        var (text, code) = f.Draw("windows", "Machi.Omote at 100 north", "--hour", "22:00");
+        Assert.True(code == 0, text);
+        Assert.True(int.Parse(text.Split(' ')[0]) < 300, text);
+    }
 }

@@ -889,6 +889,12 @@ float Chance(float2 p)
     return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
 }
 
+// A whole number that is the same in all corners of a face. Some graphics cards give each pixel a slightly different one, and Chance makes speckles of that
+float Whole(float x)
+{
+    return floor(x + .5);
+}
+
 NightOut NightVS(SolidIn i)
 {
     NightOut o;
@@ -925,6 +931,7 @@ float Hard(float x, float at)
 // What is seen through the glass of a shop: a room 1.4 m deep, painted on its back wall in flat colors, which moves behind the glass as the eye does
 float3 Inside(NightOut i, float3 n)
 {
+    i.Cell.z = Whole(i.Cell.z);
     float3 d = i.World.xyz - Eye;
     float deep = 1.4 / max(-dot(d, n), .5 * length(d) * .3);
     float x = i.Cell.x + dot(d.xy, float2(-n.y, n.x)) * deep, z = i.Cell.y + d.z * deep;
@@ -1007,6 +1014,8 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         float kind = i.Normal.w;
         if (kind > 0)
         {
+            i.Painted.w = Whole(i.Painted.w);
+            i.Cell.z = Whole(i.Cell.z);
             // 240: a window. 236: one as wide as several rooms. 232: a wall of glass. 224: a shop's. 216: it shines in its own color. 208: tail lamps. 200: head lamps
             float2 room = kind > 238 ? 0 : float2(floor(i.Cell.x / 2.4 + 100), kind > 234 ? 0 : floor(i.Cell.y / 3.6));
             float a = Chance(float2(i.Painted.w + room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, i.Painted.w * 3 + room.x + 5));
@@ -1393,6 +1402,7 @@ technique Boxes { pass P { VertexShader = compile vs_3_0 BoxVS(); PixelShader = 
 // Lit windows, as many as the walls have glass: the color, and w: 1 where one is
 float4 LitWindow(NightOut i, float size)
 {
+    i.Cell.z = Whole(i.Cell.z);
     float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * size) + 100);
     float a = Chance(float2(room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, room.x + 5));
     return float4(b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46), step(a, i.Painted.w / 255 * LitShare));
@@ -1453,6 +1463,8 @@ float2 CloudSteps;                  // how much a side must face the sun to be l
 float4 CloudMist;                   // the color of the mist inside, w: how much of the picture it is
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
+float4 CoverFrom;                   // xy: where the eye is in the field, z: how high over it the layer is, both for the size of the field, w: how closed it is, 1.1 times that
+
 struct CloudOut
 {
     float4 Clip : POSITION0;
@@ -1475,12 +1487,21 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     return o;
 }
 
+float4 CloudWet;                    // the haze of the rain on them, as Air is on the land, w: how much of it there is high overhead. z is 0 without rain
+
+// How much haze lies over a cloud. In rain as much as over a hill at the same distance, and less high up, so that the large shapes stay
+float CloudHaze(float d, float up)
+{
+    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z * lerp(1, CloudWet.w, smoothstep(.04, .22, up));
+    return max((1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z, wet);
+}
+
 // Far away they turn into the haze, and at their end into the sky behind them
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
-    return lerp(c, SkyBands(p / d), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
+    c = lerp(c, AirColor, CloudHaze(d, p.z / d));
+    return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
 float4 CloudPS(CloudOut i) : COLOR0
@@ -1563,6 +1584,52 @@ float4 RainPS(float strength : TEXCOORD0) : COLOR0
 }
 
 technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }
+
+// ---- the closed layer over the clouds, see CloudCover.cs. In place of the sky, after sun, moon and stars
+float4 CoverLook;                   // x, y: how steep a lump is that is not dark, and one that is light, zw: a little to the side, toward the sun
+texture CoverMap;
+sampler2D CoverSampler = sampler_state
+{
+    Texture = <CoverMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Wrap; AddressV = Wrap;
+};
+
+float4 CoverPS(SkyOut i) : COLOR0
+{
+    float3 ray = normalize(i.Ray);
+    float up = max(ray.z, .01), d = CoverFrom.z / up;
+    float2 at = CoverFrom.xy + ray.xy * d, c = tex2D(CoverSampler, at).rg;
+    d /= CloudFrom.z;
+    float steep = c.g - tex2D(CoverSampler, at + CoverLook.zw).g, w = max(fwidth(steep), .0005), edge = CoverFrom.w - c.r, e = max(fwidth(c.r), .0002);
+    float3 color = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((steep - CoverLook.y) / w + .5)), saturate((steep - CoverLook.x) / w + .5));
+    color = Flashed(color, Eye + ray * d);
+    // the line around a gap, as around a cloud
+    color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
+    color = lerp(color, AirColor, CloudHaze(d, ray.z));
+    // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
+    float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
+    return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));
+}
+
+// Into the map of the shade: where the layer stands before the sun
+struct CoverShadeOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; };
+
+CoverShadeOut CoverShadeVS(float3 corner : POSITION0)
+{
+    CoverShadeOut o;
+    o.Clip = float4(corner.x, -corner.y, .5, 1);
+    o.At = corner.xy * .5 + .5 + CoverLook.xy;
+    return o;
+}
+
+float4 CoverShadePS(CoverShadeOut i) : COLOR0
+{
+    float inside = .3 + (CoverFrom.w - tex2D(CoverSampler, i.At).r) * 3;         // .3 at the outline, as of a cloud
+    clip(inside);
+    return float4(inside, 1, 0, 1);
+}
+
+technique CloudCover { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 CoverPS(); } }
+technique CloudCoverShade { pass P { VertexShader = compile vs_3_0 CoverShadeVS(); PixelShader = compile ps_3_0 CoverShadePS(); } }
 
 technique CloudNear { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudNearPS(); } }
 technique CloudLineNear { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLineNearPS(); } }
