@@ -83,7 +83,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * (kind == PuffKind.Fire ? .2f : .35f), Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + (kind == PuffKind.Fire ? .12f : .35f) * a), Wind = _wind, Light = light, Shade = shade, From = from, Wreck = wreck,
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * (kind == PuffKind.Fire ? .2f : .35f), Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + (kind == PuffKind.Fire ? .2f : .35f) * a), Wind = _wind, Light = light, Shade = shade, From = from, Wreck = wreck,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }
@@ -120,7 +120,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     {
         if (kind != PuffKind.Fire) return Steam.Bulk(age);
         float grown = Math.Min(.35f + age * 9, 1), gone = Math.Max(age - .72f, 0) / .28f;
-        return grown * (.46f + .54f * MathF.Pow(age, .8f)) * (1 - gone * gone);
+        return grown * (.52f + .48f * MathF.Pow(age, .8f)) * (1 - gone * gone);
     }
 
     /// <summary>Writes every puff that shows at a time, oldest first, and returns how many. Those right in front of the eye are smaller.</summary>

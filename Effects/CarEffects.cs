@@ -28,7 +28,7 @@ public sealed class CarEffects
     const float SmokeRate = 24, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hottest, and puffs of the exhaust
     /// <summary>How many wrecks can burn at a time.</summary>
     public const int Wrecks = 24;
-    const float FireRate = 6.5f;                             // per second, of one wreck
+    const float FireRate = 5;                                // per second, of one wreck
     const float FireWide = .48f;                            // m, half the width of the fire of a small car. Larger ones have larger balls
     const int Cluster = 3;
     const float UsualTire = .13f;                           // m wide: a wider one makes bigger puffs
@@ -356,8 +356,8 @@ public sealed class CarEffects
         if (due < 1) return;
         due -= 1;
         int n = fires.Made;
-        // left and right in turns, and before and behind in pairs: seen from any side they don't stand in a row
-        var side = across * (n % 2 * 2 - 1) + along * (.9f * (n / 2 % 2 * 2 - 1));
+        // left and right in turns, never as far as the one before, and ahead and behind in pairs: seen from any side they don't stand on each other
+        var side = across * ((n % 2 * 2 - 1) * (.35f + 1.3f * (n * .618f % 1))) + along * (.9f * (n / 2 % 2 * 2 - 1));
         fires.Add(at + side * .2f, velocity * .5f + side * 1.05f - new Vector3(0, 0, .5f), PuffKind.Fire, (1.3f + 2.1f * Settings.FireSmoke) / torn, .64f * wide / FireWide, Time, from: from, wreck: wreck);
     }
 
