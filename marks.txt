@@ -322,12 +322,12 @@
   view: eye=-4737.0127,-1267.7461,343.0310 way=-0.872376,0.462507,-0.158260 wide=69.98 window=1280,720 mouse=1028,408 hour=14.1683 car=-4742.579,-1264.795,152.083
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=361.642,144.657 flash=none last=never commit=35d1a08cb144a1b7f9bf2f5d466f8e2b2060e02e
 
-80 open
+80 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
   under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4495.980,-1310.063,341.140, 12.8 m away, Yunohana.Yukemuri at 154 south
   view: eye=-4490.9722,-1298.5852,343.6401 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=426,409 hour=14.1214 car=-4494.582,-1303.377,-126.992
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=260.066,104.027 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
 
-81 open
+81 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
   under: ground or rail at -4096.00,-1024.00,341.00 turn 0, hit -4492.622,-1305.327,341.140, 7.4 m away, Yunohana.Yukemuri at 157 south
   view: eye=-4490.9722,-1298.5852,343.6402 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=265,569 hour=14.1336 car=-4494.582,-1303.377,-126.992
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=283.743,113.497 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
