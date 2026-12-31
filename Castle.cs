@@ -1,29 +1,10 @@
-using CityGen;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics.PackedVector;
 
 namespace CityCelTest;
 
-/// <summary>The castle on the hill of land.txt ("stands castle"): a stone base and white floors that get smaller, each with its roof. It is made here and has no file in Content/Models.</summary>
+/// <summary>The castle on the hill of land.txt ("stands castle"): a stone base and white floors that get smaller, each with its roof. See MadeHere.</summary>
 static class Castle
 {
-    public static bool Is(string piece) => Catalog.Kind(piece) == "castle";
-
-    public static (SolidVertex[], int[], Edge[], string[], int[]) Make(Palette palette)
-    {
-        var (corners, index, edges, names, of) = (new List<SolidVertex>(), new List<int>(), new List<Edge>(), new List<string>(), new List<int>());
-        Shape((a, b, c, d, color) =>
-        {
-            if (!names.Contains(color)) names.Add(color);
-            var (light, mid, shade) = palette[color];
-            var n = new NormalizedShort4(new Vector4(Vector3.Normalize(Vector3.Cross(c - a, d - b)), 0));
-            int o = corners.Count;
-            foreach (var p in new[] { a, b, c, d }) { corners.Add(new() { Position = p * Scale, Normal = n, Light = light, Mid = mid, Shade = shade }); of.Add(names.IndexOf(color)); }
-            index.AddRange([o, o + 1, o + 2, o, o + 2, o + 3]);
-        }, (a, b, width, size) => edges.Add(new(a * Scale, b * Scale, Vector3.UnitZ, Vector3.UnitZ, 1, width, size * Scale, 0)));
-        return (corners.ToArray(), index.ToArray(), edges.OrderByDescending(e => e.Size).ToArray(), names.ToArray(), of.ToArray());
-    }
-
     /// <summary>How much larger than a real one: it shows over the roofs from 800 m away.</summary>
     public const float Scale = 2f;
 

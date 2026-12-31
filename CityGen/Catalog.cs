@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "edge", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle" };
+        "edge", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle", "culvert" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };
@@ -17,6 +17,9 @@ public static class Catalog
     public static IEnumerable<BuildingType> Own => _own.Values;
     public static BuildingType? OwnType(string name) => _own.GetValueOrDefault(name);
     public static bool IsBuiltIn(string kind) => BuildingKinds.Contains(kind) || OtherKinds.Contains(kind);
+
+    /// <summary>Pieces whose models the game makes itself, see MadeHere.cs, and that have no file.</summary>
+    public static bool InCode(string name) => Kind(name) is "castle" or "culvert" || IsHomeShape(name);
 
     public static string Kind(string name) => name.Split('_')[0];
     public static bool IsBuilding(string name) => BuildingKinds.Contains(Kind(name)) || _own.ContainsKey(name);
@@ -84,6 +87,7 @@ public static class Catalog
             case "shop" when part[1] is "fruit" or "flower" or "fish":
                 double w = int.Parse(part[2]) / 10.0;
                 return new[] { Box(-w * .2, -.45, 1.05, .45) };                 // crates of goods in front
+            case "culvert": return new[] { Box(0, .2, 1.7, .2) };
             case "castle": return new[] { Box(0, 0, 48, 38) };
             case "torii": return new[] { Box(-3.5, 0, .37, .37), Box(3.5, 0, .37, .37) };
             case "arch":
