@@ -133,9 +133,42 @@ float3 Swung(float2 across, float hangs, float own, float3 at)
     return float3(across * pulled * s, hangs - pulled * c);
 }
 
+float4 Fronts, Gusts;               // of two waves that run over the fields: radians for each m to the east and to the north; and how far they have come, and how strong each is
+
+// How hard it blows at a point just now, 0 to 1, and in y a phase for small swings. The fronts are no straight lines: how they curve doesn't follow the wind, or it would jump when the wind turns. All of it fits 1024 m
+float2 Gust(float2 at)
+{
+    float curve = sin(dot(at, float2(23, -14) * 6.2831853 / 1024)), g = .5 + .5 * dot(sin(float2(dot(at, Fronts.xy), dot(at, Fronts.zw)) - Gusts.xy + curve), Gusts.zw);
+    return float2(g * g * (3 - 2 * g), dot(at, float2(170, 140) * 6.2831853 / 1024));
+}
+
+// How much of the wind there still is so far away, as for the trees
+float Blows(float3 at) { return saturate((SwayEnds.y - distance(at, Eye)) * SwayEnds.x); }
+
+// What grows on a field bends where a gust passes, each corner by itself, so that a field stays whole. v: in the model, turned: from its place. bends, hangs: see Copy.Waving
+float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
+{
+    float3 at = place.xyz + turned;
+    float2 gust = Gust(at.xy), aside = Breeze.xy * (Blows(at) * bends * (.3 + 1.1 * gust.x + .12 * sin(Rhythm.y * 2 + gust.y)));
+    if (hangs > 0)
+    {
+        if (v.z < .3 || v.z > hangs) return 0;                         // the legs of the rack, and its bar
+        float s, c;
+        sincos(place.w, s, c);
+        return float3(float2(-s, c) * (dot(aside, float2(-s, c)) * (hangs - v.z)), 0);
+    }
+    if (v.z <= 0) return 0;
+    float3 bent = float3(aside * (v.z * v.z / (v.z + .2)), v.z);
+    return bent * (v.z / length(bent)) - float3(0, 0, v.z);
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
-    if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
+    if (!IsTree(paint))
+    {
+        float3 on = Turn(v, place.w, paint.w, lean);
+        return paint.y < -.5 ? on + Waved(v, on, place, -paint.y, paint.z) : on;
+    }
     // a piece of several trees has the number and the middle of each one, in half meters, in the height of its corners, see HandOver in CelModel. Each stays as round as it is
     float part = Part(v.z), s, c;
     v.z -= part * 32;
@@ -263,6 +296,9 @@ SolidOut SolidVS(SolidIn i)
         o.Mid *= hue;
         o.Shade *= hue;
     }
+    // a gust shows as a darker band that runs over the field, as what is bent turns its side to the sky
+    if (i.Paint.y < -.5 && !IsTree(i.Paint) && i.Paint.z == 0)
+        o.Light.rgb = lerp(o.Light.rgb, o.Mid, smoothstep(.35, .65, Gust(o.World.xy).x) * saturate(length(Breeze.xy) * 4) * Blows(o.World.xyz) * .85);
     o.Light.rgb = Tint(o.Light.rgb, TintLight);
     o.Mid = Tint(o.Mid, TintMid);
     o.Shade = Tint(o.Shade, TintShade);
@@ -1380,12 +1416,13 @@ SolidIn Boxed(BoxIn i)
     return o;
 }
 
+// A box that isn't there yet shrinks to a point. Its w stays: with a 1 there, NVIDIA's driver took it to be 1 for all boxes, and divided everything they hand on by the distance
 FadeOut BoxVS(BoxIn i)
 {
     FadeOut o;
     o.Of = SolidVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 
@@ -1394,7 +1431,7 @@ NightFadeOut NightBoxVS(BoxIn i)
     NightFadeOut o;
     o.Of = NightVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 

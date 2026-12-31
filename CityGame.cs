@@ -121,6 +121,8 @@ public sealed partial class CityGame : Game
     public bool Done { get; private set; }
 
     static CityGame? _hidden;
+    /// <summary>The mouse of a hidden game.</summary>
+    internal MouseState Hand { get; set; }
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
@@ -625,7 +627,7 @@ public sealed partial class CityGame : Game
         bool letGoZ = _letGoZ;
         _letGoZ = false;
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
-        MouseState mouse = hidden ? default : Mouse.GetState(), lastMouse = _mouse;
+        MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
         GamePadState pad = hidden ? default : Pad(), lastPad = _pad;
         _pad = pad;
@@ -644,6 +646,7 @@ public sealed partial class CityGame : Game
             base.Update(time);
             return;
         }
+        if (GoOnJumping(seconds)) { base.Update(time); return; }
         var input = new DriverInput();
         float lookRight = 0, lookAhead = 0;
         bool taken = IsActive && Screens(keys, last, pad, lastPad);
@@ -652,7 +655,7 @@ public sealed partial class CityGame : Game
         {
             if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Begin("R"); _worldMap.Open = false; }
             if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
-            if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) ClickMap(mouse.Position);
+            if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) BeginJump(mouse.Position);
         }
         _aiming = false;
         if (Waits) { base.Update(time); return; }                                               // everything, the car too
@@ -751,7 +754,7 @@ public sealed partial class CityGame : Game
         MovePeople(Traffic.Player.Of(car));
         Smoke(car);
         Session?.Step(car);
-        Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
+        Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
@@ -813,22 +816,12 @@ public sealed partial class CityGame : Game
     internal CityRuns Runs { set => (_runs, Done) = (value, false); }
 
     internal void ShowMap(bool open) => _worldMap.Open = open;
+    internal bool ShowsMap => _worldMap.Open;
+    internal bool AllThere => _surroundings!.AllThere;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
     internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(_source, _around, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
-
-    /// <summary>Puts the car on the road that is closest to this pixel of the map, and closes the map.</summary>
-    internal void ClickMap(Point pixel)
-    {
-        var land = WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y));
-        int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
-        var region = Beside.Wait(_source.Ask(closest)).Region;
-        Need(LaneSpots.Nearest(region, null, _car.Values, land).Position);
-        var (position, heading) = LaneSpots.Nearest(region, _world, _car.Values, land);
-        Put(position, heading, "map");
-        _free = _worldMap.Open = false;
-    }
 
     /// <summary>Lets time pass around the car.</summary>
     internal void Wait(float seconds)
@@ -944,6 +937,7 @@ public sealed partial class CityGame : Game
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
+            DrawJump();
             if (paused) _pause.Draw(time);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
@@ -970,8 +964,8 @@ public sealed partial class CityGame : Game
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
+        _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(_rain.Falls), Sky.Drifted, Haze.Wet);
-        _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung);
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
@@ -1003,6 +997,7 @@ public sealed partial class CityGame : Game
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
+        DrawJump();
         if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         base.Draw(time);
@@ -1064,13 +1059,15 @@ public sealed partial class CityGame : Game
         _sprites.End();
     }
 
-    void Ring(Vector2 middle, float strength)
+    /// <summary>turn: how often a gap has gone round it.</summary>
+    void Ring(Vector2 middle, float strength, float radius = 18, float wide = 2, Color? color = null, float turn = 0)
     {
         const int sides = 40;
         for (int i = 0; i < sides; i++)
         {
             float a = i * MathF.Tau / sides;
-            _sprites.Draw(_dot, middle + 18 * new Vector2(MathF.Cos(a), MathF.Sin(a)), null, Color.Yellow * strength, a, new Vector2(.5f), new Vector2(2, 3), SpriteEffects.None, 0);
+            float left = turn == 0 ? strength : strength * MathF.Min(4 * ((float)i / sides - turn + MathF.Ceiling(turn)) % 4, 1);
+            _sprites.Draw(_dot, middle + radius * new Vector2(MathF.Cos(a), MathF.Sin(a)), null, (color ?? Color.Yellow) * left, a, new Vector2(.5f), new Vector2(wide, radius / 6), SpriteEffects.None, 0);
         }
     }
 

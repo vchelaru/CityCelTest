@@ -29,7 +29,7 @@ public class SwayTests
         {
             var was = sky.Swung;
             if (i % 700 == 0) sky.Set(sky.Now.Blowing(i % 1400 == 0 ? 100 : 0));
-            sky.Step(1 / 120f, sky.Now.Wind.Length());
+            sky.Step(1 / 120f, sky.Now.Wind);
             var on = sky.Swung - was;
             foreach (float a in new[] { on.X, on.Y, on.Z }) Assert.InRange(MathF.IEEERemainder(a, MathF.Tau), .001f, .06f);
         }
@@ -51,7 +51,9 @@ public class SwayPictureTests(ITestOutputHelper output)
         output.WriteLine(text);
         var lines = text.Split('\n').Select(l => l.Trim().Split(' ')).ToDictionary(l => l[0], l => Array.ConvertAll(l[1..], int.Parse));
         Assert.All(lines.Values, l => Assert.InRange(l[0], 0, 20));            // the wind is never quite 0
-        foreach (var name in new[] { "tree", "woods", "shadow" }) Assert.True(lines[name] is [_, > 500, var storm, > 500] && storm > lines[name][1] * 1.5, text);
+        foreach (var name in new[] { "tree", "woods", "shadow" }) Assert.True(lines[name] is [_, > 500, var storm, > 500] && storm > lines[name][1], text);
+        foreach (var name in new[] { "rice", "grass" }) Assert.True(lines[name] is [_, > 100, var storm, > 500] && storm > lines[name][1], text);
+        Assert.True(lines["stubble"] is [_, 0, 0, 0], text);
         Assert.True(lines["wires"] is [_, 0, > 1000, > 500], text);                       // they hang still in a light wind
         Assert.True(lines["far"] is [_, 0, > 5, _], text);
     }

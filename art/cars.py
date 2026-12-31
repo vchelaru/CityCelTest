@@ -16,6 +16,7 @@ WHEELS = {                                       # radius, width, size of the ri
     "offroad": (.42, .27, .56, 6),
     "van": (.30, .18, .58, 8),
     "storm": (.36, .26, .54, 6),
+    "super": (.34, .28, .80, 5),
 }
 
 
@@ -25,8 +26,18 @@ def wheel(name, car):
     m.cyl((0, -w / 2, 0), (0, w / 2, 0), r, "tyre", seg=28)
     for s in (-1, 1):
         y = lambda out: s * (w / 2 + out)
-        m.cyl((0, y(0), 0), (0, y(.012), 0), r * rim, "hub" if car != "van" else "chrome", seg=20)
+        m.cyl((0, y(0), 0), (0, y(.012), 0), r * rim, {"van": "chrome", "super": "trim"}.get(car, "hub"), seg=20)
         m.cyl((0, y(.012), 0), (0, y(.024), 0), r * .17, "bumper", seg=10)
+        for i in range(spokes if car == "super" else 0):          # a dark rim with pairs of thin spokes
+            a = i * math.tau / spokes
+            for lean in (-.20, .20):
+                p0, p1 = (Vector((math.cos(t), 0, math.sin(t))) * r * rim * k for t, k in ((a, .12), (a + lean, .97)))
+                across = Vector((-math.sin(a), 0, math.cos(a))) * r * .035
+                out = [Vector((0, y(o), 0)) for o in ((.010, .022) if s > 0 else (.022, .010))]
+                ring = [p0 - across, p0 + across, p1 + across, p1 - across]
+                m.hexa([q + out[0] for q in ring], [q + out[1] for q in ring], "hub")
+        if car == "super":
+            continue
         for i in range(spokes):                  # holes in the rim, so it can be seen turning
             a = i * math.tau / spokes
             c = Vector((math.cos(a), 0, math.sin(a))) * r * rim * .66
@@ -450,4 +461,118 @@ def storm(name):
     signs.build(name + "_signs", "signs")
     d.build(name + "_details", "cars")
     pipes(name, -2.32, .32, (-.52,))
+    return {}
+
+
+def loft(stations):
+    """A body between cross sections. Each is x and the points of its left half (y, z), from the bottom up; the right half is its mirror image."""
+    m, k = Mesh(), 2 * len(stations[0][1])
+    for x, half in stations:
+        m.v += [(x, -y, z) for y, z in half] + [(x, y, z) for y, z in half[::-1]]
+    return m, k
+
+
+def skin(m, k, paint):
+    n = len(m.v) // k
+    for i in range(n - 1):
+        for a in range(k):
+            c = (a + 1) % k
+            m._f((i * k + a, (i + 1) * k + a, (i + 1) * k + c, i * k + c), paint)
+    m._f(range(k), paint)
+    m._f(range(n * k - 1, (n - 1) * k - 1, -1), paint)
+    return m
+
+
+SUPER = [                                        # x, and from below: the underside, the sill, the fold along the side, the shoulder, the inner edge of the deck
+    (-2.26, [(.80, .37), (.90, .42), (.95, .68), (.90, .90), (.55, .90)]),
+    (-1.30, [(.90, .16), (.99, .22), (.99, .64), (.93, .91), (.66, .87)]),
+    (-.88, [(.90, .15), (.99, .20), (.99, .64), (.93, .89), (.68, .84)]),
+    (-.28, [(.88, .15), (.96, .19), (.92, .48), (.86, .80), (.70, .78)]),
+    (.55, [(.88, .15), (.95, .19), (.92, .44), (.87, .77), (.70, .75)]),
+    (.92, [(.90, .15), (.99, .20), (.99, .60), (.93, .80), (.64, .74)]),
+    (1.34, [(.90, .15), (.99, .20), (.99, .62), (.93, .82), (.60, .73)]),
+    (1.76, [(.90, .15), (.98, .20), (.98, .56), (.90, .745), (.55, .70)]),
+    (2.06, [(.88, .15), (.94, .20), (.94, .48), (.86, .60), (.50, .59)]),
+    (2.30, [(.85, .15), (.89, .19), (.89, .35), (.84, .41), (.50, .40)]),
+]
+
+
+def super(name):
+    """A supercar with the engine behind the seats: very low and wide, the cab far ahead, folds instead of curves, lamps like a Y."""
+    paint, W, axles, r = "lime", .99, (-1.30, 1.34), WHEELS["super"][0]
+    ob = skin(*loft(SUPER), paint).build(name + "_body", "cars", .022, None, 2)
+    ob.modifiers["Bevel"].harden_normals = False
+    for p in ob.data.polygons:                   # its folds are sharp, so every face has one shade
+        p.use_smooth = False
+    arches(ob, name, None, paint, W, axles, r)
+    below(name, axles, 3.3, 1.30, .15, .64, .62)
+
+    def at(x):                                   # the cross section there
+        for (x0, a), (x1, b) in zip(SUPER, SUPER[1:]):
+            if x <= x1:
+                t = (x - x0) / (x1 - x0)
+                return [(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t) for p, q in zip(a, b)]
+
+    d, holes, seams, panes, frames = (Mesh() for _ in range(5))
+    T, top, z0 = .55, 1.12, .73
+    cab, rear, front, sides = cabin(name, paint, corners(-1.72, 1.24, .80, z0), corners(-.44, .14, T, top), .025)
+    glass(d, panes, front, rr(.06, .10, .94, .93, .04, .05), paint, "glass", .20, .84)
+    glass(d, panes, rear, rr(.16, .74, .84, .95, .03, .03), paint, "glass", .78, .92)
+    for i, v in enumerate((.40, .50, .60)):      # louvres over the engine
+        d.solid(rear, [(.13 + .02 * i, v), (.87 - .02 * i, v), (.86 - .02 * i, v + .065), (.14 + .02 * i, v + .065)], "black", .022)
+    for s in (-1, 1):
+        f, flip = ((lambda u: u), 1) if s < 0 else ((lambda u: 1 - u), -1)
+        for pane in ([(.20, .40), (.40, .24), (.40, .84)], [(.45, .20), (.92, .20), (.92, .86), (.45, .86)]):
+            glass(d, panes, sides[s], [(f(u), v) for u, v in pane][::flip], paint, v0=.30, v1=.78)
+        for u in (.425, .955):
+            pillar(frames, sides[s], s, u, paint)
+    carve(cab, name + "_cabin", None, panes, frames)
+
+    # ---- tail: a black hexagon across it with a lamp like a Y at each end, two large exhausts in the middle, a diffuser below, a lip above
+    tail = [(-2.26, .93, .42), (-2.26, -.93, .42), (-2.26, -.90, .90), (-2.26, .90, .90)]
+    holes.solid(tail, [(.03, .56), (.11, .16), (.89, .16), (.97, .56), (.92, .88), (.08, .88)], "black", .05, -.06, "black")
+    for flip in (lambda u: u, lambda u: 1 - u):
+        y = [(.355, .60), (.165, .60), (.095, .82), (.060, .80), (.125, .57), (.085, .33), (.120, .28), (.165, .50), (.355, .50)]
+        d.solid(tail, [(flip(u), v) for u, v in (y if flip(0) == 0 else y[::-1])], "taillamp", .004, -.055)
+    d.solid(tail, rounded(.39, .42, .61, .70, .006, .03), "plate", -.010, -.055)
+    for s in (-1, 1):
+        d.cyl((-2.18, s * .12, .385), (-2.38, s * .12, .385), .095, "chrome", cap="black", seg=6)
+    low = Mesh()
+    low.prism([(-1.70, .15), (-1.60, .40), (-2.24, .40), (-2.26, .36)], -.86, .86, "black")
+    for y in (-.70, -.48, -.26, .26, .48, .70):
+        low.prism([(-1.80, .16), (-2.24, .24), (-2.28, .37), (-1.70, .37)][::-1], y - .014, y + .014, "trim")
+    low.box((.0, .96, .165), (1.70, .07, .06), "trim")
+    low.box((.0, -.96, .165), (1.70, .07, .06), "trim")
+    low.prism([(2.05, .13), (2.37, .13), (2.37, .16), (2.05, .17)], -.88, .88, "bumper")     # the bumpers, which can fall off
+    low.box((-2.27, 0, .40), (.10, 1.78, .075), "bumper")
+    low.build(name + "_skirts", "cars")
+    lip = Mesh()
+    lip.prism([(-2.36, .945), (-2.02, .895), (-2.02, .915), (-2.36, .975)], -.86, .86, paint)
+    lip.build(name + "_lip", "cars")
+
+    # ---- nose: two hexagons that take in air, and above them thin lamps like a Y in black corners
+    nose = [(2.30, -.89, .17), (2.30, .89, .17), (2.30, .86, .40), (2.30, -.86, .40)]
+    brow = [(2.30, -.84, .41), (2.30, .84, .41), (2.06, .86, .60), (2.06, -.86, .60)]
+    for flip in (lambda u: u, lambda u: 1 - u):
+        turn = (lambda q: q) if flip(0) == 0 else (lambda q: q[::-1])
+        holes.solid(nose, turn([(flip(u), v) for u, v in ((.04, .50), (.09, .10), (.34, .10), (.41, .50), (.36, .88), (.07, .88))]), "black", .05, -.09, "black")
+        d.solid(brow, turn([(flip(u), v) for u, v in ((.015, .20), (.10, .10), (.315, .40), (.315, .56), (.09, .92), (.02, .92))]), "black", .008, -.03)
+        d.solid(brow, turn([(flip(u), v) for u, v in ((.045, .20), (.10, .20), (.17, .42), (.295, .42), (.295, .56), (.17, .56), (.09, .84), (.045, .84), (.125, .49))]), "headlamp", .020, -.03)
+    hood = [(1.76, -.55, .70), (1.76, .55, .70), (1.34, .60, .73), (1.34, -.60, .73)]
+    for u0, u1, lean in ((.10, .40, .06), (.60, .90, -.06)):
+        d.solid(hood, [(u0, .25), (u1, .25), (u1 + lean, .62), (u0 + lean, .62)], "black", .012)
+
+    # ---- sides: a large intake before the rear wheel, the door, mirrors on thin arms
+    for s in (-1, 1):
+        f, way = ((lambda u: u), 1) if s < 0 else ((lambda u: 1 - u), -1)
+        q = side(s, -.88, -.20, W, .22, .84)
+        holes.solid(q, [(f(u), v) for u, v in ((.09, .18), (.52, .10), (.94, .42), (.80, .80), (.09, .94))][::way], "black", .05, -.17, "black")
+        for x in (-.12, .72):
+            half = at(x)
+            groove(seams, [(x, s * y, z) for y, z in half[1:4]] + [(x, s * (half[3][0] - .06), half[3][1])], (0, s, .25), (1, 0, 0), paint)
+        d.box((.74, s * .97, .86), (.05, .22, .03), "trim")
+        d.hexa([(.68, s * 1.10 - .10, .83), (.80, s * 1.10 - .08, .84), (.80, s * 1.10 + .08, .84), (.68, s * 1.10 + .10, .83)],
+               [(.68, s * 1.10 - .10, .94), (.76, s * 1.10 - .08, .93), (.76, s * 1.10 + .08, .93), (.68, s * 1.10 + .10, .94)], paint)
+    carve(ob, name, None, holes, seams)
+    d.build(name + "_details", "cars")
     return {}

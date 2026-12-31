@@ -13,7 +13,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
 | C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Back (View) | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
-| M | | map of the whole land. Click: put the car on the nearest road there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
+| M | | map of the whole land. Click: put the car on the nearest road there; a ring shows where, and M and R wait until it is there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
@@ -35,7 +35,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, how hard the wind pushes, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
 - `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.
-- `effects.txt`: tire marks, smoke, exhaust, steam, and leaves and dust in the wind. Press H to see a change.
+- `effects.txt`: tire marks, smoke, exhaust, water from the tires on a wet road, steam, and leaves and dust in the wind. Press H to see a change.
 - `clouds.txt`: the clouds: models, sizes, how many, how high, colors, and the wind, with the share of it that reaches the ground and how trees and grass bend and power lines swing in it. The rain too: its drops, its haze, and how long the air stays clear after it. Press H to see a change.
 - `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.

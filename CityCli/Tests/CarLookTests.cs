@@ -47,6 +47,7 @@ public class CarLookTests
             carbody_offroad 8 lamps, 6 panes
             carbody_sports 8 lamps, 6 panes
             carbody_storm 12 lamps, 6 panes
+            carbody_super 4 lamps, 6 panes
             carbody_van 6 lamps, 4 panes
             taxibody 7 lamps, 6 panes
             truckbody 4 lamps, 4 panes
