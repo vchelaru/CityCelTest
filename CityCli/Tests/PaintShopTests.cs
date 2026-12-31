@@ -28,6 +28,10 @@ public class PaintShopTests
         Has("mouse_over", ">[Cherry ¥80,000]", "money 999919999");
         Has("mouse_click", ">[Cherry Owned]", "money 999839999");
         Assert.Equal(string.Join("; ", Enumerable.Repeat("0 pixels see-through, True", 5)), said["pictures"]);
+        Assert.Equal("True True", said["dented pictures"]);          // of the whole car
+        Assert.Equal("True", said["hit inside"]);
+        Has("hit_inside", ">[Pizza blue Owned]");
+        Assert.Equal("Plain red, Your color, Your color", said["first look"]);
         // the car is where it stopped, and in the colors that it has or tries
         string At(string step) => Regex.Match(said[step], @"at \S+ \S+,").Value;
         Assert.All(new[] { "street", "left_with_another_tried", "dented_left" }, s => Assert.Equal(At("circle"), At(s)));

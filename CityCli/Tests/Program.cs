@@ -1773,6 +1773,28 @@ static string PaintShop(string[] folder)
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
 
+    // a hit while the shop is open, as from another player, then another look
+    PressKey(game, enter);
+    double whole = game.Condition;
+    game.Struck(new(new(1.5f, -.3f, .6f), new(-1, 0, 0), 12, 9, 9));
+    PressKey(game, a);
+    Press(enter, "hit_inside");
+    PressKey(game, escape);
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == whole && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Frames(1);
+    lines.Add($"hit inside: {game.Condition < whole}");
+    See("hit_inside_left");
+    lines.Add($"first look: {string.Join(", ", new[] { 0, 1, 2 }.Select(p => game.FirstName(game.Driven, p)))}");
+    // dented before the shop was ever open
+    game.ChangeTo("sports");
+    game.Put(at, 0);
+    game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 12, 9, 9));
+    PressKey(game, enter);
+    See("dented_first");
+    // where the car is in the picture of a look, and in the one from when it was whole
+    string Shape(string? body, string? roof) => Drawn(game.Values, body, roof) is var p ? string.Concat(p.Select(c => c.PackedValue == p[0].PackedValue ? ' ' : '#')) : "";
+    lines.Add($"dented pictures: {game.Condition < 100} {Shape(null, null) == Shape("teal", "white")}");
+    PressKey(game, escape);
+
     // another car, whose pictures are made after it has left tire marks, at night in thick haze and rain
     game.ChangeTo("van");
     game.Haze.Set(Haze.At(2));
@@ -1785,11 +1807,16 @@ static string PaintShop(string[] folder)
     PressKey(game, enter);
     PressKey(game, d);
     Press(enter, "van");
-    string Clear(CarPhysics.CarValues car, string body, string roof)
+    Microsoft.Xna.Framework.Color[] Drawn(CarPhysics.CarValues car, string? body, string? roof)
     {
         var picture = game.CarPictures[car, (body, roof)]!;
         var pixels = new Microsoft.Xna.Framework.Color[picture.Width * picture.Height];
         picture.GetData(pixels);
+        return pixels;
+    }
+    string Clear(CarPhysics.CarValues car, string body, string roof)
+    {
+        var pixels = Drawn(car, body, roof);
         return $"{pixels.Count(p => p.A < 255)} pixels see-through, {pixels.Count(p => p.PackedValue != pixels[0].PackedValue) > 5000}";
     }
     lines.Add("pictures: " + string.Join("; ", new[] { ("wall_cream", "wood"), ("teal", "white"), ("black", "yellow"), ("blue", "white"), ("pink", "white") }.Select(l => Clear(game.Values, l.Item1, l.Item2))));

@@ -49,7 +49,7 @@ public sealed partial class CityGame
 
     void EnterPaintShop()
     {
-        Finish();                                                        // of the last hit
+        TakeHits();
         var (body, wheels, bare) = _scene.Cars[_driven];
         if (_workshopOf != _scene.Palette)
         {
@@ -65,7 +65,7 @@ public sealed partial class CityGame
         _paintMenu.Show(_car.Values.Name.Replace('_', ' '), Looks(), _paintJobs.Money, _scene.Palette);
     }
 
-    PaintMenu.Look[] Looks() => Array.ConvertAll(_forSale, l => new PaintMenu.Look(l?.Name ?? _paintPlan.Cars[DrivenFile], _paintJobs.Costs(DrivenFile, l), _paintJobs.Owns(DrivenFile, l),
+    PaintMenu.Look[] Looks() => Array.ConvertAll(_forSale, l => new PaintMenu.Look(l?.Name ?? FirstName(_driven, Me), _paintJobs.Costs(DrivenFile, l), _paintJobs.Owns(DrivenFile, l),
         _paintJobs.On(DrivenFile)?.Name == l?.Name, _carPictures[_car.Values, OwnPaint(_driven, l)]));
 
     void LeavePaintShop()
@@ -75,6 +75,17 @@ public sealed partial class CityGame
         _paintMenu.Close();
         if (tried != OwnCoat(_driven)) Recolor();
         _renderer.Hills.Hills = _around.Hills;
+    }
+
+    /// <summary>The name of the look that a car came with. The car that all begin with has the color of the player's number while playing together.</summary>
+    internal string FirstName(int car, int player) => PaintOf(car, player) != null ? "Your color" : _paintPlan.Cars[_cars[car].File];
+
+    /// <summary>Every hit so far is in the shape of the car.</summary>
+    void TakeHits()
+    {
+        Finish();
+        Dress();
+        Finish();
     }
 
     /// <summary>What the keys and the mouse do in the shop. Whether it is open.</summary>
@@ -96,6 +107,7 @@ public sealed partial class CityGame
     /// <summary>A dented car has its colors in its model, so another paint means another model.</summary>
     void Recolor()
     {
+        Finish();
         if (Damaged == null) return;
         Undress();
         Repaint(DrivenFile);
