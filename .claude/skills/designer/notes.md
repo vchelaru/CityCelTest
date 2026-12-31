@@ -31,6 +31,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - Each part of a town has its own purpose, and quests grow out of that. Sakura is the test, with deliveries only for now, see `TOWN-TEST.md`.
+- New test towns keep coming, each in an empty spot of the map with new roads to its neighbors, so that the map fills up and connects more and more. Later, old test towns are removed completely and new ones take their places. Before each new town, talk with the user about what the last one taught.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
 - No sound for now, so no music, engine sounds or babble sounds yet.
