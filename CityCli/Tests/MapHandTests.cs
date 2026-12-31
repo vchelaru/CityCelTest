@@ -117,6 +117,7 @@ public class MapHandTests
         var sign = new MapTarget(chosen + new Flat(-15, 0), new(77, 88), "Paint shop");
         for (int i = 0; i < 60; i++) Pad(hand, i == 0 ? new(-.3f, 0) : default, targets: sign);
         Assert.Equal("Paint shop", hand.On?.Name);
+        Assert.True(Flat.Distance(sign.At, hand.Ring) < .5f, $"{hand.Ring}");
         Assert.Equal(sign.At, Pad(hand, button: Buttons.A, targets: sign));
         Assert.Equal(sign.Place, hand.Under(sign.At + new Flat(5, 5), [sign])?.Place);
     }

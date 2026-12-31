@@ -1249,11 +1249,11 @@ static string MapPad()
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
-    lines.Add($"Enter and A on the map: talks {game.StoryView.Talks}");
+    lines.Add($"Enter and A on the map: talks {(game.Story.Talk != null)}");
     Push(Microsoft.Xna.Framework.Input.Buttons.A | Microsoft.Xna.Framework.Input.Buttons.B);
-    lines.Add($"A while B closes it: map {game.ShowsMap}, talks {game.StoryView.Talks}");
+    lines.Add($"A while B closes it: map {game.ShowsMap}, talks {(game.Story.Talk != null)}");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
-    lines.Add($"Enter after it: talks {game.StoryView.Talks}");
+    lines.Add($"Enter after it: talks {(game.Story.Talk != null)}");
     return string.Join('\n', lines);
 }
 
