@@ -9,7 +9,7 @@ public sealed class RainBuffers : IDisposable
     static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
     static readonly RasterizerState Faces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = OperatingSystem.IsBrowser() };      // drops may be closer than the first surface
     /// <summary>After so many cells the grains that the shader paints on the ground repeat, as Cel.fx has it.</summary>
-    const int Cells = 256;
+    const int Cells = 1024;
     readonly GraphicsDevice _device;
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
@@ -85,10 +85,10 @@ public sealed class RainBuffers : IDisposable
         _hail.Take(count, color);
         Lies = hail.Lying(plan, rain);
         if (Lies == 0) return;
-        float room = Hail.Room(plan, rain);
+        float room = Hail.Room(plan, rain) * .55f;
         static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
         _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
-        _far.SetValue(new Vector4(rain.Reach, plan.Large / 100, 10, .75f));
+        _far.SetValue(new Vector4(rain.Reach, plan.Large / 100, .008f, .7f));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>
