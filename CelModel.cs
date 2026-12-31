@@ -704,8 +704,8 @@ public sealed class CelModel : IDisposable
         graphics(d => _lineIndex = Indices(d, li.Length));
         Portions(li.Length, 4, (from, n) => Put(_lineIndex!, _lines!, li, from, n));
 
-        Shelf.Room Room(GraphicsDevice d, VertexDeclaration kind, int count) => Shelf.ForCorners(d, kind, count, _shared);
-        Shelf.Room Indices(GraphicsDevice d, int count) => Shelf.ForIndices(d, count, _shared);
+        Shelf.Room Room(GraphicsDevice d, VertexDeclaration kind, int count) => Shelf.ForCorners(d, kind, count, _shared && Shelf.On);
+        Shelf.Room Indices(GraphicsDevice d, int count) => Shelf.ForIndices(d, count, _shared && Shelf.On);
         // they count from the start of the buffer with the corners
         static void Put(Shelf.Room into, Shelf.Room corners, int[] indices, int from, int n) =>
             into.AsIndices.SetData((into.From + from) * 4, corners.From == 0 ? indices : Array.ConvertAll(indices[from..(from + n)], i => i + corners.From), corners.From == 0 ? from : 0, n);

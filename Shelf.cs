@@ -12,6 +12,9 @@ sealed class Shelf
     const int Corners = 1 << 16, Indices = 1 << 18;                  // on one shelf: 2 to 4 MB, and 1 MB
     static readonly ConditionalWeakTable<GraphicsDevice, Dictionary<object, Shelf>> Open = new();
 
+    /// <summary>For comparisons: with --own-buffers every model has its own.</summary>
+    internal static bool On = true;
+
     readonly GraphicsResource _buffer;
     int _used, _held;
     bool _full;                                                      // another one has taken its place
