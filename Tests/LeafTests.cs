@@ -6,7 +6,10 @@ using Xunit;
 
 public class LeafTests
 {
-    static readonly EffectSettings Settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+    static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt"));
+    static readonly EffectSettings Ground = EffectSettings.Parse(Text);
+    /// <summary>With nothing on the ground at first, to count what trees lose.</summary>
+    static readonly EffectSettings Settings = EffectSettings.Parse(System.Text.RegularExpressions.Regex.Replace(Text, @"(?m)^ground_leaves\s+\S+", "ground_leaves 0"));
 
     /// <summary>Level ground with the crowns and the loose ground that a test names.</summary>
     sealed class Land(Loose loose, params BitKind[] falls) : ILeafWorld
@@ -176,7 +179,8 @@ public class LeafTests
             }
         }
         Assert.InRange(lay.Count, 10, 40);
-        foreach (var n in lay.Take(8))
+        var still = leaves.All.Select(b => b.Number).ToHashSet();
+        foreach (var n in lay.Where(n => !still.Contains(n)).Take(8))
         {
             var l = sizes[n];
             Assert.All(l.Zip(l.Skip(1)), p => Assert.InRange(MathF.Abs(p.First - p.Second), 0, l.Max() * .2f));
@@ -211,5 +215,144 @@ public class LeafTests
             }
         }
         Assert.True(went > 20);
+    }
+
+    // ------------------------------------------------------------ on the ground
+    /// <summary>A road along the trees that rises to the east, with a curb at its north side.</summary>
+    sealed class Street(params BitKind[] falls) : ILeafWorld
+    {
+        public const float Rises = .1f, Curb = 14;
+        public static float High(Vector2 p) => p.X * Rises + (p.Y > Curb ? .15f : 0);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(High(p), p.Y > Curb ? Surface.Sidewalk : Surface.Road, new(Rises, 0));
+        public bool IsSolid(Vector3 p) => false;
+        public Loose LooseAt(Vector2 p) => default;
+        public void Crowns(Vector2 around, float reach, List<Crown> into)
+        {
+            for (int i = -40; i < 40; i++) if (falls.Length > 0 && Vector2.Distance(new(i * 9, 8), around) < reach) into.Add(new(new(i * 9, 8, High(new(i * 9, 8)) + 6), 3, 2, falls[0], 1, 2, 3, 4));
+        }
+    }
+    static bool Lies((uint Number, BitKind Kind, Vector3 At, Vector3 Velocity) b) => MathF.Abs(b.At.Z - Street.High(new(b.At.X, b.At.Y)) - .03f) < .01f;
+
+    /// <summary>A minute of wind: how many lie on the ground on average, how many of them move, and which part of the seconds has at least one that moves.</summary>
+    static (float Lie, float Move, float Busy) Minute(float wind)
+    {
+        var leaves = new Leaves(2500);
+        float lie = 0, move = 0;
+        int busy = 0;
+        for (int i = 0; i < 1800; i++)
+        {
+            leaves.Move(new Street(BitKind.Leaf), Ground, new(wind, 0), Eye, i * Leaves.Step);
+            var down = leaves.All.Where(b => Lies(b) && Vector3.Distance(b.At, Eye) < 40).ToArray();
+            int runs = down.Count(b => b.Velocity.Length() > .3f);
+            (lie, move) = (lie + down.Length / 1800f, move + runs / 1800f);
+            if (runs > 0) busy++;
+        }
+        return (lie, move, busy / 1800f);
+    }
+
+    [Fact]
+    public void On_the_road_most_leaves_run_in_medium_wind_few_in_light_wind_and_strong_wind_lifts_them()
+    {
+        var (light, medium, strong) = (Minute(3.6f), Minute(9), Minute(24));
+        Assert.InRange(light.Lie, 10, 80);
+        Assert.InRange(light.Move, .02f, 2);
+        Assert.True(light.Busy < .7f);
+        Assert.True(medium.Move > light.Move * 4);
+        Assert.InRange(medium.Lie, 10, 110);
+        Assert.True(strong.Lie < medium.Lie / 2);
+    }
+
+    [Theory, InlineData(6), InlineData(8), InlineData(15)]
+    public void In_one_gust_at_least_half_of_those_close_by_run(float wind)
+    {
+        var leaves = new Leaves(2500);
+        var (near, ran) = (new HashSet<uint>(), new HashSet<uint>());
+        for (int i = 0; i < 120; i++)
+        {
+            leaves.Move(new Street(BitKind.Leaf), Ground, new(wind, 0), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All.Where(b => Lies(b) && Vector3.Distance(b.At, Eye) < 25))
+            {
+                if (i == 5) near.Add(b.Number);
+                if (b.Velocity.Length() > .3f) ran.Add(b.Number);
+            }
+        }
+        Assert.True(near.Count > 20 && near.Count(ran.Contains) >= near.Count / 2);
+    }
+
+    [Fact]
+    public void Strong_wind_lifts_what_lies_there()
+    {
+        var leaves = new Leaves(2500);
+        for (int i = 0; i < 30; i++) leaves.Move(new Street(BitKind.Leaf), Ground, new(3, 0), Eye, i * Leaves.Step);
+        var lay = leaves.All.Where(Lies).Select(b => b.Number).ToHashSet();
+        for (int i = 30; i < 120; i++) leaves.Move(new Street(BitKind.Leaf), Ground, new(24, 0), Eye, i * Leaves.Step);
+        var now = leaves.All.Where(b => lay.Contains(b.Number)).ToArray();
+        Assert.True(now.Length > 40);
+        Assert.True(now.Count(Lies) < now.Length * .3f);
+    }
+
+    [Fact]
+    public void A_leaf_runs_a_short_way_and_rests_flat_on_the_slope_and_stops_at_a_curb()
+    {
+        var leaves = new Leaves(2500);
+        var moved = new Dictionary<uint, List<bool>>();
+        var copies = new BitCopy[2500];
+        int flat = 0;
+        // to the north, over the curb
+        for (int i = 0; i < 900; i++)
+        {
+            leaves.Move(new Street(BitKind.Leaf), Ground, new(3, 8), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All)
+            {
+                float high = b.At.Z - Street.High(new(b.At.X, b.At.Y));
+                Assert.True(high > -.16f || MathF.Abs(b.At.Y - Street.Curb) < 1);
+                (moved.TryGetValue(b.Number, out var l) ? l : moved[b.Number] = new()).Add(b.Velocity.Length() > .3f);
+            }
+            var (n, _) = leaves.Write(copies, i * Leaves.Step, Eye, new(0, 0, -5000), Vector3.One, 0);
+            foreach (var c in copies.AsSpan(0, n))
+            {
+                if (MathF.Abs(c.Place.Z - Street.High(new(c.Place.X, c.Place.Y)) - .03f) > .001f || i > 0) continue;
+                flat++;
+                var up = Vector3.Transform(Vector3.UnitZ, new Quaternion(c.Turn.X, c.Turn.Y, c.Turn.Z, c.Turn.W));
+                Assert.True(Vector3.Dot(up, Vector3.Normalize(new(-Street.Rises, 0, 1))) > .9999f);
+            }
+        }
+        Assert.True(flat > 20);
+        // most of them ran and rested more than once
+        Assert.True(moved.Values.Count(l => l.Zip(l.Skip(1)).Count(p => p.First != p.Second) >= 4) > 20);
+        Assert.True(leaves.All.Count(b => Lies(b) && b.At.Y is > Street.Curb - 1.5f and < Street.Curb) > 5);
+    }
+
+    [Fact]
+    public void Leaves_lie_there_before_anybody_comes_and_none_appears_close_by()
+    {
+        var leaves = new Leaves(2500);
+        var known = new HashSet<uint>();
+        var street = new Street(BitKind.Petal);
+        int came = 0;
+        for (int i = 0; i < 900; i++)
+        {
+            var eye = new Vector3(i * .5f - 200, 0, i * .05f - 18.5f);
+            leaves.Move(street, Ground, default, eye, i * Leaves.Step);
+            foreach (var b in leaves.All)
+                if (known.Add(b.Number) && i > 0)
+                {
+                    came++;
+                    Assert.True(Vector3.Distance(b.At, eye) > 60);
+                }
+        }
+        Assert.True(came > 200);
+        // and back: those that are still there are not doubled
+        int near = leaves.Count;
+        for (int i = 0; i < 40; i++) leaves.Move(street, Ground, default, new(250 - i % 2 * 5, 0, 26.5f), 30 + i * Leaves.Step);
+        Assert.InRange(leaves.Count, near * .9f, near * 1.1f);
+    }
+
+    [Fact]
+    public void Nothing_lies_where_no_tree_loses_leaves()
+    {
+        var leaves = new Leaves(2500);
+        for (int i = 0; i < 60; i++) leaves.Move(new Street(), Ground, new(3.6f, 0), Eye, i * Leaves.Step);
+        Assert.Equal(0, leaves.Count);
     }
 }

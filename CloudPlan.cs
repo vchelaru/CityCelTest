@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "gloom", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -79,6 +79,10 @@ public sealed class CloudPlan
                 (Rain.Splashes, Rain.SplashTime, Rain.SplashHigh) = ((int)N(w[1]), N(w[2]), N(w[3]));
                 if (Rain.Splashes is < 0 or > 4000 || Rain.SplashTime <= 0) throw new FormatException("there can be 0 to 4000 splashes, and they need some time");
                 break;
+            case "streaks":
+                (Rain.Streaks, Rain.StreakLong, Rain.StreakSlides) = (Range(w[1]), N(w[2]), N(w[3]));
+                if (Rain.Streaks.From < 0 || Rain.Streaks.To <= Rain.Streaks.From) throw new FormatException("the wind of the whole streaks must be stronger than that of the first");
+                break;
             case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
             case "dampness":
                 (Rain.Haze, Rain.Gray, Rain.Comes) = (new(N(w[1]), N(w[2]), N(w[3])), N(w[4]), N(w[5]));
@@ -98,6 +102,7 @@ public sealed class CloudPlan
                 for (int i = 0; i < 4; i++) StormColors[i] = Hex(w[i + 2]);
                 break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
+            case "veil": Veil = N(w[1]); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -126,6 +131,9 @@ public sealed class CloudPlan
 
     /// <summary>The light on the land under a closed sky: how much is left, and how gray it is.</summary>
     public (float Left, float Gray) Gloom;
+
+    /// <summary>How much of the rain's haze there is on clouds right overhead, for those low over the land.</summary>
+    public float Veil;
 
     /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
     public Vector4 Gloomy(Vector4 turn, float share)

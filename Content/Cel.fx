@@ -1523,11 +1523,20 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     return o;
 }
 
+float4 CloudWet;                    // the haze of the rain on them, as Air is on the land, w: how much of it there is high overhead. z is 0 without rain
+
+// How much haze lies over a cloud. In rain as much as over a hill at the same distance, and less high up, so that the large shapes stay
+float CloudHaze(float d, float up)
+{
+    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z * lerp(1, CloudWet.w, smoothstep(.04, .22, up));
+    return max((1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z, wet);
+}
+
 // Far away they turn into the haze, and at their end into the sky behind them
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(c, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    c = lerp(c, AirColor, CloudHaze(d, p.z / d));
     return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
@@ -1595,19 +1604,24 @@ float4 MistPS(SkyOut i) : COLOR0
 // ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
 float4 RainColor;
 
-float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float strength : TEXCOORD0) : POSITION0
+float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float4 color : TEXCOORD0) : POSITION0
 {
     float3 p = from.xyz + way.xyz * corner.y;                          // from the eye
     float3 aside = cross(way.xyz, p);
     aside /= max(length(aside), 1e-5);
     float wide = max(from.w, length(p) / PixelsPerMeter * Super);      // never slimmer than a pixel, but then paler
-    strength = way.w * max(from.w / wide, .35);
+    // the headlights shine on it, as on the road in NightColor. By day they are lost in its own color
+    float3 d = p + Eye - BeamAt;
+    float ahead = dot(d.xy, BeamWay.xy), y = max(abs(dot(d.xy, float2(-BeamWay.y, BeamWay.x))) - .5, 0) / (.27 * max(ahead, .05));
+    float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
+    float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
+    color = float4(lerp(RainColor.rgb * lerp(1, max(way.w, 1), night), float3(1, .96, .78), lit * .8), way.w * max(from.w / wide, .35));
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
 
-float4 RainPS(float strength : TEXCOORD0) : COLOR0
+float4 RainPS(float4 color : TEXCOORD0) : COLOR0
 {
-    return float4(RainColor.rgb, strength);
+    return color;
 }
 
 technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }
@@ -1631,7 +1645,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
-    color = lerp(color, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);
+    color = lerp(color, AirColor, CloudHaze(d, ray.z));
     // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
     float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
     return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));
