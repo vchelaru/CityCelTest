@@ -813,7 +813,8 @@ public class LandGroundTests
                     if (crops[a, b] != crop) continue;
                     crops[a, b] = "";
                     size += step * step;
-                    foreach (var (c, d) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) open.Push((a + c, b + d));
+                    // across corners too: along a slanted border a field has places that touch the rest of it only there, every 4 m
+                    for (int c = -1; c <= 1; c++) for (int d = -1; d <= 1; d++) if (c != 0 || d != 0) open.Push((a + c, b + d));
                 }
                 if (!whole) continue;
                 fields++;
