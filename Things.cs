@@ -10,12 +10,19 @@ public static class Things
     /// <summary>Half the width, tail and nose of a parked car, as kit.car in art/ draws it, with its cabin.</summary>
     static readonly Vector2[] CarSide = [new(-1.5f, .24f), new(1.45f, .24f), new(1.5f, .45f), new(1.46f, .7f), new(.4f, 1.5f), new(-1.38f, 1.5f), new(-1.52f, .6f)];
 
+    static readonly Solid Machine = Solid.Between([new(-.525f, 0, 0), new(.525f, 0, 0), new(.525f, .72f, 0), new(-.525f, .72f, 0)], [new(-.525f, 0, 1.88f), new(.525f, 0, 1.88f), new(.525f, .72f, 1.88f), new(-.525f, .72f, 1.88f)], new(0, .36f, .9f));
+
     public static readonly IReadOnlyDictionary<string, MovableKind> Kinds = new MovableKind[]
     {
         new("crate", 14, Solid.Box(.7f, .7f, .7f)) { Grip = .5f, Bounce = .25f, Lift = .35f },
         new("carton", 4, Solid.Box(.6f, .45f, .4f)) { Grip = .45f, Bounce = .2f, Lift = .5f, Drag = .4f },
         new("cone", 3, Solid.Tapered(.38f, .07f, .7f, new(0, 0, .15f))) { Grip = .5f, Bounce = .35f, Lift = .3f, Drag = .3f },
         new("barrel", 22, Solid.Barrel(.29f, .88f)) { Grip = .45f, Bounce = .3f, Lift = .3f },
+        // heavier below than above, but high and thin: a push tips it over, and a hard one turns it in the air
+        new("vending_red", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
+        new("vending_blue", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
+        // as large as those in the window of a machine, and empty: the wind takes them long before anything else
+        new(Can, .1f, Solid.Barrel(.046f, .17f, 8)) { Grip = .3f, Bounce = .4f, Lift = .4f, Drag = .3f, Slight = true },
         // what fell off a car. Its size is that of what fell off, and at most this
         new(Part, 3, Solid.Box(.7f, 1.8f, .4f)) { Grip = .5f, Bounce = .3f, Lift = .3f, Drag = .2f },
         // as heavy as the car that is driven. Its brakes are half on: a push from behind rolls it, and one from the side slides it
@@ -36,6 +43,16 @@ public static class Things
 
     /// <summary>What lies out of the world until parts fall off cars. When more fall off than there are of these, the oldest one goes.</summary>
     public static IEnumerable<Placed> Parts => Enumerable.Repeat(new Placed(Part, default, Movables.Nowhere, 0), 48);
+
+    public const string Can = "can";
+
+    static readonly string[] CanColors = ["red", "blue", "yellow", "green", "orange", "pink"];
+
+    /// <summary>The same for the cans of vending machines.</summary>
+    public static IEnumerable<Placed> Cans => Enumerable.Range(0, 72).Select(i => new Placed(Can, default, Movables.Nowhere, 0, CanColors[i * 5 % 6]));
+
+    /// <summary>What a vending machine looks like after hits, from the first dent on.</summary>
+    public static readonly string[] Wrecks = ["vending_dented", "vending_battered", "vending_wrecked"];
 
     /// <summary>For the recording.</summary>
     public static string ToText(in Movables.Thrown t) => string.Create(CultureInfo.InvariantCulture,
@@ -99,7 +116,7 @@ public static class Things
 
     /// <summary>All that can be pushed in the game, and what stops the car on rails. traffic: null without any. rails: some town has a railway.</summary>
     public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic, bool rails = false) =>
-        InCity(playground, rise).Concat(Parts).Concat(rails ? Traffic.TrainBodies.Bodies : []).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
+        InCity(playground, rise).Concat(Parts).Concat(Cans).Concat(rails ? Traffic.TrainBodies.Bodies : []).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
 
     /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
     public static string ToText(IEnumerable<Placed> all) =>

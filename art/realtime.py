@@ -464,8 +464,14 @@ def piece(name):
         japan.rail_fence(name, 0, -4.5, 4.5)
     elif kind == "pole":                         # b: with a transformer and the name of the quarter
         japan.pole(name, 0, 0, along=(1, 0), transformer=a[0] == "b", sign="ひだまり町" if a[0] == "b" else None, lamp=-1)
+    elif kind == "vending" and a[0] in japan.WRECKS:
+        japan.vending_wreck(name, a[0])
+        return {("_body", "red"): 1}
     elif kind == "vending":
         japan.vending(name, O, a[0])
+    elif kind == "can":
+        japan.can(name)
+        return {"red": 1}
     elif kind == "light":
         kit.traffic_light(name, (0, 0), (size(a[1]), 0), (0, -1), a[0])
     elif kind == "guardrail":
