@@ -1063,6 +1063,19 @@ public class CommandTests
     }
 
     [Fact]
+    public void Quick_drives_take_several_routes_and_say_which_one_fails()
+    {
+        // a street that ends too soon to turn around in
+        using var f = new Folder(Folder.Plan.Replace("hub Beta", "road Tip street 100,80 -> 100,98\nhub Beta"));
+        Assert.Contains("write a town", f.Refuses("drive", "--quick", "Gamma"));
+        var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60");
+        Assert.True(code == 1, text);
+        const string counted = @"no hits\nmost draws: about [1-9]\d* at .*\nmost triangles: about \d+\.\d M at .*";
+        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
+        Assert.Empty(Directory.GetFiles(Path.Combine(f.Root, "out"), "*.png", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void A_played_session_is_reported_and_drives_again_exactly()
     {
         using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\n");
