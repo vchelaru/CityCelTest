@@ -137,6 +137,17 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         bool known = _layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var had);
         if (known && (had!.Bad || _names.ContainsKey(vertices) && _names.ContainsKey(indices) && _names.ContainsKey(places))) return;
         Learned++;
+        int index;
+        _getInteger(0x8895, &index);
+        if (known)
+        {
+            // only the buffers are new: three questions in place of seventy, which a browser answers slowly
+            int own0, each0;
+            _getAttribute(had!.Own[0].At, 0x889F, &own0);
+            _getAttribute(had.Each[0].At, 0x889F, &each0);
+            if (own0 != 0 && each0 != 0 && index != 0) (_names[vertices], _names[indices], _names[places]) = ((uint)own0, (uint)index, (uint)each0);
+            return;
+        }
         // what MonoGame has set for this draw
         List<Attribute> own = new(), each = new();
         uint v = 0, p = 0;
@@ -167,10 +178,8 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
                 each.Add(new(at, size, (uint)type, (byte)normalized, stride, (nint)pointer - (nint)start * stride, (uint)step));
             }
         }
-        int index;
-        _getInteger(0x8895, &index);
-        bad |= v == 0 || p == 0 || index == 0 || _getError() != 0;
-        if (!known) _layouts[(_pass, vertices.VertexDeclaration)] = new(own.ToArray(), each.ToArray(), bad);
+        bad |= v == 0 || p == 0 || index == 0;
+        _layouts[(_pass, vertices.VertexDeclaration)] = new(own.ToArray(), each.ToArray(), bad);
         if (bad) Console.Error.WriteLine($"OwnDraws: not understood, MonoGame draws it: {vertices.Name} with {own.Count} and {each.Count} attributes, buffers {v} {p} {index}");
         if (bad) return;
         (_names[vertices], _names[indices], _names[places]) = (v, (uint)index, p);
