@@ -6,10 +6,10 @@ using Xunit;
 /// <summary>Games of up to three players over a made-up network that loses, delays and mixes up packets. Time is made up too.</summary>
 public class OnlineTests
 {
-    static readonly Same Files = new(12345);
+    internal static readonly Same Files = new(12345);
 
     /// <summary>Lag, Jitter: seconds one way. Lost: share of the packets.</summary>
-    sealed class Net(double lag = 0, double jitter = 0, double lost = 0)
+    internal sealed class Net(double lag = 0, double jitter = 0, double lost = 0)
     {
         public double Now, Lag = lag, Lost = lost;
         readonly Random _luck = new(7);
@@ -39,7 +39,7 @@ public class OnlineTests
         double Jitter => jitter;
     }
 
-    static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "") => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name);
+    internal static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "") => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name);
 
     static void Run(Net net, double seconds, Action? each, params Party[] all)
     {
@@ -285,5 +285,38 @@ public class OnlineTests
         while (clock.Elapsed.TotalSeconds < 5 && !(host[1]?.Car.Any == true && a.There.Count() == 2)) { host.Step(clock.Elapsed.TotalSeconds); a.Step(clock.Elapsed.TotalSeconds); Thread.Sleep(1); }
         Assert.True(host[1]?.Car.Any);
         Assert.Equal(2, a.There.Count());
+    }
+}
+
+public class WeatherOnlineTests
+{
+    static readonly Weather Storm = new(18.5f, .9f, 700, new(12, -3), .8f, true, new(20000, -400), 5, 480, .6f, .7f, .8f);
+
+    [Fact]
+    public void The_weather_arrives_as_it_was_and_a_wrong_one_is_left_out()
+    {
+        Assert.Equal(Storm, Weather.Read(Storm.Bytes()));
+        foreach (var wrong in new[] { Storm with { Hour = 24 }, Storm with { Hour = float.NaN }, Storm with { Deep = 0 }, Storm with { Rain = -1 }, Storm with { Wind = default }, Storm with { Much = 2 } })
+            Assert.Null(Weather.Read(wrong.Bytes()));
+        Assert.Null(Weather.Read(Storm.Bytes()[..^1]));
+        var bolt = new Bolt(-77, true, new(9000, -200), new(10, 20, 900), 12);
+        Assert.Equal(bolt, Bolt.Read(bolt.Bytes()));
+        Assert.Null(Bolt.Read((bolt with { Heart = new(0, 0, float.PositiveInfinity) }).Bytes()));
+    }
+
+    [Fact]
+    public void Told_lightning_only_strikes_when_told_and_never_more_than_3_times_a_second()
+    {
+        var settings = new Effects.LightningSettings { FromCloudy = .5f, PerMinute = 60, Lasts = .3f, Again = 1, BoltWidth = 3 };
+        var (own, told) = (new Effects.Lightning(settings), new Effects.Lightning(settings) { Told = true });
+        int strikes = 0;
+        for (int i = 0; i < 120 * 60; i++)
+        {
+            if (own.Step(1, 1) != null) strikes++;
+            Assert.Null(told.Step(1, 1));
+        }
+        Assert.True(strikes > 10);
+        var flashes = Enumerable.Range(0, 20).Select(i => told.Tell(i, false, 0)).Where(s => s != null).Sum(s => s!.Flares.Length);
+        Assert.InRange(flashes, 1, 3);
     }
 }

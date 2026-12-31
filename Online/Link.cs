@@ -23,6 +23,10 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
     ushort _first, _expects;
     readonly byte[] _packet = new byte[Packet];
     public double Heard;
+    /// <summary>Seconds that a packet takes, one way.</summary>
+    public double Delay { get; private set; }
+    uint _theirs;                                                       // the time in the last packet that came, and when that was
+    double _came;
     public bool Full => _out.Count > Most;
     /// <summary>For measurements: with the 28 bytes that UDP adds.</summary>
     public long Sent { get; private set; }
@@ -39,6 +43,9 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
             w.Byte((byte)Online.Packet.Data);
             w.Long(Token);
             w.Short(_expects);
+            w.Int((uint)(long)(now * 1000) | 1);                         // 0: none
+            w.Int(_theirs);
+            w.Short((ushort)Math.Clamp((now - _came) * 1000, 0, ushort.MaxValue));
             w.Bytes(loose);
             loose = default;
             for (; next < Math.Min(_out.Count, Ahead); next++)
@@ -72,9 +79,14 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
     }
 
     /// <summary>What follows the token.</summary>
-    public void Confirm(ref Reader r)
+    public void Confirm(ref Reader r, double now)
     {
         int confirmed = (ushort)(r.Short() - _first);
+        var (theirs, own, waited) = (r.Int(), r.Int(), r.Short());
+        if (!r.Ok) return;
+        (_theirs, _came) = (theirs, now);
+        int took = (int)((uint)(long)(now * 1000) - own - waited);
+        if (own != 0 && took is >= -2 and < 2000) Delay += (Math.Max(took, 0) / 2000.0 - Delay) * .05;
         if (!r.Ok || confirmed > _out.Count) return;                    // of an older packet
         _out.RemoveRange(0, confirmed);
         _first += (ushort)confirmed;

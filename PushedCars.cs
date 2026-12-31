@@ -57,6 +57,7 @@ sealed class PushedCars
         for (; _shown < things.PushedCount; _shown++)
         {
             var stood = things.Stood(_shown);
+            if (things.Kind(things.Pushed(_shown)).Guided) continue;
             var kind = Array.Find(_kinds, k => k.Name == stood.Kind)!;
             kind.Cars.Add(things.Pushed(_shown));
             if (kind.Cars.Count > kind.Batch.Places.Length) (kind.Batch, grown) = (Larger(kind.Batch), true);
@@ -122,7 +123,7 @@ sealed class PushedCars
     public void Follow(Movables things, HitCars hit, bool all, System.Numerics.Vector2 origin, float share, Func<int, Copy> copy)
     {
         for (int n = 0; n < _shown; n++)
-            if (things.Moved(things.Pushed(n), false) || all) PutWheels(_wheels, n, things, hit, things.Pushed(n), origin, share);
+            if (!things.Kind(things.Pushed(n)).Guided && (things.Moved(things.Pushed(n), false) || all)) PutWheels(_wheels, n, things, hit, things.Pushed(n), origin, share);
         foreach (var k in _kinds)
             for (int i = 0; i < k.Cars.Count; i++)
                 if (things.Moved(k.Cars[i]) || all) k.Batch.Move(i, copy(k.Cars[i]), origin);

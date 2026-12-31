@@ -59,7 +59,7 @@ public sealed class Joining : Party
         if (kind == Packet.Bye) Over = Why.Closed;
         if (kind != Packet.Data) return;
         _link.Heard = Now;
-        _link.Confirm(ref r);
+        _link.Confirm(ref r, Now);
         while (r.Ok && r.Left > 0)
         {
             var section = (Section)r.Byte();
@@ -76,7 +76,9 @@ public sealed class Joining : Party
         int who = r.Byte();
         uint stamp = r.Int();
         var pose = Pose.Read(ref r);
-        if (r.Ok && who != Number) this[who]?.Car.Take(stamp, pose, Now);
+        if (!r.Ok || who == Number || this[who] is not { } p) return;
+        p.Car.Delay = who == 0 ? _link!.Delay : 2 * _link!.Delay + Every / 2;                       // of the other one's way to the host nothing is known, so as long as the own
+        p.Car.Take(stamp, pose, Now);
     }
 
     void Says(ReadOnlySpan<byte> message)

@@ -26,6 +26,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public bool Fixed { get; init; }
     /// <summary>A small thing that fell off a car: it makes no car move that nothing else has hit, and traffic drives over it.</summary>
     public bool Slight { get; init; }
+    /// <summary>The car of another player, see SetGuests. The wind leaves it to that one's computer.</summary>
+    public bool Guided { get; init; }
 }
 
 /// <summary>One thing where it begins. Position: from 0,0. Height: of what it stands on. Color: for whoever draws it.</summary>
@@ -98,6 +100,9 @@ public sealed partial class Movables
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
         public int Island;
+        public bool Met;                                // of a guest: the driven car touched it, gave it this speed, the most of it here
+        public Vector2 Gave, GaveAt;
+        public float GaveMost;
 
         public readonly Vector3 VelocityAt(Vector3 arm) => Velocity + Vector3.Cross(Spin, arm);
         public readonly Vector3 OutAt(Vector3 arm) => Out + Vector3.Cross(SpinOut, arm);
@@ -187,6 +192,7 @@ public sealed partial class Movables
             _bodies[i] = Asleep(_bodies[i].Kind, origin, new(p.Position - origin, p.Height), p.Heading);
             if (!_bodies[i].Kind.Fixed) Link(i);
         }
+        GuestsBack();
     }
 
     static Body Asleep(MovableKind kind, Vector2 origin, Vector3 stands, float heading)
@@ -480,7 +486,11 @@ public sealed partial class Movables
         if (touched)
         {
             for (int i = 0; i < withCar; i++)
-                if (_contacts[i].Push > 0) _blows.Add((_contacts[i].ArmB, -_contacts[i].Normal * _contacts[i].Push, _contacts[i].A));
+            {
+                if (_contacts[i].Push <= 0) continue;
+                _blows.Add((_contacts[i].ArmB, -_contacts[i].Normal * _contacts[i].Push, _contacts[i].A));
+                Meets(_contacts[i]);
+            }
             ref readonly var c = ref _bodies[Count];
             (car.Velocity, car.Turning, car.Out, car.TurningOut) = (c.Velocity, c.Spin.Z, new(c.Out.X, c.Out.Y), c.SpinOut.Z);
         }

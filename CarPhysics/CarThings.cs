@@ -30,12 +30,12 @@ public sealed partial class Car
     /// <summary>How far State is between the last two steps, 0 to 1.</summary>
     public float Share => (float)(_due / Step);
 
-    /// <summary>Its solid corners, and straight down from the lower ones to the ground, so that nothing gets below it.</summary>
-    static Solid Outline(CarValues v)
+    /// <summary>Its solid corners, and straight down from the lower ones to the ground, so that nothing gets below it. low: or so far above the ground.</summary>
+    internal static Solid Outline(CarValues v, float low = 0)
     {
         var upper = Array.ConvertAll(v.Corners, c => new Vector3(c.X * v.Length / 2, c.Y * v.Width / 2, c.Z));       // on each side: roof rear and front, tail, nose
         int[][] faces = [[1, 0, 2, 3], [5, 4, 6, 7], [3, 2, 8, 9], [7, 6, 10, 11], [0, 1, 5, 4], [1, 3, 7, 5], [0, 2, 6, 4], [3, 9, 11, 7], [2, 8, 10, 6], [8, 9, 11, 10]];
-        return new([.. upper, upper[2] with { Z = 0 }, upper[3] with { Z = 0 }, upper[6] with { Z = 0 }, upper[7] with { Z = 0 }], faces, new(v.Wheelbase * v.FrontWeight - v.Wheelbase / 2, 0, Heavy));
+        return new([.. upper, upper[2] with { Z = low }, upper[3] with { Z = low }, upper[6] with { Z = low }, upper[7] with { Z = low }], faces, new(v.Wheelbase * v.FrontWeight - v.Wheelbase / 2, 0, Heavy));
     }
 
     /// <summary>Hits what stands in its way, and loses the speed that this gets.</summary>

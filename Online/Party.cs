@@ -12,6 +12,8 @@ public enum Kind : byte
     Hit,
     /// <summary>The car is whole again.</summary>
     Mended,
+    /// <summary>Its car hit that of another one, see Shove.</summary>
+    Shove,
     /// <summary>Hour, clouds and haze.</summary>
     Sky,
     Strike,
@@ -29,7 +31,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 1;
+    public const ushort Version = 2;
 }
 
 /// <summary>One of those in the game.</summary>

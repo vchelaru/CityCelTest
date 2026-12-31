@@ -46,6 +46,18 @@ public sealed class CloudSkyNow
     /// <summary>How far the gusts have run over the land, in meters. They repeat after Sway.Tile.</summary>
     public Vector2 Gusts => new((float)_gustsEast, (float)_gustsNorth);
 
+    /// <summary>Where a glide goes, or else what is there now.</summary>
+    public CloudSky To => _to;
+
+    /// <summary>The clouds should have moved so far: a little closer to it, or there at once when that is a long way.</summary>
+    public void Near(Vector2 drifted)
+    {
+        double Off(double from, double to) => Math.IEEERemainder(to - from, CloudField.Tile);
+        var (east, north) = (Off(_east, drifted.X), Off(_north, drifted.Y));
+        double share = Math.Abs(east) + Math.Abs(north) > 200 ? 1 : .1;
+        (_east, _north) = ((_east + share * east) % CloudField.Tile, (_north + share * north) % CloudField.Tile);
+    }
+
     public void Set(CloudSky sky) => (Now, _to, _seconds) = (sky, sky, 0);
 
     /// <summary>From what shows now, also in the middle of another glide.</summary>
