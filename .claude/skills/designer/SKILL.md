@@ -12,6 +12,8 @@ The discussion is organic: what the user says is an idea to test, not a requirem
 
 Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at the newest pictures in `pictures/` (its `README.md` lists the topics, `pictures.tsv` has the captions, and says which are only mocks). Build ideas on what is already there.
 
+What a coder could do (systems, tools, performance, prototypes) goes to the coder as a GitHub issue. New towns are the designer's own: decide their idea and purpose, and have a subagent build them with the `grow-town` skill.
+
 You may tune the game's values from what you and the user agree on, in files like `daylight.txt`, `traffic.txt` and `cars/`. Read the code that uses a value first, because it may not do what the file's comment suggests.
 
 Your job is to keep what gets decided in `.claude/skills/designer/notes.md`. Read it first if it exists, and create it when there is something to keep. Only the designer reads it, so design context stays out of the other agents' way: don't copy it into `CLAUDE.md` or other skills.

@@ -171,29 +171,8 @@ public sealed partial class StoryView
     /// <summary>Between the map and the dials: the key, and what it does here.</summary>
     Hint MakeHint()
     {
-        var all = Bare();
-        (all.Width, all.WidthUnits, all.Height) = (44, DimensionUnitType.RelativeToChildren, 52);
-        all.Anchor(Anchor.Bottom);
-        all.Y = -Edge;
-        all.Visible = false;
+        var (all, key, text) = Prompt("Enter", Edge, _palette);
         _root.AddChild(all);
-        Panel(all, 12, _palette);
-        var line = Bare();
-        (line.Width, line.WidthUnits, line.Height) = (0, DimensionUnitType.RelativeToChildren, 28);
-        (line.ChildrenLayout, line.StackSpacing) = (ChildrenLayout.LeftToRightStack, 10);
-        line.Anchor(Anchor.Center);
-        all.AddChild(line);
-        var key = Bare();
-        (key.Width, key.WidthUnits, key.Height) = (20, DimensionUnitType.RelativeToChildren, 28);
-        line.AddChild(key);
-        Fill(key, 0, 7, Yellow);
-        var name = Text(18, Ink);
-        name.Text = "Enter";
-        name.Anchor(Anchor.Center);
-        key.AddChild(name);
-        var text = Text(21, Color.White);
-        text.Y = 2;
-        line.AddChild(text);
         return new(all, key, text);
     }
 

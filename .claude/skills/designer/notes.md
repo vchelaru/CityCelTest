@@ -17,7 +17,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - New things are always introduced through story, and with care, before they become routine.
 - Principle: any cost, like rent, damage or repairs, can take the player to 0 but never below. At 0, the people they know help them work their way back up.
 - Renting can end in a gift: once someone knows the player well, they may say "You know what, just keep it."
-- At 0, the player keeps the use of what they rent, like the navigation system with the blue line.
+- At 0, the player keeps the use of what they rent, like the navigation system with its line on the maps.
 - Principle: systems are married to each other. Everything the player buys or does to a car has a use in gameplay: a blue car for pizza, a clean car for a movie scene, a van for flower deliveries. In Forza, painting or fixing up a car looks nice and is pointless.
 - Principle: there is always something to do, but not everything. Most missions are locked until the player earns their way in, by having the right car, look or condition. "Nobody is locked out" is not a rule for single events. Some jobs, and joining a friend in co-op, stay open to everyone and earn less.
 - People will still play in a silly way, and the game can't be too strict about that.

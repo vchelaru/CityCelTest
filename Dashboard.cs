@@ -12,12 +12,13 @@ using RenderingLibrary.Graphics;
 namespace CityCelTest;
 
 /// <summary>
-/// Speedometer at the bottom right with a small tachometer and the gear beside it, a round map at the bottom left, clock at the top right. Drawn with Gum, in units of 1/720 of the
+/// Speedometer at the bottom right with a small tachometer, the gas and the gear beside it, a round map at the bottom left, clock at the top right. Drawn with Gum, in units of 1/720 of the
 /// window's height, so it keeps its proportions in any window.
 /// </summary>
 public sealed class Dashboard
 {
     const float Size = 188, Margin = 14, From = 225, Sweep = 270;           // degrees, counterclockwise from the right
+    static readonly string[] GasNames = ["E", "", "F"];
     static readonly string[] GearNames = Enumerable.Range(0, 20).Select(i => i == 0 ? "R" : i.ToString()).ToArray();
 
     static readonly string[] Times = Enumerable.Range(0, 1440).Select(i => $"{i / 60}:{i % 60:00}").ToArray();          // of every minute
@@ -40,8 +41,11 @@ public sealed class Dashboard
     readonly RouteLine _route;
     ContainerRuntime _north = null!;
     float _shownNorth;
-    RectangleRuntime _speed = null!, _rpm = null!;
-    TextRuntime _gear = null!, _clock = null!;
+    const float Low = .13f;                                                     // of a tank: from here on a lamp blinks
+    ContainerRuntime _dry = null!;                                              // what to do without gas
+    RectangleRuntime _lamp = null!;
+    RectangleRuntime _speed = null!, _rpm = null!, _gas = null!;
+    TextRuntime _lampText = null!, _gear = null!, _clock = null!;
     float _speedTop, _rpmTop;
     int _shownGear, _shownTime;
 
@@ -67,7 +71,10 @@ public sealed class Dashboard
         _low.Clear();
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
-        _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
+        _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
+        yield return null;
+        // on top of the other small one, so that all of them take no more of the width than before
+        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, "gas", (.02f, Low), Margin + Size * .6f - 3, GasNames);
         yield return null;
         _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
         yield return null;
@@ -85,6 +92,7 @@ public sealed class Dashboard
         MapFrame();
         yield return null;
         _root.AddChild(_keys = Keys(KeyHints.Driving));
+        _root.AddChild(_dry = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up").All);      // above the hint of a circle
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
@@ -147,14 +155,14 @@ public sealed class Dashboard
         (_north.X, _north.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
     }
 
-    /// <summary>A round dial from 0 to top with a number every step, at the bottom, this far from the right. scale: 1 is as large as the map. Returns its needle.</summary>
-    RectangleRuntime Dial(float right, float scale, float top, float step, int parts, string unit, float? red)
+    /// <summary>A round dial from 0 to top with a number every step, at the bottom, this far from the right. scale: 1 is as large as the map. names: instead of the numbers. Returns its needle.</summary>
+    RectangleRuntime Dial(float right, float scale, float top, float step, int parts, string unit, (float From, float To)? red, float bottom = Margin, string[]? names = null)
     {
         float size = Size * scale, middle = size / 2, thin = Math.Max(scale, .75f);          // rims and numbers shrink less than the dial
         var dial = new ContainerRuntime { Width = size, Height = size };
         dial.Anchor(Anchor.BottomRight);
         dial.X = -right;
-        dial.Y = -Margin;
+        dial.Y = -bottom;
         _root.AddChild(dial);
         _low.Add(dial);
 
@@ -162,9 +170,9 @@ public sealed class Dashboard
         Disc(middle - 4 * thin, Color("chrome"));
         Disc(middle - 10 * thin, Ink);
         Disc(middle - 13 * thin, _palette["indigo"].Shade);
-        if (red is { } from)
+        if (red is var (from, to))
         {
-            float a = Angle(from, top), b = Angle(top, top), r = middle - 17 * thin;
+            float a = Angle(from, top), b = Angle(to, top), r = middle - 17 * thin;
             dial.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9 * scale, Color = Color("red") });
         }
         int ticks = (int)MathF.Round(top / step * parts);
@@ -172,21 +180,31 @@ public sealed class Dashboard
         {
             bool major = i % parts == 0;
             float value = i * step / parts, a = Angle(value, top), length = (major ? 13 : 7) * scale;
-            var tick = Bar(length, (major ? 4 : 2.5f) * thin, Microsoft.Xna.Framework.Color.White, 0);
-            (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
-            tick.Rotation = a;
+            string? name = major ? names?[i / parts] : null;                 // it stands in place of its tick
+            if (name is null or "")
+            {
+                var tick = Bar(length, (major ? 4 : 2.5f) * thin, Microsoft.Xna.Framework.Color.White, 0);
+                (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
+                tick.Rotation = a;
+            }
             if (!major) continue;
-            var number = Text(((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
+            var number = Text(name ?? ((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
             (number.XOrigin, number.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-            (number.X, number.Y) = At(a, middle - 43 * scale);
+            (number.X, number.Y) = At(a, name == null ? middle - 43 * scale : middle - 25 * thin);
             dial.AddChild(number);
+        }
+        if (names != null)
+        {
+            _lamp = new RectangleRuntime { Width = 34, Height = 17, CornerRadius = 5, IsFilled = true, FillColor = Color("red"), StrokeWidth = 0, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = middle, Y = middle + 62 * scale, Visible = false };
+            dial.AddChild(_lamp);
         }
         var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
         (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
         dial.AddChild(label);
+        if (names != null) _lampText = label;
 
         // ends just inside the numbers, so it never hides the one it points at
-        var needle = Bar(42 * scale, 8.5f * scale, Color("orange"), 4 * scale);
+        var needle = Bar(42 * scale, 8.5f * Math.Max(scale, .6f), Color("orange"), 4 * scale);
         (needle.X, needle.Y) = (middle, middle);
         (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
         Disc(12 * scale, Ink);
@@ -207,14 +225,17 @@ public sealed class Dashboard
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _keys.Visible;
 
+    /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
+    internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
+
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null)
+    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time. gas: 0 to 1, a full tank.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null, float gas = 1)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -249,6 +270,11 @@ public sealed class Dashboard
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
+        _gas.Rotation = Angle(gas, 1);
+        bool lit = gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6;
+        if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
+        bool dry = gas <= 0 && keys;
+        if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];

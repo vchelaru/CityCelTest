@@ -9,6 +9,7 @@ namespace CityCelTest;
 sealed class RouteLine : IDisposable
 {
     const int Pixels = 64;
+    const float Wider = 1.3f;                              // than the maps ask for, to stand out from the roads
     readonly GraphicsDevice _device;
     readonly BasicEffect _paint;
     readonly Texture2D _band, _dot;
@@ -20,7 +21,7 @@ sealed class RouteLine : IDisposable
     {
         _device = device;
         _paint = new BasicEffect(device) { TextureEnabled = true, VertexColorEnabled = true };
-        // blue with a white edge: across the band, and from the middle of a dot
+        // magenta, which nothing else on the maps has, with a white edge: across the band, and from the middle of a dot
         _band = Make((x, _) => MathF.Abs(x));
         _dot = Make((x, y) => MathF.Sqrt(x * x + y * y));
     }
@@ -39,7 +40,7 @@ sealed class RouteLine : IDisposable
                 for (int k = 0; k < fine * fine; k++)
                 {
                     float off = away(((i % size) + (k % fine + .5f) / fine) / size * 2 - 1, ((i / size) + (k / fine + .5f) / fine) / size * 2 - 1);
-                    if (off < .94f) sum += (off < .62f ? new Color(28, 92, 255) : Color.White).ToVector4();
+                    if (off < .94f) sum += (off < .64f ? new Color(236, 0, 140) : Color.White).ToVector4();
                 }
                 pixels[i] = new Color(sum / (fine * fine));
             }
@@ -52,6 +53,7 @@ sealed class RouteLine : IDisposable
     public void Draw(Route route, MiniMap map, in CarPhysics.CarState car, Vector2 middle, float radius, float wide)
     {
         if (!route.Leads) return;
+        wide *= Wider;
         Begin();
         if (map.ToDial(car, route.Start) is var start && start.Length() < 1) Dot(On(start), wide / 2);
         Show(_dot);
@@ -88,6 +90,7 @@ sealed class RouteLine : IDisposable
     public void Draw(Route route, MapView view, float wide)
     {
         if (!route.Leads) return;
+        wide *= Wider;
         Begin();
         _line.Add(view.ToPicture(route.Start.X, route.Start.Y));
         int end = route.Points.Count - 1;
