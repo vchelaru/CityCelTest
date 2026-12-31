@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/route-line-arrows.jpg"><img src="2026-12-31-maps-and-interface/route-line-arrows.jpg" width="480" alt="Extra for the line to a quest&#x27;s goal: small arrows that run toward the goal, four moments (mock; not built)"></a><br>
+Extra for the line to a quest's goal: small arrows that run toward the goal, four moments (mock; not built)
+
+<a href="2026-12-31-maps-and-interface/route-line-colors-night.jpg"><img src="2026-12-31-maps-and-interface/route-line-colors-night.jpg" width="480" alt="The line to a quest&#x27;s goal at night on the round map, and on the big map (M): now, A magenta, B deep violet, C light pink with a dark edge (mock; A was built)"></a><br>
+The line to a quest's goal at night on the round map, and on the big map (M): now, A magenta, B deep violet, C light pink with a dark edge (mock; A was built)
+
+<a href="2026-12-31-maps-and-interface/route-line-colors-day.jpg"><img src="2026-12-31-maps-and-interface/route-line-colors-day.jpg" width="480" alt="The line to a quest&#x27;s goal by day on the round map: now, A magenta, B deep violet, C light pink with a dark edge (mock; A was built)"></a><br>
+The line to a quest's goal by day on the round map: now, A magenta, B deep violet, C light pink with a dark edge (mock; A was built)
+
 <a href="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg" width="480" alt="Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a><br>
 Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)
 

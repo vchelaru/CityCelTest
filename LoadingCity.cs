@@ -13,7 +13,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     /// <summary>What all steps give together. A test compares it.</summary>
-    internal const float All = 1220;
+    internal const float All = 1250;
     /// <summary>All steps of the last load together.</summary>
     internal static float Counted { get; private set; }
 
