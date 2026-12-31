@@ -3,6 +3,7 @@ width   8.6
 depth   8.4
 beside  0.35
 front   0.2
+door    1.12
 paving  pave_stone
 
 # The names of the colors are in materials.txt.

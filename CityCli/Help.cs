@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>[/<section>]] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
+            "citycli check [<hub>[/<section>]] [--town-only] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -43,6 +43,10 @@ static class Help
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
+            With a hub, what concerns the town itself comes first, after 2 to 5 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, blocked
+            streets, crossings too close together, and without any of these its lots and repeats. The rest follows when the whole city is built, with all mistakes once more.
+            --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
+                                the whole check before you hand anything over. The exit code is only about the first part.
             --sees <name>       With a hub, and instead of everything above: from which of its streets a landmark of the hub, or a thing that a "stands" line of
                                 land.txt puts on the land, is in the driver's view, such as "check Jokamachi --sees castle". For each street and direction
                                 it says how much of its length that is, from where to where, how large the thing gets in the picture, and what hides it.
@@ -55,6 +59,26 @@ static class Help
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
+        new("review",
+            "Say everything about a town in one go: what is wrong, worst first, how the drives in are, and pictures of all its streets",
+            "citycli review <hub> [--quick] [--before <plan>] [--out <folder>] [--plan <file>] [--land <file>]",
+            """
+            It builds the city once, and does with it what "check <hub>", "drive", "shot" and "compare" do. What concerns the town itself comes first, as with "check".
+            On top stands what is wrong, the worst first, each with its line of the plan: mistakes, models that are missing or look open, drives
+            that don't arrive or hit something, too many draws, stretches of 20 s or more on which nothing new comes into view, and houses that repeat. Then follow:
+              check                 What "check <hub>" says, when the city has no mistakes.
+              compared with ...     With --before: what "compare <plan>" says.
+              driven in             One drive by each road that leads there, from its other end to the middle of the town, as fast as the traffic. Each has a number, so
+                                    "drive <place> --after <number>" goes on from its end.
+              pictures              One from each end of every street into it by day, and of the main roads and those that lead out at 21:00, up to 16 on a sheet, each with its spot.
+            --quick             Without the drives and the pictures, for after an edit. "check <hub> --town-only" is faster still, and looks at the town alone.
+            --before <plan>     An earlier city.txt, or the folder that it is in with its towns/ folder.
+            --out <folder>      Default: out/review. The sheets are <hub>_day_1.png, <hub>_night.png and so on, and older ones are replaced.
+            --plan <file>       Another file in place of city.txt, see "check".
+            --land <file>       Another file in place of land.txt, see "check".
+            Exit code 0: no mistake, and all models are exported. 1: "check" has something to say. Dull stretches, repeats and draws don't count.
+            """,
+            "citycli review Sakura --before out/before"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
             "citycli map [<hub>] [--lanes | --heights] [--out <file.png>] [--plan <file>] [--land <file>]",
@@ -142,7 +166,8 @@ static class Help
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.
             --after <drive>       Goes on exactly where that drive ended, by its number, or last. The new drive has both in it.
-            --speed <km/h>        That it keeps where nothing is in the way. Default: 40.
+            --speed <km/h>        That it keeps where nothing is in the way. Default: what the traffic drives on each road, such as 20 to 50 in a town
+                                  and up to 80 on a freeway.
             --for <seconds>       Ends the drive then, also on the way. Default: when it has arrived, or stood for a minute.
             --every <seconds>     Between two pictures. Default: nine, evenly over the drive.
             --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.

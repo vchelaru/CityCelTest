@@ -15,6 +15,12 @@ from kit import Mesh, collection, material, slash, tree
 
 FONT = next((f for f in ("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc", "C:\\Windows\\Fonts\\YuGothB.ttc") if os.path.exists(f)), "")      # on a Mac, and on Windows, where the letters are a little thinner
 UP = Vector((0, 0, 1))
+
+
+def far():
+    """Whether the piece is built for the distance, see bigcity.FAR: then what nobody sees from 250 m on is left out."""
+    import bigcity
+    return bigcity.FAR
 _glyphs = {}
 raised = []                                  # (x0, y0, x1, y1, z) of the scene's raised ground, filled by scenes.slabs
 
@@ -128,7 +134,7 @@ class Site:
         r = UP.cross(n)
         c = o + r * u + n * (gap + w / 2)
         self.slab(wall, u, z, .16, h, w, board, gap)
-        for dz in (-.36, .36):
+        for dz in () if far() else (-.36, .36):
             self.slab(wall, u, z + dz * h, .06, .06, gap, "pole")
         for side in (-1, 1):
             self.text((c + r * side * .08, r * side), s, 0, z, w * .9, h * .94, ink, .012, True)
@@ -138,7 +144,8 @@ class Site:
         self.slab(wall, u, z, w + .2, h + .1, .05, frame)
         for s in (-1, 1):
             self.slab(wall, u + s * w / 4, z, w / 2 - .1, h - .14, .03, glass, .05)
-            self.slab(wall, u + s * .10, z, .04, .4, .05, "bumper", .08)
+            if not far():
+                self.slab(wall, u + s * .10, z, .04, .4, .05, "bumper", .08)
 
     def awning(self, wall, u, z, w, reach, colors, drop=.45):
         o, n = wall
@@ -149,7 +156,8 @@ class Site:
             q = [o + r * a + UP * z, o + r * b + UP * z, o + r * b + n * reach + UP * (z - drop), o + r * a + n * reach + UP * (z - drop)]
             c = colors[i % len(colors)]
             self.m.face([q[3], q[2], q[1], q[0]], c)
-            self.m.face([q[0] - UP * .03, q[1] - UP * .03, q[2] - UP * .03, q[3] - UP * .03], c)
+            if not far():
+                self.m.face([q[0] - UP * .03, q[1] - UP * .03, q[2] - UP * .03, q[3] - UP * .03], c)
             self.m.face([q[3] - UP * .24, q[2] - UP * .24, q[2], q[3]], c)
 
     def noren(self, wall, s, u, z, w, h, cloth, ink, out=.16):
@@ -165,6 +173,8 @@ class Site:
         o, n = wall
         c = o + UP.cross(n) * u + n * out + UP * z
         self.m.ball(c, r, paper, 1.35, 8, 14)
+        if far():
+            return
         for d in (-1, 1):
             self.m.cyl(c + UP * d * r * 1.22, c + UP * d * r * 1.42, r * .55, "black", seg=12)
         self.m.cyl(c + UP * r * 1.4, c + UP * (r * 1.4 + .25), .015, "black", seg=5)
@@ -172,13 +182,16 @@ class Site:
 
     def ac(self, wall, u, z):
         self.slab(wall, u, z, .80, .56, .30, "chrome", .05)
+        if far():
+            return
         o, n = wall
         c = o + UP.cross(n) * (u - .1) + UP * z + n * .35
         self.m.cyl(c, c + n * .02, .21, "bumper", seg=14)
 
     def banner(self, wall, s, u, out, cloth, ink, h=1.5):
         """Nobori: a tall flag on a pole standing in front of the shop."""
-        self.slab(wall, u - .27, 1.05, .04, 2.1, .04, "white", out)
+        if not far():
+            self.slab(wall, u - .27, 1.05, .04, 2.1, .04, "white", out)
         self.slab(wall, u, 1.25, .5, h, .02, cloth, out)
         self.text(wall, s, u, 1.25, .42, h * .94, ink, out + .035, True)
 
@@ -186,6 +199,9 @@ class Site:
         for i, g in enumerate(goods):
             c = u + (i - (len(goods) - 1) / 2) * .72
             self.slab(wall, c, .45, .66, .6, .60, "wood", out)
+            if far():                        # the goods as one layer
+                self.slab(wall, c, .80, .56, .14, .44, g, out + .08)
+                continue
             o, n = wall
             for a in (-.18, 0, .18):
                 for b in (.14, .40):
@@ -211,7 +227,7 @@ def gable(site, w, d, z, rise, tile, over=.55, x=0, y=None, along="x", ridge=Tru
         # e runs around the slope counterclockwise seen from outside
         m.hexa([p - UP * 0 for p in e], [p + UP * t for p in e], tile)
         k = max(3, round(2 * L / .55))
-        for i in range(k + 1):               # tile ribs down the slope
+        for i in range(0 if far() else k + 1):               # tile ribs down the slope
             f = i / k
             a, b = e[0].lerp(e[1], f) + UP * (t + .03), e[3].lerp(e[2], f) + UP * (t + .03)
             m.cyl(a, b, .05, tile, seg=6)
@@ -301,8 +317,8 @@ def zakkyo(name, place, floors=6, w=5.2, d=9, wall="wall_cream", shop="book", wo
         board, ink = colors[(k + i) % len(colors)]
         s.blade(F, blade_side * (w / 2 - .25), 5.2 + i * 2.62, .95, 2.45, word, board, ink)
     s.m.box((w * .18, d * .6, h + 1.2), (1.6, 1.6, 1.2), "concrete")        # roof: stair head, tank on legs
-    s.m.cyl((-w * .2, d * .35, h + 1.1), (-w * .2, d * .35, h + 2.6), .75, "wall_mint", seg=16)
-    for a in (-.5, .5):
+    s.m.cyl((-w * .2, d * .35, h + 1.1), (-w * .2, d * .35, h + 2.6), .75, "wall_mint", seg=6 if far() else 16)
+    for a in () if far() else (-.5, .5):
         for b in (-.5, .5):
             s.m.cyl((-w * .2 + a, d * .35 + b, h + .6), (-w * .2 + a, d * .35 + b, h + 1.15), .05, "pole", seg=6)
     s.done()
@@ -351,7 +367,7 @@ def ramen(name, place, w=6.0, d=8.0):
     for i in range(4):                       # sliding lattice doors
         u = -.85 + i * .95 - .55
         s.slab(F, u, 1.25, .88, 2.1, .04, "glass" if i in (1, 2) else "glassdark", .05)
-        for a in (-.28, 0, .28):
+        for a in () if far() else (-.28, 0, .28):
             s.slab(F, u + a, 1.25, .05, 2.1, .03, "wood", .08)
         s.slab(F, u, .55, .88, .6, .04, "wood", .08)
     s.sign(F, "ラーメン", 0, 3.2, w - .1, 1.05, "yellow", "red", .22, rim="red")
@@ -364,7 +380,7 @@ def ramen(name, place, w=6.0, d=8.0):
     for a in (-1.6, 1.4):
         s.window(L, a, 5.1, 1.2, 1.1)
         s.window(R, a, 5.1, 1.2, 1.1)
-    s.m.cyl((w / 2 + .22, 2.2, 2.4), (w / 2 + .22, 2.2, 7.2), .16, "chrome", seg=10)        # kitchen flue
+    s.m.cyl((w / 2 + .22, 2.2, 2.4), (w / 2 + .22, 2.2, 7.2), .16, "chrome", seg=4 if far() else 10)        # kitchen flue
     s.m.box((w / 2 + .2, 2.2, 2.3), (.5, .7, .6), "chrome")
     s.done()
 
@@ -378,7 +394,7 @@ def balcony(s, wall, u, z, w, reach, panel, laundry=False, rail=True):
     if rail:
         a, b = u - w / 2 + solid, u + w / 2 - .1
         s.slab(wall, (a + b) / 2, z + 1.0, b - a, .06, .06, "chrome", reach - .08)
-        for i in range(1, int((b - a) / .22)):
+        for i in range(1, 1 if far() else int((b - a) / .22)):
             s.slab(wall, a + i * .22, z + .52, .04, .92, .04, "chrome", reach - .07)
     if laundry:
         s.slab(wall, u, z + 1.75, w * .9, .04, .04, "chrome", reach * .7)

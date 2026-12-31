@@ -80,7 +80,7 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(178, -190, 0)]
-    [InlineData(-40, 60, 180)]
+    [InlineData(-170, 60, 180)]
     [InlineData(172, 180, 90)]
     [InlineData(178, -190, 270)]
     public void It_drives_out_onto_the_grass_without_a_kick(float x, float y, float degrees)

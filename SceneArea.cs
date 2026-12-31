@@ -38,11 +38,12 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
     public IEnumerable<Fronts.Joined[]?> Fronts()
     {
         CelModel[] all;
-        lock (_models) all = _models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray();
+        Dictionary<CelModel, CelModel?> fars;
+        lock (_models) (all, fars) = (_models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray(), _models.Where(m => CityCelTest.Fronts.Is(m.Key)).ToDictionary(m => m.Value.Model, m => m.Value.Far));
         if (all.Length != _joined)
         {
             _now.Clear();
-            foreach (var step in CityCelTest.Fronts.Make(graphics, palette, all)) if (step == null) yield return null; else _now.Add(step);
+            foreach (var step in CityCelTest.Fronts.Make(graphics, palette, all, m => fars[m])) if (step == null) yield return null; else _now.Add(step);
             _fronts.AddRange(_now);                              // the ones before may still be drawn
             _joined = all.Length;
         }
@@ -52,7 +53,11 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
 
     public void Dispose()
     {
-        foreach (var f in _fronts) f.Model.Dispose();
+        foreach (var f in _fronts)
+        {
+            f.Model.Dispose();
+            f.Far?.Dispose();
+        }
         foreach (var (model, far, farthest, distant) in _models.Values)
         {
             model.Dispose();
@@ -123,6 +128,9 @@ sealed class SceneRegion
             }
     }
 
+    /// <summary>In how many shadow maps a thing is. A texel of the last one is .4 m wide, and of the third .1 m: there a flower, a hedge, a pole and a sign on a wall throw no shadow that is seen.</summary>
+    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
+
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
     Batch Of(string piece, IEnumerable<Piece> copies, float rise)
@@ -132,6 +140,7 @@ sealed class SceneRegion
         return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
+            ShadowMaps = Shaded(kind, model.Box.Max.Z),
             Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
         };
     }

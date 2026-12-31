@@ -647,13 +647,36 @@ public sealed partial class CityMesh
     void Both(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string color) { Quad(a, b, c, d, color); Quad(b, a, d, c, color); }
     void Ink(Vector3 a, Vector3 b, float width = 1.1f, float size = 4) => _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, width, size, 0));
 
-    /// <summary>What stands along the roads: rails, bridges, tunnels.</summary>
+    /// <summary>
+    /// What stands along the roads: rails, bridges, tunnels. For each 1920 m of a road one model with a section for every 480 m, so that the pieces in view that follow each other are one draw:
+    /// as a model each, they were 60 of the 437 draws at Yatsuda north. The outlines of a piece are a model of their own, as lines get fewer with the distance of their model.
+    /// </summary>
     public IEnumerable<CelModel?> Alongside(ToGraphics? graphics)
     {
         const double chunk = 480, step = 8;
         foreach (var f in _region.Freeways)
         {
             _over = f.Over;
+            // so many pieces are a model: its corners count from its middle, and 1 km from there a float still has steps of 0.06 mm
+            const int together = 4;
+            var sections = new List<int>();
+            int before = 0, pieces = 0;
+            IEnumerable<CelModel?> Model()
+            {
+                var made = Take(graphics, sections.ToArray());
+                sections.Clear();
+                before = 0;
+                return made;
+            }
+            IEnumerable<CelModel?> Piece()
+            {
+                if (_i.Count / 3 > before) sections.Add(_i.Count / 3 - before);
+                before = _i.Count / 3;
+                if (_e.Count == 0) return [];
+                var lines = _e.ToArray();
+                _e = new();
+                return CelModel.Steps(graphics, [], [], lines);
+            }
             for (double from = 0; from < f.Line.Length; from += chunk)
             {
                 yield return null;
@@ -669,10 +692,13 @@ public sealed partial class CityMesh
                     if (f.Over.Kind(s0 + 1) == "tunnel" && f.Over.Kind(s0 + 4) == "tunnel") Lamps(f, s0 + 1, s0 + 4);
                 }
                 foreach (var (s, ahead) in f.Over!.Portals) if (s >= from && s < from + chunk) Portal(f, s, ahead);
-                foreach (var made in Take(graphics)) yield return made;
+                foreach (var made in Piece()) yield return made;
+                if (++pieces % together == 0) foreach (var made in Model()) yield return made;
             }
+            foreach (var made in Model()) yield return made;
             Great(f);
-            foreach (var made in Take(graphics)) yield return made;
+            foreach (var made in Piece()) yield return made;
+            foreach (var made in Model()) yield return made;
         }
         _over = null;
     }

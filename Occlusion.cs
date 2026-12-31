@@ -54,8 +54,10 @@ sealed class Occlusion
     {
         (_view, _eye, _covered) = (new(viewProjection), eye, 0);
         int high = Math.Max((int)MathF.Round(Wide / aspect), 1);
-        if (high != _high) (_near, _left, _right) = (new float[Wide * (_high = high)], new float[high + 4], new float[high + 4]);
-        else Array.Clear(_near);
+        // the mirror's picture is lower than the main one, and both are drawn in a frame: the lists are as long as the higher needs, or each frame made both anew, 190 KB
+        if (Wide * high > _near.Length) (_near, _left, _right) = (new float[Wide * high], new float[high + 4], new float[high + 4]);
+        else Array.Clear(_near, 0, Wide * high);
+        _high = high;
         float up = new Vector3(viewProjection.M12, viewProjection.M22, viewProjection.M32).Length() * _high / 2;
         _cells = up * up;
     }
@@ -187,7 +189,7 @@ sealed class Occlusion
     }
 
     /// <summary>Too little is covered to look for anything behind it.</summary>
-    public bool Open => _covered < _near.Length / 6;
+    public bool Open => _covered < Wide * _high / 6;
 
     /// <summary>Is all of a copy's box behind walls? A little nearer and larger than it is, because outlines are drawn around it and in front of it.</summary>
     public bool Hides(in BoundingBox box, in Copy copy) => Hides((box.Min + box.Max) / 2, (box.Max - box.Min) / 2, copy, Vector3.Zero);

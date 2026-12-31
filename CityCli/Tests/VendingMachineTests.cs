@@ -76,7 +76,7 @@ public class VendingMachineTests
         foreach (int i in cans)
         {
             var p = things.Place(i, default).At;
-            Assert.InRange(p.Z, -.1f, .15f);
+            Assert.InRange(p.Z, -.1f, .18f);                    // lying, standing, or standing on its head: then its foot is 17 cm up
             Assert.True(p.Y < 0, $"{p}: they come out of the front");
             Assert.InRange(p.Length(), .4f, 15);
         }

@@ -137,6 +137,25 @@ public sealed class CarDamage
             return (back, front);
         }
     }
+    /// <summary>
+    /// Where one without a hood smokes: the outermost bodywork low at the left front corner, for side 1, or the right one, -1, bent as it is. Two planes keep the smoke off the cab,
+    /// which is behind both. Cab: a point of the upright one at its corner. Foot, Under: that one leans out from the smoking place to the cab, because the nose can be pushed in below it.
+    /// </summary>
+    public (Vector3 At, Vector3 Out, Vector3 Cab, Vector3 Foot, Vector3 Under) FrontCorner(int side)
+    {
+        const float below = .25f, inside = .15f;        // m, under the lowest pane, and from the skin into the bodywork, so that the smoke touches it
+        var way = Vector3.Normalize(new(1, side, 0));
+        var drawn = Enumerable.Range(0, Body.Triangles).Where(t => !Gone(t)).ToArray();
+        float sill = drawn.Where(t => Body.StuffOf[t] == Stuff.Glass).SelectMany(Of).Min(i => Now[i].Z);
+        var skin = drawn.SelectMany(Of).Where(i => Body.PartOf[i] == Part.Body).Select(i => Now[i]).ToArray();
+        var at = skin.Where(p => p.Z < sill - below).MaxBy(p => Vector3.Dot(p, way));
+        var cab = skin.Where(p => p.Z >= sill).ToArray();
+        var foot = at - way * inside;
+        float leans = Math.Max(cab.Max(p => Vector3.Dot(p - foot, way) / (p.Z - foot.Z)), 0);
+        return (at, way, cab.MaxBy(p => Vector3.Dot(p, way)), foot, Vector3.Normalize(way - Vector3.UnitZ * leans));
+
+        IEnumerable<int> Of(int triangle) => Enumerable.Range(triangle * 3, 3).Select(c => Body.Corners[c]);
+    }
     /// <summary>The hood stands open.</summary>
     public bool Open => Loose[(int)Part.Hood] > .45f;
     /// <summary>100 to 0.</summary>

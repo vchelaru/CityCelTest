@@ -7,42 +7,84 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1, "plan", "land", "sees");
+        var args = new Arguments("check", argv, 0, 1, "plan", "land", "sees", "town-only?");
         City.Open(args.Get("plan"), args.Get("land"));
         var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
         if (wrong != null) throw args.Wrong(wrong);
         if (args.Get("sees") is { } what) return (Look(only ?? throw args.Wrong("--sees needs a hub"), section, what), 0);
-        var mistakes = City.Check(out var region);
-        if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling, DrivesKept.Of(region));
-        if (mistakes.Count > 0)
+        if (args.Get("town-only") != null)
         {
-            string Count(int n) => n == 1 ? "1 mistake" : $"{n} mistakes";
-            var here = mistakes.Where(m => section == null || m.Line.File == $"{RegionPlan.Towns}{only}/{section}.txt").ToList();
-            return (string.Join("\n", here.Select(m => City.Text(m)).Append(section == null ? Count(here.Count) : $"{Count(here.Count)} in {only}/{section}, {mistakes.Count - here.Count} outside of it")), 1);
+            var (its, right) = Itself(only ?? throw args.Wrong("--town-only needs a hub"), section);
+            return ($"{its}\nNOT THE WHOLE CHECK: only {args.Positional[0]} by itself, {Since()}. Not looked at: the roads that lead there and driving on them, whether a car reaches every street, the lanes of traffic, land and water around it, the models, the draws, and all other towns. \"check {args.Positional[0]}\" does", right ? 0 : 1);
         }
-        var missing = City.ToExport(region!);
-        var materials = new Palette(CityFiles.Materials);
-        var open = LowGround.LooksOpen(region!.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
-        if (open.Length > 0) return (string.Join("\n", open), 1);
+        var early = Early(only, section);
+        var (region, mistakes) = Mistakes();
+        var told = early.GetAwaiter().GetResult();
+        return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told) is var (text, code, _) ? (text, code) : default;
+    }
 
-        var lines = new List<string>();
+    /// <summary>Tells what is known of a town by itself, if somebody waits for it, and gives its lines.</summary>
+    public static Task<HashSet<string>> Early(string? only, string? section) => Cli.Early is { } tell && only != null ? Task.Run(() =>
+    {
+        var its = Itself(only, section);
+        tell($"{only}{(section == null ? "" : $"/{section}")} by itself, {Since()}:\n{its.Text}\nThe whole city follows:");
+        return its.Text.Split('\n').ToHashSet();
+    }) : Task.FromResult(new HashSet<string>());
+
+    /// <summary>All that is wrong in the plan or shows in the finished city. region is null when it can't be built.</summary>
+    public static (Region? Region, IReadOnlyList<Mistake> Mistakes) Mistakes()
+    {
+        var mistakes = City.Check(out var region);
+        return (region, region == null ? mistakes : CityChecks.Run(region, City.Car().Values, City.Car().Handling, DrivesKept.Of(region)));
+    }
+
+    /// <summary>The rest of what check says, of a city without mistakes. told: lines that are known already. Wrong: what somebody should look at.</summary>
+    public static (string Text, int Code, List<Flaw> Wrong) Whole(Region region, Lazy<BuiltRegion> built, string? only, string? section, HashSet<string> told)
+    {
+        var missing = City.ToExport(region);
+        var materials = new Palette(CityFiles.Materials);
+        var open = LowGround.LooksOpen(region.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
+        if (open.Length > 0) return (string.Join("\n", open), 1, [.. open.Select(o => new Flaw(Bad.Models, o))]);
+
+        var (lines, wrong) = (new List<string>(), new List<Flaw>());
         // before the estimate puts the places of the game among them
-        string all = FormattableString.Invariant($"{region!.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs");
+        string all = FormattableString.Invariant($"{region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs");
         for (int i = 0; i < region.Hubs.Count; i++)
         {
             if (only != null && region.Plan.Hubs[i].Name != only) continue;
-            var lots = region.Hubs[i].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line).ToList();
-            lines.AddRange(lots.Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[i].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}")));
+            lines.AddRange((only == null ? Lots(region, i, section) : Facts(region, i, section)).Where(l => !told.Contains(l)));
             if (only == null) continue;
-            lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
-            lines.AddRange(Repeats.Report(region, i, section));
-            lines.AddRange(missing.Length == 0 ? DrawEstimate.Report(region, i, section) : ["draws: not estimated, because models are not exported yet"]);
+            string[] draws = missing.Length == 0 ? [.. DrawEstimate.Report(built.Value, i, section)] : ["draws: not estimated, because models are not exported yet"];
+            lines.AddRange(draws);
+            if (draws.Length > 1) wrong.Add(new(Bad.Draws, City.Text(new(region.Plan.Hubs[i].Line, string.Join(". ", draws)))));
+            wrong.AddRange(Repeats.Wrong(region, i, section).Select(m => new Flaw(Bad.Repeats, City.Text(m))));
         }
         lines.Add(missing.Length > 0
             ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
             : $"{City.PlanName} has no mistakes, and all its models are exported: {all}.");
-        return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
+        if (missing.Length > 0) wrong.Add(new(Bad.Models, lines[^1].Split('\n')[1]));
+        return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0, wrong);
     }
+
+    static string Since() => FormattableString.Invariant($"after {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.0} s");
+
+    /// <summary>The mistakes one by one and how many. section: only its own.</summary>
+    static string Text(IReadOnlyList<Mistake> mistakes, string? only, string? section)
+    {
+        string Count(int n) => n == 1 ? "1 mistake" : $"{n} mistakes";
+        var here = mistakes.Where(m => section == null || m.Line.File == $"{RegionPlan.Towns}{only}/{section}.txt").ToList();
+        return string.Join("\n", here.Select(m => City.Text(m)).Append(section == null ? Count(here.Count) : $"{Count(here.Count)} in {only}/{section}, {mistakes.Count - here.Count} outside of it"));
+    }
+
+    /// <summary>What is known of a town without the rest of the city: its mistakes or, without any, its lots and repeats.</summary>
+    static (string Text, bool Right) Itself(string only, string? section) => City.Town(only, out var alone) is { Count: > 0 } wrong ? (Text(wrong, only, section), false)
+        : (string.Join("\n", (alone == null ? [] : Facts(alone, 0, section)).Append("no mistakes in the town itself")), true);
+
+    static IEnumerable<string> Lots(Region region, int hub, string? section) => region.Hubs[hub].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line)
+        .Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[hub].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}"));
+
+    static IEnumerable<string> Facts(Region region, int hub, string? section) =>
+        [.. Lots(region, hub, section), .. Free(region.Hubs[hub], region.Hubs[hub].Sections.Where(s => s.Order != null).ToList(), section), .. Repeats.Report(region, hub, section)];
 
     /// <summary>Only that, since it is asked again and again while the streets are laid. A model that isn't there yet counts as flat.</summary>
     static string Look(string only, string? section, string what)

@@ -182,16 +182,16 @@ def board(name, w, h, text):
 def tank(s, x, y, z, size=1.0):
     """The water tank on legs that every roof had."""
     m = s.m
-    for a in (-.7, .7):
+    for a in () if FAR else (-.7, .7):
         for b in (-.7, .7):
             m.box((x + a * size, y + b * size, z + .6 * size), (.14, .14, 1.2 * size), "pole")
-    m.cyl((x, y, z + 1.2 * size), (x, y, z + 3.0 * size), 1.05 * size, "wall_mint", seg=14)
-    m.cyl((x, y, z + 3.0 * size), (x, y, z + 3.4 * size), 1.05 * size, "wall_mint", seg=14, r1=.3)
+    m.cyl((x, y, z + 1.2 * size), (x, y, z + 3.0 * size), 1.05 * size, "wall_mint", seg=6 if FAR else 14)
+    m.cyl((x, y, z + 3.0 * size), (x, y, z + 3.4 * size), 1.05 * size, "wall_mint", seg=6 if FAR else 14, r1=.3)
 
 
 def antenna(s, x, y, z, h=4.5):
-    s.m.cyl((x, y, z), (x, y, z + h), .06, "pole", seg=5)
-    for i in range(4):
+    s.m.cyl((x, y, z), (x, y, z + h), .06, "pole", seg=3 if FAR else 5)
+    for i in range(0 if FAR else 4):
         s.m.box((x, y, z + h - .3 - i * .45), (1.5 - i * .15, .05, .05), "pole")
 
 

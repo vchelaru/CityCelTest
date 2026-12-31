@@ -195,6 +195,13 @@ public sealed class CityRuns
         new("smoke_side", "wreck, wind 3.6 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 3.6f, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
         new("smoke_side_strong", "wreck, wind 12 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 12, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
         new("smoke_calm", "wreck, wind 1 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 1, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
+        new("smoke_truck", "a small truck that is a wreck, from its left", 0, 0, 0, Beside: new(6.6f, 4.6f, 2.3f), Talk: g => Ruined(g, "truckbody", true) && Smokes(g, 3, -90) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_truck_side", "the same, from its right", 0, 0, 0, Talk: g => Smokes(g, .3f, -90), Stays: true, Beside: new(1.6f, -6.4f, 1.8f), Hits: true),
+        new("smoke_truck_front", "the same, from ahead", 0, 0, 0, Talk: g => Smokes(g, .3f, -90), Stays: true, Beside: new(6, -2.6f, 2), Hits: true),
+        new("smoke_truck_down", "the same, on its left side", 0, 0, 0, Talk: g => Lies(g, -90), Stays: true, Beside: new(5.5f, -5, 2.6f), Hits: true),
+        new("smoke_boxtruck", "a delivery truck that is a wreck", 0, 0, 0, Beside: new(8.6f, -5.6f, 2.6f), Talk: g => Ruined(g, "carbody_boxtruck", false) && Smokes(g, 3, -90) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_hood", "a car with a hood that is a wreck", 0, 0, 0, Beside: new(5.2f, -4.2f, 2), Talk: g => Ruined(g, "carbody", true) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_hood_down", "the same, on its left side", 0, 0, 0, Talk: g => Lies(g, -90), Stays: true, Beside: new(5.5f, -5, 2.6f), Hits: true),
         new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Wild(g, 0, -4029.5f, 973.25f, 3)),
         new("wild_1", "10 s", 0, 0, 0, Talk: g => Wild(g, 10), Stays: true),
         new("wild_2", "25 s", 0, 0, 0, Talk: g => Wild(g, 15), Stays: true),
@@ -376,6 +383,14 @@ public sealed class CityRuns
         return true;
     }
 
+    /// <summary>The last one that was hit is turned over, so many degrees to its right, and smokes for 5 s.</summary>
+    static bool Lies(CityGame game, float degrees)
+    {
+        var hold = game.TurnOver(game.Bashed!, degrees * MathF.PI / 180);
+        for (int i = 0; i < 300; i++) { game.Drive(default, 1 / 60f); hold(); }
+        return true;
+    }
+
     /// <summary>A car of the traffic becomes a wreck and is put beside a tree, 4 m from it or so many, and burns there for 8 s.</summary>
     static bool BurnsAtTree(CityGame game, float x, float y, float far = 4)
     {
@@ -464,6 +479,13 @@ public sealed class CityRuns
             case var _ when place.Split('.', ' ') is [var town, var street, var at, "ahead" or "back"]:
                 var (t, _) = OnLand(new("", "", 0, 0, 0, In: town, Street: (street, float.Parse(at, System.Globalization.CultureInfo.InvariantCulture), place.EndsWith("back"))), region);
                 return (new(t.X, t.Y), MathHelper.ToRadians(t.Degrees));
+            // a road between towns, as in Asahi at 8560 toward Shinto: in its outer lane, meters from the town that the plan names first
+            case var _ when place.Split(' ') is [var road, "at", var m, "toward", var to] && region.Freeways.Find(f => f.Plan.Name == road) is { } f:
+                double along = double.Parse(m, System.Globalization.CultureInfo.InvariantCulture);
+                bool on = to == f.Plan.To.Hub.Name;
+                var way = f.Line.Way(along);
+                var (x, y) = f.Line.At(along, on ? f.Lane(1, along) : -f.Lane(1, along));
+                return (new((float)x, (float)y), MathF.Atan2((float)(on ? way.Y : -way.Y), (float)(on ? way.X : -way.X)));
             default: throw new FormatException($"no place is called {place}");
         }
     }
@@ -478,6 +500,11 @@ public sealed class CityRuns
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
+    /// <summary>With several sheets: on which one each picture goes, in place of Sheet.</summary>
+    public Func<int, Sheet>? On { get; init; }
+    /// <summary>Without dials, map and keys, as "plain" in a file of stage.</summary>
+    public bool Plain { get; init; }
+    internal Sheet? SheetNow => On != null && _shot >= 0 && _shot < _shots.Length ? On(_shot) : Sheet;
     /// <summary>With a sheet: also each picture as a file.</summary>
     public bool Singles { get; init; }
     readonly string[]? _only;
@@ -534,7 +561,7 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        if (args.Contains("--costs")) _costs = new() { List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
+        if (args.Contains("--costs")) _costs = new() { Reverse = args.Contains("--reverse"), List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
         if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null, args.Contains("--alone"));
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
@@ -954,8 +981,8 @@ public sealed class CityRuns
         else if (_dir != null && _wait == (Film ? 0 : 1) && _shot < _shots.Length)
         {
             _seen?.Invoke(Capture.Pixels(device));
-            if (Sheet != null) Sheet.Add(device, Cell(_shot), Capture.Pixels(device));
-            if (Sheet != null && !Singles) { }
+            if (SheetNow is { } sheet) sheet.Add(device, Cell(_shot), Capture.Pixels(device));
+            if (SheetNow != null && !Singles) { }
             else if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
             else if (_shot == 0) Capture.Save(device, Picture!);
             if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");
