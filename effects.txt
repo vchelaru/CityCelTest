@@ -16,7 +16,7 @@ exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More
 
 streak_strength   0.25    # 0 to 1    0.1 to 0.5.  How much the track of a tire in the water on the road shows. Only while it rains, and none under a roof, in a tunnel or off the road.
 streak_lasts      1.5     # s         0.5 to 4.    Until it has faded, in the lightest rain. In a downpour two thirds of that.
-spray_amount      1.0     # x         0.5 to 1.5.  Water that the tires throw up while it rains: hardly any at 20 km/h, most from 100 km/h on, and more in turns and slides.
+spray_amount      1.0     # x         0.5 to 1.5.  The sheet of water that each tire throws up at its outer edge while it rains. None at 20 km/h, full at 100, a third more at 250, and larger on the side that the car slides to.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
 

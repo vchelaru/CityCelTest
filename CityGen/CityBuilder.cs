@@ -559,6 +559,7 @@ public sealed partial class CityBuilder
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
         Plot Land(double u0, double u1, double v0, double v1) => Ground(r, m.Side, m.At, u0, u1, v0, v1, back);
         var land = Land(m.At - half, m.At + half, off, off + depth);
+        s.Land = land;
         if (r.Course != null) Paint(s, r, "pave_sidewalk", Math.Max(m.At - half, r.A), Math.Min(m.At + half, r.B), m.Side * off, m.Side * (off + back + .3));
         string where = $"the {m.Type} needs the land from {m.At - half:0.#} to {m.At + half:0.#} along {r.Name}, {depth:0.#} m deep";
         if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
@@ -965,6 +966,7 @@ public sealed partial class CityBuilder
             }
             _taken.Add(land);
             PlaceBuilding(lot, back);
+            if (lot.Order != null) _layout.Sections[^1].Land = land;
             if (lot == head) _angled.Add((lot, -1, back, _layout.Sections[^1]));
             if (lot == tail) _angled.Add((lot, 1, back, _layout.Sections[^1]));
         }
@@ -1353,6 +1355,7 @@ public sealed partial class CityBuilder
         {
             var (x, y) = f.Road.At(f.At, 0);
             var s = _layout.Add($"footbridge {f.Road.Name}/{Whole(f.At)}");
+            s.Over = (f.Line, "footbridge");
             s.Pieces.Add(new($"footbridge_{Whole(f.Road.Half * 10)}", x, y, 0, f.Road.Vertical ? 0 : (90 + f.Road.Turn(f.At) + 360) % 360));
         }
         foreach (var g in _plan.Gates)
@@ -1360,7 +1363,9 @@ public sealed partial class CityBuilder
             // its posts stand on the sidewalks, behind the railing
             var (x, y) = g.Road.At(g.At, 0);
             int turn = g.Road.Vertical ? (g.Way > 0 ? 0 : 180) : ((g.Way > 0 ? 270 : 90) + g.Road.Turn(g.At) + 360) % 360;
-            _layout.Add($"gate {g.Road.Name}/{Whole(g.At)}").Pieces.Add(new($"arch_{Whole((g.Road.Half + Math.Min(g.Road.Walk, 1)) * 10)}_{g.Text}", x, y, 0, turn));
+            var s = _layout.Add($"gate {g.Road.Name}/{Whole(g.At)}");
+            s.Over = (g.Line, "gate");
+            s.Pieces.Add(new($"arch_{Whole((g.Road.Half + Math.Min(g.Road.Walk, 1)) * 10)}_{g.Text}", x, y, 0, turn));
         }
         foreach (var a in _plan.Areas.Where(a => a.Zone.Type == "plaza"))
         {

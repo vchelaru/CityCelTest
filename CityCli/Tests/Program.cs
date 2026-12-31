@@ -476,7 +476,7 @@ static string RainKey(string[] folder)
     return string.Join('\n', lines);
 }
 
-// Pictures of places: a file name for them and the hour, then for each a place, how hard it rains, the wind at the ground and, for another view than the driving camera's, how many meters the eye is ahead of the car, left of it and up.
+// Pictures of places: a file name for them and the hour, then for each a place, how hard it rains, the wind at the ground, with +n for n frames later, and, for another view than the driving camera's, how many meters the eye is ahead of the car, left of it and up.
 static string RainLook(string[] a)
 {
     City.Open();
@@ -485,7 +485,7 @@ static string RainLook(string[] a)
     int n = 0;
     CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 5 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
     {
-        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2]))) with { Rain = N(w[1]) });
+        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2].Split('+')[0]))) with { Rain = N(w[1]) });
         g.BeginRain();
         // a speed in km/h may come last
         float way = g.Car.Heading;
@@ -493,7 +493,7 @@ static string RainLook(string[] a)
         float fast = w.Length is 4 or 7 ? N(w[^1]) / 3.6f : 0;
         if (fast > 0) g.ChangeTo("sports");
         for (int i = 0; i < 1200 && g.Car.Speed < fast; i++) g.Drive(new(1, Straight()), 1 / 60f);
-        for (int i = 0; i < 30; i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
+        for (int i = 0; i < 30 + (w[2].Contains('+') ? N(w[2].Split('+')[1]) : 0); i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
         if (fast > 0) Console.Error.WriteLine(g.Status);
         return true;
     } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });

@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/mark74-before-after.jpg"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="480" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a><br>
+Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)
+
 <a href="2026-12-30-clouds/fewer-town.jpg"><img src="2026-12-30-clouds/fewer-town.jpg" width="480" alt="Fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %"></a><br>
 Fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %
 
