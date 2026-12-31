@@ -1,0 +1,60 @@
+using System.Globalization;
+using CityGen;
+
+namespace CityCli;
+
+/// <summary>How much the buildings of a town look alike. A twin is another building of the same model in the same colors, not farther away than Near.</summary>
+static class Repeats
+{
+    public const double Near = 60;                          // m, from middle to middle of their front walls
+    const int Most = 10;
+
+    /// <summary>A building. Spot: where it stands, as "shot" takes it.</summary>
+    public sealed record House(string Model, string Colors, double X, double Y, string Spot);
+    /// <summary>Around a building: how many others are of its model, and how many of them in its colors.</summary>
+    public readonly record struct Place(House At, int Alike, int Twins);
+
+    /// <summary>counts: those to look at. The others are only looked at from them.</summary>
+    public static (double Twins, double Alike, List<Place> Worst) Count(IReadOnlyList<House> all, Func<House, bool>? counts = null)
+    {
+        var places = new List<Place>();
+        foreach (var model in all.GroupBy(h => h.Model))
+        {
+            var same = model.ToArray();
+            foreach (var h in same.Where(h => counts?.Invoke(h) ?? true))
+            {
+                var near = same.Where(o => o != h && Close(o, h)).ToArray();
+                places.Add(new(h, near.Length, near.Count(o => o.Colors == h.Colors)));
+            }
+        }
+        // twins are the worst, then the same model in other colors. Each place is told once, not from every house in it
+        var worst = new List<Place>();
+        foreach (var p in places.Where(p => p.Alike > 0).OrderByDescending(p => p.Alike + 2 * p.Twins).ThenBy(p => p.At.Spot, StringComparer.Ordinal))
+            if (worst.Count == Most) break;
+            else if (!worst.Exists(w => w.At.Model == p.At.Model && Close(w.At, p.At))) worst.Add(p);
+        double Share(Func<Place, bool> has) => places.Count == 0 ? 0 : (double)places.Count(has) / places.Count;
+        return (Share(p => p.Twins > 0), Share(p => p.Alike > 0), worst);
+
+        static bool Close(House a, House b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) <= Near * Near;
+    }
+
+    /// <summary>For people. section: only its streets.</summary>
+    public static IEnumerable<string> Report(Region region, int hub, string? section)
+    {
+        var name = region.Plan.Hubs[hub].Name;
+        var here = new HashSet<House>(ReferenceEqualityComparer.Instance);
+        var all = new List<House>();
+        foreach (var s in region.Hubs[hub].Sections)
+            foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
+            {
+                string spot = s.On is not var (road, side) ? FormattableString.Invariant($"{name} {p.X - region.Plan.Hubs[hub].X:0},{p.Y - region.Plan.Hubs[hub].Y:0}")
+                    : FormattableString.Invariant($"{name}.{road.Name} at {s.Landmark?.At ?? (s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(road, side)}");
+                all.Add(new(p.Name, string.Join(' ', p.Paint), p.X, p.Y, spot));
+                if (section == null || s.On?.Road.Section == section) here.Add(all[^1]);
+            }
+        if (here.Count == 0) yield break;
+        var (twins, alike, worst) = Count(all, here.Contains);
+        yield return FormattableString.Invariant($"repeated buildings, within {Near:0} m, of {here.Count}: {Math.Round(twins * 100):0} % have one of the same model and colors, {Math.Round(alike * 100):0} % one of the same model{(worst.Count > 0 ? ". Worst:" : "")}");
+        foreach (var w in worst) yield return $"  {w.At.Spot}: {w.At.Model} with {w.Alike} more, {(w.Twins == 0 ? "none" : w.Twins.ToString(CultureInfo.InvariantCulture))} of them in its colors";
+    }
+}

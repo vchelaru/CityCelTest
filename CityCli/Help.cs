@@ -24,6 +24,9 @@ static class Help
             With a hub: the lots of that hub only, and the lengths along each of its roads that no lot line has taken.
               lot on <road> at <position> ...              Takes the lot that is at this position, so its middle may be some meters away.
               lot on <road> centered at <position> ...     Puts the middle of the lot at this position and moves its neighbors.
+            Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
+            that has one of the same model, and the ten worst places, those with the most in the same colors first. A lot line with another type or
+            other colors changes one. This is no mistake, and doesn't count for the exit code.
             An area line can end with types and how often they come up. 0 leaves a type out, and types it doesn't name stay as they are:
               area oldtown 0,0 -> 90,60 ryokan=2 kura=0
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
