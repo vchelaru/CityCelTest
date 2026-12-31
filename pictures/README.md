@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/route-line-arrows.jpg" width="360" alt="Extra for the line to a quest&#x27;s goal: small arrows that run toward the goal, four moments (mock, not chosen yet)"></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/route-line-arrows.jpg" width="360" alt="Extra for the line to a quest&#x27;s goal: small arrows that run toward the goal, four moments (mock; not built)"></a>
 
 ## [Multiplayer](multiplayer.md)
 
