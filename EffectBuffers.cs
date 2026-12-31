@@ -24,6 +24,7 @@ public sealed class EffectBuffers : IDisposable
 
     const int MostSteam = 2048;
     readonly CarEffects _effects;
+    readonly LeafBuffers _leaves;
     readonly SteamAir _air = new();
     SteamOutlet[] _outlets = [], _near = [];         // near: counted from _origin
     System.Numerics.Vector2 _origin;
@@ -49,6 +50,7 @@ public sealed class EffectBuffers : IDisposable
     {
         _sees = (center, radius) => _view.Contains(new BoundingSphere(center, radius)) != ContainmentType.Disjoint;
         (_device, _effects, _capacity) = (device, effects, effects.Marks.Capacity);
+        _leaves = new LeafBuffers(device, fx, effects.Leaves);
         int pieces = effects.Marks.Capacity;
         _marks = new DynamicVertexBuffer(device, MarkDeclaration, pieces * 4, BufferUsage.WriteOnly);
         _marks.SetData(effects.Marks.Vertices);
@@ -72,6 +74,7 @@ public sealed class EffectBuffers : IDisposable
 
     public void Dispose()
     {
+        _leaves.Dispose();
         foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex, _disc, _discIndex }) r.Dispose();
     }
 
@@ -129,6 +132,7 @@ public sealed class EffectBuffers : IDisposable
     {
         if (origin != _origin) { _origin = origin; Near(); }
         _view = view;
+        _leaves.Find(eye, _effects.Time);
         _smoke = _count = _effects.Puffs.Write(_copies, _effects.Time, eye.ToNumerics(), true);
         _air.Blow(_effects.Puffs.Wind, _effects.Time);
         _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _air.Clock, _effects.Settings.SteamAmount, _air.Wind, eye.ToNumerics(), _sees);
@@ -166,11 +170,11 @@ public sealed class EffectBuffers : IDisposable
 
     /// <summary>
     /// Steam, tire smoke and exhaust. After the sky and before the outlines. First every puff a little larger in ink, then all of them on top, so only the rim around a
-    /// whole stack is left as its outline. Returns the number of draw calls.
+    /// whole stack is left as its outline. Leaves in the wind come last. Returns the number of draw calls.
     /// </summary>
     public int DrawPuffs()
     {
-        if (_count == 0) return 0;
+        if (_count == 0) return _leaves.Draw();
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _ballInk.Apply();
@@ -178,7 +182,7 @@ public sealed class EffectBuffers : IDisposable
         _device.DepthStencilState = DepthStencilState.Default;
         _ballFill.Apply();
         DrawCopies(_ball, _ballIndex, _count);
-        return 2;
+        return 2 + _leaves.Draw();
     }
 
     /// <summary>A ball of radius 1.</summary>

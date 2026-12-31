@@ -123,6 +123,25 @@ public class CarLookTests
         }
     }
 
+    /// <summary>Letters and stripes are flat, but the cuts leave slivers in them whose faces look anywhere. Lines along those were black specks on the letters.</summary>
+    [Fact]
+    public void What_is_painted_on_a_car_gets_no_lines_from_being_cut()
+    {
+        int painted = 0;
+        foreach (var (name, bent) in All)
+        {
+            var b = bent.Body;
+            var car = new CarDamage(b);
+            car.Take(new(new(b.Form.Length / 2, 0, .5f), new(-1, 0, 0), 14));
+            var drawn = bent.Draw(car).Edges.Select(e => (e.A, e.B)).ToHashSet();
+            var cuts = b.Edges.Where(e => e.Line < 0 && e.Right >= 0 && b.Lift[e.Left] > 0 && !car.Touched(e.A) && !car.Touched(e.B)).ToArray();
+            painted += cuts.Length;
+            int lines = cuts.Count(e => drawn.Contains((car.Now[e.A], car.Now[e.B])));
+            Assert.True(lines == 0, $"{name}: {lines} of {cuts.Length} cuts have a line");
+        }
+        Assert.True(painted > 1000);
+    }
+
     /// <summary>A lamp has sides, by which it stands out. Shards laid out along one of them would be slivers.</summary>
     [Fact]
     public void Shards_of_a_broken_lamp_cover_part_of_its_front()
