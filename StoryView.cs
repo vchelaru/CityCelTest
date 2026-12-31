@@ -205,6 +205,7 @@ public sealed partial class StoryView
         if (_story.Talk == null) return;
         Now.Name.Parent!.Visible = _story.Speaker != "";
         Write(Now.Name, _story.Speaker);
+        Show(Now.Face, _story.Speaker, _story.Mood);
         Now.Dialog.TakingInput = true;
         SetFont(Now.Text, _story.Text);
         _typing = true;
