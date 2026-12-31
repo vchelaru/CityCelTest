@@ -532,11 +532,11 @@ public sealed class CityRuns
         foreach (var l in _nightMs) l.Clear();
     }
 
-    // ---- --sharpness-bench: the steps of Sharpness in turns, some of them without MSAA or without a limit for the frames that wait for the card. The car stands still, and the traffic runs.
+    // ---- --sharpness-bench: the steps of Sharpness in turns, some of them without MSAA or with another limit for the frames that wait for the card. The car stands still, and the traffic runs.
     // Each block has its time of day, so that those in which other programs drew can be left out. Windows counts that as "GPU Engine".
     readonly bool _sharpBench;
     readonly int _rounds = 4;
-    static readonly (float Super, int Samples, bool Limit)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, true)), (2, 0, true), (1, 0, true), (.5f, 0, true), (2, 4, false), (1, 4, false)];
+    static readonly (float Super, int Samples, int Queue)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, 2)), (2, 0, 2), (1, 0, 2), (.5f, 0, 2), (2, 4, 1), (2, 4, 100), (1, 4, 1), (1, 4, 100)];
     static readonly string[] SharpPlaces = { "Sakura", "Tenjin", "Yatsuda north" };
     const int SharpBlock = 120, SharpSkipped = 20;
     readonly double[] _sharpMs = new double[SharpBlock - SharpSkipped];
@@ -556,8 +556,8 @@ public sealed class CityRuns
             game.Settle();
         }
         game.Drive(default, 1 / 60f);
-        (Super, game.Renderer.Samples, var limit) = SharpWays[_n / SharpBlock % SharpWays.Length];
-        game.Queue.Off = !limit;
+        (Super, game.Renderer.Samples, var queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        game.Queue.Most = queue;
         return true;
     }
 
@@ -573,8 +573,8 @@ public sealed class CityRuns
         }
         _began = now;
         if (i != _sharpMs.Length - 1) return;
-        var (super, samples, limit) = SharpWays[_n / SharpBlock % SharpWays.Length];
-        Console.WriteLine(FormattableString.Invariant($"{_sharpFrom:HH:mm:ss.f} to {DateTime.Now:HH:mm:ss.f}, {SharpPlaces[_n / (SharpWays.Length * SharpBlock) % SharpPlaces.Length]}, {super}x, MSAA {samples}, {(limit ? "limit" : "no limit")}: mean {_sharpMs.Average():F2} ms, worst 1 % {_sharpMs.Max():F1} ms, main thread drawing {_sharpMain / _sharpMs.Length:F2} ms"));
+        var (super, samples, queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        Console.WriteLine(FormattableString.Invariant($"{_sharpFrom:HH:mm:ss.f} to {DateTime.Now:HH:mm:ss.f}, {SharpPlaces[_n / (SharpWays.Length * SharpBlock) % SharpPlaces.Length]}, {super}x, MSAA {samples}, at most {queue} frames wait: mean {_sharpMs.Average():F2} ms, worst 1 % {_sharpMs.Max():F1} ms, main thread drawing {_sharpMain / _sharpMs.Length:F2} ms"));
     }
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took

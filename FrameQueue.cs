@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace CityCelTest;
 
 /// <summary>
-/// Lets the graphics card fall one frame behind and no more. Without it, a card that is slower than the main thread takes up to 15 frames on credit, and then one frame waits 200 ms for all of them.
+/// Lets the graphics card fall two frames behind and no more. Without it, a card that is slower than the main thread takes up to 15 frames on credit, and then one frame waits 200 ms for all of them.
 /// On Windows only: elsewhere it does nothing.
 /// </summary>
 public sealed class FrameQueue
@@ -18,10 +18,10 @@ public sealed class FrameQueue
     readonly Fence? _fence;
     readonly Await? _await;
     readonly Delete? _delete;
-    IntPtr _last;                            // after the frame before
+    readonly Queue<IntPtr> _sent = new();    // one after each frame that the card may not have drawn yet
 
-    /// <summary>For measurements.</summary>
-    public bool Off { get; set; }
+    /// <summary>So many frames may wait. More only for measurements.</summary>
+    public int Most { get; set; } = 2;
 
     /// <summary>On the thread that draws, once there is a device.</summary>
     public FrameQueue()
@@ -32,15 +32,16 @@ public sealed class FrameQueue
         (_fence, _await, _delete) = (Marshal.GetDelegateForFunctionPointer<Fence>(fence), Marshal.GetDelegateForFunctionPointer<Await>(wait), Marshal.GetDelegateForFunctionPointer<Delete>(delete));
     }
 
-    /// <summary>After a frame was handed over: waits until the one before it is drawn.</summary>
+    /// <summary>After a frame was handed over: waits until no more than those are left.</summary>
     public void Wait()
     {
         if (_fence == null) return;
-        if (_last != 0)
+        _sent.Enqueue(_fence(Done, 0));
+        while (_sent.Count > Most)
         {
-            if (!Off) _await!(_last, Flush, Longest);
-            _delete!(_last);
+            var oldest = _sent.Dequeue();
+            _await!(oldest, Flush, Longest);
+            _delete!(oldest);
         }
-        _last = _fence(Done, 0);
     }
 }
