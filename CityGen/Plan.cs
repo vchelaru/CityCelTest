@@ -129,10 +129,14 @@ public sealed record DeckPlan(string Name, double Half, double Walk, (double X, 
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
 public sealed record FootbridgePlan(Road Road, double At, Written Line);
+/// <summary>An arch over a road with a greeting. Way: 1 when those who drive toward larger positions read it.</summary>
+public sealed record GatePlan(Road Road, double At, int Way, string Text, Written Line);
 /// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
 public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line);
+/// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
+public sealed record HighestPlan(double X, double Y, int Floors, double Reach);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
@@ -164,6 +168,7 @@ public sealed class Plan
     public readonly List<Road> Roads = new();
     public readonly List<AreaPlan> Areas = new();
     public readonly List<CenterPlan> Centers = new();
+    public HighestPlan? Highest;
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
@@ -171,6 +176,7 @@ public sealed class Plan
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
     public readonly List<FootbridgePlan> Footbridges = new();
+    public readonly List<GatePlan> Gates = new();
     public readonly List<RailwayPlan> Railways = new();
     /// <summary>How its streets were drawn before they changed, or null.</summary>
     public Drawn? Drawn;
@@ -223,7 +229,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway" or "highest")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -286,6 +292,14 @@ public sealed class Plan
                 var (middle, dense, reach) = (Point(w[1]), Number(w[2][6..]), Number(w[3][6..]));
                 if (ok && !(dense >= 0 && reach > dense)) Bad("dense is 0 or more, and reach is more than dense");
                 if (ok) Centers.Add(new(middle.X, middle.Y, dense, reach, line));
+                break;
+            case "highest":
+                if (!Shape(w.Length == 4 && w[2].StartsWith("floors=") && w[3].StartsWith("reach="), "highest <x,y> floors=<2 to 9> reach=<m>")) break;
+                var (top, floors, wide) = (Point(w[1]), Number(w[2][7..]), Number(w[3][6..]));
+                if (ok && !(floors is >= 2 and <= 9 && floors == Math.Floor(floors) && wide > 0)) Bad("floors is a number from 2 to 9, and reach is more than 0");
+                if (Highest != null) Bad("this hub has a highest line already");
+                if (Centers.Count == 0) Bad("highest is for a town that thins out, so write its center line above it");
+                if (ok) Highest = new(top.X, top.Y, (int)floors, wide);
                 break;
             case "landmark":
                 if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>")) break;
@@ -374,13 +388,22 @@ public sealed class Plan
                 if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } under) Bad(Missing(w[1]));
                 else if (ok) Footbridges.Add(new(under, spanned, line));
                 break;
+            case "gate":
+                if (!Shape(w.Length == 6 && w[2] == "at", "gate <road> at <x or y> <the way of those who read it> = <text without spaces>")) break;
+                double gated = Number(w[3]);
+                if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } entered) { Bad(Missing(w[1])); break; }
+                One(w[4], entered.Ways.Plus, entered.Ways.Minus);
+                if (w[5].Length > 12 || w[5].IndexOfAny(['_', '/']) >= 0) Bad("the text of a gate has 12 letters at most, without _ and /");
+                if (gated < entered.A || gated > entered.B) Bad(FormattableString.Invariant($"{entered.Name} runs from {entered.A:0.#} to {entered.B:0.#}, so no gate can stand at {gated:0.#}"));
+                if (ok) Gates.Add(new(entered, gated, w[4] == entered.Ways.Plus ? 1 : -1, w[5], line));
+                break;
             case "railway":
                 if (!Shape(w.Length >= 3 && w.Count(p => p == "station") <= 1, "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
                 var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
                 break;
         }
     }

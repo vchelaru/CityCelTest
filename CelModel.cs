@@ -46,6 +46,10 @@ public sealed class CelModel : IDisposable
 {
     public VertexBuffer Solid { get; private set; } = null!;
     public IndexBuffer SolidIndex { get; private set; } = null!;
+    /// <summary>The same triangles for the shadow maps, see ByPlace.</summary>
+    public IndexBuffer CasterIndex => _casterIndex ?? SolidIndex;
+    IndexBuffer? _casterIndex;
+    bool _shared;                                          // from a file, with many copies
     public VertexBuffer? Lines { get; private set; }
     public IndexBuffer? LineIndex { get; private set; }
     public string Name { get; init; } = "";
@@ -105,6 +109,7 @@ public sealed class CelModel : IDisposable
         e = Array.FindAll(e, edge => !(corners.Contains(edge.A) && corners.Contains(edge.B)));
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
+        _shared = true;
         foreach (var _ in Upload(graphics, v, ix, e)) yield return null;
     }
 
@@ -277,7 +282,7 @@ public sealed class CelModel : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource?[] { Solid, SolidIndex, Lines, LineIndex }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { Solid, SolidIndex, _casterIndex, Lines, LineIndex }) r?.Dispose();
     }
 
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
@@ -476,6 +481,20 @@ public sealed class CelModel : IDisposable
         return left.Count < 3 ? 0 : left.Select((p, i) => Side(Vector2.Zero, p, left[(i + 1) % left.Count])).Sum() / 2;
     }
 
+    /// <summary>
+    /// The triangles with one corner for each place. A corner is there once for each side and color that meet in it, but a shadow has neither, and the card works out each corner
+    /// that a triangle names: for a house that is two to three times as many. Only what CasterVS leaves out, reflections and decals, stays apart.
+    /// </summary>
+    internal static int[] ByPlace(SolidVertex[] v, int[] ix)
+    {
+        var first = new Dictionary<(Vector3, bool), int>(v.Length);
+        var of = new int[v.Length];
+        for (int i = 0; i < v.Length; i++) of[i] = first.TryAdd((v[i].Position, LeftOut(v[i])), i) ? i : first[(v[i].Position, LeftOut(v[i]))];
+        return Array.ConvertAll(ix, i => of[i]);
+    }
+    /// <summary>As in CasterVS.</summary>
+    static bool LeftOut(in SolidVertex v) => Palette.IsReflection(v) || v.Normal.ToVector4().W > .1f;
+
     IEnumerable<object?> Upload(ToGraphics? graphics, SolidVertex[] v, int[] ix, Edge[] edges)
     {
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
@@ -503,6 +522,13 @@ public sealed class CelModel : IDisposable
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
+            if (_shared)
+            {
+                yield return null;
+                var joined = ByPlace(v, ix);
+                graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, joined.Length, BufferUsage.WriteOnly));
+                Portions(joined.Length, 4, (from, n) => _casterIndex!.SetData(from * 4, joined, from, n));
+            }
         }
         if (edges.Length == 0) yield break;
         var lv = new LineVertex[edges.Length * 4];
