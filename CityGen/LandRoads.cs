@@ -52,8 +52,9 @@ public static class LandRoads
             (line, at) = (whole, whole.Select(w => w.At).ToArray());
         }
         Widen(at, tightest);
-        double least = plan.Kind == "coast" ? 5 : 2.5;                      // over the sea: a road along it stands on a wall
-        var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), least)).ToArray();
+        // over the sea: a road along it stands on a wall. Away from the shore it lies as high as the land, or it would stand on a bank over a plain
+        double least = plan.Kind == "coast" ? 5 : 2.5;
+        var z = at.Select(p => Math.Max(land.Height(p.X, p.Y), least * (1 - Smooth((land.Shore(p.X, p.Y) - 40) / 40)))).ToArray();
         for (int i = 1; i < z.Length;)
         {
             if (line[i].Kind == "") { i++; continue; }
@@ -97,6 +98,7 @@ public static class LandRoads
         for (int i = wet.Length - 2; i >= 0; i--) wet[i] |= beside[i] && wet[i + 1];
         z = Over(land, at, wet, z, plan);
         z = Above(land, at, z, plan);
+        (z[0], z[^1]) = (z0, z1);                                   // as high as the town at both ends, also beside water
         var deep = at.Select((p, i) => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0 && z[i] - land.Shaped(p.X, p.Y).Z > drop).ToArray();
         var kinds = at.Select((p, i) =>
         {

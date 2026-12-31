@@ -449,6 +449,9 @@ public sealed class CityRuns
             case "Sakura":
                 var (s, _) = OnLand(new("", "", 0, 0, 0, In: "Sakura", Street: ("Ekimae", 520, false)), region);
                 return (new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            case "Shinto":
+                var (d, _) = OnLand(new("", "", 160, -3.4f, 180, In: "Shinto"), region);
+                return (new(d.X, d.Y), MathHelper.ToRadians(d.Degrees));
             case "Tenjin":
                 var hub = region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
                 return (new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
@@ -536,10 +539,11 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        if (args.Contains("--costs")) _costs = new();
+        if (args.Contains("--costs")) _costs = new() { List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
+        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null, args.Contains("--alone"));
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
-        Bench = _sharpBench || _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        Bench = _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -552,6 +556,7 @@ public sealed class CityRuns
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
     const int Times = 5;
     readonly Costs? _costs;                  // --costs
+    readonly TownMemory? _memory;            // --memory
     readonly string? _driveFile;
     public const int Every = 240;
     readonly int _every = Every;
@@ -789,6 +794,7 @@ public sealed class CityRuns
     public bool Next(CityGame game)
     {
         if (_costs != null) return _costs.Next(game);
+        if (_memory != null) return _memory.Next(game);
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
@@ -913,6 +919,7 @@ public sealed class CityRuns
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
         if (_costs != null) { _costs.AfterDraw(device, renderer); return; }
+        if (_memory != null) return;
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

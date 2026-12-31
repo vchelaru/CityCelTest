@@ -178,7 +178,7 @@ public sealed partial class CityMesh
                 // a town's ground runs on over the border, and its streets lie lower than the top of this
                 if (t.Look.Ground.InTown(t.X0 + (i + p) * step / 2, t.Y0 + (j + q) * step / 2)) return;
                 int a = j * (N + 1) + i, b = q * (N + 1) + p;
-                mesh.WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall);
+                mesh.WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall, t.Look.Ground);
             }
             for (int k = 0; k < Block; k++)
             {
@@ -214,16 +214,17 @@ public sealed partial class CityMesh
         Along(b.X0, b.Y0, b.X1, b.Y0); Along(b.X1, b.Y0, b.X1, b.Y1); Along(b.X1, b.Y1, b.X0, b.Y1); Along(b.X0, b.Y1, b.X0, b.Y0);
     }
 
-    /// <summary>A wall below an edge of the ground, in the colors of the ground there. From outside, a is on the left.</summary>
-    void WallDown(LandCut cut, Vector3 a, Vector3 b, Vector3 facesA, Vector3 facesB, ReadOnlySpan<float> kindsA, ReadOnlySpan<float> kindsB, float deep)
+    /// <summary>A wall below an edge of the ground, in the colors of the ground there, down to a tunnel at most. From outside, a is on the left.</summary>
+    void WallDown(LandCut cut, Vector3 a, Vector3 b, Vector3 facesA, Vector3 facesB, ReadOnlySpan<float> kindsA, ReadOnlySpan<float> kindsB, float deep, LandGround ground)
     {
+        float floor = (float)ground.Floor(a.X, a.Y, b.X, b.Y);
         var p = cut.Take();
         for (int k = 0; k < 4; k++)
         {
             bool atA = k is 0 or 3;
             var (at, n) = atA ? (a, facesA) : (b, facesB);
             var v = p.Add();
-            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (at.X, at.Y, k < 2 ? at.Z - deep : at.Z, n.X, n.Y, n.Z, GroundPaint.Shore);
+            (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (at.X, at.Y, k < 2 ? Math.Min(Math.Max(at.Z - deep, floor), at.Z) : at.Z, n.X, n.Y, n.Z, GroundPaint.Shore);
             (atA ? kindsA : kindsB)[..LandLook.Kinds.Length].CopyTo(v[LandCut.First..]);
         }
         cut.Kinds(p, Put);
@@ -523,7 +524,7 @@ public sealed partial class CityMesh
             {
                 if (water[a] < 0 && water[b] < 0) return;
                 Vector3 At(int k) => new((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k]);
-                mesh.WallDown(cut, At(a), At(b), normals[a], normals[b], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandFar.Wall);
+                mesh.WallDown(cut, At(a), At(b), normals[a], normals[b], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandFar.Wall, look.Ground);
             }
             int corner = t / nx * n * w + t % nx * n;
             for (int k = 0; k < n; k++)

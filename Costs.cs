@@ -18,6 +18,10 @@ public sealed class Costs
     readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
     int _place = -1, _n = Warm + Counted;
     OcclusionQuery? _colored;
+    /// <summary>--list: also what each pass draws, by kind of model, and so many kinds of each pass.</summary>
+    public bool List;
+    public int Most = 12;
+    readonly DrawTally _tally = new();
     long _before, _bytes, _draws, _triangles;
 
     static Place[] Read(string[] lines) => lines.Select(l => l.Split('#')[0]).Where(l => l.Trim().Length > 0).Select(l =>
@@ -42,6 +46,7 @@ public sealed class Costs
             game.Settle();
         }
         if (_n == Warm) _bytes = _draws = _triangles = 0;
+        if (List) CelRenderer.Tally = _n >= Warm ? _tally : null;
         if (_n == Warm + Counted - 1) game.Renderer.Coloring = _colored ??= new(game.GraphicsDevice);
         _before = GC.GetAllocatedBytesForCurrentThread();
         game.Drive(default, 1 / 60f);
@@ -53,6 +58,7 @@ public sealed class Costs
         _bytes += GC.GetAllocatedBytesForCurrentThread() - _before;
         _draws += device.Metrics.DrawCount;
         _triangles += device.Metrics.PrimitiveCount;
+        if (CelRenderer.Tally != null) _tally.Frame();
         if (_n != Warm + Counted - 1) return;
         renderer.Coloring = null;
         while (!_colored!.IsComplete) Thread.Yield();
@@ -61,6 +67,7 @@ public sealed class Costs
         double draws = _draws / (double)Counted, triangles = _triangles / (double)Counted, bytes = _bytes / (double)Counted;
         // as a line of the file, so that a new budget can be read off
         Console.WriteLine(FormattableString.Invariant($"{p.Name + ",",-15} {p.Time}, {draws,6:0}, {triangles / 1e6,9:0.00}, {bytes,7:0}, {colored,7:0.00}"));
+        if (List) foreach (string line in _tally.Lines(Most)) Console.WriteLine(line);
         Tell("draws", draws, p.Draws, "0");
         Tell("million triangles", triangles / 1e6, p.Triangles / 1e6, "0.00");
         Tell("bytes", bytes, p.Bytes, "0");

@@ -80,6 +80,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public Around? Now { get; private set; }
     /// <summary>Where the ground around the first place is kept for the next start, see LandKept. Null: nowhere.</summary>
     public string? KeptIn { get; init; }
+    /// <summary>The most pieces of work for the graphics card that waited at once. Each keeps up to 1 MB in memory, and often the whole model.</summary>
+    internal int Waited { get; set; }
     /// <summary>Everything around the car is there since it last jumped.</summary>
     internal bool AllThere => _landed == _jumps;
     int _jobs, _finished;                                            // of the first load. A model counts 1, and an area, which takes longer, 20
@@ -266,6 +268,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])));
             yield return false;
         }
+        CasterKin.Join(batches);                           // before those that are drawn already
+        yield return false;
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
         batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Woods != null).SelectMany(a => a.Woods!));
@@ -297,6 +301,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         foreach (var (plan, _) in source.Regions) if (plan.Land is { } on) at.Eye.Z -= (float)Math.Max(on.Land.Height(at.Eye.X, at.Eye.Y), 0);
         long start = Stopwatch.GetTimestamp();
         bool Time() => Stopwatch.GetElapsedTime(start).TotalMilliseconds < ms;
+        Waited = Math.Max(Waited, _work.Count);
         while (_work.TryDequeue(out var work))
         {
             work(device!);
@@ -304,7 +309,16 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         if (_steps != null)
         {
-            while (_steps.MoveNext()) if (!Time()) return false;
+            while (_steps.MoveNext())
+            {
+                // before the next step: a jump waits for all of them, and what they made for the card would fill the memory of the browser
+                while (_work.TryDequeue(out var made))
+                {
+                    made(device!);
+                    if (!Time()) return false;
+                }
+                if (!Time()) return false;
+            }
             _steps = null;
             return false;
         }

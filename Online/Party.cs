@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Online;
 
-/// <summary>What the players tell each other for certain. From Sky on only the host does, but everybody says Dent.</summary>
+/// <summary>What the players tell each other for certain. From Sky on only the host does, but everybody says Dent, and asks the host for a Blaze.</summary>
 public enum Kind : byte
 {
     /// <summary>The car that somebody drives from now on, or the same one repaired: the name of its file. It is whole.</summary>
@@ -25,6 +25,8 @@ public enum Kind : byte
     Mends,
     /// <summary>What the host's city is made of now, as in Same.</summary>
     Files,
+    /// <summary>A wildfire as it is now, see Blaze. Without one: all trees are whole again.</summary>
+    Blaze,
     Comes, Goes,
 }
 
@@ -39,7 +41,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 10;
+    public const ushort Version = 11;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];
@@ -131,8 +133,8 @@ public abstract partial class Party : IDisposable
     public void Say(Kind kind, ReadOnlySpan<byte> data)
     {
         var message = Message(Number, kind, Stamp, data);
-        if (kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Dent or Kind.Mends)) { if (_limits.May(kind, Now)) Tell(message); return; }
-        if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] is not (Kind.Dent or Kind.Mends));
+        if (kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Dent or Kind.Mends or Kind.Blaze)) { if (_limits.May(kind, Now)) Tell(message); return; }
+        if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] is not (Kind.Dent or Kind.Mends or Kind.Blaze));
         if (kind is Kind.Paint or Kind.Load) _waits.RemoveAll(m => (Kind)m[1] == kind);
         if (_waits.Count < MostHits + 1 || kind is Kind.Paint or Kind.Load) _waits.Add(message);
         SayWaiting();

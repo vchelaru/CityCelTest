@@ -41,7 +41,8 @@ float Time;                         // seconds of driving
 float MarkRoom;                     // the most that tire marks darken the ground; solids leave it in alpha
 float MarkLife;                     // seconds
 float MarksLaid, MarksKept;
-float4 Paints[216];                 // of up to 72: light, mid and shadow color of every palette entry, for copies with their own paint
+float4 Paints[72];                  // the light, mid and shadow color of each palette entry that a copy can have as its own paint, each as red + 256 green + 65536 blue, see Painted.
+                                    // Every draw sends all uniforms of this file again in the browser, so three colors share a vector
 
 float3 SpotAt, SpotColor;
 float SpotRadius;
@@ -330,6 +331,13 @@ struct SolidOut
     float2 Mirror : TEXCOORD5;      // number of the pair that a point mirrors, and 1 where only the stripes show
 };
 
+// A color of Paints
+float3 Painted(float packed)
+{
+    float blue = floor(packed / 65536), green = floor((packed - blue * 65536) / 256);
+    return float3(packed - blue * 65536 - green * 256, green, blue) / 255;
+}
+
 SolidOut SolidVS(SolidIn i)
 {
     SolidOut o;
@@ -352,10 +360,11 @@ SolidOut SolidVS(SolidIn i)
     float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
     if (paint > .5)
     {
-        int k = (int)(paint - .5) * 3;
-        o.Light.rgb = Paints[k].rgb;
-        o.Mid = Paints[k + 1].rgb;
-        o.Shade = Paints[k + 2].rgb;
+        int k = (int)(paint - .5);
+        float4 own = Paints[k];
+        o.Light.rgb = Painted(own.x);
+        o.Mid = Painted(own.y);
+        o.Shade = Painted(own.z);
     }
     if (IsTree(i.Paint))
     {
@@ -1105,7 +1114,7 @@ NightOut NightVS(SolidIn i)
     o.Shade = d.Shade;
     float slot = i.Mid.a * 255;
     float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
-    o.Painted = float4(paint > .5 ? Paints[(int)(paint - .5) * 3].rgb : i.Light.rgb, slot);
+    o.Painted = float4(paint > .5 ? Painted(Paints[(int)(paint - .5)].x) : i.Light.rgb, slot);
     if (IsTree(i.Paint)) o.Painted.rgb = lerp(o.Painted.rgb, float3(.36, .31, .31), Burnt(Part(i.Position.z), i.Lean));
     if (o.Normal.w < 1 && OwnCar < .5)
     {

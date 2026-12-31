@@ -606,3 +606,79 @@ public class WeatherOnlineTests
         Assert.InRange(flashes, 1, 3);
     }
 }
+
+public class WildfireOnlineTests
+{
+    static readonly Blaze Fire = new(-48213, 60007, 3, new(3.3f, -1.25f), 41.5f, float.PositiveInfinity,
+        [new(-48213, 60007, 3, new(1.25f, -.5f, 1012.375f), 9.5f, 2.25f, 0), new(-48213 + 480, 60007 - 480, 0, new(0, 0, -1.625f), .5f, .25f, 12.5f), new(-48213, 60011, 4, new(0, 2, 327.7f), 12, 3, 12.5f)]);
+
+    static Blaze With(int i, Blaze.Tree tree) => Fire with { Trees = [.. Fire.Trees.Select((t, k) => k == i ? tree : t)] };
+
+    /// <summary>The heights of cars were in 16 bits of cm once, so they floated for whoever was far below the host.</summary>
+    [Fact]
+    public void A_fire_arrives_as_it_was_from_the_sea_to_the_mountains()
+    {
+        foreach (var fire in new[] { Fire, Fire with { Rain = 30 } })
+        {
+            var read = Blaze.Read(fire.Bytes())!;
+            Assert.Equal(fire with { Trees = read.Trees }, read);
+            Assert.Equal(fire.Trees, read.Trees);
+        }
+        var largest = Fire with { Trees = [.. Enumerable.Range(0, Blaze.Most).Select(i => Fire.Trees[0] with { X = Fire.X + i, At = i })] };
+        Assert.InRange(largest.Bytes().Length, 1, Party.LongestData);
+        Assert.Equal(Blaze.Most, Blaze.Read(largest.Bytes())!.Trees.Length);
+    }
+
+    [Fact]
+    public void A_fire_that_cannot_be_is_left_out()
+    {
+        var (first, last) = (Fire.Trees[0], Fire.Trees[2]);
+        Blaze[] wrong =
+        [
+            Fire with { Trees = [] }, Fire with { Trees = [.. Enumerable.Repeat(first, Blaze.Most + 1)] }, Fire with { Trunk = 5 }, Fire with { Age = -1 }, Fire with { Age = float.NaN }, Fire with { Age = 1e9f },
+            Fire with { Wind = new(float.NaN, 0) }, Fire with { Wind = new(0, 1e5f) }, With(0, first with { At = 1 }), With(0, first with { X = Fire.X + 1 }), With(2, last with { Trunk = 5 }), With(2, last with { At = 3 }),
+            With(2, last with { At = float.NaN }), With(2, last with { X = Fire.X + 600 }), With(2, last with { Y = Fire.Y - 600 }), With(2, last with { Foot = new(0, 0, float.NaN) }), With(2, last with { Foot = new(0, 0, 1e6f) }),
+            With(2, last with { Foot = new(200, 0, 0) }), With(2, last with { High = -1 }), With(2, last with { High = 200 }), With(2, last with { Wide = 0 }), With(2, last with { Wide = 100 }),
+        ];
+        for (int i = 0; i < wrong.Length; i++) Assert.True(Blaze.Read(wrong[i].Bytes()) == null, $"number {i}");
+        var right = Fire.Bytes();
+        for (int n = 0; n < right.Length; n++) Assert.Null(Blaze.Read(right.AsSpan(0, n)));
+        Assert.Null(Blaze.Read([.. right, 0]));
+    }
+
+    [Fact]
+    public void The_host_tells_all_of_every_fire_and_only_the_host_hears_who_asks_for_one()
+    {
+        var net = new OnlineTests.Net(.05, .02, .1);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        var (a, b) = (OnlineTests.Join(net, host, 2), OnlineTests.Join(net, host, 3));
+        var seen = new Dictionary<Party, List<int>> { [host] = [], [a] = [], [b] = [] };
+        void Run(double seconds)
+        {
+            for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0)
+                foreach (var p in seen.Keys) { p.Step(net.Now); while (p.Next(out var h)) if (h.Kind == Kind.Blaze) seen[p].Add(h.Data.Length == 0 ? -1 : Blaze.Read(h.Data)!.X); }
+        }
+        Run(2);
+        // more at once than may be said in a second, as when rain begins, and another car in between
+        for (int i = 0; i < 12; i++) host.Say(Kind.Blaze, (Fire with { X = i, Trees = [Fire.Trees[0] with { X = i }] }).Bytes());
+        host.Say(Kind.Car, "kei"u8);
+        host.Say(Kind.Blaze, []);
+        Run(20);
+        int[] all = [.. Enumerable.Range(0, 12), -1];
+        Assert.Equal(all, seen[a]);
+        Assert.Equal(all, seen[b]);
+        Assert.Empty(seen[host]);
+        // one who asks without end
+        var asks = Fire.Bytes();
+        for (int i = 0; i < 100; i++) a.Say(Kind.Blaze, asks);
+        Run(4);
+        Assert.InRange(seen[host].Count, 1, 10);
+        Assert.Equal(all, seen[b]);
+        Assert.Equal((3, Why.None), (host.There.Count(), a.Over));
+        // who has just come gets all that there are, however many
+        host.SayTo(b.Number, Kind.Blaze, asks);
+        for (int i = 0; i < 40; i++) host.SayTo(b.Number, Kind.Blaze, asks);
+        Run(4);
+        Assert.Equal(all.Length + 41, seen[b].Count);
+    }
+}
