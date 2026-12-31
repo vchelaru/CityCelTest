@@ -619,6 +619,14 @@ float3 SkyBands(float3 ray)
     return lerp(Sky[(int)max(k - 1, 0)], Sky[(int)k], edge);
 }
 
+float2 SkyWet;                      // how much of the haze of the rain lies on the open sky at the horizon, 0 without rain, and the share of that high up
+
+// What is behind all land is at least as hazy as that
+float3 SkyHazed(float3 c, float up)
+{
+    return lerp(c, AirColor, SkyWet.x * lerp(1, SkyWet.y, smoothstep(.15, .8, up)));
+}
+
 float4 SkyPS(SkyOut i) : COLOR0
 {
     float3 ray = normalize(i.Ray);
@@ -627,7 +635,7 @@ float4 SkyPS(SkyOut i) : COLOR0
     float3 on = saturate((d - float3(RingSize, SunSize)) / max(fwidth(d), .000001) + .5);
     color = lerp(color, RingOuter.rgb, RingOuter.a * on.x);
     color = lerp(color, RingInner.rgb, RingInner.a * on.y);
-    return float4(lerp(color, SunColor, on.z), 1);
+    return float4(SkyHazed(lerp(color, SunColor, on.z), ray.z), 1);
 }
 
 // ------------------------------------------------------------ tire marks
@@ -1539,7 +1547,7 @@ float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
     c = lerp(c, AirColor, CloudHaze(d, p.z / d));
-    return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
+    return lerp(c, lerp(SkyHazed(SkyBands(p / d), p.z / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
 float4 CloudPS(CloudOut i) : COLOR0

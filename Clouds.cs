@@ -47,7 +47,7 @@ public sealed class Clouds : IDisposable
     readonly CloudCover _cover;
     readonly Texture2D _coverMap;
     float _shadeClosed;                                             // how closed the sky was when the shade was drawn
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook, _wet, _even;
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook, _wet, _even, _onSky;
     readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
@@ -61,6 +61,8 @@ public sealed class Clouds : IDisposable
     public Flat Drifted { get; set; }
     /// <summary>How much of the haze on the land lies on them, see HazeNow.OnClouds.</summary>
     public float Wet { get; set; }
+    /// <summary>How much of it lies on the open sky at the horizon, see HazeNow.OnSky.</summary>
+    public float OnSky { get; set; }
     /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
     public CloudPlan Plan => _plan;
@@ -111,7 +113,7 @@ public sealed class Clouds : IDisposable
         (_beam, _shift, _mist) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"]);
         p["CloudMap"].SetValue(_shade);
         (_layer, _layerShade, _coverFrom, _coverLook) = (Pass("CloudCover"), Pass("CloudCoverShade"), p["CoverFrom"], p["CoverLook"]);
-        (_wet, _even) = (p["CloudWet"], p["CloudEven"]);
+        (_wet, _even, _onSky) = (p["CloudWet"], p["CloudEven"], p["SkyWet"]);
         _cover = new(plan, _field);
         (_coverMap = new(device, CloudCover.N, CloudCover.N, false, SurfaceFormat.HalfVector2)).SetData(Array.ConvertAll(_cover.Map, m => new HalfVector2(m.X, m.Y)));
         p["CoverMap"].SetValue(_coverMap);
@@ -136,15 +138,16 @@ public sealed class Clouds : IDisposable
     }
 
     /// <summary>Before anything takes light. origin: the point of the world that the shaders count from. Returns the number of draw calls.</summary>
-    public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze)
+    public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze, Vector3 airColor)
     {
         var air = FarAir.Values(haze);
+        _onSky.SetValue(new Vector2(OnSky, _plan.SkyVeil));
         _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Veil));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
         _way.SetValue(new Vector4(way, _plan.Shadow, 0));
-        Colors(look);
+        Colors(look, airColor);
         float closed = _plan.Closed(Sky.Much);
         _coverFrom.SetValue(new Vector4(0, 0, 0, closed * CloudCover.Over));
         if (closed == 1)
@@ -228,22 +231,36 @@ public sealed class Clouds : IDisposable
     /// <summary>No band of the sky stays brighter than the middle color of the clouds, so that the haze and what is seen under the clouds are not either.</summary>
     public static void Dim(Look look, CloudPlan plan, float much, float share)
     {
-        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
         var cloud = Colors(look, plan, much).Mid;
         for (int i = 0; i < Look.Bands; i++)
             if (Bright(look.Sky[i]) > Bright(cloud)) look.Sky[i] = Vector3.Lerp(look.Sky[i], cloud, share).ToNumerics();
     }
 
-    void Colors(Look look)
+    static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+
+    /// <summary>How much of their brightness clouds keep in the rain, so that none is brighter than the hazy sky around it, also where that is darkest. light: their brightest color. wet, onSky: see HazeNow.OnClouds and OnSky.</summary>
+    internal static float Kept(Look look, CloudPlan plan, Vector3 light, Vector3 air, float dark, float wet, float onSky)
     {
-        var c = Colors(look, _plan, Sky.Much);
+        if (wet == 0) return 1;
+        float veil = wet * plan.Veil, sky = MathHelper.Lerp(look.Sky.Min(c => Bright(c)), Bright(air), onSky * plan.SkyVeil), most = (sky - Bright(air) * veil) / (1 - veil);
+        // under a closed sky there is none of it to see
+        float share = MathHelper.SmoothStep(0, 1, Math.Min(wet * 1.5f, 1)) * (1 - plan.Closed(dark));
+        return MathHelper.Lerp(1, Math.Min(most / Bright(light), 1), share);
+    }
+
+    void Colors(Look look, Vector3 air)
+    {
+        float dark = _plan.Dark(Sky);
+        var c = Colors(look, _plan, dark);
+        float kept = Kept(look, _plan, c.Light, air, dark, Wet, OnSky);
+        (c.Light, c.Mid, c.Dark, c.Rim, c.Mist) = (c.Light * kept, c.Mid * kept, c.Dark * kept, c.Rim * kept, c.Mist * kept);
         _light.SetValue(c.Light);
         _mid.SetValue(c.Mid);
         _dark.SetValue(c.Dark);
         _rim.SetValue(c.Rim);
         MistColor = c.Mist;
         _steps.SetValue((Vector2)_plan.Steps);
-        _even.SetValue(_plan.Even(Sky.Much));
+        _even.SetValue(_plan.Even(dark));
     }
 
     /// <summary>The light side takes the color of the hour, and the dark one that of the shadows.</summary>

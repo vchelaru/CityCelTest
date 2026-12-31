@@ -148,7 +148,7 @@ public sealed partial class CityGame
     /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(_rain.Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = _cloudPlan.Dark(Sky.Now.Under(_rain.Falls)), dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
         if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);

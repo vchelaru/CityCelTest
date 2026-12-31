@@ -116,7 +116,7 @@ public sealed class CloudPlan
                 break;
             case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
-            case "veil": Veil = N(w[1]); break;
+            case "veil": (Veil, SkyVeil) = (N(w[1]), N(w[2])); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -143,6 +143,9 @@ public sealed class CloudPlan
     /// <summary>How far such a sky is closed: 0 up to a fair day, 1 without a gap.</summary>
     public float Closed(float much) => Math.Clamp((much - Cover.From) / (1 - Cover.From), 0, 1);
 
+    /// <summary>As cloudy as the light and the colors are: by the clouds or by the rain, whichever is more.</summary>
+    public float Dark(CloudSky sky) => Math.Max(sky.Much, StormFrom + (1 - StormFrom) * sky.Stormy);
+
     /// <summary>From where on clouds have no side toward the sun, and how much of their contrast is left without one.</summary>
     public (float From, float Contrast, float Night) Blanket;
 
@@ -158,6 +161,8 @@ public sealed class CloudPlan
 
     /// <summary>How much of the rain's haze there is on clouds right overhead, for those low over the land.</summary>
     public float Veil;
+    /// <summary>The same for the open sky.</summary>
+    public float SkyVeil;
 
     /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
     public Vector4 Gloomy(Vector4 turn, float share)
