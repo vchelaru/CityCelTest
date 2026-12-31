@@ -1013,6 +1013,7 @@ public sealed partial class CityBuilder
             PlaceBuilding(lot, back);
             if (_plan.Varied && r.At(lot.At, side * r.Front) is var (hx, hy)) _standing.Add(new(lot.Use.Type, hx, hy, r, side, along.U(lot.Start), along.U(lot.Start + lot.Width)));
             if (lot.Order != null) _layout.Sections[^1].Land = land;
+            if (r.Class == "old" && lot.Home?.Instead != "garden") Slab(lot);
             if (lot == head) _angled.Add((lot, -1, back, _layout.Sections[^1]));
             if (lot == tail) _angled.Add((lot, 1, back, _layout.Sections[^1]));
         }
@@ -1247,8 +1248,10 @@ public sealed partial class CityBuilder
         var s = _layout.Add($"road {r.Name}");
         var dice = Roll($"road {r.Name}");
         void Lay(string kind, double a, double b, double off0, double off1) => Paint(s, r, kind, a, b, off0, off1);
-        Lay("road", r.A - Reach(r, r.A, false), r.B + Reach(r, r.B, false), -r.Half, r.Half);
-        if (!Thins(r)) Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
+        double paved = r.Flush ? r.Half + r.Walk : r.Half;
+        Lay("road", r.A - Reach(r, r.A, false), r.B + Reach(r, r.B, false), -paved, paved);
+        if (r.Flush) { }
+        else if (!Thins(r)) Lay("walk", r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk);
         else foreach (int side in new[] { -1, 1 }) foreach (var (a, b) in Sidewalks(r, side)) Lay("walk", a, b, 0, side * (r.Half + r.Walk));
         var cross = _crossings[r];
         bool Paved(Road o) => o.Rank < 2;
@@ -1287,12 +1290,14 @@ public sealed partial class CityBuilder
                 Lay("line", a, b, -.09, .09);
                 foreach (int k in new[] { -1, 1 }) Lay("dash", a, b, k * r.Half / 2 - .07, k * r.Half / 2 + .07);
             }
-            else if (r.Rank == 1 && Old((a + b) / 2)) Lay("pave_stone", a, b, -1.25, 1.25);
-            else if (r.Rank == 1) Lay("dash", a, b, -.07, .07);
+            else if (r.Rank == 1 && !r.Flush && Old((a + b) / 2)) Lay("pave_stone", a, b, -1.25, 1.25);
+            else if (r.Rank == 1 && !r.Flush) Lay("dash", a, b, -.07, .07);
         }
         foreach (int side in new[] { -1, 1 })
-            foreach (var (a, b) in Runs(.6, c => Leaves(c, side)))
+            foreach (var (a, b) in r.Flush ? [] : Runs(.6, c => Leaves(c, side)))
                 Lay("line", a, b, side * (r.Half - .34), side * (r.Half - .22));
+
+        if (r.Flush) FlushEdges(r, s, (pad, side) => Runs(pad, c => Leaves(c, side)));
 
         // ---- zebra crossings, stop lines and lights where other roads meet this one
         foreach (var c in cross)
@@ -1331,8 +1336,10 @@ public sealed partial class CityBuilder
                     var one = Roll($"crown {r.Name}/{side}/{Whole(u)}");
                     s.Pieces.Add(new($"crown_{sort}_1_{(r.Class == "avenue" ? 12 : 8)}", x, y, 0, one.Below("turn", 8) * 45));
                 }
-        if (r.Rank > 0)
+        if (r.Rank > 0 && r.Class != "narrow")
         {
+            // on a road without a sidewalk as far out as it goes, so that people get past
+            double pole = r.Flush ? r.Half + r.Walk - .15 : r.Half + .3;
             int side = dice.Chance("poles", .5) ? 1 : -1, n = 0;
             // no wires before the view from a plaza
             if (_areas[r.Section].Exists(a => a.Zone.Type == "plaza" && r.Plots(r.A, r.B, side * r.Half, side * (r.Half + r.Walk + 2)).Any(p => p.Overlaps(a.Land)))) side = -side;
@@ -1342,10 +1349,10 @@ public sealed partial class CityBuilder
                 double v = new[] { u, u + 4, u - 4 }.FirstOrDefault(q => Clear(r, q, 1.6, side) && q >= r.A && q <= r.B, double.NaN);
                 if (double.IsNaN(v) || Old(v)) { last = null; continue; }
                 n = (int)Math.Round(u / 20);
-                var p = r.At(v, side * (r.Half + .3));
+                var p = r.At(v, side * pole);
                 // where a deck is lower than its top, the row has a gap, and no wire goes through the deck
                 if (IntoDeck(p, p, PoleTop, PoleArm)) { last = null; continue; }
-                Put(s, r, side, v, r.Half + .3, n % 2 == 0 ? "pole_b" : "pole_a");
+                Put(s, r, side, v, pole, n % 2 == 0 ? "pole_b" : "pole_a");
                 if (last is { } l && !IntoDeck(l, p, PoleTop, PoleArm)) s.Wires.Add(new(l.X, l.Y, p.X, p.Y));
                 last = p;
             }
@@ -1365,7 +1372,7 @@ public sealed partial class CityBuilder
             }
 
         // ---- parked cars at the curb, on their left
-        if (r.Rank == 1)
+        if (r.Rank == 1 && !r.Flush)
             foreach (int side in new[] { -1, 1 })
                 for (double u = Math.Ceiling(r.A / 14) * 14 + 7; u <= r.B; u += 14)
                 {

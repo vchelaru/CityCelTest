@@ -451,6 +451,7 @@ public sealed partial class CityMesh
                     if (k == 0) CurbWhere(q[0], q[3], 1);
                     if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
                     break;
+                case var flat when FlatOf(flat) is var (material, z): Level(q, z, material, .035f); break;
                 default: Level(q, .012f, "paint", .035f); break;
             }
         }
@@ -649,6 +650,7 @@ public sealed partial class CityMesh
         }
         switch (m.Kind)
         {
+            case var flat when FlatOf(flat) is var (material, high): Flat(a, high, material, lift); break;
             case "line": Flat(a, z, "paint", lift); break;
             case "dash": foreach (var r in Pieces(wide, 2, 5, 1.5)) Flat(r, z, "paint", lift); break;
             case "zebra_x": foreach (var r in Pieces(true, .45, .95, .1)) Flat(r, z, "paint", lift); break;
@@ -671,6 +673,9 @@ public sealed partial class CityMesh
                 break;
         }
     }
+
+    /// <summary>What lies on the asphalt of an old street, see Flush.cs: its material and its height, or null.</summary>
+    static (string Material, float Z)? FlatOf(string kind) => kind switch { "gutter_edge" => ("concrete", .012f), "gutter" => ("black", .012f), "slab" => ("stone", .035f), _ => null };
 
     /// <summary>Paving, without what a curved road takes of it.</summary>
     void Paving((double X, double Y)[] shape, string material)
