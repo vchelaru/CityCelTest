@@ -17,11 +17,11 @@ static class TinyTown
     public static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     public static CarValues Read(string car) => CarValues.Parse(Recording.Read("cars", car + ".txt"));
 
-    /// <summary>As the game has them, but parked cars leave again soon.</summary>
+    /// <summary>As the game has them, but parked cars leave again soon, and there are as many as a test asks for.</summary>
     public static TrafficSettings Settings(int cars, int seed)
     {
         var s = TrafficSettings.Parse(Recording.Read("traffic.txt"));
-        (s.Cars, s.Seed, s.StayLeast, s.StayMost) = (cars, seed, 3, 15);
+        (s.Cars, s.Seed, s.StayLeast, s.StayMost, s.TownEach, s.FreewayEach, s.RoadEach) = (cars, seed, 3, 15, 0, 0, 0);
         return s;
     }
 
