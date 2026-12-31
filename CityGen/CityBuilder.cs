@@ -372,13 +372,13 @@ public sealed partial class CityBuilder
             {
                 var (r, o) = (_plan.Roads[i], _plan.Roads[j]);
                 if (r.Course == null && o.Course == null || !Touch(r, o)) continue;
-                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + 6) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
+                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
                 var wide = _corridors[o].Select(p => p.Grow(r.Half + r.Walk)).Where(p => p.Around.Grow(.01).Overlaps(_around[r])).ToArray();
                 for (double u = r.A; u <= r.B && wide.Length > 0; u += 2)
                 {
                     var (x, y) = r.At(u, 0);
                     if (!Array.Exists(wide, p => p.Contains(x, y))) continue;
-                    if (Crossings.Apart(r, o) && _crossings[r].Exists(c => c.Other.Section == "" && Math.Abs(u - c.U) < c.Edge + 6)) continue;        // across a street that both sections share
+                    if (Crossings.Apart(r, o) && _crossings[r].Exists(c => c.Other.Section == "" && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5))) continue;        // across a street that both sections share
                     if (Meets(u) || _crossings.Wrong.Exists(w => w.Road == r)) continue;
                     _mistakes.Add(new(r.Line, FormattableString.Invariant($"{r.Name} runs too close beside {o.Name} near {x:0},{y:0}: move it away from there")));
                     break;
@@ -560,7 +560,15 @@ public sealed partial class CityBuilder
                 double ground = _relief?.At(x, y) ?? 0, z = d.At(s).Z;
                 if (z - ground < Deck.Open || s - last < 22) continue;
                 var pier = new Pier(x, y, ground, z - Deck.Thick, d.Edge, d.Line.Degrees(s));
-                if (_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(pier.Area.Grow(s - last < 34 ? r.Walk + .2 : .3)))) || _walls.Exists(w => w.Overlaps(pier.Area)) || _taken.Exists(t => t.Overlaps(pier.Area))) continue;
+                if (_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(pier.Area.Grow(s - last < 34 ? r.Walk + .2 : .3)))) || _walls.Exists(w => w.Overlaps(pier.Area)) || _taken.Exists(t => t.Overlaps(pier.Area)))
+                {
+                    if (s - last < 30) continue;
+                    bool Stands(double across) => pier.Leg(across) is var leg && !_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(leg.Grow(.25)))) && !_walls.Exists(w => w.Overlaps(leg)) && !_taken.Exists(t => t.Overlaps(leg));
+                    double Beside(int side) { for (double o = d.Edge - 1; o < 19; o += .25) if (Stands(side * o)) return o; return 0; }
+                    var (right, left) = (Beside(-1), Beside(1));
+                    if (right == 0 || left == 0) continue;
+                    pier = pier with { Right = right, Left = left };
+                }
                 _layout.Piers.Add(pier);
                 last = s;
             }

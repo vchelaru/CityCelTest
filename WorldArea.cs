@@ -79,7 +79,7 @@ public sealed class WorldArea
         }
         var hub = region.Hubs[area];
         Works? works = null;
-        if (hub.Relief != null)
+        if (hub.Relief != null || hub.Decks.Count > 0)
             foreach (var step in Works.Steps(hub))
             {
                 works = step;
@@ -100,7 +100,7 @@ public sealed class WorldArea
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
         var (solids, parked, parkedAs) = Standing(region, layout, Rise);
-        foreach (var p in layout.Piers) { solids.Add(p.Area); parkedAs.Add(-1); }
+        foreach (var leg in layout.Piers.SelectMany(p => p.Legs)) { solids.Add(leg); parkedAs.Add(-1); }
         (Solids, Parked, ParkedAs) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray());
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         if (solids.Exists(s => !s.Straight)) _turned = solids.ToArray();

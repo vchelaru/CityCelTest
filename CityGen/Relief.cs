@@ -161,8 +161,11 @@ public sealed record Canal(Rect Area, double Water);
 public sealed record Fence(double X0, double Y0, double X1, double Y1, bool Shut = false);
 
 /// <summary>What carries a deck: a column with a beam on top. Way: of the deck there, in degrees.</summary>
-public sealed record Pier(double X, double Y, double Ground, double Top, double Half, double Degrees)
+public sealed record Pier(double X, double Y, double Ground, double Top, double Half, double Degrees, double Right = 0, double Left = 0)
 {
+    public Rect Leg(double across) { var (sin, cos) = Math.SinCos(Degrees * Math.PI / 180); return new Rect(X - sin * across - Column, Y + cos * across - Column, X - sin * across + Column, Y + cos * across + Column); }
+    /// <summary>One column in the middle, or two beside a road that runs below.</summary>
+    public Rect[] Legs => Left == 0 ? [Area] : [Leg(-Right), Leg(Left)];
     public const double Column = .9;                             // half its width
     public Rect Area => new(X - Column, Y - Column, X + Column, Y + Column);
 }

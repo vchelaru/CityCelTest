@@ -37,7 +37,7 @@ public sealed class Works
     /// <summary>One for every hub that has any of it.</summary>
     public static IEnumerable<Works> In(Region region) => region.Hubs.Where(Has).Select(h => Steps(h).Last()!);
 
-    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0;
+    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0 || hub.Decks.Count > 0;
 
     /// <summary>In short steps, see Beside.</summary>
     public static IEnumerable<Works?> Steps(Layout layout)
@@ -229,6 +229,17 @@ public sealed class Works
     void Build(Pier p)
     {
         double beam = p.Top - 1.3;
+        if (p.Left != 0)
+        {
+            foreach (var leg in p.Legs) Box(leg, p.Ground - .3, beam + .1, "concrete", false);
+            var (sn, cs) = Math.SinCos(p.Degrees * Math.PI / 180);
+            Vector3 On(double along, double across) => P(p.X + cs * along - sn * across, p.Y + sn * along + cs * across, beam);
+            double e = Pier.Column;
+            var foot = new[] { On(-e, -p.Right - e), On(e, -p.Right - e), On(e, p.Left + e), On(-e, p.Left + e) };
+            Box(foot, Enumerable.Repeat((float)p.Top, 4).ToArray(), "concrete");
+            Face(foot[3], foot[2], foot[1], foot[0], "concrete");
+            return;
+        }
         Box(p.Area, p.Ground - .3, beam + .1, "concrete", false);
         // the beam lies across, under the whole width of the deck, and is thinner toward its ends
         var (sin, cos) = Math.SinCos(p.Degrees * Math.PI / 180);
