@@ -41,7 +41,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     const float Calm = .8f;                     // s that a ball of a fire burns, and then the wind takes it: it blows on smoke and not on flames
     readonly Puff[] _all = new Puff[capacity];
     int _made;
-    const float Dark = 1.65f;                   // m above where it burns from: a ball whose lower side is up here is all smoke, see BallPS
+    const float Dark = 1.7f;                    // m above where it burns from: a ball whose lower side is up here is all smoke, see BallPS
     const float Gap = .05f;                     // m between fire and windshield, for the outline
     readonly Cabin[] _cabins = new Cabin[wrecks];
     readonly (Vector4 Place, float From, int Wreck)[] _still = new (Vector4, float, int)[wrecks * 2];
