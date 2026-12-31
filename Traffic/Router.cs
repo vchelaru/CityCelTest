@@ -17,10 +17,10 @@ public sealed class Router(RoadMap map)
     readonly List<Link> _way = new(128);
 
     /// <summary>
-    /// The quickest way on from the end of a link, without that link, to a goal, or null. It stays in the network. not: a link to do without.
+    /// The quickest way on from the end of a link, without that link, to a goal, or null. It stays in the network. not: a link to do without. wide: for a delivery truck, which leaves the wide roads only when it is on a narrow one already.
     /// The list is used again by the next call.
     /// </summary>
-    public List<Link>? Find(Link from, in Goal goal, out float seconds, Link? not = null, bool withFrom = false)
+    public List<Link>? Find(Link from, in Goal goal, out float seconds, Link? not = null, bool withFrom = false, bool wide = false)
     {
         int count = from.Network.Links.Count;
         if (_cost.Length < count)
@@ -33,7 +33,8 @@ public sealed class Router(RoadMap map)
         _open.Clear();
         void Reach(Link l, Link? before, float cost)
         {
-            if (l == not) return;
+            if (l == not || wide && from.Wide && !l.Wide) return;
+            if (wide && !l.Wide) cost += 60;
             // a queue takes its time: this spreads cars over the lanes, and leads them around a jam
             cost += (l.Shut ? 200 : 0) + l.Load * 2.5f + l.Length / l.Fastest + (l.Kind == LinkKind.Turn ? l.Around ? 25 : l.Side == 0 ? 2 : l.Side > 0 ? 4 : 7 : 0);
             if (_seen[l.Number] == _search && _cost[l.Number] <= cost) return;

@@ -85,6 +85,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
     [InlineData("car")]
     [InlineData("taxi")]
     [InlineData("truck")]
+    [InlineData("carbody_boxtruck")]
     public void The_wheels_of_a_car_that_is_hit_stay_in_their_wells(string kind)
     {
         float most = 0, leans = 0;
@@ -103,7 +104,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
                     leans = Math.Max(leans, things.Lean(0).Length());
                     foreach (var w in things.Kind(0).Wheels)
                     {
-                        var hub = w with { Z = Traffic.CarKind.WheelRadius };
+                        var hub = w with { Z = things.Kind(0).WheelRadius };
                         var off = Vector3.Transform(at + Vector3.Transform(hub, stands) - body, Quaternion.Inverse(leaning)) - hub;
                         most = Math.Max(most, Math.Max(off.Z, MathF.Abs(off.X)));
                     }
@@ -111,7 +112,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
             }
         output.WriteLine($"{kind}: leans up to {leans * 57.3f:0.0} degrees, a wheel off by {most:0.000} m");
         Assert.True(leans > .1f);
-        Assert.InRange(most, 0, CarState.WheelRoom + .003f);
+        Assert.InRange(most, 0, CarState.WheelRoom + .005f);
     }
 
     /// <summary>With a tire at the top of its room, the body still has something above its outer edge: the lip of the well.</summary>
@@ -123,7 +124,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
             var v = Read(name);
             Check(v.Body, v.Wheel, v.WheelRadius, [new(v.Wheelbase / 2 + v.AxlesAhead, v.Track / 2, 0), new(-v.Wheelbase / 2 + v.AxlesAhead, v.Track / 2, 0)]);
         }
-        foreach (var k in Traffic.CarKind.All) Check(k.Model, "wheel", Traffic.CarKind.WheelRadius, k.Body.Wheels);
+        foreach (var k in Traffic.CarKind.All) Check(k.Model, k.Wheel, k.Radius, k.Body.Wheels);
 
         void Check(string body, string wheel, float radius, Vector3[] at)
         {

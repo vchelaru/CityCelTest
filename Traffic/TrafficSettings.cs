@@ -8,6 +8,8 @@ public sealed class TrafficSettings
     public float Cars, Seed;
     // recordings from before there was a limit have none of these, and 0 is none
     [Optional] public float TownEach, FreewayEach, RoadEach;
+    // nor any of these
+    [Optional] public float DeliveryTrucks;
     public float ComeAt, GoAt;
     public float Speed, FarTrips, StayLeast, StayMost, WayAround;
 

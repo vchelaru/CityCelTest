@@ -117,7 +117,7 @@ public sealed class TrafficRun
             if (c.Stands < 1) _whys[i].Clear();
             _whys[i][c.Why] = _whys[i].GetValueOrDefault(c.Why) + 1;
             bool stands = c.Doing is Doing.Driving or Doing.Hit && c.Stands > Limit;
-            if (stands && !_stood[i]) Stands.Add(new(Place(c), c.Why, Cars.Seconds, i, InRing(c), Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
+            if (stands && !_stood[i]) Stands.Add(new($"{c.Kind.Model} {Place(c)} link {c.On?.Kind}", c.Why, Cars.Seconds, i, InRing(c), Chain(c) + " | " + string.Join(", ", _whys[i].OrderByDescending(w => w.Value).Take(14).Select(w => $"{w.Value / 4} s {w.Key}"))));
             _stood[i] = stands;
             bool far = Math.Abs(c.X - _at.X) + Math.Abs(c.Y - _at.Y) > 600;
             if (far && c.Stands > 90 && c.Stands < 90.3f) Forgotten.Add($"{Place(c)}: {c.Why}");
