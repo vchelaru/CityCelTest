@@ -58,35 +58,34 @@ sealed class LeafBuffers : IDisposable
         if (_solids + _dusts > 0) _bits.SetData(_copies, 0, _solids + _dusts, SetDataOptions.Discard);
     }
 
-    /// <summary>After everything solid. Returns the number of draw calls.</summary>
+    /// <summary>All but the dust, after everything solid and before the outlines. Returns the number of draw calls.</summary>
     public int Draw()
     {
-        int calls = 0;
-        if (_solids > 0)
-        {
-            _device.BlendState = BlendState.Opaque;
-            _device.DepthStencilState = DepthStencilState.Default;
-            Copies(_solid, 0, _solids);
-        }
-        if (_dusts > 0)
-        {
-            _device.BlendState = BlendState.AlphaBlend;
-            _device.DepthStencilState = DepthStencilState.DepthRead;
-            Copies(_dust, _solids, _dusts);
-            _device.BlendState = BlendState.Opaque;
-            _device.DepthStencilState = DepthStencilState.Default;
-        }
-        return calls;
+        if (_solids == 0) return 0;
+        _device.BlendState = BlendState.Opaque;
+        _device.DepthStencilState = DepthStencilState.Default;
+        return Copies(_solid, 0, _solids);
+    }
 
-        void Copies(EffectPass pass, int from, int count)
-        {
-            pass.Apply();
-            _bind[0] = new VertexBufferBinding(_leaf);
-            _bind[1] = new VertexBufferBinding(_bits, from, 1);
-            _device.SetVertexBuffers(_bind);
-            _device.Indices = _index;
-            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _index.IndexCount / 3, count);
-            calls++;
-        }
+    public bool HasDust => _dusts > 0;
+
+    /// <summary>After the outlines: it is see-through and writes no depth, so lines behind it would be drawn on top. Returns the number of draw calls.</summary>
+    public int DrawDust()
+    {
+        if (_dusts == 0) return 0;
+        _device.BlendState = BlendState.AlphaBlend;
+        _device.DepthStencilState = DepthStencilState.DepthRead;
+        return Copies(_dust, _solids, _dusts);
+    }
+
+    int Copies(EffectPass pass, int from, int count)
+    {
+        pass.Apply();
+        _bind[0] = new VertexBufferBinding(_leaf);
+        _bind[1] = new VertexBufferBinding(_bits, from, 1);
+        _device.SetVertexBuffers(_bind);
+        _device.Indices = _index;
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _index.IndexCount / 3, count);
+        return 1;
     }
 }
