@@ -9,8 +9,8 @@ static class Repeats
     public const double Near = 60;                          // m, from middle to middle of their front walls
     const int Most = 10;
 
-    /// <summary>A building. Spot: where it stands, as "shot" takes it.</summary>
-    public sealed record House(string Model, string Colors, double X, double Y, string Spot);
+    /// <summary>A building. Spot: where it stands, as "shot" takes it. Line: of its lot or its street.</summary>
+    public sealed record House(string Model, string Colors, double X, double Y, string Spot, Written Line = default);
     /// <summary>Around a building: how many others are of its model, and how many of them in its colors.</summary>
     public readonly record struct Place(House At, int Alike, int Twins);
 
@@ -50,8 +50,7 @@ static class Repeats
         }
     }
 
-    /// <summary>For people. section: only its streets.</summary>
-    public static IEnumerable<string> Report(Region region, int hub, string? section)
+    static (int Houses, double Twins, double Alike, List<Place> Worst, List<Layout.Section> Beside) Of(Region region, int hub, string? section)
     {
         var name = region.Plan.Hubs[hub].Name;
         var here = new HashSet<House>(ReferenceEqualityComparer.Instance);
@@ -61,13 +60,28 @@ static class Repeats
             {
                 string spot = s.On is not var (road, side) ? FormattableString.Invariant($"{name} {p.X - region.Plan.Hubs[hub].X:0},{p.Y - region.Plan.Hubs[hub].Y:0}")
                     : FormattableString.Invariant($"{name}.{road.Name} at {s.Landmark?.At ?? (s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(road, side)}");
-                all.Add(new(p.Name, string.Join(' ', p.Paint), p.X, p.Y, spot));
+                all.Add(new(p.Name, string.Join(' ', p.Paint), p.X, p.Y, spot, s.Order?.Line ?? s.On?.Road.Line ?? region.Plan.Hubs[hub].Line));
                 if (section == null || s.On?.Road.Section == section) here.Add(all[^1]);
             }
-        if (here.Count == 0) yield break;
         var (twins, alike, worst) = Count(all, here.Contains);
-        var beside = Beside(region.Hubs[hub]).Where(s => section == null || s.On!.Value.Road.Section == section).ToList();
-        yield return FormattableString.Invariant($"repeated buildings, within {Near:0} m, of {here.Count}: {Math.Round(twins * 100):0} % have one of the same model and colors, {Math.Round(alike * 100):0} % one of the same model{(worst.Count > 0 ? ". Worst:" : "")}");
+        return (here.Count, twins, alike, worst, Beside(region.Hubs[hub]).Where(s => section == null || s.On!.Value.Road.Section == section).ToList());
+    }
+
+    /// <summary>What stands out most: houses that have a twin near them, and streets with one beside its like.</summary>
+    public static IEnumerable<Mistake> Wrong(Region region, int hub, string? section)
+    {
+        var (_, _, _, worst, beside) = Of(region, hub, section);
+        foreach (var w in worst.Where(w => w.Twins > 0)) yield return new(w.At.Line, FormattableString.Invariant($"{w.At.Spot}: {w.Twins} more {w.At.Model} in the same colors within {Near:0} m"));
+        foreach (var road in beside.GroupBy(s => s.On!.Value.Road))
+            yield return new(road.Key.Line, $"{region.Plan.Hubs[hub].Name}.{road.Key.Name}: houses beside one of the same kind, at {string.Join(", ", road.Select(s => FormattableString.Invariant($"{(s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(road.Key, s.On!.Value.Side)}")))}");
+    }
+
+    /// <summary>For people. section: only its streets.</summary>
+    public static IEnumerable<string> Report(Region region, int hub, string? section)
+    {
+        var (houses, twins, alike, worst, beside) = Of(region, hub, section);
+        if (houses == 0) yield break;
+        yield return FormattableString.Invariant($"repeated buildings, within {Near:0} m, of {houses}: {Math.Round(twins * 100):0} % have one of the same model and colors, {Math.Round(alike * 100):0} % one of the same model{(worst.Count > 0 ? ". Worst:" : "")}");
         if (beside.Count > 0) yield return $"  beside one of the same kind: {string.Join(", ", beside.Take(Most).Select(s => FormattableString.Invariant($"{s.On!.Value.Road.Name} at {(s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(s.On.Value.Road, s.On.Value.Side)}")))}{(beside.Count > Most ? $" and {beside.Count - Most} more" : "")}";
         foreach (var w in worst) yield return $"  {w.At.Spot}: {w.At.Model} with {w.Alike} more, {(w.Twins == 0 ? "none" : w.Twins.ToString(CultureInfo.InvariantCulture))} of them in its colors";
     }
