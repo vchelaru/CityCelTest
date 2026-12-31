@@ -292,9 +292,11 @@ public sealed class Dashboard
         }
         Measure.Sub("route");
         if (car.Heading != _shownNorth) North(car.Heading);
+        if (!Measure.Has("norot")) {
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
-        _gas.Rotation = Angle(gas, 1);
+        _gas.Rotation = Angle(gas, 1); }
+        Measure.GumDraws = -(int)_device.Metrics.DrawCount;
         bool lit = gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6;
         if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
         bool dry = gas <= 0 && keys;
@@ -304,7 +306,11 @@ public sealed class Dashboard
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         if (!paused) GumService.Default.Update(time);
         Measure.Sub("gumupdate");
-        GumService.Default.Draw();
+        if (!Measure.Has("nogum")) GumService.Default.Draw();
         Measure.Sub("gumdraw");
+        Measure.GumDraws += (int)_device.Metrics.DrawCount;
+        if (++Measure.Said % 500 == 100) Console.WriteLine($"gum draws {Measure.GumDraws}");
+        if (Measure.Has("gum2")) GumService.Default.Draw();
+        Measure.Sub("gum2");
     }
 }

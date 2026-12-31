@@ -41,7 +41,7 @@ public sealed class Measure
     bool Wait => (_n - Warm) / (Turns * One) == 0;
     int Turn => (_n - Warm) / One % Turns;
 
-    static readonly string[] Subs = ["before", "choose", "cull", "fix", "upload", "clouds", "puffs", "panels", "story", "dashpre", "minimap", "route", "gumupdate", "gumdraw", "hudrest", "c.around", "c.view", "c.walls", "c.trees", "c.hidden", "c.beams", "c.take", "c.runs", "c.shadow"];
+    static readonly string[] Subs = ["before", "choose", "cull", "fix", "upload", "clouds", "puffs", "panels", "story", "dashpre", "minimap", "route", "gumupdate", "gumdraw", "gum2", "hudrest", "c.around", "c.view", "c.walls", "c.trees", "c.hidden", "c.beams", "c.take", "c.runs", "c.shadow"];
     static readonly int Parts = Enum.GetValues<FramePart>().Length + Subs.Length;
     internal static void Sub(string name) { if (!On) return; long now = Stopwatch.GetTimestamp(); _parts[Parts - Subs.Length + Array.IndexOf(Subs, name)] += Stopwatch.GetElapsedTime(_sub, now).TotalMilliseconds; _sub = now; }
     internal static void Add(string name, long ticks) { if (On) _parts[Parts - Subs.Length + Array.IndexOf(Subs, name)] += ticks * 1000.0 / Stopwatch.Frequency; }
@@ -51,6 +51,7 @@ public sealed class Measure
     static readonly double[] _parts = new double[Parts];
     static long _lap;
     public static bool On;
+    public static int GumDraws, Said;
     internal static void Did(FramePart part)
     {
         if (!On) return;
