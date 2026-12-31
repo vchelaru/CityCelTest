@@ -795,7 +795,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     Vector2 Blown(Vector2 wind, Vector2 moving)
     {
         var through = wind - moving;
-        return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass);
+        return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass) * Values.WindTaken;
     }
 
     void Shift(float speed, float dt)
