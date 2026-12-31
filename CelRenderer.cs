@@ -484,7 +484,16 @@ public sealed class CelRenderer : IDisposable
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
 
-    public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(colors);
+    /// <summary>colors: light, mid and shade of each paint, one after the other. The shader gets the three of a paint in one vector, see Paints in Cel.fx.</summary>
+    public void SetPaints(Vector4[] colors) => _fx.Parameters["Paints"].SetValue(Packed(colors));
+
+    internal static Vector4[] Packed(Vector4[] colors)
+    {
+        static float One(Vector4 c) => MathF.Round(c.X * 255) + 256 * MathF.Round(c.Y * 255) + 65536 * MathF.Round(c.Z * 255);       // a float holds it exactly
+        var packed = new Vector4[colors.Length / 3];
+        for (int i = 0; i < packed.Length; i++) packed[i] = new(One(colors[i * 3]), One(colors[i * 3 + 1]), One(colors[i * 3 + 2]), 0);
+        return packed;
+    }
 
     /// <summary>xy in meters, z 0..1 over DepthRange along the sunbeams.</summary>
     internal static Matrix LightSpace(Vector3 sun) => Matrix.CreateLookAt(sun * DepthRange / 2, Vector3.Zero, Vector3.UnitZ) * Matrix.CreateScale(1, 1, -1 / DepthRange);
