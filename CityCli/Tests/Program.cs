@@ -129,7 +129,7 @@ static string Mirror()
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
 }
 
-// The mirror under a sky full of clouds, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
+// The mirror under many clouds that are still white, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
 static string MirrorClouds()
 {
     City.Open();
@@ -137,7 +137,7 @@ static string MirrorClouds()
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     CityRuns.Shot Under(float much) => new("", "", 160, 50, 0, Seconds: 2, Throttle: 1, Seconds2: 3, Throttle2: -1, Talk: g => { g.Sky.Begin(new(much, 300, default)); return true; });
-    CityGame.Take(new CityRuns([Under(1), Under(0)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "mirror-clouds.png") });
+    CityGame.Take(new CityRuns([Under(.5f), Under(0)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "mirror-clouds.png") });
     var sky = Enumerable.Range(30, 40).SelectMany(y => Enumerable.Range(400, 480).Select(x => y * 1280 + x)).ToArray();
     return $"{sky.Count(i => pictures[0][i].B < 150)} {sky.Count(i => pictures[0][i] != pictures[1][i])}";
 }

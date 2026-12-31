@@ -1,5 +1,6 @@
 using System.Numerics;
 using CityCelTest;
+using Daylight;
 using Xunit;
 
 namespace CityCli.Tests;
@@ -248,6 +249,20 @@ public class CloudTests
             return fair.All(c => Away(c, at) > 1100 + c.Reach);
         }), $"{i}"));
         Assert.True(field.Except(fair).Average(c => c.Size.X) > 700);
+    }
+
+    /// <summary>The user: thick clouds must get darker, as in a storm. A fair day keeps the colors that it had, and a storm is dark at every hour.</summary>
+    [Theory, InlineData(12.0), InlineData(17.5), InlineData(21.0)]
+    public void Many_clouds_are_as_dark_as_a_storm(double hour)
+    {
+        var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"))).With(Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "night.txt"))));
+        day.Set(hour);
+        float[] Bright(float much) => Clouds.Colors(day.Look, Plan, much) is var c ? [Of(c.Light), Of(c.Mid), Of(c.Dark), Of(c.Rim), Of(c.Mist)] : [];
+        static float Of(Microsoft.Xna.Framework.Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        float[] fair = Bright(.4f), cloudy = Bright(.75f), storm = Bright(1);
+        Assert.Equal(Clouds.Colors(day.Look, Plan, 0), Clouds.Colors(day.Look, Plan, .4f));
+        for (int i = 0; i < 5; i++) Assert.True(storm[i] < fair[i] * .7f && cloudy[i] < fair[i] * .9f && cloudy[i] > storm[i] * 1.1f, $"{i}: {fair[i]}, {cloudy[i]}, {storm[i]}");
+        Assert.True(storm[0] > storm[1] * 1.15f && storm[1] > storm[2] * 1.15f && storm[2] > storm[3] * 1.15f, string.Join(' ', storm));          // still three colors and a line
     }
 
     [Theory]
