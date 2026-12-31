@@ -112,6 +112,25 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>Where two squares of the land meet in a town, a thin green wall stood 14 cm high across its streets.</summary>
+    [Fact]
+    public void TheEdgeOfASquareOfLandDoesNotCrossATown()
+    {
+        var tiles = Tiles.Value;
+        var town = Real.Value.Hubs[0].Bounds.Grow(-3);
+        var mesh = new CityMesh(Real.Value, Folder.Materials);
+        int squares = 0;
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            var a = tiles.At(i);
+            if (a.X1 < town.X0 || a.X0 > town.X1 || a.Y1 < town.Y0 || a.Y0 > town.Y1) continue;
+            squares++;
+            foreach (var model in new CityMesh(mesh).Tile(null, tiles[i]))
+                if (model != null) Assert.DoesNotContain(model.Corners, c => town.Contains(c.Position.X + model.From.X, c.Position.Y + model.From.Y));
+        }
+        Assert.True(squares > 1);
+    }
+
     /// <summary>In a tall window a river stopped in the middle of the map, where the known land ends.</summary>
     [Fact]
     public void RiversOnTheMapGoOnPastTheEndOfTheLand()

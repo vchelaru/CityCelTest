@@ -68,7 +68,7 @@ Only when the user asks for one. `marks.txt` holds the places they marked with Z
 
 `drive` drives the game's car for you, with its real physics and traffic. Drive a stretch, look at the sheet it names, decide, and drive on:
 
-    citycli drive "Sakura shrine" --from "Sakura.Ekimae at 20 east" --speed 40 --hour 17:45
+    citycli drive "Sakura shrine" --from "Sakura.Ekimae at 20 ahead" --speed 40 --hour 17:45
     citycli drive "Shinto" --after last --for 60
     citycli drive --hand "4 speed 30, 2 steer .3 speed 30, 2 throttle -1" --after last
 
