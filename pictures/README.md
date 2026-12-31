@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Roads](roads.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Wrecks and damage](wrecks-and-damage.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Towns](towns.md) · [Roads](roads.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Wrecks and damage](wrecks-and-damage.md)
+
+<a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="360" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Hail ground](hail-ground.md)
 
 <a href="hail-ground.md"><img src="2026-12-31-hail-ground/on-freeway.jpg" width="360" alt="The road on top of the freeway stays white (left before, right after)"></a>
-
-## [Wrecks and damage](wrecks-and-damage.md)
-
-<a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="360" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a>
 
 ## [Towns](towns.md)
 
