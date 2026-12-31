@@ -63,6 +63,8 @@ public sealed class CelModel : IDisposable
     /// <summary>The same triangles for the shadow maps, see ByPlace.</summary>
     public IndexBuffer CasterIndex => _casterIndex ?? SolidIndex;
     IndexBuffer? _casterIndex;
+    int[]? _casters;                                       // what throws the shadows, if that isn't all of it, and the sizes of that
+    float[]? _casterSizes;
     bool _shared;                                          // from a file, with many copies
     public VertexBuffer? Lines { get; private set; }
     public IndexBuffer? LineIndex { get; private set; }
@@ -136,7 +138,7 @@ public sealed class CelModel : IDisposable
     /// <summary>A model made of others, whose triangles are in order already.</summary>
     internal static IEnumerable<CelModel?> Joined(ToGraphics? graphics, string name, Fronts.Source of)
     {
-        var made = new CelModel(name) { Triangles = of.Index.Length / 3, _solidSizes = of.Sizes, _glassSizes = of.Glass, _shared = true, Box = BoundingBox.CreateFromPoints(of.Corners.Select(c => c.Position)) };
+        var made = new CelModel(name) { Triangles = of.Index.Length / 3, _solidSizes = of.Sizes, _glassSizes = of.Glass, _shared = true, _casters = of.Casters, _casterSizes = of.CasterSizes, Box = BoundingBox.CreateFromPoints(of.Corners.Select(c => c.Position)) };
         foreach (var _ in made.Upload(graphics, of.Corners, of.Index, of.Edges)) yield return null;
         yield return made;
     }
@@ -591,7 +593,7 @@ public sealed class CelModel : IDisposable
             if (_shared)
             {
                 yield return null;
-                var joined = ByPlace(v, ix);
+                var joined = ByPlace(v, _casters ?? ix);
                 graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, joined.Length, BufferUsage.WriteOnly));
                 Portions(joined.Length, 4, (from, n) => _casterIndex!.SetData(from * 4, joined, from, n));
             }
@@ -630,6 +632,8 @@ public sealed class CelModel : IDisposable
 
     /// <summary>How many triangles belong to features of at least this size, without the reflections.</summary>
     public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Reflections : First(_solidSizes, size);
+    /// <summary>The same for CasterIndex.</summary>
+    public int CastersFrom(float size) => _casterSizes == null ? TrianglesFrom(size) : First(_casterSizes, size);
     /// <summary>The same for the reflections.</summary>
     public int ReflectionsFrom(float size) => First(_glassSizes, size);
 

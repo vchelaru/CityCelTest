@@ -20,6 +20,8 @@ sealed class Fronts
     const float High = 4;
     /// <summary>What isn't in the middle of a front moves by so much for each meter that one is wider.</summary>
     static readonly float[] Moves = [0, -.2f, -.42f];
+    /// <summary>What only one kind has and is smaller than this is a letter. They stand out of their boards by 1 cm, less than a texel of the shadow maps.</summary>
+    const float Letter = .5f;
     static readonly HashSet<string> Crates = ["fish", "flower", "fruit"];
 
     /// <summary>A model with everything, the pieces it is for, and what the copies of each piece tell the shader.</summary>
@@ -30,7 +32,12 @@ sealed class Fronts
     public static bool Is(string piece) => Catalog.Kind(piece) == "shop";
 
     /// <summary>What a model was made of, in the order of its triangles.</summary>
-    public sealed record Source(SolidVertex[] Corners, int[] Index, Edge[] Edges, float[] Sizes, float[] Glass);
+    public sealed record Source(SolidVertex[] Corners, int[] Index, Edge[] Edges, float[] Sizes, float[] Glass)
+    {
+        /// <summary>What throws the shadows, and the sizes of that: everything but the letters, see Letter.</summary>
+        public int[] Casters { get; init; } = [];
+        public float[] CasterSizes { get; init; } = [];
+    }
 
     /// <summary>Alphas: of its three colors, which are no color but tell the shader what it is. The corners of a triangle can have different ones, see NightPaint.</summary>
     readonly record struct Spot(int X, int Y, int Z, ulong Normal, int Alphas = 0);
@@ -141,13 +148,16 @@ sealed class Fronts
         {
             var from = Array.ConvertAll(_models, m => m.Source!);
             static (Color, Color, Color) Plain(in SolidVertex v) => (new(v.Light, 255), new(v.Mid, 255), new(v.Shade, 255));
-            Dictionary<Shape, Shared> faces = new(), lines = new();
-            foreach (var _ in Find(faces, m => from[m].Index.Length / 3, (m, t, move) =>
+            Dictionary<Shape, Shared> faces = new(), lines = new(), solids = new();
+            Shape Face(int m, int t, int move, bool looks)
             {
                 var s = from[m];
-                Spot Of(int k) => s.Corners[s.Index[t * 3 + k]] is var c ? At(m, c.Position, c.Normal.PackedValue, move, c.Light.A | c.Mid.A << 8 | c.Shade.A << 16) : default;
+                Spot Of(int k) => s.Corners[s.Index[t * 3 + k]] is var c ? At(m, c.Position, c.Normal.PackedValue, move, looks ? c.Light.A | c.Mid.A << 8 | c.Shade.A << 16 : 0) : default;
                 return new(Of(0), Of(1), Of(2), Round((t < s.Sizes.Length ? s.Sizes[t] : s.Glass[t - s.Sizes.Length]) / 10), t >= s.Sizes.Length, move, 0);
-            }, (m, t) => Plain(from[m].Corners[from[m].Index[t * 3]]))) yield return null;
+            }
+            foreach (var _ in Find(faces, m => from[m].Index.Length / 3, (m, t, move) => Face(m, t, move, true), (m, t) => Plain(from[m].Corners[from[m].Index[t * 3]]))) yield return null;
+            // shadows have no colors, so there more of it is the same
+            foreach (var _ in Find(solids, m => from[m].Sizes.Length, (m, t, move) => Face(m, t, move, false), (_, _) => default)) yield return null;
             foreach (var _ in Find(lines, m => from[m].Edges.Length, (m, e, move) =>
             {
                 ref var l = ref from[m].Edges[e];
@@ -176,31 +186,47 @@ sealed class Fronts
             var index = new List<int>();
             var known = new Dictionary<(Vector3, ulong, uint, uint, uint), int>();
             float[][] sizes = [[], []];
+            List<int> casters = new();
+            List<float> casterSizes = new();
+            void Add(List<int> to, Shape shape, Shared face, int kind, int width, (Color, Color, Color) color, int slot)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    var v = from[face.First].Corners[from[face.First].Index[face.At * 3 + k]];
+                    v.Position = Put(face.First, v.Position, shape.Move, kind, width);
+                    (v.Light, v.Mid, v.Shade) = (new(color.Item1, v.Light.A), new(color.Item2, slot > 0 ? slot : v.Mid.A), new(color.Item3, v.Shade.A));
+                    var key = (v.Position, v.Normal.PackedValue, v.Light.PackedValue, v.Mid.PackedValue, v.Shade.PackedValue);
+                    if (!known.TryGetValue(key, out int at))
+                    {
+                        known[key] = at = corners.Count;
+                        corners.Add(v);
+                    }
+                    to.Add(at);
+                }
+            }
             for (int glass = 0; glass < 2; glass++)
             {
                 var own = new List<float>();
                 float Size(Shape s, Shared f) => s.Glass ? from[f.First].Glass[f.At - from[f.First].Sizes.Length] : from[f.First].Sizes[f.At];
                 foreach (var (shape, face) in faces.Where(f => f.Key.Glass == (glass == 1)).OrderByDescending(f => Size(f.Key, f.Value)))
+                {
                     foreach (var (kind, width, color, slot) in Whose(face, slots))
                     {
                         own.Add(Size(shape, face));
-                        for (int k = 0; k < 3; k++)
-                        {
-                            var v = from[face.First].Corners[from[face.First].Index[face.At * 3 + k]];
-                            v.Position = Put(face.First, v.Position, shape.Move, kind, width);
-                            (v.Light, v.Mid, v.Shade) = (new(color.Item1, v.Light.A), new(color.Item2, slot > 0 ? slot : v.Mid.A), new(color.Item3, v.Shade.A));
-                            var key = (v.Position, v.Normal.PackedValue, v.Light.PackedValue, v.Mid.PackedValue, v.Shade.PackedValue);
-                            if (!known.TryGetValue(key, out int at))
-                            {
-                                known[key] = at = corners.Count;
-                                corners.Add(v);
-                            }
-                            index.Add(at);
-                        }
+                        Add(index, shape, face, kind, width, color, slot);
                     }
+                }
                 sizes[glass] = own.ToArray();
                 yield return null;
             }
+            foreach (var (shape, solid) in solids.OrderByDescending(f => from[f.Value.First].Sizes[f.Value.At]))
+                foreach (var (kind, width, _, _) in Whose(solid, []))
+                {
+                    if (kind >= 0 && from[solid.First].Sizes[solid.At] < Letter) continue;
+                    casterSizes.Add(from[solid.First].Sizes[solid.At]);
+                    Add(casters, shape, solid, kind, width, Plain(from[solid.First].Corners[from[solid.First].Index[solid.At * 3]]), 0);
+                }
+            yield return null;
             var edges = new List<Edge>();
             foreach (var (shape, line) in lines.OrderByDescending(l => from[l.Value.First].Edges[l.Value.At].Size))
                 foreach (var (kind, width, _, _) in Whose(line, []))
@@ -210,7 +236,7 @@ sealed class Fronts
                 }
             yield return null;
             CelModel model = null!;
-            foreach (var step in CelModel.Joined(graphics, "fronts_" + string.Join('_', _kinds), new(corners.ToArray(), index.ToArray(), edges.ToArray(), sizes[0], sizes[1])))
+            foreach (var step in CelModel.Joined(graphics, "fronts_" + string.Join('_', _kinds), new(corners.ToArray(), index.ToArray(), edges.ToArray(), sizes[0], sizes[1]) { Casters = casters.ToArray(), CasterSizes = casterSizes.ToArray() }))
                 if (step == null) yield return null; else model = step;
             yield return new(model, Array.ConvertAll(_models, m => m.Name),
                 Array.ConvertAll(_of, o => new Front(painted[o.Kind] + new Vector4(1000 * (o.Kind + 1 + (Kinds + 1) * (o.Width + 1)), 0, 0, 0), _widths[o.Width])));

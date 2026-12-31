@@ -611,7 +611,7 @@ public sealed class CelRenderer : IDisposable
                         _caster.Apply();
                     }
                     var model = b.Caster(c).Model;
-                    if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.CastersFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                     else
                     {
                         _sunk.SetValue(Batch.SetLand);
