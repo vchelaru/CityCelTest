@@ -296,3 +296,8 @@
 74 fixed: a ring of painted clouds from before the weather stood around Tenjin, white in any rain; it is gone
   under: cumulus at -3991.53,3714.78,-15.00 turn 0, hit -4548.212,2062.905,509.818, 1764.5 m away
   view: eye=-3991.5288,3714.7795,235.8999 way=-0.302423,-0.943440,-0.135870 wide=69.98 window=1280,720 mouse=654,85 hour=15.2866 car=-3993.452,3708.780,-107.774
+
+75 open
+  under: house_74 at 2755.25,-980.75,6.15 turn 356, hit 2757.043,-973.856,11.739, 357.2 m away, Sakura.Ekimae at 16 left
+  view: eye=2461.6094,-773.1464,9.2669 way=0.645543,-0.749906,-0.144622 wide=69.98 window=1920,1129 mouse=586,354 hour=22.8133 car=2465.524,-777.694,-49.262
+  weather: cloudy=0.61 foot=680 wind=0.001,0 rain=1 kind=rain falls=1 hail=0 most=0.45 begins=0 deep=550 damp=1,1 ground=0,0 drifted=3004.04,1201.616 flash=none last=9.81 commit=1bd000d93bc9d9a3abb2ec118ea4205c3f83daf7
