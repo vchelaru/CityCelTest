@@ -172,6 +172,10 @@ public class TrafficTests(ITestOutputHelper output) : TrafficRuns(output)
                     if (Vector2.Distance(at, car.Latest.InWorld) > 1) break;
                     log.Input = input;
                     car.Advance(log.Input, Car.Step);
+                    // the damage says so in the game, and a replay doesn't work that out
+                    if (run.Cars.All.FirstOrDefault(c => c.Doing == Doing.Hit && !c.Wrecked) is not { } struck) continue;
+                    struck.Wrecked = true;
+                    log.Note($"wreck car={struck.Number} is=1");
                 }
             }
             Go();
@@ -184,6 +188,7 @@ public class TrafficTests(ITestOutputHelper output) : TrafficRuns(output)
         Assert.True(hits > 0);
         var read = Session.Read(path);
         Assert.Equal(steps, read.Replay(_ => TinyTown.Ground));
+        Assert.Contains(read.Events, e => e.Kind == "wreck");
         read.Events.RemoveAll(e => e.Kind == "traffic");
         Assert.NotEqual(steps, read.Replay(_ => TinyTown.Ground));
         Directory.Delete(folder, true);
@@ -610,5 +615,55 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
         Assert.True(fastest.Max() > 50, "nobody was fast");
         Assert.True(runs.Sum(r => r.Hits) > 20, "nobody was hit");
         Whole(runs);
+    }
+
+    /// <summary>One that was hit drives on, unless it is a wreck. That stays for as long as the player is near, and is as new when it comes again.</summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void AWreckStaysWhereItIsUntilNobodySeesIt(bool wreck)
+    {
+        var run = TinyTown.Run(1);
+        var it = run.Put(0, "Omote", 32, 1.6, 0, 0, 5);
+        run.Run(.5);
+        run.Shove(it, 170, 6);
+        double x = it.X, y = it.Y;
+        run.Player = _ => new(x, y - 30, it.Height, 0, 3, 1.5f, default);
+        run.Run(.1);
+        Assert.Equal(Doing.Hit, it.Doing);
+        it.Wrecked = wreck;
+        run.Run(10);
+        (x, y) = (it.X, it.Y);
+        run.Run(110);
+        Assert.Equal((wreck, wreck), (it.Doing == Doing.Hit, (x, y) == (it.X, it.Y)));
+        if (!wreck) return;
+        Assert.Empty(run.Gone);
+        Assert.Equal("is a wreck", it.Why);
+        // it can still be pushed
+        run.Shove(it, 90, 11);
+        run.Run(5);
+        Assert.True(Math.Abs(it.X - x) + Math.Abs(it.Y - y) > .5);
+        it.Keep = false;
+        run.Player = _ => new(x + 700, y, 0, 0, 3, 1.5f, default);
+        bool left = false;
+        run.Run(80, _ => left |= it.Doing == Doing.Away);
+        Assert.Equal((true, false), (left, it.Wrecked));
+    }
+
+    /// <summary>R puts all cars back.</summary>
+    [Fact]
+    public void AfterRNoCarIsAWreck()
+    {
+        var run = TinyTown.Run(4);
+        for (int i = 0; i < 4; i++) run.Put(i, "Omote", 20 + 12 * i, 1.6, 0).Wrecked = true;
+        run.Things.Reset();
+        run.Cars.Reset();
+        Assert.All(run.Cars.All, c => Assert.False(c.Wrecked));
+    }
+
+    [Fact]
+    public void SettingsFromBeforeThereWereWrecksHaveNone()
+    {
+        string text = Recording.Read("traffic.txt"), old = System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^wrecked_at.*\n", "");
+        Assert.InRange(TrafficSettings.Parse(text).WreckedAt, 1, 90);
+        Assert.Equal(0, TrafficSettings.Parse(old).WreckedAt);
     }
 }
