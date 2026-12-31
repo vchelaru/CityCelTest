@@ -20,6 +20,7 @@ public sealed class CarValues
     // The first recordings have none of these. Without them a car is as all cars were then
     [Optional] public string Name = "Car";
     [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1, WindTaken = 1, WindRise = 0, Downforce = 0;
+    [Optional] public float Tank = 0, TankLasts = 40, IdleUse = 0;
     [Optional] public float RoofHeight = 1.5f, RoofBack = .88f, RoofAhead = .25f, RoofWidth = .86f, SideHeight = .85f;
 
     /// <summary>The end of one of its tailpipes, on the car.</summary>

@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -1734,6 +1734,63 @@ static string CarMenus(string keys, string[] folder)
 }
 
 // Stops in the circle of the paint shop, goes in with Enter, buys a look, puts the first one on again, tries one and leaves, and does it once more with a dented car. A line for every step.
+// The gas of a played game, with the real F. For pictures: a folder, the size of the window, and a car.
+static string Fuel(string[] order)
+{
+    City.Open();
+    var size = order.Length > 1 ? order[1].Split('x').Select(int.Parse).ToArray() : [1280, 720];
+    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(size[0], size[1])));
+    game.ShowMap(false);
+    game.Runs = new CityRuns(Array.Empty<string>());
+    game.Record();
+    var lines = new List<string>();
+    void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+    void Leave(double share) { game.AddGas(-game.TankSize); game.AddGas(game.TankSize * share); }
+    void See(string name)
+    {
+        Frames(2);
+        lines.Add(FormattableString.Invariant($"{name}: {game.GasLiters:F1} of {game.TankSize} l, shows {game.GasShown}"));
+        if (order.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(order[0], name + ".png"));
+    }
+    if (order.Length > 2) game.ChangeTo(order[2]);
+    game.At(13);
+    game.FillTank();                                                                 // the tests share this game, and another may have driven
+    See("full");
+    Leave(.5);
+    See("half");
+    game.ChangeTo("storm");
+    See("another_car");
+    game.ChangeTo(order.Length > 2 ? order[2] : "kei");
+    See("back_in_the_first");
+    Leave(.1);
+    for (int i = 0; i < 2000 && !game.GasShown.Contains("lamp"); i++) Frames(1);          // it blinks
+    See("low");
+    Leave(0);
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    lines.Add(FormattableString.Invariant($"pedal: {game.Car.Speed:F1} m/s, {game.Car.Rpm:F0} rpm"));
+    See("dry");
+    game.At(21);
+    See("dry_at_night");
+    game.Struck(new(new(1.5f, .5f, .5f), new(-1, 0, 0), 9, .2f, 9));
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == 100 && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Frames(1);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.F);
+    lines.Add($"condition: {game.Condition}");
+    See("F_at_night");
+    for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
+    lines.Add($"pedal: drives {game.Car.Speed > 1}");
+    var file = File.ReadAllText("cars/kei.txt");
+    if (order.Length == 0)
+    {
+        File.WriteAllText("cars/kei.txt", Regex.Replace(file, @"(?m)^(tank\s+)\S+", "${1}10"));
+        game.LoadFiles();
+        See("H_with_a_smaller_tank");
+    }
+    game.Session!.Dispose();
+    lines.Add($"recorded: {Session.Read(game.Session.Path).Events.Count(e => e.Kind == "gas")}");
+    game.Session = null;
+    return string.Join('\n', lines);
+}
+
 static string PaintShop(string[] folder)
 {
     City.Open();
@@ -1743,13 +1800,14 @@ static string PaintShop(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     var (lines, menu) = (new List<string>(), game.PaintMenu);
     void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
-    // the slots of the driven car, and how much of its model has the red of the small car in its colors: a dented one is drawn with its own
+    // with how many hundred pixels of the picture have the red of the small car, and the teal and the black of two looks
     void See(string name)
     {
-        var body = game.Scene.Cars[game.Driven].Body;
-        var red = game.Scene.Palette["red"].Mid;
-        int paint = body.Model.Corners.Count(c => (c.Mid.R, c.Mid.G, c.Mid.B) == (red.R, red.G, red.B) && c.Mid.A is 1 or 2);
-        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; paint {body.Places[0].Paint.X:0} {body.Places[0].Paint.Y:0}, red {paint > 0}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
+        Frames(1);
+        var pixels = CityCelTest.Capture.Pixels(game.GraphicsDevice);
+        int Are(string material) => game.Scene.Palette[material] is var (a, b, c) ? pixels.Count(p => Near(p, a) || Near(p, b) || Near(p, c)) / 100 : 0;
+        bool Near(Microsoft.Xna.Framework.Color p, Microsoft.Xna.Framework.Color m) => Math.Abs(p.R - m.R) < 3 && Math.Abs(p.G - m.G) < 3 && Math.Abs(p.B - m.B) < 3;          // the light rounds them
+        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; red {Are("red")}, teal {Are("teal")}, black {Are("black")}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
         if (folder.Length == 0) return;
         Frames(2);
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], $"{lines.Count:00}_{name}.png"));
@@ -1803,6 +1861,30 @@ static string PaintShop(string[] folder)
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     PressKey(game, escape);
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+
+    // another car, whose pictures are made after it has left tire marks, at night in thick haze and rain
+    game.ChangeTo("van");
+    game.Haze.Set(Haze.At(2));
+    game.Sky.Set(game.Sky.Now with { Rain = 1 });
+    game.Day.Set(1);
+    var way = folder.Length > 0 ? new System.Numerics.Vector2(1, 0) : new(0, 1);                   // along the street, in the city and in the tiny town
+    game.Put(at - way * 14, MathF.Atan2(way.Y, way.X));
+    for (int i = 0; i < 400 && (i < 50 || game.Car.Speed > .1f); i++) { game.Drive(new(System.Numerics.Vector2.Dot(at - game.Car.InWorld, way) > 7 ? 1 : -1, 0), 1 / 50f); if (i % 10 == 0) game.RunOneFrame(); }
+    Frames(90);
+    PressKey(game, enter);
+    PressKey(game, d);
+    Press(enter, "van");
+    string Clear(CarPhysics.CarValues car, string body, string roof)
+    {
+        var picture = game.CarPictures[car, (body, roof)]!;
+        var pixels = new Microsoft.Xna.Framework.Color[picture.Width * picture.Height];
+        picture.GetData(pixels);
+        return $"{pixels.Count(p => p.A < 255)} pixels see-through, {pixels.Count(p => p.PackedValue != pixels[0].PackedValue) > 5000}";
+    }
+    lines.Add("pictures: " + string.Join("; ", new[] { ("wall_cream", "wood"), ("teal", "white"), ("black", "yellow"), ("blue", "white"), ("pink", "white") }.Select(l => Clear(game.Values, l.Item1, l.Item2))));
+    PressKey(game, escape);
+    Press(Microsoft.Xna.Framework.Input.Keys.G, "cars_after_van");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     return string.Join('\n', lines);
 }

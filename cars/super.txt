@@ -15,6 +15,9 @@ steer_at_speed    7.5     # degrees   5 to 10.     Wheel angle at steer_speed an
 curb_kick         1.1     # x         0 to 1.5.    How hard a curb throws the car up and off its line.
 spring            2.5     # Hz        1.2 to 2.5.  Stiffness of the suspension. Lower: softer, leans further in turns and dives more, and takes longer to get there. 2.2 leans half as far.
 damping           0.8     # 0 to 1    0.4 to 0.9.  How firmly the shock absorbers hold the body. Lower: leans sooner, swings past and bounces. Higher: slower and calmer.
+tank              90      # l         0 or more.   What the tank holds. 0: it never runs dry.
+tank_lasts        45      # km        20 to 200.   How far a full tank goes in town. Less far the more the pedal is down.
+idle_use          0.3     # l/min     0 or more.   Used all the time, also while standing.
 
 # ---- MODEL AND SIZE
 body              carbody_super # its .mesh in Content/Models/City, standing on the ground with its nose toward +x
