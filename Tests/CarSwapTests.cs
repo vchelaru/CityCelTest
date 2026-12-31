@@ -12,7 +12,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly string[] Names = ["kei", "offroad", "sports", "van"];
+    static readonly string[] Names = ["kei", "offroad", "sports", "van", "storm"];
     static readonly string RulesText = Recording.Read("handling.txt");
     static readonly Handling Rules = Handling.Parse(RulesText);
     static readonly Playground Place = new(Vector2.Zero);
@@ -35,7 +35,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
         for (int run = 0; run < 120; run++)
         {
             var at = new Vector2(dice.Next(-65, 150), dice.Next(-85, 145));
-            var car = On(Names[run % 4], at, dice.NextSingle() * MathF.Tau, Ground.GroundAt(at, 100).Height);
+            var car = On(Names[run % Names.Length], at, dice.NextSingle() * MathF.Tau, Ground.GroundAt(at, 100).Height);
             if (car.Blocked()) continue;
             float gas = dice.NextSingle() < .8f ? 1 : -1, steer = 0;
             for (int i = 0; i < 120 * 6; i++)
@@ -46,7 +46,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
             foreach (var name in Names)
             {
                 var from = car.Latest;
-                string where = $"run {run}, {Names[run % 4]} to {name}, from {from.Position} {from.Height:0.0} roll {from.Roll:0.0}";
+                string where = $"run {run}, {Names[run % Names.Length]} to {name}, from {from.Position} {from.Height:0.0} roll {from.Roll:0.0}";
                 if (CarSwap.Spot(car, Read(name)) is not { } spot) { bad.Add($"no spot: {where}"); continue; }
                 swaps++;
                 if (spot.Position == from.InWorld) here++;
@@ -116,6 +116,7 @@ public sealed class CarSwapTests(ITestOutputHelper output) : IDisposable
     [InlineData("kei", 1.7f, false)]
     [InlineData("van", 1.7f, true)]
     [InlineData("offroad", 1.7f, true)]
+    [InlineData("storm", 1.7f, true)]
     public void Each_is_solid_up_to_its_own_roof(string name, float height, bool inside)
     {
         var car = new Car(Read(name), new Wall(), Rules) { Things = new([new Placed("crate", new(199.6f, -20), height, 0)], Things.Kinds) };
