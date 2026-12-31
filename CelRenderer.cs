@@ -21,6 +21,8 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public const float Floats = 16;
     /// <summary>The same for what no wind bends, such as rocks.</summary>
     public const float Stiff = 32;
+    /// <summary>The Paint of what grows on a field, whose models have no slots: how much it bends in the wind, above .5. from: it hangs so high, and swings there instead. See Waved in Cel.fx.</summary>
+    public static Vector4 Waving(float bends, float from) => new(0, -bends, from, 0);
     readonly bool Leans => Paint.X < -.5f && Paint.Y < Floats && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>
@@ -66,6 +68,8 @@ public sealed class Batch
     internal const int DistantBand = 5;
     /// <summary>Its copies are trees: each changes its model at a distance of its own, so that no border runs over a hill, and has Copy.Leaning.</summary>
     public readonly bool Trees;
+    /// <summary>The wind moves its copies, so culling leaves room, see Sights.Room.</summary>
+    internal bool Sways => Trees || Places.Length > 0 && Places[0].Paint.Y < -.5f;
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
     public float Until = float.MaxValue;
     /// <summary>The same for a view: where a copy gets too small, if that is closer.</summary>
@@ -356,7 +360,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -370,7 +374,7 @@ public sealed class CelRenderer : IDisposable
     static readonly DepthStencilState Emptied = new() { DepthBufferFunction = CompareFunction.Always };
     static readonly DepthStencilState Cars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 1 };
     static readonly DepthStencilState NoCars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 0 };
-    static readonly DepthStencilState AroundCars = ByCars(CompareFunction.NotEqual, false), OverCars = ByCars(CompareFunction.Equal, false), AroundCarsInDust = ByCars(CompareFunction.NotEqual, true), OverCarsInDust = ByCars(CompareFunction.Equal, true);
+    static readonly DepthStencilState AroundCars = ByCars(CompareFunction.NotEqual, false), OverCars = ByCars(CompareFunction.Equal, false), AroundCarsWriting = ByCars(CompareFunction.NotEqual, true), OverCarsWriting = ByCars(CompareFunction.Equal, true);
     static DepthStencilState ByCars(CompareFunction where, bool writes) => new() { DepthBufferWriteEnable = writes, StencilEnable = true, StencilFunction = where, ReferenceStencil = 1 };
     const float CarLength = 3;               // m. A line that is drawn so much farther away is hidden by the car that it belongs to, and not by the car behind that
 
@@ -413,7 +417,7 @@ public sealed class CelRenderer : IDisposable
         Towns = new FarBoxes(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
-        (_breeze, _rhythm, _swayEnds, _wireWind) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"]);
+        (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
@@ -529,6 +533,8 @@ public sealed class CelRenderer : IDisposable
         _rhythm.SetValue(Sway.Rhythm);
         _swayEnds.SetValue(Sway.Ends);
         _wireWind.SetValue(Sway.Wires);
+        _fronts.SetValue(Sway.Fronts);
+        _gusts.SetValue(Sway.Gusts);
         _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
@@ -713,23 +719,24 @@ public sealed class CelRenderer : IDisposable
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
         DrawCalls += effects?.DrawPuffs() ?? 0;
-        DrawCalls += circles?.Draw(origin) ?? 0;
+        DrawCalls += circles?.DrawGround(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
         // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
-        // half of a line lies outside of its thing, so where dust comes next it writes depth: else dust behind the thing would cover that half
-        bool dust = effects?.HasDust ?? false;
+        // half of a line lies outside of its thing, so where something see-through comes next it writes depth: else what is behind the thing would cover that half
+        bool writes = (effects?.HasDust ?? false) || (circles?.HasRims ?? false);
         _contour.SetValue(1f);
-        Outlines(true, dust ? AroundCarsInDust : AroundCars, 0);
-        Outlines(true, dust ? OverCarsInDust : OverCars, CarLength);
+        Outlines(true, writes ? AroundCarsWriting : AroundCars, 0);
+        Outlines(true, writes ? OverCarsWriting : OverCars, CarLength);
         _contour.SetValue(0f);
-        Outlines(false, dust ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
+        Outlines(false, writes ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
         // buildings that turn into boxes
         _leaving.SetValue(1f);
         _outline.Apply();
         foreach (var b in batches)
             if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
+        DrawCalls += circles?.DrawRims(origin) ?? 0;
         DrawCalls += effects?.DrawDust() ?? 0;
 
         void Outlines(bool contour, DepthStencilState where, float behind)

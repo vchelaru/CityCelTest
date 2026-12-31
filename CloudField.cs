@@ -24,6 +24,7 @@ public sealed class CloudSkyNow
     float _passed, _seconds;
     double _east, _north;
     readonly double[] _swung = new double[3];
+    double _gustsEast, _gustsNorth;
 
     /// <summary>How far the wind has moved all clouds, in meters. They repeat after CloudField.Tile.</summary>
     public Vector2 Drifted => new((float)_east, (float)_north);
@@ -31,10 +32,13 @@ public sealed class CloudSkyNow
     public CloudSky Now { get; private set; }
 
     /// <summary>As at the start of the game.</summary>
-    public void Begin(CloudSky sky) { Set(sky); (_east, _north) = (0, 0); Array.Clear(_swung); }
+    public void Begin(CloudSky sky) { Set(sky); (_east, _north) = (0, 0); Array.Clear(_swung); (_gustsEast, _gustsNorth) = (0, 0); }
 
     /// <summary>What swings in the wind: three angles that only grow, faster in more wind. So nothing jumps when the wind changes. See Sway.</summary>
     public Vector3 Swung => new((float)_swung[0], (float)_swung[1], (float)_swung[2]);
+
+    /// <summary>How far the gusts have run over the land, in meters. They repeat after Sway.Tile.</summary>
+    public Vector2 Gusts => new((float)_gustsEast, (float)_gustsNorth);
 
     public void Set(CloudSky sky) => (Now, _to, _seconds) = (sky, sky, 0);
 
@@ -42,11 +46,15 @@ public sealed class CloudSkyNow
     public void Glide(CloudSky sky, float seconds) => (_from, _to, _passed, _seconds) = (Now, sky, 0, seconds);
 
     /// <summary>Every step of the car. ground: the wind there, in m/s, for what swings in it.</summary>
-    public void Step(float seconds, float ground = 0)
+    public void Step(float seconds, Vector2 ground = default)
     {
+        float speed = ground.Length();
+        // in a storm slower than the wind, or a field would flicker
+        _gustsEast = (_gustsEast + ground.X / (1 + speed / 30) * seconds) % Sway.Tile;
+        _gustsNorth = (_gustsNorth + ground.Y / (1 + speed / 30) * seconds) % Sway.Tile;
         _east = (_east + Now.Wind.X * seconds) % CloudField.Tile;
         _north = (_north + Now.Wind.Y * seconds) % CloudField.Tile;
-        double rate = 1.1 + 3 * ground / (ground + 30);
+        double rate = 1.1 + 3 * speed / (speed + 30);
         for (int i = 0; i < 3; i++) _swung[i] = (_swung[i] + rate * (i == 0 ? 1 : i == 1 ? 1.62 : .37) * seconds) % Math.Tau;
         if (Now == _to) return;
         _passed += seconds;

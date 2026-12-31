@@ -9,6 +9,9 @@ public sealed class RainPlan
 {
     public int Drops, Splashes;
     public float Reach, Wide, Strength, SplashTime, SplashHigh;
+    /// <summary>The winds in m/s between which a splash turns into a streak along the road, and in how many seconds the wind goes as far as a streak is long, and as far as it slides on.</summary>
+    public (float From, float To) Streaks;
+    public float StreakLong, StreakSlides;
     public (float From, float To) Fall, Long;
     public Vector3 Color;
     /// <summary>The haze of the hardest rain, see Haze, and how gray the sky gets, 0 to 1.</summary>
@@ -23,7 +26,7 @@ public sealed class RainPlan
     public float Shows(float rain) => rain <= 0 ? 0 : MathF.Pow(rain, Light);
 }
 
-/// <summary>A short line of water. From: from the eye to its lower end. Way: from there to its upper end. Wide: in meters. Strength: 0 to 1.</summary>
+/// <summary>A short line of water. From: from the eye to its lower end. Way: from there to its upper end. Wide: in meters. Strength: 0 to 1, and above that it is brighter at night.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct RainLine(Vector3 From, float Wide, Vector3 Way, float Strength);
 
@@ -108,6 +111,11 @@ public sealed class Rain
             if (shows <= 0 || p.Z < High(p) || p.Z + up.Z < High(p + up) || car.Has(p) || car.Has(p + up)) continue;
             to[n++] = new(p, plan.Wide, up, plan.Strength * shows);
         }
+        // the wind throws a splash ahead, and the stronger it is the flatter: first a crown that leans, at last a streak on the road
+        Vector2 wind = new(_speed.X, _speed.Y), thrown = wind * plan.StreakLong, slides = wind * plan.StreakSlides;
+        float flat = Math.Clamp((wind.Length() - plan.Streaks.From) / (plan.Streaks.To - plan.Streaks.From), 0, 1);
+        flat *= flat * (3 - 2 * flat);
+        var aside = flat > 0 ? new Vector2(-wind.Y, wind.X) / wind.Length() * plan.SplashHigh : default;
         double time = (_time - late) / plan.SplashTime;
         int splashes = (int)MathF.Ceiling(plan.Splashes * shown);
         for (int i = 0; i < splashes; i++)
@@ -117,15 +125,27 @@ public sealed class Rain
             uint random = Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
             // a place on the land, so that it stays there while the eye moves on
             var p = new Vector3(Close((random & 0xFFFF) / 65536f * cube, (double)at.X + origin.X), Close((random >> 16) / 65536f * cube, (double)at.Y + origin.Y), 0) + middle;
-            p.Z = High(p) + .01f;
+            p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope) - eye.Z + .01f;
             float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1);
             if (shows <= 0 || car.Has(p + new Vector3(0, 0, .1f))) continue;
+            Vector3 Lies(Vector2 v) => new(v, Vector2.Dot(v, slope));
+            // none over an edge, against a wall or under the car
+            var end = p + Lies(thrown + slides);
+            if (MathF.Abs(High(end) + .01f - end.Z) > .1f || car.Has(end + new Vector3(0, 0, .1f))) continue;
             for (int k = 0; k < Spray; k++)
             {
                 var (sin, cos) = MathF.SinCos((random & 63) * .1f + k * (MathF.Tau / Spray));
                 Vector3 Flies(float s) => new(cos * s * plan.SplashHigh, sin * s * plan.SplashHigh, 4 * s * (1 - s) * plan.SplashHigh);
                 var low = Flies(t * .8f);
-                to[n++] = new(p + low, plan.Wide, Flies(t * .8f + .2f) - low, plan.Strength * shows);
+                Vector3 from = low + Lies(thrown * (t * .8f)), way = Flies(t * .8f + .2f) - low + Lies(thrown);
+                if (flat > 0)
+                {
+                    // three streaks side by side, the middle one the longest. They shoot out, slide on and fade
+                    float grows = 1 - (1 - t) * (1 - t) * (1 - t);
+                    from = Vector3.Lerp(from, Lies(slides * t + aside * ((k - 1) * .5f) + thrown * (k * .15f)), flat);
+                    way = Vector3.Lerp(way, Lies(thrown * (grows * (k == 1 ? .85f : .5f))), flat);
+                }
+                to[n++] = new(p + from, plan.Wide * (1 + flat), way, float.Lerp(plan.Strength, 1.6f * (1 - t * t * t), flat) * shows);
             }
         }
         return n;
@@ -170,7 +190,10 @@ public sealed class RainRoofs
     }
 
     /// <summary>x, y: from origin.</summary>
-    public float Top(float x, float y)
+    public float Top(float x, float y) => Top(x, y, out _);
+
+    /// <summary>slope: how much higher it is a meter on, along x and along y.</summary>
+    public float Top(float x, float y, out Vector2 slope)
     {
         double u = ((double)x + _origin.X) * 2, v = ((double)y + _origin.Y) * 2;
         int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
@@ -180,6 +203,7 @@ public sealed class RainRoofs
             var g = _world.GroundAt(new Vector2((float)((i + .5) / 2 - _origin.X), (float)((j + .5) / 2 - _origin.Y)), float.MaxValue);
             s = (i, j, true, g.Height, g.Slope);
         }
+        slope = s.Slope;
         return s.High + (float)(u - i - .5) / 2 * s.Slope.X + (float)(v - j - .5) / 2 * s.Slope.Y;
     }
 }

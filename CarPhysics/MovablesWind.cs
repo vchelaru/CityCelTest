@@ -7,10 +7,12 @@ namespace CarPhysics;
 /// </summary>
 public sealed partial class Movables
 {
-    const float BlowsTo = 80;                           // m from the car. What gets farther comes to rest there
+    const float BlowsTo = 700;                          // m from the car. What gets farther comes to rest there. Somebody may see it from 400 m on, and by then most of it lies where the wind left it
+    const float AsksEvery = 50;                         // m
+    const float Crowd = 150;                            // m. When those that the wind has are all closer than this, the next ones wait, so that a heap of things gets quiet
     const float Swept = 36;                             // m/s that the wind gets something to. Walls are looked for .3 m ahead, which is a step at this speed
     const float Stuck = .1f, Freed = 3;                 // m/s along the wind below which it gets nowhere, and m/s from which on a hit has freed it
-    const int MostBlown = 40;                           // awake, from which on the wind wakes no more. What those hit wakes too, but the wind has only so many
+    const int MostBlown = 40, MostAwake = 64;           // that the wind has at once: the closest to the car. What it leaves comes to rest, and is awake until then
     const int LooksEvery = 12, AtOnce = 3;              // steps between two looks at what sleeps, and how many it wakes in one
 
     /// <summary>At the ground, in m/s along x and y: Car.Wind.</summary>
@@ -27,50 +29,95 @@ public sealed partial class Movables
 
     readonly float _lightest, _lightestStanding;        // the push for each square meter that moves nothing of any kind, and no parked car
     long _steps;
-    int _next;                                          // whose turn it is to be looked at
+    readonly List<(float Far, int One)> _lifts = new(256);               // One: a body, or below 0 one of those that stand
+    readonly List<Standing> _windy = new(256);          // that stand around the car, and where it was when they were asked for
+    static readonly Comparison<(float Far, int One)> Closer = static (a, b) => a.Far != b.Far ? a.Far.CompareTo(b.Far) : a.One.CompareTo(b.One);
+    (double X, double Y) _asked = (double.MaxValue, 0);
 
     static float Least(IEnumerable<MovableKind> kinds) => kinds.Select(k => (k.Wheels.Length > 0 ? Math.Min(k.Grip, Math.Min(k.GripAlong, k.GripAcross)) : k.Grip) * Gravity * k.Mass / k.Solid.Largest).DefaultIfEmpty(float.MaxValue).Min();
 
-    /// <summary>The push of the wind on one that stands still, or none when its grip on the ground is stronger.</summary>
-    bool Carries(in Body b, out float area, out Vector3 arm)
+    /// <summary>The push of the wind on one that stands still, for each part of what its grip on the ground holds: over 1 it goes.</summary>
+    float Strain(in Body b, Turned axes, out float area, out Vector3 arm)
     {
         float speed = Wind.Length();
-        var way = b.Axes.In(new(Wind / speed, 0));
+        var way = axes.In(new(Wind / speed, 0));
         (area, arm) = b.Kind.Solid.Seen(way);
         float push = Air * area * speed * speed, weight = b.Kind.Mass * Gravity;
-        if (b.Kind.Wheels.Length == 0 || b.Axes.Z.Z < .7f) return push > b.Kind.Grip * weight;
-        return push * new Vector2(way.X / b.Kind.GripAlong, way.Y / b.Kind.GripAcross).Length() > weight;
+        if (b.Kind.Wheels.Length == 0 || axes.Z.Z < .7f) return push / (b.Kind.Grip * weight);
+        return push * new Vector2(way.X / b.Kind.GripAlong, way.Y / b.Kind.GripAcross).Length() / weight;
     }
 
-    bool Reached(in Body b, Vector3 car) => Vector3.DistanceSquared(b.At + new Vector3(b.Origin - _origin, 0), car) < BlowsTo * BlowsTo;
+    bool Carries(in Body b, out float area, out Vector3 arm) => Strain(b, b.Axes, out area, out arm) > 1;
 
-    /// <summary>Wakes some of what the wind can move around the car.</summary>
+    /// <summary>For whoever drives a car here: the push of the wind on it, as a share of what moves it away. From 1 on it goes, as soon as it is its turn. turned: at the worst angle to the wind instead of its own.</summary>
+    public float Strain(int i, bool turned = false)
+    {
+        if (Air * Wind.LengthSquared() <= _lightest) return 0;
+        ref readonly var b = ref _bodies[i];
+        if (!turned) return Strain(b, b.Axes, out _, out _);
+        const int angles = 24;
+        float most = 0;
+        for (int k = 0; k < angles; k++) most = Math.Max(most, Strain(b, Turned.Of(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, k * MathF.Tau / angles)), out _, out _));
+        return most;
+    }
+
+    bool Reached(in Body b, Vector3 car) => Far(b, car) < BlowsTo * BlowsTo;
+    float Far(in Body b, Vector3 car) => Vector3.DistanceSquared(b.At + new Vector3(b.Origin - _origin, 0), car);
+
+    /// <summary>Wakes some of what the wind can move around the car, the closest first. Where somebody looks has no part in it, so that a recorded drive repeats.</summary>
     void Lift(Vector3 car)
     {
         if (_steps++ % LooksEvery != 0) return;
-        int left = Math.Min(AtOnce, MostBlown - _count);
-        for (int k = 0; k < _all && left > 0; k++)
+        float within = float.MaxValue;                  // the distance of the last one that the wind has
+        if (_count >= MostBlown)
         {
-            int i = _next = (_next + 1) % _all;
+            _lifts.Clear();
+            for (int k = 0; k < _count; k++) _lifts.Add((Far(_bodies[_awake[k]], car), _awake[k]));
+            _lifts.Sort(Closer);
+            for (int k = 0; k < _count; k++) _bodies[_lifts[k].One].Left = k >= MostBlown;
+            within = _lifts[MostBlown - 1].Far;
+            if (within < Crowd * Crowd) return;
+        }
+        if (_count >= MostAwake) return;
+        _lifts.Clear();
+        for (int i = 0; i < _all; i++)
+        {
             ref readonly var b = ref _bodies[i];
             if (i == Count || b.Awake || b.Kind.Fixed || b.Rested == Wind || !Reached(b, car) || !Carries(b, out _, out _)) continue;
-            Wake(i, 0);
-            left--;
+            _lifts.Add((Far(b, car), i));
         }
-        if (left <= 0 || Air * Wind.LengthSquared() <= _lightestStanding) return;
-        for (int k = Around(car, BlowsTo) - 1; k >= 0 && left > 0; k--)
-            if (Stands(k) && Reached(_bodies[_all], car) && Carries(_bodies[_all], out _, out _))
+        if (Air * Wind.LengthSquared() > _lightestStanding)
+        {
+            // those that stand are asked for again only when the car has come some way
+            var here = (X: (double)_origin.X + car.X, Y: (double)_origin.Y + car.Y);
+            if (Math.Abs(here.X - _asked.X) + Math.Abs(here.Y - _asked.Y) > AsksEvery)
             {
-                Keep(k, true);
-                Wake(_all - 1, 0);
-                left--;
+                _asked = here;
+                Around(car, BlowsTo + AsksEvery);
+                _windy.Clear();
+                _windy.AddRange(_standing);
             }
+            for (int k = 0; k < _windy.Count; k++)
+                if (Stands(_windy[k]) && Reached(_bodies[_all], car) && Carries(_bodies[_all], out _, out _)) _lifts.Add((Far(_bodies[_all], car), -1 - k));
+        }
+        _lifts.Sort(Closer);
+        for (int n = 0; n < Math.Min(AtOnce, _lifts.Count) && _lifts[n].Far < within; n++)
+        {
+            int i = _lifts[n].One;
+            if (i < 0)
+            {
+                if (!Stands(_windy[-1 - i])) continue;
+                Keep(_windy[-1 - i]);
+                i = _all - 1;
+            }
+            Wake(i, 0);
+        }
     }
 
     /// <summary>One step of the wind on one that is awake. What it holds against a wall or in a heap is left alone after two seconds, so that it can sleep.</summary>
     void Blow(ref Body b, Vector3 car, float dt)
     {
-        if (b.Order >= MostBlown || !Reached(b, car) || !Carries(b, out float area, out var arm)) return;
+        if (b.Left || !Reached(b, car) || !Carries(b, out float area, out var arm)) return;
         var way = Vector2.Normalize(Wind);
         var goes = new Vector2(b.Velocity.X, b.Velocity.Y);
         if (b.Rested == Wind)
