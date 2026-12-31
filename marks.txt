@@ -232,3 +232,23 @@
 58 open
   under: woods_1 at -2603.67,-990.73,570.79 turn 17, hit -2601.459,-988.589,582.340, 2000.0 m away
   view: eye=-4564.2500,-1289.1006,343.5004 way=0.988580,-0.026525,-0.148341 wide=69.98 window=1512,949 mouse=555,175 hour=14.4092 car=-4558.252,-1289.261,-1.536
+
+59 fixed: the number that decides whether a window is lit differed a little from pixel to pixel on an RTX card; it is made whole again before use
+  under: terraces at -4127.15,3389.85,219.03 turn 90, hit -4127.070,3390.227,220.892, 11.1 m away, Tenjin.Tera at -170 west
+  view: eye=-4121.6992,3380.5000,220.9599 way=-0.000167,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=133,271 hour=18.1171 car=-4121.700,3386.500,90.010
+
+60 fixed: the number that decides whether a window is lit differed a little from pixel to pixel on an RTX card; it is made whole again before use
+  under: terraces at -4127.15,3389.85,219.03 turn 90, hit -4127.090,3397.578,224.831, 18.3 m away, Tenjin.Tera at -162 west
+  view: eye=-4121.6992,3380.5000,220.9599 way=-0.000182,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=343,50 hour=18.1239 car=-4121.700,3386.500,90.011
+
+61 fixed: the number that decides whether a window is lit differed a little from pixel to pixel on an RTX card; it is made whole again before use
+  under: terraces at -4112.86,3407.75,219.85 turn 270, hit -4112.918,3403.356,222.569, 24.5 m away, Tenjin.Tera at -157 east
+  view: eye=-4121.6992,3380.5000,220.9599 way=-0.000200,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=996,199 hour=18.1308 car=-4121.700,3386.500,90.012
+
+62 fixed: the number that decides whether a window is lit differed a little from pixel to pixel on an RTX card; it is made whole again before use
+  under: zakkyo_66x3 at -4114.05,3395.32,219.28 turn 270, hit -4114.130,3395.352,224.585, 17.1 m away, Tenjin.Tera at -165 east
+  view: eye=-4121.6987,3380.5000,220.9599 way=-0.000215,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=1121,33 hour=18.1367 car=-4121.700,3386.500,90.013
+
+63 fixed: the number that decides whether a window is lit differed a little from pixel to pixel on an RTX card; it is made whole again before use
+  under: office_120x9a at -4112.46,3436.60,221.17 turn 270, hit -4112.528,3436.682,230.545, 57.7 m away, Tenjin.Tera at -123 east
+  view: eye=-4121.6987,3380.5000,220.9599 way=-0.000234,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=793,104 hour=18.1439 car=-4121.700,3386.500,90.014
