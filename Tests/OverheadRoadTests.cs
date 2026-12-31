@@ -53,6 +53,30 @@ public class OverheadRoadTests
         foreach (var leg in frame.Legs) Assert.Contains(works.Faces, f => leg.Grow(.01).Contains(f.A.X + works.At.X, f.A.Y + works.At.Y) && f.A.Z < 0 && f.C.Z > 4.5f);
     }
 
+    /// <summary>A face is drawn from its front only. What stands on the deck between the lanes and its outer edge, the curb and the inside of the wall, is seen from the lanes.</summary>
+    [Theory]
+    [InlineData("straight")]
+    [InlineData("bent")]
+    public void The_walls_of_the_deck_show_their_front_to_those_who_drive_on_it(string name)
+    {
+        var deck = Of(name).Deck;
+        var works = Works.In(Of(name).Region).Single();
+        var sides = new HashSet<int>();
+        foreach (var f in works.Faces)
+        {
+            var (ux, uy, uz) = (f.C.X - f.A.X, f.C.Y - f.A.Y, f.C.Z - f.A.Z);
+            var (vx, vy, vz) = (f.D.X - f.B.X, f.D.Y - f.B.Y, f.D.Z - f.B.Z);
+            var (nx, ny, nz) = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+            if (Math.Abs(nz) > .1 * Math.Sqrt(nx * nx + ny * ny + nz * nz)) continue;                  // not upright
+            double x = (f.A.X + f.B.X + f.C.X + f.D.X) / 4 + works.At.X, y = (f.A.Y + f.B.Y + f.C.Y + f.D.Y) / 4 + works.At.Y, z = (f.A.Z + f.B.Z + f.C.Z + f.D.Z) / 4;
+            if (!deck.Line.Locate(x, y, out double s, out double off) || Math.Abs(off) < 1 || Math.Abs(off) > deck.Edge - .01 || z < deck.At(s).Z) continue;
+            var (ex, ey) = deck.Line.At(s);
+            Assert.True(nx * (ex - x) + ny * (ey - y) > 0, $"the {f.Color} at {s:0}, {off:0.00} beside the middle, turns its back to the lanes");
+            sides.Add(Math.Sign(off));
+        }
+        Assert.Equal(2, sides.Count);
+    }
+
     [Theory]
     [InlineData("straight")]
     [InlineData("bent")]

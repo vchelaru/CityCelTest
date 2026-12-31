@@ -179,8 +179,8 @@ public sealed class Works
             {
                 var (p, q) = side < 0 ? (k, i) : (i, k);
                 Vector3 a = On(p, side * at, low), b = On(q, side * at, low), c = On(q, side * at, high), e = On(p, side * at, high);
-                Face(b, a, e, c, color);
-                Edges.Add((e, c, Vector3.UnitZ, Out(b, a, e, c)));
+                Face(a, b, c, e, color);
+                Edges.Add((e, c, Vector3.UnitZ, Out(a, b, c, e)));
             }
             Terrain.Surface(On(i, -edge), On(k, -edge), On(k, edge), On(i, edge));
             Face(On(i, -d.Half), On(k, -d.Half), On(k, d.Half), On(i, d.Half), "road", .01f);

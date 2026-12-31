@@ -204,12 +204,16 @@ public sealed class PauseMenu
             if (_page == Page.Code) Row("Join", () => With(Code, _together!.JoinWithCode));
             Row("Back", Back);
         }
-        all.Height = y + 52;
+        all.Height = y + 72;
         all.Anchor(Anchor.Center);
         var foot = _foot = Text(15, _palette["chrome"].Mid);
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
-        foot.Y = -20;
+        foot.Y = -40;
+        var built = Text(13, _palette["chrome"].Shade, Built.Line);
+        all.AddChild(built);
+        built.Anchor(Anchor.Bottom);
+        built.Y = -18;
         if (_rows[0].Box is { } typed) typed.CaretIndex = Math.Min(_rows[0].Key.Equals(first) && caret is { } was ? was : int.MaxValue, typed.Text?.Length ?? 0);
         Choose(Math.Max(_rows.FindIndex(r => r.Key.Equals(chosen)), 0));
 
