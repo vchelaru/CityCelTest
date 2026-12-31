@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Performance](performance.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Performance](performance.md) · [Towns](towns.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Performance](performance.md)
+
+<a href="performance.md"><img src="2026-12-31-performance/mirror-shadows-1400.jpg" width="360" alt="The same at 14:00"></a>
 
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-31-towns/jokamachi-stone-lanterns.jpg" width="360" alt="Stone lanterns in the walls of Jokamachi&#x27;s samurai quarter at 19:30, before and after: Ban both ways and Sakura"></a>
-
-## [Performance](performance.md)
-
-<a href="performance.md"><img src="2026-12-31-performance/fw-ramp-band.jpg" width="360" alt="Rails along a road as one model for several pieces: before, after and the difference times 20, enlarged four times. Single points on the edges of rails differ"></a>
 
 ## [Roads](roads.md)
 

@@ -17,8 +17,8 @@ public sealed class Mirror : IDisposable
     const float Wide = 556, High = 154, Rim = 12, Top = 14, Round = 20;
     const float HalfWidth = .75f, Down = .07f;                                   // tangents of the view
     const float Reach = 200;                                                     // m that it shows the city
-    /// <summary>Where each shadow map begins and the last one ends, in meters from the eye.</summary>
-    static readonly float[] Shadows = { CelRenderer.Near, 20, 90 };
+    /// <summary>Where each shadow map begins and the last one ends, in meters from the eye. None: the mirror shows shade, but no cast shadows. Its two maps were 62 of its 200 draws in Sakura.</summary>
+    static readonly float[] Shadows = { CelRenderer.Near };
 
     /// <summary>Without its alpha, which isn't 1 everywhere: tire marks and clouds leave their own numbers there, see MarkRoom in Cel.fx.</summary>
     internal static readonly BlendState Colors = new() { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
