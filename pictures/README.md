@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="360" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a>
 
 ## [Rain](rain.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="360" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/fewer-town.jpg" width="360" alt="Fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %"></a>
 
 ## [Roads](roads.md)
 
