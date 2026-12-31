@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- See SameWorld -->
+    <EmbeddedResource Include="*.cs" LogicalName="%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Tests" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
