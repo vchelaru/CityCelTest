@@ -59,6 +59,9 @@ public sealed class Batch
     public CelModel? Far;
     /// <summary>A still simpler one, after the first of the levels with Far, and for the last shadow map.</summary>
     public CelModel? Farthest;
+    /// <summary>Of trees, from the last level on: as the woods beyond the land around the car, see LandWoods.</summary>
+    public CelModel? Distant;
+    internal const int DistantBand = 5;
     /// <summary>Its copies are trees: each changes its model at a distance of its own, so that no border runs over a hill, and has Copy.Leaning.</summary>
     public readonly bool Trees;
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
@@ -100,7 +103,7 @@ public sealed class Batch
     internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
-    internal CelModel At(int band) => band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
+    internal CelModel At(int band) => band >= DistantBand && Distant != null ? Distant : band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
     /// <summary>An upright box around a tree, which holds it at any size and turn. Its middle counts from the place.</summary>
     internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
     {
@@ -139,6 +142,9 @@ public sealed class Batch
     internal readonly List<(int First, int Count)>[] ShadowRuns = Array.ConvertAll(new int[CelRenderer.CascadeCount], _ => new List<(int, int)>());
     /// <summary>The sections that are not drawn, because something finer stands there.</summary>
     internal bool[]? Hidden;
+    /// <summary>For each of the first sections, the squares of the rough land: whether hills hide it. See LandWoods.Sight.</summary>
+    internal LandWoods.Sight[]? Sights;
+    int _look;                               // from this section on, the next one is looked at
     /// <summary>For each group: whether hills shade all of it, and for which HillMap.Shown that was found out.</summary>
     (int Shown, bool Shaded)[] _shaded = [];
     internal bool Shaded(int group, HillMap hills)
@@ -170,7 +176,7 @@ public sealed class Batch
     (float, CelModel, CelModel?, CelModel?) _levels;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
-    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest, or buildings from Far to a box
+    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 3], ViewCount = new int[CelRenderer.LineBands.Length + 3];       // the last three: trees that change from Model to Far, and from Far to Farthest, or buildings from Far to a box, and trees to Distant
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
     public Batch(CelModel model, Vector4[] places, bool castsShadow) : this(model, Array.ConvertAll(places, p => new Copy(p)), castsShadow) { }
@@ -179,7 +185,7 @@ public sealed class Batch
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
-        (FarShadows, Farthest, Trees, Small, ShadowMaps, Until) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps), parts[0].Until);
+        (FarShadows, Farthest, Distant, Trees, Small, ShadowMaps, Until) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, Array.Find(parts, p => p.Distant != null)?.Distant, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps), parts[0].Until);
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -242,6 +248,8 @@ public sealed class Batch
     internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
     {
         Runs.Clear();
+        var at = eye - shift + new Vector3(From.X, From.Y, 0);          // in the world
+        int looked = -1, looks = 2;
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
         for (int i = 0; i < Model.Sections.Length; i++)
         {
@@ -249,8 +257,19 @@ public sealed class Batch
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
+            if (Sights is { } sights && i < sights.Length)
+            {
+                // a few in each picture, all of them in turn: each takes about 0.03 ms
+                if (looks > 0 && i >= _look && sights[i].OldGround(at))
+                {
+                    sights[looked = i].Look(at);
+                    looks--;
+                }
+                if (sights[i].HidesGround(at)) continue;
+            }
             Add(Runs, p);
         }
+        _look = looks == 0 ? looked + 1 : 0;
     }
 
     static void Add(List<(int First, int Count)> runs, in CelModel.Section p)
@@ -627,7 +646,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
-            if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] > 0)) return;
+            if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
             _tintShade.SetValue(_tints[2]);
@@ -639,7 +658,7 @@ public sealed class CelRenderer : IDisposable
                 _keep.SetValue((float)keep);
                 (_night ? _nightFade : _fading).Apply();
                 foreach (var b in batches)
-                    for (int c = 0; c < 2; c++)
+                    for (int c = 0; c < 3; c++)
                     {
                         int level = FarBand + c - (keep > 0 ? 1 : 0);
                         if (c == 1 && keep < 0 && (b.Small || !b.Trees)) continue;                         // nothing comes
@@ -689,7 +708,7 @@ public sealed class CelRenderer : IDisposable
         _leaving.SetValue(1f);
         _outline.Apply();
         foreach (var b in batches)
-            if (!b.Trees && b.ViewCount[^1] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^1], b.ViewCount[^1]);
+            if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
 
         void Outlines(bool contour, DepthStencilState where, float behind)

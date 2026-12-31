@@ -27,6 +27,9 @@ static class LandWoods
     public static bool Is(string model) => model.StartsWith("distant_");
     static string Of(string model) => model switch { "cedars" => Cedars, "woods_1" => Leaves, "woods_2" => Leaves2, LandTrees.Color => Pink, _ => One };
 
+    /// <summary>What stands for a tree or a piece of woods from far away. Null: nothing was made to look like it.</summary>
+    public static string? For(string model) => CityFiles.HasFarthest(model) || model is "tree_1_14" or "tree_2_14" or LandTrees.Color ? Of(model) : null;
+
     /// <summary>Whether a square with its trees can be seen over the hills between. If in doubt, yes.</summary>
     public sealed class Sight(LandFar.Rough rough, double x0, double y0)
     {
@@ -44,6 +47,13 @@ static class LandWoods
             if (moved > Elsewhere * Elsewhere) Seen = true;
             return moved > Again * Again;
         }
+
+        /// <summary>The same for the ground alone, which would leave a hole. m: how far the eye may move until it is looked at again, and until it counts as seen if its turn to be looked at hasn't come.
+        /// Upward counts Climb times, because that is how the eye gets to see over a hill. The trees that Look adds to the height of the ground are the margin.</summary>
+        internal const float Soon = 12, Sure = 30, Climb = 4;
+        float Moved(Vector3 eye) => _from is { } from ? new Vector3(eye.X - from.X, eye.Y - from.Y, (eye.Z - from.Z) * Climb).Length() : float.MaxValue;
+        public bool OldGround(Vector3 eye) => Moved(eye) > Soon;
+        public bool HidesGround(Vector3 eye) => !Seen && Moved(eye) <= Sure;
 
         /// <summary>eye: in the world.</summary>
         public void Look(Vector3 eye)

@@ -7,16 +7,16 @@ namespace CityCelTest;
 /// <summary>The models of the pieces, each loaded when the first copy of it needs it, and shared by all areas.</summary>
 sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
 {
-    readonly Dictionary<string, (CelModel Model, CelModel? Far, CelModel? Farthest)> _models = new();
+    readonly Dictionary<string, (CelModel Model, CelModel? Far, CelModel? Farthest, CelModel? Distant)> _models = new();
 
-    public (CelModel Model, CelModel? Far, CelModel? Farthest) this[string piece] => _models[piece];
+    public (CelModel Model, CelModel? Far, CelModel? Farthest, CelModel? Distant) this[string piece] => _models[piece];
 
     /// <summary>Loads it, if it isn't there. In short steps, see Beside. Different ones can load at the same time, while nobody uses any.</summary>
     public IEnumerable<object?> Load(string piece)
     {
         lock (_models) if (_models.ContainsKey(piece)) yield break;
         CelModel model = null!;
-        CelModel? far = null, farthest = null;
+        CelModel? far = null, farthest = null, distant = null;
         foreach (var step in LandWoods.Is(piece) ? LandWoods.Model(graphics, piece, palette, false) : CelModel.Steps(graphics, CityFiles.Model(piece), palette))
             if (step == null) yield return null; else model = step;
         if (LandWoods.Is(piece) || CityFiles.HasFar(piece))
@@ -25,16 +25,20 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
         if (!LandWoods.Is(piece) && CityFiles.HasFarthest(piece))
             foreach (var step in CelModel.Steps(graphics, CityFiles.Model("far_far_" + piece), palette))
                 if (step == null) yield return null; else farthest = step;
-        lock (_models) _models[piece] = (model, far, farthest);
+        if (LandWoods.For(piece) is { } other)
+            foreach (var step in LandWoods.Model(graphics, other, palette, false))
+                if (step == null) yield return null; else distant = step;
+        lock (_models) _models[piece] = (model, far, farthest, distant);
     }
 
     public void Dispose()
     {
-        foreach (var (model, far, farthest) in _models.Values)
+        foreach (var (model, far, farthest, distant) in _models.Values)
         {
             model.Dispose();
             far?.Dispose();
             farthest?.Dispose();
+            distant?.Dispose();
         }
     }
 }
@@ -102,10 +106,10 @@ sealed class SceneRegion
     Batch Of(string piece, IEnumerable<Piece> copies, float rise)
     {
         string kind = Catalog.Kind(piece);
-        var (model, far, farthest) = _models[piece];
+        var (model, far, farthest, distant) = _models[piece];
         return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
         {
-            From = _built.Middle, Far = far, Farthest = farthest, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
+            From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
             Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
         };
     }
@@ -127,9 +131,9 @@ sealed class SceneRegion
         foreach (var g in _built.Tiles![area - _areas.Length].Trees.GroupBy(t => (t.Model, Math.Floor(t.X / LandTile.Size * 2), Math.Floor(t.Y / LandTile.Size * 2))))
         {
             foreach (var _ in _models.Load(g.Key.Model)) yield return null;
-            var (model, far, farthest) = _models[g.Key.Model];
+            var (model, far, farthest, distant) = _models[g.Key.Model];
             var from = _built.Tiles.At(area - _areas.Length) is var r ? CarPhysics.Car.Near(new((float)(r.X0 + r.X1) / 2, (float)(r.Y0 + r.Y1) / 2)) : default;
-            yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes))).ToArray(), true, part: true, cell: 50, trees: true) { From = from, Far = far, Farthest = farthest, FarShadows = 2 });
+            yield return (g.Key.Model, new Batch(model, g.Select(t => new Copy(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(t.East, t.North, t.Sizes))).ToArray(), true, part: true, cell: 50, trees: true) { From = from, Far = far, Farthest = farthest, Distant = distant, FarShadows = 2 });
         }
         foreach (var t in Things(_built.Tiles[area - _areas.Length])) yield return t;
     }
@@ -147,7 +151,7 @@ sealed class SceneRegion
         foreach (var name in numbers.Keys)
         {
             foreach (var _ in _models.Load(name)) yield return null;
-            var (model, far, _) = _models[name];
+            var (model, far, _, _) = _models[name];
             var copies = new Copy[numbers[name].Count];
             float farther = LandThings.Far(name);
             for (int i = 0; i < copies.Length; i++)
@@ -176,6 +180,7 @@ sealed class SceneRegion
         if (layout == region.Land && _built.Tiles is { } tiles)
         {
             foreach (var m in city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
+            Whole!.Sights = Enumerable.Range(0, tiles.Count).Select(i => new LandWoods.Sight(tiles.Rough, tiles.At(i).X0, tiles.At(i).Y0)).ToArray();
             Hills = city.Hills;
             var towns = new List<FarTown>();
             foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);

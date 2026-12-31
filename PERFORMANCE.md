@@ -107,6 +107,20 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Clouds that the shader marches through, in a picture of their own | 0.5 to 1.2 ms *(rough, a prototype)* | dropped for the same reason |
 | Clouds climb over every mountain at their full size (`CloudLift.cs`) | costs the main thread about 0.05 ms, and 0.1 more in a frame that draws the shade again *(stopwatch around both, other programs ran)*. 4 draws then | kept |
 | Fewer trees behind the houses of a grown town (`trees=.75` on Sakura's `center` line), at the east end of Ekimae | 10.12 to 9.68 million triangles, together with 7 sign words in place of 9 | Yes |
+| Trees more than 1000 m away take the models of the woods farther out (`LandWoods.cs`): 60 triangles in place of 135 for a piece of leaf trees, 15 for 55 of cedars. They change softly, as at 250 and 500 m | 0.6 million triangles at Yatsuda north, 14:00 and 17:42, and 16 draws more. 0.65 to 0.9 ms with these trees drawn 8 times more and the difference divided by 8, on a busy Mac; about 0.5 on a quiet one *(estimate)*. Whole frames in turns showed 0.1 to 1 less at 17:42, and only noise at 14:00 | kept. The brightness of a slope stays within 3 of 255. From the pass road Tatsumi, where a whole slope of leaf trees is about 1000 m away, its crowns look a little coarser when enlarged |
+| Squares of the rough land that hills hide are not drawn, found as for the woods on them (`LandWoods.Sight`) | 0.3 to 0.4 million triangles at Yatsuda north, up to 0.1 on the pass road Tatsumi. About 0.3 ms there *(estimate)*. While the eye moves, two squares are looked at in each picture, about 0.06 ms of the main thread *(stopwatch around single looks)* | kept, the same picture. A result holds for 30 m, and climbing counts four times: with 60 m, ground came into view that was left out |
+
+What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on a busy Mac *(rough)*. Vertices: the same into a picture of 32 x 18.
+
+| Part | Million triangles | ms | Of that vertices |
+|---|---|---|---|
+| Trees 250 to 500 m | 0.15 | 0.2 | 0.2 |
+| Trees 500 to 1000 m | 0.26 | 0.2 | 0.2 |
+| Trees from 1000 m on, on squares with their own ground | 1.1 | 1.2 | 0.6 |
+| Woods beyond those (`LandWoods.cs`) | 0.54 | 1.1 | 0.7 |
+| Land 250 to 500 m | 0.2 | 0.4 | 0.3 |
+| Land 500 to 1000 m | 0.3 | 0.3 | 0.2 |
+| Land from 1000 m on | 0.95 | 0.9 | 0.8 |
 
 ## Where to look next
 
@@ -114,9 +128,8 @@ In this order. Each saving is for the place named.
 
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
-| 1 | Fewer triangles for far trees and far land at Yatsuda north | 1 to 1.5 ms there *(estimate: trees 1.1 and land 0.9 measured by switching them off)* | far woods and slopes change a little | large. Much was cut here already, see above |
-| 2 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 3 | The dials add all ticks first and then all numbers. Gum draws them in the order they were added, and changes between shapes and text 25 times in a frame | part of the 0.4 ms of the main thread that drawing the dashboard takes; how much is not known | none, if nothing lies over something else in another way | small |
+| 1 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
+| 2 | The dials add all ticks first and then all numbers. Gum draws them in the order they were added, and changes between shapes and text 25 times in a frame | part of the 0.4 ms of the main thread that drawing the dashboard takes; how much is not known | none, if nothing lies over something else in another way | small |
 
 Near land in the shadow maps without the cuts for colors was on this list: 0.2 to 0.5 million triangles fewer. That is under 0.05 ms, see the shadow maps above.
 

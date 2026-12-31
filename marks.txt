@@ -216,3 +216,7 @@
 54 fixed: scraps of the surface showed from inside of a cloud; now nothing of it is drawn there
   under: sky
   view: eye=-3136.7795,-1613.9337,899.2236 way=0.979438,0.144837,-0.140443 wide=69.98 window=1280,720 mouse=940,53 hour=14.3588 car=-4566.800,-1273.568,90.000
+
+55 fixed: the exhaust came out beside the pipe when the car leaned to a side; it only knew the slope along the car
+  under: carbody_van at 2554.24,-1989.33,10.73 turn -572, hit 2556.329,-1989.969,11.147, 5.9 m away
+  view: eye=2560.7036,-1993.3275,13.1908 way=-0.849287,0.525915,-0.046096 wide=69.98 window=1512,949 mouse=863,821 hour=20.4545 car=2554.242,-1989.326,-571.763

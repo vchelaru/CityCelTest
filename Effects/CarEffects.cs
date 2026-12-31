@@ -224,11 +224,11 @@ public sealed class CarEffects
         if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;
         _gear = s.Gear;
         if (_exhaust < 1) return;
-        var ahead = new Vector2(MathF.Cos(s.Heading), MathF.Sin(s.Heading));
-        var left = new Vector2(-ahead.Y, ahead.X);
-        var at = s.Position - ahead * v.ExhaustBack - left * v.ExhaustRight;
+        var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);       // as the body is drawn, however far it leans
+        var at = new Vector3(s.Position, s.Height) + Vector3.Transform(new(-v.ExhaustBack, -v.ExhaustRight, v.ExhaustHeight), body);
+        var ahead = Vector3.Transform(Vector3.UnitX, body);
         for (; _exhaust >= 1; _exhaust--)
-            Puffs.Add(new(at.X, at.Y, s.Height + v.ExhaustHeight + v.ExhaustBack * s.Pitch), new(ahead * (s.Speed * .35f - .5f - 1.3f * effort), .22f), PuffKind.Exhaust,
+            Puffs.Add(at, ahead * (s.Speed * .35f - .5f - 1.3f * effort) + new Vector3(0, 0, .22f), PuffKind.Exhaust,
                 .45f + .15f * effort, .06f + .05f * effort, Time);
     }
 }
