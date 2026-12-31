@@ -117,6 +117,10 @@ static class Help
             It prints a sheet of pictures from the driving camera, each with the time of the drive, the place and the speed on it, and in words: how far,
             how fast, how much the car leaned, dipped and bounced, what it waited for, hits, and where it is now. It also says where the most draws and
             the most triangles were, counted every 2 seconds of the drive, and warns when a frame has more of them than it may. "shot" takes the places as they are written there.
+            It lists the longest stretches of 20 s and more where nothing new came into view, without the time that the car stood. New is a landmark, an
+            ordered lot, a crossing, water within 100 m, something that "stands" in land.txt, and a building of a model that wasn't seen in the last minute. It
+            counts from where it is a tenth as high as it is far away (a house from about 70 m), and not behind buildings or hills. A bend is nothing
+            new, and neither are trees, fields and things far away. Each line ends with what came next.
             --hand <inputs>       Instead of a place: <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>], and more after a comma.
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.

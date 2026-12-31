@@ -30,7 +30,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
-- **Long roads bore, bent or straight, and so do repeated buildings.** The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road at 40 km/h with `citycli drive --every 5` and look for stretches where nothing new comes into view and for the same building again.
+- **Long roads bore, bent or straight, and so do repeated buildings.** The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road at 40 km/h with `citycli drive`: it lists the stretches where nothing new comes into view, and what is new.
 - **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
