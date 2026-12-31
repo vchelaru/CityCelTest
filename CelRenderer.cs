@@ -860,8 +860,10 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
                 for (int k = 0; k < LineBands.Length && b.Full == 0 && (b.Model.Car || !contour);)
                 {
-                    int n = 0, first = k;
-                    for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
+                    if (b.ViewCount[k] == 0) { k++; continue; }
+                    int n = 0, first = k, end = k + 1;
+                    while (end < LineBands.Length && b.At(end) == b.At(first)) end++;
+                    for (end = LinesUntil(b.LodEdges, b.ViewCount, first, end); k < end; k++) n += b.ViewCount[k];
                     if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
                 }
         }
@@ -962,6 +964,18 @@ public sealed class CelRenderer : IDisposable
         }
         Array.Sort(_order, 0, n);
         return n;
+    }
+
+    /// <summary>A draw of outlines may carry so many edges more than its copies need, in all.</summary>
+    internal const int ExtraEdges = 3000;
+
+    /// <summary>Outlines: the level after the last one that goes into the draw of level first, with the edges of that one. Each level in a draw of its own costs more than a few edges that the shader has faded out.
+    /// A level without edges has no draw, so it never comes along. end: where another model begins.</summary>
+    internal static int LinesUntil(ReadOnlySpan<int> edges, ReadOnlySpan<int> copies, int first, int end)
+    {
+        int k = first + 1;
+        for (long extra = 0; k < end && edges[k] > 0 && edges[k] <= edges[first] && (extra += (long)(edges[first] - edges[k]) * copies[k]) <= ExtraEdges; k++) ;
+        return k;
     }
 
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
