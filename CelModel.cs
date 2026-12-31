@@ -59,15 +59,17 @@ public delegate void ToGraphics(Action<GraphicsDevice> work);
 public sealed class CelModel : IDisposable
 {
     // where it lies on the graphics card. A model with many copies shares its buffers with others, see Shelf
-    Shelf.Room? _solid, _solidIndex, _casters, _lines, _lineIndex;
+    Shelf.Room? _solid, _solidIndex, _casterIndex, _lines, _lineIndex;
     public VertexBuffer Solid => _solid?.AsCorners!;
     public IndexBuffer SolidIndex => _solidIndex?.AsIndices!;
     /// <summary>Its first index in each of them.</summary>
     public int SolidFrom => _solidIndex?.From ?? 0;
-    public int CasterFrom => (_casters ?? _solidIndex)?.From ?? 0;
+    public int CasterFrom => (_casterIndex ?? _solidIndex)?.From ?? 0;
     public int LineFrom => _lineIndex?.From ?? 0;
     /// <summary>The same triangles for the shadow maps, see ByPlace.</summary>
-    public IndexBuffer CasterIndex => (_casters ?? _solidIndex)?.AsIndices!;
+    public IndexBuffer CasterIndex => (_casterIndex ?? _solidIndex)?.AsIndices!;
+    int[]? _casters;                                       // what throws the shadows, if that isn't all of it, and the sizes of that
+    float[]? _casterSizes;
     bool _shared;                                          // from a file, with many copies
     public VertexBuffer? Lines => _lines?.AsCorners;
     public IndexBuffer? LineIndex => _lineIndex?.AsIndices;
@@ -131,6 +133,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
         _shared = true;
+        if (Fronts.Is(Name)) Source = new(v, ix, e, _solidSizes, _glassSizes);
         if (Tall.Lowers(Name) is var (tall, names))
         {
             (_tall, Lower) = (tall, new CelModel[names.Length]);
@@ -170,6 +173,17 @@ public sealed class CelModel : IDisposable
         foreach (var _ in made.Upload(null, corners.ToArray(), index.ToArray(), [])) { }
         if (NightPaint.Rooms.TryGetValue(Name, out var rooms)) NightPaint.Rooms[name] = Array.FindAll(rooms, r => _tall!.At(r.Z, less) != null);
         return made;
+    }
+
+    /// <summary>Of a shop front, for the model that all of them share.</summary>
+    internal Fronts.Source? Source { get; private set; }
+
+    /// <summary>A model made of others, whose triangles are in order already.</summary>
+    internal static IEnumerable<CelModel?> Joined(ToGraphics? graphics, string name, Fronts.Source of)
+    {
+        var made = new CelModel(name) { Triangles = of.Index.Length / 3, _solidSizes = of.Sizes, _glassSizes = of.Glass, _shared = true, _casters = of.Casters, _casterSizes = of.CasterSizes, Box = BoundingBox.CreateFromPoints(of.Corners.Select(c => c.Position)) };
+        foreach (var _ in made.Upload(graphics, of.Corners, of.Index, of.Edges)) yield return null;
+        yield return made;
     }
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
@@ -341,7 +355,7 @@ public sealed class CelModel : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new[] { _solid, _solidIndex, _casters, _lines, _lineIndex }) r?.Dispose();
+        foreach (var r in new[] { _solid, _solidIndex, _casterIndex, _lines, _lineIndex }) r?.Dispose();
     }
 
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
@@ -633,6 +647,7 @@ public sealed class CelModel : IDisposable
                 merged.Add(v, i);
             }
             (v, ix) = (merged.Kept(v), Array.ConvertAll(ix, i => merged.Of[i]));
+            if (_casters != null) _casters = Array.ConvertAll(_casters, i => merged.Of[i]);
             yield return null;
         }
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
@@ -663,9 +678,9 @@ public sealed class CelModel : IDisposable
             if (_shared)
             {
                 yield return null;
-                var joined = ByPlace(v, ix);
-                graphics(d => _casters = Indices(d, joined.Length));
-                Portions(joined.Length, 4, (from, n) => Put(_casters!, _solid!, joined, from, n));
+                var joined = ByPlace(v, _casters ?? ix);
+                graphics(d => _casterIndex = Indices(d, joined.Length));
+                Portions(joined.Length, 4, (from, n) => Put(_casterIndex!, _solid!, joined, from, n));
             }
         }
         if (edges.Length == 0) yield break;
@@ -708,6 +723,8 @@ public sealed class CelModel : IDisposable
 
     /// <summary>How many triangles belong to features of at least this size, without the reflections.</summary>
     public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Reflections : First(_solidSizes, size);
+    /// <summary>The same for CasterIndex.</summary>
+    public int CastersFrom(float size) => _casterSizes == null ? TrianglesFrom(size) : First(_casterSizes, size);
     /// <summary>The same for the reflections.</summary>
     public int ReflectionsFrom(float size) => First(_glassSizes, size);
 
