@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
 | Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
-| Shinto 新都心 | 2026-12-31 12:03 | 13:10 | 14:06 | 1700 | 9 % | 85 % | 679, on Yunagi | |
+| Shinto 新都心 | 2026-12-31 12:03 | 13:10 | 14:06 | 1700 | 9 % | 85 % | 679, on Yunagi | "some good things, some bad things … an improvement" |
 
 # Shinto, the big city
 
@@ -21,6 +21,15 @@ In ten seconds the driver sees fronts of 8 floors and more without a gap, six la
 | Homes | Where the people of the city live | Crooked lanes that end at each other | The shrine on Ido, and the rented lot on Ura | People to work | Groceries, parcels |
 
 Through traffic: Kita and Aozora arrive on Nishi_dori and Asahi on Higashi_dori, and the road overhead joins the two. Yunagi arrives on the main avenue, and the old road Furumichi in the market. The trains stop at the northern end of the avenue and cross no street.
+
+## What the user said is bad, and what the plan says
+
+- **Too much of a grid, Japan isn't like that.** 63 % of the street length runs in one direction or square to it, 20 % in Sakura. The plan asked for "a strict grid" and "long, straight and parallel".
+- **Long, boring, straight roads.** 51 % of the street length is in straight runs of more than 250 m, the longest 770 m.
+- **The road overhead mirrors the avenue below, so it is pointless.** 66 % of it lies within 25 m of a street that runs the same way.
+- **Its ramp begins at an intersection, which is weird.** A real one leaves the side of a road and joins another in a lane of its own.
+
+No tool measured any of this: they only said whether the streets can be driven.
 
 ## Log
 

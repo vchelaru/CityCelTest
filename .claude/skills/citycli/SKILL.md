@@ -73,6 +73,8 @@ Only when the user asks for one. `marks.txt` holds the places they marked with Z
     citycli drive "Shinto" --after last --for 60
     citycli drive --hand "4 speed 30, 2 steer .3 speed 30, 2 throttle -1" --after last
 
+`drive --quick Shinto` answers without pictures: hits, draws and triangles on all roads into a town, or on the routes that you name.
+
 The pictures are what the driver sees, and each is also a file of its own. What moves between two pictures doesn't show in them: use `--every 1` for a short stretch.
 
 It also names the places with the most draws and the most triangles. `OVER THE BUDGET` means that a frame there has more than the game can draw at 120 frames per second: README.md under Speed says how to get below it.

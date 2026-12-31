@@ -774,6 +774,8 @@ public sealed class CityRuns
         long now = Stopwatch.GetTimestamp();
         if (_crossed.Count == 0)
         {
+            game.NeedRoads(new(_cross![1], 153.5f));                       // as a jump does
+            game.DrawAhead();
             (_crossBegan, _lastFrame) = (now, now);
             SlowFrames.Tells = line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}"));
         }

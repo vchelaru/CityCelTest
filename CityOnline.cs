@@ -317,7 +317,7 @@ public sealed partial class CityGame
     IEnumerable<(Flat Position, float Heading, float? Height)?> ToHost(Pose host)
     {
         var at = new Flat((float)host.X, (float)host.Y);
-        while (!_surroundings!.Comes(new(at, 0))) yield return null;
+        while (!Comes(at)) yield return null;
         var there = new Car(_car.Values, _world, _car.Handling) { Things = _car.Things };
         there.Place(at, host.Heading, host.Height);
         if (CarSwap.Spot(there, _car.Values, Me * CarApart) is { } spot) { yield return spot; yield break; }
