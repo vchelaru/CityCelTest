@@ -11,6 +11,6 @@ public class TireWaterPictureTests
         var (text, code) = f.Draw("tire-water");
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
-        Assert.True(n[1] > 5000 && n[0] < 110, text);             // where the crossing doubles: 156
+        Assert.True(n[1] > 5000 && n[0] < 110, text);             // where the crossing doubles: 169
     }
 }
