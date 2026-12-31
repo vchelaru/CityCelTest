@@ -302,7 +302,7 @@ road Suji     old    -131,168 -> -118,127 -> -90,53 -> -60,-19          # samura
 road Bizen    old    -104,89 -> -195,55          # samurai | craftsmen
 
 # ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
-hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
+hub Playground 練習場 at 2450,-1850 pad=-208,-253,188,228
 
 road Iriguchi street 146,-20 -> 188,-20
 

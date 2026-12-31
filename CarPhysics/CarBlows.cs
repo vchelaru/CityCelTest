@@ -55,6 +55,7 @@ public sealed partial class Car
     internal const int Longest = 8;                              // steps that a hit goes on at most: a wall that is pushed all the time gives a new one after that
     public const float Endless = 9;                              // m that a wall is wide and high
     internal const float Bumper = .75f;                          // m: how high the front of another car is
+    public const float Light = 30;                               // kg: what weighs less slows the car but never bends it, however many of them it drives through
 
     /// <summary>Called when a hit is over, a few steps after it began.</summary>
     public Action<Blow>? Struck;
@@ -111,7 +112,7 @@ public sealed partial class Car
         foreach (var (arm, push, body) in Things!.Blows)
         {
             var change = new Vector2(push.X, push.Y) / Values.Mass;
-            if (change.LengthSquared() < 1e-4f) continue;
+            if (change.LengthSquared() < 1e-4f || Things.Kind(body).Mass < Light) continue;
             var (from, to, top) = Things.Across(body, Left(Vector2.Normalize(change)));
             bool car = Things.Kind(body).Spring > 0 && top < 1.9f;
             // from the place that was hit instead of its own middle
