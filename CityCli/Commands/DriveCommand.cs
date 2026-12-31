@@ -22,7 +22,7 @@ static class DriveCommand
         var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land");
         float? Number(string option) => args.Get(option) is not { } text ? null
             : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
-        float speed = (Number("speed") ?? 40) / 3.6f;
+        float? speed = Number("speed") / 3.6f;
         float? most = Number("for"), every = Number("every");
         double? hour = args.Get("hour") is not { } h ? null : Day.Clock(h) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{h}'");
         var place = args.Positional.FirstOrDefault();
@@ -52,52 +52,20 @@ static class DriveCommand
         }
         else
         {
-            string Read(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
             var car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
             if (!CityFiles.Cars().Contains(car)) throw args.Wrong($"there is no {car}. There are: {string.Join(", ", CityFiles.Cars().Select(Path.GetFileNameWithoutExtension))}");
-            var traffic = Read("traffic.txt");
-            var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic), region.Hubs.Exists(h => h.Railways.Count > 0));
-            var at = new Vector2(start!.X, start.Y);
-            run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
+            Begin(run, region, texts, start!, car);
         }
-
-        var clouds = CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt")));
-        run.Blow(clouds.AtGround(clouds.Sky.Wind));
+        Blow(run);
 
         // ---- the drive
         int from = run.Steps.Count;
-        var hits = new List<(int Step, Blow Blow)>();
-        run.Car.Struck = b => hits.Add((run.Steps.Count + 1, b));
-        var driver = new Driver(new RoadMap(region), run.Traffic, goal, speed, run.Car);
-        var waits = new List<(int From, int To, string Why)>();
-        string end = "";
-        if (goal == null)
-        {
-            foreach (var m in hand)
-                for (int i = Steps(m.Seconds); i > 0; i--) run.Go(new(m.Speed is { } hold ? driver.Pedals(run.Car, hold) : m.Throttle, m.Steer));
-            end = "the inputs ended";
-        }
-        for (int stands = 0; end == "";)
-        {
-            run.Go(driver.Next(run.Car));
-            int now = run.Steps.Count;
-            stands = run.Car.Latest.Speed < .3f ? stands + 1 : 0;
-            if (stands > 120 && driver.Why != "")
-                if (waits.Count > 0 && waits[^1].To == now - 1) waits[^1] = waits[^1] with { To = now };
-                else waits.Add((now - 120, now, driver.Why));
-            if (driver.Arrived) end = "arrived";
-            else if (driver.Lost) end = "NOT arrived: no road leads there from here";
-            else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
-            else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
-        }
+        var (end, hits, waits) = Drive(run, new RoadMap(region), goal, speed, hand, most);
         run.Dispose();
 
         // ---- where nothing new came
-        var materials = new Palette(CityFiles.Materials);
-        var highs = new Dictionary<string, float>();
-        float High(string name) => highs.TryGetValue(name, out float high) ? high : highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
         var world = new World(built);
-        string dull = Dull.Of(region, p => world.GroundAt(p).Height, High).Report(run.Steps, from, region, Clock);
+        string dull = Sights(region, world).Report(run.Steps, from, region, Clock);
 
         // ---- the pictures
         int all = run.Steps.Count - from;
@@ -126,8 +94,7 @@ static class DriveCommand
 
         var text = new StringBuilder($"{sheet}\n{run.Path}\n");
         text.Append(Report(run.Steps, from, end, region));
-        foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, run.Steps[a - 1].InWorld, run.Steps[a - 1].Heading)}\n"));
-        text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, run.Steps[x.Step - 1].InWorld, run.Steps[x.Step - 1].Heading)}\n"))));
+        text.Append(Events(run.Steps, waits, hits, region));
         text.Append(Drawing(counts, region));
         text.Append(dull);
         if (!same) text.Append("the pictures are NOT of this drive: in the game the car went another way\n");
@@ -135,6 +102,103 @@ static class DriveCommand
         foreach (var s in shots) text.Append($"  {s.Name}.png  {s.Label}\n");
         text.Append(Text($"go on from here: --after {Path.GetFileName(folder)}"));
         return (text.ToString(), 0);
+    }
+
+    static string Read(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
+
+    /// <summary>A new drive of a car, a file in cars/, from where it stands in a picture. The world of the run is that of the region.</summary>
+    static void Begin(DriveRun run, Region region, (string Name, string Text)[] texts, CityRuns.Shot start, string car)
+    {
+        var traffic = Read("traffic.txt");
+        var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic), region.Hubs.Exists(h => h.Railways.Count > 0));
+        var at = new Vector2(start.X, start.Y);
+        run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
+    }
+
+    /// <summary>With the wind of the game.</summary>
+    static void Blow(DriveRun run)
+    {
+        var clouds = CloudPlan.Parse(Read("clouds.txt"));
+        run.Blow(clouds.AtGround(clouds.Sky.Wind));
+    }
+
+    /// <summary>What a driver can see of a city.</summary>
+    static Dull Sights(Region region, World world)
+    {
+        var materials = new Palette(CityFiles.Materials);
+        var highs = new Dictionary<string, float>();
+        float High(string name) => highs.TryGetValue(name, out float high) ? high : highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
+        return Dull.Of(region, p => world.GroundAt(p).Height, High);
+    }
+
+    /// <summary>Drives on to the goal, or without one with these inputs. End: how that went.</summary>
+    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
+    {
+        int from = run.Steps.Count;
+        var hits = new List<(int Step, Blow Blow)>();
+        run.Car.Struck = b => hits.Add((run.Steps.Count + 1, b));
+        var driver = new Driver(map, run.Traffic, goal, speed, run.Car);
+        var waits = new List<(int From, int To, string Why)>();
+        string end = "";
+        if (goal == null)
+        {
+            foreach (var m in hand)
+                for (int i = Steps(m.Seconds); i > 0; i--) run.Go(new(m.Speed is { } hold ? driver.Pedals(run.Car, hold) : m.Throttle, m.Steer));
+            end = "the inputs ended";
+        }
+        for (int stands = 0; end == "";)
+        {
+            run.Go(driver.Next(run.Car));
+            int now = run.Steps.Count;
+            stands = run.Car.Latest.Speed < .3f ? stands + 1 : 0;
+            if (stands > 120 && driver.Why != "")
+                if (waits.Count > 0 && waits[^1].To == now - 1) waits[^1] = waits[^1] with { To = now };
+                else waits.Add((now - 120, now, driver.Why));
+            if (driver.Arrived) end = "arrived";
+            else if (driver.Lost) end = "NOT arrived: no road leads there from here";
+            else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
+            else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
+        }
+        return (end, hits, waits);
+    }
+
+    /// <summary>Drives into a town by each road that leads there, from its other end, without pictures. Numbers: of the recordings, which "drive --after" takes. </summary>
+    public static (string Text, List<Flaw> Wrong) Into(BuiltRegion built, Plan hub)
+    {
+        var region = built.Region;
+        var texts = CityFiles.CityTexts();
+        var world = new World(built);
+        var (map, sights) = (new RoadMap(region), Sights(region, world));
+        var goal = Goal(region.Plan, hub.Name);
+        var drives = Path.Combine(CityFiles.Root, "out", "drives");
+        int number = Numbers(drives).DefaultIfEmpty().Max();
+        string car = "cars/" + Handling.Parse(Read("handling.txt")).Car + ".txt";
+        var text = new StringBuilder();
+        var wrong = new List<Flaw>();
+        foreach (var f in region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub))
+        {
+            double begin = f.Plan.To.Hub == hub ? 10 : f.Line.Length - 10;
+            using var run = new DriveRun(Path.Combine(drives, Text($"{++number}")), _ => world);
+            Begin(run, region, texts, Spot.Read(Text($"{f.Plan.Name} at {begin:0} toward {hub.Name}"), region), car);
+            Blow(run);
+            var (end, hits, waits) = Drive(run, map, goal, null, [], null);
+            var (longest, dull) = sights.Long(run.Steps, 0, region, Clock);
+            text.Append($"in by {f.Plan.Name}, drive {number}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, waits, hits, region)).Append(sights.Report(run.Steps, 0, region, Clock));
+            if (end != "arrived") wrong.Add(new(Bad.NotArrived, City.Text(new(f.Plan.Line, $"the drive in by {f.Plan.Name}: {end}"))));
+            foreach (var h in hits) wrong.Add(new(Bad.Hit, City.Text(new(f.Plan.Line, $"on the drive in by {f.Plan.Name}: {Hit(run.Steps, h, region)}")), h.Blow.Speed));
+            foreach (var d in dull) wrong.Add(new(Bad.Dull, City.Text(new(City.LineOf(region, d.Place), $"nothing new in view for {d.Text}")), d.Seconds));
+        }
+        return (text.ToString().TrimEnd('\n'), wrong);
+    }
+
+    static string Hit(List<SessionStep> steps, (int Step, Blow Blow) x, Region region) => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}");
+
+    static string Events(List<SessionStep> steps, List<(int From, int To, string Why)> waits, List<(int Step, Blow Blow)> hits, Region region)
+    {
+        var text = new StringBuilder();
+        foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, steps[a - 1].InWorld, steps[a - 1].Heading)}\n"));
+        text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}\n"))));
+        return text.ToString();
     }
 
     /// <summary>Where the most is drawn, and whether that is more than a frame may have.</summary>

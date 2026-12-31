@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Towns](towns.md) · [Performance](performance.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Performance](performance.md) · [Roads](roads.md) · [Towns](towns.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Performance](performance.md)
+
+<a href="performance.md"><img src="2026-12-31-performance/fw-ramp-band.jpg" width="360" alt="Rails along a road as one model for several pieces: before, after and the difference times 20, enlarged four times. Single points on the edges of rails differ"></a>
 
 ## [Roads](roads.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-31-towns/jokamachi-lanes-driven.jpg" width="360" alt="From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura"></a>
-
-## [Performance](performance.md)
-
-<a href="performance.md"><img src="2026-12-31-performance/ground-before-after.jpg" width="360" alt="Sakura&#x27;s shopping street before and after its ground went from 558,000 to 93,000 triangles: the same picture"></a>
 
 ## [Homes](homes.md)
 

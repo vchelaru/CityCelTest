@@ -4,7 +4,7 @@ using CarPhysics;
 namespace Traffic;
 
 /// <summary>
-/// Drives the player's car along the roads to a place, as a calm person with a gamepad does: it keeps a speed, slows down for bends, stops at red lights,
+/// Drives the player's car along the roads to a place, as a calm person with a gamepad does: it keeps a speed, its own or that of the traffic on each road, slows down for bends, stops at red lights,
 /// lets others go first and stays behind them. It only gives pedals and wheel. No graphics.
 /// </summary>
 public sealed class Driver
@@ -21,7 +21,7 @@ public sealed class Driver
     readonly RoadMap _map;
     readonly Cars? _traffic;
     readonly Vector2? _goal;
-    readonly float _speed;
+    readonly float? _speed;
     readonly Route _route;
     readonly List<Vector2> _way = new();                            // a point for every meter, from 0,0
     float[] _fast = [];                                             // m/s at each of them, slow enough for all that follows
@@ -45,8 +45,8 @@ public sealed class Driver
     /// <summary>Meters to go.</summary>
     public float Left => Math.Max(_way.Count - 1 - _s, 0);
 
-    /// <summary>goal: null only to hold the speed. car: goes on from what it does now.</summary>
-    public Driver(RoadMap map, Cars? traffic, Vector2? goal, float speed, Car car)
+    /// <summary>goal: null only to hold the speed. speed: in m/s, or null for what the traffic drives on each road. car: goes on from what it does now.</summary>
+    public Driver(RoadMap map, Cars? traffic, Vector2? goal, float? speed, Car car)
     {
         (_map, _traffic, _goal, _speed, _route) = (map, traffic, goal, speed, new(map, Around));
         (_steer, _before) = (car.Latest.SteerAngle, car.Latest.Speed);
@@ -67,7 +67,7 @@ public sealed class Driver
             if (_step++ % 6 == 0) Look(car, s);
             if (Left < 1) (_limit, Arrived) = (0, MathF.Abs(s.Speed) < .1f);
         }
-        else _limit = _speed;
+        else _limit = _speed ?? 0;
         return new(Pedals(car, _limit), turned, true);
     }
 
@@ -140,17 +140,7 @@ public sealed class Driver
             Vector2 a = _way[i] - _way[i - reach], b = _way[i + reach] - _way[i];
             return MathF.Atan2(a.X * b.Y - a.Y * b.X, Vector2.Dot(a, b)) / reach;
         }
-        _fast = new float[n];
-        const int reach = 5;                                        // m to both sides of a place, over which a bend is looked at
-        for (int i = 0; i < n; i++)
-        {
-            _fast[i] = Math.Min(_speed, MathF.Sqrt(Aside / Math.Max(MathF.Abs(Bend(i, reach)), 1e-4f)));
-        }
-        _fast[^1] = 0;
-        for (int i = n - 2; i >= 0; i--) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(_fast[i + 1] * _fast[i + 1] + 2 * Brakes));
-
-        // the crossings that it leads through
-        _turns.Clear();
+        // what is close to the way
         var squares = new Dictionary<(int, int), List<int>>();
         for (int i = 0; i < n; i++)
         {
@@ -169,7 +159,28 @@ public sealed class Driver
                         foreach (int w in list) if (Vector2.Distance(_way[w], p) is var d && d < least) (least, at) = (d, w);
             return least;
         }
-        foreach (var net in _map.There(_map.RegionAt(s.InWorld.X, s.InWorld.Y))!)
+        var nets = _map.There(_map.RegionAt(s.InWorld.X, s.InWorld.Y))!;
+
+        _fast = new float[n];
+        if (_speed is { } held) Array.Fill(_fast, held);
+        else
+        {
+            foreach (var l in nets.SelectMany(net => net.Links))
+                for (float at = 0; l.Kind == LinkKind.Lane && at <= l.Length; at++)
+                    // not of a road that only crosses it
+                    if (Close(Lanes.Place(l, at), out int i) < 1 && i < n - 1 && Vector2.Dot(Vector2.Normalize(_way[i + 1] - _way[i]), l.Way(at)) > .9f) _fast[i] = l.Fastest;
+            // through a crossing as on the road before it, and up to the first lane as on that one
+            float now = Array.Find(_fast, f => f > 0);
+            for (int i = 0; i < n; i++) now = _fast[i] = _fast[i] > 0 ? _fast[i] : now;
+        }
+        const int reach = 5;                                        // m to both sides of a place, over which a bend is looked at
+        for (int i = 0; i < n; i++) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(Aside / Math.Max(MathF.Abs(Bend(i, reach)), 1e-4f)));
+        _fast[^1] = 0;
+        for (int i = n - 2; i >= 0; i--) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(_fast[i + 1] * _fast[i + 1] + 2 * Brakes));
+
+        // the crossings that it leads through
+        _turns.Clear();
+        foreach (var net in nets)
             foreach (var x in net.Crossings)
                 if (!x.Plain)
                     foreach (var t in x.Turns)
