@@ -23,7 +23,7 @@ if (Array.IndexOf(args, "--damage") is >= 0 and var at)      // pictures of dama
     return;
 }
 if (Array.IndexOf(args, "--plan") is >= 0 and var p) CityFiles.OtherPlan = Path.GetFullPath(args[p + 1]);      // another file in place of city.txt, as in citycli
-bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--night-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow") || Hidden.Asked;
+bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--costs") || args.Contains("--night-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow") || Hidden.Asked;
 if (hidden) Hidden.Prepare();
 Game? made = null;
 SessionLog? Recording() => (made as CityGame)?.Session;
