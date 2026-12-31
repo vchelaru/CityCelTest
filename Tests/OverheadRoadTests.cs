@@ -153,6 +153,16 @@ public class OverheadRoadTests
         Assert.InRange(hit, 6, 100);
     }
 
+    /// <summary>The first meters of its ramps are as low as the road that they leave, and the lanes there are where a car stands.</summary>
+    [Theory]
+    [InlineData("straight")]
+    [InlineData("bent")]
+    public void Its_lanes_lie_on_the_road_from_one_end_to_the_other(string name)
+    {
+        var town = Of(name);
+        Assert.Empty(CityChecks.Uneven(town.Region, new RoadMap(town.Region), town.Ground).Select(m => m.Message));
+    }
+
     [Fact]
     public void An_avenue_that_bends_may_cross_another_one_at_an_angle_and_none_may_run_beside_it()
     {
