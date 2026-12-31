@@ -28,6 +28,7 @@ public sealed class CarMenu
     readonly ContainerRuntime _root = Bare();
     readonly List<Card> _cards = new();
     Palette _palette = null!;
+    bool _clicked;                                                              // on the car that is marked
     ScrollViewer _grid = null!;
     (CarValues[] Cars, Handling Handling, Palette Palette, float Room)? _made;
 
@@ -68,6 +69,7 @@ public sealed class CarMenu
     public void Show(CarValues[] cars, Handling handling, int driven, Palette palette, Func<CarValues, Texture2D?> picture)
     {
         _root.Visible = true;
+        _clicked = false;
         if (_made is not { } m || !m.Cars.SequenceEqual(cars) || m.Handling != handling || m.Palette != palette || m.Room != _root.AbsoluteWidth) Make(cars, handling, palette, picture);
         Choose(driven);
     }
@@ -82,13 +84,13 @@ public sealed class CarMenu
         float beside = rows > Rows ? Between + Bar : 0, wide = Math.Min((_root.AbsoluteWidth - 2 * Edge - 28 - beside - Between * (across - 1)) / across, Widest);
         float whole = across * (wide + Between) - Between, view = Math.Min(rows, Rows) * (High + Between) - Between + (rows > Rows ? Next : 0);
 
-        var all = Bare();
+        var all = new ContainerRuntime();                                       // takes the mouse, so that it is for nothing behind it
         (all.Width, all.Height) = (2 * Edge + whole + beside, view + 88);
         all.Anchor(Anchor.Center);
         _root.AddChild(all);
         Panel(all, 16, palette);
         Tab(all, 22, -22, 24, palette).Text = "Choose a car";
-        var foot = Text(15, _palette["chrome"].Mid, (rows > 1 ? "W, A, S, D: choose" : "A, D: choose") + "     Enter: drive it     G: close");
+        var foot = Text(15, _palette["chrome"].Mid, (rows > 1 ? "W, A, S, D: choose" : "A, D: choose") + "     Click or Enter: drive it     G: close");
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -20;
@@ -96,7 +98,7 @@ public sealed class CarMenu
         _grid = Grid(whole + beside, view, rows > Rows);
         all.AddChild(_grid.Visual);
         var shares = Shares(cars, handling);
-        for (int i = 0; i < cars.Length; i++) _cards.Add(Make(wide, cars[i], shares[i], picture(cars[i])));
+        for (int i = 0; i < cars.Length; i++) _cards.Add(Make(i, wide, cars[i], shares[i], picture(cars[i])));
         Choose(Math.Min(Chosen, cars.Length - 1));
         _grid.ScrollChanged += (_, _) => Follow();
     }
@@ -120,10 +122,12 @@ public sealed class CarMenu
         return grid;
     }
 
-    Card Make(float wide, CarValues car, float[] shares, Texture2D? picture)
+    Card Make(int number, float wide, CarValues car, float[] shares, Texture2D? picture)
     {
-        var card = Bare();
-        (card.Width, card.Height) = (wide, High);
+        var card = new ContainerRuntime { Width = wide, Height = High };
+        // not RollOn, which also comes when the grid scrolls below a mouse that lies still. With the button down it drags the scroll bar
+        card.RollOver += (_, e) => { if (number != Chosen && !((ICursor)((InputEventArgs)e).InputDevice!).PrimaryDown) Mark(number); };
+        card.Click += (_, _) => { Mark(number); _clicked = true; };
         _grid.AddChild(card);
         var mark = Fill(card, 0, 10, _palette["orange"].Mid);
         var name = Text(21, Color.White, car.Name.Replace('_', ' '));
@@ -155,9 +159,10 @@ public sealed class CarMenu
 
     public void Close() => _root.Visible = false;
 
-    /// <summary>Whether the car that is marked now shall be driven. right, down: 1 for the button of the pad to that side, -1 for the one to the other.</summary>
+    /// <summary>Whether the car that is marked now shall be driven, also because of a click since the last time. right, down: 1 for the button of the pad to that side, -1 for the one to the other.</summary>
     public bool Keys(KeyboardState keys, KeyboardState last, int right, int down, bool enter)
     {
+        if (_clicked) return !(_clicked = false);
         int Pressed(params Key[] any) => any.Any(k => keys.IsKeyDown(k) && last.IsKeyUp(k)) ? 1 : 0;
         right = Math.Sign(right + Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left));
         down = Math.Sign(down + Pressed(Key.S, Key.Down) - Pressed(Key.W, Key.Up));
