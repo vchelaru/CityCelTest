@@ -485,15 +485,17 @@ public sealed class CelRenderer : IDisposable
         _ringInner.SetValue((Vector4)look.Inner * new Vector4(1, 1, 1, rings));
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
-        _airColor.SetValue(Clouds?.Air(look, FarAir.Color(look, hour)) ?? FarAir.Color(look, hour));
+        _airColor.SetValue(Clouds == null ? FarAir.Color(look, hour) : CityCelTest.Clouds.Air(look, Clouds.Plan, Clouds.Sky.Much, FarAir.Color(look, hour)));
         _airLow.SetValue(FarAir.Low(Haze));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
-        (_tints[0], _tints[1], _tints[2]) = (look.Light, look.Mid, look.Shadow);
+        float gloom = Clouds == null ? 0 : Clouds.Plan.Closed(Clouds.Sky.Much) * CityCelTest.Night.Day(hour);
+        Vector4 Under(System.Numerics.Vector4 light) => gloom == 0 ? light : Clouds!.Plan.Gloomy(light, gloom);
+        (_tints[0], _tints[1], _tints[2]) = (Under(look.Light), Under(look.Mid), Under(look.Shadow));
         _gold = Math.Min(look.Light.W / .55f, 1);
         _tints[3] = _tints[4] = _tints[5] = look.Clouds;
-        _tints[6] = _tints[7] = _tints[8] = look.Mountain;
+        _tints[6] = _tints[7] = _tints[8] = Under(look.Mountain);
     }
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
