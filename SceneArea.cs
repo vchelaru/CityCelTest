@@ -31,8 +31,28 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
         lock (_models) _models[piece] = (model, far, farthest, distant);
     }
 
+    readonly List<Fronts.Joined> _fronts = new();
+    int _joined;
+
+    /// <summary>The models that the shop fronts share, for all that are loaded. In short steps, with null for those that have no result.</summary>
+    public IEnumerable<Fronts.Joined[]?> Fronts()
+    {
+        CelModel[] all;
+        lock (_models) all = _models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray();
+        if (all.Length != _joined)
+        {
+            _now.Clear();
+            foreach (var step in CityCelTest.Fronts.Make(graphics, palette, all)) if (step == null) yield return null; else _now.Add(step);
+            _fronts.AddRange(_now);                              // the ones before may still be drawn
+            _joined = all.Length;
+        }
+        yield return _now.ToArray();
+    }
+    readonly List<Fronts.Joined> _now = new();
+
     public void Dispose()
     {
+        foreach (var f in _fronts) f.Model.Dispose();
         foreach (var (model, far, farthest, distant) in _models.Values)
         {
             model.Dispose();

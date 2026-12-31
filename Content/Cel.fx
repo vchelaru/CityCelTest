@@ -166,6 +166,22 @@ float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
     return bent * (v.z / length(bent)) - float3(0, 0, v.z);
 }
 
+// Shop fronts of all kinds and widths share a model, see Fronts.cs. paint.x of a copy has its kind and width in thousands, and lean the width in meters. The height of a corner tells
+// whose it is: 0 or the number of a kind + 9 * (0 or that of a width + 4 * how it moves with the width). What isn't of this copy folds into a point, and then this is false.
+// After it everything is as in a model of its own.
+#define IsFront(paint) ((paint).x > 500)
+
+bool OfFront(inout float3 v, inout float4 paint, inout float lean)
+{
+    float own = floor(paint.x / 1000), wide = floor((own + .5) / 9), part = floor((v.z + .25) / 4), rest = floor((part + .5) / 9), moves = floor((rest + .5) / 4);
+    float kind = part - rest * 9, width = rest - moves * 4;
+    bool has = (kind < .5 || abs(kind - (own - wide * 9)) < .5) && (width < .5 || abs(width - wide) < .5);
+    v = has ? float3(v.x + (moves < .5 ? 0 : moves < 1.5 ? -.2 : -.42) * lean, v.y, v.z - part * 4) : 0;
+    paint.x -= own * 1000;
+    lean = 0;
+    return has;
+}
+
 // A building that is lower than its model, see Tall.cs. Where the roof begins there, and how much lower it is, in meters
 float2 Lower(float4 paint)
 {
@@ -296,6 +312,7 @@ struct SolidOut
 SolidOut SolidVS(SolidIn i)
 {
     SolidOut o;
+    if (IsFront(i.Paint)) OfFront(i.Position, i.Paint, i.Lean);
     float3 grown = Grown(Part(i.Position.z), i.Paint.w);
     float3 n = Way(i.Normal.xyz, i.Place, i.Paint, i.Lean, grown);
     float3 turned = Stand(i.Position, i.Place, i.Paint, i.Lean, grown);
@@ -525,6 +542,7 @@ struct CasterOut
 CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 mid : COLOR1, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
+    if (IsFront(paint)) OfFront(position, paint, lean);
     float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
     if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
     // A side of the land that is in shade anyway stays, or its shadow would begin a meter behind its foot. It even comes two texels closer, as Sunlight leaves
@@ -585,6 +603,13 @@ float Leaving;                      // 1: these copies are buildings that turn i
 LineOut LineVS(LineIn i)
 {
     LineOut o;
+    if (IsFront(i.Paint))
+    {
+        float4 paint = i.Paint;
+        float lean = i.Lean;
+        OfFront(i.A, paint, lean);
+        if (!OfFront(i.B, i.Paint, i.Lean)) i.Info.w = 0;              // too small to be seen
+    }
     float left = 1 - Leaving * i.Lean;
     i.Lean *= 1 - Leaving;
     float3 grown = Grown(Part(i.A.z), i.Paint.w);                      // both ends are of the same tree
@@ -1035,6 +1060,8 @@ float Whole(float x)
 NightOut NightVS(SolidIn i)
 {
     NightOut o;
+    bool front = IsFront(i.Paint);
+    if (front) OfFront(i.Position, i.Paint, i.Lean);
     SolidOut d = SolidVS(i);
     o.Clip = d.Clip;
     o.World = d.World;
@@ -1052,7 +1079,7 @@ NightOut NightVS(SolidIn i)
         float teal = saturate((min(o.Painted.g, o.Painted.b) - o.Painted.r) * 3);
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(1.20, 1.13, 1.08), teal);
         // grass and leaves are pale and dry in it
-        float green = paint > .5 ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
+        float green = paint > .5 && !front ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
