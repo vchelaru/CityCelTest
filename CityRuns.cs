@@ -307,6 +307,26 @@ public sealed class CityRuns
         return at.ToArray();
     }
 
+    /// <summary>Where the car stands to measure or count: in a street of Sakura, on Tenjin's avenue, on a freeway, or in Yatsuda's valley with a view over the towns to the big city.</summary>
+    internal static (Flat At, float Heading) Standing(string place, Region region)
+    {
+        switch (place)
+        {
+            case "Sakura":
+                var (s, _) = OnLand(new("", "", 0, 0, 0, In: "Sakura", Street: ("Ekimae", 520, false)), region);
+                return (new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
+            case "Tenjin":
+                var hub = region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+                return (new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
+            case "freeway":
+                var tour = new Tour(region, true, 1);
+                tour.Begin(tour.Legs[0].From + 90);
+                return (tour.Path[tour.At], tour.Heading(tour.At));
+            case "Yatsuda north": return (Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
+            default: throw new FormatException($"no place is called {place}");
+        }
+    }
+
     readonly string? _dir;
     readonly Action<Color[]>? _seen;
     public string? Picture { get; init; }
@@ -337,7 +357,7 @@ public sealed class CityRuns
     public readonly double? Hour;
     public readonly int[] Size = { 1280, 720 };
     readonly FrameTimer _timer = new(120, 600);
-    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north" };
+    static readonly string[] Benches = { "Sakura", "Sakura", "Shinto", "Shinto", "freeway", "freeway", "Yatsuda", "Yatsuda", "Tenjin", "Tenjin", "Yatsuda north", "Yatsuda north", "Yatsuda north, 17:42", "Yatsuda north, 17:42" };
     Flat[] _round = [];
     int _toward, _along;
     Tour? _tour;
@@ -369,7 +389,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        Bench = _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        if (args.Contains("--costs")) _costs = new();
+        Bench = _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -380,6 +401,7 @@ public sealed class CityRuns
 
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
     const int Times = 5;
+    readonly Costs? _costs;                  // --costs
     readonly string? _driveFile;
     public const int Every = 240;
     readonly int _every = Every;
@@ -570,6 +592,7 @@ public sealed class CityRuns
 
     public bool Next(CityGame game)
     {
+        if (_costs != null) return _costs.Next(game);
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
@@ -596,8 +619,9 @@ public sealed class CityRuns
             }
             if (run >= 10)
             {
-                // a car that stands in the valley and looks north, over the towns to the big city
-                if (i == 0) game.Put(Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
+                // a car that stands. A low sun puts more into the shadow maps
+                if (i == 0 && Standing("Yatsuda north", game.Region) is var (at, heading)) game.Put(at, heading);
+                if (i == 0 && run >= 12) game.At(17.7);
                 return true;
             }
             if (run >= 8)
@@ -683,6 +707,7 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
+        if (_costs != null) { _costs.AfterDraw(device); return; }
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
