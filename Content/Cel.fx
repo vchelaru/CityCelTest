@@ -715,7 +715,8 @@ float3 BallAt(float3 n, float4 place, float kind, float radius)
     return place.xyz - Eye + n * float3(thin, thin, (abs(kind - 3) < .5 ? .75 : 1) + 1.1 * flame * saturate(n.z)) * radius;
 }
 
-BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2)
+// light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
+BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
 {
     BallOut o;
     o.Clip = ToClip(BallAt(n, place, info.x, place.w));
@@ -723,6 +724,7 @@ BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEX
     float flame = abs(info.x - 5) < .5, soot = info.x > 5.5;
     o.Light = soot ? float3(.27, .26, .30) : abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
     o.Shade = float4(soot ? float3(.15, .14, .18) : float3(.80, .84, .91), flame);
+    if (light.a > .5) { o.Light = light.rgb; o.Shade.rgb = shade.rgb; }
     o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (abs(info.x - 4) < .5));
     return o;
 }

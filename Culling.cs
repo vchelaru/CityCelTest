@@ -88,6 +88,7 @@ sealed class Culling
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
+                Array.Fill(b.Near, float.MaxValue);
                 if (small?.Without == b || b.AtNight && !_now.Night) continue;
                 bool vehicle = _around.Count > 0 && !b.Own && (b.Model.Car || b.Tinted == Tinted.Lamp);
                 for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
@@ -112,7 +113,7 @@ sealed class Culling
                     for (int i = from; i < to; i++)
                     {
                         var center = b.Centers[i] + shift;
-                        float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
+                        float middle = Vector3.Distance(center, eye), d = Math.Max(middle - b.Radius, 0);
                         if (d > last || !whole && view.Misses(center, b.Radius + room)) continue;
                         if (vehicle && IsAround(center)) continue;
                         if (d - room < Closest * wide) Closest = Math.Min(Closest, b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest + room) - room);
@@ -124,6 +125,7 @@ sealed class Culling
                             if (Math.Abs(counts / CelRenderer.LineBands[CelRenderer.FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || c == 1 && (b.Farthest != null || b.Small) || c == 2 && b.Distant != null)) k = CelRenderer.LineBands.Length + c;
                         if (small == null && Batch.Boxed(Vector3.Distance(center, eye), end) > 0) k = CelRenderer.LineBands.Length + 1;
                         (_found[all], _band[all++]) = (i, (byte)k);
+                        if (middle < b.Near[k]) b.Near[k] = middle;
                     }
                 }
                 b.Found.End = all;
