@@ -20,6 +20,7 @@ public sealed partial class CityGame
 
     Party? _party;
     OtherCars? _otherCars;
+    SharedTraffic? _shared;                                              // null until it has joined
     TimeSpan _sleeps;                                                    // of a window without focus, while nobody else is there
     /// <summary>Only for this computer, as when two games on it play together: Windows doesn't ask about its firewall then.</summary>
     readonly bool _local = Environment.GetCommandLineArgs().Contains("--local");
@@ -90,7 +91,9 @@ public sealed partial class CityGame
         InactiveSleepTime = TimeSpan.Zero;                               // MonoGame lets a window without focus wait in every frame, and the others would see that
         _why.Clear();
         MakeOthers();
-        if (party is Host) TellCar();
+        if (party is not Host) return;
+        ShareTraffic();
+        TellCar();
     }
 
     void Over(params string[] why)
@@ -99,7 +102,10 @@ public sealed partial class CityGame
         InactiveSleepTime = _sleeps;
         _lightning.Told = false;
         _party?.Dispose();
-        (_party, _otherCars, _looksUp, _arrives, _address) = (null, null, null, false, null);
+        if (_party is Joining && _shared != null) WholeAgain();
+        _shared?.End();
+        _dents.Clear();
+        (_shared, _party, _otherCars, _looksUp, _arrives, _address) = (null, null, null, null, false, null);
         _car.Things?.SetGuests();
         _why.Clear();
         _why.AddRange(why);
@@ -159,6 +165,7 @@ public sealed partial class CityGame
     {
         if (_late.Count > 0) DropLate();
         _otherCars?.Begin(_partyTime);
+        _shared?.Begin(_partyTime);
         _partyTime += seconds;
         if (_looksUp is { IsCompleted: true } found)
         {
@@ -183,6 +190,7 @@ public sealed partial class CityGame
             _arrives = _lightning.Told = _skyIsNew = true;
             _hostHas = FilesHash();                                      // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
+            ShareTraffic();
             _pause.Show(false);
             Session?.Note("joined");
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -203,15 +211,16 @@ public sealed partial class CityGame
         }
     }
 
+    const float CarApart = 7;                                            // m from the middle of one car to the next
+
     /// <summary>To where the car can stand near the host's, the third player farther away than the second, or else on the closest road.</summary>
     IEnumerable<(Flat Position, float Heading, float? Height)?> ToHost(Pose host)
     {
-        const float apart = 7;                                           // m from one car to the next
         var at = new Flat((float)host.X, (float)host.Y);
         while (!_surroundings!.Comes(new(at, 0))) yield return null;
         var there = new Car(_car.Values, _world, _car.Handling) { Things = _car.Things };
         there.Place(at, host.Heading, host.Height);
-        if (CarSwap.Spot(there, _car.Values, Me * apart) is { } spot) { yield return spot; yield break; }
+        if (CarSwap.Spot(there, _car.Values, Me * CarApart) is { } spot) { yield return spot; yield break; }
         foreach (var place in Jump(at)) yield return place;
     }
 
@@ -220,7 +229,12 @@ public sealed partial class CityGame
         string name = _party![h.From]?.Name ?? "";
         switch (h.Kind)
         {
-            case Kind.Comes: if (!h.Old && h.From != Me) Notify($"{name} is here"); break;
+            case Kind.Comes:
+                if (h.Old || h.From == Me) break;
+                Notify($"{name} is here");
+                if (_party is Host host) foreach (var (car, all) in _dents) foreach (var hit in all) host.SayTo(h.From, Kind.Dent, [(byte)car, .. hit]);
+                break;
+            case Kind.Dent: if (h.From != Me) Dent(h); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
@@ -301,6 +315,53 @@ public sealed partial class CityGame
         if (_lightning.Tell(b.Of, b.Asked, _rays.Flashed) is not { } strike) return;
         strike.Put(b.Where, b.Heart, b.Ground, Flat.Distance(b.Where, _car.Latest.InWorld), _lightning.Settings.BoltWidth);
         Session?.Note("strike " + MarkWeather.Text(strike));
+    }
+
+    // ------------------------------------------------------------ the traffic
+    const int MostDents = 60;                                            // that are kept of one car
+    readonly Dictionary<int, List<byte[]>> _dents = [];                  // of the cars that somebody hit while others play too
+
+    void ShareTraffic()
+    {
+        if (_party is Joining) WholeAgain();
+        _shared = new(_party!, _car, _otherCars!) { Renewed = c => { _dents.Remove(c.Number); _hitCars?.Forget(c.Body); } };
+    }
+
+    /// <summary>Other cars come in place of those that were here.</summary>
+    void WholeAgain()
+    {
+        if (_traffic != null) foreach (var c in _traffic.All) _hitCars?.Forget(c.Body);
+    }
+
+    /// <summary>Its number when it is a car of the traffic, or -1.</summary>
+    int InTraffic(int body) => _traffic != null && _car.Things is { } things && body < things.Count ? Math.Max(body - (things.Count - _traffic.All.Count), -1) : -1;
+
+    void TellDent(int body, Blow b)
+    {
+        if (_shared == null || InTraffic(body) is not (>= 0 and var number)) return;
+        var hit = new Bump(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides).Bytes();
+        if (KeepDent(number, hit)) _party!.Say(Kind.Dent, [(byte)number, .. hit]);
+    }
+
+    bool KeepDent(int number, byte[] hit)
+    {
+        if (!_dents.TryGetValue(number, out var all)) _dents[number] = all = [];
+        if (all.Count >= MostDents) return false;
+        all.Add(hit);
+        return true;
+    }
+
+    void Dent(in Happening h)
+    {
+        if (_shared == null || _traffic is not { } traffic || h.Data.Length < 1 || h.Data[0] >= traffic.All.Count || Bump.Read(h.Data.AsSpan(1)) is not { } b) return;
+        if (traffic.All[h.Data[0]] is var c && KeepDent(c.Number, h.Data[1..])) _hitCars?.Bend(c.Body, new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), !h.Old && c.Doing != Traffic.Doing.Away);
+    }
+
+    /// <summary>After R here, for those who joined: it is the host's traffic, and stays as it was.</summary>
+    void BendAgain()
+    {
+        if (_party is not Joining || _traffic is not { } traffic) return;
+        foreach (var (number, all) in _dents) foreach (var hit in all) if (Bump.Read(hit) is { } b) _hitCars!.Bend(traffic.All[number].Body, new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), false);
     }
 
     // ------------------------------------------------------------ words on the screen

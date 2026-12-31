@@ -1,0 +1,260 @@
+using CarPhysics;
+using Online;
+using Traffic;
+using Flat3 = System.Numerics.Vector3;
+using Does = Online.Does;
+using Player = Traffic.Player;
+using Turn = System.Numerics.Quaternion;
+
+namespace CityCelTest;
+
+/// <summary>
+/// The same traffic for all players. The host's computer calculates it around everybody, and the others show it. Who hits a car moves it on their own computer, so that the hit feels as it
+/// does alone, and tells the host where it is until it lies still. Then the host has it back. No graphics.
+/// </summary>
+sealed class SharedTraffic
+{
+    const float Step = (float)Car.Step;
+    const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
+    const float Farthest = 1000;                         // m from a player: beyond that no car is told
+    const double Gone = 2.5, Lost = .6;                  // s without news until a car isn't there any more, and until the host takes one back
+    const double Asks = .6;                              // s in which the host has to agree that a car is moved here
+    const double Fresh = .3;                             // s after a hit in which nobody else gets the car
+
+    sealed class One
+    {
+        public Smooth? Net;
+        public Moving Last;
+        public double Heard = double.NegativeInfinity;
+        public Pose Shown;
+        public (double X, double Y, float Height, float Heading) Off;                     // from what is told to what is shown, after it moved here
+        public bool Awake;
+        public int Came = -1;                            // what the host calls it; -1: nobody has said yet
+        // where it isn't the host's: moved here, since when, and since when it lies still
+        public bool Mine;
+        public double Since, Lies = double.NaN;
+        // at the host: when it was hit here, and when each of the others last told about it
+        public double Hit = double.NegativeInfinity;
+        public readonly double[] Told = [.. Enumerable.Repeat(double.NegativeInfinity, Party.Players)];
+        public readonly (double At, Moving What)[] Sent = [.. Enumerable.Repeat((double.NegativeInfinity, default(Moving)), Party.Players)];
+    }
+
+    readonly Party _party;
+    readonly Car _car;
+    readonly OtherCars _others;
+    readonly byte[] _out = new byte[1200];
+    readonly List<(double Late, int Number)> _due = [];
+    readonly List<Player> _players = [];
+    One[] _all = [];
+    Cars? _traffic;
+    double _time;
+    bool Tells => _party is Host;
+
+    /// <summary>Told about a car that is another one now, which nobody has hit.</summary>
+    public Action<TrafficCar>? Renewed;
+
+    public SharedTraffic(Party party, Car car, OtherCars others)
+    {
+        (_party, _car, _others) = (party, car, others);
+        party.AboutTraffic = Write;
+        party.OfTraffic = Read;
+    }
+
+    /// <summary>Before the own car goes on. time: until then it has.</summary>
+    public void Begin(double time) => _time = time - Step * _car.Share;
+
+    /// <summary>The own traffic goes on where it is.</summary>
+    public void End()
+    {
+        if (_traffic == null) return;
+        if (_traffic.Told) _traffic.Listen(false);
+        else foreach (var c in _traffic.All) if (c.By != 0) _traffic.GiveBack(c);
+    }
+
+    /// <summary>After each step of the own car, instead of Cars.Move.</summary>
+    public void Move(Cars? traffic)
+    {
+        _time += Step;
+        if (traffic != _traffic)
+        {
+            _traffic = traffic;
+            _all = [.. Enumerable.Range(0, traffic?.All.Count ?? 0).Select(_ => new One())];
+            if (!Tells) traffic?.Listen(true);
+        }
+        if (traffic == null || _car.Things is not { } things) return;
+        if (Tells) _others.Players(_players); else _players.Clear();
+        traffic.Move(Player.Of(_car), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_players));
+        foreach (var c in traffic.All)
+        {
+            var o = _all[c.Number];
+            if (Tells) Keep(traffic, things, c, o); else Follow(traffic, things, c, o);
+            int came = Tells ? c.Came : o.Net != null ? o.Last.Came : o.Came;
+            if (came == o.Came) continue;
+            if (o.Came >= 0) Renewed?.Invoke(c);
+            o.Came = came;
+        }
+    }
+
+    // ------------------------------------------------------------ at the host
+    void Keep(Cars traffic, Movables things, TrafficCar c, One o)
+    {
+        bool awake = things.IsAwake(c.Body);
+        if (awake && !o.Awake) o.Hit = _time;
+        o.Awake = awake;
+        if (c.By == 0) return;
+        if (o.Net is not { Any: true } net || _party[c.By] == null || _time - o.Heard > Lost) { traffic.GiveBack(c); return; }
+        bool lies = o.Last.Does == Does.Lies;
+        var p = lies ? net.Newest : Show(net, c);
+        traffic.Hold(c, c.By, p.X, p.Y, p.Height, TurnOf(p), lies ? default : p.Velocity);
+        if (lies) traffic.GiveBack(c);
+    }
+
+    // ------------------------------------------------------------ at the others
+    void Follow(Cars traffic, Movables things, TrafficCar c, One o)
+    {
+        bool awake = things.IsAwake(c.Body);
+        if (o.Net is not { Any: true } net || _time - o.Heard > Gone && !o.Mine)
+        {
+            things.Settle(c.Body);
+            traffic.Gone(c);
+            (o.Net, o.Mine) = (null, false);
+            return;
+        }
+        var told = Show(net, c);
+        bool fresh = c.Doing == Doing.Away || told.Put != o.Shown.Put || Math.Abs(told.X - o.Shown.X) + Math.Abs(told.Y - o.Shown.Y) > 20 && !o.Mine;
+        o.Shown = told;
+        if (fresh)
+        {
+            things.Settle(c.Body);
+            (o.Off, o.Mine, awake) = (default, false, false);
+        }
+        if (awake && !o.Mine) (o.Mine, o.Since, o.Lies) = (true, _time, double.NaN);
+        if (o.Mine)
+        {
+            var (x, y, height, heading, _, _) = Stands(things, c);
+            o.Off = (x - told.X, y - told.Y, height - told.Height, MathF.IEEERemainder(heading - told.Heading, MathF.Tau));
+            if (!awake) { if (double.IsNaN(o.Lies)) o.Lies = _time; }
+            else if (!double.IsNaN(o.Lies)) (o.Since, o.Lies) = (_time, double.NaN);                      // hit once more
+            // until the host has it back, or when it never agreed
+            if (_time - o.Since > Asks && o.Last.By != _party.Number || _time - o.Lies > Gone)
+            {
+                things.Settle(c.Body);
+                o.Mine = false;
+            }
+            else
+            {
+                traffic.Tell(c, Doing.Hit, 0, false, 0, 0, 0, default, default, c.Steer, false);
+                return;
+            }
+        }
+        float left = MathF.Exp(-Step / .12f);
+        o.Off = (o.Off.X * left, o.Off.Y * left, o.Off.Height * left, o.Off.Heading * left);
+        var doing = o.Last.Does switch { Does.Drives => Doing.Driving, Does.Parked => Doing.Parked, _ => Doing.Hit };
+        var p = told with { X = told.X + o.Off.X, Y = told.Y + o.Off.Y, Height = told.Height + o.Off.Height, Heading = told.Heading + o.Off.Heading };
+        traffic.Tell(c, doing, o.Last.Signal, fresh, p.X, p.Y, p.Height, TurnOf(p), p.Velocity, p.WheelAngle, true);
+    }
+
+    // ------------------------------------------------------------ both
+    Pose Show(Smooth net, TrafficCar c)
+    {
+        var here = _car.Latest.InWorld;
+        net.Lead = Math.Abs(net.Newest.X - here.X) + Math.Abs(net.Newest.Y - here.Y) < Close ? 1 : 0;
+        return net.Show(_time);
+    }
+
+    static Turn TurnOf(in Pose p) => Turn.CreateFromAxisAngle(Flat3.UnitZ, p.Heading) * Turn.CreateFromAxisAngle(Flat3.UnitY, p.Pitch) * Turn.CreateFromAxisAngle(Flat3.UnitX, p.Roll);
+
+    static (double X, double Y, float Height, float Heading, float Pitch, float Roll) Stands(Movables things, TrafficCar c)
+    {
+        var origin = Car.Near(new((float)c.X, (float)c.Y));
+        var (at, turn) = things.Place(c.Body, origin);
+        Flat3 ahead = Flat3.Transform(Flat3.UnitX, turn), left = Flat3.Transform(Flat3.UnitY, turn), up = Flat3.Transform(Flat3.UnitZ, turn);
+        return ((double)origin.X + at.X, (double)origin.Y + at.Y, at.Z, MathF.Atan2(ahead.Y, ahead.X), -MathF.Asin(Math.Clamp(ahead.Z, -1, 1)), MathF.Atan2(left.Z, up.Z));
+    }
+
+    Moving Of(Movables things, TrafficCar c, One o)
+    {
+        if (c.Doing != Doing.Hit)
+            return new(c.Number, c.Doing == Doing.Parked ? Does.Parked : Does.Drives, c.Signal, c.Came & 3, 0, c.X, c.Y, c.Height, c.Heading, c.Pitch, 0, new Flat3(MathF.Cos(c.Heading), MathF.Sin(c.Heading), 0) * c.Speed, 0, c.Steer);
+        bool moves = things.IsAwake(c.Body) || c.By != 0;
+        var (x, y, height, heading, pitch, roll) = Stands(things, c);
+        var (velocity, spin) = moves ? things.Motion(c.Body) : default;
+        return new(c.Number, moves ? Does.Hit : Does.Lies, 0, c.Came & 3, c.By, x, y, height, heading, pitch, roll, velocity, spin.Z, 0);
+    }
+
+    /// <summary>The cars that this one should hear of again, the latest first. to: 0 is the host, who only hears of those that are moved here.</summary>
+    ReadOnlySpan<byte> Write(int to, int most)
+    {
+        if (_traffic is not { } traffic || _car.Things is not { } things) return default;
+        double x, y;
+        if (!Tells) (x, y) = (_car.Latest.InWorld.X, _car.Latest.InWorld.Y);
+        else if (_party[to]?.Car is { Any: true } there) (x, y) = (there.Newest.X, there.Newest.Y);
+        else return default;
+        _due.Clear();
+        foreach (var c in traffic.All)
+        {
+            var o = _all[c.Number];
+            if (c.Doing == Doing.Away || !Tells && !o.Mine) continue;
+            double far = Math.Sqrt((c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y));
+            if (far > Farthest) continue;
+            var (at, last) = o.Sent[to];
+            bool moves = things.IsAwake(c.Body) || c.By != 0, stands = c.Doing == Doing.Parked || !moves && c.Speed == 0;
+            double every = !Tells ? 0 : far > 400 ? .5 : far > 150 ? .2 : moves ? 0 : stands ? .5 : .06;
+            if (last.By != c.By || last.Came != (c.Came & 3) || last.Signal != c.Signal || (last.Does == Does.Parked) != (c.Doing == Doing.Parked) || stands && last.Velocity != default) every = 0;
+            if (_time - at is var since && since >= every) _due.Add((since / Math.Max(every, .03), c.Number));
+        }
+        if (_due.Count == 0) return default;
+        _due.Sort((a, b) => b.Late.CompareTo(a.Late));
+        var w = new Writer(_out.AsSpan(0, most));
+        var head = new Moving.Head((uint)(long)(_time * 1000), (uint)traffic.Steps, (int)x, (int)y, (int)_car.Latest.Height);
+        head.Write(ref w);
+        foreach (var (_, n) in _due)
+        {
+            var m = Of(things, traffic.All[n], _all[n]);
+            if (!Tells) m = m with { By = _party.Number };
+            if (w.Left < m.Size) break;
+            m.Write(ref w, head);
+            _all[n].Sent[to] = (_time, m);
+        }
+        return w.Written;
+    }
+
+    /// <summary>Anything may be in it.</summary>
+    void Read(int from, ReadOnlySpan<byte> bytes)
+    {
+        if (_traffic is not { } traffic || _car.Things is not { } things) return;
+        var r = new Reader(bytes);
+        var head = Moving.Head.Read(ref r);
+        if (!r.Ok) return;
+        double delay = _party[from]?.Car.Delay ?? 0;
+        if (!Tells) traffic.Time(head.Step + (long)(delay / Step));
+        while (r.Left > 0)
+        {
+            var m = Moving.Read(ref r, head, n => n < traffic.All.Count ? traffic.All[n].Kind.Wheelbase : 0);
+            if (!r.Ok) return;
+            if (m.X < _party.Land.X0 || m.X > _party.Land.X1 || m.Y < _party.Land.Y0 || m.Y > _party.Land.Y1) return;
+            var (c, o) = (traffic.All[m.Number], _all[m.Number]);
+            if (Tells && !Gives(things, c, o, from, m)) continue;
+            o.Net ??= new() { GoesOn = 1 };
+            o.Net.Delay = delay;
+            o.Net.Take(head.Stamp, m.Pose, _time);
+            (o.Last, o.Heard) = (m, _time);
+        }
+    }
+
+    /// <summary>Does the host let another one move this car? Whoever hits it last does, when that one is near.</summary>
+    bool Gives(Movables things, TrafficCar c, One o, int to, in Moving m)
+    {
+        const float reach = 300, off = 40;                               // m from the player's car, and from where the car is here
+        if (m.Does is not (Does.Hit or Does.Lies) || m.By != to || c.Doing == Doing.Away || m.Came != (c.Came & 3)) return false;
+        if (_party[to]?.Car is not { Any: true } there || Math.Abs(there.Newest.X - m.X) + Math.Abs(there.Newest.Y - m.Y) > reach || Math.Abs(c.X - m.X) + Math.Abs(c.Y - m.Y) > off) return false;
+        bool fresh = _time - o.Told[to] > .5;
+        o.Told[to] = m.Does == Does.Lies ? double.NegativeInfinity : _time;
+        if (c.By == to) return true;
+        if (!fresh || m.Does == Does.Lies || _time - o.Hit < Fresh) return false;
+        (o.Net, o.Hit) = (null, _time);
+        things.Settle(c.Body);
+        _traffic!.Hold(c, to, m.X, m.Y, m.Height, TurnOf(m.Pose), m.Velocity);
+        return true;
+    }
+}

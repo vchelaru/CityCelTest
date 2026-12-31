@@ -35,6 +35,8 @@ sealed class HitCars
     public Action<Movables.Thrown>? Dropped;
     /// <summary>Told about every hit that leaves something, with the color of the car's paint in the sun and in the shade.</summary>
     public Action<int, Blow, (uint, uint)>? Smashed;
+    /// <summary>Told about every hit that leaves something, before it does: other players have to know.</summary>
+    public Action<int, Blow>? Bends;
     /// <summary>Told about the lamps and panes that break.</summary>
     public Action<int, Shatter[]>? Shattered;
     /// <summary>How easily small parts fall off, see CarDamage.</summary>
@@ -161,6 +163,13 @@ sealed class HitCars
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         if (_things.Carried(body) && IsTruck(body)) Unload(body);
         if (hit.Speed <= hit.Harmless) return;
+        Bends?.Invoke(body, b);
+        Bend(body, b, true);
+    }
+
+    /// <summary>What a hit does to a car, also one that another player saw. now: false for one from before.</summary>
+    public void Bend(int body, Blow b, bool now)
+    {
         if (!_cars.TryGetValue(body, out var car))
         {
             if (_free.Count == 0 && !MakeRoom(body)) return;
@@ -168,8 +177,8 @@ sealed class HitCars
             car.Damage.Sheds = Sheds();
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
-        car.Hits.Add(hit);
-        if (Smashed != null) Smashed(body, b, PaintOf(body));
+        car.Hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides));
+        if (now && Smashed != null) Smashed(body, b, PaintOf(body));
     }
 
     (uint, uint) PaintOf(int body)

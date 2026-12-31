@@ -64,6 +64,7 @@ public sealed partial class Cars
         ref var s = ref _shapes[c.Number];
         s = new() { X = c.X + c.WayX * (c.Kind.Nose + c.Kind.Tail) / 2, Y = c.Y + c.WayY * (c.Kind.Nose + c.Kind.Tail) / 2, Z = c.Height, WayX = c.WayX, WayY = c.WayY, Radius = c.Kind.Half, Reach = c.Kind.Length / 2 - c.Kind.Half, Vx = c.WayX * c.Speed, Vy = c.WayY * c.Speed, Here = true };
         Place(c);
+        if (fresh) c.Came++;
         if (fresh) Place(c);                                // so that it isn't drawn on its way from where it was
     }
 
@@ -226,7 +227,7 @@ public sealed partial class Cars
             {
                 var (x, y, r) = o.Circle(e);
                 float d = Meets(way, new(dx + x, dy + y, o.Z), wide - o.Radius + r, step);
-                if (d < 0 && j == _cars.Length) d = MeetsSoon(c, way, new(dx + x, dy + y, o.Z), new(o.Vx, o.Vy, 0), wide - o.Radius + r, step);
+                if (d < 0 && IsPlayer(j)) d = MeetsSoon(c, way, new(dx + x, dy + y, o.Z), new(o.Vx, o.Vy, 0), wide - o.Radius + r, step);
                 if (d < 0) continue;
                 d -= c.Kind.Half + r;
                 if (d < c.Gap) (c.Gap, c.Blocker) = (d, j < _cars.Length ? j : j == _cars.Length ? TrafficCar.Player : TrafficCar.Thing - (j - _cars.Length - 1));
@@ -429,7 +430,13 @@ public sealed partial class Cars
     /// <summary>The player keeps to no rules: whoever would be hit within the next seconds waits, but not for ever.</summary>
     bool PlayerCrosses(TrafficCar c, Link turn)
     {
-        ref readonly var o = ref _shapes[_cars.Length];
+        for (int j = _cars.Length; j < _shapeCount; j++) if (IsPlayer(j) && Crosses(j, c, turn)) return true;
+        return false;
+    }
+
+    bool Crosses(int player, TrafficCar c, Link turn)
+    {
+        ref readonly var o = ref _shapes[player];
         if (o.Speed < 2 || Waited(c) > 2 * Patience) return false;
         float x = (float)(o.X - turn.X), y = (float)(o.Y - turn.Y);
         if ((o.X - c.X) * c.WayX + (o.Y - c.Y) * c.WayY < 0) return false;      // it comes from behind
@@ -447,10 +454,10 @@ public sealed partial class Cars
     /// <summary>Will somebody drive over the end of this link within some seconds?</summary>
     bool Comes(TrafficCar c, Link link, float seconds)
     {
-        for (int j = 0; j <= _cars.Length; j++)
+        for (int j = 0; j < _shapeCount; j++)
         {
             ref readonly var o = ref _shapes[j];
-            if (j == c.Number || !o.Here || j == _cars.Length && o.Speed < .4f) continue;
+            if (j == c.Number || !o.Here || j >= _cars.Length && (!IsPlayer(j) || o.Speed < .4f)) continue;
             // two that wait at the same thing from both sides: the first of them that goes has its whole way
             bool around = j < _cars.Length && _cars[j].Around;
             if (!around && c.Merges && j < _cars.Length && _cars[j].Merges) continue;
@@ -488,10 +495,10 @@ public sealed partial class Cars
 
     bool Beside(TrafficCar c)
     {
-        for (int j = 0; j <= _cars.Length; j++)
+        for (int j = 0; j < _shapeCount; j++)
         {
             ref readonly var o = ref _shapes[j];
-            if (j == c.Number || !o.Here) continue;
+            if (j == c.Number || !o.Here || j >= _cars.Length && !IsPlayer(j)) continue;
             float dx = (float)(o.X - c.X), dy = (float)(o.Y - c.Y), along = dx * c.WayX + dy * c.WayY, left = dy * c.WayX - dx * c.WayY, faster = o.Vx * c.WayX + o.Vy * c.WayY - c.Speed;
             if (MathF.Abs(left) is >= 1.7f and <= 6 && o.Vx * c.WayX + o.Vy * c.WayY >= -1 && along >= (c.Speed < 1 && faster < 4 ? -6 : -8 - 5 * Math.Max(faster, 0)) && along <= 10 + 5 * Math.Max(-faster, 0)) return true;
         }

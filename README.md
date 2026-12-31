@@ -39,7 +39,7 @@ Windows asks the host once whether the game may use the network: allow private n
 
 To try it on one computer, start the game two or three times with `dotnet run -c Release -- --local --size 900x560` and join `127.0.0.1`. With `--local` the host can only be reached from the same computer, and Windows asks nothing.
 
-The time, the weather and the lightning are the host's, so only the keys and panels there change them. Crates and other loose things, people, quests and traffic are each player's own for now.
+The time, the weather and the lightning are the host's, so only the keys and panels there change them. The traffic is the same for all too: the host's computer calculates it around everybody, and whoever hits a car moves it until it lies still. Its cars are shared out between players who are far from each other. Crates and other loose things, people and quests are each player's own for now.
 
 ## Files to edit
 
@@ -71,7 +71,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 - `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. A hit swings the body on them, by how much of the speed it takes. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Damage`: how a car bends, from the list of hits it took: dents, scratches, cracks, loose and lost parts, and repairs. The same list always gives the same car. No graphics; `Car.Struck` reports the hits, `BentCar.cs` makes the model, `CityDamage.cs` swaps it in. The other cars bend on a coarser grid (`HitCars.cs`), and what falls off lies on the road (`LostParts.cs`). `--damage DIR [car]` saves pictures of damaged cars.
-- `Online`: playing together over UDP: messages, joining, what arrives in order, and how the cars of the others move smoothly although packets come late or not at all. No graphics, no packages. Each computer drives its own car and says where it is; the host passes everything on. `CityOnline.cs` and `CityOthers.cs` are the game's side.
+- `Online`: playing together over UDP: messages, joining, what arrives in order, and how the cars of the others move smoothly although packets come late or not at all. No graphics, no packages. Each computer drives its own car and says where it is; the host passes everything on. `CityOnline.cs`, `CityOthers.cs` and `SharedTraffic.cs` are the game's side, and `Traffic/Shared.cs` is the traffic of several players.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time and the wind. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Online;
 
-/// <summary>What the players tell each other for certain. From Sky on only the host does.</summary>
+/// <summary>What the players tell each other for certain. From Sky on only the host does, but everybody says Dent.</summary>
 public enum Kind : byte
 {
     /// <summary>The car that somebody drives from now on, or the same one repaired: the name of its file. It is whole.</summary>
@@ -15,6 +15,8 @@ public enum Kind : byte
     /// <summary>Hour, clouds and haze.</summary>
     Sky,
     Strike,
+    /// <summary>A car of the traffic was hit: its number, and the hit, see Bump.</summary>
+    Dent,
     /// <summary>What the host's city is made of now, as in Same.</summary>
     Files,
     Comes, Goes,
@@ -31,7 +33,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 3;
+    public const ushort Version = 4;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -73,6 +75,14 @@ public abstract class Party : IDisposable
     private protected (uint Stamp, Pose Pose)? Own;
     readonly Limits _limits = new(1);
     readonly List<byte[]> _waits = [];                                  // what is said too fast. Nothing of it gets lost, or the cars would look different everywhere
+
+    /// <summary>What there is to tell somebody about the traffic in this packet, in no more than so many bytes. It may get lost.</summary>
+    public delegate ReadOnlySpan<byte> Adds(int to, int most);
+    public delegate void Heard(int from, ReadOnlySpan<byte> bytes);
+    public Adds? AboutTraffic;
+    /// <summary>What another one told about it.</summary>
+    public Heard? OfTraffic;
+    const int MostTraffic = 700;                                        // bytes in a packet
 
     private protected Party(IWire wire) => Wire = wire;
 
@@ -158,7 +168,7 @@ public abstract class Party : IDisposable
         return true;
     }
 
-    /// <summary>The poses of all but one, as sections.</summary>
+    /// <summary>The poses of all but one, and the traffic for that one, as sections.</summary>
     private protected ReadOnlySpan<byte> Poses(Func<int, (uint Stamp, Pose Pose)?> of, int but)
     {
         var w = new Writer(_loose);
@@ -172,6 +182,7 @@ public abstract class Party : IDisposable
             pose.Write(ref o);
             Link.Put(ref w, Section.Pose, o.Written);
         }
+        if (AboutTraffic != null && AboutTraffic(Math.Max(but, 0), MostTraffic) is { Length: > 0 } traffic) Link.Put(ref w, Section.Traffic, traffic);
         return w.Written;
     }
 

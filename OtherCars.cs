@@ -154,6 +154,13 @@ sealed class OtherCars(Party party, Car car)
         car.Shove(way * (all - felt), hit.At);
     }
 
+    /// <summary>Who is there, for the traffic.</summary>
+    public void Players(List<Traffic.Player> all)
+    {
+        all.Clear();
+        foreach (var o in _all) if (o.There) all.Add(new(o.Now.X, o.Now.Y, o.Now.Height, o.Now.Heading, o.Values.Length, o.Values.Width, new(o.Now.Velocity.X, o.Now.Velocity.Y)));
+    }
+
     /// <summary>To draw. Null: nobody is there.</summary>
     public Pose? Seen(int number) => !_all[number].There ? null : Pose.Between(_all[number].Before, _all[number].Now, Step, car.Share);
 }

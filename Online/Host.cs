@@ -64,6 +64,9 @@ public sealed class Host : Party
         foreach (var g in _guests) g?.Link.Say(message);
     }
 
+    /// <summary>Tells one who has just come what happened before.</summary>
+    public void SayTo(int number, Kind kind, ReadOnlySpan<byte> data) => _guests[number]?.Link.Say(Message(0, kind, 0, data, true));
+
     void Remember(int from, byte[] message)
     {
         var kind = (Kind)message[1];
@@ -97,6 +100,7 @@ public sealed class Host : Party
             var bytes = r.Bytes(r.Short());
             if (!r.Ok) return;
             if (section == Section.Pose) Moves(n, guest, bytes);
+            else if (section == Section.Traffic) OfTraffic?.Invoke(n, bytes);
             else if (section == Section.Message && guest.Messages.May(Now) && guest.Link.Next(bytes, out var message) && !Says(n, message)) { guest.Link.Bye(); Leaves(n); return; }
         }
     }
@@ -120,7 +124,7 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Shove) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
