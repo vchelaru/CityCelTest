@@ -964,6 +964,7 @@ public class CommandTests
         Assert.Contains("this stretch: 0:03 to", second);
         Assert.Matches(@"most draws: [1-9]\d* at 0:\d\d, Alpha\..*\nmost triangles: \d+\.\d M at 0:\d\d, Alpha\.", second);
         Assert.DoesNotContain("OVER THE BUDGET", second);
+        Assert.Matches(@"something new came into view at least every \d+ s|nothing new came into view for 20 s or more, (once|\d+ times)", second);
         Assert.Contains("no hits", second);                                  // the van is wide, and cars stand at both curbs of that street
         Assert.Contains("\n361 ! wind blows=", Recorded("2"));               // from its own first step on
         Assert.DoesNotContain("NOT of this drive", first + second);           // the game drives exactly what was driven without it

@@ -93,6 +93,13 @@ static class DriveCommand
         }
         run.Dispose();
 
+        // ---- where nothing new came
+        var materials = new Palette(CityFiles.Materials);
+        var highs = new Dictionary<string, float>();
+        float High(string name) => highs.TryGetValue(name, out float high) ? high : highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
+        var world = new World(region, playground, country);
+        string dull = Dull.Of(region, p => world.GroundAt(p).Height, High).Report(run.Steps, from, region, Clock);
+
         // ---- the pictures
         int all = run.Steps.Count - from;
         var shown = (every is { } e ? Enumerable.Range(1, all).Where(i => i % Steps(e) == 0).Append(all) : Enumerable.Range(1, Pictures).Select(i => (int)((long)all * i / Pictures))).Where(i => i > 0).Distinct().Select(i => run.Steps[from + i - 1]).ToArray();
@@ -123,6 +130,7 @@ static class DriveCommand
         foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, run.Steps[a - 1].InWorld, run.Steps[a - 1].Heading)}\n"));
         text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, run.Steps[x.Step - 1].InWorld, run.Steps[x.Step - 1].Heading)}\n"))));
         text.Append(Drawing(counts, region));
+        text.Append(dull);
         if (!same) text.Append("the pictures are NOT of this drive: in the game the car went another way\n");
         text.Append("pictures, each also as a file of its own:\n");
         foreach (var s in shots) text.Append($"  {s.Name}.png  {s.Label}\n");
