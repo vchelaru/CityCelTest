@@ -48,7 +48,11 @@ static class CompareCommand
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var sheet = new Sheet(path, 2, spots.Length * 2);
         foreach (var (shots, name, city, column) in new[] { (before, "BEFORE", was, 0), (after, "AFTER", now, 1) })
-            Take(city == was && land != null, new CityRuns(shots.Select((s, i) => s with { Label = $"{name} {spots[i]}" }), Path.GetDirectoryName(path)!, null) { City = city, Sheet = sheet, Cell = i => i * 2 + column });
+        {
+            Kept.Writes = city == now && args.Get("plan") == null;
+            // on the land of the game, so that it is the one that is kept
+            Take(city == was && land != null, new CityRuns(shots.Select((s, i) => s with { Label = $"{name} {spots[i]}" }), Path.GetDirectoryName(path)!, null) { City = city, Built = CityGame.Play(city), Sheet = sheet, Cell = i => i * 2 + column });
+        }
         static CityGame Take(bool aside, CityRuns runs) => aside ? CityFiles.Aside(() => CityGame.Take(runs)) : CityGame.Take(runs);
         return ($"{text}\n{(missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "")}{path}", 0);
     }
