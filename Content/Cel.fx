@@ -1309,11 +1309,11 @@ sampler2D GroundSampler = sampler_state
 float4 WaterAt[3];
 static const float3 WaterSlim = float3(1.9, 1.4, 1.6);
 
-// What kind of ground it is, and for sand and water the meters to the shore / 64, below 0 on the water. flow: where a point of water is in a river, see GroundPaint.Flowing
+// What kind of ground it is, and for sand and water the meters to the shore / 64, below 0 on the water. For what has no kind: 1 in a tunnel, else 0. flow: where a point of water is in a river, see GroundPaint.Flowing
 float2 GroundKind(inout SolidIn i, out float3 flow)
 {
     float2 what = float2(floor(i.Mid.a * 255 - 100 + .5), i.Normal.w);
-    if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what.x = 0;
+    if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what = float2(0, step(abs(what.x - 100), .5));
     flow = i.Normal.xyz;
     if (what.x > 4.5) i.Normal.w = 0;
     if (what.x > 5.5) i.Normal.xyz = float3(0, 0, 1);
@@ -1415,28 +1415,94 @@ float3 Patched(float3 at, float2 what, float3 c, float night)
     return lerp(c, saturate(c * by), step(.5, what.x));
 }
 
-float4 GroundPS(SolidOut i) : COLOR0
+// ---- the hail that lies on the ground, small grains between those of Hail.cs and on to far away
+float4 HailLies;                    // xy: where the renderer's point is among the cells, z: meters of a cell, in which one grain lies, w: how much lies there, 0 to 1
+float3 HailWhite;                   // x: how many times as large as they are the grains get drawn / 100, y: the share of the ground that all hide from above, z: the most that they hide
+
+// One grain in each cell of that many meters, round in the picture. at: in the smallest cells, and right, down: how it changes from pixel to pixel
+float Grains(float2 at, float2 right, float2 down, float times, float pixel)
+{
+    float2 p = at / times, cell = floor(p - .5);
+    float turns = right.x * down.y - right.y * down.x, white = 0, least = pixel * Super * 1.3;
+    turns = times * (turns < 0 ? -1 : 1) / max(abs(turns), 1e-9);
+    for (int k = 0; k < 4; k++)                     // those of the four closest cells
+    {
+        float2 of = cell + float2(k % 2, k / 2), key = of - floor(of * times / 1024) * (1024 / times);
+        float a = Chance(key + times), b = frac(a * 91.7), c = frac(a * 1013.3);
+        float2 v = of + float2(a, b) - p;
+        float wide = (.5 + .6 * c * c) * HailWhite.x * sqrt(times), drawn = max(wide, least);
+        float away = length(float2(v.x * down.y - v.y * down.x, v.y * right.x - v.x * right.y) * turns);
+        white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(frac(a * 7919.3), HailLies.w));
+    }
+    return white;
+}
+
+// How white a place is. Grains are round, so the flatter the eye looks along the ground, the more of it they hide: it gets whiter all the way from the car to far away.
+float Hailed(float3 at, float3 n, bool dry)
+{
+    float3 to = at - Eye;
+    float far = length(to), pixel = far / PixelsPerMeter, flat = max(-dot(to, n) / far, .003);
+    float share = smoothstep(.55, .8, n.z) * dry;
+    float2 p = at.xy / HailLies.z + HailLies.xy, right = ddx(p), down = ddy(p);
+    // each step has cells twice as wide, so that none gets smaller than a few pixels, and one step turns into the next
+    float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = exp2(min(floor(step1), 9));
+    float grains = lerp(Grains(p, right, down, times, pixel), Grains(p, right, down, times * 2, pixel), frac(step1));
+    // what is too small to be seen by itself, a little more in some places than in others
+    float even = HailWhite.z * (1 - exp(-HailLies.w * HailWhite.y * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
+    return share * lerp(even, 1, grains);
+}
+
+static const float3 HailLight = float3(1, 1, 1), HailMid = float3(.94, .965, 1), HailShade = float3(.80, .87, .97);
+// the grains are as bright under a cloud as in the sun
+float3 HailInShade() { return lerp(Tint(HailShade, TintShade), Tint(HailLight, TintLight), .85); }
+
+// hail: as white as that, and the light and the shade that lie on it stay
+float4 OnGround(SolidOut i, bool hail)
 {
     float3 flow = i.Normal;
     bool wet = i.Mirror.x > 5.5;
     if (wet) i.Normal = float3(0, 0, 1);
+    float white = 0;
+    if (hail)
+    {
+        white = Hailed(i.World.xyz, normalize(i.Normal), !wet && (i.Mirror.x > .5 || i.Mirror.y < .5));
+        i.Light.rgb = lerp(i.Light.rgb, Tint(HailLight, TintLight), white);
+        i.Mid = lerp(i.Mid, Tint(HailMid, TintMid), white);
+        i.Shade = lerp(i.Shade, HailInShade(), white);
+    }
     float3 c = Shaded(i);
     // not a ?: which would work out both
     if (wet) c = Rippled(i.World.xyz, i.Mirror, flow, c, i.Shade, 0);
+    else if (hail) c = lerp(Patched(i.World.xyz, i.Mirror, c, 0), c, white);
     else c = Patched(i.World.xyz, i.Mirror, c, 0);
     return float4(Aired(c, i.World.xyz), MarkRoom);
 }
 
-float4 NightGroundPS(NightOut i) : COLOR0
+float4 OnNightGround(NightOut i, bool hail)
 {
     float3 flow = i.Normal.xyz;
     bool wet = i.Cell.x > 5.5;
     if (wet) i.Normal.xyz = float3(0, 0, 1);
+    float white = 0;
+    if (hail)
+    {
+        white = Hailed(i.World.xyz, normalize(i.Normal.xyz), !wet && (i.Cell.x > .5 || i.Cell.y < .5));
+        i.Light = lerp(i.Light, Tint(HailLight, TintLight), white);
+        i.Mid = lerp(i.Mid, Tint(HailMid, TintMid), white);
+        i.Shade = lerp(i.Shade, HailInShade(), white);
+        i.Painted.rgb = lerp(i.Painted.rgb, HailLight, white);
+    }
     float3 c = NightColor(i, false, true, true);
     if (wet) c = Rippled(i.World.xyz, i.Cell.xy, flow, c, i.Shade, 1);
+    else if (hail) c = lerp(Patched(i.World.xyz, i.Cell.xy, c, 1), c, white);
     else c = Patched(i.World.xyz, i.Cell.xy, c, 1);
     return float4(Aired(c, i.World.xyz), MarkRoom);
 }
+
+float4 GroundPS(SolidOut i) : COLOR0 { return OnGround(i, false); }
+float4 HailGroundPS(SolidOut i) : COLOR0 { return OnGround(i, true); }
+float4 NightGroundPS(NightOut i) : COLOR0 { return OnNightGround(i, false); }
+float4 NightHailGroundPS(NightOut i) : COLOR0 { return OnNightGround(i, true); }
 
 // ------------------------------------------------------------ faraway towns: a box for each building, see FarTowns.cs
 float4 TownAt;                      // from the renderer's point to that of the town, and w: meters from the eye where the models of its buildings end, or 0 when they aren't there
@@ -1526,6 +1592,8 @@ float4 NightBoxPS(NightFadeOut i) : COLOR0
 technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); PixelShader = compile ps_3_0 NightBoxPS(); } }
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
+technique HailGround { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 HailGroundPS(); } }
+technique NightHailGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightHailGroundPS(); } }
 
 // ------------------------------------------------------------ lightning, see Bolts.cs
 float4 FlashAt;                     // where a flash is brightest, w: 1 / meters that it lights up the clouds around it

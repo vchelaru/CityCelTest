@@ -296,6 +296,28 @@ public class LandGroundTests
         Assert.True(squares > 1);
     }
 
+    /// <summary>While the game starts, all processors make the ground, and later one thread in short steps: the triangles and their order are the same.</summary>
+    [Fact]
+    public void TheGroundIsTheSameFromOneThreadAndFromAll()
+    {
+        var tiles = Tiles.Value;
+        var mesh = new CityMesh(Real.Value, Folder.Materials);
+        var at = Real.Value.Hubs[0].Bounds;
+        int square = Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(at.X0, at.Y0));                 // with a part of a town, which is left out
+        Same(atOnce => new CityMesh(mesh).Tile(null, tiles[square], atOnce));
+        Same(atOnce => new CityMesh(mesh).Whole(null, tiles, atOnce));
+
+        static void Same(Func<bool, IEnumerable<CelModel?>> make)
+        {
+            var (one, all) = (make(false).Last(m => m != null)!, make(true).Last(m => m != null)!);
+            Assert.True(one.Triangles > 1000);
+            Assert.Equal(one.Triangles, all.Triangles);
+            Assert.True(one.Corners.AsSpan().SequenceEqual(all.Corners));
+            Assert.True(Enumerable.Range(0, one.Triangles * 3).All(i => one.Corner(i / 3, i % 3) == all.Corner(i / 3, i % 3)));
+            Assert.Equal(one.Sections, all.Sections);
+        }
+    }
+
     /// <summary>In a tall window a river stopped in the middle of the map, where the known land ends.</summary>
     [Fact]
     public void RiversOnTheMapGoOnPastTheEndOfTheLand()

@@ -8,12 +8,17 @@ public sealed class RainBuffers : IDisposable
 {
     static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
     static readonly RasterizerState Faces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = OperatingSystem.IsBrowser() };      // drops may be closer than the first surface
+    /// <summary>After so many cells the grains that the shader paints on the ground repeat, as Cel.fx has it.</summary>
+    const int Cells = 1024;
     readonly GraphicsDevice _device;
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectParameter _color;
+    readonly EffectParameter _color, _lies, _white;
     readonly Kind _rain, _hail;
+
+    /// <summary>How much hail lies on the ground, 0 to 1. More than 0: the ground gets white, also far away, see Hailed in Cel.fx.</summary>
+    public float Lies { get; private set; }
 
     /// <summary>What falls, and how it is drawn.</summary>
     sealed class Kind(GraphicsDevice device, EffectPass pass)
@@ -43,6 +48,7 @@ public sealed class RainBuffers : IDisposable
     {
         _device = device;
         (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
+        (_lies, _white) = (fx.Parameters["HailLies"], fx.Parameters["HailWhite"]);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
@@ -56,6 +62,9 @@ public sealed class RainBuffers : IDisposable
         _rain.Places?.Dispose();
         _hail.Places?.Dispose();
     }
+
+    /// <summary>Where a coordinate of the world is among the cells of so many meters.</summary>
+    internal static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
 
     /// <summary>For the next picture. As Rain.Write, and Rain.OnCar with skin and body. color: of the drops in the light of now.</summary>
     public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color, System.Numerics.Vector3 rides, RainSkin? skin, System.Numerics.Matrix4x4 body)
@@ -77,6 +86,11 @@ public sealed class RainBuffers : IDisposable
             if (skin != null) count += hail.OnCar(_hail.Lines.AsSpan(count), plan, rain, eye.ToNumerics(), skin, body, roofs, late);
         }
         _hail.Take(count, color);
+        Lies = hail.Lying(plan, rain);
+        if (Lies == 0) return;
+        float room = Hail.Room(plan, rain) * .39f;
+        _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
+        _white.SetValue(new Vector3(plan.Large / 100, .026f, .7f));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>

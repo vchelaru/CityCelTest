@@ -64,8 +64,35 @@ public sealed partial class CityMesh
         }
     }
 
-    /// <summary>The ground of one square of the land.</summary>
-    public IEnumerable<CelModel?> Tile(ToGraphics? graphics, LandTile t)
+    /// <summary>
+    /// The sections of a model that share no corners, one behind the other, each made in a mesh of its own. atOnce: the game waits for it, so all processors make them.
+    /// The number of triangles of each goes into sections, unless it is 0 and none stay empty.
+    /// </summary>
+    IEnumerable<object?> Sections(int n, bool atOnce, List<int> sections, bool empty, Func<CityMesh, int, IEnumerable<object?>> steps)
+    {
+        if (atOnce && !Beside.Alone)
+            foreach (var part in Beside.Each(n, i => { var mesh = new CityMesh(this); foreach (var _ in steps(mesh, i)) { } return mesh; })) Append(part);
+        else
+            for (int i = 0; i < n; i++)
+            {
+                yield return null;
+                var mesh = new CityMesh(this);
+                foreach (var _ in steps(mesh, i)) yield return null;
+                Append(mesh);
+            }
+
+        void Append(CityMesh part)
+        {
+            int from = _v.Count;
+            _v.AddRange(part._v);
+            _e.AddRange(part._e);
+            foreach (int i in part._i) _i.Add(from + i);
+            if (empty || part._i.Count > 0) sections.Add(part._i.Count / 3);
+        }
+    }
+
+    /// <summary>The ground of one square of the land. atOnce: see Sections.</summary>
+    public IEnumerable<CelModel?> Tile(ToGraphics? graphics, LandTile t, bool atOnce = false)
     {
         const int N = LandTile.N, M = LandTile.Parts + 1, Block = N / 8;
         const double step = LandTile.Step, small = step / LandTile.Parts;
@@ -73,17 +100,17 @@ public sealed partial class CityMesh
         var z = t.Corners;
         var kinds = new float[(N + 1) * (N + 1) * F];
         foreach (var _ in t.Look.Lie(t.X0, t.Y0, N + 1, N + 1, (int)(LandLook.Rough / step), kinds)) yield return null;
-        var cut = new LandCut(t.Look);
-        var sheets = new Sheets(this, cut, t.Look.Ground);
         var sections = new List<int>();
-        int before = 0;
         Vector3 At(int i, int j, float up) => new((float)(t.X0 + i * step), (float)(t.Y0 + j * step), up);
         var normals = new Vector3[N + 1, N + 1];
         for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++) normals[j, i] = Climbs(kinds.AsSpan((j * (N + 1) + i) * F, F));
-        for (int block = 0; block < 64; block++)
+        foreach (var _ in Sections(64, atOnce, sections, false, Ground)) yield return null;
+        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
+
+        IEnumerable<object?> Ground(CityMesh mesh, int block)
         {
-            yield return null;
-            _corners.Clear();
+            var cut = new LandCut(t.Look);
+            var sheets = new Sheets(mesh, cut, t.Look.Ground);
             int i0 = block % 8 * Block, j0 = block / 8 * Block;
             for (int j = j0; j < j0 + Block; j++)
             {
@@ -133,7 +160,7 @@ public sealed partial class CityMesh
                 // a town's ground runs on over the border, and its streets lie lower than the top of this
                 if (t.Look.Ground.InTown(t.X0 + (i + p) * step / 2, t.Y0 + (j + q) * step / 2)) return;
                 int a = j * (N + 1) + i, b = q * (N + 1) + p;
-                WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall);
+                mesh.WallDown(cut, At(i, j, z[a].Z), At(p, q, z[b].Z), normals[j, i], normals[q, p], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandTile.Wall);
             }
             for (int k = 0; k < Block; k++)
             {
@@ -142,11 +169,7 @@ public sealed partial class CityMesh
                 if (i0 == 0) Down(0, j0 + k + 1, 0, j0 + k);
                 if (i0 + Block == N) Down(N, j0 + k, N, j0 + k + 1);
             }
-            if (_i.Count / 3 == before) continue;                       // all of it lies in a town
-            sections.Add(_i.Count / 3 - before);
-            before = _i.Count / 3;
         }
-        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
     }
 
     /// <summary>
@@ -421,7 +444,7 @@ public sealed partial class CityMesh
     public HillShade? Hills { get; private set; }
 
     /// <summary>The whole land with large squares, a section for each square of LandTiles, and the sea around it. Where woods stand it is as high as they are.</summary>
-    public IEnumerable<CelModel?> Whole(ToGraphics? graphics, LandTiles tiles)
+    public IEnumerable<CelModel?> Whole(ToGraphics? graphics, LandTiles tiles, bool atOnce = false)
     {
         const int n = LandFar.N;
         const double step = LandTile.Size / n;
@@ -437,16 +460,16 @@ public sealed partial class CityMesh
         yield return null;
         var normals = new Vector3[z.Length];
         for (int i = 0; i < normals.Length; i++) normals[i] = Climbs(kinds.AsSpan(i * F, F));
-        var cut = new LandCut(look);
-        Action<LandCut.Piece, string> put = Put;
-        var d = new float[24];
         var streams = land.Streams.SelectMany(s => Enumerable.Range(0, (s.Points.Length - 1) / 3).Select(i => (s, i: i * 3))).ToLookup(s => (int)((s.s.Points[s.i].At.Y - first.Y0) / LandTile.Size) * nx + (int)((s.s.Points[s.i].At.X - first.X0) / LandTile.Size));
         var sections = new List<int>();
-        int before = 0;
-        for (int t = 0; t < tiles.Count; t++)
+        foreach (var _ in Sections(tiles.Count, atOnce, sections, true, Square)) yield return null;
+        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
+
+        IEnumerable<object?> Square(CityMesh mesh, int t)
         {
-            if (t % 4 == 0) yield return null;
-            _corners.Clear();
+            var cut = new LandCut(look);
+            Action<LandCut.Piece, string> put = mesh.Put;
+            var d = new float[24];
             for (int j = t / nx * n; j < (t / nx + 1) * n; j++)
                 for (int i = t % nx * n; i < (t % nx + 1) * n; i++)
                 {
@@ -463,13 +486,13 @@ public sealed partial class CityMesh
                             (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = ((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k], n.X, n.Y, n.Z, water[k] * 32);
                             kinds.AsSpan(k * F, LandLook.Kinds.Length).CopyTo(v[LandCut.First..]);
                         }
-                        if (wet == 3) Put(p, "water");
+                        if (wet == 3) mesh.Put(p, "water");
                         else if (wet == 0) cut.Kinds(p, put);
                         else
                         {
                             LandCut.Piece sea = cut.Take(), dry = cut.Take();
                             cut.Split(p, d, sea, dry);
-                            if (sea.Count > 2) Put(sea, "water");
+                            if (sea.Count > 2) mesh.Put(sea, "water");
                             if (dry.Count > 2) cut.Kinds(dry, put);
                             cut.Give(sea); cut.Give(dry);
                         }
@@ -482,7 +505,7 @@ public sealed partial class CityMesh
             {
                 if (water[a] < 0 && water[b] < 0) return;
                 Vector3 At(int k) => new((float)(first.X0 + k % w * step), (float)(first.Y0 + k / w * step), z[k]);
-                WallDown(cut, At(a), At(b), normals[a], normals[b], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandFar.Wall);
+                mesh.WallDown(cut, At(a), At(b), normals[a], normals[b], kinds.AsSpan(a * F, F), kinds.AsSpan(b * F, F), LandFar.Wall);
             }
             int corner = t / nx * n * w + t % nx * n;
             for (int k = 0; k < n; k++)
@@ -503,17 +526,15 @@ public sealed partial class CityMesh
                 }
                 int river = land.Streams.IndexOf(s);
                 double turns = double.NaN;
-                int Bank(int k, int side) => Wet(On(k, side), side == 0 ? -(float)s.Points[k].Half : 0, river, ref turns);
+                int Bank(int k, int side) => mesh.Wet(On(k, side), side == 0 ? -(float)s.Points[k].Half : 0, river, ref turns);
                 for (int side = -1; side < 1; side++)
                 {
                     int e = Bank(i, side), g = Bank(i + 3, side + 1);
-                    _i.AddRange([e, Bank(i + 3, side), g, e, g, Bank(i, side + 1)]);
+                    mesh._i.AddRange([e, Bank(i + 3, side), g, e, g, Bank(i, side + 1)]);
                 }
             }
-            sections.Add(_i.Count / 3 - before);
-            before = _i.Count / 3;
+            yield break;
         }
-        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
     }
 
     /// <summary>The surface and paint of the roads over the land, a model for each road.</summary>
@@ -544,6 +565,7 @@ public sealed partial class CityMesh
                     {
                         double f0 = (s0 - t.S0) / (t.S1 - t.S0), f1 = (s1 - t.S0) / (t.S1 - t.S0);
                         if (s0 < from || s0 >= from + Chunk) continue;
+                        _dry = f.Over!.Kind((s0 + s1) / 2) == "tunnel";
                         double r0 = t.Right0 + (t.Right1 - t.Right0) * f0, r1 = t.Right0 + (t.Right1 - t.Right0) * f1, l0 = t.Left0 + (t.Left1 - t.Left0) * f0, l1 = t.Left0 + (t.Left1 - t.Left0) * f1;
                         Quad(On(f, s0, r0, up), On(f, s1, r1, up), On(f, s1, l1, up), On(f, s0, l0, up), t.Kind == "line" ? "paint" : t.Kind, t.Kind == "road" ? 0 : .035f);
                         if (t.Kind != "road") continue;
@@ -560,6 +582,7 @@ public sealed partial class CityMesh
                         Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), "bank", 0);
                     }
                 }
+                _dry = false;
                 sections.Add(_i.Count / 3 - before);
                 before = _i.Count / 3;
             }

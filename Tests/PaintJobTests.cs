@@ -52,6 +52,14 @@ public class PaintJobTests
     [Fact]
     public void A_car_is_painted_only_below_the_limit_of_damage() => Assert.Equal((false, true, true), (PaintJobs.Refuses(Plan, 19), PaintJobs.Refuses(Plan, 20), PaintJobs.Refuses(Plan, 100)));
 
+    /// <summary>As another player says it.</summary>
+    [Fact]
+    public void A_look_is_found_by_its_name_or_is_none()
+    {
+        Assert.Same(Cherry, Plan.Named("Cherry"));
+        foreach (string? unknown in new[] { null, "", "cherry", "Mint ice", "\ufffd\0[" }) Assert.Null(Plan.Named(unknown));
+    }
+
     [Theory]
     [InlineData("look Cherry: pink gold 5", "line 1: 'gold' is not among")]
     [InlineData("money 5\nlook Cherry: pink 5", "line 2: write look")]
