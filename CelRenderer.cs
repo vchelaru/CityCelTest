@@ -314,12 +314,15 @@ public sealed class CelRenderer : IDisposable
     const int ShadowSize = 2048;
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
-    /// <summary>The scene is drawn at so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
+    /// <summary>The scene is drawn at so many times the size of the window, on top of MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
-    /// <summary>Of MSAA. Another number only for measurements.</summary>
-    internal int Samples = 4;
+    /// <summary>Of MSAA, for each pixel that is drawn. At 2x two are enough: with the four pixels for one of the window that makes eight.</summary>
+    internal int Samples => OtherSamples ?? (Super >= 2 ? 2 : 4);
+    /// <summary>For measurements.</summary>
+    internal int? OtherSamples;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
+    internal int DrawnSamples => _big?.MultiSampleCount ?? 0;
     internal const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail

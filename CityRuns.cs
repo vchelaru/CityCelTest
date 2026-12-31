@@ -536,7 +536,7 @@ public sealed class CityRuns
     // Each block has its time of day, so that those in which other programs drew can be left out. Windows counts that as "GPU Engine".
     readonly bool _sharpBench;
     readonly int _rounds = 4;
-    static readonly (float Super, int Samples, int Queue)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, 2)), (2, 0, 2), (1, 0, 2), (.5f, 0, 2), (2, 4, 1), (2, 4, 100), (1, 4, 1), (1, 4, 100)];
+    static readonly (float Super, int Samples, int Queue)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, 2)), (2, 2, 2), (2, 0, 2), (1, 0, 2), (.5f, 0, 2), (2, 4, 1), (2, 4, 100), (1, 4, 1), (1, 4, 100)];
     static readonly string[] SharpPlaces = { "Sakura", "Tenjin", "Yatsuda north" };
     const int SharpBlock = 120, SharpSkipped = 20;
     readonly double[] _sharpMs = new double[SharpBlock - SharpSkipped];
@@ -556,7 +556,7 @@ public sealed class CityRuns
             game.Settle();
         }
         game.Drive(default, 1 / 60f);
-        (Super, game.Renderer.Samples, var queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        (Super, game.Renderer.OtherSamples, var queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
         game.Queue.Most = queue;
         return true;
     }
