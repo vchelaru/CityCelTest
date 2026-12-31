@@ -17,7 +17,9 @@ static class Help
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
             around a town lifts over the ground beside them, buildings that face no sidewalk,
             roads that no car can reach, every freeway driven both ways, and models that stop a car where only low ground is
-            to be seen.
+            to be seen. It also follows every lane of the traffic, and finds roads over the land that begin lower or higher than their
+            town, lanes that something stands in, and towns where cars can't turn around to get to a parking place. And it finds what
+            stands in the edge of a road, such as a tree of a "stands" line, and names a place beside it that is free.
             For a freeway that bends too tightly it searches via points that work, and says so when it finds none.
             It writes nothing. A missing model is no mistake in the plan, but counts for the exit code: "shot" exports it.
             Without mistakes it also prints where every ordered lot begins and ends along its road, and its middle.

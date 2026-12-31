@@ -182,7 +182,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _sharpness = new(Web || _runs.Active || mapOnly || Hidden.Asked ? null : Sharpness.File);        // pictures and measurements don't depend on what was chosen here
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
     }
 

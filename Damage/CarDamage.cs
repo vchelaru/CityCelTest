@@ -94,12 +94,14 @@ public sealed class CarDamage
     public float[] Wheels { get; } = new float[4];
     /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
     public float Leans(int wheel) => Math.Min(Wheels[wheel] * .06f, .16f);
-    /// <summary>The condition from which on the car is a wreck. 0: it never is, as the driven car.</summary>
+    /// <summary>In m/s: one hit that changes the car's speed by so much makes a wreck of it, and more of the smaller ones do. 0: none does, as for the driven car.</summary>
     public float GivesUp { get; set; }
     /// <summary>What a wheel of a wreck takes until it falls off, as Wheels.</summary>
     public float Holds { get; set; } = float.MaxValue;
     /// <summary>It can't drive any more.</summary>
-    public bool Wreck => GivesUp > 0 && Condition <= GivesUp;
+    public bool Wreck => Breaks(Strain, GivesUp);
+    /// <summary>What all hits together did to it, see Strains. Condition is at 0 long before one hit is hard enough.</summary>
+    public float Strain { get; private set; }
     public bool WheelOff(int wheel) => Wreck && Wheels[wheel] >= Holds;
     /// <summary>How the body lies where wheels are off, added to Sag, and how far its middle is down, in m: as close to the road at those corners as it can be while it stands on the others.</summary>
     public (Vector2 Sag, float Down) Lies
@@ -116,7 +118,7 @@ public sealed class CarDamage
     }
     /// <summary>How the body hangs on its bent springs, in radians. x: left side up, y: nose down.</summary>
     public Vector2 Sag { get; private set; }
-    /// <summary>What is left of the hood, from the foot of the windshield to the front, as x of the car. A car without one has less than nothing.</summary>
+    /// <summary>What is left of the hood, from the foot of the windshield, bent or as it was, to the front, as x of the car. A car without one has less than nothing.</summary>
     public (float Back, float Front) Hood
     {
         get
@@ -128,7 +130,7 @@ public sealed class CarDamage
                 for (int k = 0; k < 3; k++)
                 {
                     int i = Body.Corners[t * 3 + k];
-                    if (Body.StuffOf[t] is Stuff.Glass or Stuff.Glint && Body.Rest[i].Z > f.Belt - .1f) back = Math.Max(back, Now[i].X);
+                    if (Body.StuffOf[t] is Stuff.Glass or Stuff.Glint && Body.Rest[i].Z > f.Belt - .1f) back = Math.Max(back, Math.Max(Now[i].X, Body.Rest[i].X));
                     else if (Body.PartOf[i] is Part.Body or Part.Hood && MathF.Abs(Body.Rest[i].Y) < f.HoodSide && Body.Rest[i].Z > f.Belt - .25f) front = Math.Max(front, Now[i].X);
                 }
             }
@@ -172,11 +174,12 @@ public sealed class CarDamage
         for (int i = 0; i < 2; i++) Skirts[i] *= left;
         for (int i = 0; i < Trims.Length; i++) Trims[i] *= left;
         Condition = 100 - (100 - Condition) * left;
+        Strain *= left;
         if (left < .01f)
         {
             _events.Clear();
             Array.Clear(_touched);
-            Condition = 100;
+            (Condition, Strain) = (100, 0);
         }
         if (pose) Pose();
     }
@@ -188,8 +191,10 @@ public sealed class CarDamage
         for (var box = Part.Box; box <= Part.Box4; box++) Loose[(int)box] = 1;
     }
 
-    /// <summary>What a hit leaves of this condition.</summary>
-    public static float After(float condition, in Hit hit) => hit.Speed <= hit.Harmless ? condition : Math.Max(0, condition - .5f * MathF.Pow(hit.Speed - hit.Harmless, 1.5f));
+    /// <summary>How much a hit does to a car. That of several is added up.</summary>
+    public static float Strains(in Hit hit) => MathF.Pow(Math.Max(hit.Speed - hit.Harmless, 0), 1.5f);
+    /// <summary>Is this enough for a wreck?</summary>
+    public static bool Breaks(float strain, float givesUp) => givesUp > 0 && strain >= Strains(new(default, default, givesUp));
 
     /// <summary>False: too soft to leave anything.</summary>
     public bool Take(in Hit hit) => Take(hit, true);
@@ -200,7 +205,8 @@ public sealed class CarDamage
         if (over <= 0) return false;
         int seed = _events.Count * 7919 + 17;
         _events.Add(new(hit, 0));
-        Condition = After(Condition, hit);
+        Condition = Math.Max(0, Condition - .5f * Strains(hit));
+        Strain += Strains(hit);
         var dent = new Dent(this, hit, over, seed);
         bool worn = dent.Worn() > .75f;
         dent.Push();
