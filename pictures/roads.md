@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/banks-without-a-reason.jpg"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="480" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a><br>
+Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00
+
 <a href="2026-12-31-roads/bridges-over-nothing.jpg"><img src="2026-12-31-roads/bridges-over-nothing.jpg" width="480" alt="Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank"></a><br>
 Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank
 
