@@ -129,7 +129,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
         _shared = true;
-        if (Fronts.Is(Name)) Source = new(v, ix, e, _solidSizes, _glassSizes);
+        if (Fronts.Is(Fronts.Near(Name))) Source = new(v, ix, e, _solidSizes, _glassSizes);
         if (Tall.Lowers(Name) is var (tall, names))
         {
             (_tall, Lower) = (tall, new CelModel[names.Length]);

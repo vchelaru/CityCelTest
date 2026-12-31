@@ -98,6 +98,34 @@ public static class Things
         Car(20, -84, 70, "pink");
         Car(-58, -88, 90, "white");
         Car(-55.5f, -88, 90, "yellow");
+
+        // ---- in the bowl of the derby, from its middle: light things only, in piles between the pillars
+        var derby = Playground.Derby;
+        Vector2[] crates = [new(-30, -4), new(8, 28), new(-8, -28), new(30, -14), new(-12, 44), new(6, -10)],
+            cartons = [new(28, 12), new(-26, 16), new(10, -20), new(-18, -40), new(-30, -18), new(20, 22), new(-6, -52), new(32, -20)],
+            walls = [new(12, 38), new(-12, -38), new(-14, -6), new(16, -45)],
+            pins = [new(2, 0), new(-4, 20), new(18, -34), new(-20, 38), new(-12, -16), new(12, 12)];
+        for (int i = 0; i < crates.Length; i++) Pyramid("crate", derby + crates[i], 4 + i % 2, .7f);
+        foreach (var at in cartons) Pyramid("carton", derby + at, 4, .4f);
+        foreach (var at in walls)
+            for (int row = 0; row < 3; row++)
+                for (int i = 0; i < 8; i++) all.Add(new("crate", derby + at + new Vector2((i - 3.5f) * .72f, 0), row * .7f, 0));
+        // barrels as ten pins, the first one toward the way in
+        string[] colors = ["blue", "yellow", "vermilion"];
+        foreach (var at in pins)
+            for (int row = 0; row < 4; row++)
+                for (int i = 0; i <= row; i++) all.Add(new("barrel", derby + at + new Vector2(-row * .75f, (i - row / 2f) * .75f), 0, row + i, colors[(row + i) % 3]));
+        for (int i = 0; i < 32; i++) all.Add(new("cone", Playground.OnDerby((i + .5f) * MathF.Tau / 32, .9f), 0, 0));
+        // and single ones all over the floor, where no pile, no pillar and not the way in is
+        var taken = crates.Concat(cartons).Concat(walls).Concat(pins).Concat(Playground.DerbyPillars).ToArray();
+        for (int x = -36, n = 0; x <= 36; x += 6)
+            for (int y = -54; y <= 54; y += 6, n++)
+            {
+                var at = new Vector2(x + n * 7 % 5 - 2, y + n * 11 % 5 - 2);
+                if (at.X * at.X / (Playground.DerbyWide * Playground.DerbyWide) + at.Y * at.Y / (Playground.DerbyLong * Playground.DerbyLong) > .7f || at.X > 20 && MathF.Abs(at.Y) < 6) continue;
+                if (taken.Any(t => Vector2.Distance(t, at) < 6)) continue;
+                all.Add(n % 3 == 0 ? new("crate", derby + at, 0, n) : n % 3 == 1 ? new("carton", derby + at, 0, n) : new("barrel", derby + at, 0, n, colors[n % 3]));
+            }
         return all;
 
         void Car(float x, float y, float degrees, string color) => all.Add(new("car", new(x, y), 0, degrees * MathF.PI / 180, color));

@@ -2,6 +2,17 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-playground/derby-driving.jpg"><img src="2026-12-31-playground/derby-driving.jpg" width="480" alt="Derby arena mock, driving on the floor between pillars and things to push"></a><br>
+Derby arena mock, driving on the floor between pillars and things to push
+
+<a href="2026-12-31-playground/derby-rim.jpg"><img src="2026-12-31-playground/derby-rim.jpg" width="480" alt="Derby arena mock, from the rim: eight pillars, and piles of crates, cartons, barrels and cones"></a><br>
+Derby arena mock, from the rim: eight pillars, and piles of crates, cartons, barrels and cones
+
+<a href="2026-12-31-playground/derby-above.jpg"><img src="2026-12-31-playground/derby-above.jpg" width="480" alt="Mock of a demolition derby arena: an oval bowl west of the playground&#x27;s start, from above"></a><br>
+Mock of a demolition derby arena: an oval bowl west of the playground's start, from above
+
 ## 2026-12-28
 
 <a href="2026-12-28-playground/barrels.jpg"><img src="2026-12-28-playground/barrels.jpg" width="480" alt="Into the barrels"></a><br>

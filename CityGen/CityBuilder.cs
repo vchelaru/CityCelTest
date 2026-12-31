@@ -1202,7 +1202,8 @@ public sealed partial class CityBuilder
             double front = r.Class == "narrow" ? Math.Max(own.Front, .4) : own.Front;
             P(type, 0, front, 0, 0, walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, walls) : "", roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, roofs) : "");
             Free();
-            if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Width * .2 - .75, front + 1);       // inside its gate
+            Step(front);
+            if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Door - .75, front + 1);       // inside its gate
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
@@ -1280,6 +1281,7 @@ public sealed partial class CityBuilder
                 P(lot.Use.Type, 0, at, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls), Option("roof") ?? dice.Alternate("roof", k, roofs));
                 var t = dice.Alternate("trade", k, Trades);
                 P($"trade_{t.Word}_{t.Board}", Catalog.Width(lot.Use.Type) * .26, at, 0, 0, t.Cloth, t.Ink);
+                Step(at);
                 break;
             case "kura":
                 P("kura", 0, .1);
@@ -1302,6 +1304,9 @@ public sealed partial class CityBuilder
                 break;
         }
         Free();
+
+        // where an old house stands far enough back for it
+        void Step(double front) { if (lot.Home != null && set >= .4) P("step", Catalog.Door(lot.Use.Type), front - .19); }
 
         void Free()
         {
@@ -1379,7 +1384,8 @@ public sealed partial class CityBuilder
                 int left = r.Vertical ? d : -d;
                 if (c.Other.Rank <= r.Rank || zebra)
                 {
-                    double at = edge + d * (zebra ? 4.2 : .5);
+                    // a road without a sidewalk is asphalt up to the houses, and the line lies before all of it
+                    double at = zebra ? edge + d * 4.2 : c.Other.Flush ? c.U + d * (c.Edge + .15) : edge + d * .5;
                     Lay("line", Math.Min(at, at + d * .35), Math.Max(at, at + d * .35), left * .12, left * (r.Half - .4));
                 }
                 if (zebra && (r.Rank == 0 || c.Other.Rank == 0))
@@ -1398,7 +1404,7 @@ public sealed partial class CityBuilder
                 for (double u = Math.Ceiling(from / 9) * 9; u <= to; u += 9)
                 {
                     if (!Clear(r, u, r.Rank == 0 ? 6 : 4.5) || _open.Exists(o => o.Road == r && o.Side == side && Math.Abs(o.At - u) < 9)) continue;
-                    var (x, y) = r.At(u, side * (r.Half + (r.Rank == 0 ? 1.5 : .7)));
+                    var (x, y) = r.At(u, side * (r.Flush ? r.Half + r.Walk - .15 : r.Half + (r.Rank == 0 ? 1.5 : .7)));
                     if (_layout.Canals.Exists(c => c.Area.Grow(1).Contains(x, y)) || _layout.Decks.Exists(d => d.Over(new Rect(x, y, x, y), 3.5))) continue;
                     var one = Roll($"crown {r.Name}/{side}/{Whole(u)}");
                     s.Pieces.Add(new($"crown_{sort}_1_{(r.Class == "avenue" ? 12 : 8)}", x, y, 0, one.Below("turn", 8) * 45));

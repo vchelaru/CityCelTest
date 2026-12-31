@@ -28,8 +28,8 @@ public sealed partial class CityBuilder
         var (r, side) = (lot.Road, lot.Side);
         double outer = r.Half + r.Walk, one = .85;
         bool gap = lot.Home?.Instead is "gap" or "yard";
-        int n = gap ? 3 : lot.Width > 7.5 ? 3 : 2;
-        double middle = lot.Middle + Along(r, side) * (gap ? lot.Home!.Way * (lot.Width / 2 - 1.7) : lot.Width * .2);
+        int n = gap || lot.Width > 7.5 ? 3 : 2;
+        double middle = lot.Middle + Along(r, side) * (gap ? lot.Home!.Way * (lot.Width / 2 - 1.7) : Catalog.Door(lot.Use.Type));
         for (int i = 0; i < n; i++)
         {
             double u = middle + (i - n / 2.0) * one;
