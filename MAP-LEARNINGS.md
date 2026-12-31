@@ -97,6 +97,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Roads weren't level where they enter a town, and two lanes ran into one without merging. | Plan each entrance as a piece of its own, with level ground and matching lanes. | `RegionTests.Every_freeway_can_be_driven_both_ways_at_full_speed` |
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
+| Shinto's radio tower was in the plan but not in the game. The town is built alone first, then a freeway took the tower off its plot, and only lots with a building were reported. | Whatever takes something from the plan away reports its line. After laying a road into a town, run `check`. | `StreetRoadTests.What_the_plan_puts_on_a_road_over_the_land_is_a_mistake` |
 
 ### Map and navigation
 

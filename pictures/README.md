@@ -2,27 +2,27 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Cars](cars.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Rain](rain.md) · [Clouds](clouds.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/hail.jpg" width="360" alt="Hail: 30 and 100 %, in light wind and at EF1, low at the ground, and at night"></a>
 
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="360" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a>
+
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="360" alt="The menu with all seven cars"></a>
 
-## [Clouds](clouds.md)
+## [Towns](towns.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/fewer-town.jpg" width="360" alt="Fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %"></a>
+<a href="towns.md"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="360" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a>
 
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="360" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-30-towns/island-bridge.jpg" width="360" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 

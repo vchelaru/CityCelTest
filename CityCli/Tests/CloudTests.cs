@@ -271,6 +271,16 @@ public class CloudTests
         Assert.True((Clouds.Colors(Look.Painted(), Plan, 1).Mid - Clouds.Air(Look.Painted(), Plan, 1, open)).Length() < 1e-5f);
     }
 
+    /// <summary>Mark 74: a ring of painted clouds stood around Tenjin, white in any weather.</summary>
+    [Fact]
+    public void All_clouds_are_those_of_the_weather()
+    {
+        using var f = new Folder();
+        var scene = new Scene(_ => { }, Folder.Materials, new(0, 0, 1, 1), [], null) { Areas = [] };
+        Assert.Contains(scene.Batches, b => b.Tinted == Tinted.Mountain);
+        Assert.DoesNotContain(scene.Batches, b => b.Tinted == Tinted.Clouds);
+    }
+
     /// <summary>Mark 68: a pale patch at the horizon at night in the rain, brighter than the clouds over it.</summary>
     [Fact]
     public void The_horizon_of_a_cloudy_night_is_no_brighter_than_the_clouds()
