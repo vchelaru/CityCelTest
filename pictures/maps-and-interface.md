@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="480" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a><br>
+All seven cars in the paint shop: as they came, and in a look that is tried
+
+<a href="2026-12-31-maps-and-interface/paint-shop.jpg"><img src="2026-12-31-maps-and-interface/paint-shop.jpg" width="480" alt="The paint shop, from the circle on the ground to the painted car on the street, also dented"></a><br>
+The paint shop, from the circle on the ground to the painted car on the street, also dented
+
+<a href="2026-12-31-maps-and-interface/shops.jpg"><img src="2026-12-31-maps-and-interface/shops.jpg" width="480" alt="The gas station and the repair shop, and the paint shop refusing a car that is too damaged"></a><br>
+The gas station and the repair shop, and the paint shop refusing a car that is too damaged
+
 <a href="2026-12-31-maps-and-interface/a-dry-at-night.jpg"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="480" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a><br>
 Out of gas at night: the car rolls out, and the game says that F fills the tank
 
