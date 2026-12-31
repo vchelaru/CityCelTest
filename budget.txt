@@ -1,14 +1,15 @@
 # What a frame may cost at each place, a little over what it costs now. CostTests fails above it, and "dotnet run -c Release -- --costs" shows the numbers in this form.
 # A change that needs more: first look for a cheaper way (README.md, Speed). Then raise the number here in the same commit, and say in PERFORMANCE.md what it buys.
 # Something got cheaper: lower it, so that the gain isn't lost again unseen.
-# place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored
-Sakura,         14:00,    323,      3.20,    3000,    1.58
-Tenjin,         14:00,    500,      5.55,    3000,    1.46
-Tenjin,         17:42,    520,      5.51,    5000,    1.46
-freeway,        14:00,    225,      2.45,    3000,    1.19
-Yatsuda north,  14:00,    394,      6.98,    3000,    1.37
-Yatsuda north,  17:42,    437,      9.60,    5000,    1.37
-Sakura.Nishi_ura 50 ahead, 14:00,    288,      2.82,    3000,    1.70
+# The last number may be missing: all calls into OpenGL of a frame, for each of its draws ("--costs --gl" names them). Each takes time of the main thread, in a browser most.
+# place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored, calls into OpenGL for each draw
+Sakura,         14:00,    323,      3.20,    3000,    1.58,   27.0
+Tenjin,         14:00,    500,      5.55,    3000,    1.46,   27.0
+Tenjin,         17:42,    520,      5.51,    5000,    1.46,   27.0
+freeway,        14:00,    225,      2.45,    3000,    1.19,   27.0
+Yatsuda north,  14:00,    394,      6.98,    3000,    1.37,   27.0
+Yatsuda north,  17:42,    437,      9.60,    5000,    1.37,   27.0
+Sakura.Nishi_ura 50 ahead, 14:00,    288,      2.82,    3000,    1.70,   27.0
 # a large town from the roads that arrive, where whole kinds of buildings are far away (issue 53)
-Asahi at 8560 toward Shinto, 14:00,    700,     10.00,    3000,    1.65
-Yunagi at 3042 toward Shinto, 21:00,    700,     10.00,    5000,    1.50
+Asahi at 8560 toward Shinto, 14:00,    700,     10.00,    3000,    1.65,   27.0
+Yunagi at 3042 toward Shinto, 21:00,    700,     10.00,    5000,    1.50,   27.0
