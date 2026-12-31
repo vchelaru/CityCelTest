@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Cars](cars.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/mark58-before-after.jpg" width="360" alt="Mark 58, before and after: under a closed sky the land and the haze are as dark as the clouds, dry and in full rain, by day, at sunset and at night"></a>
 
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/island-bridge.jpg" width="360" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/clouds-climb-mountains.jpg" width="360" alt="Clouds climb over every mountain at their full size, and nearby keep their common level"></a>
 
 ## [Roads](roads.md)
 
