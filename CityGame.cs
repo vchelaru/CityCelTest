@@ -252,6 +252,7 @@ public sealed partial class CityGame : Game
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
+        Blow();
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
         NewTraffic();
@@ -737,6 +738,16 @@ public sealed partial class CityGame : Game
         Smoke(car);
         Session?.Step(car);
         Sky.Step((float)CarPhysics.Car.Step);                                              // with the car, so that a recorded drive has the same clouds
+        Blow();
+    }
+
+    /// <summary>The wind of the clouds reaches the car, from its next step on.</summary>
+    void Blow()
+    {
+        var wind = Sky.Now.Wind * _cloudPlan!.Ground;
+        if (wind == _car.Wind) return;
+        _car.Wind = wind;
+        Session?.Blows(wind);
     }
 
     /// <summary>The files that the car drives with, as they were when they last loaded.</summary>

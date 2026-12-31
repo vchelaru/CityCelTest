@@ -9,5 +9,8 @@ grass_grip        0.7     # x
 wall_drag         0.4     # 1/s       share of speed lost per second while scraping along a wall
 wall_bounce       0.15    # 0 to 1    how much of the speed into a wall comes back
 
+wind_push         0.8     # kg/m      how hard the wind pushes a car: this times the square of the speed through the air, divided by its mass. How strong it blows is in clouds.txt. 0: not at all
+wind_side         2.5     # x         how much harder from the side, where a car is larger
+
 dead_zone         0.08    # 0 to 1    gamepad: how far a stick or trigger moves before anything happens
 stick_curve       1.7     # power     gamepad: 1 steers in step with the stick; higher makes small moves gentler
