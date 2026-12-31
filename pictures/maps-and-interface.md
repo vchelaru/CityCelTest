@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/gamepad.jpg"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="480" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a><br>
+With the gamepad: the hints on the road and in the shops name its buttons
+
 <a href="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="480" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a><br>
 All seven cars in the paint shop: as they came, and in a look that is tried
 

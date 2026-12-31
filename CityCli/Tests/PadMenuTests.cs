@@ -36,6 +36,11 @@ public class PadMenuTests
         Has("paint_bought", ">[Mint ice Owned]", "A nothing");
         Has("paint_left", "outside");
 
+        Has("refused", "limit 20 %. Repair it first (shop or D-pad down)", "A nothing");
+        Has("refused_keys", "Repair it first (shop or F)", "Enter nothing");
+        Assert.EndsWith("message, D-pad down", said["dry"]);
+        Has("mended", "damage 0", "gas 27.0");
+
         Has("cars", "cars 0, D-pad: choose     A: drive it     B: close");
         Has("cars_stick", "cars 1");
         Has("cars_closed", "outside", "drives 0");
