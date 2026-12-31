@@ -372,6 +372,41 @@ public class OnlineTests
         Assert.Equal(Party.MostHits, All(c).Count(h => h.Kind == Kind.Hit));
     }
 
+    /// <summary>A guest that says one look after the other, or one that is no name at all, neither stalls nor crashes anybody, and all have the same. Who comes later hears of one look, before the hits.</summary>
+    [Fact]
+    public void Looks_may_be_anything_and_only_the_last_one_counts()
+    {
+        var net = new Net(.02);
+        var host = new Host(net.Wire(1), Files, "");
+        var (a, b) = (Join(net, host, 2), Join(net, host, 3));
+        Run(net, 1, null, host, a, b);
+        a.Say(Kind.Car, Text("x"));
+        a.Say(Kind.Hit, Text("1"));
+        for (int i = 0; i < 50; i++) a.Say(Kind.Paint, Text($"{i}"));   // as the game says it: the last one arrives
+        Run(net, 3, null, host, a, b);
+        Assert.Equal("1:Carx 1:Hit1 1:Paint0 1:Paint1 1:Paint2 1:Paint3 1:Paint49", Seen(All(host)));
+        All(b);
+        Run(net, 5, null, host, a, b);
+        for (int i = 0; i < 900; i++) Force(a, Kind.Paint, Text($"{i}"));
+        Run(net, 8, null, host, a, b);
+        var (atHost, atB) = (All(host), All(b));
+        Assert.Equal(Seen(atHost), Seen(atB));
+        Assert.InRange(atHost.Count, 1, 20);
+        foreach (var (said, heard) in new[] { (new byte[900], ""), ([0xff, 0xfe, 0x5b, 0], null), ([], "") })
+        {
+            Run(net, 2, null, host, a, b);
+            Force(a, Kind.Paint, said);
+            Run(net, 1, null, host, a, b);
+            foreach (var p in new Party[] { host, b }) Assert.Equal(heard == null ? said : Text(heard), Assert.Single(All(p)).Data);
+        }
+        a.Say(Kind.Paint, Text("last"));
+        Run(net, 1, null, host, a, b);
+        b.Dispose();
+        var c = Join(net, host, 4);
+        Run(net, 1, null, host, a, c);
+        Assert.Equal("1old:Carx 1old:Paintlast 1old:Hit1", Seen(All(c)));
+    }
+
     [Fact]
     public void An_address_that_is_made_up_gets_one_short_answer_and_nobody_hears_of_it()
     {
