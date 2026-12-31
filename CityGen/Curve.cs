@@ -59,6 +59,16 @@ public sealed class Curve
 
     static int Square(int x, int y) => x << 16 ^ (y & 0xffff);
 
+    /// <summary>The square of the ground that a point is in, and all those in which Locate can find this line.</summary>
+    public static int Square(double x, double y) => Square((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell));
+    public IEnumerable<int> Squares => _near.Keys;
+    /// <summary>Those that a rectangle reaches into.</summary>
+    public static IEnumerable<int> SquaresOf(Rect r)
+    {
+        for (int x = (int)Math.Floor(r.X0 / Cell); x <= (int)Math.Floor(r.X1 / Cell); x++)
+            for (int y = (int)Math.Floor(r.Y0 / Cell); y <= (int)Math.Floor(r.Y1 / Cell); y++) yield return Square(x, y);
+    }
+
     static double Far((double X, double Y) a, (double X, double Y) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     static (double X, double Y) Unit(double x, double y) { double l = Math.Sqrt(x * x + y * y); return (x / l, y / l); }
 
@@ -133,13 +143,15 @@ public sealed class Curve
     public double Degrees(double s) { var d = Way(s); return Math.Atan2(d.Y, d.X) * 180 / Math.PI; }
 
     /// <summary>Where a point lies along the line, or false when it is further than Reach from it or past one of its ends.</summary>
-    public bool Locate(double x, double y, out double s, out double off)
+    /// <param name="within">For whoever needs only points this close to the line. One a little farther away may be found, too.</param>
+    public bool Locate(double x, double y, out double s, out double off, double within = Reach)
     {
         (s, off) = (0, 0);
         if (x < Around.X0 || x > Around.X1 || y < Around.Y0 || y > Around.Y1) return false;
-        if (!_near.TryGetValue(Square((int)Math.Floor(x / Cell), (int)Math.Floor(y / Cell)), out var list)) return false;
+        if (!_near.TryGetValue(Square(x, y), out var list)) return false;
         int best = -1;
-        double least = Reach * Reach;
+        double least = Math.Min(within + Step, Reach);                 // the closest of the points on the line is this much farther away than the line, at most
+        least *= least;
         foreach (int i in list)
         {
             double dx = x - _p[i].X, dy = y - _p[i].Y, d = dx * dx + dy * dy;
