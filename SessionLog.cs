@@ -120,7 +120,8 @@ public sealed class SessionLog : IDisposable
     public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(PlacedText(by, position, heading, height));
     public static string PlacedText(string by, Vector2 position, float heading, float height) => string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}");
 
-    public void Blows(Vector2 wind) => Note(string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}"));
+    public void Blows(Vector2 wind) => Note(WindText(wind));
+    public static string WindText(Vector2 wind) => string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}");
 
     /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
     public void Uses(string what, IEnumerable<(string Name, string Text)> files)
