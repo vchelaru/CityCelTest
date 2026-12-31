@@ -32,11 +32,10 @@ static class DriveCommand
         if (args.Get("after") != null && (args.Get("from") ?? args.Get("car")) != null) throw args.Wrong("--after goes on with the car and from the place of the earlier drive");
 
         City.Open(args.Get("plan"), args.Get("land"));
-        Blender.Export(City.ToExport(City.Build()));
-        var playground = new Playground(Playground.InCity);
-        var country = new Countryside(Countryside.InCity);
+        var region = City.Build();
+        Blender.Export(City.ToExport(region));
+        var built = CityGame.Play(region);
         var texts = CityFiles.CityTexts();
-        var region = CityFiles.Read(texts, playground, country);
         Vector2? goal = place == null ? null : Goal(region.Plan, place);
         var drives = Path.Combine(CityFiles.Root, "out", "drives");
         var before = args.Get("after") is { } after ? Session.Read(Earlier(drives, after)) : null;
@@ -46,7 +45,7 @@ static class DriveCommand
         if (start is { } s0 && (s0.Eye != null || s0.Map || s0.Click != null)) throw args.Wrong("--from needs a spot along a road, where the car can stand");
 
         var folder = Path.Combine(drives, Text($"{Numbers(drives).DefaultIfEmpty().Max() + 1}"));
-        using var run = new DriveRun(folder, _ => new World(region, playground, country));
+        using var run = new DriveRun(folder, _ => new World(built));
         if (before != null)
         {
             if (!run.Begin(before)) throw new CliError("with the car or the traffic as they are in the code now, that drive goes another way, so it can't go on. Begin a new one with --from");
@@ -97,7 +96,7 @@ static class DriveCommand
         var materials = new Palette(CityFiles.Materials);
         var highs = new Dictionary<string, float>();
         float High(string name) => highs.TryGetValue(name, out float high) ? high : highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
-        var world = new World(region, playground, country);
+        var world = new World(built);
         string dull = Dull.Of(region, p => world.GroundAt(p).Height, High).Report(run.Steps, from, region, Clock);
 
         // ---- the pictures
@@ -123,7 +122,7 @@ static class DriveCommand
         }, Drawn: r => counts.Add((s, r.DrawCalls, r.Triangles))));
         var places = shots.Zip(shown).Concat(counted.Zip(measured)).OrderBy(p => p.Second.Number).Select(p => p.First).ToArray();
         var sheet = Path.Combine(folder, "sheet.png");
-        CityGame.Take(new CityRuns(places, folder, hour) { Traffic = true, Cell = i => Array.IndexOf(shots, places[i]), Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
+        CityGame.Take(new CityRuns(places, folder, hour) { Built = built, Traffic = true, Cell = i => Array.IndexOf(shots, places[i]), Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
 
         var text = new StringBuilder($"{sheet}\n{run.Path}\n");
         text.Append(Report(run.Steps, from, end, region));

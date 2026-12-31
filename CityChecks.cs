@@ -13,13 +13,21 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        world.Make(Middles(region));
+        // none needs another, so all go at once
+        Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
+        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(region)) };
+        Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling));
+        var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
-        if (found.Count == 0) found.AddRange(Unreachable(region, world));
-        found.AddRange(Escapes(region, world));
-        found.AddRange(Drive(region, world, values, handling));
+        if (found.Count == 0) found.AddRange(unreachable.GetAwaiter().GetResult());
+        found.AddRange(escapes.GetAwaiter().GetResult());
+        found.AddRange(drive.GetAwaiter().GetResult());
         return found.OrderBy(m => m.Line).ToList();
     }
+
+    /// <summary>Places along all roads between the towns.</summary>
+    static IEnumerable<Vector2> Middles(Region region) => region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 8) + 1).Select(i => f.Line.At(i * 8) is var (x, y) ? new Vector2((float)x, (float)y) : default));
 
     /// <summary>What the plan asks for on a road over the land. The city loads without it.</summary>
     public static IEnumerable<Mistake> Dropped(Region region) => region.Dropped;
@@ -130,31 +138,26 @@ public static class CityChecks
     }
 
     /// <summary>Lengths of road with no room for a car. Cars may be parked on one side.</summary>
-    public static IEnumerable<Mistake> Blocked(Region region, World world)
-    {
-        for (int h = 0; h < region.Hubs.Count; h++)
-        {
-            var hub = region.Plan.Hubs[h];
-            foreach (var road in hub.Roads)
-            {
-                double from = double.NaN, last = 0;
-                for (double u = road.A + 1; u < road.B - 1; u += .5)
-                {
-                    bool room = Enumerable.Range(-20, 41).Select(i => i / 20.0 * (road.Half - 1)).Any(v => Free(world, At(hub, road, u, v)));
-                    if (!room) { if (double.IsNaN(from)) from = u; last = u; }
-                    else if (!double.IsNaN(from)) { yield return Say(); from = double.NaN; }
-                }
-                if (!double.IsNaN(from)) yield return Say();
+    public static IEnumerable<Mistake> Blocked(Region region, World world) => region.Plan.Hubs.SelectMany(h => h.Roads.Select(r => (Hub: h, Road: r))).AsParallel().AsOrdered().SelectMany(r => Blocked(region, world, r.Hub, r.Road));
 
-                Mistake Say()
-                {
-                    var band = road.Plots(from - 1, last + 1, -road.Half, road.Half).Select(b => b.Moved(hub.X, hub.Y)).ToArray();
-                    bool On(Piece p) => p.Solids().Any(r => band.Any(b => r.Overlaps(b)));
-                    var there = region.All.SelectMany(l => l.Sections).Where(s => s.Pieces.Any(On))
-                        .SelectMany(s => s.Pieces.Where(On).Select(p => Catalog.Kind(p.Name) + (s.Order is { } o ? $" (line {o.Line})" : ""))).Distinct().ToArray();
-                    return new(road.Line, FormattableString.Invariant($"{road.Name} in {hub.Name} has no room for a car from {from:0.#} to {last:0.#}{(there.Length > 0 ? $": in the way: {string.Join(", ", there)}" : "")}"));
-                }
-            }
+    static IEnumerable<Mistake> Blocked(Region region, World world, Plan hub, Road road)
+    {
+        double from = double.NaN, last = 0;
+        for (double u = road.A + 1; u < road.B - 1; u += .5)
+        {
+            bool room = Enumerable.Range(-20, 41).Select(i => i / 20.0 * (road.Half - 1)).Any(v => Free(world, At(hub, road, u, v)));
+            if (!room) { if (double.IsNaN(from)) from = u; last = u; }
+            else if (!double.IsNaN(from)) { yield return Say(); from = double.NaN; }
+        }
+        if (!double.IsNaN(from)) yield return Say();
+
+        Mistake Say()
+        {
+            var band = road.Plots(from - 1, last + 1, -road.Half, road.Half).Select(b => b.Moved(hub.X, hub.Y)).ToArray();
+            bool On(Piece p) => p.Solids().Any(r => band.Any(b => r.Overlaps(b)));
+            var there = region.All.SelectMany(l => l.Sections).Where(s => s.Pieces.Any(On))
+                .SelectMany(s => s.Pieces.Where(On).Select(p => Catalog.Kind(p.Name) + (s.Order is { } o ? $" (line {o.Line})" : ""))).Distinct().ToArray();
+            return new(road.Line, FormattableString.Invariant($"{road.Name} in {hub.Name} has no room for a car from {from:0.#} to {last:0.#}{(there.Length > 0 ? $": in the way: {string.Join(", ", there)}" : "")}"));
         }
     }
 
@@ -164,30 +167,20 @@ public static class CityChecks
     /// <summary>Roads that a car can't get to from the first one.</summary>
     public static IEnumerable<Mistake> Unreachable(Region region, World world)
     {
-        // spread over the road, wherever half a car's width is free
-        var seen = new HashSet<(int, int)>();
-        var next = new Queue<(int, int)>();
-        bool Try(int x, int y)
-        {
-            var p = new Vector2(x, y);
-            float over = world.StreetAt(p) + 1;                                          // in a tunnel, not on the hill
-            if (world.GroundAt(p, over).Surface != Surface.Road || world.PushOut(p, .8f, over) != Vector2.Zero || !seen.Add((x, y))) return false;
-            next.Enqueue((x, y));
-            return true;
-        }
         IEnumerable<(int, int)> Across(Plan hub, Road road, double u) => Enumerable.Range(-4, 9).Select(i => At(hub, road, u, i / 4.0 * (road.Half - 1))).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)));
+        // spread over the road, wherever half a car's width is free. It begins everywhere at once, so that all processors have something to do
         var (first, start) = (region.Plan.Hubs[0], region.Plan.Hubs[0].Roads[0]);
-        for (double u = start.A + 1; u < start.B && !Across(first, start, u).Any(c => Try(c.Item1, c.Item2)); u++) { }
-        while (next.TryDequeue(out var c))
+        var ground = new Spread(p =>
         {
-            Try(c.Item1 + 1, c.Item2);
-            Try(c.Item1 - 1, c.Item2);
-            Try(c.Item1, c.Item2 + 1);
-            Try(c.Item1, c.Item2 - 1);
-        }
+            float over = world.StreetAt(p) + 1;                                          // in a tunnel, not on the hill
+            return world.GroundAt(p, over).Surface == Surface.Road && world.PushOut(p, .8f, over) == Vector2.Zero;
+        }, region.Plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => Enumerable.Range(0, Math.Max((int)Math.Ceiling(r.B - r.A), 0)).SelectMany(i => Across(h, r, r.A + i + .5).Concat(Across(h, r, r.A + 1 + i)))))
+            .Concat(Middles(region).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)))));
+        int from = -1;
+        for (double u = start.A + 1; u < start.B && from < 0; u++) from = Across(first, start, u).Select(ground.Part).FirstOrDefault(p => p >= 0, -1);
         foreach (var hub in region.Plan.Hubs)
         {
-            var lost = hub.Roads.Where(r => !Enumerable.Range(0, (int)(r.B - r.A)).Any(i => Across(hub, r, r.A + i + .5).Any(seen.Contains))).ToList();
+            var lost = hub.Roads.Where(r => !Enumerable.Range(0, (int)(r.B - r.A)).Any(i => Across(hub, r, r.A + i + .5).Any(c => from >= 0 && ground.Part(c) == from))).ToList();
             if (lost.Count == hub.Roads.Count) yield return new(hub.Line, $"no road leads from {first.Name} to {hub.Name}");
             else foreach (var r in lost) yield return new(r.Line, $"{r.Name} in {hub.Name} joins no road that leads to {first.Name}'s {start.Name}");
         }

@@ -240,7 +240,7 @@ public sealed partial class LandWays : IRough
     readonly Freeway[] _roads;
     readonly (Plot At, double Z)[] _mouths;
     readonly Rect[] _towns;
-    readonly HashSet<int> _squares;                                 // Curve.Square, where one of the roads or mouths can be. In a town that is nearly nowhere, and every wheel asks
+    readonly Dictionary<int, int[]> _squares;                       // by Curve.Square, where one of the roads or mouths can be: those roads. In a town that is nearly nowhere, and every wheel asks
     readonly (double S, bool Ahead)[][] _portals;                    // of each road
     readonly (double S0, double S1)[][] _barriers;                   // of each road
     readonly bool[][,] _guarded;                                     // of each road, by Part meters: right and left
@@ -251,7 +251,11 @@ public sealed partial class LandWays : IRough
         _roads = region.Freeways.ToArray();
         _mouths = region.Mouths.Select(m => (m.Area, m.Z)).ToArray();
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
-        _squares = _roads.SelectMany(f => f.Line.Squares).Concat(_mouths.SelectMany(m => Curve.SquaresOf(m.At.Grow(Landscape.Verge).Around))).ToHashSet();
+        var squares = new Dictionary<int, List<int>>();
+        List<int> At(int square) => squares.TryGetValue(square, out var l) ? l : squares[square] = [];
+        for (int k = 0; k < _roads.Length; k++) foreach (int q in _roads[k].Line.Squares) At(q).Add(k);
+        foreach (int q in _mouths.SelectMany(m => Curve.SquaresOf(m.At.Grow(Landscape.Verge).Around))) At(q);
+        _squares = squares.ToDictionary(s => s.Key, s => s.Value.ToArray());
         _portals = _roads.Select(f => f.Over!.Portals.ToArray()).ToArray();
         Land = region.Plan.Land!.Land.Bounds;
         _barriers = _roads.Select(f => region.Land.Rails.Where(r => r.Line == f.Line && r.Kind == "barrier").Select(r => (r.S0, r.S1)).ToArray()).ToArray();
@@ -269,10 +273,11 @@ public sealed partial class LandWays : IRough
 
     public GroundPoint? At(double x, double y, float below)
     {
-        if (!_squares.Contains(Curve.Square(x, y))) return null;
+        if (!_squares.TryGetValue(Curve.Square(x, y), out var near)) return null;
         GroundPoint? best = null;
-        foreach (var f in _roads)
+        foreach (int k in near)
         {
+            var f = _roads[k];
             if (!f.Line.Locate(x, y, out double s, out double off)) continue;
             double beside = Math.Abs(off) - f.HalfAt(s);
             string kind = f.Over!.Kind(s);
@@ -301,14 +306,17 @@ public sealed partial class LandWays : IRough
     /// <summary>The height of the road there, whether it runs on the ground, on a bridge or in a tunnel.</summary>
     public float? Street(double x, double y)
     {
-        foreach (var f in _roads) if (f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s)) return (float)f.Z(s);
+        if (_squares.TryGetValue(Curve.Square(x, y), out var near))
+            foreach (int k in near) if (_roads[k] is var f && f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s)) return (float)f.Z(s);
         return null;
     }
 
     public (float Top, float Bottom)? Over(double x, double y, float above)
     {
-        foreach (var f in _roads)
+        if (!_squares.TryGetValue(Curve.Square(x, y), out var near)) return null;
+        foreach (int k in near)
         {
+            var f = _roads[k];
             if (!f.Line.Locate(x, y, out double s, out double off) || Math.Abs(off) > f.HalfAt(s) + Landscape.Aside) continue;
             float z = (float)f.Z(s);
             string kind = f.Over!.Kind(s);
@@ -334,8 +342,8 @@ public sealed partial class LandWays : IRough
 
     public Vector2 PushOut(double x, double y, float radius, float height)
     {
-        if (!_squares.Contains(Curve.Square(x, y))) return Vector2.Zero;
-        for (int k = 0; k < _roads.Length; k++)
+        if (!_squares.TryGetValue(Curve.Square(x, y), out var near)) return Vector2.Zero;
+        foreach (int k in near)
         {
             var f = _roads[k];
             if (!f.Line.Locate(x, y, out double s, out double off)) continue;

@@ -332,6 +332,8 @@ public sealed class CityRuns
     public string? Picture { get; init; }
     /// <summary>A city that is not the one in city.txt.</summary>
     public Region? City { get; init; }
+    /// <summary>The city of the files in the current folder, from CityGame.Play, when whoever asks for the pictures has built it already.</summary>
+    public BuiltRegion? Built { get; init; }
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
