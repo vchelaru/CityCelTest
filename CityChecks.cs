@@ -15,7 +15,7 @@ public static class CityChecks
         var world = new World(region);
         var map = new RoadMap(region);
         var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(map))
-            .Concat(CutOff(map)).Concat(OnRoads(region)).ToList();
+            .Concat(CutOff(map)).Concat(OnRoads(region)).Concat(OverNothing(region)).ToList();
         var jumps = Jumps(region, map).ToList();
         found.AddRange(jumps.Select(j => j.What));
         found.AddRange(Uneven(region, map, world, jumps.ConvertAll(j => j.At)));
@@ -41,8 +41,10 @@ public static class CityChecks
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {
                     double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 + (s.On?.Road.Green ?? 0) };      // these stand behind a gate or a yard
-                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy));
-                    if (!OnWalk(reach) && !Enumerable.Range(1, (int)reach).Any(i => OnWalk(i))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
+                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy))
+                        // some homes show the street a side, 3.7 or 4.3 m from their middle, and have their door in the garden
+                        || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && walks.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
+                    if (!OnWalk(reach) && !Enumerable.Range(4, (int)reach * 4 - 3).Any(i => OnWalk(i / 4.0))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }
             foreach (var g in bad.GroupBy(b => b.Type))
             {
@@ -241,7 +243,36 @@ public static class CityChecks
         }
     }
 
-    /// <summary>Things that stand in a road over the land, or in its edge. Lamps and gantries stand on the barrier.</summary>
+    /// <summary>Bridges of roads over the land with nothing under them that has to be crossed: no water, no other road, no town, and nowhere a drop of more than 6 m.</summary>
+    public static IEnumerable<Mistake> OverNothing(Region region)
+    {
+        if (region.Plan.Land == null) yield break;
+        const double drop = 6;
+        var ground = new LandGround(region);
+        foreach (var f in region.Freeways)
+        {
+            bool Crosses(double s)
+            {
+                for (double off = -f.HalfAt(s); off <= f.HalfAt(s) + .01; off += f.HalfAt(s) / 2)
+                {
+                    var (x, y) = f.Line.At(s, off);
+                    var (z, _, bank) = ground.Natural(x, y);
+                    if (bank < 0 || f.Z(s) - z > drop || ground.InTown(x, y) || region.Freeways.Exists(o => o != f && o.Line.Distance(x, y, o.Half) < o.Half)) return true;
+                }
+                return false;
+            }
+            for (double s = 0; s < f.Line.Length; s++)
+            {
+                if (f.Over!.Kind(s) != "bridge") continue;
+                double from = s;
+                bool some = false;
+                for (; s < f.Line.Length && f.Over.Kind(s) == "bridge"; s++) some |= Crosses(s);
+                if (!some) yield return new(f.Plan.Line, FormattableString.Invariant($"{f.Plan.Name} has a bridge over nothing from {from:0} to {s:0} m: no water, no road and no drop of over {drop:0} m under it. A road there runs on a bank"));
+            }
+        }
+    }
+
+    /// <summary>Things that stand in a road over the land or in its edge, and what "stands" in land.txt with a part of it in a town. The city loads with them, and a car hits them. Lamps and gantries stand on the barrier.</summary>
     public static IEnumerable<Mistake> OnRoads(Region region)
     {
         var roads = new GroundMap(region.Land);
@@ -267,16 +298,29 @@ public static class CityChecks
                                 });
                                 bad.Add((Catalog.Kind(p.Name), under, deep, aside));
                             }
+                var stand = layout == region.Land ? region.Stands.Find(t => s.Title == FormattableString.Invariant($"{t.What} at {t.At.X:0},{t.At.Y:0}")) : null;
+                if (stand != null)
+                {
+                    var corners = s.Pieces.SelectMany(p => p.Solids()).SelectMany(p => p.Corners).ToArray();
+                    int town = region.Hubs.FindIndex(h => corners.Any(c => h.Bounds.Contains(c.X, c.Y)));
+                    if (town >= 0)
+                    {
+                        var b = region.Hubs[town].Bounds;
+                        var (far, way) = new[] { (b.X1 - corners.Min(c => c.X), "east"), (corners.Max(c => c.X) - b.X0, "west"), (b.Y1 - corners.Min(c => c.Y), "north"), (corners.Max(c => c.Y) - b.Y0, "south") }.Min();
+                        yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} reaches into {region.Plan.Hubs[town].Name}: {(stand.Road == "" ? $"move it {Math.Ceiling(far + .3):0} m or more to the {way}" : $"choose another place along {stand.Road}, or its other side")}"));
+                        continue;
+                    }
+                }
                 if (bad.Count == 0) continue;
                 var (name, on, most, away) = bad.MaxBy(b => b.Deep);
                 string road = on?.Plan.Name ?? "a road";
-                int number = region.Plan.Land?.Land.Stands.FindIndex(t => s.Title == FormattableString.Invariant($"{t.What} at {t.At.X:0},{t.At.Y:0}")) ?? -1;
-                if (number >= 0 && on != null)
+                if (stand != null && on != null)
                 {
-                    var (what, at, _, _) = region.Plan.Land!.Land.Stands[number];
                     static double Out(double from, double by) => Math.Abs(by) < .1 ? from : by > 0 ? Math.Ceiling(from + by) : Math.Floor(from + by);
                     double far = most + .3;
-                    yield return new(on.Plan.Line, FormattableString.Invariant($"the line 'stands {what} {at.X},{at.Y}' of land.txt puts a {name} {most:0.0} m deep into the edge of {road}: move it to {Out(at.X, away.X * far)},{Out(at.Y, away.Y * far)}"));
+                    bool beside = on.Line.Locate(stand.At.X, stand.At.Y, out double at, out double off);
+                    yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} has a {name} {most:0.0} m deep in the edge of {road}: {(stand.Road != "" ? $"choose another place along {stand.Road}, or its other side"
+                        : $"move it to {Out(stand.At.X, away.X * far)},{Out(stand.At.Y, away.Y * far)}{(beside ? $", or write 'stands {stand.What} on {road} at {at:0} {(off > 0 ? "left" : "right")}', which finds the place" : "")}")}"));
                 }
                 else yield return new(s.Order?.Line ?? s.Landmark?.Line ?? on?.Plan.Line ?? 0, FormattableString.Invariant($"{s.Title}: a {name} stands {most:0.0} m deep in the edge of {road}: move it {Math.Ceiling(most + .3):0} m or more away from the road"));
             }

@@ -116,7 +116,14 @@ public sealed class RegionBuilder
         if (_plan.Land != null)
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }
-            foreach (var s in _plan.Land.Land.Stands) { Stand(s.What, s.At, s.Turn); yield return null; }
+            foreach (var f in _region.Freeways) { Pipes(f); yield return null; }
+            foreach (var s in _plan.Land.Land.Stands)
+            {
+                if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
+                _region.Stands.Add(placed);
+                Stand(placed.What, placed.At, placed.Turn);
+                yield return null;
+            }
         }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
@@ -149,6 +156,36 @@ public sealed class RegionBuilder
         foreach (var f in _plan.Freeways) if (!land.Land.Roads.Exists(r => r.Name == f.Name)) _mistakes.Add(new(f.Line, $"land.txt has no road {f.Name}"));
         else foreach (var e in new[] { f.From, f.To })
             if (e.Road.Class == "street" && land.Land.Roads.Find(r => r.Name == f.Name)!.Lanes > 1) _mistakes.Add(new(f.Line, $"{f.Name} has two lanes each way, and {e.Hub.Name}.{e.Road.Name} is a street: use a main road, or lanes=1 in land.txt"));
+    }
+
+    /// <summary>Where a road crosses a ravine on a bank, the water of the ravine goes through a pipe: its mouth on each side, near the foot of the bank.</summary>
+    void Pipes(Freeway f)
+    {
+        const double step = 2, least = 2, far = 24, cover = .3;         // the bank is at least so high; so far from the road its foot is looked for; and so high it still lies there before the mouth
+        var land = _plan.Land!.Land;
+        var ground = new LandGround(_region);
+        var pipes = _region.Land.Add($"pipes under {f.Plan.Name}");
+        bool Ravine(double s) => f.Over!.Kind(s) == "" && f.Line.At(s) is var (x, y) && land.Ground(x, y, true) is var (z, water) && water > z && land.Shore(x, y) > 0 && !ground.InTown(x, y, 5);
+        for (double from = 0; from < f.Line.Length; from += step)
+        {
+            if (!Ravine(from)) continue;
+            double to = from;
+            while (to + step < f.Line.Length && Ravine(to + step)) to += step;
+            foreach (int side in new[] { -1, 1 })
+                for (double off = f.Half + Landscape.Verge; off < far; off += .5)
+                {
+                    // the bottom of the ravine there, which can cross at an angle
+                    var (z, s, x, y) = Enumerable.Range((int)from - 8, (int)(to - from) + 17).Where(s => s > 0 && s < f.Line.Length).Select(s => f.Line.At(s, side * off) is var (x, y) ? (ground.Natural(x, y).Z, s, x, y) : default).Min();
+                    if (off == f.Half + Landscape.Verge && f.Z(s) - z < least) break;                                  // a ditch, no more
+                    if (ground.At(x, y).Z - z > cover) continue;
+                    var way = f.Line.Way(s);
+                    // its back to the road
+                    int turn = ((int)Math.Round(Math.Atan2(way.X * side, -way.Y * side) * 180 / Math.PI) + 90 + 360) % 360;
+                    pipes.Pieces.Add(new Piece("culvert", x, y, 0, turn, []) { Base = z });
+                    break;
+                }
+            from = to;
+        }
     }
 
     /// <summary>What stands outside of a town stands on the land there.</summary>
@@ -195,6 +232,25 @@ public sealed class RegionBuilder
                 }
             return true;
         }
+    }
+
+    /// <summary>
+    /// Beside its road, as close as its yard allows, and facing it. Inside a bend, or where another road comes near, it moves away until its yard is clear of all of them.
+    /// Null when the road isn't there or ends before: "citycli check" tells.
+    /// </summary>
+    Land.Stand? AtRoad(Land.Stand s)
+    {
+        const double most = 40;
+        Written line = new(s.Line, "land.txt");
+        if (_region.Freeways.Find(f => f.Plan.Name == s.Road) is not { } road) { _region.Dropped.Add(new(line, $"the {s.What} can't stand on {s.Road}: no freeway line of the plan has that road")); return null; }
+        if (s.S > road.Line.Length) { _region.Dropped.Add(new(line, FormattableString.Invariant($"the {s.What} can't stand on {s.Road} at {s.S:0.#}: that road is {Math.Floor(road.Line.Length)} m long"))); return null; }
+        double room = Landscape.Verge + s.Yard, near = Math.Max(road.HalfAt(s.S), road.Half) + room;
+        Spot Aside(double off) => road.Line.At(s.S, s.Side * off) is var (x, y) ? new(x, y) : default;
+        double off = near;
+        while (off < near + most && _region.Freeways.Exists(f => Aside(off) is var p && f.Line.Distance(p.X, p.Y, f.Half + room) < f.Half + room - .05)) off += .5;
+        if (off >= near + most) off = near;                                              // no room on that side. Check tells when a part of it is on a road
+        var way = road.Line.Way(s.S);
+        return s with { At = Aside(off), Turn = ((int)Math.Round(Math.Atan2(-way.X * s.Side, way.Y * s.Side) * 180 / Math.PI) + 90 + 360) % 360 };
     }
 
     /// <summary>What stands by itself on the land, see "stands" in land.txt. Its front faces as a piece does: turn 0 to the south.</summary>

@@ -19,6 +19,7 @@ public sealed partial class CityBuilder
         public int Corner;                       // -1 or 1: the end of the lot that lies at an intersection
         public LotPlan? Order;
         public string Id = "";
+        public Home? Home;                       // see Homes.cs
         public double Middle => Start + Width / 2;
         public Func<double, double> U = u => u;  // from what Start and Width count in to positions on the road. See Measure
         public double At => U(Middle);
@@ -808,6 +809,8 @@ public sealed partial class CityBuilder
     /// <summary>What may stand in an area, with how often. Types that the plan gives a number come up that often among the usual ones.</summary>
     static Land[] Uses(Zone zone)
     {
+        // how far back each home stands is drawn later, see DrawHomes
+        if (zone.Homes != "") return Uses(zone with { Homes = "" }).Select(l => zone.Homes == "old" || Catalog.Kind(l.Type) is "house" or "townhouse" ? l with { Depth = l.Depth + HomeRoom(zone.Homes) } : l).ToArray();
         var usual = Uses(zone.Type);
         if (zone.Often == "") return usual;
         var asked = zone.Often.Split(' ').Select(o => o.Split('=')).ToDictionary(o => o[0], o => double.Parse(o[1], CultureInfo.InvariantCulture));
@@ -987,6 +990,7 @@ public sealed partial class CityBuilder
         Lot? tail = Thins(r) && lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps && Angled(r, side, b) ? lots[^1] : null;
         if (Thins(r)) lots = Thinned(r, side, lots, along, row);
         if (_plan.Varied) Vary(r, side, lots, along, area, row, ref head, ref tail);
+        DrawHomes(lots, along, row, area.Homes);
         foreach (var lot in lots)
         {
             lot.U = along.U;
@@ -1104,10 +1108,10 @@ public sealed partial class CityBuilder
         var s = _layout.Add($"lot {lot.Id}");
         (s.Order, s.On, s.Along) = (lot.Order, (r, side), (lot.U(lot.Start), lot.U(lot.Start + lot.Width)));
         var dice = Roll(s.Title);
-        double off = r.Front + .05;
+        double off = r.Front + .05, set = lot.Home?.Set ?? 0;
         string type = lot.Use.Type.Split('_')[0];
         string? Option(string key) => lot.Order != null && lot.Order.Options.TryGetValue(key, out var v) ? v : null;
-        void P(string name, double lx, double ly, double z = 0, int turn = 0, params string[] paint) => Put(s, r, side, lot.At, off + back, name, lx, ly, z, turn, paint);
+        void P(string name, double lx, double ly, double z = 0, int turn = 0, params string[] paint) => Put(s, r, side, lot.At, off + back + set, name, lx, ly, z, turn, paint);
         // from the left end of the lot to the right one as the road counts, and away from the road
         void Pave(string kind, double u0, double u1, double v0, double v1) => s.Marks.Add(Mark.On(kind, r.Course == null ? r.Band(u0, u1, side * v0, side * v1) : Ground(r, side, lot.At, lot.At + u0 - lot.Middle, lot.At + u1 - lot.Middle, v0, v1, back)));
         double x0 = lot.Start, x1 = lot.Start + lot.Width;
@@ -1119,6 +1123,14 @@ public sealed partial class CityBuilder
         var (walls, roofs) = lot.Order == null ? (palette.Walls.Own, palette.Roofs.Own) : Catalog.OwnType(type) is { } its ? (its.Walls, its.Roofs) : Looks.GetValueOrDefault(type, (None, None));
         if (r.Green > 0) Pave("pave_sidewalk", lot.Middle - 1.7, lot.Middle + 1.7, r.Half + r.Walk, off);
 
+        if (lot.Home is { } home)
+        {
+            void Piece(string name, double x, double y, int turn, string[] paint) => P(name, x, y - set, 0, turn, paint);
+            void Yard(string kind, double u0, double u1, double v0, double v1) { int way = Along(r, side); Pave(kind, lot.Middle + Math.Min(way * u0, way * u1), lot.Middle + Math.Max(way * u0, way * u1), off + v0, off + v1); }
+            if (home.Instead != "") { PlaceBetween(lot, home, dice, Piece, Yard); return; }
+            if (type is "house" or "townhouse") { PlaceHome(lot, home, dice, dice.Alternate("wall", k, walls), dice.Alternate("roof", k, roofs), Piece, Yard); Free(); return; }
+            Yard("pave_stone", -half, half, -.05, set + (Catalog.OwnType(type)?.Front ?? .4) + .2);
+        }
         if (Catalog.OwnType(type) is { } own)
         {
             if (own.Paving != "") Pave(own.Paving, x0, x1, off - .05, off + lot.Use.Depth);

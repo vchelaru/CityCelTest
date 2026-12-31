@@ -15,6 +15,8 @@ lot on Ekimae centered at 125 left = ramen
 lot on Ekimae centered at 262 left = adhouse
 lot on Ekimae centered at 336 left = konbini
 
+# the back street: each home stands back as far as it wants, and has its own wall, hedge or fence
+area houses -192,56 -> -58,84 built=.8 homes=suburb townhouse=2.5 apartment=.4
 area houses -178,30 -> -72,170 built=.7
 area houses -420,-40 -> -80,470 built=.8
 

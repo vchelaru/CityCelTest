@@ -491,6 +491,17 @@ public class CommandTests
     }
 
     [Fact]
+    public void Check_says_from_which_streets_a_landmark_is_seen()
+    {
+        using var f = new Folder(Folder.Plan.Replace("hub Beta", "landmark shrine on Back at 20 north\nhub Beta"));
+        var (says, code) = f.Run("check", "Alpha", "--sees", "shrine");
+        Assert.Equal(0, code);
+        Assert.StartsWith("Alpha shrine, ", says);
+        Assert.Contains("  not ahead on ", says);
+        Assert.Contains("--sees needs a hub", f.Refuses("check", "--sees", "shrine"));
+    }
+
+    [Fact]
     public void Check_follows_the_lanes_of_traffic()
     {
         using var f = new Folder();
