@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -43,19 +44,21 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     Color _factor;
 
     readonly record struct Attribute(uint At, int Size, uint Type, byte Normalized, int Stride, nint Offset, uint Step);
-    /// <summary>What a shader reads from a kind of vertex and from a copy. Bad: it wasn't understood, MonoGame draws those.</summary>
-    sealed class Layout(Attribute[] own, Attribute[] each, bool bad = false)
-    {
-        public readonly Attribute[] Own = own, Each = each;
-        public readonly bool Bad = bad;
-    }
-    sealed class Made(uint name, uint places) { public readonly uint Name = name, Places = places; public int Start = -1; }
+    /// <summary>
+    /// What a shader reads from a kind of vertex and from a copy: so many of _attributes from First on, those of the vertex first. Bad: it wasn't understood, MonoGame draws those.
+    /// No class and no lists of its own: new ones turn up in the middle of a drive, and the budget counts every byte of a frame.
+    /// </summary>
+    readonly record struct Layout(int First, int Own, int Each, bool Bad);
+    readonly Attribute[] _attributes = new Attribute[2048];
+    int _used;
+    ReadOnlySpan<Attribute> OwnOf(Layout l) => _attributes.AsSpan(l.First, l.Own);
+    ReadOnlySpan<Attribute> EachOf(Layout l) => _attributes.AsSpan(l.First + l.Own, l.Each);
+    /// <summary>A vertex array object. Start: the copy that it points at. No class: a town brings hundreds of them, and the budget counts every byte of a frame.</summary>
+    struct Made { public uint Name, Places; public int Start; }
 
-    readonly Dictionary<(EffectPass, VertexDeclaration), Layout> _layouts = new();
-    readonly Dictionary<GraphicsResource, uint> _names = new();
-    readonly Dictionary<(VertexBuffer, IndexBuffer, VertexBuffer, Layout), Made> _made = new();
-    readonly List<(VertexBuffer, IndexBuffer, VertexBuffer, Layout)> _gone = new();
-    readonly List<GraphicsResource> _lost = new();
+    readonly Dictionary<(EffectPass, VertexDeclaration), Layout> _layouts = new(256);
+    readonly Dictionary<GraphicsResource, uint> _names = new(8192);                // with room, so that none of them grows in the middle of a drive: the budget counts those bytes
+    readonly Dictionary<(VertexBuffer, IndexBuffer, VertexBuffer, int), Made> _made = new(8192);       // the number: First of its layout
     int _draws;
 
     /// <summary>After pass.Apply().</summary>
@@ -70,7 +73,8 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         if (device.Metrics.DrawCount != _count) _pass = null;            // somebody else drew: which shader and which uniforms are set isn't known until the next Apply
         if (_pass == null || !Same()) return false;
         if (!_layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var layout) || layout.Bad) return false;
-        if (!_made.TryGetValue((vertices, indices, places, layout), out var made))
+        ref var made = ref CollectionsMarshal.GetValueRefOrNullRef(_made, (vertices, indices, places, layout.First));
+        if (Unsafe.IsNullRef(ref made))
         {
             if (!_names.TryGetValue(vertices, out uint v) || !_names.TryGetValue(indices, out uint i) || !_names.TryGetValue(places, out uint p)) return false;
             uint name;
@@ -80,18 +84,19 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             _bindBuffer(ElementArrayBuffer, i);
             _bindBuffer(ArrayBuffer, v);
             Called(_callsBuffer, 2);
-            foreach (var a in layout.Own) Point(a, 0);
-            foreach (var a in layout.Each) { _enable(a.At); _divisor(a.At, a.Step); }
-            Called(_callsEnable, layout.Each.Length);
-            Called(_callsDivisor, layout.Each.Length);
-            _made[(vertices, indices, places, layout)] = made = new(name, p);
+            foreach (ref readonly var a in OwnOf(layout)) Point(a, 0);
+            foreach (ref readonly var a in EachOf(layout)) { _enable(a.At); _divisor(a.At, a.Step); }
+            Called(_callsEnable, layout.Each);
+            Called(_callsDivisor, layout.Each);
+            made = ref CollectionsMarshal.GetValueRefOrAddDefault(_made, (vertices, indices, places, layout.First), out _);
+            made = new() { Name = name, Places = p, Start = -1 };
         }
         else Bind(made.Name);
         if (made.Start != start)
         {
             _bindBuffer(ArrayBuffer, made.Places);
             Called(_callsBuffer);
-            foreach (var a in layout.Each)
+            foreach (ref readonly var a in EachOf(layout))
             {
                 _pointer(a.At, a.Size, a.Type, a.Normalized, a.Stride, (void*)(a.Offset + (nint)start * a.Stride));
                 Called(_callsPointer);
@@ -135,7 +140,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         (_changed, _depth, _blend, _raster, _factor) = (false, device.DepthStencilState, device.BlendState, device.RasterizerState, device.BlendFactor);
         if (!_began && !Begin()) return;
         bool known = _layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var had);
-        if (known && (had!.Bad || _names.ContainsKey(vertices) && _names.ContainsKey(indices) && _names.ContainsKey(places))) return;
+        if (known && (had.Bad || _names.ContainsKey(vertices) && _names.ContainsKey(indices) && _names.ContainsKey(places))) return;
         Learned++;
         int index;
         _getInteger(0x8895, &index);
@@ -143,13 +148,14 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         {
             // only the buffers are new: three questions in place of seventy, which a browser answers slowly
             int own0, each0;
-            _getAttribute(had!.Own[0].At, 0x889F, &own0);
-            _getAttribute(had.Each[0].At, 0x889F, &each0);
+            _getAttribute(OwnOf(had)[0].At, 0x889F, &own0);
+            _getAttribute(EachOf(had)[0].At, 0x889F, &each0);
             if (own0 != 0 && each0 != 0 && index != 0) (_names[vertices], _names[indices], _names[places]) = ((uint)own0, (uint)index, (uint)each0);
             return;
         }
         // what MonoGame has set for this draw
-        List<Attribute> own = new(), each = new();
+        Span<Attribute> own = stackalloc Attribute[16], each = stackalloc Attribute[16];
+        int owns = 0, eaches = 0;
         uint v = 0, p = 0;
         bool bad = false;
         for (uint at = 0; at < 16; at++)
@@ -169,18 +175,24 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             {
                 bad |= v != 0 && v != (uint)buffer || stride != vertices.VertexDeclaration.VertexStride;
                 v = (uint)buffer;
-                own.Add(new(at, size, (uint)type, (byte)normalized, stride, (nint)pointer, 0));
+                own[owns++] = new(at, size, (uint)type, (byte)normalized, stride, (nint)pointer, 0);
             }
             else
             {
                 bad |= p != 0 && p != (uint)buffer || stride != places.VertexDeclaration.VertexStride;
                 p = (uint)buffer;
-                each.Add(new(at, size, (uint)type, (byte)normalized, stride, (nint)pointer - (nint)start * stride, (uint)step));
+                each[eaches++] = new(at, size, (uint)type, (byte)normalized, stride, (nint)pointer - (nint)start * stride, (uint)step);
             }
         }
-        bad |= v == 0 || p == 0 || index == 0;
-        _layouts[(_pass, vertices.VertexDeclaration)] = new(own.ToArray(), each.ToArray(), bad);
-        if (bad) Console.Error.WriteLine($"OwnDraws: not understood, MonoGame draws it: {vertices.Name} with {own.Count} and {each.Count} attributes, buffers {v} {p} {index}");
+        bad |= v == 0 || p == 0 || index == 0 || _used + owns + eaches > _attributes.Length;
+        if (!bad)
+        {
+            own[..owns].CopyTo(_attributes.AsSpan(_used));
+            each[..eaches].CopyTo(_attributes.AsSpan(_used + owns));
+        }
+        _layouts[(_pass, vertices.VertexDeclaration)] = new(_used, owns, eaches, bad);
+        if (bad) Console.Error.WriteLine($"OwnDraws: not understood, MonoGame draws it: {vertices.Name} with {owns} and {eaches} attributes, buffers {v} {p} {index}");
+        else _used += owns + eaches;
         if (bad) return;
         (_names[vertices], _names[indices], _names[places]) = (v, (uint)index, p);
     }
@@ -188,20 +200,18 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// <summary>Before each frame.</summary>
     public void Count() => Draws = Triangles = 0;
 
-    /// <summary>Buffers that are gone take their vertex array objects along.</summary>
+    /// <summary>Buffers that are gone take their vertex array objects along. Without lists: a jump to another town leaves thousands, and the budget counts every byte of a frame.</summary>
     void Sweep()
     {
-        _gone.Clear();
-        foreach (var key in _made.Keys) if (key.Item1.IsDisposed || key.Item2.IsDisposed || key.Item3.IsDisposed) _gone.Add(key);
-        foreach (var key in _gone)
-        {
-            uint name = _made[key].Name;
-            _delete(1, &name);
-            _made.Remove(key);
-        }
-        _lost.Clear();
-        foreach (var buffer in _names.Keys) if (buffer.IsDisposed) _lost.Add(buffer);
-        foreach (var buffer in _lost) _names.Remove(buffer);
+        // a Dictionary may lose entries while it is gone through
+        foreach (var (key, made) in _made)
+            if (key.Item1.IsDisposed || key.Item2.IsDisposed || key.Item3.IsDisposed)
+            {
+                uint name = made.Name;
+                _delete(1, &name);
+                _made.Remove(key);
+            }
+        foreach (var buffer in _names.Keys) if (buffer.IsDisposed) _names.Remove(buffer);
     }
 
     // ---- OpenGL, looked up as MonoGame looks its own functions up: through SDL, which it has loaded on a desktop and which is linked into the page

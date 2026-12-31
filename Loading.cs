@@ -59,6 +59,10 @@ sealed class Loading : IDisposable
         _text = Text(30, Color.White);
         plate.AddChild(_text);
         _text.Anchor(Anchor.Center);
+        var built = Text(15, colors["chrome"].Mid, Built.Line);
+        _root.AddChild(built);
+        built.Anchor(Anchor.BottomRight);
+        (built.X, built.Y) = (-16, -12);
         Turn();
 
         void Ring(float radius, float width, Color color) => Put(new CircleRuntime { Width = 2 * radius, Height = 2 * radius, IsFilled = false, StrokeColor = color, StrokeWidth = width }, Middle);
