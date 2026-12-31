@@ -151,6 +151,7 @@ public sealed class BentCar
             if (e.Line < 0 && !rim)
             {
                 if (e.Right < 0 || b.StuffOf[e.Left] is Stuff.Glint or Stuff.Dark) continue;
+                if (b.Lift[e.Left] > 0 && !creases[at]) continue;           // painted on: the outline is that of what it lies on
             }
             bool always = e.Line >= 0 && line.Always || creases[at] || rim;
             if (!always)

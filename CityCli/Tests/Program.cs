@@ -491,8 +491,13 @@ static string WindLook(string[] a)
     CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at.Length > 3 ? 90 : at[2], Eye: at.Length > 3 ? new(at[0], at[1], at[2]) : null, Target: at.Length > 3 ? new(at[3], at[4], at[5]) : default, In: a[0], Talk: g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
-        for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f, wind);
-        g.Drive(default, 1 / 60f);
+        // leaves fly around the eye, and need the time that they take to come there
+        if (at.Length > 3 && g.Region.Plan.Hubs.Find(h => h.Name == a[0]) is { } hub)
+        {
+            var from = new Microsoft.Xna.Framework.Vector3((float)hub.X, (float)hub.Y, (float)hub.Rise);
+            g.Look(from + new Microsoft.Xna.Framework.Vector3(at[0], at[1], at[2]), from + new Microsoft.Xna.Framework.Vector3(at[3], at[4], at[5]));
+        }
+        for (int i = 0; i < 60 * seconds; i++) g.Drive(default, 1 / 60f);
         return true;
     });
     int n = 0;

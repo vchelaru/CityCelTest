@@ -1,0 +1,187 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Effects;
+using Xunit;
+
+public class LeafTests
+{
+    static readonly EffectSettings Settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+
+    /// <summary>Level ground with the crowns and the loose ground that a test names.</summary>
+    sealed class Land(Loose loose, params BitKind[] falls) : ILeafWorld
+    {
+        public float Wall = float.MaxValue;                 // all that is east of it is a building
+        public GroundPoint GroundAt(Vector2 p, float below) => new(0, Surface.Grass);
+        public bool IsSolid(Vector3 p) => p.X > Wall;
+        public Loose LooseAt(Vector2 p) => loose;
+        public void Crowns(Vector2 around, float reach, List<Crown> into)
+        {
+            for (int i = 0; i < 24; i++) if (falls.Length > 0) into.Add(new(new(i * 9 - 108, i % 2 * 24 - 12, 6), 3, 2, falls[i % falls.Length], 1, 2, 3, 4));
+        }
+    }
+    static Land Trees => new(default, BitKind.Leaf);
+    static readonly Vector3 Eye = new(0, 0, 1.5f);
+
+    /// <summary>How many of each kind began in each second.</summary>
+    static List<Dictionary<BitKind, int>> Begun(ILeafWorld world, float wind, int seconds, EffectSettings? settings = null)
+    {
+        var leaves = new Leaves(1000);
+        var known = new HashSet<uint>();
+        var all = new List<Dictionary<BitKind, int>>();
+        for (int s = 0, step = 0; s < seconds; s++)
+        {
+            all.Add(new());
+            for (int i = 0; i < 30; i++, step++)
+            {
+                leaves.Move(world, settings ?? Settings, new(wind, 0), Eye, step * Leaves.Step);
+                foreach (var b in leaves.All) if (known.Add(b.Number)) all[^1][b.Kind] = all[^1].GetValueOrDefault(b.Kind) + 1;
+            }
+        }
+        return all;
+    }
+    static int Sum(List<Dictionary<BitKind, int>> of, BitKind kind) => of.Sum(s => s.GetValueOrDefault(kind));
+
+    [Fact]
+    public void Without_wind_nothing_flies_and_in_light_wind_a_single_leaf_now_and_then()
+    {
+        var dusty = new Land(new(1, 1, 2, true), BitKind.Leaf);
+        Assert.All(Begun(dusty, 0, 60), s => Assert.Empty(s));
+        var light = Begun(dusty, 3.6f, 60);
+        Assert.InRange(Sum(light, BitKind.Leaf), 8, 30);
+        Assert.All(light, s => Assert.True(s.Values.Sum() <= 2 && s.Keys.All(k => k == BitKind.Leaf)));
+    }
+
+    [Fact]
+    public void Medium_wind_has_gusts_with_gaps_and_strong_wind_has_none()
+    {
+        int[] Leaves(float wind) => Begun(Trees, wind, 60).Select(s => s.GetValueOrDefault(BitKind.Leaf)).ToArray();
+        var medium = Leaves(12);
+        Assert.InRange(medium.Count(n => n <= 1), 20, 50);
+        Assert.InRange(medium.Count(n => n >= 10), 5, 25);
+        var strong = Leaves(22);
+        Assert.All(strong, n => Assert.True(n > 20));
+        Assert.True(strong.Max() > strong.Min() * 1.3f);                       // but gusts
+        Assert.True(Leaves(30).Average() > strong.Average() * 2);
+    }
+
+    [Fact]
+    public void Only_a_storm_takes_twigs()
+    {
+        Assert.Equal(0, Sum(Begun(Trees, 19, 20), BitKind.Twig));
+        Assert.InRange(Sum(Begun(Trees, 32, 20), BitKind.Twig), 60, 600);
+    }
+
+    [Fact]
+    public void Only_what_is_near_flies()
+    {
+        BitKind[] In(Land land) => Begun(land, 32, 60).SelectMany(s => s.Keys).Distinct().Order().ToArray();
+        Assert.Equal([], In(new(default)));                                              // neither trees nor dry ground
+        Assert.Equal([BitKind.Dust], In(new(new(.35f, 1, 2, false))));                   // an open road
+        Assert.Equal([BitKind.Petal, BitKind.Twig], In(new(default, BitKind.Petal)));
+        Assert.Equal([BitKind.Paper], In(new(new(0, 0, 0, true))));
+        Assert.InRange(Sum(Begun(new Land(new(0, 0, 0, true)), 32, 180), BitKind.Paper), 1, 8);        // and little of that
+    }
+
+    [Theory]
+    [InlineData("crown_cherry_1_8", BitKind.Petal, "cherry_top"), InlineData("crown_ginkgo_1_12", BitKind.Leaf, "ginkgo_top"), InlineData("woods_1", BitKind.Leaf, "leaf"), InlineData("cedars", BitKind.Needle, "cedar")]
+    public void What_falls_has_the_kind_and_the_color_of_its_tree(string piece, BitKind falls, string material) => Assert.Equal((falls, material), LeafSorts.Of(piece));
+
+    [Fact]
+    public void Dust_comes_from_dry_fields_sand_and_roads_but_not_from_rice_or_woods()
+    {
+        float Dust(int kind, string crop = "", bool road = false)
+        {
+            var kinds = new float[LandLook.Values];
+            Array.Fill(kinds, -1);
+            if (kind >= 0) kinds[kind] = 1;
+            return LeafSorts.OnLand(kinds, crop, road).Dust;
+        }
+        Assert.Equal(1, Dust(LandLook.Farm, "wheat"));
+        Assert.Equal(1, Dust(1));
+        Assert.InRange(Dust(-1, road: true), .1f, .6f);
+        foreach (float none in new[] { Dust(LandLook.Farm, "rice"), Dust(LandLook.Woods), Dust(LandLook.Rock), Dust(-1) }) Assert.Equal(0, none);
+    }
+
+    /// <summary>However the wind changes, nothing moves farther in a step than the faster of the winds takes it, and its speed changes little by little.</summary>
+    [Fact]
+    public void Nothing_jumps_when_the_wind_changes()
+    {
+        var leaves = new Leaves(1000);
+        var land = new Land(new(1, 1, 2, false), BitKind.Leaf);
+        var was = new Dictionary<uint, (Vector3 At, Vector3 Velocity)>();
+        var winds = new Vector2[] { new(25, 0), new(0, -25), new(40, 0), new(-40, 0), new(3, 0), default };
+        int seen = 0;
+        for (int i = 0; i < 30 * 4 * winds.Length; i++)
+        {
+            leaves.Move(land, Settings, winds[i / 120], Eye, i * Leaves.Step);
+            foreach (var b in leaves.All)
+                if (was.TryGetValue(b.Number, out var w))
+                {
+                    seen++;
+                    Assert.InRange(Vector3.Distance(b.At, w.At), 0, 50 * Leaves.Step);
+                    Assert.InRange(new Vector2(b.Velocity.X - w.Velocity.X, b.Velocity.Y - w.Velocity.Y).Length(), 0, 12);
+                }
+            was = leaves.All.ToDictionary(b => b.Number, b => (b.At, b.Velocity));
+        }
+        Assert.True(seen > 20000);
+    }
+
+    [Fact]
+    public void A_leaf_sinks_lies_for_a_while_and_gets_small_before_it_goes()
+    {
+        var leaves = new Leaves(1000);
+        var sizes = new Dictionary<uint, List<float>>();
+        var lay = new HashSet<uint>();
+        var copies = new BitCopy[1000];
+        for (int i = 0; i < 30 * 90; i++)
+        {
+            leaves.Move(Trees, Settings, new(3.6f, 0), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All) if (b.At.Z < .1f && b.Velocity == Vector3.Zero) lay.Add(b.Number);
+            // the copies have no number, so each is found by its place. One that is too small has none
+            var (n, _) = leaves.Write(copies, i * Leaves.Step, Eye, new(0, 0, -5000), Vector3.One, 0);
+            foreach (var b in leaves.All)
+            {
+                float size = 0;
+                for (int k = 0; k < n; k++) if (Vector3.Distance(new(copies[k].Place.X, copies[k].Place.Y, copies[k].Place.Z), b.At) < .001f) size = copies[k].Place.W;
+                (sizes.TryGetValue(b.Number, out var l) ? l : sizes[b.Number] = new()).Add(size);
+            }
+        }
+        Assert.InRange(lay.Count, 10, 40);
+        foreach (var n in lay.Take(8))
+        {
+            var l = sizes[n];
+            Assert.All(l.Zip(l.Skip(1)), p => Assert.InRange(MathF.Abs(p.First - p.Second), 0, l.Max() * .2f));
+            Assert.True(l[0] < l.Max() * .3f && l[^1] < l.Max() * .3f);
+        }
+    }
+
+    [Fact]
+    public void Nothing_flies_through_the_car_or_out_of_the_far_side_of_a_building()
+    {
+        var half = new Vector3(2, 1, 1.5f);
+        for (float x = -6; x <= 6; x += .1f)
+        {
+            var at = Leaves.Beside(new(x, .3f, .8f), Vector3.Zero, half, 0, 1) / half;
+            Assert.True(at.Length() > .98f);
+        }
+        Assert.Equal(new Vector3(9, 0, 1), Leaves.Beside(new(9, 0, 1), Vector3.Zero, half, 0, 1));
+        // from the crowns west of the wall. What goes in is gone before it could come out again, 20 m farther
+        var land = Trees;
+        land.Wall = 20;
+        var leaves = new Leaves(1000);
+        var west = new HashSet<uint>();
+        int went = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            leaves.Move(land, Settings, new(25, 0), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All)
+            {
+                if (b.At.X < 15) west.Add(b.Number);
+                if (b.At.X > 20 && west.Contains(b.Number)) went++;
+                if (west.Contains(b.Number)) Assert.True(b.At.X < 45);
+            }
+        }
+        Assert.True(went > 20);
+    }
+}
