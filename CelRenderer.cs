@@ -142,6 +142,9 @@ public sealed class Batch
     internal readonly List<(int First, int Count)>[] ShadowRuns = Array.ConvertAll(new int[CelRenderer.CascadeCount], _ => new List<(int, int)>());
     /// <summary>The sections that are not drawn, because something finer stands there.</summary>
     internal bool[]? Hidden;
+    /// <summary>For each of the first sections, the squares of the rough land: whether hills hide it. See LandWoods.Sight.</summary>
+    internal LandWoods.Sight[]? Sights;
+    int _look;                               // from this section on, the next one is looked at
     /// <summary>For each group: whether hills shade all of it, and for which HillMap.Shown that was found out.</summary>
     (int Shown, bool Shaded)[] _shaded = [];
     internal bool Shaded(int group, HillMap hills)
@@ -245,6 +248,8 @@ public sealed class Batch
     internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
     {
         Runs.Clear();
+        var at = eye - shift + new Vector3(From.X, From.Y, 0);          // in the world
+        int looked = -1, looks = 2;
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
         for (int i = 0; i < Model.Sections.Length; i++)
         {
@@ -252,8 +257,19 @@ public sealed class Batch
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
+            if (Sights is { } sights && i < sights.Length)
+            {
+                // a few in each picture, all of them in turn: each takes about 0.03 ms
+                if (looks > 0 && i >= _look && sights[i].OldGround(at))
+                {
+                    sights[looked = i].Look(at);
+                    looks--;
+                }
+                if (sights[i].HidesGround(at)) continue;
+            }
             Add(Runs, p);
         }
+        _look = looks == 0 ? looked + 1 : 0;
     }
 
     static void Add(List<(int First, int Count)> runs, in CelModel.Section p)
