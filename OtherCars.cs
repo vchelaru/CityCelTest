@@ -15,6 +15,9 @@ sealed class OtherCars(Party party, Car car)
     const float Step = (float)Car.Step;
     const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
     const float Alone = .12f, Back = .5f;                // s after a hit in which the other car moves by itself, and until which it comes back to what its own computer says
+    const float Astray = 4, Tangled = 1.3f, Same = .3f;  // m between what is shown and what is told: too far, too far after Back while they touch, and as good as none.
+                                                         // Beyond the first two the computers don't agree who is where, and it goes back through everything, or its way there would push others
+    const float Returns = .12f, Passes = .25f;           // s in which most of that is made up for, and while it goes through others
     const float Quiet = .1f;                             // s without touching, and a hit is over
     const float Remembers = .6f;                         // s
     const float Touches = 7;                             // m between the middles of two cars, and how far they drive in the time that the news take comes on top
@@ -27,7 +30,7 @@ sealed class OtherCars(Party party, Car car)
     sealed class One(CarValues values)
     {
         public CarValues Values = values;
-        public bool There, Awake;
+        public bool There, Awake, Passes;
         public Pose Net, Before, Now;                    // as told; and what is shown, in the last two steps
         public (Flat By, float Turn) Off;                // from what is told to what is shown
         public float Free, Calm;                         // s since it was hit, and since it last touched the own car
@@ -90,7 +93,7 @@ sealed class OtherCars(Party party, Car car)
         if (put)
         {
             things.Settle(body);
-            (o.Off, o.Awake, o.There) = (default, false, true);
+            (o.Off, o.Awake, o.There, o.Passes) = (default, false, true, false);
         }
         if (put) { o.Was.Clear(); o.Meets.Clear(); }
         while (o.Was.TryPeek(out var first) && _time - first.When > Steady + Step / 2)
@@ -117,19 +120,22 @@ sealed class OtherCars(Party party, Car car)
             // little while they lean against each other, or two that push would shake
             float share = Math.Clamp((o.Free - Alone) / (Back - Alone), 0, 1), rate = o.Calm < Quiet ? 4 * share : 14 * share;
             things.Steer(body, goes - o.Off.By * 5, net.Turning - o.Off.Turn * 5, 1 - MathF.Exp(-rate * Step));
-            if (o.Off.By.Length() > 4 || o.Calm > Back && (o.Off.By.Length() < .3f && MathF.Abs(o.Off.Turn) < .15f || o.Calm > 2 * Back))
+            bool astray = o.Off.By.Length() > (o.Free > Back && o.Calm < Quiet ? Tangled : Astray);
+            if (astray || o.Calm > Back && (o.Off.By.Length() < Same && MathF.Abs(o.Off.Turn) < .15f || o.Calm > 2 * Back))
             {
                 things.Settle(body);
-                awake = false;
+                (awake, o.Passes) = (false, astray);
             }
         }
         if (!awake)
         {
-            float left = MathF.Exp(-Step / .12f);
+            float left = MathF.Exp(-Step / (o.Passes ? Passes : Returns));
             o.Off = (o.Off.By * left, o.Off.Turn * left);
+            o.Passes &= o.Off.By.Length() > Same;
             var turn = Turn.CreateFromAxisAngle(Flat3.UnitZ, net.Heading + o.Off.Turn) * Turn.CreateFromAxisAngle(Flat3.UnitY, net.Pitch) * Turn.CreateFromAxisAngle(Flat3.UnitX, net.Roll);
             things.Drive(body, mine.Origin, new(at + o.Off.By, net.Height), turn, net.Velocity);
         }
+        things.Pass(body, o.Passes);
         o.Awake = awake;
         o.Before = put ? Seen(o) : o.Now;
         o.Now = Seen(o);
@@ -165,6 +171,7 @@ sealed class OtherCars(Party party, Car car)
         var way = Flat.Normalize(hit.Change);
         float felt = 0;
         foreach (var (_, took) in o.Took) felt += Flat.Dot(took, way);
+        felt = Math.Max(felt, 0);                        // what pushed it the other way was another hit
         if (all - felt < Math.Max(all * .4f, Least) || !o.Shoves.May(_time, all - felt)) return;
         o.Shoved = _time;
         o.Took.Add((_time, way * (all - felt)));

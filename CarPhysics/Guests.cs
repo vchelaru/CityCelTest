@@ -62,6 +62,9 @@ public sealed partial class Movables
         (b.Awake, b.Fresh, b.Before, b.TurnBefore, b.LeanBefore, b.LeanSpeed) = (false, true, b.At, b.Turn, b.Lean, default);
     }
 
+    /// <summary>on: it touches nothing for now, because it isn't where its player has it and is on its way there.</summary>
+    public void Pass(int i, bool on) => _bodies[i].Passes = on;
+
     /// <summary>One that was moved by Drive goes on by itself from there, as fast as it was.</summary>
     public void Let(int i, float turning)
     {
