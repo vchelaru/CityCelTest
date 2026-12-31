@@ -44,6 +44,36 @@ public class HailTests
         Assert.NotEmpty(OnRoof(hail));
     }
 
+    /// <summary>The ground gets white while it hails, stays so for a moment, and is as before when the grains have melted.</summary>
+    [Fact]
+    public void The_ground_gets_white_and_melts_with_the_grains()
+    {
+        var hail = new Hail();
+        hail.Begin(0, default);
+        float Later(float falls, float seconds)
+        {
+            for (int i = 0; i < seconds * 120; i++) hail.Step(Step, falls, default, Plan.Hail, Plan.Rain);
+            return hail.Lying(Plan.Hail, Plan.Rain);
+        }
+        float half = Plan.Hail.Stays / 2;
+        Assert.Equal(0, Later(0, 1));
+        Assert.InRange(Later(1, half), .2f, .6f);
+        Assert.InRange(Later(1, half + 2), .99f, 1);
+        Assert.InRange(Later(0, half), .4f, .8f);
+        Assert.Equal(0, Later(0, half + 2));
+    }
+
+    /// <summary>The speckles in the shader stay where they are on the land when it counts from another point.</summary>
+    [Fact]
+    public void Speckles_stay_when_the_origin_moves()
+    {
+        const double at = 98765.4;
+        const float room = .21f;
+        double Cell(double origin) => RainBuffers.Among(origin, room) + (at - origin) / room;
+        double moved = Math.Abs(Cell(98304) - Cell(98816)) % 1024;
+        Assert.InRange(Math.Min(moved, 1024 - moved), 0, .01);
+    }
+
     static bool Flies(RainLine g) => g.Way.Length() > .01f;
 
     /// <summary>One 4 times as large falls twice as fast, and the wind slants it half as much. The real speeds: about 4 to 11 m/s below 2.5 cm, 11 to 18 up to 4.4 cm.</summary>
