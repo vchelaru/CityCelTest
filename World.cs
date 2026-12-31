@@ -23,8 +23,9 @@ public sealed partial class World : IWorld
     readonly HashSet<(double, double)>? _gone;
     readonly bool _open;
     World? _fixed;
+    readonly WorldArea[] _parking;                      // those with parked cars
 
-    World(World same, Vector2 origin, HashSet<(double, double)>? gone, bool open = false) => (_areas, _near, _origin, _gone, _open) = (same._areas, same._near, origin, gone, open);
+    World(World same, Vector2 origin, HashSet<(double, double)>? gone, bool open = false) => (_areas, _parking, _near, _origin, _gone, _open) = (same._areas, same._parking, same._near, origin, gone, open);
     World(World same, HashSet<(double, double)>? gone) : this(same, same._origin, gone) => Region = same.Region;
 
     public IWorld Without(HashSet<(double X, double Y)>? gone) => gone == _gone ? this : new World(this, gone);
@@ -34,7 +35,8 @@ public sealed partial class World : IWorld
     public void Standing(Vector2 at, float reach, List<Standing> to)
     {
         double x = (double)at.X + _origin.X, y = (double)at.Y + _origin.Y;
-        foreach (var area in Near(x, y)) area.Standing(x, y, reach, to);
+        // also of a town that ends before this point
+        foreach (var area in _parking) if (area.Reach is var r && x + reach > r.X0 && x - reach < r.X1 && y + reach > r.Y0 && y - reach < r.Y1) area.Standing(x, y, reach, to);
     }
 
     public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) => Region = region;
@@ -43,6 +45,7 @@ public sealed partial class World : IWorld
     public World(IEnumerable<WorldArea> areas)
     {
         _areas = areas.ToArray();
+        _parking = Array.FindAll(_areas, a => a.Parked.Length > 0);
         foreach (var (square, a) in _areas.SelectMany(a => Squares(a.Reach).Select(s => (s, a))).GroupBy(p => p.s, p => p.a).Select(g => (g.Key, g.ToArray()))) _near[square] = a;
     }
 
