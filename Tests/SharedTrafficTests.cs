@@ -33,7 +33,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Car = new(TinyTown.Read("kei"), TinyTown.Ground, TinyTown.Rules) { Things = things, Stepped = _ => { Shared!.Move(Cars); _others!.Move(); } };
             Car.Place(at, heading);
             _others = new(party, Car);
-            Shared = new(party, Car, _others, Dents) { Renewed = (c, hits) => { Renewed.Add(c.Number); Bent[c.Number] = hits.Count; }, Bent = (c, _) => Bent[c.Number]++ };
+            Shared = new(party, Car, _others, Dents) { Renewed = (c, hits, _) => { Renewed.Add(c.Number); Bent[c.Number] = hits.Count; }, Bent = (c, _) => Bent[c.Number]++ };
         }
 
         byte _put;
@@ -68,7 +68,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Party.Step(now);
             while (Party.Next(out var h))
             {
-                if (h.Kind == Kind.Dent && h.From != Party.Number) Shared.Take(h);
+                if (h.Kind == Kind.Dent) Shared.Take(h);
                 if (h.Kind == Kind.Mends) Shared.Mend(h);
                 if (h.Kind == Kind.Comes) Shared.Tell(h.From);
             }

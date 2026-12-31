@@ -68,14 +68,15 @@ sealed class SharedTraffic
     double _time;
     bool Tells => _party is Host;
 
-    /// <summary>Told about a car that has just come here, and how it was hit before.</summary>
-    public Action<TrafficCar, IReadOnlyList<byte[]>>? Renewed;
+    /// <summary>Told about a car that has just come here, and how it was hit before. True: it was here already, and these are its hits now.</summary>
+    public Action<TrafficCar, IReadOnlyList<byte[]>, bool>? Renewed;
     /// <summary>Told about a hit that another player saw.</summary>
     public Action<TrafficCar, Blow>? Bent;
 
     public SharedTraffic(Party party, Car car, OtherCars others, Dents dents)
     {
         (_party, _car, _others, _dents) = (party, car, others, dents);
+        dents.Begin();
         if (!Tells) dents.Clear();
         else dents.Forgot = (number, came) => party.Say(Kind.Mends, [(byte)number, (byte)(came & 3)]);        // the others only know the last bits of came, so a later one could look like it
         party.Allows = Allows;
@@ -125,7 +126,7 @@ sealed class SharedTraffic
             if (!o.Here || was && Came(c) == o.Came) continue;
             o.Came = Came(c);
             _dents.Now(c.Number, o.Came);
-            Renewed?.Invoke(c, _dents.Of(c.Number, o.Came));
+            Renewed?.Invoke(c, _dents.Of(c.Number, o.Came), false);
         }
     }
 
@@ -139,7 +140,7 @@ sealed class SharedTraffic
     public bool Hit(TrafficCar c, in Bump hit)
     {
         var bytes = hit.Bytes();
-        if (!_dents.Keep(c.Number, Came(c), bytes)) return false;
+        if (!_dents.Ask(c.Number, Came(c), bytes)) return false;
         _party.Say(Kind.Dent, Dent(c, Came(c), bytes));
         return true;
     }
@@ -164,7 +165,7 @@ sealed class SharedTraffic
         int came = h.Data[1];
         if (_traffic is not { } traffic)                                 // it has just joined
         {
-            if (!Tells) _dents.Keep(h.Data[0], came, h.Data[2..]);
+            if (!Tells) _dents.Told(h.Data[0], came, h.Data[2..], false, h.Order);
             return;
         }
         if (h.Data[0] >= traffic.All.Count) return;
@@ -176,7 +177,10 @@ sealed class SharedTraffic
         }
         // of the car that it was before. One that it will be is on its way
         else if (here && (came - Came(c) & 3) == 3) return;
-        if (_dents.Keep(c.Number, came, h.Data[2..]) && here && came == Came(c)) Bent?.Invoke(c, Dents.Blow(hit));
+        var (last, other) = _dents.Told(c.Number, came, h.Data[2..], h.From == _party.Number, h.Order);
+        if (!here || came != Came(c)) return;
+        if (last) Bent?.Invoke(c, Dents.Blow(hit));
+        if (other) Renewed?.Invoke(c, _dents.Of(c.Number, came), true);
     }
 
     /// <summary>The host doesn't believe a hit, or a car is gone.</summary>
@@ -186,7 +190,7 @@ sealed class SharedTraffic
         var (number, came) = (h.Data[0], (int)h.Data[1]);
         if (h.Data.Length == 2) _dents.Forget(number, came);
         else if (_dents.Remove(number, came, h.Data.AsSpan(2)) && _traffic is { } traffic && number < traffic.All.Count && _all[number].Here && Came(traffic.All[number]) == came)
-            Renewed?.Invoke(traffic.All[number], _dents.Of(number, came));
+            Renewed?.Invoke(traffic.All[number], _dents.Of(number, came), true);
     }
 
     /// <summary>For one who has just come.</summary>
@@ -194,7 +198,7 @@ sealed class SharedTraffic
     {
         if (_party is not Host host || _traffic is not { } traffic) return;
         foreach (var c in traffic.All)
-            if (c.Doing != Doing.Away) foreach (var hit in _dents.Of(c.Number, c.Came)) host.SayTo(number, Kind.Dent, Dent(c, c.Came, hit));
+            if (c.Doing != Doing.Away) foreach (var hit in _dents.Known(c.Number, c.Came)) host.SayTo(number, Kind.Dent, Dent(c, c.Came, hit));
     }
 
     // ------------------------------------------------------------ at the host

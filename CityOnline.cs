@@ -233,7 +233,7 @@ public sealed partial class CityGame
                 Notify($"{name} is here");
                 _shared?.Tell(h.From);
                 break;
-            case Kind.Dent: if (h.From != Me) _shared?.Take(h); break;
+            case Kind.Dent: _shared?.Take(h); break;
             case Kind.Mends: _shared?.Mend(h); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
@@ -333,10 +333,10 @@ public sealed partial class CityGame
         if (_traffic != null) foreach (var c in _traffic.All) _hitCars?.Forget(c.Body);
     }
 
-    /// <summary>But for the hits from before.</summary>
-    void Whole(Traffic.TrafficCar c, IReadOnlyList<byte[]> hits)
+    /// <summary>But for the hits from before. same: it isn't another car.</summary>
+    void Whole(Traffic.TrafficCar c, IReadOnlyList<byte[]> hits, bool same)
     {
-        _hitCars?.Forget(c.Body);
+        if (!same || hits.Count == 0) _hitCars?.Forget(c.Body); else _hitCars?.Anew(c.Body);
         foreach (var hit in hits) if (Bump.Read(hit) is { } b) _hitCars?.Bend(c.Body, Dents.Blow(b), false);
     }
 
