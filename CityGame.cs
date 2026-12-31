@@ -155,7 +155,7 @@ public sealed partial class CityGame : Game, ITogether
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _runs.Size[0], PreferredBackBufferHeight = _runs.Size[1], GraphicsProfile = GraphicsProfile.HiDef,
-            SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly,          // a hidden one would wait forever while the screen is off
+            SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
         _sleeps = InactiveSleepTime;

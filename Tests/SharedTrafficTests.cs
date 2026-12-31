@@ -457,6 +457,24 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.Equal(0, c.By);
     }
 
+    /// <summary>One is closer to the town than the other. Cars that came for the other counted as those of the closer one, who had too many then, so they went and came all the time.</summary>
+    [Fact]
+    public void Cars_between_two_players_stay()
+    {
+        var set = TinyTown.Settings(20, 1);
+        (set.ComeAt, set.GoAt) = (500, 900);
+        var things = new Movables(Cars.Bodies(set), Things.Kinds);
+        var cars = new Cars(new RoadMap(TinyTown.Region), set, things) { World = TinyTown.Ground };
+        void Go(double seconds) { for (double t = 0; t < seconds; t += Car.Step) cars.Move(new(400, 490, .3f, 0, 3, 1.5f, default), [new(400, -600, .3f, 0, 3, 1.5f, default)]); }
+        Go(10);
+        int[] was = [.. cars.All.Select(c => (int)c.Came)];
+        Go(20);
+        int came = cars.All.Sum(c => c.Came - was[c.Number]), there = cars.All.Count(c => c.Doing != Doing.Away);
+        output.WriteLine($"{there} there, {came} came in 20 s");
+        Assert.InRange(there, 5, 20);
+        Assert.InRange(came, 0, 5);
+    }
+
     /// <summary>Two who are far from each other share the cars out, and one who jumps finds some at once, none of them before anybody's eyes.</summary>
     [Fact]
     public void Everybody_has_cars_around()

@@ -84,8 +84,12 @@ public sealed class SessionLog : IDisposable
         Directory.CreateDirectory(folder);
         CleanUp(folder, DateTime.UtcNow);
         var now = DateTime.Now;
-        Path = System.IO.Path.Combine(folder, now.ToString(Names, CultureInfo.InvariantCulture) + ".txt");
-        _file = new FileStream(Path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        for (; ; now = now.AddMilliseconds(1))
+        {
+            Path = System.IO.Path.Combine(folder, now.ToString(Names, CultureInfo.InvariantCulture) + ".txt");
+            try { _file = new FileStream(Path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16); break; }
+            catch (IOException) when (File.Exists(Path)) { }             // another game began in the same millisecond
+        }
         Add(new(default, Intro + $"start={now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)} commit={Commit}\n"));
         _writer = new Thread(WriteAll) { IsBackground = true, Name = "session log" };
         _writer.Start();
