@@ -84,9 +84,9 @@ public class RainTests
             var now = Seen(rain, new Bare(), default, Vector3.UnitX, plan: plan);
             float goes = rain.Speed.Length() * Step + .001f;
             Assert.InRange(goes, 0, 1);
-            // the closest one of the last step is it. They come in beside the picture, or far away, where they are hardly seen
+            // the closest one of the last step is it. They come in beside the picture, far away, where they are hardly seen, or out of the empty place right before the eye
             foreach (var d in now)
-                if (d.Strength > .1f && MathF.Abs(d.From.Y) < d.From.X * CameraAim.Lens && MathF.Abs(d.From.Z) < d.From.X * CameraAim.Lens) { Assert.Contains(before, b => Vector3.Distance(b.From, d.From) <= goes); followed++; }
+                if (d.Strength > .1f && Math.Min(d.From.Length(), (d.From + d.Way).Length()) > 3 && MathF.Abs(d.From.Y) < d.From.X * CameraAim.Lens && MathF.Abs(d.From.Z) < d.From.X * CameraAim.Lens) { Assert.Contains(before, b => Vector3.Distance(b.From, d.From) <= goes); followed++; }
             before = now;
         }
         Assert.True(followed > 5000);

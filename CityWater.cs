@@ -4,13 +4,6 @@ namespace CityCelTest;
 
 public sealed partial class CityGame
 {
-    /// <summary>The roads as after a long time of the rain of now.</summary>
-    internal void SoakRoads()
-    {
-        _effects.Water.Rain = _rain.Falls;
-        _effects.Water.Settle();
-    }
-
     /// <summary>The water that the tires leave and throw up has the color of the drops, and is brighter at night, where the road is dark.</summary>
     void ShowWater()
     {
