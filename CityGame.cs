@@ -753,10 +753,7 @@ public sealed partial class CityGame : Game
         Blow();
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
-        if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
-        var s = car.Latest;
-        _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
-        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+        StepLeaves();
     }
 
     internal Lightning Lightning => _lightning;
@@ -774,6 +771,15 @@ public sealed partial class CityGame : Game
     }
 
     LeafWorld? _leafWorld;
+
+    void StepLeaves()
+    {
+        if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
+        var s = _car.Latest;
+        _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+    }
+
     Flat? _recordedWind;
 
     /// <summary>From now on the car has the wind of a recording, whatever the clouds do.</summary>
