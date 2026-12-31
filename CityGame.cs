@@ -136,6 +136,7 @@ public sealed partial class CityGame : Game
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
+            game._recordedWind = null;
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
         }
@@ -741,10 +742,19 @@ public sealed partial class CityGame : Game
         Blow();
     }
 
+    Flat? _recordedWind;
+
+    /// <summary>From now on the car has the wind of a recording, whatever the clouds do.</summary>
+    internal void Blow(Flat recorded)
+    {
+        _recordedWind = recorded;
+        Blow();
+    }
+
     /// <summary>The wind of the clouds reaches the car, from its next step on.</summary>
     void Blow()
     {
-        var wind = Sky.Now.Wind * _cloudPlan!.Ground;
+        var wind = _recordedWind ?? _cloudPlan!.AtGround(Sky.Now.Wind);
         if (wind == _car.Wind) return;
         _car.Wind = wind;
         Session?.Blows(wind);
