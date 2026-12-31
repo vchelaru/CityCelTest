@@ -258,7 +258,6 @@ public sealed partial class CityGame : Game
         if (!LoadClouds()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         BeginRain();
-        SoakRoads();
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);

@@ -4,7 +4,7 @@ using CarPhysics;
 namespace Effects;
 
 /// <summary>
-/// A corner of a track or of a splash. At: the point, and how much it covers, 0 to 1. Look: -1 to 1 across; 0 at the ground to 1 at the top; for a track how much of its width is still open, and for a splash
+/// A corner of a track or of a splash. At: the point, and how much it covers, 0 to 1. Look: -1 to 1 across; 0 at the ground to 1 at the top; 0 for a track, and for a splash
 /// 2 and a number of its own; meters that it reaches to each side of At, across the view, which is 0 for a track.
 /// </summary>
 public struct WaterVertex
@@ -13,12 +13,11 @@ public struct WaterVertex
 }
 
 /// <summary>
-/// What the tires of the driven car do to the water on the road: each leaves a track that closes again, and throws up a splash. Only on a road under the open sky, and all of it depends on how wet that is.
+/// What the tires of the driven car do to the water on the road: each leaves a track that fades, and throws up a splash. Only on a road under the open sky, and only while it rains.
 /// Steps with the car, so a recorded drive has the same. No graphics.
 /// </summary>
 public sealed class TireWater
 {
-    const float Soaks = 15, Dries = 60;             // seconds in which a downpour makes a dry road wet, and in which a wet one dries
     const float Rolls = 5.5f, Full = 28;            // m/s from which a rolling tire throws up water, and at which it throws the most: 20 and 100 km/h
     const float SlideFull = 6;                      // m/s of a tire that slides sideways or along, at which that adds the most
     const float Least = .03f;                       // a weaker splash is none
@@ -34,31 +33,26 @@ public sealed class TireWater
         public int Number;
     }
 
-    readonly Marks _tracks = new(2048, 4, .5f);
+    /// <summary>At full strength where a tire rolled over water. How much of that shows is up to Write.</summary>
+    public readonly Marks Tracks = new(2048, 4, .5f);
     readonly Splash[] _all = new Splash[160];
     readonly float[] _due = new float[4];
     int _made;
 
-    /// <summary>How wet the roads are under the open sky, 0 to 1.</summary>
-    public float Wet { get; private set; }
-    /// <summary>How hard it rains, 0 to 1. Set before a step.</summary>
+    /// <summary>How hard it rains now, 0 to 1. Set before a step.</summary>
     public float Rain;
+    /// <summary>How wet the roads are under the open sky, 0 to 1. The road doesn't look wet, so it is only while it rains. A light rain counts for more than its share.</summary>
+    public float Wet => MathF.Sqrt(Rain);
 
     /// <summary>The most corners that Write makes.</summary>
-    public int Most => (_tracks.Capacity + _all.Length) * 4;
+    public int Most => (Tracks.Capacity + _all.Length) * 4;
     /// <summary>Splashes so far.</summary>
     public int Made => _made;
 
-    /// <summary>A light rain leaves the road less wet than a downpour, however long it lasts.</summary>
-    static float Soaked(float rain) => MathF.Sqrt(rain);
-
-    /// <summary>As after a long time of the rain of now.</summary>
-    public void Settle() => Wet = Soaked(Rain);
-
-    /// <summary>What the tires left is gone. The road stays wet.</summary>
+    /// <summary>What the tires left is gone.</summary>
     public void Clear()
     {
-        _tracks.Clear();
+        Tracks.Clear();
         Array.Clear(_all);
         Array.Clear(_due);
         _made = 0;
@@ -66,7 +60,7 @@ public sealed class TireWater
 
     public void MoveOrigin(Vector2 by)
     {
-        _tracks.MoveOrigin(by);
+        Tracks.MoveOrigin(by);
         foreach (ref var s in _all.AsSpan()) s.At -= new Vector3(by, 0);
     }
 
@@ -84,16 +78,18 @@ public sealed class TireWater
     public void Step(Car car, EffectSettings settings, float time)
     {
         const float dt = (float)Car.Step;
-        float most = Soaked(Rain);
-        Wet = Wet < most ? Math.Min(Wet + Rain * dt / Soaks, most) : Math.Max(Wet - dt / Dries, most);
-        if (Wet <= 0) return;
+        if (Wet <= 0)
+        {
+            if (Tracks.Laid > 0) Tracks.Clear();
+            return;
+        }
         var wheels = car.Contacts;
         var (sin, cos) = MathF.SinCos(car.Latest.Heading);
         for (int i = 0; i < wheels.Length; i++)
         {
             ref readonly var w = ref wheels[i];
             bool open = w.Touches && w.Surface == Surface.Road && car.World.GroundAt(car.Latest.Origin + w.Position, float.MaxValue).Height < w.Height + Roof;
-            if (settings.StreakStrength > 0) _tracks.Add(i, w, car.Values.TireWidth, open ? Wet : 0, time);
+            if (settings.StreakStrength > 0) Tracks.Add(i, w, car.Values.TireWidth, open ? 1 : 0, time);
             float throws = open ? Throws(w, MathF.Abs(car.Latest.Speed)) * Wet * settings.SprayAmount : 0;
             if (throws < Least) { _due[i] = 0; continue; }
             _due[i] += (8 + 12 * Math.Min(throws, 1)) * dt;
@@ -118,26 +114,27 @@ public sealed class TireWater
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }
 
-    /// <summary>How long a track stays open now: rain fills it sooner.</summary>
-    public float Lasts(EffectSettings settings) => settings.StreakLasts * (1 - .5f * Rain);
+    /// <summary>How long a track shows now: rain fills it sooner.</summary>
+    public float Lasts(EffectSettings settings) => settings.StreakLasts * (1 - Rain / 3);
 
-    /// <summary>All that shows at a time, four corners for each track piece and splash: the tracks first, since splashes stand over them. Returns how many corners.</summary>
-    public int Write(Span<WaterVertex> to, EffectSettings settings, float time)
+    /// <summary>All that shows at a time, four corners for each track piece and splash, the tracks first. Returns how many corners.</summary>
+    /// <param name="tracks">How many of them belong to tracks.</param>
+    public int Write(Span<WaterVertex> to, EffectSettings settings, float time, out int tracks)
     {
         int n = 0;
         float lasts = Lasts(settings);
-        if (settings.StreakStrength > 0 && lasts > 0)
-            for (int i = Math.Max(_tracks.Laid - _tracks.Capacity, 0); i < _tracks.Laid; i++)
+        if (settings.StreakStrength > 0 && lasts > 0 && Wet > 0)
+            for (int i = Math.Max(Tracks.Laid - Tracks.Capacity, 0); i < Tracks.Laid; i++)
             {
-                var piece = _tracks.Vertices.AsSpan(i % _tracks.Capacity * 4, 4);
+                var piece = Tracks.Vertices.AsSpan(i % Tracks.Capacity * 4, 4);
                 if (time - piece[2].Info.Y >= lasts) continue;
                 for (int k = 0; k < 4; k++)
                 {
                     float age = Math.Clamp((time - piece[k].Info.Y) / lasts, 0, 1);
-                    // the water comes back from both sides, and what is left of the track gets faint
-                    to[n++] = new() { At = new(piece[k].Position, piece[k].Info.X * settings.StreakStrength * Math.Min((1 - age) * 2, 1)), Look = new(k % 2 == 0 ? 1 : -1, 0, 1 - .75f * age * age, 0) };
+                    to[n++] = new() { At = new(piece[k].Position, piece[k].Info.X * settings.StreakStrength * Wet * (1 - age)), Look = new(k % 2 == 0 ? 1 : -1, 0, 0, 0) };
                 }
             }
+        tracks = n;
         if (settings.SprayAmount <= 0) return n;
         for (int i = Math.Max(_made - _all.Length, 0); i < _made; i++)
         {
