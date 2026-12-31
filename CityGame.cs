@@ -675,6 +675,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
+        _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {

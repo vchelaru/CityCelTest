@@ -3,7 +3,7 @@ using System.Net;
 namespace Online;
 
 /// <summary>What a packet begins with.</summary>
-enum Packet : byte { Ask = 1, Welcome, Refuse, Data, Bye }
+enum Packet : byte { Ask = 1, Welcome, Refuse, Data, Bye, Search, Found }
 
 /// <summary>What a part of a Data packet is.</summary>
 enum Section : byte { Message = 1, Pose, Traffic }

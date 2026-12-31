@@ -91,25 +91,22 @@ public interface IWire : IDisposable
     void Send(ReadOnlySpan<byte> packet, SocketAddress to);
     /// <summary>The next packet that has come, or -1. from: is overwritten.</summary>
     int Receive(Span<byte> packet, SocketAddress from);
+    /// <summary>What the system said to the last packet that was sent.</summary>
+    SocketError Error => SocketError.Success;
 }
 
 /// <summary>Hears only computers in the same house, for a game whose code can be guessed.</summary>
-public sealed class HomeWire(IWire wire) : IWire
+public sealed class HomeWire(IWire wire, Func<Home> home) : IWire
 {
     public void Send(ReadOnlySpan<byte> packet, SocketAddress to) => wire.Send(packet, to);
 
     public int Receive(Span<byte> packet, SocketAddress from)
     {
         int n = wire.Receive(packet, from);
-        return n <= 0 || IsHome(from) ? n : 0;                          // as an empty one, which nobody takes
+        return n <= 0 || home().Has(from) ? n : 0;                          // as an empty one, which nobody takes
     }
 
-    static bool IsHome(SocketAddress from)
-    {
-        var a = from.Buffer.Span.Slice(4, 4);                           // after the family and the port
-        return a[0] is 127 or 10 || a[0] == 172 && a[1] is >= 16 and < 32 || a[0] == 192 && a[1] == 168;
-    }
-
+    public SocketError Error => wire.Error;
     public void Dispose() => wire.Dispose();
 }
 
@@ -118,13 +115,16 @@ public sealed class UdpWire : IWire
 {
     readonly Socket _socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
 
-    /// <summary>at: where others can reach it. Port 0: any that is free.</summary>
-    public UdpWire(IPEndPoint at)
+    public SocketError Error { get; private set; }
+
+    /// <summary>at: where others can reach it. Port 0: any that is free. toAll: it may send to a whole network.</summary>
+    public UdpWire(IPEndPoint at, bool toAll = false)
     {
         try
         {
             const int ignoreUnreachable = -1744830452;                 // SIO_UDP_CONNRESET: on Windows one player who is gone would break the receiving from all
             if (OperatingSystem.IsWindows()) _socket.IOControl(ignoreUnreachable, [0], null);
+            _socket.EnableBroadcast = toAll;
             _socket.Bind(at);
         }
         catch { _socket.Dispose(); throw; }
@@ -134,8 +134,12 @@ public sealed class UdpWire : IWire
 
     public void Send(ReadOnlySpan<byte> packet, SocketAddress to)
     {
-        try { _socket.SendTo(packet, SocketFlags.None, to); }
-        catch (SocketException) { }                                     // as if it had got lost on the way
+        try
+        {
+            _socket.SendTo(packet, SocketFlags.None, to);
+            Error = SocketError.Success;
+        }
+        catch (SocketException e) { Error = e.SocketErrorCode; }                                    // as if it had got lost on the way
     }
 
     public int Receive(Span<byte> packet, SocketAddress from)

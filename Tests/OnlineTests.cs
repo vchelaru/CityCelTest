@@ -50,31 +50,29 @@ public class OnlineTests
         }
     }
 
-    sealed class From(string address) : IWire
-    {
-        public void Send(ReadOnlySpan<byte> packet, SocketAddress to) { }
-        public int Receive(Span<byte> packet, SocketAddress from)
-        {
-            new IPEndPoint(IPAddress.Parse(address), 5).Serialize().Buffer.Span[..from.Size].CopyTo(from.Buffer.Span);
-            return 3;
-        }
-        public void Dispose() { }
-    }
-
-    [Theory, InlineData("127.0.0.1", true), InlineData("10.200.0.1", true), InlineData("172.16.0.1", true), InlineData("172.31.9.9", true), InlineData("192.168.1.20", true),
-     InlineData("172.15.0.1", false), InlineData("172.32.0.1", false), InlineData("192.169.1.1", false), InlineData("8.8.8.8", false)]
-    public void A_game_between_computers_for_tests_hears_only_the_same_house(string address, bool heard) =>
-        Assert.Equal(heard ? 3 : 0, new HomeWire(new From(address)).Receive(new byte[9], new(System.Net.Sockets.AddressFamily.InterNetwork)));
-
     [Fact]
     public void A_host_takes_a_given_code_and_otherwise_makes_one_up()
     {
         var net = new Net();
-        var host = new Host(new HomeWire(net.Wire(1)), Files, "", "ACDEFGHJ");
+        var host = new Host(net.Wire(1), Files, "", "ACDEFGHJ");
         var a = Join(net, host, 2, "ACDEFGHJ");
         Run(net, 1, null, host, a);
         Assert.True(a.Joined);
         Assert.NotEqual(new Host(net.Wire(3), Files, "").Code, new Host(net.Wire(4), Files, "").Code);
+    }
+
+    [Fact]
+    public void A_game_between_computers_for_tests_hears_only_the_same_house()
+    {
+        var net = new Net();
+        var home = Home.Nobody;
+        var host = new Host(new HomeWire(net.Wire(1), () => home), Files, "", "ACDEFGHJ");
+        var a = Join(net, host, 2, "ACDEFGHJ");
+        Run(net, 1, null, host, a);
+        Assert.False(a.Joined);
+        home = new([], []);
+        Run(net, 1, null, host, a);
+        Assert.True(a.Joined);
     }
 
     /// <summary>Whoever jumps back and forth is believed about once a second, and only when the car was put somewhere. Fast driving after a gap is no jump.</summary>
