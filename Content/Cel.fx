@@ -824,12 +824,17 @@ ShardOut ShardVS(float3 corner : POSITION0, float4 place : TEXCOORD1, float4 tur
     return o;
 }
 
-float4 ShardPS(ShardOut i) : COLOR0
+float3 ShardColor(ShardOut i, out float3 n)
 {
-    float3 n = normalize(cross(ddx(i.World), ddy(i.World)) + float3(0, 0, 1e-9));
+    n = normalize(cross(ddx(i.World), ddy(i.World)) + float3(0, 0, 1e-9));
     n *= dot(n, Eye - i.World) < 0 ? -1 : 1;
     float lit = (dot(n, Sun) > .1) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
-    float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light.rgb, TintLight), lit);
+    return lerp(Tint(i.Shade, TintShade), Tint(i.Light.rgb, TintLight), lit);
+}
+
+float4 ShardPS(ShardOut i) : COLOR0
+{
+    float3 n, color = ShardColor(i, n);
     return float4(Aired(lerp(color, i.Light.rgb, i.Light.a), i.World), 1);
 }
 
@@ -1068,27 +1073,22 @@ float3 Inside(NightOut i, float3 n)
     return lerp(color, wall * .9, saturate((blur - .05) / .10));
 }
 
-float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
+// What the lamps on the ground and our headlights make of a color. flat_: below 0 for rock, see NightPaint. lamp: their light alone
+float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float flat_, bool pools, bool beam, out float3 lamp)
 {
-    // ---- the moon, or what is left of the day
-    float3 n = normalize(i.Normal.xyz);
-    float nl = dot(n, Sun);
-    float3 bends = fwidth(n);
-    float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
-    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit) * Ambient;
-    float3 lamp = 0, grey = float3(.299, .587, .114);
-    float3 paint = lerp(i.Painted.rgb, dot(i.Painted.rgb, grey), .18);         // under a lamp colors are paler, so that the teal road isn't green
+    lamp = 0;
+    float3 grey = float3(.299, .587, .114);
+    float3 paint = lerp(painted, dot(painted, grey), .18);         // under a lamp colors are paler, so that the teal road isn't green
     if (pools)
     {
         // a wall takes the light that lies on the ground before it, less the higher it is
-        float2 on = i.World.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
+        float2 on = world.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
         float2 closer = (on - LightNear.xy) * LightView2.z * 4, closest = (on - LightNear.zw) * LightView2.z * 16;
         float part = 0;
         if (max(abs(closer.x), abs(closer.y)) < .49) { at = closer; part = 1; }
         if (max(abs(closest.x), abs(closest.y)) < .49) { at = closest; part = 2; }
         float4 l = tex2D(LightSampler, float2((at.x + .5 + part) / 3, .5 - at.y));
-        float up = i.World.z - (LightView2.w + l.a * 128);
+        float up = world.z - (LightView2.w + l.a * 128);
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);
         f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * LampsOn;
@@ -1098,12 +1098,12 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     }
     if (beam)
     {
-        float3 d = i.World.xyz - BeamAt;
+        float3 d = world - BeamAt;
         float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
         // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
         float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x);
         float f = 1 - x / max(1 - y * y, .001) / BeamReach;
-        f = min(f, (.35 + ahead * .055 - up) * 2) * max(step(dot(n, d), 0), step(i.Cell.w, -.5)) * step(.02, ahead);
+        f = min(f, (.35 + ahead * .055 - up) * 2) * max(step(dot(n, d), 0), step(flat_, -.5)) * step(.02, ahead);
         // nothing gets past the first thing in the way, see HeadlightShade.cs
         float way = side / (max(ahead, 0) + 1);
         f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);
@@ -1111,6 +1111,20 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         lamp = dot(shine, grey) > dot(lamp, grey) ? shine : lamp;
     }
     color = lerp(color, lamp, saturate((dot(lamp, grey) - dot(color, grey)) / .03 + .5));      // the brighter one, so that their colors don't mix
+    return color;
+}
+
+float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
+{
+    // ---- the moon, or what is left of the day
+    float3 n = normalize(i.Normal.xyz);
+    float nl = dot(n, Sun);
+    float3 bends = fwidth(n);
+    float bend = bends.x + bends.y + bends.z;
+    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
+    float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit) * Ambient;
+    float3 lamp, grey = float3(.299, .587, .114);
+    color = UnderLamps(i.World.xyz, n, i.Painted.rgb, color, i.Cell.w, pools, beam, lamp);
     if (i.Cell.w > .5 && i.World.w < .5)
     {
         // the driven car can always be read: a dark color of its own, and a little moonlight on what the eye only grazes, which are its roof and its edges
@@ -1145,6 +1159,13 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         }
     }
     return color;
+}
+
+float4 NightShardPS(ShardOut i) : COLOR0
+{
+    float3 n, lamp, color = ShardColor(i, n);
+    color = UnderLamps(i.World, n, i.Light.rgb, color, 0, true, true, lamp);
+    return float4(Aired(lerp(color, i.Light.rgb, i.Light.a), i.World), 1);
 }
 
 float4 NightPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
@@ -1301,6 +1322,7 @@ DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : 
 
 technique NightFade { pass P { VertexShader = compile vs_3_0 NightFadeVS(); PixelShader = compile ps_3_0 NightFadePS(); } }
 technique Night { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NightPS(); } }
+technique NightShards { pass P { VertexShader = compile vs_3_0 ShardVS(); PixelShader = compile ps_3_0 NightShardPS(); } }
 technique NightNoWindows { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoWindowsPS(); } }
 technique NightNoPools { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoPoolsPS(); } }
 technique NightNoBeam { pass P { VertexShader = compile vs_3_0 NightVS(); PixelShader = compile ps_3_0 NoBeamPS(); } }

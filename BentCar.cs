@@ -128,11 +128,13 @@ public sealed class BentCar
     public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, Coat? paint = null, int? piece = null)
     {
         bool Gone(int triangle) => piece is { } only ? car.PieceOf(triangle) != only : car.Gone(triangle);
+        bool Broken(int triangle) => Body.StuffOf[triangle] == Stuff.Lamp && car.Lamps.GetValueOrDefault(Body.Piece[triangle]) >= 1;
         // the model has the number of a slot in its alpha, for which every copy has a color. Shades of that color need the color itself
         SolidVertex Own(int triangle)
         {
             var c = _colors[Body.Source[triangle]];
             if (paint is { } coat && c.Mid.A is >= 1 and <= 3) (c.Light, c.Mid, c.Shade) = coat.Of(c.Mid.A);
+            if (Broken(triangle) || car.Wreck && Body.StuffOf[triangle] == Stuff.Lamp) c.Shade.A = _broken.Shade.A;      // it doesn't shine at night, nor do the scratches on it
             return c;
         }
 
@@ -144,7 +146,7 @@ public sealed class BentCar
             if (Gone(t)) continue;
             var c = Own(t);
             if (b.StuffOf[t] == Stuff.Engine && !car.Open || b.StuffOf[t] == Stuff.Glint && _paneOf.TryGetValue(b.Piece[t], out int pane) && car.Cracked.Contains(pane)) continue;
-            bool dark = b.StuffOf[t] == Stuff.Engine || b.StuffOf[t] == Stuff.Lamp && car.Lamps.GetValueOrDefault(b.Piece[t]) >= 1;
+            bool dark = b.StuffOf[t] == Stuff.Engine || Broken(t);
             if (dark) (c.Light, c.Mid, c.Shade) = _broken;
             var to = b.StuffOf[t] == Stuff.Glint ? glint : solid;
             if (to == glint || b.StuffOf[t] != Stuff.Engine && !(car.Touched(b.Corners[t * 3]) || car.Touched(b.Corners[t * 3 + 1]) || car.Touched(b.Corners[t * 3 + 2])))
