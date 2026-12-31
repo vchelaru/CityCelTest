@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="360" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a>
 
 ## [Roads](roads.md)
 
@@ -47,10 +51,6 @@ Click a topic to see all its pictures, newest first.
 ## [Sun and sky](sun-and-sky.md)
 
 <a href="sun-and-sky.md"><img src="2026-12-30-sun-and-sky/beams-bend.jpg" width="360" alt="A drive through a long bend at 17:20, before and after"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="360" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a>
 
 ## [Night](night.md)
 
