@@ -59,6 +59,7 @@ public sealed partial class CityGame : Game, ITogether
     MiniMap _miniMap = null!;
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
+    readonly Sharpness _sharpness;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     Mirror _mirror = null!;
@@ -97,7 +98,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
     public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
 
-    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot) = (Night.On && args.Contains("--night"), RobotFrom(args));
+    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
 
     /// <summary>--night: it begins at 21:00 on the freeway to Tenjin, and the clock stands still. T goes on to the next time.</summary>
     readonly bool _night;
@@ -179,6 +180,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
+        _sharpness = new(Web || _runs.Active || mapOnly || Hidden.Asked ? null : Sharpness.File);        // pictures and measurements don't depend on what was chosen here
         if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
     }
 
@@ -328,7 +330,7 @@ public sealed partial class CityGame : Game, ITogether
         _carPictures ??= new CarPictures(GraphicsDevice, Whole);
         _paintMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -1002,6 +1004,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
+        _renderer.Super = _runs.Super ?? _sharpness.Now;
         bool paused = _pause.Open;
         _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)

@@ -20,6 +20,7 @@ public sealed partial class CityGame
 {
     sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two)
     {
+        public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two ? 1 : 30;                             // s from one line to the next
         static readonly string[] Names = ["Host", "Ann", "Bob"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
@@ -41,6 +42,9 @@ public sealed partial class CityGame
         Region? _toured;
         string? _picture;
         int _look;                                                       // that it paints in the next frame
+        Stories.LoadSize? _carries;                                      // the size of its package, whatever talks/ says
+        double _stands;                                                  // until then
+        bool _rams;                                                      // straight on until it is hit
 
         public string Code => code;
         string At(string name) => Path.Combine(folder, name);
@@ -104,8 +108,33 @@ public sealed partial class CityGame
             At("paints", 2, .35, () => Paint(k + 2));
             At("paints", 0, .7, () => Paint(k + 3));
             At("takes a parcel", 1, .4, () => Talk("genzo"));
-            At("hands it over", 1, 1.4, () => Talk("delivered"));
-            At("takes a parcel", 0, 1.1, () => Talk("genzo"));
+            At("medium", 1, .75, () => _carries = Stories.LoadSize.Medium);
+            At("hands it over", 1, 2.2, () => Talk("delivered"));
+            At("takes a parcel", 0, 1.35, () => Talk("genzo"));
+            At("large", 0, 1.55, () => _carries = Stories.LoadSize.Large);
+            At("hands it over", 0, 3.7, () => Talk("delivered"));
+            At("takes a large one", 2, 1.35, () => { _carries = Stories.LoadSize.Large; Talk("genzo"); });
+            At("hands it over", 2, 3.7, () => Talk("delivered"));
+            At("H with a package", 2, 2.6, game.LoadFiles);
+            At("H with a package", 0, 3.3, game.LoadFiles);
+            Resize();
+            // the end of a wall, first with the left half of the front and then with the right
+            foreach (var (side, at) in new[] { (1, .8), (-1, 1.06) })
+            {
+                At($"wall {side}", copy, at, () => Wall(side));
+                At($"dents {side}", copy, at + .2, () => Dents(side));
+            }
+            // beside each other, with a picture of each car by all of them
+            At("beside, with packages", 1, 1.6, Beside);
+            At("beside, with packages", 2, 1.65, Beside);
+            At("stands", copy, 1.58, () => _stands = Now + 34);
+            for (int i = 0; i < 3; i++)
+            {
+                int who = i;
+                At($"looks at {who}", copy, 1.9 + who * .07, () => LookAt(who));
+                At($"picture of {who}", copy, 1.94 + who * .07, () => _picture = $"car{who}_{k}");
+            }
+            At("looks at the road", copy, 2.13, () => game.Look(null, default));
             At("cloudy", 0, .5, () => Sky(.9f, 8, .3f, false));
             At("storm", 0, 2.25, () => Sky(1, 45, 1, false));
             At("far", 1, 3.1, () => Jump(.35));
@@ -139,6 +168,73 @@ public sealed partial class CityGame
         {
             game.Story.Start(name);
             while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        }
+
+        /// <summary>In every frame, because H reads talks/ again.</summary>
+        void Resize()
+        {
+            if (_carries is not { } size) return;
+            foreach (var quest in game.Story.Book.Quests)
+                if (game.Story.Active(quest) is { Carries: { } now } step && now != size) quest.Steps[Array.IndexOf(quest.Steps, step)] = step with { Carries = size };
+        }
+
+        /// <summary>Puts the whole car before the end of a wall in town that only covers one side of its front, 1 for left, and drives into it.</summary>
+        void Wall(int side)
+        {
+            var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy]).Place;
+            game.Restart(town, 0, "jump");
+            town = game._car.State.InWorld;                              // beside it when another player stands there
+            game.Repair();
+            var luck = new Random(2);
+            for (var since = Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 3;)
+            {
+                float turn = luck.Next(24) * MathF.PI / 12;
+                Flat ahead = new(MathF.Cos(turn), MathF.Sin(turn)), left = new(-ahead.Y, ahead.X), by = new(luck.NextSingle() * 80 - 40, luck.NextSingle() * 80 - 40);
+                var from = game._car.State.Position + by;
+                float height = game._near.StreetAt(from), far = 0;
+                bool Solid(float along, float aside, float round = .05f) => game._near.PushOut(from + ahead * along + left * (aside * side), round, height) != Flat.Zero;
+                while (far < 11 && !Solid(far, 0, .3f) && !Solid(far, 1.2f, .3f) && !Solid(far, -1.2f, .3f)) far += .25f;
+                if (far is < 7 or >= 11 || MathF.Abs(game._near.StreetAt(from + ahead * (far - 1)) - height) > .3f) continue;
+                far += .5f;                                              // into the wall, whose front is less than that away
+                bool ends = true;
+                for (float aside = .1f; aside < 1.7f; aside += .2f) ends &= Solid(far, aside) && !Solid(far - .8f, aside);
+                for (float aside = -1.6f; aside < -.15f; aside += .2f) for (float along = far - .8f; along < far + 2; along += .2f) ends &= !Solid(along, aside);
+                // nor anything that stands or drives there
+                bool Before(Flat at) => Flat.Dot(at - from, ahead) is > -3 and < 13 && MathF.Abs(Flat.Dot(at - from, left)) < 3;
+                var things = game._car.Things!;
+                for (int i = 0; ends && i < things.Count; i++) ends = things.Place(i, game._origin).At is var at && !Before(new(at.X, at.Y));
+                if (!ends || game._traffic!.All.Any(c => c.Doing != Doing.Away && Before(new((float)(c.X - game._origin.X), (float)(c.Y - game._origin.Y))))) continue;
+                game.Restart(town + by, turn, "jump");
+                (_rams, _stands) = (true, Now + 14);
+                _out.WriteLine(F($"wall {side} at {town.X + by.X:F1} {town.Y + by.Y:F1} heading {turn:F2} after {far:F1} m"));
+                return;
+            }
+            _out.WriteLine(F($"wall {side}: none"));
+        }
+
+        /// <summary>The hits that each car has here, in its own directions: x ahead, y to the left. And how far the left and the right half of its front are bent.</summary>
+        void Dents(int side)
+        {
+            game.Finish();
+            foreach (var p in game._party!.There)
+            {
+                var other = p.Number == game.Me ? null : game._others.GetValueOrDefault(p.Number);
+                var damage = p.Number == game.Me ? game._damage.GetValueOrDefault(game.DrivenFile) : other is { Work: null } ? other.Damage[0] : null;
+                var hits = other?.All ?? damage?.Events.Where(e => e.Repair == 0).Select(e => e.Hit).ToList() ?? [];
+                float Bent(int half) => damage == null ? 0 : Enumerable.Range(0, damage.Now.Length).Where(i => damage.Body.Rest[i] is { X: > .5f } rest && rest.Y * half > .1f).Sum(i => System.Numerics.Vector3.Distance(damage.Now[i], damage.Body.Rest[i]));
+                _out.WriteLine(F($"dents {side} player {p.Number} {(other == null ? "own" : "seen")} left {Bent(1):F2} right {Bent(-1):F2} hits {string.Join(" / ", hits.Select(h => F($"at {h.At.X:F2} {h.At.Y:F2} way {h.Way.X:F2} {h.Way.Y:F2} speed {h.Speed:F1} wide {h.Wide:F1}")))}"));
+            }
+        }
+
+        /// <summary>From behind, over the car of this player.</summary>
+        void LookAt(int who)
+        {
+            if (game._party!.There.FirstOrDefault(p => p.Name == Names[who]) is not { } p) return;
+            var o = game._others.GetValueOrDefault(p.Number);
+            if (p.Number != game.Me && o?.Pose == null) return;
+            var (at, height, turn) = p.Number == game.Me ? (game._car.State.InWorld, game._car.State.Height, game._car.State.Heading) : (new Flat((float)o!.Now.X, (float)o.Now.Y), o.Now.Height, o.Now.Heading);
+            Flat ahead = new(MathF.Cos(turn), MathF.Sin(turn)), eye = at - ahead * 5.5f + new Flat(-ahead.Y, ahead.X) * 2.5f;
+            game.Look(new(eye.X, eye.Y, height + 3), new(at.X, at.Y, height + .9f));
         }
 
         /// <summary>With the keys of the shop, but from where the car is.</summary>
@@ -190,6 +286,9 @@ public sealed partial class CityGame
         DriverInput Drive(double seconds)
         {
             if (game._jump != null) { (_stuck, _sinceHere) = (0, 0); return default; }
+            if (_rams && (game._hits.Count > 0 || game._damage.ContainsKey(game.DrivenFile) || Now > _stands - 6)) _rams = false;
+            if (_rams) return new(1, 0);
+            if (Now < _stands) return new(0, 0, Stop: true);
             var car = game._car.Latest;
             var tour = TheTour();
             _sinceHere += seconds;
@@ -255,7 +354,8 @@ public sealed partial class CityGame
             if (_picture is not { } name) return;
             _picture = null;
             var w = game.TheWeather();
-            game.Label(F($"{Names[copy]} on {Computer}, {name} s: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
+            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : $"{name} s";
+            game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
             _out.WriteLine(F($"picture {name} {Now:F3}"));
         }

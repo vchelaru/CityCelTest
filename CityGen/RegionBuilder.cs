@@ -241,6 +241,21 @@ public sealed class RegionBuilder
                 foreach (int i in new[] { -1, 1 }) P($"tree_{(i < 0 ? 1 : 2)}_14", i * 10, 13, .5, 0, "leaf");
                 break;
             case "torii": P("torii", 0, 0, 0); break;
+            case "teahouse":                                                            // a rest on the way: benches in front, under a cherry
+                P("hiraya", 0, -4, 3, 0, "wood", "roof_brown");
+                foreach (int i in new[] { -1, 1 }) P("bench", i * 2.6, -6.5, .5);
+                P("lantern", -5.2, -6, .4);
+                P("tree_1_10", 7.5, -4, .5, 0, "blossom");
+                P("vending_red", 4.8, -4, .5);
+                break;
+            case "wayside":                                                             // a shrine as small as a doll's house, right by the road
+                P("hokora", 0, 0, .5);
+                foreach (int i in new[] { -1, 1 }) P("lantern", i * 1.8, -1.8, .4);
+                P("tree_2_14", 3.2, 3.2, .5, 0, "leaf");
+                break;
+            case "castle":                                                              // its stone base begins at the lowest ground under it
+                s.Pieces.Add(new Piece("castle", at.X, at.Y, 0, turn, []) { Base = new[] { (-48, -38), (48, -38), (48, 38), (-48, 38) }.Min(o => land.Height(at.X + o.Item1, at.Y + o.Item2)) - 1 });
+                break;
         }
     }
 
