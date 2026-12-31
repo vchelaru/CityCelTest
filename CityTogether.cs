@@ -13,13 +13,13 @@ namespace CityCelTest;
 /// <summary>
 /// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. All real: the sockets, the
 /// physics. Every 30 s each copy writes what it needs and what it sees, all at the same moment, so that the three can be compared. --storm: they stand beside each other in changing
-/// storms instead, and take pictures at the same moments. They begin by the clock of the traffic, which is the host's for all.
+/// storms instead, and take pictures at the same moments. --two: for Tests/dropout.py, there is only copy 1 to wait for, they only drive, and write every second. They begin by the clock of the traffic, which is the host's for all.
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two)
     {
-        const double Each = 30;                                          // s from one line to the next
+        readonly double Each = two ? 1 : 30;                             // s from one line to the next
         static readonly string[] Names = ["Host", "Ann", "Bob"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
         const double Asks = 105;                                         // when the host asks for lightning
@@ -58,7 +58,7 @@ public sealed partial class CityGame
             if (Now > minutes * 60 + 3) { _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
-            Happens();
+            if (!two) Happens();
             return Drive(seconds);
         }
 
@@ -69,7 +69,7 @@ public sealed partial class CityGame
             if (copy == 0)
             {
                 if (game._party == null && _done.Add("hosts")) me.Host();
-                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == 2) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
+                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : 2)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
             }
             else if (!game.Together && (_joins -= seconds) <= 0)
             {
@@ -201,8 +201,8 @@ public sealed partial class CityGame
             {
                 all.AppendLine(F($"traffic {traffic.All.Count} clock {traffic.Seconds:F2} away {traffic.TakenAway}"));
                 foreach (var c in traffic.All)
-                    if (c.Doing != Doing.Away)
-                        all.AppendLine(F($"car {c.Number} {c.Doing} came {(party is Joining ? game._shared!.Came(c) : c.Came) & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, party is Joining ? game._shared!.Came(c) : c.Came).Count}"));
+                    if (c.Doing != Doing.Away && (game._shared?.Came(c) ?? c.Came) is var came)
+                        all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             _out.Write(all);
         }
@@ -221,5 +221,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm")) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two")) : null;
 }
