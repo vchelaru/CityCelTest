@@ -83,7 +83,7 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
 
 ## Another car
 
-1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with bars that come from its values.
+1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with a picture that the game draws from its model (`CarPictures.cs`) and bars that come from its values.
 2. For a new look, add a function for the body to `art/cars.py`, as `van`, and its wheel to `WHEELS`. The function's name is the end of the pieces' names: `carbody_van`, `wheel_van`. Put `carbody_<name>` and `wheel_<name>` in a text file, a line each, and build them with the command above and that file behind `--pieces`.
    Make its parts with the helpers in `art/kit.py`: `window` for glass in a hole, `groove` for the seam of a door, `solid` for lamps, plates and handles, each in its own material of `materials.txt`. Damage and the lights at night find `taillamp`, `headlamp`, `amber`, `plate`, `glass` and `glassdark` by these names. Paint no lines: `Content/Cel.fx` draws them, `CarContour` wide around the car and `CarInside` on it.
 3. Set `body`, `wheel` and the sizes in the car's file to what the model has.
