@@ -107,7 +107,7 @@ public sealed partial class CityGame : Game, ITogether
     internal bool BeganAtNight => _night;
 
     /// <summary>What R does, and Restart in the window of Esc.</summary>
-    void BeginAgain()
+    internal void BeginAgain()
     {
         Begin("R");
         _worldMap.Open = false;
@@ -438,6 +438,7 @@ public sealed partial class CityGame : Game, ITogether
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
+        PutOut();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
         _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
@@ -475,6 +476,7 @@ public sealed partial class CityGame : Game, ITogether
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
         _leafWorld = new(around, _scene.Palette) { Origin = _origin, Near = _near };
+        _burnt.Show(around.Batches);
         _effects.Leaves.LookAgain();
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
@@ -637,6 +639,7 @@ public sealed partial class CityGame : Game, ITogether
         _lost!.Clear();
         if (_vending!.Clear() && Night.On) Show(_around);
         _traffic?.Reset();
+        PutOut();
         _stepped = 0;
     }
 
@@ -818,6 +821,7 @@ public sealed partial class CityGame : Game, ITogether
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(Falls).Much, Falls));
         StepLeaves();
+        StepWildfires();
     }
 
     internal Lightning Lightning => _lightning;
@@ -1071,7 +1075,8 @@ public sealed partial class CityGame : Game, ITogether
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
-        if (Night.At(_day.Hour) && _nightLights != null) _hitCars?.Shine(_nightLights.Fires, _origin, _effects);
+        KeepOffCars();
+        if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);

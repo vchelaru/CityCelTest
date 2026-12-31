@@ -104,6 +104,14 @@ public sealed partial class CityGame
         return FormattableString.Invariant($", traffic: car {c.Number} {c.Doing} {over:F2} m over the ground{host}");
     }
 
+    /// <summary>For pictures: it stands there now.</summary>
+    internal void Push(TrafficCar c, Flat to)
+    {
+        var (at, turn) = _car.Things!.Place(c.Body, _origin);
+        float high = at.Z - _near.GroundAt(new(at.X, at.Y), at.Z + 1).Height;
+        _car.Things.Drive(c.Body, _origin, new(to - _origin, _near.GroundAt(to - _origin, at.Z + 5).Height + high), turn, default);
+    }
+
     /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
     internal void Bash(TrafficCar c, Blow blow) => _car.Things!.Hurt!((Bashed = c).Body, blow);
     internal TrafficCar? Bashed { get; private set; }

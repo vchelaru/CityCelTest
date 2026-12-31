@@ -25,6 +25,19 @@ crash_dust        1.0     # x         0.5 to 2.    Puffs of dust at the place of
 fire_amount       1.0     # x         0.5 to 1.5.  The fire on the hood of a wreck of the traffic: how high it reaches. 0: it only smokes, as one without a hood always does. Which cars are wrecks is wrecked_at in traffic.txt.
 fire_smoke        1.0     # x         0.5 to 1.5.  How long its black smoke lasts, and so how high it goes. It goes with the wind. 0: only what burns.
 
+# A wreck that burns close to a tree or a bush sets it on fire, and from there it goes on from tree to tree, less likely each time. Rain puts it out. Burnt trees stay burnt until R, H or a new start.
+wildfire_from     6.0     # m         0 to 10.     How close to a wreck's fire a trunk must be. 0: no tree ever burns.
+wildfire_after    12      # s         5 to 60.     How long the wreck burns there until the tree catches.
+wildfire_spread   0.3     # 0 to 1    0.1 to 0.6.  How likely the first tree sets one right beside it on fire. Higher: larger fires.
+wildfire_fades    0.7     # x         0.6 to 0.9.  How much of that is left each time that it has spread.
+wildfire_reach    8.0     # m         4 to 12.     From trunk to trunk: how far it gets in one go.
+wildfire_catch    12      # s         4 to 40.     From one tree to the next, about. Sooner with the wind.
+wildfire_burns    32      # s         10 to 90.    Until a tree is burnt.
+wildfire_smoke    60      # s         0 to 200.    How long a burnt tree smokes.
+wildfire_wind     12      # m/s       5 to 30.     From this wind on it hardly goes against it any more.
+wildfire_largest  30      # trees     1 to 40.     No fire takes more.
+wildfire_clear    15      # m         10 to 40.    A tree that stands closer than this to a building or a car never burns.
+
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 
 streak_strength   0.25    # 0 to 1    0.1 to 0.5.  How much the track of a tire in the water on the road shows. Only while it rains, and none under a roof, in a tunnel or off the road.

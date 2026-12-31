@@ -95,6 +95,17 @@ float3 Grown(float part, float sizes)
 
 float Part(float z) { return floor((z + 8) / 32); }
 
+// lean of a tree: 4 * how far each of its up to five trees has burnt, 3 bits for each, and on top of that a number below 3.5 for whoever draws it, see Copy.Burnt
+float Burns(float lean) { return floor((lean + .5) / 4); }
+// part: as in Grown. 0 to 1
+float Burnt(float part, float lean)
+{
+    float all = Burns(lean);
+    if (all < .5) return 0;
+    float tree = part < .5 ? 0 : floor((part - .5) / 225);
+    return fmod(floor(all * exp2(tree * -3) + .001), 8) / 7;
+}
+
 // The rhythms of the water, see GroundPaint.Tides: how far a river has moved, and three angles that only grow
 float4 Tides;
 
@@ -210,6 +221,16 @@ float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
     v.z -= part * 32;
     float at = part < .5 ? 0 : fmod(part - 1, 225), row = floor((at + .5) / 15);
     float2 middle = part < .5 ? 0 : float2(at - row * 15, row) * .5 - 3.5;
+    float burnt = Burnt(part, lean);
+    if (burnt > 0)
+    {
+        // the leaves are gone: some corners of the crown stay out as bare branches, and the others go back to the trunk
+        float2 out2 = v.xy - middle;
+        float wide = length(out2), own = frac(dot(floor(v * 16 + .5), float3(.3719, .6173, .2857)));
+        float crown = saturate((wide - .3) * 4), keeps = own < .16 ? .9 : .04 + .1 * own;
+        v.xy = middle + out2 * lerp(1, keeps, crown * burnt);
+        v.z += crown * burnt * (own < .16 ? .3 : -.1) * wide;
+    }
     v.xy = middle + (v.xy - middle) * grown.x;
     if (v.z > 0) v.z *= grown.y;                           // what is in the ground stays as deep
     else if (grown.y < .1) v.z = 0;
@@ -343,6 +364,10 @@ SolidOut SolidVS(SolidIn i)
         o.Light.rgb *= hue;
         o.Mid *= hue;
         o.Shade *= hue;
+        float burnt = Burnt(Part(i.Position.z), i.Lean);
+        o.Light.rgb = lerp(o.Light.rgb, float3(.36, .31, .31), burnt);
+        o.Mid = lerp(o.Mid, float3(.23, .20, .22), burnt);
+        o.Shade = lerp(o.Shade, float3(.13, .11, .15), burnt);
     }
     // a gust shows as a darker band that runs over the field, as what is bent turns its side to the sky
     if (i.Paint.y < -.5 && !IsTree(i.Paint) && i.Paint.z == 0)
@@ -501,7 +526,7 @@ struct FadeOut { SolidOut Of; float4 At : TEXCOORD6; };      // on the screen, z
 FadeOut FadeVS(SolidIn i)
 {
     FadeOut o;
-    float share = i.Lean, tree = IsTree(i.Paint) ? 1 : -1;
+    float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;                         // a building stands upright
     o.Of = SolidVS(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
@@ -552,7 +577,7 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
     CasterOut o;
     if (IsFront(paint)) OfFront(position, paint, lean);
     float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
-    if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
+    if (IsTree(paint)) p.z += (lean - 4 * Burns(lean)) / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
     // A side of the land that is in shade anyway stays, or its shadow would begin a meter behind its foot. It even comes two texels closer, as Sunlight leaves
     // out what is closer to the ground than that. Rock (150, see NightPaint.Flat) has made-up normals, and water has its current there (see GroundKind): all of them sink
     float sunny = saturate((dot(normal.xyz, Sun) - lerp(ShadeAt.x, ShadeAt.y, saturate(normal.z))) * 10 + 1);
@@ -775,7 +800,7 @@ BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEX
     o.Shade = float4(fire ? float3(.15, .14, .18) : float3(.80, .84, .91), -9);
     if (light.a > .5) { o.Light = light.rgb; o.Shade.rgb = shade.rgb; }
     o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (abs(info.x - 4) < .5));
-    if (fire) o.Shade.w = .9 - .75 * (o.World.z - info.y);
+    if (fire) o.Shade.w = .9 - .75 * (o.World.z - info.y) / (info.x - 4);     // 5: of a wreck. That of a tree is so much higher as its number is above that
     return o;
 }
 
@@ -1081,6 +1106,7 @@ NightOut NightVS(SolidIn i)
     float slot = i.Mid.a * 255;
     float paint = slot > 3.5 ? 0 : slot > 2.5 ? i.Paint.z : slot > 1.5 ? i.Paint.y : i.Paint.x;
     o.Painted = float4(paint > .5 ? Paints[(int)(paint - .5) * 3].rgb : i.Light.rgb, slot);
+    if (IsTree(i.Paint)) o.Painted.rgb = lerp(o.Painted.rgb, float3(.36, .31, .31), Burnt(Part(i.Position.z), i.Lean));
     if (o.Normal.w < 1 && OwnCar < .5)
     {
         // warm light on the teal of the roads would be green: it gets a color of its own there, a warm gray with some violet
@@ -1228,7 +1254,7 @@ struct NightFadeOut { NightOut Of; float4 At : TEXCOORD7; };
 NightFadeOut NightFadeVS(SolidIn i)
 {
     NightFadeOut o;
-    float share = i.Lean, tree = IsTree(i.Paint) ? 1 : -1;
+    float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;
     o.Of = NightVS(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
