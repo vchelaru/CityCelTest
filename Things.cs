@@ -19,8 +19,8 @@ public static class Things
         new("cone", 3, Solid.Tapered(.38f, .07f, .7f, new(0, 0, .15f))) { Grip = .5f, Bounce = .35f, Lift = .3f, Drag = .3f },
         new("barrel", 22, Solid.Barrel(.29f, .88f)) { Grip = .45f, Bounce = .3f, Lift = .3f },
         // heavier below than above, but high and thin: a push tips it over, and a hard one turns it in the air
-        new("vending_red", 200, Machine) { Grip = .8f, Bounce = .45f, Lift = .5f, Breaks = true },
-        new("vending_blue", 200, Machine) { Grip = .8f, Bounce = .45f, Lift = .5f, Breaks = true },
+        new("vending_red", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
+        new("vending_blue", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
         // as large as those in the window of a machine, and empty: the wind takes them long before anything else
         new(Can, .1f, Solid.Barrel(.046f, .17f, 8)) { Grip = .3f, Bounce = .4f, Lift = .4f, Drag = .3f, Slight = true },
         // what fell off a car. Its size is that of what fell off, and at most this

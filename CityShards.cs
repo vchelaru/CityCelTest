@@ -82,6 +82,51 @@ public sealed partial class CityGame
         return false;
     }
 
+    /// <summary>For pictures: drives at this speed into the closest vending machine with room before and behind it, until it is so many meters away or so many seconds after the hit. False: there is none.</summary>
+    internal bool DriveIntoMachine(float kmh, float away, float after)
+    {
+        Look(null, default);
+        List<Standing> all = [];
+        _world.Standing(_car.State.InWorld, 900, all);
+        float run = 12 + kmh * .25f;
+        foreach (var s in all.Where(s => s.Kind.StartsWith("vending", StringComparison.Ordinal)).OrderBy(s => Vector2.Distance(new((float)s.X, (float)s.Y), _car.State.InWorld)))
+            for (int k = 0; k < 24; k++)
+            {
+                var way = new Vector2(MathF.Cos(k * MathF.Tau / 24), MathF.Sin(k * MathF.Tau / 24));
+                var to = new Vector2((float)s.X, (float)s.Y) + new Vector2(-MathF.Sin(s.Heading), MathF.Cos(s.Heading)) * .36f;
+                bool free = true;
+                for (float d = -run - 2; free && d < 14; d += .5f)
+                {
+                    if (MathF.Abs(d) < 1.8f) continue;
+                    var p = to + way * d - _origin;
+                    float high = _near.GroundAt(p, s.Height + 1).Height;
+                    free = MathF.Abs(high - s.Height) < .4f && _near.PushOut(p, .9f, high + .5f) == Vector2.Zero;
+                }
+                if (!free) continue;
+                Put(to - way * run, MathF.Atan2(way.Y, way.X));
+                int pushed = _car.Things!.PushedCount;
+                float speed = 0;
+                for (int n = 0; n < 1200 && _car.Things.PushedCount == pushed && Vector2.Dot(to - _car.State.InWorld, way) > away; n++)
+                {
+                    speed = _car.State.Speed;
+                    var on = to - _car.State.InWorld;
+                    Drive(new(Math.Clamp(kmh / 3.6f - speed, -1, 1), Vector2.Dot(on, way) < 2 ? 0 : Math.Clamp(3 * MathF.IEEERemainder(MathF.Atan2(on.Y, on.X) - _car.State.Heading, MathF.Tau), -1, 1)), 1 / 60f);
+                }
+                if (speed * 3.6f < kmh * .75f) continue;                    // something else was in the way
+                if (after > 0) After(after);
+                Console.WriteLine($"{s.Kind} at {to}, {speed * 3.6f:0} km/h");
+                return true;
+            }
+        return false;
+    }
+
+    /// <summary>The same drive goes on, with the brakes on.</summary>
+    internal bool After(float seconds)
+    {
+        for (int n = (int)MathF.Round(seconds * 60); n > 0; n--) Drive(new(_car.State.Speed > .5f ? -.6f : 0, 0), 1 / 60f);
+        return true;
+    }
+
     void Shatter(Shatter[] broken, Vector3 at, Quaternion turn, Vector3 velocity)
     {
         foreach (var s in broken) _effects.Shards.Break(at + Vector3.Transform(s.At, turn), s.Half, turn, velocity, s.Many, _effects.Settings);
