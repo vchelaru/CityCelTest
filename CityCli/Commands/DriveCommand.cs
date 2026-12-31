@@ -155,7 +155,7 @@ static class DriveCommand
                 if (waits.Count > 0 && waits[^1].To == now - 1) waits[^1] = waits[^1] with { To = now };
                 else waits.Add((now - 120, now, driver.Why));
             if (driver.Arrived) end = "arrived";
-            else if (driver.Lost) end = "NOT arrived: no road leads there from here";
+            else if (driver.Lost) end = "NOT arrived: no road leads there from here, the way that the car faces";
             else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
             else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
         }
