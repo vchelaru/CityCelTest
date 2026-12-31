@@ -370,7 +370,7 @@ public sealed class CelRenderer : IDisposable
     static readonly DepthStencilState Emptied = new() { DepthBufferFunction = CompareFunction.Always };
     static readonly DepthStencilState Cars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 1 };
     static readonly DepthStencilState NoCars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 0 };
-    static readonly DepthStencilState AroundCars = ByCars(CompareFunction.NotEqual, false), OverCars = ByCars(CompareFunction.Equal, false), AroundCarsInDust = ByCars(CompareFunction.NotEqual, true), OverCarsInDust = ByCars(CompareFunction.Equal, true);
+    static readonly DepthStencilState AroundCars = ByCars(CompareFunction.NotEqual, false), OverCars = ByCars(CompareFunction.Equal, false), AroundCarsWriting = ByCars(CompareFunction.NotEqual, true), OverCarsWriting = ByCars(CompareFunction.Equal, true);
     static DepthStencilState ByCars(CompareFunction where, bool writes) => new() { DepthBufferWriteEnable = writes, StencilEnable = true, StencilFunction = where, ReferenceStencil = 1 };
     const float CarLength = 3;               // m. A line that is drawn so much farther away is hidden by the car that it belongs to, and not by the car behind that
 
@@ -713,23 +713,24 @@ public sealed class CelRenderer : IDisposable
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
         DrawCalls += effects?.DrawPuffs() ?? 0;
-        DrawCalls += circles?.Draw(origin) ?? 0;
+        DrawCalls += circles?.DrawGround(origin) ?? 0;
 
         _device.BlendState = BlendState.AlphaBlend;
         // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
-        // half of a line lies outside of its thing, so where dust comes next it writes depth: else dust behind the thing would cover that half
-        bool dust = effects?.HasDust ?? false;
+        // half of a line lies outside of its thing, so where something see-through comes next it writes depth: else what is behind the thing would cover that half
+        bool writes = (effects?.HasDust ?? false) || (circles?.HasRims ?? false);
         _contour.SetValue(1f);
-        Outlines(true, dust ? AroundCarsInDust : AroundCars, 0);
-        Outlines(true, dust ? OverCarsInDust : OverCars, CarLength);
+        Outlines(true, writes ? AroundCarsWriting : AroundCars, 0);
+        Outlines(true, writes ? OverCarsWriting : OverCars, CarLength);
         _contour.SetValue(0f);
-        Outlines(false, dust ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
+        Outlines(false, writes ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
         // buildings that turn into boxes
         _leaving.SetValue(1f);
         _outline.Apply();
         foreach (var b in batches)
             if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
+        DrawCalls += circles?.DrawRims(origin) ?? 0;
         DrawCalls += effects?.DrawDust() ?? 0;
 
         void Outlines(bool contour, DepthStencilState where, float behind)
