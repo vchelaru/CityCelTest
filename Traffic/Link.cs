@@ -42,6 +42,10 @@ public sealed class Link
     public int Across { get; init; }
     /// <summary>The importance of the road that it comes from: 0 for main roads, 1 for streets, 2 for lanes.</summary>
     public int Rank { get; init; }
+    /// <summary>A delivery truck would scrape along something here.</summary>
+    public bool Narrow { get; init; }
+    /// <summary>A delivery truck can get along here, and from here on for ever without a narrow one.</summary>
+    public bool Wide { get; internal set; }
     /// <summary>Of a turn: it comes from the north or the south.</summary>
     public bool Vertical { get; init; }
     public int Number { get; internal set; }            // in its network

@@ -752,11 +752,12 @@ public sealed partial class CityGame : Game
         _trainBodies?.Move(Clock, car.Latest.InWorld.X, car.Latest.InWorld.Y);
         MovePeople(Traffic.Player.Of(car));
         Smoke(car);
+        LogWeather();
         Session?.Step(car);
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
-        Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
+        Strikes(_lightning.Step(Sky.Now.Under(Falls).Much, Falls));
         StepLeaves();
     }
 
@@ -772,6 +773,7 @@ public sealed partial class CityGame : Game
         var (car, clouds) = (_car.Latest.InWorld, _renderer.Clouds!);
         var eye = Eye(car);
         Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car);
+        Session?.Note("strike " + MarkWeather.Text(strike));
     }
 
     LeafWorld? _leafWorld;
@@ -963,7 +965,7 @@ public sealed partial class CityGame : Game
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
-        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(_rain.Falls), Sky.Drifted, Haze.OnClouds);
+        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(Falls), Sky.Drifted, Haze.OnClouds);
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
@@ -1034,7 +1036,7 @@ public sealed partial class CityGame : Game
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y)))).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))), Weather).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }

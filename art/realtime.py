@@ -509,7 +509,7 @@ def piece(name):
         car(name, O, 0, "red")
         return {"red": 1}
     elif kind in ("carbody", "wheel") and a:     # the other cars you can drive
-        getattr(cars, a[0])(name) if kind == "carbody" else cars.wheel(name, a[0])
+        return getattr(cars, a[0])(name) if kind == "carbody" else cars.wheel(name, a[0]) or {}
     elif kind == "carbody":                      # the car you drive: its wheels are separate copies of "wheel"
         keep, kit.wheels = kit.wheels, lambda *a: None
         kit.TURNING = True

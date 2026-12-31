@@ -169,6 +169,8 @@ static class Help
             Without a number: every mark with its state, the model under it and the closest road.
             With a number: the same view again, from a camera that moves ahead 3 mm per frame for 16 frames. It prints how many
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
+            The view is drawn in the weather of the mark, which it prints: clouds, rain, haze, wind, and the lightning that glowed in
+            that frame (flash), which is not drawn again. The first marks don't say it, and get the weather of clouds.txt.
             """,
             "citycli mark 3"),
         new("flicker",
@@ -187,7 +189,8 @@ static class Help
             The game records every session while someone plays, in out/sessions/, and the file's first lines explain it. When the game
             starts, it deletes recordings older than ten minutes, except the last one. Copy one that you work with.
             Without a file it takes the last recording, also of a game that still runs.
-            Without options: when and how long, events (start, R, map clicks, H), top speed, and the suspicious moments, worst first:
+            Without options: when and how long, events (start, R, map clicks, H, wind, sky and haze where their sliders
+            stopped, every lightning), top speed, and the suspicious moments, worst first:
             a place, height or angle that changed more in one step than the speeds explain, a sudden gain of speed, spin or energy, a car
             that is stuck or tipped over for seconds, and values that are not finite. It reports what the numbers do, not why.
             --replay                   Drives the recorded input through the physics of the code as it is now, with the car and the city of the

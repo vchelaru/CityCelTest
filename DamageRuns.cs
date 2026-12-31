@@ -53,6 +53,7 @@ public sealed class DamageRuns : Game
         _values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "cars", (other == null ? _car : "kei") + ".txt")));
         var palette = new Palette(CityFiles.Materials);
         if (other != null) (_values.Body, _values.Length, _values.Width, _values.Wheelbase, _values.Track, _values.AxlesAhead) = (other.Model, other.Length, 2 * other.Half, other.Wheelbase, 2 * other.Track, (other.Front + other.Rear) / 2);
+        if (other is { Wide: true }) (_values.Wheel, _values.WheelRadius, _values.RoofHeight) = (other.Wheel, other.Radius, other.Body.Solid.Center.Z + other.Body.Solid.Corners.Max(c => c.Z));
         if (_car == "carbody") _paint = palette["yellow"];
         _kind = other != null ? new(CityFiles.Model(_values.Body), other, palette) : new(CityFiles.Model(_values.Body), _values, palette);
         ToGraphics graphics = work => work(GraphicsDevice);

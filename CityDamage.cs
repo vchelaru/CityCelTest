@@ -100,14 +100,14 @@ public sealed partial class CityGame
         yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null));
     }
 
-    /// <summary>What the rain hits of the driven car. That of a bent one takes 10 seconds and more, so it is only made when it rains, one at a time,
+    /// <summary>What the rain hits of the driven car. That of a bent one takes 10 seconds and more, so it is only made in rain or hail, one at a time,
     /// and until then there is the one of an earlier hit or of the whole car.</summary>
     RainSkin? Skin()
     {
         string file = _cars[_driven].File;
         var whole = _skins[file];
         if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
-        if (_rain.Falls > 0 && Damaged is { Fits: false } bent)
+        if (Falls > 0 && Damaged is { Fits: false } bent)
         {
             if (_skinning == null) (_skinning, bent.Fits) = ((file, Beside.Do(RainSkin.Of(bent.Model))), true);
             if (_runs.Active) Beside.Wait(_skinning.Value.Skin);
