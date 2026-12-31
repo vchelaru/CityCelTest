@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="../Directory.Build.props" />
   <!-- Built as Release unless told otherwise, with all it uses: the simulated drives take a quarter of the time of a Debug build. -->
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>

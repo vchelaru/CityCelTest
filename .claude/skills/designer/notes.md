@@ -31,6 +31,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
 - Each part of a town has its own purpose, and quests grow out of that. Sakura is the test, with deliveries only for now, see `TOWN-TEST.md`.
+- New test towns keep coming, each in an empty spot of the map with new roads to its neighbors, so that the map fills up and connects more and more. Later, old test towns are removed completely and new ones take their places. Before each new town, talk with the user about what the last one taught.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
 - No sound for now, so no music, engine sounds or babble sounds yet.
@@ -41,7 +42,12 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 
 Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
-Right now (December 2026) the base systems are being built. Designing the real world comes after them, so systems are tried out in the existing towns.
+Where it stands, as the user sees it (31 December 2026):
+
+- **Systems:** most of them work, the core ones are fun to play, and the rest can surely be built. Performance is what is left to get under control.
+- **Conceptual design,** such as quests and how they are threaded, goes well and can go on at any time.
+- **The world is the critical path,** half design and half tech. The layout of the towns is the weakest part of the game, and quests need good places to stand in. The way there is to build towns, learn from each, and make each round faster than the last.
+- **Stories can be written before the world is final.** They belong to people and kinds of places ("the baker, on a shopping street"), never to coordinates or to one town's streets. When the world is redone, only where each person lives is set again.
 
 Prove the big, risky systems first, the ones that may not work or may run too slowly, like night lighting and visible car damage. Money, percentages and other plain logic are certain to work, so they can wait and don't count as proving anything.
 
@@ -66,6 +72,13 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Every system has a time and place, also the wild ones. Driving fast belongs to the night racing clubs. Wrecking things belongs to a movie studio, with many scenes: a fast course where hitting objects makes the chase exciting, wrecking into another car to stop it, and a cliff or a big jump as the finale.
 - Different movies need different cars, like a jeep for a dinosaur chase. Some lend the player the car and pay less. Others are only open to a player who owns the right one, even if that's a little unrealistic.
 - For movie scenes and similar jobs, the studio may fix the damage for free: "We know this will bang up your car. Don't worry, we'll fix it up." The player's own car may have to be fully repaired before the scene, so the studio isn't a free repair for old damage. The studio has an on-site shop that can do it right there, but it costs more than the player's own mechanic.
+
+## Quests in co-op
+
+- When a quest starts, the other players can choose to teleport to it, so that everyone starts together.
+- Togetherness bonus: a meter fills while the players are within a certain radius of each other and moving toward their destination. It only fills up to a certain amount, so driving around in circles over and over doesn't pay.
+- *(proposal)* The meter counts meters that bring the group closer to the destination than it has been so far. Circles then add nothing, and a full meter means they drove the whole way together. It never goes down, so nobody gets blamed for falling behind.
+- Open: what each player does in a quest, such as a delivery that one car could do alone.
 
 ## Damage and repairs
 
