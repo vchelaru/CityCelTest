@@ -5,7 +5,7 @@ namespace Traffic;
 
 /// <summary>
 /// Makes the network of a hub from the roads and decks of its plan: lanes on the left side of every road, turns at every crossing, and spaces
-/// at the curb where the city has parked no car. Alleys are left out: two cars can't pass there.
+/// at the curb where the city has parked no car. Alleys and roads of 3 m are left out: two cars can't pass there.
 /// </summary>
 static class HubRoads
 {
@@ -32,6 +32,7 @@ static class HubRoads
             return ((p.X - q.X) / l, (p.Y - q.Y) / l);
         }
         public Func<double, double>? Height;                     // of a deck
+        public Func<double, double, double?>? Over;              // the same at a place, or null beside it
         public Road? Road;
         public bool Vertical;
         public Gate?[]? Out;                                     // of the short piece where a freeway begins. Null: this lane does not go on
@@ -60,7 +61,7 @@ static class HubRoads
         var net = new Network(plan.Name, index, -1);
         double Ground(double x, double y) => (layout.Relief?.At(x + plan.X, y + plan.Y) ?? 0) + layout.Rise;
         var crossings = new Crossings(plan);
-        var ways = plan.Roads.Where(r => r.Class != "alley").Select(r => Of(r, plan, layout, crossings)).ToList();
+        var ways = plan.Roads.Where(r => r.Class is not ("alley" or "narrow")).Select(r => Of(r, plan, layout, crossings)).ToList();
         foreach (var rails in layout.Railways)
             foreach (var (c, i) in rails.Crossings.Select((c, i) => (c, i)))
             {
@@ -108,7 +109,7 @@ static class HubRoads
             var way = new Way
             {
                 Name = d.Name, Half = d.Half, A = 0, B = deck.Line.Length, Lanes = [d.Half > 3.9 ? d.Half / 2 : 1.6], Rank = 1, Speed = Kmh(d.Half > 3.9 ? 50 : 30),
-                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z + layout.Rise,
+                At = (s, off) => deck.Line.At(s, off), Height = s => deck.At(s).Z + layout.Rise, Over = (x, y) => deck.Over(x, y) + layout.Rise,
             };
             ways.Add(way);
             foreach (double s in new[] { 0, deck.Line.Length })
@@ -179,7 +180,7 @@ static class HubRoads
                     if (dir > 0 ? w.B < u + 6 : w.A > u - 6) continue;
                     // a deck and a freeway begin at the edge of the crossing already
                     double edge = w.Road == null || across.Count == 0 ? 0 : across.Max(o => With(o)?.Half ?? o.Half);
-                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : w.Rank < 2 && across.Exists(o => o.Road != null && o.Rank < 2) ? Zebra : Line;
+                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : (w.Road?.Zebras ?? w.Rank < 2) && across.Exists(o => o.Road is { Zebras: true }) ? Zebra : Line;
                     n.Arms.Add(new() { Way = w, Dir = dir, Pad = pad, From = u + dir * edge, Vertical = across.Select(o => With(o)?.NorthSouth).FirstOrDefault(v => v != null) ?? w.Vertical });
                     w.Ends.Add((u + dir * (edge + pad), dir, n));
                 }
@@ -210,7 +211,7 @@ static class HubRoads
         // ---- turns
         foreach (var n in nodes)
         {
-            bool lights = n.Ways.Exists(a => a.Way.Road is { } r && r.Rank < 2 && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Rank < 2 && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Rank < 2 && h.Rank < 2 && (v.Rank == 0 || h.Rank == 0)));
+            bool lights = n.Ways.Exists(a => a.Way.Road is { Zebras: true } r && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Zebras && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Zebras && h.Zebras && (v.Rank == 0 || h.Rank == 0)));
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
             if (n.Arms.Count == 1) Around(net, plan, c, n.Arms[0]);
@@ -226,11 +227,11 @@ static class HubRoads
         var w = new Way
         {
             Name = r.Name, Half = r.Half, A = r.A, B = r.B, Rank = r.Rank, Road = r, Vertical = r.Vertical,
-            Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], _ => [.95] },
-            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, _ => 20 }),
+            Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], "quiet" or "old" => [1.25], _ => [.95] },
+            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, "old" => 25, _ => 20 }),
             At = (u, off) => r.At(u, r.Vertical ? -off : off),
         };
-        if (r.Rank != 1) return w;
+        if (r.Rank != 1 || r.Flush) return w;                    // where people walk on the edge of the road nobody parks
         int left = r.Vertical ? -1 : 1;                          // the side of the plan's coordinates that is left of +u
         foreach (var p in layout.Sections.Where(s => s.Title == $"road {r.Name}").SelectMany(s => s.Pieces).Where(p => p.Name is "car" or "truck"))
         {
@@ -389,18 +390,14 @@ static class HubRoads
                     if (side == 0 && !(k == Math.Min(lane, m - 1) || lane == count - 1 && k > lane)) continue;
                     if (arm.Out[k] is not { } next) continue;
                     var start = next.At(0);
-                    bool deck = a.Way.Height != null || arm.Way.Height != null;
+                    var (from, onto) = (a.Way.Over, arm.Way.Over);
+                    bool deck = from != null || onto != null;
                     // on a bent road the turn begins and ends at the crossing itself: a line straight on from the stop line would run over the curb
                     var (before, after) = (Edge(a, new(end.X, end.Y), way), Edge(arm, new(start.X, start.Y), next.Way(0)));
                     var points = Path(before[^1].At, before[^1].Way, after[^1].At, after[^1].Way, side, side < 0 && n.Arms.Count == 2 ? 7 : 12, side > 0 ? Corner(n, a, way, arm, next.Way(0)) : null);
                     points = before.SkipLast(1).Select(p => p.At).Concat(points).Concat(after.SkipLast(1).Reverse().Select(p => p.At)).ToList();
-                    float length = 0, at = 0;
-                    for (int i = 1; i < points.Count; i++) length += Vector2.Distance(points[i], points[i - 1]);
-                    var solid = points.Select((p, i) =>
-                    {
-                        if (i > 0) at += Vector2.Distance(p, points[i - 1]);
-                        return new Vector3(p.X, p.Y, deck ? end.Z + (start.Z - end.Z) * at / length : (float)ground(p.X, p.Y));
-                    }).ToArray();
+                    // a deck begins at the edge of the crossing, so the car is on the road first and then on its ramp
+                    var solid = points.Select(p => new Vector3(p.X, p.Y, (float)(from?.Invoke(p.X, p.Y) ?? onto?.Invoke(p.X, p.Y) ?? ground(p.X, p.Y)))).ToArray();
                     var turn = new Link(LinkKind.Turn, a.Way.Name, Math.Min(a.Way.Speed, arm.Way.Speed), plan.X, plan.Y, solid) { From = link, Side = side, Across = side == 0 ? Math.Sign(k - lane) : 0, Rank = a.Way.Rank, Vertical = a.Vertical,
                         Narrow = side > 0 && deck };                // its wall begins at the corner
                     turn.Next.Add(next);

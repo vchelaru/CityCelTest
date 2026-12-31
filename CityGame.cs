@@ -98,7 +98,7 @@ public sealed partial class CityGame : Game, ITogether
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
 
@@ -107,7 +107,7 @@ public sealed partial class CityGame : Game, ITogether
     internal bool BeganAtNight => _night;
 
     /// <summary>What R does, and Restart in the window of Esc.</summary>
-    void BeginAgain()
+    internal void BeginAgain()
     {
         Begin("R");
         _worldMap.Open = false;
@@ -143,6 +143,9 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
     public static CityGame Take(MapOrder map) => Take(new CityRuns(Array.Empty<string>()), map);
+
+    /// <summary>A region just built from the plan, with what else the game has on the land. From then on these places are among its hubs.</summary>
+    public static BuiltRegion Play(Region region) => new(Valley.AddTo(Ramps.AddTo(region)), Ramps, Valley);
 
     static CityGame Take(CityRuns runs, MapOrder? map)
     {
@@ -184,7 +187,11 @@ public sealed partial class CityGame : Game, ITogether
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
-        if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
+        if (!_runs.Active && !mapOnly && !Beside.Alone)
+        {
+            _begun = Task.Run(BeginCity);
+            Task.Run(() => SameWorld.Code.Value);
+        }
     }
 
     protected override void LoadContent()
@@ -283,7 +290,7 @@ public sealed partial class CityGame : Game, ITogether
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
-        Session?.Uses("city", texts);
+        MadeFrom(texts, region);
         TakeTank();
         Blow();
         LoadPeople();
@@ -300,6 +307,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 40;
         if (_night) _day.Set(21);
         Begin("start");
+        TellFiles();
         BeginRain();                                                         // it asks what is over the car
         yield return 10;
     }
@@ -435,6 +443,7 @@ public sealed partial class CityGame : Game, ITogether
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
+        PutOut();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
         _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
@@ -472,6 +481,7 @@ public sealed partial class CityGame : Game, ITogether
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
         _leafWorld = new(around, _scene.Palette) { Origin = _origin, Near = _near };
+        _burnt.Show(around.Batches);
         _effects.Leaves.LookAgain();
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
@@ -582,7 +592,7 @@ public sealed partial class CityGame : Game, ITogether
             LoadPeople();
             var (things, palette) = (NewThings(source), ReadPalette());
             Finish(Show(source, things, _car.State.InWorld, palette, Surround(source, palette, things)));
-            Session?.Uses("city", texts);
+            MadeFrom(texts, region);
             NewTraffic();
             NewPeople();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
@@ -634,6 +644,7 @@ public sealed partial class CityGame : Game, ITogether
         _lost!.Clear();
         if (_vending!.Clear() && Night.On) Show(_around);
         _traffic?.Reset();
+        PutOut();
         _stepped = 0;
     }
 
@@ -815,6 +826,7 @@ public sealed partial class CityGame : Game, ITogether
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(Falls).Much, Falls));
         StepLeaves();
+        StepWildfires();
     }
 
     internal Lightning Lightning => _lightning;
@@ -884,6 +896,7 @@ public sealed partial class CityGame : Game, ITogether
     internal MapHand MapHand => _worldMap.Hand;
     internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
+    internal Surroundings Surroundings => _surroundings!;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
@@ -1068,7 +1081,8 @@ public sealed partial class CityGame : Game, ITogether
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
-        if (Night.At(_day.Hour) && _nightLights != null) _hitCars?.Shine(_nightLights.Fires, _origin, _effects);
+        KeepOffCars();
+        if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
@@ -1159,7 +1173,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)), Weather, _renderer.ShadesAround).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }

@@ -126,7 +126,7 @@ public sealed class Search : IDisposable
         var at = i < 0 ? new SocketAddress(_from.Family, _from.Size) : _found[i].Game.At;
         if (i < 0) _from.Buffer.Span[.._from.Size].CopyTo(at.Buffer.Span);
         var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at);
-        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} joinable={(not == Why.None ? "yes" : $"no why={not}")}");
+        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} joinable={(not == Why.None ? "yes" : $"no why={not}{(not == Why.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}")}");
         if (i < 0) _found.Add((game, _now)); else _found[i] = (game, _now);
     }
 

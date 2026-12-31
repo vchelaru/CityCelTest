@@ -16,7 +16,7 @@ static class MapCommand
         if (args.Get("heights") != null && args.Get("lanes") != null) throw args.Wrong("--heights and --lanes are two pictures: ask for one at a time");
         var path = Path.GetFullPath(args.Get("out") ?? Path.Combine(CityFiles.Root, "out", hub == null ? "map.png" : args.Get("heights") != null ? $"map_{hub}_heights.png" : $"map_{hub}.png"));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        CityGame.Take(new CityGame.MapOrder(hub, path, args.Get("lanes") != null, args.Get("heights") != null));
+        CityGame.Take(new CityGame.MapOrder(hub, path, args.Get("lanes") != null, args.Get("heights") != null, CityGame.Play(region)));
         return (path, 0);
     }
 }

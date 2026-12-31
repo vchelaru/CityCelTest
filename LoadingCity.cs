@@ -32,7 +32,7 @@ public sealed partial class CityGame
     {
         var texts = CityFiles.CityTexts();
         if (_runs.City != null) Catalog.Use(BuildingType.Load(CityFiles.Buildings));
-        var source = Source(texts);
+        var source = (_map?.Built ?? _runs.Built) is { } built ? new CitySource(built) : Source(texts);
         return (texts, source, source.Ask(0));
     }
 

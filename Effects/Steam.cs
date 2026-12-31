@@ -146,8 +146,8 @@ public static class Steam
         // thick and thin parts climb with the puffs they are made of. In a storm the thin ones would be gaps
         float billow = .68f + .32f * high * MathF.Sin(born * MathF.Tau / Billow + o.Seed % 7);
         float loose = .5f + 2.2f * MathF.Sqrt(age);
-        var flat = way * (Drift * far * MathF.Pow(age, 1 + .5f * high) + (b - .5f) * loose) + new Vector2(-way.Y, way.X) * ((a - .5f) * 2 * loose);
-        offset = new Vector3(flat * Math.Min(age * 6, 1), Rise * high * (.55f * age + .45f * age * (2 - age))) * o.Strength;
+        var spread = way * ((b - .5f) * loose) + new Vector2(-way.Y, way.X) * ((a - .5f) * 2 * loose);
+        offset = new Vector3(way * (Drift * far * age) + spread * Math.Min(age * 6, 1), Rise * high * (.55f * age + .45f * age * (2 - age))) * o.Strength;
         return (.2f + 1.3f * billow * bulk) * Math.Min((1 - age) * 5, 1) * o.Strength;
     }
 

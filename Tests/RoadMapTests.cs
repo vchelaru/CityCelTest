@@ -74,6 +74,25 @@ public class RoadMapTests(ITestOutputHelper output)
     [Fact]
     public void LanesAreFreeAndOnTheRoad() => Assert.Empty(CityChecks.Uneven(City, Map, Ground));
 
+    /// <summary>What the host tells about a car reaches 327 m up and down from the player who hears of it. Beyond that the car would hang in the air there.</summary>
+    [Fact]
+    public void No_two_roads_so_close_that_players_hear_of_both_are_too_far_apart_in_height()
+    {
+        var places = All.SelectMany(n => n.Links).Select(l => l.At(l.Length / 2) is var p ? (X: l.X + p.X, Y: l.Y + p.Y, p.Z, Link: l) : default).ToArray();
+        var near = places.ToLookup(p => ((int)Math.Floor(p.X / 1000), (int)Math.Floor(p.Y / 1000)));
+        var worst = places.AsParallel().Select(p =>
+        {
+            var far = (Apart: 0f, What: "");
+            for (int i = -1; i < 2; i++)
+                for (int k = -1; k < 2; k++)
+                    foreach (var o in near[((int)Math.Floor(p.X / 1000) + i, (int)Math.Floor(p.Y / 1000) + k)])
+                        if (o.Z - p.Z > far.Apart && Math.Sqrt((o.X - p.X) * (o.X - p.X) + (o.Y - p.Y) * (o.Y - p.Y)) < 1000) far = (o.Z - p.Z, $"{Name(p.Link)} and {Name(o.Link)}");
+            return far;
+        }).MaxBy(f => f.Apart);
+        output.WriteLine($"{worst.Apart:0} m: {worst.What}");
+        Assert.InRange(worst.Apart, 0, 310);
+    }
+
     /// <summary>On its roads a delivery truck keeps its wheels on the asphalt, and touches neither parked cars nor anything at a corner, nor anything above. And it gets from most towns to the next ones.</summary>
     [Fact]
     public void Delivery_trucks_have_room_on_all_roads_that_they_use()

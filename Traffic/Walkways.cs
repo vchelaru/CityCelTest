@@ -49,6 +49,7 @@ public sealed class Walkways
     const float Body = .3f;                   // half as wide as a person with some room
     const double Wide = 2;                    // m of a sidewalk that is worth the name
     const double Cell = 10;
+    static bool Walked(Road r) => r.Walk >= Wide || r.Flush && r.Walk > 0;
 
     readonly Dictionary<(int, int), List<Plot>> _solids = new();
     readonly Dictionary<(long, long), Corner> _corners = new();
@@ -59,7 +60,7 @@ public sealed class Walkways
         var w = new Walkways();
         foreach (var s in layout.Pieces.SelectMany(p => p.Solids())) w.Stand(s);
         yield return null;
-        var paved = plan.Roads.Where(r => r.Walk >= Wide).ToArray();
+        var paved = plan.Roads.Where(Walked).ToArray();
         var crossings = new Crossings(plan);
         foreach (var r in paved)
         {
@@ -80,11 +81,11 @@ public sealed class Walkways
                 // the corners along this side, and where a road comes out between them
                 // (not where the road ends in the middle of another)
                 var stops = new SortedSet<double>(new[] { r.A + .5, r.B - .5 }.Where(u => !meets.Any(o => Math.Abs(u - o.U) < o.Edge)).Select(u => Math.Round(u, 2)));
-                foreach (var o in meets.Where(o => o.Road.Walk >= Wide)) foreach (int d in new[] { -1, 1 }) if (o.Corner(side, d) is var u && u > r.A && u < r.B) stops.Add(u);
+                foreach (var o in meets.Where(o => Walked(o.Road))) foreach (int d in new[] { -1, 1 }) if (o.Corner(side, d) is var u && u > r.A && u < r.B) stops.Add(u);
                 double last = double.NaN;
                 foreach (double u in stops)
                 {
-                    if (!double.IsNaN(last) && !meets.Any(o => o.Road.Walk >= Wide && o.On(side) && o.Middle(side) > last && o.Middle(side) < u))
+                    if (!double.IsNaN(last) && !meets.Any(o => Walked(o.Road) && o.On(side) && o.Middle(side) > last && o.Middle(side) < u))
                     {
                         w.Add(plan, r, side, last, u, meets.FirstOrDefault(o => o.On(side) && o.Middle(side) > last && o.Middle(side) < u), roads);
                         yield return null;
@@ -93,7 +94,7 @@ public sealed class Walkways
                 }
             }
             // and the ways across it, beside each of those roads, on the zebra where there is one
-            foreach (var o in meets.Where(o => o.Road.Walk >= Wide))
+            foreach (var o in meets.Where(o => Walked(o.Road)))
                 foreach (int d in new[] { -1, 1 })
                 {
                     if (d < 0 ? r.A > o.U - 6 : r.B < o.U + 6) continue;
@@ -172,7 +173,8 @@ public sealed class Walkways
             for (int i = 0; i < 20; i++) if ((r.At(from + length * i / 20, side * (r.Half + r.Walk / 2)), r.At(from + length * (i + 1) / 20, side * (r.Half + r.Walk / 2))) is var ((px, py), (qx, qy))) meters += Math.Sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
         }
         int n = (int)Math.Ceiling(meters / Walkway.Step) + 1;
-        double near = r.Half + .45, far = r.Half + r.Walk - .3;
+        // on a road without a raised one between the lane and what stands at the edge
+        double near = r.Half + (r.Flush ? .1 : .45), far = r.Half + (r.Flush ? .6 : r.Walk - .3);
         int lanes = Math.Max((int)Math.Round((far - near) / .2) + 1, 2);
         // which places are free, side by side
         var free = new bool[n, lanes];

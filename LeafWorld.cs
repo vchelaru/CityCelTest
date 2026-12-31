@@ -51,13 +51,14 @@ sealed class LeafWorld(Around around, Palette palette) : ILeafWorld
                 for (int i = from; i < from + count; i++)
                 {
                     ref readonly var c = ref b.Places[i];
+                    int burnt = b.Trees ? (int)c.Lean / 4 : 0;
                     var (sin, cos) = MathF.SinCos(c.Place.W);
                     int sizes = (int)c.Paint.W;
                     for (int k = 0; k < trunks.Length; k++)
                     {
                         // as Grown and Stand in Cel.fx
                         int size = sizes >> 4 * k & 15;
-                        if (sizes != 0 && size == 0) continue;
+                        if (sizes != 0 && size == 0 || (burnt >> 3 * k & 7) > 0) continue;        // a burnt one has no leaves
                         float grown = sizes == 0 ? 1 : .4f + .27f * ((size - 1) / 3);
                         var foot = new Flat((float)(trunks[k].X * cos - trunks[k].Y * sin), (float)(trunks[k].X * sin + trunks[k].Y * cos));
                         var p = new Flat(c.Place.X, c.Place.Y) + shift + foot;

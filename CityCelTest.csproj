@@ -11,8 +11,9 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept and LandKept -->
+    <!-- Part of the hash of what they make, see Kept, LandKept and SameWorld. The second line is only for SameWorld: what else a car drives on and into -->
     <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Countryside.cs;HeightField.cs;Terrain.cs;Things.cs;Works.cs;World.cs;WorldArea.cs;WorldSource.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Online/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />

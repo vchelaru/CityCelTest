@@ -80,7 +80,7 @@ static class Spot
         if (above) return Up(Above(cx, cy, way), z);
         if (road.Course == null ? road.Vertical == (way.X == 0) : w[3] is "ahead" or "back")
         {
-            double lane = road.Class switch { "main" => 3, "avenue" => 5.3, "street" => 1.7, _ => 0 };          // on the left
+            double lane = road.Class switch { "main" => 3, "avenue" => 5.3, "street" => 1.7, "quiet" or "old" => 1.25, _ => 0 };          // on the left
             return Drive(cx - way.Y * lane, cy + way.X * lane, way);
         }
         // across the road: from the back of one sidewalk, at the middle of the building on the other side

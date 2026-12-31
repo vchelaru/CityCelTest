@@ -104,11 +104,21 @@ sealed class Culling
                         }
                         ref readonly var group = ref b.Groups[g];
                         var center = group.Center + shift;
-                        if (Vector3.Distance(center, eye) - group.Radius > last) continue;
+                        float away = Vector3.Distance(center, eye);
+                        if (away - group.Radius > last) continue;
                         if (view.Misses(center, group.Radius + room)) continue;
                         whole = view.Holds(center, group.Radius);
                         if (late && !_hidden.Open && _hidden.Hides(center, group.Half + new Vector3(room))) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
+                        // trees of which each is on its last level, all in view and none too small: thousands in a town's view, and none is looked at by itself
+                        if (late && whole && (away - group.Radius) * Batch.CountsLeast >= CelRenderer.LineBands[^2] * (1 + Batch.Soft) && away + group.Radius <= last && b.Until == float.MaxValue && Batch.Farthermost == float.MaxValue && b.RadiusOf(from) == b.Radius)
+                        {
+                            if (b.Small) continue;
+                            byte level = (byte)(CelRenderer.LineBands.Length - 1);
+                            for (int i = from; i < to; i++) (_found[all], _band[all++]) = (i, level);
+                            b.Near[level] = Math.Min(b.Near[level], away - group.Radius + b.Radius);
+                            continue;
+                        }
                     }
                     for (int i = from; i < to; i++)
                     {
@@ -253,7 +263,7 @@ sealed class Culling
             ref var place = ref Places[next[_band[n]]++];
             place = b.Shared(b.Places[_found[n]].By(shift));
             if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye), b.End(_now.PixelsPerMeter, b.RadiusOf(_found[n])));
-            else if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
+            else if (_band[n] >= CelRenderer.LineBands.Length) place.Lean += (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
         }
     }
 
@@ -285,7 +295,7 @@ sealed class Culling
                 if (!all && !beam.Holds(b.Centers[i] + shift, b.RadiusOf(i) + room)) continue;
                 ref var place = ref Places[at++];
                 place = b.Shared(b.Places[i].By(shift));
-                if (b.Trees) place.Lean = down;
+                if (b.Trees) place.Lean += down;
             }
             return at;
         }

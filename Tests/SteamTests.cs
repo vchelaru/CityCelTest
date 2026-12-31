@@ -113,6 +113,14 @@ public class SteamTests
         Assert.InRange(Top(new(-100, 0)).X, -32, -15);
     }
 
+    /// <summary>It rose straight up for two meters and only then went with the wind.</summary>
+    [Fact]
+    public void The_wind_bends_steam_right_above_the_chimney()
+    {
+        var low = Enumerable.Range(0, 60).SelectMany(t => At(t * .37f, Chimney)).Where(p => p.Place.Z - Chimney.At.Z is > 1 and < 2).ToArray();
+        Assert.True(low.Average(p => Along(p, Chimney, Light)) > .45f, $"{low.Average(p => Along(p, Chimney, Light))}");
+    }
+
     static float Along(PuffCopy p, SteamOutlet o, Vector2 wind) => Vector2.Dot(new Vector2(p.Place.X - o.At.X, p.Place.Y - o.At.Y), Vector2.Normalize(wind));
 
     [Theory]
