@@ -302,6 +302,7 @@ public sealed partial class CityGame : Game
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
+        _carPictures ??= new CarPictures(GraphicsDevice);
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask()));
@@ -414,6 +415,7 @@ public sealed partial class CityGame : Game
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
+        foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
         Show(next.Now!);
     }
 
