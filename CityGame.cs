@@ -299,7 +299,7 @@ public sealed partial class CityGame : Game
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!);
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, () => _free ? MathF.Atan2(_fly.Forward.Y, _fly.Forward.X) : _car.State.Heading);
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
