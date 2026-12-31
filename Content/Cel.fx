@@ -28,6 +28,7 @@ float2 RingSize;                    // the same of the two rings around it, the 
 float4 RingOuter, RingInner;        // a: how much of the sky they cover
 float Riding;                       // 1: what is drawn now can move, such as a car. In the shadow maps that take turns, see FarMaps.cs, its depth is written 2 higher
 float ShadowSize;                   // texels along one cascade
+float Sunk;                         // so many meters down the beam the sunny side of the land lies in the shadow maps, see Batch.SetLand
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
 float Contour;                      // 1: only the lines around cars, 0: all others
@@ -521,11 +522,15 @@ struct CasterOut
     float Depth : TEXCOORD0;
 };
 
-CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 mid : COLOR1, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
     float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
     if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
+    // A side of the land that is in shade anyway stays, or its shadow would begin a meter behind its foot. It even comes two texels closer, as Sunlight leaves
+    // out what is closer to the ground than that. Rock (150, see NightPaint.Flat) has made-up normals, and water has its current there (see GroundKind): all of them sink
+    float sunny = saturate((dot(normal.xyz, Sun) - lerp(ShadeAt.x, ShadeAt.y, saturate(normal.z))) * 10 + 1);
+    if (Sunk > 0) p.z += lerp(-4 / (CascadeClip.z * ShadowSize), Sunk, abs(shade.a * 255 - 150) < .5 || abs(mid.a * 255 - 127.5) < 22 ? 1 : sunny) / DepthRange;
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
     // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
@@ -1938,3 +1943,37 @@ technique CloudMistLayer { pass P { VertexShader = compile vs_3_0 SkyVS(); Pixel
 technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
 technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
 technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }
+
+// ---- the picture at the size of the window, where it has fewer pixels, see Sharpness.cs. Catmull and Rom's curve through four pixels each way keeps edges steeper than a straight line
+// between two. It never leaves the colors of the closest four, or a light rim would stand beside every line
+float2 SmallSize;                   // in pixels
+texture SmallMap;
+sampler2D SmallSampler = sampler_state
+{
+    Texture = <SmallMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
+struct LargerOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; };
+
+LargerOut LargerVS(float3 corner : POSITION0)
+{
+    LargerOut o;
+    o.Clip = float4(corner.xy, .5, 1);
+    o.At = float2(corner.x, -corner.y) * .5 + .5;
+    return o;
+}
+
+float4 LargerPS(LargerOut i) : COLOR0
+{
+    float2 at = i.At * SmallSize - .5, b = floor(at), f = at - b;
+    float2 w0 = f * (-.5 + f * (1 - .5 * f)), w1 = 1 + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2 - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2;
+    float2 p0 = (b - .5) / SmallSize, p = (b + .5 + w2 / w) / SmallSize, p3 = (b + 2.5) / SmallSize, one = 1 / SmallSize, c = (b + .5) / SmallSize;
+    // the four corners of the 4 x 4 weigh so little that they are left out
+    float3 sum = tex2D(SmallSampler, p).rgb * w.x * w.y + tex2D(SmallSampler, float2(p0.x, p.y)).rgb * w0.x * w.y + tex2D(SmallSampler, float2(p3.x, p.y)).rgb * w3.x * w.y
+        + tex2D(SmallSampler, float2(p.x, p0.y)).rgb * w.x * w0.y + tex2D(SmallSampler, float2(p.x, p3.y)).rgb * w.x * w3.y;
+    sum /= w.x * w.y + (w0.x + w3.x) * w.y + w.x * (w0.y + w3.y);
+    float3 a00 = tex2D(SmallSampler, c).rgb, a10 = tex2D(SmallSampler, c + float2(one.x, 0)).rgb, a01 = tex2D(SmallSampler, c + float2(0, one.y)).rgb, a11 = tex2D(SmallSampler, c + one).rgb;
+    return float4(clamp(sum, min(min(a00, a10), min(a01, a11)), max(max(a00, a10), max(a01, a11))), 1);
+}
+
+technique Larger { pass P { VertexShader = compile vs_3_0 LargerVS(); PixelShader = compile ps_3_0 LargerPS(); } }

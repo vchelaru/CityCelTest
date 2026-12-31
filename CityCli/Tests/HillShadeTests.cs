@@ -49,4 +49,15 @@ public class HillShadeTests
         Assert.True(lit[0] > 95 && lit[1] > 90 && lit[2] < 5 && lit[3] > 90, text);
         Assert.True(lit[4] == 0, $"its own shade on its sunny side: {text}");
     }
+
+    /// <summary>The user saw a sunny stripe between the dark bank of a road and its shadow (mark 85): the land lies 1 m down the beam in the shadow maps, so its shadow began behind the foot.</summary>
+    [Fact]
+    public void The_shadow_of_a_bank_begins_at_its_foot()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")]);
+        var (text, code) = f.Draw("bank-shade");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[1] > 5000 && n[0] < n[1] / 50, text);
+    }
 }

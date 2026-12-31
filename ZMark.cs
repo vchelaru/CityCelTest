@@ -81,13 +81,39 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
             var from = new Vector3(b.From.X, b.From.Y, 0);
             for (int i = 0; i < b.Count; i++)
                 if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + behind)
-                    foreach (var (corner, far) in b.Model.Of(b.Places[i]).Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
+                    foreach (var (corner, far, _) in b.Model.Of(b.Places[i]).Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
                     {
                         float more = MathF.Round(MathF.Max(far - hit.Distance, 0) * 1000);
                         faces.Add((more, Text($"{palette.NameOf(corner.Mid)} of {b.Model.Of(b.Places[i]).Name} +{more:F0} mm lift {corner.Normal.ToVector4().W * 50:F0} mm")));
                     }
         }
         return faces.Count == 0 ? "" : ", surfaces: " + string.Join("; ", faces.Select(f => f.Text));
+    }
+
+    /// <summary>
+    /// For light that looks wrong: how much the surface faces the sun, by its normal and by how it really lies (1: straight at it), and what stands before the sun there. Something close
+    /// by, and the picture is bright: its shadow is missing. The two numbers far apart: the normal is wrong. sun: the way to it.
+    /// </summary>
+    public static string Light(IReadOnlyCollection<Batch> batches, Vector3 eye, Vector3 way, Hit? hit, Vector3 sun)
+    {
+        const float close = .02f, back = CelRenderer.Near - close;                 // Find sees nothing that is closer than Near
+        if (hit == null) return "";
+        string faces = "";
+        foreach (var b in batches)
+        {
+            var from = new Vector3(b.From.X, b.From.Y, 0);
+            for (int i = 0; i < b.Count && faces == ""; i++)
+                if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + close)
+                    foreach (var (corner, _, lies) in b.Model.Of(b.Places[i]).Faces(b.Places[i], eye - from, way, hit.Distance - .002f, hit.Distance + .002f))
+                    {
+                        var local = Vector3.Normalize(Vector3.TransformNormal(sun, b.Places[i].Back));
+                        var n = corner.Normal.ToVector4();
+                        faces = Text($"faces the sun {Vector3.Dot(new(n.X, n.Y, n.Z), local):F2}, lies {Vector3.Dot(lies, local):F2}, ");
+                        break;
+                    }
+        }
+        var before = Find(batches.Where(b => b.CastsShadow), hit.At - sun * back, sun);
+        return $", light: {faces}before the sun: {(before == null ? "nothing" : Text($"{before.Name} after {before.Distance - back:F2} m"))}";
     }
 
     public static Hit? Find(IEnumerable<Batch> batches, Vector3 eye, Vector3 way)
