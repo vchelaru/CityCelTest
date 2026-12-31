@@ -351,6 +351,8 @@ public sealed class CelRenderer : IDisposable
     public Sway Sway { get; set; }
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
+    /// <summary>Null: no lightning.</summary>
+    public Bolts? Bolts { get; set; }
     Look _look = Look.Painted();
     readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
@@ -434,6 +436,7 @@ public sealed class CelRenderer : IDisposable
         _streaks.Dispose();
         Hills.Dispose();
         Clouds?.Dispose();
+        Bolts?.Dispose();
         Towns.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
@@ -697,6 +700,7 @@ public sealed class CelRenderer : IDisposable
             DrawCalls += Night!.DrawStars();
             _device.BlendState = BlendState.Opaque;
         }
+        DrawCalls += Bolts?.Draw(origin, eye, projection.M22 * 360) ?? 0;
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
