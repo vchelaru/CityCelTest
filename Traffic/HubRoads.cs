@@ -132,16 +132,21 @@ static class HubRoads
                 if (e.Hub != plan) continue;
                 double end = e.Place().U, road = e.Side > 0 ? e.Road.B : e.Road.A;
                 var main = ways.First(w => w.Road == e.Road);
+                bool street = e.Road.Class == "street";
                 var stub = new Way
                 {
-                    Name = main.Name, Half = main.Half, A = e.Side > 0 ? end : end - FreewayShape.Mouth, B = e.Side > 0 ? end + FreewayShape.Mouth : end, Lanes = [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)],
-                    Rank = 0, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = [new(i, from, 0), f.Lanes == 1 ? null : new(i, from, 1)], In = [new(i, !from, 0), new(i, !from, 1)],
+                    Name = main.Name, Half = main.Half, A = e.Side > 0 ? end : end - FreewayShape.Mouth, B = e.Side > 0 ? end + FreewayShape.Mouth : end, Lanes = street ? main.Lanes : [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)],
+                    Rank = main.Rank, Speed = main.Speed, At = main.At, Vertical = main.Vertical, Out = street ? [new(i, from, 0)] : [new(i, from, 0), f.Lanes == 1 ? null : new(i, from, 1)], In = street ? [new(i, !from, 0)] : [new(i, !from, 0), new(i, !from, 1)],
                 };
                 ways.Add(stub);
                 var (x, y) = e.Road.At(road, 0);
                 var n = nodes.Find(n => n.Ways.Exists(w => w.Way == main && Math.Abs(w.U - road) <= 1)) ?? NodeAt(x, y);
                 Join(n, main, road);
                 Join(n, stub, end);
+                // past the last crossing nobody parks: they would have to come from the freeway, or leave over it
+                double last = nodes.SelectMany(n => n.Ways).Where(o => o.Way == main).Select(o => o.U).Where(u => Math.Abs(u - road) > 1).DefaultIfEmpty(road).MaxBy(u => u * e.Side);
+                main.Free.RemoveAll(f => (f.U - last) * e.Side > 0);
+                main.Curb.RemoveAll(o => o.Space && (o.U - last) * e.Side > 0);
             }
 
         // a street or a main road that ends in the open: cars turn around there. A lane is too narrow for a taxi to do that, and an avenue is too wide

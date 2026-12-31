@@ -106,7 +106,7 @@ public sealed class Landscape(Land land)
                 if (off < level + slope) { double t = Math.Max(off - level, 0) / slope; z = end + (z - end) * t * t * (3 - 2 * t); }
             return z;
         }
-        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half };
+        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half, Speed = plan is { Kind: "country", Lanes: 1 } ? 40 : null };
     }
 
     /// <summary>Leads the rivers under the bridges of these roads that stay too low for them.</summary>

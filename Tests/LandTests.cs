@@ -36,6 +36,27 @@ public class LandTests
         foreach (var (x, y) in new[] { (900, 1400), (1100, 1600), (1000, 1500) }) Assert.Equal(25, Small.Value.Height(x, y), 1.0);
     }
 
+    /// <summary>Two towns 100 m apart, less than their slopes reach: a corner that the other one lifts would be a step where a road begins.</summary>
+    [Fact]
+    public void ATownStaysLevelBesideAHigherOne()
+    {
+        var land = new Land("""
+            coast 5000,-6600 5000,8600
+            plain 3 8
+            ravines 3000 1500 1500
+            town Low x 0,0 6 -100,-100 100,100
+            town High x 300,0 10 -100,-100 100,100
+            """);
+        for (double y = -99; y < 100; y += 18)
+            for (double x = -99; x < 100; x += 18)
+            {
+                Assert.Equal(6, land.Height(x, y), .001);
+                Assert.Equal(10, land.Height(300 + x, y), .001);
+            }
+        // and no step between them
+        for (double x = 90; x < 210; x++) Assert.InRange(land.Height(x + 1, 0) - land.Height(x, 0), -.15, .15);
+    }
+
     /// <summary>In 170 m the land around a town goes over to its height, or in as many as slope= says. Sakura's would have lifted the river beside it.</summary>
     [Fact]
     public void ATownChangesTheLandNoFartherThanItsSlope()

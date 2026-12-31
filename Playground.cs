@@ -24,6 +24,8 @@ public sealed class Playground
     public const double Free = 100;
     /// <summary>Is a place of the land on it or that close to it?</summary>
     public static bool Near(double x, double y) => Pad.Grow(Rim + Free).Contains(x - InCity.X, y - InCity.Y);
+    /// <summary>Where the road from Sakura arrives, on the east side: the middle of it and half its width. city.txt has it as Playground.Iriguchi.</summary>
+    const float Gate = -20, GateHalf = 3.5f;
     const double Rim = 3;                                        // width of the slope from the grass down to the asphalt
 
     public readonly Vector2 At;
@@ -60,6 +62,7 @@ public sealed class Playground
         foreach (double x in new[] { -28.0, -19.6 }) marks.Add(new("line", new(x - .08, -88, x + .08, -6)));               // the road under the bridge
         marks.Add(new("dash", new(-23.88, -88, -23.72, -6)));
 
+        marks.Add(new("dash", new(148, Gate - .07, Pad.X1 + Rim, Gate + .07)));                          // the road from Sakura, on to the open middle
         Edge();
         Straight(new(18, 0), 0, 8, "orange", false, 5, (10, 16));                                            // the jump
         Straight(new(36, 0), 0, 11, "orange", true, 2, (5, 22), (4, 0), (12.8f, -9), (2, 0));                  // its landing
@@ -117,13 +120,23 @@ public sealed class Playground
         void Row(double y, double to) => marks.Add(new("dash", new(-70, y - .08, to, y + .08)));
     }
 
-    /// <summary>What stands for it among the hubs of a plan.</summary>
-    public static Plan Plan(Vector2 at) => new() { Name = "Playground", Title = "練習場", X = at.X, Y = at.Y };
+    /// <summary>Its hub in a plan: the one that is there already, with the road that leads to it, or else a new one.</summary>
+    public static void Enter(RegionPlan plan, Vector2 at)
+    {
+        if (!plan.Hubs.Exists(h => h.Name == Name && h.Pad != null)) plan.Hubs.Add(new() { Name = Name, Title = "練習場", X = at.X, Y = at.Y });
+    }
+    const string Name = "Playground";
 
-    /// <summary>Puts it into a city, as one more place on the land.</summary>
+    /// <summary>Puts it into a city: onto its pad there, or as one more place on the land.</summary>
     public Region AddTo(Region region)
     {
-        region.Plan.Hubs.Add(Plan(At));
+        if (region.Plan.Hubs.FindIndex(h => h.Name == Name && h.Pad != null) is var pad and >= 0)
+        {
+            region.Hubs[pad] = _layout.Moved(At.X, At.Y);
+            region.Raise(pad);
+            return region;
+        }
+        Enter(region.Plan, At);
         region.Hubs.Add(_layout.Moved(At.X, At.Y));
         region.Raise(region.Hubs.Count - 1);
         return region;
@@ -141,8 +154,26 @@ public sealed class Playground
             {
                 Vector3 On(Vector3[] c, int k) => k == parts ? c[(side + 1) % 4] : Vector3.Lerp(c[side], c[(side + 1) % 4], (float)k / parts);
                 Vector3 a = On(outer, i), b = On(outer, i + 1), c = On(inner, i + 1), d = On(inner, i);
-                Terrain.Surface(a, b, c, d);
-                Faces.Add(new(a, b, c, d, Top, .01f));
+                void Slope(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+                {
+                    Terrain.Surface(a, b, c, d);
+                    Faces.Add(new(a, b, c, d, Top, .01f));
+                }
+                if (side != 1 || b.Y < Gate - GateHalf || a.Y > Gate + GateHalf) { Slope(a, b, c, d); continue; }
+                // level where the road comes in, with the sides of that gap run out over a little more
+                const float ends = 1.5f;
+                if (a.Y < Gate - GateHalf - ends)
+                {
+                    float y = Gate - GateHalf - ends;
+                    Slope(a, new(b.X, y, b.Z), new(c.X, y, 0), d);
+                    Slope(new(b.X, y, b.Z), new(b.X, y + ends, 0), new(c.X, y + ends, 0), new(c.X, y, 0));
+                }
+                if (b.Y > Gate + GateHalf + ends)
+                {
+                    float y = Gate + GateHalf + ends;
+                    Slope(new(a.X, y, a.Z), b, c, new(d.X, y, 0));
+                    Slope(new(a.X, y - ends, 0), new(a.X, y, a.Z), new(d.X, y, 0), new(d.X, y - ends, 0));
+                }
             }
     }
 

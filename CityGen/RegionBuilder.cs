@@ -121,11 +121,18 @@ public sealed class RegionBuilder
     /// <summary>Towns and roads of land.txt and those of the plan are the same.</summary>
     void CheckLand()
     {
-        if (_plan.Land is not { } land) return;
+        if (_plan.Land is not { } land)
+        {
+            foreach (var f in _plan.Freeways)
+                foreach (var e in new[] { f.From, f.To }) if (e.Road.Class == "street") _mistakes.Add(new(f.Line, $"{e.Hub.Name}.{e.Road.Name} is a street, and without a land.txt a freeway begins at a main road"));
+            return;
+        }
         foreach (var h in _plan.Hubs)
             if (land.Town(h.Name) is not { } t) _mistakes.Add(new(h.Line, $"land.txt has no town {h.Name}"));
             else if (t.At != new Spot(h.X, h.Y)) _mistakes.Add(new(h.Line, $"{h.Name} is at {h.X},{h.Y} here and at {t.At} in land.txt"));
         foreach (var f in _plan.Freeways) if (!land.Land.Roads.Exists(r => r.Name == f.Name)) _mistakes.Add(new(f.Line, $"land.txt has no road {f.Name}"));
+        else foreach (var e in new[] { f.From, f.To })
+            if (e.Road.Class == "street" && land.Land.Roads.Find(r => r.Name == f.Name)!.Lanes > 1) _mistakes.Add(new(f.Line, $"{f.Name} has two lanes each way, and {e.Hub.Name}.{e.Road.Name} is a street: use a main road, or lanes=1 in land.txt"));
     }
 
     /// <summary>What stands outside of a town stands on the land there.</summary>
@@ -226,10 +233,15 @@ public sealed class RegionBuilder
             var (at, paved, end, way) = e.Place();
             double back = Math.Abs(at - paved);
             if (e.Road.Course != null) { Turned(e, s, end, way, back); continue; }
-            var (px, py) = (-way.Y * 6, way.X * 6);
+            var (px, py) = (-way.Y * e.Road.Half, way.X * e.Road.Half);
             var mouth = Rect.Of(end.X - way.X * back + px, end.Y - way.Y * back + py, end.X + way.X * Mouth - px, end.Y + way.Y * Mouth - py);
             _region.Mouths.Add(new(mouth, on, s, null));
             road.Marks.Add(new("road", mouth));
+            if (e.Road.Class == "street")
+            {
+                road.Marks.Add(new("dash", Rect.Of(end.X + way.Y * -.07, end.Y + way.X * -.07, end.X + way.X * Mouth + way.Y * .07, end.Y + way.Y * Mouth + way.X * .07)));
+                continue;
+            }
             foreach (var u in new[] { -.09, -3.07, 2.93 })                         // the lines of the main road go on
                 road.Marks.Add(new(u == -.09 ? "line" : "dash", Rect.Of(end.X + way.Y * u, end.Y + way.X * u, end.X + way.X * Mouth + way.Y * (u + (u == -.09 ? .18 : .14)), end.Y + way.Y * Mouth + way.X * (u + (u == -.09 ? .18 : .14)))));
         }
@@ -242,6 +254,11 @@ public sealed class RegionBuilder
             _region.Mouths.Add(new(new(new(-back, -e.Road.Half, Mouth, e.Road.Half), end.X, end.Y, way.X, way.Y), on, s, ahead));
             void Strip(string kind, double from, double to, double right, double left) => road.Strips.Add(new(kind, ahead, back + from, back + to, right, left, right, left));
             Strip("road", -back, Mouth, -e.Road.Half, e.Road.Half);
+            if (e.Road.Class == "street")
+            {
+                foreach (double from in new[] { 1.5, 6.5 }) Strip("line", from, from + 2, -.07, .07);
+                return;
+            }
             Strip("line", 0, Mouth, -.09, .09);                                // the lines of the main road go on
             foreach (int side in new[] { -1, 1 })
             {

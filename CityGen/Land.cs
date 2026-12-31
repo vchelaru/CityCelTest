@@ -473,8 +473,13 @@ public sealed partial class Land
         if (_most > 2)
             foreach (var t in Towns)
             {
-                double dx = Math.Max(Math.Max(t.Level.X0 - x, x - t.Level.X1), 0), dy = Math.Max(Math.Max(t.Level.Y0 - y, y - t.Level.Y1), 0);
-                if (dx < t.Slope && dy < t.Slope) { double s = Smooth(Math.Sqrt(dx * dx + dy * dy) / t.Slope); ground = t.Z + (ground - t.Z) * s; }
+                double beside = Beside(t.Level, x, y);
+                if (beside >= t.Slope) continue;
+                double keeps = Smooth(beside / t.Slope);
+                // it runs out before the level ground of a town that is so close
+                foreach (var o in Towns)
+                    if (o != t && t.Level.Grow(t.Slope).Overlaps(o.Level) && Beside(o.Level, x, y) is var other) keeps = 1 - (1 - keeps) * Smooth(other / Math.Max(other + beside, 1e-9));
+                ground = t.Z + (ground - t.Z) * keeps;
             }
         ground = Math.Max(ground, .6);
         foreach (var lake in Lakes)
@@ -483,6 +488,13 @@ public sealed partial class Land
             if (Inside(lake.Edge, x, y)) return (Math.Min(ground, lake.Z - 1.5), lake.Z, off, bed);
         }
         return (ground, -1e9, off, bed);
+    }
+
+    /// <summary>Meters from a rectangle, 0 in it.</summary>
+    static double Beside(Rect r, double x, double y)
+    {
+        double dx = Math.Max(Math.Max(r.X0 - x, x - r.X1), 0), dy = Math.Max(Math.Max(r.Y0 - y, y - r.Y1), 0);
+        return Math.Sqrt(dx * dx + dy * dy);
     }
 
     static double Noise(double x, double y)

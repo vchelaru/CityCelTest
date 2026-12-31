@@ -4,6 +4,8 @@
 # hub <name> <name on road signs> at <x,y> [seed=n] [skyline=towers|hills]
 #   A town of its own. All lines below it, up to the next hub, belong to it, and their 0,0 lies at <x,y>: change that to move the
 #   whole hub. Another seed draws all its choices anew.
+#   pad=<x0,y0,x1,y1> at its end: a place that is no town, open asphalt from one corner to the other. The game puts on it what stands there
+#   (Playground.cs), and its roads only say where cars drive.
 # road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
 #   Where two roads cross or touch, there is an intersection. On equal widths, the road listed first gets the corner lots.
 #   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
@@ -45,6 +47,7 @@
 #   Joins the ends of two main roads in a smooth curve through the points, which are in the coordinates of the whole land.
 #   side: north, south, east or west. Of a road that bends or runs at an angle: ahead, the end at its last point, or back, the one
 #   at its first, as in Sakura.Ekimae ahead. Tests/bent_freeway.txt has all of them.
+#   A road with one lane each way (land.txt) may also begin at the end of a street, as Renshu does.
 #   Below the hubs. No bend may be tighter than a radius of 250 m.
 #   With a land.txt next to this file, the road of that name in it says where it runs, and there are no via points here.
 # sea <x,y> -> <x,y>
@@ -252,6 +255,11 @@ lot on Higashizaka at -150 west = slittower
 lot on Higashizaka at 110 east  = gridhotel
 lot on Higashizaka at 30 east   = slittower
 
+# ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
+hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
+
+road Iriguchi street 146,-20 -> 188,-20
+
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
 freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south
 freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Chuo east
@@ -261,3 +269,4 @@ freeway Nishi   西線    Midori.Sakurazaka north  -> Yunohana.Yukemuri east
 freeway Tatsumi 竜見峠  Yunohana.Yukemuri west   -> Tenjin.Kawabata west
 freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
 freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south
+freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east

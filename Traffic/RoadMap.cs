@@ -187,7 +187,7 @@ public sealed class RoadMap
                     var (x, y) = f.Line.At(s, (forward ? 1 : -1) * (f.Lane(0, s) * (1 - lane) + f.Lane(1, s) * lane));
                     return new Vector3((float)(x - ox), (float)(y - oy), (float)f.Z(s));
                 }).ToArray();
-                var l = new Link(kind, f.Plan.Name, (float)((end < 60 ? 45 : end < 160 || f.Narrow ? 60 : 80) / 3.6), ox, oy, points) { Leaves = leaves, Side = side };
+                var l = new Link(kind, f.Plan.Name, (float)((f.Speed ?? (end < 60 ? 45 : end < 160 || f.Narrow ? 60 : 80)) / 3.6), ox, oy, points) { Leaves = leaves, Side = side };
                 net.Links.Add(l);
                 return l;
             }
@@ -201,7 +201,7 @@ public sealed class RoadMap
             }
             if (f.Lanes == 1)
             {
-                // one lane, which parts into two where it arrives
+                // one lane, which parts into two where it arrives. At a street, which has no second lane, that part is taken away again
                 foreach (var l in lanes[1][..^1]) net.Links.Remove(l);
                 net.Enter.Remove(new(index, forward, 1));
                 lanes[0][^2].Next.Add(lanes[1][^1]);

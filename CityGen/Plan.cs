@@ -156,6 +156,8 @@ public sealed class Plan
     public double X, Y;                                         // where its 0,0 lies
     public double Rise;                                         // how high that is over the sea: 0, unless the region has a land
     public string Salt = "";                                    // another one draws all choices anew
+    /// <summary>Of a place that is no town: open asphalt, on which somebody else puts what stands there. Its roads only say where cars drive.</summary>
+    public Rect? Pad;
     public bool Towers = true;                                  // a skyline around it
     /// <summary>The sections with a file of their own, in the order of their names.</summary>
     public readonly List<string> Sections = new();
