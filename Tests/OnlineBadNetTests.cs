@@ -414,6 +414,34 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The pedal is down all the time.</summary>
+    [Fact]
+    public void A_car_that_runs_out_of_gas_stands_and_drives_on_for_the_others_too()
+    {
+        foreach (string line in Lines.Keys)
+        {
+            var game = new Game(line, new Road(false, false), 0, [(new(30, 12), 0), (default, 0)]);
+            var (sees, drives) = (game.All[0], game.All[1]);
+            (sees.Car.Tank, drives.Car.Tank) = (new(10), new(.02));
+            drives.Input = new(1, 0);
+            float off = 0;
+            void See() => off = Math.Max(off, Vector2.Distance(sees.Sees(1), drives.At));
+            game.Run(1);
+            game.Run(24, See);
+            Assert.True(drives.Car.Tank.Dry);
+            Assert.InRange(drives.At.X, 20, 400);
+            Assert.Equal(0, drives.Car.State.Speed);
+            Assert.InRange(Vector2.Distance(sees.Sees(1), drives.At), 0, .01f);
+            Assert.InRange(sees.Car.Tank.Liters, 9.9, 10);               // it still has its own
+            if (line != "200 ms, 10 % lost") Assert.InRange(off, 0, 1);
+            var stood = drives.At;
+            drives.Car.Tank.Liters = 27;
+            game.Run(3);
+            Assert.True(sees.Sees(1).X > stood.X + 10, $"{line}: it is seen at {sees.Sees(1)}, and stood at {stood}");
+            output.WriteLine($"{line}: off {off:F2} m at most, stood at {stood.X:F1}");
+        }
+    }
+
     /// <summary>How far the guess from the last pose is off, after as long as its packet takes, and how far one with acceleration would be: worked out from the last two poses, or said by the one who drives.</summary>
     [Theory, InlineData("brakes"), InlineData("turns"), InlineData("swerves")]
     public void The_guess_is_close(string what)
@@ -433,11 +461,13 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         {
             var most = new float[4];
             var sum = new float[4];
+            float turned = 0;
             int n = 0;
             for (int i = 116; i + late + 4 < all.Count; i++, n++)       // a packet each 4 steps; the last one is 0 to 4 steps older than its way takes
             {
                 var (p, before, now) = (all[i], all[i - 4], all[i + late + 2]);
                 float time = (late + 2) / 120f;
+                turned = Math.Max(turned, Turned(p.Later(time).Heading, now.Heading));
                 Vector2 V(Pose q) => new(q.Velocity.X, q.Velocity.Y);
                 // of the car itself, because a turn is already in the guess
                 Vector2 Own(Pose q) => Turn(V(q), -q.Heading);
@@ -448,8 +478,9 @@ public class OnlineBadNetTests(ITestOutputHelper output)
                 float[] off = [Off(default).Length(), Off(worked).Length(), Off(said).Length(), (V(p) * time).Length()];
                 for (int k = 0; k < 4; k++) (most[k], sum[k]) = (Math.Max(most[k], off[k]), sum[k] + off[k]);
             }
-            output.WriteLine($"{what}, {late / .12:F0} ms: as it is {most[0]:F2} m at most, {sum[0] / n:F3} mean; acceleration of the last two poses {most[1]:F2}, {sum[1] / n:F3}; acceleration sent {most[2]:F2}, {sum[2] / n:F3}; no guess {most[3]:F2}, {sum[3] / n:F3}");
+            output.WriteLine($"{what}, {late / .12:F0} ms: as it is {most[0]:F2} m at most, {sum[0] / n:F3} mean; acceleration of the last two poses {most[1]:F2}, {sum[1] / n:F3}; acceleration sent {most[2]:F2}, {sum[2] / n:F3}; no guess {most[3]:F2}, {sum[3] / n:F3}; heading {turned:F3}");
             Assert.InRange(most[0], 0, late == 6 ? .1f : .2f);
+            Assert.InRange(turned, 0, late == 6 ? .03f : .06f);
         }
     }
 

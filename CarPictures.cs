@@ -6,9 +6,9 @@ namespace CityCelTest;
 
 /// <summary>
 /// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
-/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed.
+/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed. whole: a car without its dents, whose colors are not in its model.
 /// </summary>
-sealed class CarPictures(GraphicsDevice device) : IDisposable
+sealed class CarPictures(GraphicsDevice device, Func<int, CelModel> whole) : IDisposable
 {
     /// <summary>In units of 1/720 of the window's height. The texture has twice as many pixels, which makes the lines finer and does for large windows.</summary>
     public const int Wide = 230, High = 100;
@@ -39,7 +39,7 @@ sealed class CarPictures(GraphicsDevice device) : IDisposable
         had.Picture?.Dispose();
         var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
         float Number(string? material) => material == null ? 0 : scene.Palette.Number(material) + 1;
-        Photograph(renderer, scene.Cars[number].Body.Model, scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
+        Photograph(renderer, whole(number), scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
         _all[key] = (_materials, picture);
         return true;
     }
@@ -79,7 +79,9 @@ sealed class CarPictures(GraphicsDevice device) : IDisposable
         using var sprites = new SpriteBatch(device);
         renderer.Draw(batches, view, Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(lens), aspect, CelRenderer.Near, 8000), eye, small: new(into, large =>
         {
-            sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp);
+            // without its alpha: once tire marks are on the ground it isn't 1 on a car
+            device.Clear(back);
+            sprites.Begin(SpriteSortMode.Deferred, Mirror.Colors, SamplerState.LinearClamp);
             sprites.Draw(large, into.Bounds, Color.White);
             sprites.End();
         }, null, 200, [CelRenderer.Near, 1.5f * far, 4 * far]));

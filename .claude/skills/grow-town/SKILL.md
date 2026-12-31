@@ -10,11 +10,11 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 ## Working order
 
 1. Read the ground first: level land, rivers, and the roads that already arrive. `citycli map <hub> --heights` shows them up to 500 m around the town, and `Land.Ground` in `CityGen/Land.cs` gives height and water anywhere.
-2. Give the town a reason and an old road through it, then a sketch from above. The user agrees to it before anything is built.
+2. Give the town a reason and an old road through it, then a sketch from above. The user gets to see it, but building goes on without waiting for an answer.
 3. Give every section a purpose, one place that shows it from the road with room to stop beside it, and something it sends to and needs from the others. Deliveries follow from that.
 4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
 5. Write the streets that sections share in `city.txt` and each section in `towns/<hub>/<section>.txt`. The top of `city.txt` explains it, and Sakura is a whole town. Settle the shared streets first, since every section stands on them.
-6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next. The user plays the first section and its way into town before any other is built: pictures and maps don't show boredom.
+6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next. Pictures and maps don't show boredom, so judge the first section and its way into town from a drive at 40 km/h before any other is built. The user plays the town once, when it is finished, because their time is the scarcest.
 7. Put it on the land. Give its `town` line in `land.txt` the box that the streets need (`check` says when one leaves it), a height near the natural ones, and a `slope=` that ends before any river. `map <hub> --heights` shows all three. Let the main road reach the edge of that box and point where the freeway goes. Then `citycli compare <earlier plan> --land <earlier land.txt>` says which roads, rivers and other towns changed with it.
 8. Search the code for the old streets: `Places` in `CityRuns.cs`, `marks.txt`, `talks/`, tests, and the examples in the help.
 9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.

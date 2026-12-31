@@ -150,7 +150,7 @@ public class BentFreewayTests
         Assert.True(passed.Count == 4, string.Join(" ", passed));
     }
 
-    /// <summary>The blue line on the maps, from the middle of one town into the other.</summary>
+    /// <summary>The line to a goal on the maps, from the middle of one town into the other.</summary>
     [Theory]
     [InlineData("Migi")]
     [InlineData("Hidari")]

@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
@@ -142,6 +142,8 @@ public sealed partial class CityGame : Game, ITogether
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
+            (game._purse, game._paintJobs) = (null!, null!);
+            game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
         }
@@ -258,11 +260,12 @@ public sealed partial class CityGame : Game, ITogether
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
-        if (!LoadClouds() || !LoadPaint()) throw new FormatException(_problem);
+        if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
+        TakeTank();
         Blow();
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
@@ -308,8 +311,9 @@ public sealed partial class CityGame : Game, ITogether
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
-        _carPictures ??= new CarPictures(GraphicsDevice);
+        _carPictures ??= new CarPictures(GraphicsDevice, Whole);
         _paintMenu ??= new PaintMenu();
+        _billMenu ??= new BillMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -472,7 +476,7 @@ public sealed partial class CityGame : Game, ITogether
     internal void LoadFiles()
     {
         _problem = null;
-        LeavePaintShop();
+        LeaveShop();
         Session?.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"H at={_car.Latest.Position.X},{_car.Latest.Position.Y} heading={_car.Latest.Heading}"));
         _car.Handling = Load("handling.txt", Handling.Parse) ?? _car.Handling;
         LoadCarsAgain();
@@ -480,7 +484,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
-        LoadPaint();
+        LoadShops();
         if (LoadDay() is { } day)
         {
             day.Set(_day.Hour);                                               // new colors, same time
@@ -651,7 +655,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool menu = IsActive && !_paintMenu.Open && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
+        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
         if (menu && !Together)
         {
             _aiming = false;
@@ -677,7 +681,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
-            if (Pressed(Keys.F)) Repair();
+            if (Pressed(Keys.F)) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
@@ -709,12 +713,12 @@ public sealed partial class CityGame : Game, ITogether
         base.Update(time);
     }
 
-    /// <summary>The map, the list of quests, the screen with the cars or the paint shop is open. A talk is none: the car rolls to a stop.</summary>
-    bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open || _paintMenu.Open;
+    /// <summary>The map, the list of quests, the screen with the cars or a shop is open. A talk is none: the car rolls to a stop.</summary>
+    bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open || _shop != null;
 
-    /// <summary>Gives the keys and the pad to the paint shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
+    /// <summary>Gives the keys and the pad to a shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        InPaintShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
+        InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad()
@@ -982,10 +986,10 @@ public sealed partial class CityGame : Game, ITogether
             base.Draw(time);
             return;
         }
-        if (_paintMenu.Open)
+        if (_shop != null)
         {
-            DrawPaintShop(time);
-            if (_runs.Label is { } shop) Label(shop, 1.5f);
+            DrawShop(time);
+            if (_runs.Label is { } inside) Label(inside, 1.5f);
             DrawNotice();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
@@ -1028,7 +1032,7 @@ public sealed partial class CityGame : Game, ITogether
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps());
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys, paused);
         if (Stage.Now != null) { }
