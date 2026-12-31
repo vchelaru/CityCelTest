@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/sharpness-scaling.jpg" width="360" alt="Half sharpness, plain scaling and the cleaner one"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-31-towns/jokamachi-uomachi-150-back-2100.jpg" width="360" alt="Jokamachi at night: the castle in its floodlights"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="360" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a>
 
 ## [Cars](cars.md)
 
