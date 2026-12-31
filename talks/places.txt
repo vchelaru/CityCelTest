@@ -6,3 +6,17 @@ spot paint_shop
   radius 6
   action Paint your car
   opens paint_shop
+
+# in front of the workshop on the main road
+spot repair_shop
+  place Yunohana 105.9,-3.6
+  radius 5
+  action Repair your car
+  opens repair_shop
+
+# between the road and the pumps
+spot gas_station
+  place Yunohana 148,-12.5
+  radius 5
+  action Buy gas
+  opens gas_station
