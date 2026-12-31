@@ -1,6 +1,7 @@
 # A low building under a large billboard. Its model is in adhouse.py. Meters.
 width   11.4
 depth   11
+eaves   3.1
 beside  0.4
 front   0.3
 paving  pave_sidewalk

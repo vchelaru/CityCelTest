@@ -25,7 +25,7 @@ public class CameraOrbitTests(ITestOutputHelper output)
     static (Vector3 Eye, Vector3 Target, float Lens, float Z) Look(World world, CameraOrbit orbit, Vector2 at, float heading, float swing, CarValues car, float seconds, Vector2 velocity = default)
     {
         var back = -Way(heading + swing);
-        orbit.Turn(world, at, velocity, back, car.CameraDistance, car.CameraHeight, seconds);
+        orbit.Turn(world, at, velocity, back, car, seconds);
         float z = world.StreetAt(at);
         var (eye, moved) = world.Eye(at, z, heading, back, car.CameraDistance, car.CameraHeight, 0, orbit.Angle, orbit.Below, orbit.Late);
         var (target, lens) = CameraAim.At(eye, new(at - back * (car.CameraDistance / 2), z + car.CameraHeight * .46f), moved, new(at, z), heading, car.Length, car.Width, car.RoofHeight, Aspect);
@@ -79,9 +79,9 @@ public class CameraOrbitTests(ITestOutputHelper output)
                                 string where = $"at {at}, turned {t * 15}, looking {swing:0.0}, camera {car.CameraHeight}: eye {eye - new Vector3(at, z)}";
                                 Vector2 flat = new(eye.X, eye.Y);
                                 Interlocked.Increment(ref n);
-                                if (Vector2.Distance(flat, at) < car.CameraDistance * .44f) { Interlocked.Increment(ref close); wrong.Add("too close " + where); }
+                                if (Vector2.Distance(flat, at) < .79f) { Interlocked.Increment(ref close); wrong.Add("too close " + where); }
                                 if (world.Clear(flat, 1) < .44f) wrong.Add("in the wall " + where);
-                                if (world.Clear(flat, 3) < 1.6f && eye.Z - z > 2.7f) wrong.Add("in the eaves " + where);
+                                if (world.Clear(flat, 3) < 1.6f && eye.Z - z > world.Headroom(flat) + .01f) wrong.Add("in the eaves " + where);
                                 if (!world.Sees(flat, at)) wrong.Add("hidden " + where);
                                 var way = Vector3.Normalize(target - eye);
                                 var right = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitZ));
@@ -160,5 +160,73 @@ public class CameraOrbitTests(ITestOutputHelper output)
         Assert.True(all.All(a => a.Most < .9f), string.Join("\n", all.Where(a => a.Most >= .9f).Take(12).Select(a => a.At)));
         // only a spin on the spot takes it through the corner of a wall, for a tenth of a second
         Assert.All(all, a => Assert.True(a.In <= (a.Kind == "turning" ? 7 : 2), $"{a.In} frames in a wall, {a.Kind}, {a.At}"));
+    }
+
+    /// <summary>With the tail straight at a wall: turned only where eaves keep the eye low, and soon behind the car again when it drives away.</summary>
+    [Fact]
+    public void Driving_away_from_a_wall_the_view_turns_straight_back()
+    {
+        var (world, _) = Real.Value.Towns[0];
+        var seen = new HashSet<string>();
+        foreach (var piece in RegionBuilder.Build(RegionPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "Tests", "tiny_town.txt")))).All.SelectMany(l => l.Pieces).Where(p => Catalog.IsBuilding(p.Name)))
+            foreach (var car in Real.Value.Cars)
+            {
+                var wall = piece.ToPlot(Catalog.Hiding(piece.Name)[0]);
+                double eaves = Catalog.Eaves(piece.Name);
+                foreach (var (at, facing) in Touching(wall, 0, car).Where((_, i) => i % 3 == 1))
+                {
+                    var away = Way(facing);
+                    var start = at - away * (world.Clear(at, 9) - car.Length / 2 - .03f);
+                    if (!Enumerable.Range(0, 10).All(i => Stands(world, start + away * i, facing, car)) || !seen.Add($"{Catalog.Kind(piece.Name)} {car.CameraHeight}")) continue;
+                    var orbit = new CameraOrbit();
+                    Look(world, orbit, start, facing, 0, car, float.PositiveInfinity);
+                    float first = orbit.Angle, before = first, back = -1;
+                    for (int i = 1; i <= 180; i++)
+                    {
+                        // 3 m/s2
+                        float t = i * Frame;
+                        Look(world, orbit, start + away * (1.5f * t * t), facing, 0, car, Frame, away * (3 * t));
+                        Assert.True(MathF.Abs(orbit.Angle) <= MathF.Abs(before) + .001f || MathF.Abs(orbit.Angle) < .035f, $"{piece.Name}: turns on from {before} to {orbit.Angle} after {t:0.00} s");
+                        Assert.True(orbit.Angle * MathF.Sign(first) > -.035f, $"{piece.Name}: swings across to {orbit.Angle}");
+                        before = orbit.Angle;
+                        if (back < 0 && MathF.Abs(before) < .09f) back = t;
+                    }
+                    output.WriteLine($"{piece.Name}, eaves {eaves}, camera {car.CameraHeight}: turned {first * 180 / MathF.PI:0}, behind the car after {back:0.00} s");
+                    Assert.InRange(MathF.Abs(first) * 180 / MathF.PI, 0, eaves > 4.5 ? 0 : 60);
+                    Assert.InRange(back, 0, 1.5f);
+                }
+            }
+        Assert.True(seen.Count >= 6, string.Join(", ", seen));
+    }
+
+    /// <summary>What a building says of its eaves is so in its model. Lower ones than those of a small house are signs and the like.</summary>
+    [Fact]
+    public void No_eaves_are_lower_than_a_building_says()
+    {
+        CityFiles.FindRoot();
+        Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        var palette = new Palette(CityFiles.Materials);
+        var low = new List<string>();
+        int n = 0;
+        foreach (var file in Directory.GetFiles(Path.Combine(CityFiles.Root, "Content", "Models", "City"), "*.mesh"))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (!Catalog.IsBuilding(name) || Catalog.Eaves(name) <= Catalog.LowEaves) continue;
+            n++;
+            var model = new CelModel(null, file, palette);
+            var walls = Catalog.Hiding(name);
+            foreach (var b in walls)
+                foreach (double d in new[] { .45, .8, 1.2, 1.6 })
+                    for (int i = 0; i <= 12; i++)
+                        foreach (var (x, y) in new[] { (b.X0 + (b.X1 - b.X0) * i / 12, b.Y0 - d), (b.X0 + (b.X1 - b.X0) * i / 12, b.Y1 + d), (b.X0 - d, b.Y0 + (b.Y1 - b.Y0) * i / 12), (b.X1 + d, b.Y0 + (b.Y1 - b.Y0) * i / 12) })
+                        {
+                            if (walls.Any(q => q.Contains(x, y))) continue;
+                            float z = 1.2f + model.Hit(new((float)x + .003f, (float)y + .003f, 1.2f), Microsoft.Xna.Framework.Vector3.UnitZ, 0, model.Triangles * 3);
+                            if (z < Catalog.Eaves(name) - .15) low.Add($"{name}: {z:0.0} m at {x:0.0} {y:0.0}, not {Catalog.Eaves(name)}");
+                        }
+        }
+        output.WriteLine($"{n} models");
+        Assert.True(n > 15);
+        Assert.True(low.Count == 0, string.Join("\n", low.DistinctBy(l => l.Split(':')[0])));
     }
 }

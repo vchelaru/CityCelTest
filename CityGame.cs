@@ -943,7 +943,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>The way from the car to where the eye wants to be.</summary>
     Flat Back => new(-MathF.Cos(_lookYaw + _swing.Angle), -MathF.Sin(_lookYaw + _swing.Angle));
 
-    void Orbit(float seconds) => _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values.CameraDistance, _car.Values.CameraHeight, seconds);
+    void Orbit(float seconds) => _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds);
 
     (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {

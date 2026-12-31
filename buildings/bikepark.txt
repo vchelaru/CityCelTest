@@ -2,6 +2,7 @@
 land    17 12        # its own piece of land: along the road, and away from it. No other building comes here
 width   14           # along the road
 depth   6            # away from the road
+eaves   9
 front   3.4
 paving  pave_concrete
 

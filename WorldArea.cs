@@ -20,7 +20,7 @@ public sealed class WorldArea
 
     readonly GroundMap? _ground;
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
-    readonly Dictionary<(int, int), Plot[]> _buildings;              // by the squares of Block meters that they reach into
+    readonly Dictionary<(int, int), (Plot Walls, float Eaves)[]> _buildings;              // by the squares of Block meters that they reach into
     internal Rect[] Solids { get; private set; }
     /// <summary>Of a solid that is turned: its real outline, and then Solids has the box around it.</summary>
     internal bool IsTurned(int solid, out Plot outline)
@@ -198,7 +198,7 @@ public sealed class WorldArea
         return (solids, parked, parkedAs);
     }
 
-    static Dictionary<(int, int), Plot[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToPlot)).SelectMany(r => Blocks(r.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+    static Dictionary<(int, int), (Plot Walls, float Eaves)[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(r => (Walls: p.ToPlot(r), Eaves: (float)Catalog.Eaves(p.Name)))).SelectMany(r => Blocks(r.Walls.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
     /// <summary>The roads over a land that is made of squares, and what land.txt lets stand by itself on it.</summary>
     WorldArea(Region region) : this(new LandWays(region))
@@ -274,8 +274,8 @@ public sealed class WorldArea
             }
     }
 
-    /// <summary>The buildings that may stand in the way, some of them more than once.</summary>
-    internal IEnumerable<Plot> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
+    /// <summary>The buildings that may stand in the way, some of them more than once, and from which height on they stick out over their walls.</summary>
+    internal IEnumerable<(Plot Walls, float Eaves)> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
 
     static IEnumerable<(int, int)> Blocks(Rect r)
     {

@@ -1,17 +1,18 @@
 using System.Numerics;
+using CarPhysics;
 
 namespace CityCelTest;
 
 /// <summary>
-/// What the driving camera does over time beside buildings. Where they leave the eye too little room behind the car, it goes around the car, along the wall. It takes the shorter way around and keeps to that side while the other
-/// isn't much shorter. Under eaves it goes lower. Where a corner comes between it and the car all at once, it moves in quickly instead of jumping, a little before the corner is there, and back out slowly. Far from buildings it does nothing. No graphics.
+/// What the driving camera does over time beside buildings. Where they leave the eye too little room behind the car to show all of it, it goes around the car along the wall, no farther than that needs. High over the car it needs hardly any room, but under eaves it has to stay low. It takes the shorter way around and keeps to that side while the other
+/// isn't much shorter. Where a corner comes between it and the car all at once, it moves in quickly instead of jumping, a little before the corner is there, and back out slowly. Far from buildings it does nothing. No graphics.
 /// </summary>
 public sealed class CameraOrbit
 {
     const float Quickness = 7, In = 18;      // per second
-    const float Keep = .45f;                 // of its distance: with less room than this it goes around
+    const float Least = 1, Low = .6f;        // m of room that it needs high over the car, and in lengths of the car low over it
+    const float High = .5f, Flat = .35f;     // what is high and what is low: over the roof, in lengths of the car
     const float Stays = MathF.PI / 3;        // the other side has to be shorter by this
-    const float Eaves = 1.7f, Under = 2.5f;  // m from a wall that they reach at most, and m over the ground up to which there are hardly any
     const float Jump = .25f;                 // m in a frame that the wall may move the eye
     const float Ahead = .16f, Look = .025f;  // s that it looks ahead for a corner, in steps of so many
     const float Cut = .1f;                   // of its distance: what comes closer by more in one such step is a corner
@@ -24,10 +25,11 @@ public sealed class CameraOrbit
     public float Late { get; private set; }
     float _angleSpeed, _low, _lowSpeed, _high, _lateSpeed, _free = 1, _way;
 
-    /// <summary>velocity: the car's. back: the way from the car to where the eye wants to be, distance and up: how far and high. seconds: since the last time, or infinity after the car was put somewhere.</summary>
-    public void Turn(World near, Vector2 car, Vector2 velocity, Vector2 back, float distance, float up, float seconds)
+    /// <summary>velocity: the car's. back: the way from the car to where the eye wants to be, seconds: since the last time, or infinity after the car was put somewhere.</summary>
+    public void Turn(World near, Vector2 car, Vector2 velocity, Vector2 back, CarValues values, float seconds)
     {
-        (Angle, _angleSpeed) = Spring(Angle, _angleSpeed, Around(near, car, back, distance), Quickness, seconds);
+        float distance = values.CameraDistance;
+        (Angle, _angleSpeed) = Spring(Angle, _angleSpeed, Around(near, car, back, values), Quickness, seconds);
         float free = Free(near, car, back, distance, Angle), moved = free - _free, most = Jump / distance;
         _free = free;
         // how fast the way to the eye turns
@@ -45,8 +47,8 @@ public sealed class CameraOrbit
         (Late, _lateSpeed) = Spring(late, _lateSpeed, soon, late > soon ? In : Quickness, seconds);
         var eye = car + Turned(back, Angle) * (distance * Math.Clamp(free + Late, 0, 1));
         // counted from the highest that the eye ever wants, so that it goes down and up again smoothly
-        _high = up + World.Rise;
-        (_low, _lowSpeed) = Spring(_low, _lowSpeed, (_high - Math.Min(Under, up)) * Math.Min(Eaves + 1 - near.Clear(eye, Eaves + 1), 1), Quickness, seconds);
+        _high = values.CameraHeight + World.Rise;
+        (_low, _lowSpeed) = Spring(_low, _lowSpeed, Math.Max(_high - Math.Max(near.Headroom(eye), Math.Min(values.CameraHeight, values.RoofHeight + .4f)), 0), Quickness, seconds);
     }
 
     /// <summary>A critically damped spring, solved exactly, as in CameraSwing.</summary>
@@ -62,14 +64,25 @@ public sealed class CameraOrbit
     /// <summary>The share of the way to the eye that buildings leave free, as World.Eye asks for it.</summary>
     static float Free(World near, Vector2 car, Vector2 back, float distance, float angle) => near.Sight(car, car + Turned(back, angle) * distance, World.Beside);
 
-    float Around(World near, Vector2 car, Vector2 back, float distance)
+    float Around(World near, Vector2 car, Vector2 back, CarValues values)
     {
-        if (Free(near, car, back, distance, 0) >= Keep) return 0;
+        float distance = values.CameraDistance;
+        if (Sees(0)) return 0;
         const float none = 9;
         float left = Side(1), right = Side(-1);
         if (left == none && right == none) return Angle;                                 // the car itself is in a wall
         bool toLeft = Angle > 0 ? left < right + Stays : Angle < 0 ? left + Stays < right : left <= right;
         return toLeft ? left : -right;
+
+        // is the whole car in the picture from there?
+        bool Sees(float angle)
+        {
+            float room = Free(near, car, back, distance, angle) * distance;
+            if (room >= Low * values.Length) return true;
+            if (room < Least) return false;
+            float over = Math.Min(near.Headroom(car + Turned(back, angle) * room), values.CameraHeight + World.Rise * (1 - room / distance)) - values.RoofHeight;
+            return room >= Least + (Low * values.Length - Least) * Math.Clamp((High - over / values.Length) / (High - Flat), 0, 1);
+        }
 
         // how far around it is on that side to where there is room
         float Side(int side)
@@ -77,12 +90,12 @@ public sealed class CameraOrbit
             const float step = MathF.PI / 36;
             for (int i = 1; i <= 36; i++)
             {
-                if (Free(near, car, back, distance, side * i * step) < Keep) continue;
+                if (!Sees(side * i * step)) continue;
                 float no = (i - 1) * step, yes = i * step;
                 for (int k = 0; k < 6; k++)
                 {
                     float middle = (no + yes) / 2;
-                    if (Free(near, car, back, distance, side * middle) >= Keep) yes = middle; else no = middle;
+                    if (Sees(side * middle)) yes = middle; else no = middle;
                 }
                 return yes;
             }

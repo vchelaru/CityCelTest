@@ -2,6 +2,7 @@
 land    27 20        # its own piece of land: along the road, and away from it. No other building comes here
 width   3            # of the hut, along the road
 depth   2.6
+eaves   9
 front   2.2
 paving  pave_concrete
 

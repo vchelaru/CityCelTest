@@ -1,6 +1,7 @@
 # A narrow tiled building with one shop on every floor. Its model is in pencil.py. Meters.
 width   8.4
 depth   13
+eaves   3.3
 beside  0.4
 front   0.3
 paving  pave_sidewalk

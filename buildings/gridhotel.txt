@@ -1,6 +1,7 @@
 # A hotel of two high slabs. Its model is in gridhotel.py. Meters.
 width   28
 depth   20
+eaves   4.2
 beside  0.4
 front   4.6
 paving  pave_stone
