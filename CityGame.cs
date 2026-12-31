@@ -305,7 +305,7 @@ public sealed partial class CityGame : Game
         _carPictures ??= new CarPictures(GraphicsDevice);
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask()));
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -1016,7 +1016,7 @@ public sealed partial class CityGame : Game
         float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
         var (at, height) = _free ? (new Flat(_fly.Eye.X, _fly.Eye.Y) + _origin, _fly.Eye.Z) : (_car.State.InWorld, _car.State.Height + _car.Values.RoofHeight);
         if (_renderer.Hills.Shades(at, height) || lit > 0 && _renderer.Clouds!.Shades(at, height, light)) lit = 0;       // a mountain or a cloud stands before the sun
-        _rays.Step(lit, sun, SunPath.Radius(sun.Z) * SunPath.Outer, view.ToNumerics(), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
+        _rays.Step(lit, sun, SunPath.Radius(sun.Z) * SunPath.Outer, view.ToNumerics(), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen, _lightning.Near);
         _unseen = 0;
     }
 
