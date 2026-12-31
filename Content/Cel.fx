@@ -1925,3 +1925,37 @@ technique CloudMistLayer { pass P { VertexShader = compile vs_3_0 SkyVS(); Pixel
 technique Cloud { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudPS(); } }
 technique CloudLine { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLinePS(); } }
 technique CloudShade { pass P { VertexShader = compile vs_3_0 CloudShadeVS(); PixelShader = compile ps_3_0 CloudShadePS(); } }
+
+// ---- the picture at the size of the window, where it has fewer pixels, see Sharpness.cs. Catmull and Rom's curve through four pixels each way keeps edges steeper than a straight line
+// between two. It never leaves the colors of the closest four, or a light rim would stand beside every line
+float2 SmallSize;                   // in pixels
+texture SmallMap;
+sampler2D SmallSampler = sampler_state
+{
+    Texture = <SmallMap>; MinFilter = Linear; MagFilter = Linear; MipFilter = None; AddressU = Clamp; AddressV = Clamp;
+};
+
+struct LargerOut { float4 Clip : POSITION0; float2 At : TEXCOORD0; };
+
+LargerOut LargerVS(float3 corner : POSITION0)
+{
+    LargerOut o;
+    o.Clip = float4(corner.xy, .5, 1);
+    o.At = float2(corner.x, -corner.y) * .5 + .5;
+    return o;
+}
+
+float4 LargerPS(LargerOut i) : COLOR0
+{
+    float2 at = i.At * SmallSize - .5, b = floor(at), f = at - b;
+    float2 w0 = f * (-.5 + f * (1 - .5 * f)), w1 = 1 + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2 - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2;
+    float2 p0 = (b - .5) / SmallSize, p = (b + .5 + w2 / w) / SmallSize, p3 = (b + 2.5) / SmallSize, one = 1 / SmallSize, c = (b + .5) / SmallSize;
+    // the four corners of the 4 x 4 weigh so little that they are left out
+    float3 sum = tex2D(SmallSampler, p).rgb * w.x * w.y + tex2D(SmallSampler, float2(p0.x, p.y)).rgb * w0.x * w.y + tex2D(SmallSampler, float2(p3.x, p.y)).rgb * w3.x * w.y
+        + tex2D(SmallSampler, float2(p.x, p0.y)).rgb * w.x * w0.y + tex2D(SmallSampler, float2(p.x, p3.y)).rgb * w.x * w3.y;
+    sum /= w.x * w.y + (w0.x + w3.x) * w.y + w.x * (w0.y + w3.y);
+    float3 a00 = tex2D(SmallSampler, c).rgb, a10 = tex2D(SmallSampler, c + float2(one.x, 0)).rgb, a01 = tex2D(SmallSampler, c + float2(0, one.y)).rgb, a11 = tex2D(SmallSampler, c + one).rgb;
+    return float4(clamp(sum, min(min(a00, a10), min(a01, a11)), max(max(a00, a10), max(a01, a11))), 1);
+}
+
+technique Larger { pass P { VertexShader = compile vs_3_0 LargerVS(); PixelShader = compile ps_3_0 LargerPS(); } }
