@@ -132,6 +132,10 @@ public sealed class Road
 public sealed record Zone(string Type, string Often = "", string Homes = "");
 /// <summary>A road on pillars, through points with a height.</summary>
 public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, Written Line);
+/// <summary>Where a ramp leaves or joins: a road or a deck by its name, the place on it as that one counts, and the word for the side.</summary>
+public sealed record RampEnd(string On, double At, string Side);
+/// <summary>A lane of its own from the side of one road to the side of another, one way. Via: points on its way, each with a height, or none.</summary>
+public sealed record RampPlan(string Name, RampEnd From, (double X, double Y, double Z)[] Via, RampEnd To, Written Line);
 /// <summary>A row of large trees on each side of a road, from one place on it to another.</summary>
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
@@ -188,6 +192,7 @@ public sealed class Plan
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
+    public readonly List<RampPlan> Ramps = new();
     public readonly List<Canal> Canals = new();
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
@@ -245,7 +250,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway" or "highest")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "highest")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -386,6 +391,20 @@ public sealed class Plan
                 double width = Number(w[2]);
                 if (ok) Decks.Add(new(w[1], width / 2, walk, through, line));
                 break;
+            case "ramp":
+                const string ramp = "ramp <name> <road or deck> at <place> <side> -> [<x,y,height> -> ...] <road or deck> at <place> <side>";
+                if (!Shape(w.Length >= 10 && w[3] == "at" && w[^3] == "at", ramp)) break;
+                if (Ramps.Exists(r => r.Name == w[1]) || Decks.Exists(d => d.Name == w[1]) || Roads.Exists(r => r.Name == w[1])) Bad($"there is a road, a deck or a ramp named '{w[1]}' in this hub already");
+                var via = w[6..^4].Select(s =>
+                {
+                    var p = s.Split(',');
+                    if (p.Length == 3) return (Number(p[0]), Number(p[1]), Number(p[2]));
+                    Bad($"'{s}' is not a point with a height like 62,0,8");
+                    return (0, 0, 0);
+                }).ToArray();
+                var (leaves, joins) = (new RampEnd(w[2], Number(w[4]), w[5]), new RampEnd(w[^4], Number(w[^2]), w[^1]));
+                if (ok) Ramps.Add(new(w[1], leaves, via, joins, line));
+                break;
             case "canal":
                 if (!Shape(w.Length == 4, "canal <x,y> -> <x,y> <height of the water>")) break;
                 var (c0, c1) = (Point(w[1]), Point(w[2]));
@@ -433,7 +452,7 @@ public sealed class Plan
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, railway, freeway, sea");
                 break;
         }
     }

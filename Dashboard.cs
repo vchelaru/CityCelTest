@@ -66,6 +66,8 @@ public sealed class Dashboard
     TextRuntime _lampText = null!, _gear = null!, _clock = null!;
     float _speedTop, _rpmTop;
     int _shownGear, _shownTime;
+    Texture2D? _turn;                                                           // the arrow of a blinker
+    readonly SpriteRuntime[] _turns = new SpriteRuntime[2];                     // left, right
 
     public Dashboard(Game game)
     {
@@ -104,6 +106,19 @@ public sealed class Dashboard
         yield return null;
         _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
         yield return null;
+        // an arrow for each blinker, in the corners above the speedometer that its disc leaves free
+        _turn ??= WorldMap.Arrow(_device, new Color(70, 225, 95));
+        var corners = new ContainerRuntime { Width = Size, Height = Size };
+        corners.Anchor(Anchor.BottomRight);
+        (corners.X, corners.Y) = (-Margin, -Margin);
+        _root.AddChild(corners);
+        _low.Add(corners);
+        for (int i = 0; i < 2; i++)
+            corners.AddChild(_turns[i] = new SpriteRuntime
+            {
+                Texture = _turn, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 30, Height = 30,
+                XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = i == 0 ? 15 : Size - 15, Y = 15, Rotation = i == 0 ? 180 : 0, Visible = false,
+            });
 
         var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = 8, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
         badge.Anchor(Anchor.BottomRight);
@@ -148,6 +163,17 @@ public sealed class Dashboard
             NameDry();
         }
     }
+    /// <summary>The gamepad in use, for the names of its buttons.</summary>
+    public PadKind Pad
+    {
+        set
+        {
+            if (value == _pad) return;
+            (_pad, _stale) = (value, true);
+            _keys.Kind = value;
+        }
+    }
+    PadKind _pad;
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
@@ -281,6 +307,9 @@ public sealed class Dashboard
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
 
+    /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
+    internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
+
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
     /// <summary>What the needles point at, read back from their angles.</summary>
@@ -367,8 +396,8 @@ public sealed class Dashboard
     }
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time. gas: 0 to 1, a full tank.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null, float gas = 1)
+    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time. gas: 0 to 1, a full tank. signal: the side of the blinker that is lit now, 1 left and -1 right.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null, float gas = 1, int signal = 0)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -407,6 +436,7 @@ public sealed class Dashboard
         _gas.Rotation = Angle(gas, 1);
         bool lit = gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6;
         if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
+        for (int i = 0; i < 2; i++) if (_turns[i].Visible != (signal == 1 - 2 * i)) _turns[i].Visible = signal == 1 - 2 * i;
         bool dry = gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];

@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-cars/signal-close.jpg"><img src="2026-12-31-cars/signal-close.jpg" width="480" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a><br>
+Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)
+
 <a href="2026-12-31-cars/van-large.jpg"><img src="2026-12-31-cars/van-large.jpg" width="480" alt="In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash"></a><br>
 In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash
 
