@@ -908,6 +908,8 @@ public class CommandTests
         var (second, _) = f.Draw("drive", "Alpha.East at 40", "--after", "last", "--hour", "17:45");
         Assert.Contains("arrived, now at Alpha.East at", second);
         Assert.Contains("this stretch: 0:03 to", second);
+        Assert.Matches(@"most draws: [1-9]\d* at 0:\d\d, Alpha\..*\nmost triangles: \d+\.\d M at 0:\d\d, Alpha\.", second);
+        Assert.DoesNotContain("OVER THE BUDGET", second);
         Assert.Contains("no hits", second);                                  // the van is wide, and cars stand at both curbs of that street
         Assert.DoesNotContain("NOT of this drive", first + second);           // the game drives exactly what was driven without it
     }
