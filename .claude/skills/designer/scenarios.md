@@ -11,10 +11,14 @@ The night the player's character is born, so the story starts where their life s
 3. **The drive.** The player is the neighbor and drives the car through the small town to the doctor's office, 1 to 2 minutes, with the minimap. A rainy, windy night with lightning. Light traffic.
 4. **The name.** At the doctor's office it goes dark, and the game asks for the player's name. Then it fades back in to the present day.
 
-The parents have no garage, and that is a critical part of the story. Their names, and what happens first in the present day, are open.
+The parents have no garage, and that is a critical part of the story. Their names are open.
 
 - *(proposal)* It can't be failed, and there is no timer.
 - *(proposal)* Few turns and lit things to steer by, because it is the first time the player drives, and in the dark.
+
+## Your 16th birthday (user, placeholder)
+
+The next quest, right after the opening scene: the present day begins. The camera faces the parents' house, and the dialog says "Happy birthday, here's your new car. 16 years old". Then the camera pans to the car, and the player can drive. The user calls it a placeholder, so nothing in it is final.
 
 ## The midnight car club turns you away (user)
 
