@@ -14,7 +14,7 @@ const memory = `(() => {
     let memory;
     const look = r => { for (const o of Object.values((r.instance ?? r).exports)) if (o instanceof WebAssembly.Memory) memory = o; return r; };
     for (const name of ["instantiate", "instantiateStreaming"]) { const own = WebAssembly[name]; WebAssembly[name] = (...a) => { for (const part of Object.values(a[1] ?? {})) for (const o of Object.values(part)) if (o instanceof WebAssembly.Memory) memory = o; return own.apply(WebAssembly, a).then(look); }; }
-    globalThis.memoryNow = () => memory ? memory.buffer.byteLength >> 20 : -1;
+    globalThis.memoryNow = () => memory ? memory.buffer.byteLength / 1048576 : -1;
 })();`;
 
 /** before: a script that runs before those of the page. run: gets send, ask and heard, and ends when it returns. Exit code 1 when it throws. */

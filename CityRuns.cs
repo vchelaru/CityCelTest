@@ -120,15 +120,15 @@ public sealed class CityRuns
         new("yunagi", "Yunagi, over the plain to Shinto", 0, 0, 0, On: ("Yunagi", .5, false)),
         new("minato_street", "Minato, main road", -3.4f, 30, 90, .8f, .6f, In: "Minato"),
         new("minato_quay", "Minato, quay street", 78, 50, 90, .8f, .6f, In: "Minato"),
-        new("shinto_street", "Shinto, main road", 160, -3.4f, 180, .8f, .6f, In: "Shinto"),
-        new("shinto_ginza", "Shinto, Ginza", 96.6f, 75, 270, .8f, .6f, In: "Shinto"),
-        new("shinto_tower", "Shinto, toward the radio tower", 103, -10, 270, .4f, .6f, In: "Shinto"),
+        new("shinto_street", "Shinto, below the elevated road", 0, 0, 0, .8f, .6f, In: "Shinto", Street: ("Showa_dori", 480, false)),
+        new("shinto_ginza", "Shinto, Chuo_dori", 0, 0, 0, .8f, .6f, In: "Shinto", Street: ("Chuo_dori", 60, false)),
+        new("shinto_tower", "Shinto, toward the radio tower", 0, 0, 0, .4f, .6f, In: "Shinto", Street: ("Showa_dori", 760, false)),
         new("tera_street", "Teramachi, main road", 150, -3.4f, 180, .8f, .6f, In: "Teramachi"),
         new("tera_sando", "Teramachi, toward the pagoda", 88.3f, 15, 90, .4f, .5f, In: "Teramachi"),
         new("midori_street", "Midori, main road", -3.4f, 150, 270, .8f, .6f, In: "Midori"),
         new("midori_school", "Midori, school street", -20, 126.6f, 180, .3f, .4f, In: "Midori"),
         new("over_minato", "Minato from above", 0, 0, 0, Eye: new(-90, -70, 80), Target: new(30, 80, 0), In: "Minato"),
-        new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(-30, -160, 90), Target: new(100, -10, 10), In: "Shinto"),
+        new("over_shinto", "Shinto from above", 0, 0, 0, Eye: new(-260, -330, 170), Target: new(150, 20, 10), In: "Shinto"),
         new("over_tera", "Teramachi from above", 0, 0, 0, Eye: new(-20, -100, 65), Target: new(90, 40, 0), In: "Teramachi"),
         new("over_midori", "Midori from above", 0, 0, 0, Eye: new(110, -40, 75), Target: new(-20, 90, 0), In: "Midori"),
         new("over_merge", "where the freeway leaves Sakura", 0, 0, 0, Eye: new(740, 60, 65), Target: new(850, 245, 6)),
@@ -224,13 +224,13 @@ public sealed class CityRuns
         new("night_moon", "Yatsuda, toward the moon", 40, -60, 140, In: "Yatsuda"),
         new("night_traffic", "Tenjin, in traffic", -1.6f, -258.4f, 90, Talk: InTraffic, In: "Tenjin"),
         new("night_traffic2", "Tenjin, in traffic", 5.3f, 90f, 270, Talk: InTraffic, In: "Tenjin"),
-        new("night_traffic3", "Shinto, in traffic", 140f, -3.4f, 180, Talk: InTraffic, In: "Shinto"),
+        new("night_traffic3", "Shinto, in traffic", 0, 0, 0, Talk: InTraffic, In: "Shinto", Street: ("Showa_dori", 300, false)),
         new("night_traffic4", "Tenjin, in traffic", 148.2f, 40f, 90, Talk: InTraffic, In: "Tenjin"),
         new("night_freeway", "freeway to Tenjin", 0, 0, 0, On: ("Aozora", .9, false)),
         new("night_far", "Tenjin, from above the pass", 0, 0, 0, Eye: new(-220, -2700, 430), Target: new(0, 0, 0), In: "Tenjin"),
         new("night_far1", "Shinto, 3 km away, from above Teramachi", 0, 0, 0, Eye: new(-1900, -2700, 190), Target: new(100, 0, 20), In: "Shinto"),
         new("night_far3", "Sakura, 5 km away, over the plain", 0, 0, 0, Eye: new(-4900, 100, 260), Target: new(0, 0, 0), In: "Sakura"),
-        new("night_far4", "Shinto, 4.7 km away: only boxes and points", -2.6f, 0, 60, Eye: new(3500, -3100, 230), Target: new(0, 0, 0), In: "Shinto"),
+        new("night_far4", "Shinto, 4.7 km away: only boxes and points", 0, 0, 0, Eye: new(3500, -3100, 230), Target: new(0, 0, 0), In: "Shinto"),
         new("dust_sand", "dust on the beach", 2030, -780, 90, 5f, 1),
         new("dust_sand_side", "dust on the beach, from the side", 2030, -780, 90, 5f, 1, Beside: new(-5, 9, 2.8f)),
         new("over_all", "Sakura from the southwest", 0, 0, 0, Eye: new(-230, -260, 150), Target: new(40, 70, 0)),
@@ -460,7 +460,7 @@ public sealed class CityRuns
         return at.ToArray();
     }
 
-    /// <summary>Where the car stands to measure or count: in a street of Sakura, on Tenjin's avenue, on a freeway, or in Yatsuda's valley with a view over the towns to the big city.</summary>
+    /// <summary>Where the car stands to measure or count: in a street of Sakura, on an avenue of Shinto or Tenjin, on a freeway, or in Yatsuda's valley with a view over the towns to the big city.</summary>
     internal static (Flat At, float Heading) Standing(string place, Region region)
     {
         switch (place)
@@ -469,7 +469,7 @@ public sealed class CityRuns
                 var (s, _) = OnLand(new("", "", 0, 0, 0, In: "Sakura", Street: ("Ekimae", 520, false)), region);
                 return (new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             case "Shinto":
-                var (d, _) = OnLand(new("", "", 160, -3.4f, 180, In: "Shinto"), region);
+                var (d, _) = OnLand(new("", "", 0, 0, 0, In: "Shinto", Street: ("Showa_dori", 480, false)), region);
                 return (new(d.X, d.Y), MathHelper.ToRadians(d.Degrees));
             case "Tenjin":
                 var hub = region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
@@ -566,7 +566,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
         if (args.Contains("--costs")) _costs = new() { Reverse = args.Contains("--reverse"), List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
-        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null, args.Contains("--alone"));
+        if (args.Contains("--alone")) CityGen.Beside.BeAlone();              // as in a browser
+        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null);
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         Bench = _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
@@ -756,9 +757,10 @@ public sealed class CityRuns
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
-    readonly List<(double Ms, double Moving, double Drawing, float X)> _crossed = new();
+    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused)> _crossed = new();
     long _crossBegan, _lastFrame;
     double _moving;
+    TimeSpan _paused;
 
     bool NextOfCrossing(CityGame game)
     {
@@ -784,7 +786,7 @@ public sealed class CityRuns
         var all = _crossed.Skip(120).ToArray();
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
-        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}"));
+        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}"));
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
@@ -970,7 +972,9 @@ public sealed class CityRuns
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
-            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X));
+            var paused = GC.GetTotalPauseDuration();
+            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds));
+            _paused = paused;
             _lastFrame = now;
         }
         else if (Bench)
