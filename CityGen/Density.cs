@@ -70,6 +70,13 @@ public sealed partial class CityBuilder
     {
         if (!Thinned(r.Section)) return usual;
         var (x, y) = r.At(u, side * r.Front);
+        if (_plan.Highest is { } top)
+        {
+            double far = Math.Sqrt((x - top.X) * (x - top.X) + (y - top.Y) * (y - top.Y)), uneven = .6 + .6 * Roll($"high {r.Name}/{side}/{Whole(u)}").Unit("h");
+            int most = (int)Math.Round(2 + (top.Floors - 2) * uneven * Math.Pow(Math.Clamp(1.1 - far / top.Reach, 0, 1), 1.8));
+            // a few heights only: every other one is another model, and such a town is seen from end to end
+            return new[] { 2, 3, 4, 5, 7, 9 }.Last(f => f <= Math.Max(most, 2));
+        }
         double high = _plan.Centers.Where(c => Counts(c, r.Section))
             .Select(c => 1.35 - .6 * Math.Sqrt((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) / Math.Max(c.Dense, 1)).Append(0).Max();
         return Math.Clamp((int)Math.Round(2 + (usual - 2) * Math.Clamp(high, 0, 1.25)), 2, 9);

@@ -146,4 +146,15 @@ public class DensityTests
     [InlineData("center 0,0 dense=200 reach=100", "reach is more than dense")]
     [InlineData("area houses 0,0 -> 9,9 built=2", "'built=2' is not built=number, from 0 to 1")]
     public void Mistakes_say_what_to_write(string line, string says) => Assert.Contains(PlanCheck.Run(Roads + "\n" + line, null, out _), m => $"{m}".Contains(says));
+
+    /// <summary>The highest houses stand where the plan says, and get lower in all directions from there.</summary>
+    [Fact]
+    public void Houses_get_lower_away_from_the_highest_place()
+    {
+        var town = Build("\ncenter 0,0 dense=400 reach=900\nhighest 0,200 floors=9 reach=300\narea shopping -100,-600 -> 100,600 zakkyo=1");
+        double Floors(double from, double to) => town.Sections.SelectMany(s => s.Pieces).Where(p => p.Name.StartsWith("zakkyo_") && p.Y >= from && p.Y < to).Average(p => int.Parse(p.Name.Split('x')[1]));
+        Assert.True(Floors(150, 250) > Floors(300, 380) + 1.5);
+        Assert.True(Floors(150, 250) > Floors(20, 100) + 1.5);
+        Assert.Equal(2, Floors(-400, -150));
+    }
 }
