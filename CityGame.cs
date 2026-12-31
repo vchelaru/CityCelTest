@@ -296,6 +296,7 @@ public sealed partial class CityGame : Game, ITogether
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
         NewTraffic();
+        while (_traffic?.HasRoads(_start.Position.X, _start.Position.Y) == false) yield return Beside.Step() ? 0 : null;       // or the first step of the drive waits for them
         NewPeople();
         yield return 20;
         _day = day;

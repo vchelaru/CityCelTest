@@ -58,12 +58,15 @@ static class FirstDraws
         new(Into.Picture, BlendState.Opaque, Solids, "NightHailGround"),
     ];
 
+    /// <summary>What a drive in a browser needs in its first minute, but not in its first pictures: 0.6 s, and the picture stopped for each. The others wait there for when they are needed.</summary>
+    static readonly string[] Soon = ["Bits", "PuffInk", "PuffFill", "Mark", "Darken"];
+
     /// <summary>The nights without one of their parts are only there for --night-bench.</summary>
     internal static readonly string[] Not = ["NightNoWindows", "NightNoPools", "NightNoBeam", "NightMoon"];
     internal static IEnumerable<string> Techniques => ByDay.Concat(ByNight).SelectMany(a => a.Techniques);
 
-    /// <summary>Draws a triangle without any size with each technique, into a small picture of the same kind as in the drive. Gives the name after each.</summary>
-    public static IEnumerable<string> Ahead(GraphicsDevice device, Effect fx, bool night)
+    /// <summary>Draws a triangle without any size with each technique, into a small picture of the same kind as in the drive. Gives the name after each. soon: only those of Soon.</summary>
+    public static IEnumerable<string> Ahead(GraphicsDevice device, Effect fx, bool night, bool soon = false)
     {
         var pictures = new Dictionary<Into, RenderTarget2D>();
         var corners = new Dictionary<VertexDeclaration, VertexBuffer>();
@@ -72,7 +75,7 @@ static class FirstDraws
         try
         {
             foreach (var a in night ? ByNight : ByDay)
-                foreach (string name in a.Techniques)
+                foreach (string name in a.Techniques.Where(t => !soon || Soon.Contains(t)))
                 {
                     if (!pictures.TryGetValue(a.Into, out var picture)) pictures[a.Into] = picture = Picture(device, a.Into);
                     device.SetRenderTarget(picture);
