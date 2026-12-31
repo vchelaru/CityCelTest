@@ -126,7 +126,19 @@ public sealed class CelModel : IDisposable
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
         _shared = true;
+        if (Fronts.Is(Name)) Source = new(v, ix, e, _solidSizes, _glassSizes);
         foreach (var _ in Upload(graphics, v, ix, e)) yield return null;
+    }
+
+    /// <summary>Of a shop front, for the model that all of them share.</summary>
+    internal Fronts.Source? Source { get; private set; }
+
+    /// <summary>A model made of others, whose triangles are in order already.</summary>
+    internal static IEnumerable<CelModel?> Joined(ToGraphics? graphics, string name, Fronts.Source of)
+    {
+        var made = new CelModel(name) { Triangles = of.Index.Length / 3, _solidSizes = of.Sizes, _glassSizes = of.Glass, _shared = true, Box = BoundingBox.CreateFromPoints(of.Corners.Select(c => c.Position)) };
+        foreach (var _ in made.Upload(graphics, of.Corners, of.Index, of.Edges)) yield return null;
+        yield return made;
     }
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is

@@ -192,6 +192,7 @@ public sealed class Batch
     /// <summary>All copies of these batches of one model, with as little work as possible. from: the point that they count from.</summary>
     public Batch(Batch[] parts, System.Numerics.Vector2 from)
     {
+        Sources = [this];
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
         (FarShadows, Farthest, Distant, Trees, Small, ShadowMaps, Until) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, Array.Find(parts, p => p.Distant != null)?.Distant, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps), parts[0].Until);
         int count = parts.Sum(p => p.Places.Length), all = 0;
@@ -209,11 +210,26 @@ public sealed class Batch
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
 
+    /// <summary>The batches whose copies are drawn with this model: itself, or the shop fronts, see Fronts. Those are looked for one by one, and draw nothing themselves.</summary>
+    internal readonly Batch[] Sources;
+    internal bool Joined { get; private set; }
+    Fronts.Front _front;
+    /// <summary>One of its copies for the model that it shares.</summary>
+    internal Copy Shared(Copy copy) => Joined ? new(copy.Place, _front.Paint, _front.Width) : copy;
+
+    /// <summary>All shop fronts of these batches, whose models are parts of this one. fronts: which part, for each.</summary>
+    internal Batch(CelModel model, Batch[] sources, Fronts.Front[] fronts) : this(model, Array.Empty<Copy>(), true)
+    {
+        Sources = sources;
+        for (int i = 0; i < sources.Length; i++) (sources[i].Joined, sources[i]._front) = (true, fronts[i]);
+    }
+
     const int Few = 8;                       // copies that need no groups
 
     /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters, or infinite for a single one. trees: see Trees.</summary>
     public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100, bool trees = false)
     {
+        Sources = [this];
         Moves = moves;
         float block = Math.Max(800, cell);
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));

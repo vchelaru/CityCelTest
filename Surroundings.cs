@@ -254,6 +254,13 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             batches.Add(new Batch(model.ToArray(), from));
             yield return false;
         }
+        foreach (var step in _models.Fronts())
+        {
+            foreach (var f in step ?? [])
+                if (batches.Where(b => Array.IndexOf(f.Pieces, b.Model.Name) >= 0).ToArray() is { Length: > 0 } own)
+                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])));
+            yield return false;
+        }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
         batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Woods != null).SelectMany(a => a.Woods!));
