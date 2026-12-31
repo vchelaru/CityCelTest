@@ -9,7 +9,7 @@ public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, flo
     public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much };
 
     /// <summary>Much without what the rain adds. Null: no rain does.</summary>
-    public float? Dry { get; init; }
+    internal float? Dry { get; init; }
 
     /// <summary>As fast as that, the same way. Never quite still, so that the way isn't lost.</summary>
     public CloudSky Blowing(float speed) => this with { Wind = Vector2.Normalize(Wind) * Math.Max(speed, .001f) };
