@@ -82,20 +82,20 @@ public sealed partial class CityGame
         return false;
     }
 
-    /// <summary>For pictures: drives at this speed into the closest vending machine with room before and behind it, until it is so many meters away or so many seconds after the hit. False: there is none.</summary>
-    internal bool DriveIntoMachine(float kmh, float away, float after)
+    /// <summary>For pictures: drives at this speed into the closest vending machine, or another kind that stands in the world, with room before it and so many meters behind it, until it is so many meters away or so many seconds after the hit. False: there is none.</summary>
+    internal bool DriveIntoMachine(float kmh, float away, float after, string kind = "vending", float behind = 14)
     {
         Look(null, default);
         List<Standing> all = [];
         _world.Standing(_car.State.InWorld, 900, all);
         float run = 12 + kmh * .25f;
-        foreach (var s in all.Where(s => s.Kind.StartsWith("vending", StringComparison.Ordinal)).OrderBy(s => Vector2.Distance(new((float)s.X, (float)s.Y), _car.State.InWorld)))
+        foreach (var s in all.Where(s => s.Kind.StartsWith(kind, StringComparison.Ordinal)).OrderBy(s => Vector2.Distance(new((float)s.X, (float)s.Y), _car.State.InWorld)))
             for (int k = 0; k < 24; k++)
             {
                 var way = new Vector2(MathF.Cos(k * MathF.Tau / 24), MathF.Sin(k * MathF.Tau / 24));
-                var to = new Vector2((float)s.X, (float)s.Y) + new Vector2(-MathF.Sin(s.Heading), MathF.Cos(s.Heading)) * .36f;
+                var to = new Vector2((float)s.X, (float)s.Y) + new Vector2(-MathF.Sin(s.Heading), MathF.Cos(s.Heading)) * (kind == "vending" ? .36f : 0);
                 bool free = true;
-                for (float d = -run - 2; free && d < 14; d += .5f)
+                for (float d = -run - 2; free && d < behind; d += .5f)
                 {
                     if (MathF.Abs(d) < 1.8f) continue;
                     var p = to + way * d - _origin;
