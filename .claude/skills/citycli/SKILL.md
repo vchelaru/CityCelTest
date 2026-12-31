@@ -81,7 +81,7 @@ It also names the places with the most draws and the most triangles. `OVER THE B
 Every played session is recorded. Start with this, before you ask anything or read code:
 
 1. Run `session`, and copy the file it names out of `out/sessions/`, because the game deletes old recordings when it starts. Pass that copy to the next commands.
-2. Find the moment the user means, and look at it with `session <copy> --around <step>`.
+2. Find the moment the user means, and look at it with `session <copy> --around <step>`. For a stutter or low fps, read its `slow` lines: the head of the file explains them.
 3. Run `session <copy> --replay`. When it is exact, the bug is reproduced.
 4. Turn the moment into a failing test in `Tests/`, then fix it. Run `--replay` again: it differs from the fixed step on, and its list shows whether the moment is gone.
 

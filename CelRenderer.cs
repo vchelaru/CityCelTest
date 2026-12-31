@@ -555,6 +555,7 @@ public sealed class CelRenderer : IDisposable
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
 
+        SlowFrames.Did(FramePart.Find);
         // ---- shadows: every cascade side by side in one texture
         _device.SetRenderTarget(_shadow);
         bool some = Array.IndexOf(_old, true) >= 0 || small != null;          // the others stay
@@ -587,6 +588,7 @@ public sealed class CelRenderer : IDisposable
             if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
         }
 
+        SlowFrames.Did(FramePart.Shadows);
         // ---- the scene
         int w = _size.X, h = _size.Y;
         ref var big = ref small == null ? ref _big : ref _bigSmall;
@@ -710,13 +712,16 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = AllFaces;
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
+        SlowFrames.Did(FramePart.Solids);
         DrawCalls += effects?.DrawMarks() ?? 0;
+        SlowFrames.Did(FramePart.Marks);
         if (Clouds != null)
         {
             DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super, projection.M43 / (projection.M33 + 1), small != null);
             Triangles += Clouds.Triangles;
             _device.RasterizerState = AllFaces;
         }
+        SlowFrames.Did(FramePart.Clouds);
         _device.DepthStencilState = DepthStencilState.DepthRead;
         (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);
@@ -733,6 +738,7 @@ public sealed class CelRenderer : IDisposable
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
+        SlowFrames.Did(FramePart.Sky);
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
@@ -771,10 +777,13 @@ public sealed class CelRenderer : IDisposable
                 }
         }
 
+        SlowFrames.Did(FramePart.Lines);
         if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
 
+        SlowFrames.Did(FramePart.Finish);
         if (small == null) DrawCalls += Rain?.Draw() ?? 0;
+        SlowFrames.Did(FramePart.Rain);
 
         if (Clouds is { Mist: > 0 })
         {

@@ -184,7 +184,7 @@ public sealed class EffectBuffers : IDisposable
     /// </summary>
     public int DrawPuffs()
     {
-        if (_count == 0) return _leaves.Draw() + _shards.Draw();
+        if (_count == 0) return Small();
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _ballInk.Apply();
@@ -192,7 +192,17 @@ public sealed class EffectBuffers : IDisposable
         _device.DepthStencilState = DepthStencilState.Default;
         _ballFill.Apply();
         DrawCopies(_ball, _ballIndex, _count);
-        return 2 + _leaves.Draw() + _shards.Draw();
+        return 2 + Small();
+
+        int Small()
+        {
+            SlowFrames.Did(FramePart.Puffs);
+            int calls = _leaves.Draw();
+            SlowFrames.Did(FramePart.Leaves);
+            calls += _shards.Draw();
+            SlowFrames.Did(FramePart.Shards);
+            return calls;
+        }
     }
 
     /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>

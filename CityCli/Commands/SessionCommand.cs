@@ -29,8 +29,12 @@ static class SessionCommand
         text.Append(Text($"{steps.Count} steps, {steps.Count * CarPhysics.Car.Step:F1} s of driving, {(ended ? "ended by leaving the game" : "still running, or stopped without leaving the game")}\n"));
         var top = steps.MaxBy(s => s.Motion.Velocity.Length());
         text.Append(Text($"top speed {top.Motion.Velocity.Length() * 3.6f:F1} km/h at step {top.Number}\n"));
-        text.Append($"driven: {string.Join(", then ", Driven(session))}\nevents:\n");
-        foreach (var e in session.Events.Where((_, i) => !Moves(session.Events, i))) text.Append(Text($"  step {e.Step}, {(e.Step - 1) * CarPhysics.Car.Step:F2} s: {e.Text}{(e.Files.Count > 0 ? $" ({string.Join(", ", e.Files.Select(f => f.Name))})" : "")}{(Late(e) ? "   LATE: over 100 ms after the hit" : "")}\n"));
+        text.Append($"driven: {string.Join(", then ", Driven(session))}\n");
+        var slow = session.Events.Where(e => e.Kind == "slow").OrderByDescending(e => float.Parse(e.Value("ms")!, CultureInfo.InvariantCulture)).ToList();
+        if (slow.Count > 0) text.Append($"slow frames: {slow.Count}{(slow.Count > Listed ? $", the worst {Listed} are among the events" : "")}\n");
+        var others = slow.Skip(Listed).ToHashSet(ReferenceEqualityComparer.Instance);
+        text.Append("events:\n");
+        foreach (var e in session.Events.Where((e, i) => !Moves(session.Events, i) && !others.Contains(e))) text.Append(Text($"  step {e.Step}, {(e.Step - 1) * CarPhysics.Car.Step:F2} s: {e.Text}{(e.Files.Count > 0 ? $" ({string.Join(", ", e.Files.Select(f => f.Name))})" : "")}{(Late(e) ? "   LATE: over 100 ms after the hit" : "")}\n"));
         text.Append(Moments(session, steps));
         if (args.Positional.Count == 0 && all.Length > 1) text.Append($"\nother recordings, the last one first: {string.Join(", ", all.Skip(1).Select(f => f.Name))}");
         return (text.ToString().TrimEnd(), 0);
