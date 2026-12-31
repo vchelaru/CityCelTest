@@ -60,6 +60,9 @@ public sealed class PauseMenu
 
     public bool Open { get; private set; }
 
+    /// <summary>For tests: the middle of the row with this text.</summary>
+    internal (float X, float Y) Middle(string row) => _rows.First(r => r.Text?.Text == row).Text!.Parent is GraphicalUiElement r ? ((r.AbsoluteLeft + r.AbsoluteRight) / 2, (r.AbsoluteTop + r.AbsoluteBottom) / 2) : default;
+
     internal void Show(bool open)
     {
         Open = open;
