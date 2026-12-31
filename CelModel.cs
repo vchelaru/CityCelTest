@@ -346,6 +346,28 @@ public sealed class CelModel : IDisposable
         return near;
     }
 
+    /// <summary>One corner of each triangle that a ray goes into from the side it is drawn on, from so many meters ahead to so many, and how far that is.</summary>
+    internal IEnumerable<(SolidVertex Corner, float Far)> Faces(Copy copy, Vector3 eye, Vector3 way, float from, float to)
+    {
+        var back = copy.Back;
+        eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
+        way = Vector3.TransformNormal(way, back);
+        for (int i = 0; i < _index.Length; i += 3)
+        {
+            if (Hit(eye, way, i, i + 3) is var far && (far < from || far > to)) continue;
+            var (a, b, c) = Triangle(i / 3);
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), way) < 0) yield return (Whole(_index[i]), far);
+        }
+
+        SolidVertex Whole(int corner)
+        {
+            if (Corners.Length > 0) return Corners[corner];
+            var one = new SolidVertex[1];
+            Solid.GetData(corner * 32, one, 0, 1, 32);
+            return one[0];
+        }
+    }
+
     const int Part = 3 * 24;                 // indices
     BoundingBox[] _parts = Array.Empty<BoundingBox>();      // around each so many triangles, because the crown of a tree has thousands
     const int Many = 64;
@@ -550,7 +572,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.WriteOnly));
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None));
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));

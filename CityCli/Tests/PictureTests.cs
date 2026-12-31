@@ -123,6 +123,30 @@ public class PictureTests
     }
 
     [Fact]
+    public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["Escape, W, W: Main Sharpness: 2x, 2560 x 1440", "W, S: choose     A, D: change     Esc: resume",
+            "D: Main Sharpness: 1.5x, 1920 x 1080", "Enter: Main Sharpness: 1x, 1280 x 720", "Left: Main Sharpness: 1.5x, 1920 x 1080",
+            "DPadRight: Main Sharpness: 1x, 1280 x 720", "D-pad: choose, change     A: next     B: resume", "A: Main Sharpness: 0.75x, 960 x 540",
+            "click: Main Sharpness: 0.5x, 640 x 360", "B: closed, 640 x 360"], text.Split('\n'));
+    }
+
+    [Fact]
+    public void How_sharp_the_picture_is_stays_for_the_next_game()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        string file = Path.Combine(f.Root, "out", "settings.txt");
+        Assert.Equal(2, new CityCelTest.Sharpness(file).Now);
+        new CityCelTest.Sharpness(file).Turn(-1);
+        Assert.Equal(.5f, new CityCelTest.Sharpness(file).Now);
+        File.WriteAllText(file, "sharpness 7\n");
+        Assert.Equal(2, new CityCelTest.Sharpness(file).Now);
+    }
+
+    [Fact]
     public void A_gamepad_types_an_address_and_a_code_and_joins()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
@@ -131,6 +155,18 @@ public class PictureTests
         Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Join, down: Join box 1", "A: Join types 1", "up from the first letter 0: Join types 1", "held: goes on",
             "address 127.0.0.1, B: Join box 2", "code ACDE7, B: Join Join", "Join, asks the host: Main Resume", "B: closed",
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
+    }
+
+    /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
+    [Fact]
+    public void Host_a_game_says_at_once_who_has_the_port()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("host-port");
+        Assert.True(code == 0, text);
+        Assert.Equal(["keys: Main Host a game, names the program", "mouse: Main Host a game, names the program", "gamepad: Main Host a game, names the program", "free: Host box 0, says nothing",
+            "taken before Start: Main Resume, names the program", "Start: Main Resume, hosts",
+            "when=chosen error=AddressAlreadyInUse", "when=chosen error=AddressAlreadyInUse", "when=chosen error=AddressAlreadyInUse", "when=start error=AddressAlreadyInUse", "holders recorded: 4"], text.Split('\n'));
     }
 
     [Fact]

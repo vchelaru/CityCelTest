@@ -26,7 +26,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
-| Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
+| Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still. Sharpness, from 2x to 0.5x, is how many pixels the scene is drawn with for each one of the window, across and down: A and D or the d-pad change it at once, Enter, A or a click take the next. Lower is faster on a weak graphics card. It is remembered in `out/settings.txt` |
 
 A gamepad can be plugged in at any time, and the keys keep working. The hints on the screen name the buttons or the keys, whichever were used last.
 
@@ -134,7 +134,8 @@ A building more than 3400 m away, or too small to be seen as its model, is a box
 
 - `-- --plan Tests/bent_town.txt` plays another plan in place of `city.txt`, as `--plan` of citycli reads it. The car begins in the middle of its first town, and H reads the file again.
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
-- `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
+- `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin, and at Yatsuda north at 14:00 and 17:42. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
+- `-- --costs` counts draws, triangles and allocated bytes of a frame at the places of `budget.txt`, and ends with exit code 1 when one is over its number there. No frame times, so it can run beside anything. `CostTests` runs it: a change that costs more has to raise the number in the same commit.
 - `-- --cross 120,3000,60` moves the car to the east at 120 km/h from x 3000, for 60 seconds and through everything, then jumps on the map, and says how long the frames took. With `--large` the world is twenty copies of the region, each built on its own.
 - `-- --drive <recording>` measures them at every 240th step (`--every <n>`) of a recorded drive, and with `--shots <folder>` also saves the pictures. Run two versions in turns to compare them: other programs change the times.
 - `-- --pair` is the first test, one car and one building. Its models: `realtime.py -- --export Content/Models`.

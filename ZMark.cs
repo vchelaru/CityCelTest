@@ -67,6 +67,29 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         return mark;
     }
 
+    /// <summary>
+    /// The surfaces that lie close behind each other where the ray hits, for two that show through each other: the material and the model of each, how much farther away it is than the
+    /// first, and its lift.
+    /// </summary>
+    public static string Faces(IEnumerable<Batch> batches, Vector3 eye, Vector3 way, Hit? hit, Palette palette)
+    {
+        const float before = .002f, behind = .1f;
+        if (hit == null) return "";
+        var faces = new SortedSet<(float Far, string Text)>();
+        foreach (var b in batches)
+        {
+            var from = new Vector3(b.From.X, b.From.Y, 0);
+            for (int i = 0; i < b.Count; i++)
+                if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + behind)
+                    foreach (var (corner, far) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
+                    {
+                        float more = MathF.Round(MathF.Max(far - hit.Distance, 0) * 1000);
+                        faces.Add((more, Text($"{palette.NameOf(corner.Mid)} of {b.Model.Name} +{more:F0} mm lift {corner.Normal.ToVector4().W * 50:F0} mm")));
+                    }
+        }
+        return faces.Count == 0 ? "" : ", surfaces: " + string.Join("; ", faces.Select(f => f.Text));
+    }
+
     public static Hit? Find(IEnumerable<Batch> batches, Vector3 eye, Vector3 way)
     {
         Hit? best = null;

@@ -63,12 +63,34 @@ public class ShardTests
         Assert.Equal(0, all.Lying.Length);
     }
 
+    /// <summary>What was measured before some flew further, in m from the hit: where the middle one lands, what one in a hundred got beyond, and the furthest to a side.</summary>
+    [Theory]
+    [InlineData(6, .947f, 1.90f, 1.48f)]
+    [InlineData(14, 1.687f, 3.64f, 2.32f)]
+    [InlineData(20, 2.122f, 4.70f, 2.73f)]
+    [InlineData(0, .621f, 1.44f, 1.01f)]                // a pane that breaks
+    public void Most_bits_land_near_a_hit_and_some_much_further(float speed, float middle, float far, float beside)
+    {
+        var all = new Shards(4096, 4096);
+        var hit = Hit(speed) with { Velocity = new(-.1f * speed, 0, 0) };                  // the wall throws the car back a little
+        for (int i = 0; i < 40; i++)
+            if (speed > 0) all.Crash(hit, Settings, new Puffs(64), 0);
+            else all.Break(new(2, 0, 1), new(.02f, .4f, .2f), Quaternion.Identity, default, 60, Settings);
+        Steps(all, 3);
+        Assert.Equal(0, all.Count);
+        var lands = all.Lying.ToArray().Select(c => new Vector2(c.Place.X - 2, c.Place.Y).Length()).Order().ToArray();
+        Assert.InRange(lands[lands.Length / 2], middle * .95f, middle * 1.05f);
+        Assert.InRange(lands.Count(d => d > far) / (float)lands.Length, .06f, .12f);
+        Assert.InRange(lands[^1], far * 1.5f, far * 2.6f);
+        Assert.True(all.Lying.ToArray().Max(c => MathF.Abs(c.Place.Y)) > beside * 1.3f);          // out from under the car
+    }
+
     [Fact]
     public void New_crashes_take_the_places_of_the_oldest()
     {
         var all = new Shards(640, 5 * After(14).Count);
         void Crash(float x) { all.Crash(Hit(14) with { At = new(x, 0, .6f), Velocity = default }, Settings, new Puffs(64), 0); Steps(all, 4.1f); }
-        int At(float x) { int n = 0; foreach (var c in all.Lying) if (MathF.Abs(c.Place.X - x) < 6) n++; return n; }
+        int At(float x) { int n = 0; foreach (var c in all.Lying) if (MathF.Abs(c.Place.X - x) < 7.5f) n++; return n; }
         for (int k = 0; k < 5; k++) Crash(k * 15 - 30);
         int each = After(14).Count;
         Assert.Equal([each, each, each, each, each], Enumerable.Range(0, 5).Select(k => At(k * 15 - 30)));
