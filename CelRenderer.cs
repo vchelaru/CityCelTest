@@ -351,6 +351,8 @@ public sealed class CelRenderer : IDisposable
     public Sway Sway { get; set; }
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
+    /// <summary>Null: no rain.</summary>
+    public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
     readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
@@ -736,6 +738,8 @@ public sealed class CelRenderer : IDisposable
 
         if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
         if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
+
+        if (small == null) DrawCalls += Rain?.Draw() ?? 0;
 
         if (Clouds is { Mist: > 0 })
         {

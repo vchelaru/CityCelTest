@@ -1425,6 +1425,26 @@ float4 MistPS(SkyOut i) : COLOR0
     return CloudMist;
 }
 
+// ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
+float4 RainColor;
+
+float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float strength : TEXCOORD0) : POSITION0
+{
+    float3 p = from.xyz + way.xyz * corner.y;                          // from the eye
+    float3 aside = cross(way.xyz, p);
+    aside /= max(length(aside), 1e-5);
+    float wide = max(from.w, length(p) / PixelsPerMeter * Super);      // never slimmer than a pixel, but then paler
+    strength = way.w * max(from.w / wide, .35);
+    return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
+}
+
+float4 RainPS(float strength : TEXCOORD0) : COLOR0
+{
+    return float4(RainColor.rgb, strength);
+}
+
+technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }
+
 technique CloudNear { pass P { VertexShader = compile vs_3_0 CloudVS(); PixelShader = compile ps_3_0 CloudNearPS(); } }
 technique CloudLineNear { pass P { VertexShader = compile vs_3_0 CloudLineVS(); PixelShader = compile ps_3_0 CloudLineNearPS(); } }
 

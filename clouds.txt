@@ -7,6 +7,14 @@ ground   0.3  12-90      # how much of that wind there is at the ground, where i
 sway     0.02  0.5 2 60-150 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And from where to where it fades out, in m from the eye: farther trees stand still
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
+# ---- rain. Its slider is on the panel on K, too
+rain     0               # when the game begins: 0 none, 1 a downpour
+drops    8000  20  5-9  0.35-0.9  0.014  #E6F0FA  0.75 # how many there are in a downpour, and up to how many m from the eye. How fast they fall in m/s and how long they are drawn in m, each in the lightest rain and in a downpour. How wide in m, their color, and how much they cover, 0 to 1
+splashes 400  0.25  0.09 # how many at a time in a downpour, how many seconds one takes, and how high it gets in m
+light    0.3             # how soon a light rain shows in drops and haze: 1 half as much of both in half the rain, closer to 0 the sooner. With 0.3, 30 % of rain has 70 % of both
+dampness 8  45  0.92  0.85  12 # the haze of a downpour: from how many m on, over how many m it gets thick, and how much it hides far away, 0 to 1. It hides where the drops end. How gray the sky gets, 0 to 1. And in how many seconds all that comes and goes
+washed   0.7  240        # how much clearer than usual the air is after a downpour, 0 to 1, and for how many seconds: the usual haze comes back slowly
+
 # ---- models. Large balls x,y,z,radius that melt into each other over a flat foot at height 0. 1 is half the length of the cloud, which lies along x.
 #   lumps, small: how many smaller balls are put on those by chance, and on them.
 #   model <name> mesh      takes Content/Models/City/<name>.mesh instead, made with Blender like every other model: 2 long, around 0,0, its foot at height 0, the outside smooth.

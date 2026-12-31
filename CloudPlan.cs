@@ -19,6 +19,7 @@ public sealed class CloudPlan
     public (float From, float Swings) Wires;
     /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and from where to where it fades out, in meters.</summary>
     public (float Leans, float Swings, float Low, float From, float To) Sway;
+    public readonly RainPlan Rain = new();
     public int Seed;
     public (float From, float To) Groups, Rows;
     public float RowsCount;
@@ -33,7 +34,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -69,10 +70,28 @@ public sealed class CloudPlan
                 if (Sway.To > CityCelTest.Sway.Farthest || Sway.To <= Sway.From) throw new FormatException($"plants must stand still from {CityCelTest.Sway.Farthest} m on at the latest, where they change their models");
                 break;
             case "wires": Wires = (N(w[1]), N(w[2])); break;
+            case "rain": Sky = Sky with { Rain = Math.Clamp(N(w[1]), 0, 1) }; break;
+            case "drops":
+                (Rain.Drops, Rain.Reach, Rain.Fall, Rain.Long, Rain.Wide, Rain.Color, Rain.Strength) = ((int)N(w[1]), N(w[2]), Range(w[3]), Range(w[4]), N(w[5]), Hex(w[6]), N(w[7]));
+                if (Rain.Drops is < 0 or > 20000 || Rain.Reach is < 4 or > 36 || Rain.Fall.From <= 0) throw new FormatException("there can be 0 to 20000 drops, over 4 to 36 m, and they must fall");
+                break;
+            case "splashes":
+                (Rain.Splashes, Rain.SplashTime, Rain.SplashHigh) = ((int)N(w[1]), N(w[2]), N(w[3]));
+                if (Rain.Splashes is < 0 or > 4000 || Rain.SplashTime <= 0) throw new FormatException("there can be 0 to 4000 splashes, and they need some time");
+                break;
+            case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
+            case "dampness":
+                (Rain.Haze, Rain.Gray, Rain.Comes) = (new(N(w[1]), N(w[2]), N(w[3])), N(w[4]), N(w[5]));
+                if (Rain.Haze.Deep <= 0 || Rain.Comes <= 0) throw new FormatException("the meters until the haze is thick and the seconds must be above 0");
+                break;
+            case "washed":
+                (Rain.Clears, Rain.Stays) = (N(w[1]), N(w[2]));
+                if (Rain.Stays <= 0) throw new FormatException("the seconds must be above 0");
+                break;
             case "seed": Seed = (int)N(w[1]); break;
             case "groups": Groups = Range(w[1]); break;
             case "rows": (Rows, RowsCount) = (Range(w[1]), N(w[2])); break;
-            case "colors": for (int i = 0; i < 4; i++) Colors[i] = w[i + 1].Length == 7 && w[i + 1][0] == '#' ? Look.Color(w[i + 1]) : throw new FormatException($"'{w[i + 1]}' is no color such as #FFFFFF"); break;
+            case "colors": for (int i = 0; i < 4; i++) Colors[i] = Hex(w[i + 1]); break;
             case "steps": Steps = new(N(w[1]), N(w[2])); break;
             case "cloudy": (Cloudy, CloudyFrom) = (N(w[1]), N(w[2])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
@@ -113,6 +132,8 @@ public sealed class CloudPlan
     float Share(float speed) => float.Lerp(Ground, 1, Math.Clamp((speed - Storm.From) / (Storm.To - Storm.From), 0, 1));
 
     static CloudShape.Ball Ball(string s) => s.Split(',') is [var x, var y, var z, var r] ? new(new(N(x), N(y), N(z)), N(r)) : throw new FormatException($"'{s}' is no ball: x,y,z,radius");
+
+    static Vector3 Hex(string s) => s.Length == 7 && s[0] == '#' ? Look.Color(s) : throw new FormatException($"'{s}' is no color such as #FFFFFF");
 
     static float N(string s) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : throw new FormatException($"'{s}' is no number");
 
