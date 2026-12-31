@@ -69,6 +69,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Quests and money
 
+- **Every quest starts and ends at a place with a name,** such as "the neighbor's house" or "the doctor's office" (user). Maps can change, and as long as the names exist, no quest breaks. Coordinates stand in one list of places and never in a quest.
 - Quests are deliveries, driving people somewhere, or meeting someone.
 - Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
 - Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
