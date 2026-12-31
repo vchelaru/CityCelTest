@@ -666,6 +666,7 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = FrontFaces;
         _device.DepthStencilState = NoCars;
         effects?.Prepare();
+        if (effects != null) effects.Night = _night;
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         bool counts = Coloring != null && small == null;

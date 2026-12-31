@@ -356,7 +356,7 @@ sealed class PlainOcclusion
     [MethodImpl(Fast)]
     public void Add(CelModel.Wall[] walls, in Copy copy)
     {
-        const float least = 16;                                  // cells
+        const float least = 64;                                  // cells
         var turn = copy.Turn;
         var place = new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z);
         var from = Vector3.TransformNormal(_eye - place, Matrix.Transpose(turn));             // the eye, as the model sees it

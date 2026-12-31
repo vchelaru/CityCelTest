@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using CarPhysics;
 using CityGen;
 using Stories;
@@ -133,10 +135,41 @@ public static class CityFiles
     public static bool IsTree(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
     public static bool HasFar(string piece) => IsTree(piece) || LandThings.Is(piece) || Catalog.OwnType(piece) is { Far: true };
 
-    /// <summary>Those without a model, and those of the buildings folder whose files are newer than the model.</summary>
-    public static string[] ToExport(IEnumerable<string> pieces) => pieces.Where(n =>
+    /// <summary>Those without a model, and those of the buildings folder whose files are others than the model was made from. Never by the times of the files: git gives them new ones.</summary>
+    public static string[] ToExport(IEnumerable<string> pieces)
     {
-        var model = new FileInfo(Model(n));
-        return Catalog.Kind(n) != "castle" && !model.Exists || Catalog.OwnType(n) != null && new[] { ".py", ".txt" }.Any(e => File.GetLastWriteTimeUtc(Path.Combine(Buildings, n + e)) > model.LastWriteTimeUtc);
-    }).ToArray();
+        var from = MadeFrom();
+        return pieces.Where(n => Catalog.Kind(n) != "castle" && !File.Exists(Model(n)) || Sources(n) is { } now && from.GetValueOrDefault(n) != now).ToArray();
+    }
+
+    /// <summary>Notes that these models are made from the files as they are now. Whoever writes a model says so here.</summary>
+    public static void Exported(IEnumerable<string> pieces)
+    {
+        var from = MadeFrom();
+        bool any = false;
+        foreach (var n in pieces) if (Sources(n) is { } now) (from[n], any) = (now, true);
+        if (!any) return;
+        var fresh = Path.Combine(Root, "out", $"made-from-{Environment.ProcessId}.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(fresh)!);
+        File.WriteAllText(fresh, "# What each model of a building of ours was made from: a hash of its .py and .txt in buildings/. citycli writes it.\n" + string.Concat(from.Select(f => $"{f.Key} {f.Value}\n")));
+        File.Move(fresh, MadeFromFile, true);
+    }
+
+    static string MadeFromFile => Path.Combine(Models, "made-from.txt");
+    static SortedDictionary<string, string> MadeFrom()
+    {
+        var from = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        if (File.Exists(MadeFromFile)) foreach (var line in File.ReadLines(MadeFromFile)) if (line.Split(' ') is [{ Length: > 0 } name, var hash]) from[name] = hash;
+        return from;
+    }
+
+    /// <summary>A hash of the files that a model of the buildings folder is made from, which one for far away shares with the near one. Null for any other.</summary>
+    static string? Sources(string piece)
+    {
+        while (piece.StartsWith("far_")) piece = piece[4..];
+        // not Catalog.Own: a type that "new-building" just made isn't in there yet
+        if (!File.Exists(Path.Combine(Buildings, piece + ".txt"))) return null;
+        var files = new[] { ".py", ".txt" }.Select(e => Path.Combine(Buildings, piece + e)).Select(f => File.Exists(f) ? File.ReadAllText(f).Replace("\r", "") : "");
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', files))))[..16];
+    }
 }

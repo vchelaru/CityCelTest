@@ -132,7 +132,12 @@ public sealed record FootbridgePlan(Road Road, double At, Written Line);
 /// <summary>An arch over a road with a greeting. Way: 1 when those who drive toward larger positions read it.</summary>
 public sealed record GatePlan(Road Road, double At, int Way, string Text, Written Line);
 /// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
-public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
+public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1)
+{
+    /// <summary>The colors that its houses have in place of their own, or null.</summary>
+    public string[]? Walls { get; init; }
+    public string[]? Roofs { get; init; }
+}
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line, double Trees = 1);
 /// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
@@ -162,6 +167,10 @@ public sealed class Plan
     public string Salt = "";                                    // another one draws all choices anew
     /// <summary>Of a place that is no town: open asphalt, on which somebody else puts what stands there. Its roads only say where cars drive.</summary>
     public Rect? Pad;
+    /// <summary>No house beside its like, and none with a twin nearby.</summary>
+    public bool Varied;
+    /// <summary>The colors that its houses have in place of their own, or null. An area can have others.</summary>
+    public string[]? Walls, Roofs;
     public bool Towers = true;                                  // a skyline around it
     /// <summary>The sections with a file of their own, in the order of their names.</summary>
     public readonly List<string> Sections = new();
@@ -263,15 +272,21 @@ public sealed class Plan
                 else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }
                 break;
             case "area":
-                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [type=how often]"))
+                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [walls=color,...] [roofs=color,...] [type=how often]"))
                 {
                     One(w[1], AreaTypes);
                     var (p, q) = (Point(w[2]), Point(w[3]));
                     var often = new SortedDictionary<string, double>(StringComparer.Ordinal);
                     double built = 1;
+                    string[]? walls = null, roofs = null;
                     foreach (var o in w.Skip(4))
                     {
                         var kv = o.Split('=');
+                        if (PaintOf(o) is { } paint)
+                        {
+                            if (kv[0] == "walls") walls = paint; else roofs = paint;
+                            continue;
+                        }
                         if (kv[0] == "built")
                         {
                             if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out built) || !(built >= 0 && built <= 1)) Bad($"'{o}' is not built=number, from 0 to 1");
@@ -283,7 +298,7 @@ public sealed class Plan
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))));
                     if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
-                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built));
+                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built) { Walls = walls, Roofs = roofs });
                 }
                 Incomplete |= !ok;
                 break;
@@ -409,6 +424,9 @@ public sealed class Plan
                 break;
         }
     }
+
+    /// <summary>The colors of walls=white,wood or roofs=..., or null for any other word.</summary>
+    internal static string[]? PaintOf(string word) => word.StartsWith("walls=") || word.StartsWith("roofs=") ? word[6..].Split(',') : null;
 
     static bool Rising(double[] v) => Enumerable.Range(1, v.Length - 1).All(i => v[i] > v[i - 1]);
 

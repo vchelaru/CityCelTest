@@ -158,7 +158,11 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         string file = Path.Combine(f.Root, "out", "settings.txt");
         Assert.Equal(2, new CityCelTest.Sharpness(file).Now);
-        new CityCelTest.Sharpness(file).Turn(-1);
+        Assert.Equal(.5f, new CityCelTest.Sharpness(file, CityCelTest.Sharpness.Playing).Now);
+        new CityCelTest.Sharpness(file, 1).Turn(-1);
+        Assert.Equal(1.5f, new CityCelTest.Sharpness(file, CityCelTest.Sharpness.Playing).Now);
+        new CityCelTest.Sharpness(file).Turn(1);
+        new CityCelTest.Sharpness(file).Turn(2);
         Assert.Equal(.5f, new CityCelTest.Sharpness(file).Now);
         File.WriteAllText(file, "sharpness 7\n");
         Assert.Equal(2, new CityCelTest.Sharpness(file).Now);

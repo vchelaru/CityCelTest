@@ -345,6 +345,7 @@ public sealed partial class CityBuilder
         }
         FillCorners();
         foreach (var _ in FillGaps()) yield return null;
+        Spread();
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
                 : $"there is no building lot at {o.At:0.#} on the {SideName(o.Road, o.Side)} side of {o.Road.Name}: a crossing, a landmark or the back of another road's lots is there. Pick a spot in front of a building on the map"));
@@ -985,6 +986,7 @@ public sealed partial class CityBuilder
         Lot? head = Thins(r) && lots[0].Corner == 0 && lots[0].Start - along.Start < Eps && Angled(r, side, a) ? lots[0] : null;
         Lot? tail = Thins(r) && lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps && Angled(r, side, b) ? lots[^1] : null;
         if (Thins(r)) lots = Thinned(r, side, lots, along, row);
+        if (_plan.Varied) Vary(r, side, lots, along, area, row, ref head, ref tail);
         foreach (var lot in lots)
         {
             lot.U = along.U;
@@ -1005,6 +1007,7 @@ public sealed partial class CityBuilder
             }
             _taken.Add(land);
             PlaceBuilding(lot, back);
+            if (_plan.Varied && r.At(lot.At, side * r.Front) is var (hx, hy)) _standing.Add(new(lot.Use.Type, hx, hy, r, side, along.U(lot.Start), along.U(lot.Start + lot.Width)));
             if (lot.Order != null) _layout.Sections[^1].Land = land;
             if (lot == head) _angled.Add((lot, -1, back, _layout.Sections[^1]));
             if (lot == tail) _angled.Add((lot, 1, back, _layout.Sections[^1]));
@@ -1112,12 +1115,15 @@ public sealed partial class CityBuilder
         // the side of the building at the intersection, in its own left (-1) and right (1)
         int corner = lot.Corner * Along(r, side);
         double half = lot.Width / 2;
+        var palette = Palette(type, r, side, lot.At);
+        var (walls, roofs) = lot.Order == null ? (palette.Walls.Own, palette.Roofs.Own) : Catalog.OwnType(type) is { } its ? (its.Walls, its.Roofs) : Looks.GetValueOrDefault(type, (None, None));
         if (r.Green > 0) Pave("pave_sidewalk", lot.Middle - 1.7, lot.Middle + 1.7, r.Half + r.Walk, off);
 
         if (Catalog.OwnType(type) is { } own)
         {
             if (own.Paving != "") Pave(own.Paving, x0, x1, off - .05, off + lot.Use.Depth);
-            P(type, 0, own.Front, 0, 0, own.Walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, own.Walls) : "", own.Roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, own.Roofs) : "");
+            P(type, 0, own.Front, 0, 0, walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, walls) : "", roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, roofs) : "");
+            Free();
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
@@ -1149,7 +1155,6 @@ public sealed partial class CityBuilder
                 Pave("pave_sidewalk", u, u + strip, off - .05, off + lot.Use.Depth);
         }
 
-        var (walls, roofs) = Looks.GetValueOrDefault(type, (None, None));
         switch (type)
         {
             case "zakkyo":
@@ -1215,6 +1220,12 @@ public sealed partial class CityBuilder
                 foreach (int j in new[] { -1, 0, 1 }) P($"containers_{1 + dice.Below($"stack {j}", 3)}", j * 3.9, 7.4, 0, 90);
                 P("truck", -2, 1.7);
                 break;
+        }
+        Free();
+
+        void Free()
+        {
+            if (_plan.Varied && lot.Order == null && s.Pieces.Find(p => Catalog.IsBuilding(p.Name)) is { } house) _paintable.Add(new(s, house, palette.Walls, palette.Roofs));
         }
     }
 

@@ -182,7 +182,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _sharpness = new(Web || _runs.Active || mapOnly || Hidden.Asked ? null : Sharpness.File);        // pictures and measurements don't depend on what was chosen here
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
     }
 
@@ -435,7 +435,7 @@ public sealed partial class CityGame : Game, ITogether
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
         if (_party != null) MakeOthers(false);
         _trains?.Dispose();
@@ -1061,6 +1061,7 @@ public sealed partial class CityGame : Game, ITogether
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
+        if (Night.At(_day.Hour) && _nightLights != null) _hitCars?.Shine(_nightLights.Fires, _origin, _effects);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);

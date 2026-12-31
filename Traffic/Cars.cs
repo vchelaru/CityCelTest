@@ -277,7 +277,7 @@ public sealed partial class Cars
         Forget(c);
         if (c.Doing != Doing.Away) _here--;
         if (c.Goal != null) _taken.Remove(c.Goal);
-        c.By = 0;
+        (c.By, c.Wrecked) = (0, false);
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
         c.Swings.Clear();
