@@ -9,6 +9,28 @@ using Xunit.Abstractions;
 /// <summary>The lanes that traffic drives on, of every hub and freeway in city.txt.</summary>
 public class RoadMapTests(ITestOutputHelper output)
 {
+    /// <summary>In a browser the first step after a jump stood still for 0.8 s, until the roads of the traffic were made. A jump asks whether they are there, in each of its turns.</summary>
+    [Fact]
+    public async Task Whether_the_roads_of_a_place_are_there_never_waits_and_begins_only_those()
+    {
+        await Alone.Run(() =>
+        {
+            int asked = 0;
+            var region = TinyTown.Region;
+            var map = new RoadMap([(region.Plan, new(0, 0, 1000, 1000))], _ => { asked++; return Task.FromResult(region); });
+            Assert.True(map.Has(9000, 500, 400));
+            Assert.Equal(0, asked);
+            Assert.False(map.Has(1500, 500, 400));
+            int steps = 0;
+            while (!map.Has(1500, 500, 400)) { Assert.True(Beside.Step()); steps++; }
+            Assert.True(steps > 1);
+            map.Near(1500, 500, 400, []);
+            Assert.False(Beside.Step());
+            Assert.Equal(1, asked);
+            return 0;
+        });
+    }
+
     static readonly Region City = RegionTests.Region;
     internal static readonly RoadMap Map = new(City);
     static readonly Network[] Hubs = Enumerable.Range(0, Map.Hubs).Where(i => Map.Plan(i).Roads.Count > 0).Select(Map.Hub).ToArray();

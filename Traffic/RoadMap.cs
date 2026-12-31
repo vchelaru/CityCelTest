@@ -159,6 +159,19 @@ public sealed class RoadMap
     /// <summary>All networks of a region, or null while they are being made: this never waits.</summary>
     public Network[]? There(int region) => Begin(region) is { IsCompletedSuccessfully: true } made ? [.. made.Result.Hubs, .. made.Result.Freeways] : null;
 
+    /// <summary>Is all there that Near needs for a place? What isn't is begun: this never waits.</summary>
+    public bool Has(double x, double y, double reach)
+    {
+        bool all = true;
+        for (int r = 0; r < _regions.Count; r++)
+        {
+            var land = _regions[r].Land;
+            double dx = Math.Max(Math.Max(land.X0 - x, x - land.X1), 0), dy = Math.Max(Math.Max(land.Y0 - y, y - land.Y1), 0);
+            if (Math.Sqrt(dx * dx + dy * dy) <= reach + 2 * Cell) all &= Begin(r).IsCompleted;
+        }
+        return all;
+    }
+
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)
     {

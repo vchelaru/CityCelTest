@@ -208,6 +208,9 @@ public sealed partial class Cars
         }
     }
 
+    /// <summary>Are the roads around a place there? If not they are begun, and a step with the player there would wait for them.</summary>
+    public bool HasRoads(double x, double y) => Map.Has(x, y, _set.ComeAt + 100);
+
     /// <summary>Meters of lane of a network for one car. 0: no limit.</summary>
     float Each(Network n) => n.Hub >= 0 ? _set.TownEach : n.Divided ? _set.FreewayEach : _set.RoadEach;
 
