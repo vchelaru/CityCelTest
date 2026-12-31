@@ -4,6 +4,12 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-towns/sakura-by-day.jpg"><img src="2026-12-30-towns/sakura-by-day.jpg" width="480" alt="The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h"></a><br>
+The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h
+
+<a href="2026-12-30-towns/sakura-at-night.jpg"><img src="2026-12-30-towns/sakura-at-night.jpg" width="480" alt="The grown Sakura at night: in from Shinto, along the station road and the shopping street to the shrine"></a><br>
+The grown Sakura at night: in from Shinto, along the station road and the shopping street to the shrine
+
 <a href="2026-12-30-towns/town-thins-out-map.jpg"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="480" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a><br>
 The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks
 
