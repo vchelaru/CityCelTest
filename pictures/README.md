@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Hail ground](hail-ground.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Hail ground](hail-ground.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="360" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -35,10 +39,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="360" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="360" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
