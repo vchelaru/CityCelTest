@@ -62,9 +62,10 @@ public sealed partial class Land
     readonly List<Cut> _cuts = new();
     const double Cell = 50;
     // of each square, made when somebody asks for it first
-    Cut[]?[] _near = [], _nearLarge = [];
+    int[]?[] _near = [], _nearLarge = [];                               // numbers of _cutsNow: the same pieces are near many squares, and copies of them took 108 MB
     (Spot A, Spot B)[]?[] _shore = [], _shoreLarge = [];
     Cut[] _cutsNow = [];
+    int[] _cutsAll = [];
     (Spot A, Spot B)[] _shoreAll = [];
     int _nx, _ny;
     readonly int _most;
@@ -353,8 +354,9 @@ public sealed partial class Land
     {
         (_nx, _ny) = ((int)Math.Ceiling((Around.X1 - Around.X0) / Cell), (int)Math.Ceiling((Around.Y1 - Around.Y0) / Cell));
         (_lx, _ly) = ((_nx + Large - 1) / Large, (_ny + Large - 1) / Large);
-        (_near, _nearLarge) = (new Cut[]?[_nx * _ny], new Cut[]?[_lx * _ly]);
+        (_near, _nearLarge) = (new int[]?[_nx * _ny], new int[]?[_lx * _ly]);
         _cutsNow = _cuts.ToArray();
+        _cutsAll = Enumerable.Range(0, _cutsNow.Length).ToArray();
         if (_shoreAll.Length > 0) return;
         _shoreAll = Coasts.SelectMany(c => c.Select((a, i) => (a, c[(i + 1) % c.Length]))).ToArray();
         (_shore, _shoreLarge) = (new (Spot, Spot)[]?[_nx * _ny], new (Spot, Spot)[]?[_lx * _ly]);
@@ -374,30 +376,43 @@ public sealed partial class Land
     }
 
     /// <summary>The pieces that can be the lowest anywhere in a square.</summary>
-    Cut[] Cuts(int q)
+    Some Cuts(int q)
     {
         const double half = Cell * .7072;
-        return _near[q] ??= Lowest(_nearLarge[Larger(q)] ??= Lowest(_cutsNow, MiddleOf(Larger(q)), half * Large), Middle(q), half);
+        return new(_cutsNow, _near[q] ??= Lowest(_nearLarge[Larger(q)] ??= Lowest(_cutsAll, MiddleOf(Larger(q)), half * Large), Middle(q), half));
         // for thousands of squares while the city loads. Plain loops: in a browser LINQ over such structs is interpreted, many times slower
-        Cut[] Lowest(Cut[] cuts, Spot m, double half)
+        int[] Lowest(int[] cuts, Spot m, double half)
         {
             var low = new double[cuts.Length];
             var top = new double[Rivers.Count];
             Array.Fill(top, 1e9);
             for (int i = 0; i < cuts.Length; i++)
             {
-                double z = Under(cuts[i], m).Z, reach = (Math.Max(Steep, Math.Max(cuts[i].Side, cuts[i].Side + cuts[i].Dside)) + .08) * half;
+                ref readonly var c = ref _cutsNow[cuts[i]];
+                double z = Under(c, m).Z, reach = (Math.Max(Steep, Math.Max(c.Side, c.Side + c.Dside)) + .08) * half;
                 low[i] = z - reach;
-                top[cuts[i].River] = Math.Min(top[cuts[i].River], z + reach);
+                top[c.River] = Math.Min(top[c.River], z + reach);
             }
             // two rivers can meet softly, so the second lowest counts too
             double first = 1e9, second = 1e9;
             foreach (double z in top) if (z < first) (first, second) = (z, first); else if (z < second) second = z;
             int n = 0;
             foreach (double z in low) if (z < second + Meet) n++;
-            var found = new Cut[n];
+            var found = new int[n];
             for (int i = cuts.Length - 1; i >= 0; i--) if (low[i] < second + Meet) found[--n] = cuts[i];
             return found;
+        }
+    }
+    /// <summary>Some of the pieces, for foreach.</summary>
+    readonly struct Some(Cut[] all, int[] at)
+    {
+        public int Length => at.Length;
+        public Each GetEnumerator() => new(all, at);
+        public struct Each(Cut[] all, int[] at)
+        {
+            int _i = -1;
+            public readonly ref readonly Cut Current => ref all[at[_i]];
+            public bool MoveNext() => ++_i < at.Length;
         }
     }
     const double Meet = 14;
@@ -436,7 +451,9 @@ public sealed partial class Land
     public string Why(double x, double y)
     {
         var p = new Spot(x, y);
-        var c = Cuts(Square(p)).MinBy(c => Under(c, p).Z);
+        Cut c = default;
+        double low = double.MaxValue;
+        foreach (ref readonly var o in Cuts(Square(p))) if (Under(o, p).Z is var z && z < low) (c, low) = (o, z);
         var r = Rivers[c.River];
         return $"{Height(x, y):0} m: lifted to {Lifted(p, Shore(x, y)):0}, cut to {Under(c, p).Z:0} by {(r.Name == "" ? $"a ravine of level {r.Level} from {r.Nodes[0].At.X:0},{r.Nodes[0].At.Y:0},{r.Nodes[0].Z:0} to {r.Nodes[^1].At.X:0},{r.Nodes[^1].At.Y:0},{r.Nodes[^1].Z:0}" : r.Name)}, {Under(c, p).D:0} m away. {Cuts(Square(p)).Length} pieces near";
     }
@@ -460,7 +477,7 @@ public sealed partial class Land
         // the two lowest valleys, of different rivers
         double first = 1e9, second = 1e9, off = 1e9, bed = 1;
         int river = -1;
-        foreach (ref readonly var c in Cuts(Square(p)).AsSpan())
+        foreach (ref readonly var c in Cuts(Square(p)))
         {
             var (z, d, b) = Under(c, p);
             if (z < first) { if (c.River != river) second = first; (first, river) = (z, c.River); }
@@ -531,7 +548,7 @@ public sealed partial class Land
     double Rough(Spot p)
     {
         double low = 1e9;
-        foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) low = Math.Min(low, Under(c, p).Z);
+        foreach (ref readonly var c in Cuts(Square(p))) low = Math.Min(low, Under(c, p).Z);
         return Min(Lifted(p, Math.Max(Shore(p.X, p.Y), 0)), low, 26);
     }
 
@@ -583,7 +600,7 @@ public sealed partial class Land
                 double z = Rough(p), dx = Rough(p + new Spot(30, 0)) - Rough(p - new Spot(30, 0)), dy = Rough(p + new Spot(0, 30)) - Rough(p - new Spot(0, 30));
                 if (Math.Sqrt(dx * dx + dy * dy) / 60 < .14) continue;
                 bool free = true;
-                foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) if (To(p, c.A, c.Way, c.Per).D < clear) { free = false; break; }
+                foreach (ref readonly var c in Cuts(Square(p))) if (To(p, c.A, c.Way, c.Per).D < clear) { free = false; break; }
                 if (free) all.Add((p, z));
             }
         return all.OrderByDescending(a => a.Z).Select(a => a.At).ToList();
@@ -627,7 +644,7 @@ public sealed partial class Land
                 path.Add(p);
                 ground.Add(Rough(p));
                 double z = double.NaN, low = 1e9;
-                foreach (ref readonly var c in Cuts(Square(p)).AsSpan()) if (Under(c, p) is var u && u.Z < low) { low = u.Z; z = To(p, c.A, c.Way, c.Per) is var o && o.D < c.Wide + c.Dwide * o.T + 22 ? u.Z : double.NaN; }
+                foreach (ref readonly var c in Cuts(Square(p))) if (Under(c, p) is var u && u.Z < low) { low = u.Z; z = To(p, c.A, c.Way, c.Per) is var o && o.D < c.Wide + c.Dwide * o.T + 22 ? u.Z : double.NaN; }
                 if (!double.IsNaN(z)) { end = z; break; }
             }
             if (path.Count < 4) continue;
