@@ -135,11 +135,11 @@ float3 Swung(float2 across, float hangs, float own, float3 at)
 
 float4 Fronts, Gusts;               // of two waves that run over the fields: radians for each m to the east and to the north; and how far they have come, and how strong each is
 
-// How hard it blows at a point just now, 0 to 1, and in y the phase of the first wave. The fronts are no straight lines, and all of it fits 1024 m
+// How hard it blows at a point just now, 0 to 1, and in y a phase for small swings. The fronts are no straight lines: how they curve doesn't follow the wind, or it would jump when the wind turns. All of it fits 1024 m
 float2 Gust(float2 at)
 {
-    float a = dot(at, Fronts.xy), b = dot(at, Fronts.zw), g = .5 + .5 * dot(sin(float2(a, b) - Gusts.xy + sin(a - b)), Gusts.zw);
-    return float2(g * g * (3 - 2 * g), a);
+    float curve = sin(dot(at, float2(23, -14) * 6.2831853 / 1024)), g = .5 + .5 * dot(sin(float2(dot(at, Fronts.xy), dot(at, Fronts.zw)) - Gusts.xy + curve), Gusts.zw);
+    return float2(g * g * (3 - 2 * g), dot(at, float2(170, 140) * 6.2831853 / 1024));
 }
 
 // How much of the wind there still is so far away, as for the trees
@@ -149,7 +149,7 @@ float Blows(float3 at) { return saturate((SwayEnds.y - distance(at, Eye)) * Sway
 float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
 {
     float3 at = place.xyz + turned;
-    float2 gust = Gust(at.xy), aside = Breeze.xy * (Blows(at) * bends * (.3 + 1.1 * gust.x + .12 * sin(Rhythm.y * 2 + gust.y * 5)));
+    float2 gust = Gust(at.xy), aside = Breeze.xy * (Blows(at) * bends * (.3 + 1.1 * gust.x + .12 * sin(Rhythm.y * 2 + gust.y)));
     if (hangs > 0)
     {
         if (v.z < .3 || v.z > hangs) return 0;                         // the legs of the rack, and its bar
