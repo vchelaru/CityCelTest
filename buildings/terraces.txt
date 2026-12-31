@@ -1,7 +1,6 @@
 # Flats that step back toward the top, with gardens on the steps. Its model is in terraces.py. Meters.
 width   17
 depth   13
-eaves   3.2
 beside  0.4
 front   1.2
 paving  pave_stone

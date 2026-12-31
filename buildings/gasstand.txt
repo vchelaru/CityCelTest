@@ -2,7 +2,6 @@
 land    30 21        # its own piece of land: along the road, and away from it. No other building comes here
 width   21           # of the building, along the road
 depth   6.5          # away from the road
-eaves   4.8
 front   13           # between the sidewalk and the front wall: the forecourt
 paving  pave_concrete
 

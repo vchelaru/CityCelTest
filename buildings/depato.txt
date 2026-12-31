@@ -1,7 +1,6 @@
 # A department store. Its model is in depato.py. Meters.
 width   32
 depth   15.6
-eaves   3.9
 beside  0.4
 front   0.4
 paving  pave_sidewalk

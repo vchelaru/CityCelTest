@@ -1,7 +1,6 @@
 # An office tower of 26 floors that steps in toward its top. Its model is in slittower.py. Meters.
 width   26
 depth   20
-eaves   4.4
 beside  0.4
 front   4.6
 paving  pave_stone
