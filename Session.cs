@@ -140,6 +140,7 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
             _stepped = 0;
         }
         else if (e.Kind == "part") Car.Things!.Throw(Things.Thrown(e.Value));
+        else if (e.Kind == "wreck" && Traffic != null) Traffic.All[int.Parse(e.Value("car")!, CultureInfo.InvariantCulture)].Wrecked = e.Value("is") == "1";
         else if (e.Kind == "wind") Car.Wind = e.Wind;
         else if (e.Kind == "gas") Car.Tank = new(e.Liters);
         else if (e.Kind == "placed") Car.Place(e.Place.Position, e.Place.Heading, e.Place.Height);

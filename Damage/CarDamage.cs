@@ -82,16 +82,38 @@ public sealed class CarDamage
     bool Fallen(Part part) => part switch { Part.LeftMirror or Part.RightMirror => Loose[(int)part] >= 1.7f, Part.FrontBumper or Part.RearBumper => Loose[(int)part] >= 1.6f, Part.Hood => Loose[(int)part] >= 1.1f, Part.Pipe => Loose[(int)part] >= 3, >= Part.Box => Loose[(int)part] >= 1, _ => false };
     /// <summary>What has fallen off: of each piece a number, which PieceOf gives for its triangles.</summary>
     public IEnumerable<int> Off => Enum.GetValues<Part>().Where(Fallen).Select(p => (int)p).Concat(Enumerable.Range(0, 2).Where(k => Skirts[k] >= 1).Select(k => Corner + k))
-        .Concat(Enumerable.Range(0, Trims.Length).Where(k => Trims[k] >= 1).Select(k => First + k)).Concat(Enumerable.Range(0, 4).Where(k => Sheds > 0 && Wheels[k] >= 1).Select(k => Cap + k));
+        .Concat(Enumerable.Range(0, Trims.Length).Where(k => Trims[k] >= 1).Select(k => First + k)).Concat(Enumerable.Range(0, 4).Where(k => Sheds > 0 && Wheels[k] >= 1).Select(k => Cap + k)).Concat(Enumerable.Range(0, 4).Where(WheelOff).Select(k => Wheel + k));
     public static bool IsBox(int piece) => piece is >= (int)Part.Box and <= (int)Part.Box4;
     const int Corner = 100, First = 200;
     /// <summary>The number of the first wheel's cap, which is a piece of the wheel.</summary>
     public const int Cap = 300;
+    /// <summary>The number of the first wheel.</summary>
+    public const int Wheel = 400;
     public int PieceOf(int triangle) => Body.TrimOf[triangle] is >= 0 and var trim && (Trims[(int)trim] >= 1 || Body.PartOf[Body.Corners[triangle * 3]] == Part.Body) ? First + (int)trim : Body.Skirt[triangle] is >= 0 and var k ? Corner + k : (int)Body.PartOf[Body.Corners[triangle * 3]];
     /// <summary>What each wheel took, front left, front right, rear left, rear right: from 1 on its cap is gone.</summary>
     public float[] Wheels { get; } = new float[4];
     /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
     public float Leans(int wheel) => Math.Min(Wheels[wheel] * .06f, .16f);
+    /// <summary>The condition from which on the car is a wreck. 0: it never is, as the driven car.</summary>
+    public float GivesUp { get; set; }
+    /// <summary>What a wheel of a wreck takes until it falls off, as Wheels.</summary>
+    public float Holds { get; set; } = float.MaxValue;
+    /// <summary>It can't drive any more.</summary>
+    public bool Wreck => GivesUp > 0 && Condition <= GivesUp;
+    public bool WheelOff(int wheel) => Wreck && Wheels[wheel] >= Holds;
+    /// <summary>How the body lies where wheels are off, added to Sag, and how far its middle is down, in m: as close to the road at those corners as it can be while it stands on the others.</summary>
+    public (Vector2 Sag, float Down) Lies
+    {
+        get
+        {
+            var f = Body.Form;
+            const float drop = .17f;                    // m from a sill to the road, without what it takes to clear it
+            float down = 0, left = 0, front = 0;
+            for (int k = 0; k < 4; k++)
+                if (WheelOff(k)) (down, left, front) = (down + drop / 4, left + (k % 2 == 0 ? drop : -drop) / 4, front + (k < 2 ? drop : -drop) / 4);
+            return (new(-left / f.WheelSide, front * 2 / (f.FrontAxle - f.RearAxle)), down);
+        }
+    }
     /// <summary>How the body hangs on its bent springs, in radians. x: left side up, y: nose down.</summary>
     public Vector2 Sag { get; private set; }
     /// <summary>The hood stands open.</summary>
@@ -147,6 +169,9 @@ public sealed class CarDamage
         for (var box = Part.Box; box <= Part.Box4; box++) Loose[(int)box] = 1;
     }
 
+    /// <summary>What a hit leaves of this condition.</summary>
+    public static float After(float condition, in Hit hit) => hit.Speed <= hit.Harmless ? condition : Math.Max(0, condition - .5f * MathF.Pow(hit.Speed - hit.Harmless, 1.5f));
+
     /// <summary>False: too soft to leave anything.</summary>
     public bool Take(in Hit hit) => Take(hit, true);
 
@@ -156,7 +181,7 @@ public sealed class CarDamage
         if (over <= 0) return false;
         int seed = _events.Count * 7919 + 17;
         _events.Add(new(hit, 0));
-        Condition = Math.Max(0, Condition - .5f * MathF.Pow(over, 1.5f));
+        Condition = After(Condition, hit);
         var dent = new Dent(this, hit, over, seed);
         bool worn = dent.Worn() > .75f;
         dent.Push();

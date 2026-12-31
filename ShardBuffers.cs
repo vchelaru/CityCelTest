@@ -14,7 +14,9 @@ sealed class ShardBuffers : IDisposable
     readonly VertexBuffer _cube;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectPass _pass;
+    readonly EffectPass _pass, _night;
+    /// <summary>Lamps light them, too.</summary>
+    public bool Night;
     int _count, _shown = -1;
 
     public ShardBuffers(GraphicsDevice device, Effect fx, Shards shards)
@@ -27,7 +29,7 @@ sealed class ShardBuffers : IDisposable
         ushort[] index = [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5];
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Length, BufferUsage.WriteOnly);
         _index.SetData(index);
-        _pass = fx.Techniques["Shards"].Passes[0];
+        (_pass, _night) = (fx.Techniques["Shards"].Passes[0], fx.Techniques["NightShards"].Passes[0]);
     }
 
     public void Dispose()
@@ -52,7 +54,7 @@ sealed class ShardBuffers : IDisposable
         if (_count + lying == 0) return 0;
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
-        _pass.Apply();
+        (Night ? _night : _pass).Apply();
         _bind[0] = new VertexBufferBinding(_cube);
         _device.Indices = _index;
         return Some(_places, _count) + Some(_lying, lying);

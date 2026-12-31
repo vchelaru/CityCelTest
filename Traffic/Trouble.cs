@@ -275,6 +275,7 @@ public sealed partial class Cars
         float still = c.Stands = (_step - c.HitAt) * Step;
         if (still < 1.5f) return;
         if (still > Hopeless && Unseen(c)) { TakeAway(c, $"after a bump: {c.Why}"); return; }
+        if (c.Wrecked) { c.Why = "is a wreck"; return; }
         var (_, turn) = _bodies.Place(c.Body, default);
         if (Vector3.Transform(Vector3.UnitZ, turn).Z < .9f) { c.Why = "lies on its side"; return; }
         c.Why = "finds no way back to a lane from here";

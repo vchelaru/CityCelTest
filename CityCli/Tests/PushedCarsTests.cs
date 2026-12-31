@@ -54,7 +54,7 @@ public class PushedCarsTests
                 Assert.Equal(a.Name, b.Name);
                 if (!a.Name.StartsWith("vending")) Assert.Equal(a.Paint, b.Paint);        // only a dented one has a color to choose
                 Assert.True(Vector3.Distance(new(a.Place.X, a.Place.Y, a.Place.Z), new(b.Place.X, b.Place.Y, b.Place.Z)) < .002f, $"{a} and {b}");
-                Assert.True(MathF.Abs(MathF.IEEERemainder(a.Place.W - b.Place.W, MathF.Tau)) < .001f, $"{a} and {b}");
+                Assert.True(MathF.Abs(MathF.IEEERemainder(a.Place.W - b.Place.W, MathF.Tau)) < .002f, $"{a} and {b}");            // 1 mm at the corner of a machine
             }
         }
         int Wheels() => pushed.Batches.Where(b => b.Model.Name == "wheel").Sum(b => b.Places.Count(c => c.Place.Z > -1000));

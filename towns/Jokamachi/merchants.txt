@@ -15,53 +15,7 @@ landmark carpark on Ote at 60 left
 gate Ote at 48 ahead = 城下町
 
 # each street has its trade: rice and its storehouses on Kome, kimono shops of thick plaster on Gofuku, both on Honmachi, inns and food on the way in
-area oldtown 14,-10 -> 100,64 machiya=2 kura=2.2 mushiko=2 hiraya=1 sakagura=.7 townhouse=0 kurashop=0
+area oldtown 14,-10 -> 100,64 machiya=2 kura=2.2 mushiko=2 hiraya=1 sakagura=.7 sangai=.4 townhouse=0 kurashop=0
 area oldtown 76,14 -> 150,125 kurashop=5 machiya=.8 mushiko=1.5 tsumairi=1.5 kura=.3 townhouse=0
 area oldtown -8,88 -> 76,196 kurashop=3 machiya=2 mushiko=1.5 sangai=1.2 tsumairi=1 kura=.4 ryokan=.3 sakagura=.3 townhouse=0
 area oldtown -45,-80 -> 230,270 built=.95 machiya=2.5 sangai=1.6 tsumairi=1.6 hiraya=1.4 mushiko=1 kurashop=1 kura=.3 ryokan=1.2 ramen=.3 townhouse=0
-
-# no house beside its like, and no two of the same colors within 60 m: by a script
-lot on Gofuku at 14 left = machiya wall=white roof=roof_gray
-lot on Gofuku at 28 left = hiraya
-lot on Gofuku at 51 left = sangai
-lot on Gofuku at 57 left = tsumairi wall=wall_cream roof=roof_brown
-lot on Gofuku at 18 right = sangai
-lot on Gofuku at 25 right = machiya wall=stone roof=roof_blue
-lot on Gofuku at 32 right = tsumairi wall=black roof=roof_gray
-lot on Gofuku at 40 right = kurashop wall=wall_cream roof=roof_brown
-lot on Gofuku at 73 right = kurashop wall=black roof=roof_brown
-lot on Honmachi at 11 left = kurashop wall=white roof=roof_blue
-lot on Honmachi at 62 left = hiraya
-lot on Honmachi at 89 left = machiya wall=black roof=roof_gray
-lot on Honmachi at 95 left = sangai wall=wood roof=roof_blue
-lot on Honmachi at 109 left = machiya wall=wall_cream roof=black
-lot on Honmachi at 11 right = kurashop wall=black roof=roof_gray
-lot on Honmachi at 25 right = machiya wall=wall_cream roof=roof_brown
-lot on Honmachi at 80 right = tsumairi
-lot on Honmachi at 86 right = hiraya
-lot on Honmachi at 94 right = mushiko wall=wall_gray roof=black
-lot on Kita at 1 right = mushiko
-lot on Kome at 30 left = sangai
-lot on Kome at 36 left = tsumairi
-lot on Kome at 43 left = hiraya
-lot on Kome at 50 left = mushiko wall=white roof=roof_blue
-lot on Kome at 20 right = mushiko
-lot on Kome at 28 right = hiraya
-lot on Kome at 43 right = hiraya wall=stone roof=roof_gray
-lot on Kome at 57 right = machiya wall=white roof=roof_brown
-lot on Kome at 70 right = sangai
-lot on Kome at 77 right = tsumairi
-lot on Minami at 76 left = hiraya
-lot on Minami at 103 left = sangai
-lot on Minami at 71 right = kurashop wall=black roof=roof_blue
-lot on Naka at 18 left = kurashop wall=black roof=roof_blue
-lot on Naka at 42 left = hiraya wall=wood roof=roof_blue
-lot on Naka at 0 right = tsumairi wall=white roof=roof_brown
-lot on Naka at 12 right = kurashop wall=black roof=black
-lot on Ote at 79 left = machiya wall=white roof=roof_brown
-lot on Ote at 87 left = sangai
-lot on Ote at 96 left = mushiko wall=white roof=roof_gray
-lot on Ote at 110 left = tsumairi
-lot on Ote at 116 left = sangai
-lot on Ote at 125 left = mushiko wall=white roof=roof_blue
-lot on Ote at 104 right = machiya wall=white roof=roof_gray
