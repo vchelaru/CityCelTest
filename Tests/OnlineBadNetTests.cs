@@ -433,11 +433,13 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         {
             var most = new float[4];
             var sum = new float[4];
+            float turned = 0;
             int n = 0;
             for (int i = 116; i + late + 4 < all.Count; i++, n++)       // a packet each 4 steps; the last one is 0 to 4 steps older than its way takes
             {
                 var (p, before, now) = (all[i], all[i - 4], all[i + late + 2]);
                 float time = (late + 2) / 120f;
+                turned = Math.Max(turned, Turned(p.Later(time).Heading, now.Heading));
                 Vector2 V(Pose q) => new(q.Velocity.X, q.Velocity.Y);
                 // of the car itself, because a turn is already in the guess
                 Vector2 Own(Pose q) => Turn(V(q), -q.Heading);
@@ -448,8 +450,9 @@ public class OnlineBadNetTests(ITestOutputHelper output)
                 float[] off = [Off(default).Length(), Off(worked).Length(), Off(said).Length(), (V(p) * time).Length()];
                 for (int k = 0; k < 4; k++) (most[k], sum[k]) = (Math.Max(most[k], off[k]), sum[k] + off[k]);
             }
-            output.WriteLine($"{what}, {late / .12:F0} ms: as it is {most[0]:F2} m at most, {sum[0] / n:F3} mean; acceleration of the last two poses {most[1]:F2}, {sum[1] / n:F3}; acceleration sent {most[2]:F2}, {sum[2] / n:F3}; no guess {most[3]:F2}, {sum[3] / n:F3}");
+            output.WriteLine($"{what}, {late / .12:F0} ms: as it is {most[0]:F2} m at most, {sum[0] / n:F3} mean; acceleration of the last two poses {most[1]:F2}, {sum[1] / n:F3}; acceleration sent {most[2]:F2}, {sum[2] / n:F3}; no guess {most[3]:F2}, {sum[3] / n:F3}; heading {turned:F3}");
             Assert.InRange(most[0], 0, late == 6 ? .1f : .2f);
+            Assert.InRange(turned, 0, late == 6 ? .03f : .06f);
         }
     }
 

@@ -136,6 +136,14 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | A full storm against calm weather: 100 % clouds and rain, 38 m/s at the ground, on Tenjin's avenue at 14:00, the car standing (`3dbcc2d`) | nothing: a measurement. As played 11.6 ms calm and 17.6 in the storm, main thread 10.5 and 16.4; with a wait for the card 13.8 and 18.3 | the largest parts, as played: blown cars and things about 2.2 ms of physics with 30 awake, 1.1 once 10 are left; rain 1.4 (1.8 with the wait); wind on trees 0.8 (1.8 with the wait), as culling leaves room for the bend: 5.9 million triangles in place of 4.9. Clouds under 0.5. Leaves not measurable. About 1.5 ms is not explained; the haze and gray sky of the rain were not switched off. *(1280 x 720, Ryzen 7 260 and RTX 5060 while other work ran. Calm and storm: middle of three blocks of 300 frames each, in turns, 10.6 to 11.6 and 16.9 to 18.3. Rain, clouds, trees and leaves: off for 12 frames at a time, 30 rounds. Blown things: stopwatch, two blocks without)* |
 | The camera beside buildings (`CameraOrbit.cs`) looks up the buildings around the car once a frame instead of for each of its up to a hundred questions, and `World.Sight` goes through them without LINQ | main thread, median: 0.23 to 0.03 ms for a car pinned at a wall, 0.040 to 0.028 in the open; 64 KB a frame to 1 KB at the wall | kept. It costs 0.03 ms more at a wall than the camera without it, and nothing in the open. The 1 to 3 KB a frame that are left come from asking for the ground's height |
 
+### Starting the game
+
+From Enter after `dotnet run -c Release` until the car can be driven, on a Ryzen with 16 threads and an RTX 5060, while somebody played on it *(rough)*.
+
+| What | Saved | Kept? |
+|---|---|---|
+| Gum's source generator `GumElementRootGenerator` is left out of the build (`CityCelTest.csproj`). It looks up every name in the code twice, for `gumcli pack`, which needs a Gum project | build after a changed line of the game's C#: 12.1, 10.2 and 13.4 s to 5.5, 7.4 and 5.0, in turns | kept. Gum's hints about renamed things (GUM001 to GUM003) go with it |
+
 What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on a busy Mac *(rough)*. Vertices: the same into a picture of 32 x 18.
 
 | Part | Million triangles | ms | Of that vertices |
