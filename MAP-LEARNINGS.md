@@ -99,6 +99,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
 | Shinto's radio tower was in the plan but not in the game. The town is built alone first, then a freeway took the tower off its plot, and only lots with a building were reported. | Whatever takes something from the plan away reports its line. After laying a road into a town, run `check`. | `StreetRoadTests.What_the_plan_puts_on_a_road_over_the_land_is_a_mistake` |
+| Paving of two colors showed through each other in wedges at 480 lots and landmarks, most of them on bends in Sakura and Tenjin. A lot lies over the sidewalk that fills the bend in front of it and over the edges of its neighbors, all at one height and with one lift. | A new kind of paving gets its own lift in `CityMesh.Over`. Don't change its height: a step shows a line of grass. | `PavingTests` |
 
 ### Map and navigation
 
