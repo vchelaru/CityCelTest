@@ -603,12 +603,12 @@ public sealed class CelRenderer : IDisposable
                         _caster.Apply();
                     }
                     var model = b.Caster(c).Model;
-                    if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c], model.CasterFrom);        // nothing smaller than a texel
                     else
                     {
                         _sunk.SetValue(Batch.SetLand);
                         _caster.Apply();
-                        foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                        foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, model.SolidFrom + from * 3);
                         _sunk.SetValue(0f);
                         _caster.Apply();
                     }
@@ -697,8 +697,8 @@ public sealed class CelRenderer : IDisposable
                 }
                 if (b.Full > 0)
                 {
-                    Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Round, 0, b.Fixed);
-                    Instanced(b.Far!.Solid, b.Far.SolidIndex, b.Far.Triangles, b.Round, b.Shown - b.Round, 0, b.Fixed);
+                    Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, 0, b.Round, b.Model.SolidFrom, b.Fixed);
+                    Instanced(b.Far!.Solid, b.Far.SolidIndex, b.Far.Triangles, b.Round, b.Shown - b.Round, b.Far.SolidFrom, b.Fixed);
                     continue;
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
@@ -707,8 +707,8 @@ public sealed class CelRenderer : IDisposable
                     int copies = 0;
                     for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) copies += b.ViewCount[k];
                     var model = b.At(first);
-                    if (model.Sections.Length == 0 || copies == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], copies, glass ? model.Reflections : 0);
-                    else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
+                    if (model.Sections.Length == 0 || copies == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], copies, model.SolidFrom + (glass ? model.Reflections * 3 : 0));
+                    else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, model.SolidFrom + from * 3);
                 }
             }
             _riding.SetValue(0f);
@@ -747,7 +747,7 @@ public sealed class CelRenderer : IDisposable
                     {
                         int level = FarBand + c - (keep > 0 ? 1 : 0);
                         if (c == 1 && keep < 0 && (b.Small || !b.Trees)) continue;                         // nothing comes
-                        if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n);
+                        if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n, b.At(level).SolidFrom);
                     }
             }
         }
@@ -801,7 +801,7 @@ public sealed class CelRenderer : IDisposable
         _leaving.SetValue(1f);
         _outline.Apply();
         foreach (var b in batches)
-            if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
+            if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2], model.LineFrom);
         _leaving.SetValue(0f);
         DrawCalls += circles?.DrawRims(origin) ?? 0;
         DrawCalls += effects?.DrawDust() ?? 0;
@@ -816,7 +816,7 @@ public sealed class CelRenderer : IDisposable
                 {
                     int n = 0, first = k;
                     for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
-                    if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
+                    if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n, model.LineFrom);
                 }
         }
 
@@ -916,14 +916,14 @@ public sealed class CelRenderer : IDisposable
         return n;
     }
 
-    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
+    void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from, VertexBuffer? places = null)
     {
         if (count == 0 || triangles == 0) return;
         _bind[0] = new VertexBufferBinding(vertices);
         _bind[1] = new VertexBufferBinding(places ?? _instances, start, 1);
         _device.SetVertexBuffers(_bind);
         _device.Indices = indices;
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
     }

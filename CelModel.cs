@@ -58,14 +58,19 @@ public delegate void ToGraphics(Action<GraphicsDevice> work);
 /// <summary>Static triangles and outline edges: written by art/realtime.py, or made by CityMesh.</summary>
 public sealed class CelModel : IDisposable
 {
-    public VertexBuffer Solid { get; private set; } = null!;
-    public IndexBuffer SolidIndex { get; private set; } = null!;
+    // where it lies on the graphics card. A model with many copies shares its buffers with others, see Shelf
+    Shelf.Room? _solid, _solidIndex, _casters, _lines, _lineIndex;
+    public VertexBuffer Solid => _solid?.AsCorners!;
+    public IndexBuffer SolidIndex => _solidIndex?.AsIndices!;
+    /// <summary>Its first index in each of them.</summary>
+    public int SolidFrom => _solidIndex?.From ?? 0;
+    public int CasterFrom => (_casters ?? _solidIndex)?.From ?? 0;
+    public int LineFrom => _lineIndex?.From ?? 0;
     /// <summary>The same triangles for the shadow maps, see ByPlace.</summary>
-    public IndexBuffer CasterIndex => _casterIndex ?? SolidIndex;
-    IndexBuffer? _casterIndex;
+    public IndexBuffer CasterIndex => (_casters ?? _solidIndex)?.AsIndices!;
     bool _shared;                                          // from a file, with many copies
-    public VertexBuffer? Lines { get; private set; }
-    public IndexBuffer? LineIndex { get; private set; }
+    public VertexBuffer? Lines => _lines?.AsCorners;
+    public IndexBuffer? LineIndex => _lineIndex?.AsIndices;
     public string Name { get; init; } = "";
     public BoundingBox Box { get; private set; }
     public int Triangles { get; private set; }
@@ -336,7 +341,7 @@ public sealed class CelModel : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource?[] { Solid, SolidIndex, _casterIndex, Lines, LineIndex }) r?.Dispose();
+        foreach (var r in new[] { _solid, _solidIndex, _casters, _lines, _lineIndex }) r?.Dispose();
     }
 
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
@@ -403,7 +408,7 @@ public sealed class CelModel : IDisposable
         {
             if (Corners.Length > 0) return Corners[corner];
             var one = new SolidVertex[1];
-            Solid.GetData(corner * 32, one, 0, 1, 32);
+            Solid.GetData((_solid!.From + corner) * 32, one, 0, 1, 32);
             return one[0];
         }
     }
@@ -651,16 +656,16 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None));
-            Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
-            graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
-            Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
+            graphics(d => _solid = Room(d, SolidVertex.Declaration, v.Length));
+            Portions(v.Length, 32, (from, n) => Solid.SetData((_solid!.From + from) * 32, v, from, n, 32));
+            graphics(d => _solidIndex = Indices(d, ix.Length));
+            Portions(ix.Length, 4, (from, n) => Put(_solidIndex!, _solid!, ix, from, n));
             if (_shared)
             {
                 yield return null;
                 var joined = ByPlace(v, ix);
-                graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, joined.Length, BufferUsage.WriteOnly));
-                Portions(joined.Length, 4, (from, n) => _casterIndex!.SetData(from * 4, joined, from, n));
+                graphics(d => _casters = Indices(d, joined.Length));
+                Portions(joined.Length, 4, (from, n) => Put(_casters!, _solid!, joined, from, n));
             }
         }
         if (edges.Length == 0) yield break;
@@ -679,10 +684,16 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly));
-        Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
-        graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
-        Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));
+        graphics(d => _lines = Room(d, LineVertex.Declaration, lv.Length));
+        Portions(lv.Length, 56, (from, n) => Lines!.SetData((_lines!.From + from) * 56, lv, from, n, 56));
+        graphics(d => _lineIndex = Indices(d, li.Length));
+        Portions(li.Length, 4, (from, n) => Put(_lineIndex!, _lines!, li, from, n));
+
+        Shelf.Room Room(GraphicsDevice d, VertexDeclaration kind, int count) => Shelf.ForCorners(d, kind, count, _shared);
+        Shelf.Room Indices(GraphicsDevice d, int count) => Shelf.ForIndices(d, count, _shared);
+        // they count from the start of the buffer with the corners
+        static void Put(Shelf.Room into, Shelf.Room corners, int[] indices, int from, int n) =>
+            into.AsIndices.SetData((into.From + from) * 4, corners.From == 0 ? indices : Array.ConvertAll(indices[from..(from + n)], i => i + corners.From), corners.From == 0 ? from : 0, n);
 
         void Portions(int count, int size, Action<int, int> set)
         {
