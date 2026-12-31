@@ -49,6 +49,7 @@ static class FirstDraws
     static readonly Alike[] ByNight =
     [
         new(Into.Picture, BlendState.Opaque, Solids, "HailGround", "Night", "NightGround", "NightFade"),
+        new(Into.Picture, BlendState.Opaque, Bits, "NightShards"),
         new(Into.Picture, BlendState.Opaque, Boxes, "NightBoxes"),
         new(Into.Picture, BlendState.Opaque, Screen, "NightSky"),
         new(Into.Picture, BlendState.AlphaBlend, Lights, "Stars", "Dots"),

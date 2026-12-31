@@ -1,9 +1,14 @@
 # The plan (layer 1). Edit this by hand; everything else is derived from it.
 # Units are meters: x runs east, y runs north.
 #
-# hub <name> <name on road signs> at <x,y> [seed=n] [skyline=towers|hills]
+# hub <name> <name on road signs> at <x,y> [seed=n] [skyline=towers|hills] [varied] [walls=color,...] [roofs=color,...]
 #   A town of its own. All lines below it, up to the next hub, belong to it, and their 0,0 lies at <x,y>: change that to move the
 #   whole hub. Another seed draws all its choices anew.
+#   varied: no house stands beside one of the same kind, as long as another kind of its area fits the lot, and none has the same model and colors as
+#   another within 60 m, as long as there are colors left. Only the houses that break this change. Ordered lots stay as they are.
+#   Give each area four kinds or more, two of them 6 m wide or less: machiya, kura, tsumairi, sangai.
+#   walls=white,wood,stone roofs=roof_gray,black: the colors that the houses may have. Each keeps to those of its own that are among them, and
+#   takes others of the list when it has none left. An area line can end with a list of its own.
 #   pad=<x0,y0,x1,y1> at its end: a place that is no town, open asphalt from one corner to the other. The game puts on it what stands there
 #   (Playground.cs), and its roads only say where cars drive.
 # road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)

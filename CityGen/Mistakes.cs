@@ -43,9 +43,19 @@ public static class PlanCheck
         plan.Drawn = drawn;
         plan.Move(x, y);
         if (colors != null)
-            foreach (var lot in plan.Hubs.SelectMany(h => h.Lots))
-                foreach (var (key, value) in lot.Options)
-                    if (key is "wall" or "roof" && !colors.Contains(value)) mistakes.Add(new(lot.Line, $"there is no color '{value}'. Colors for walls and roofs: {string.Join(", ", colors.Where(c => c.StartsWith("wall_") || c.StartsWith("roof_")).Order(StringComparer.Ordinal))}. Any other of the first 72 materials in materials.txt works too"));
+        {
+            void Known(Written line, IEnumerable<string>? names)
+            {
+                foreach (var value in names ?? [])
+                    if (!colors.Contains(value)) mistakes.Add(new(line, $"there is no color '{value}'. Colors for walls and roofs: {string.Join(", ", colors.Where(c => c.StartsWith("wall_") || c.StartsWith("roof_")).Order(StringComparer.Ordinal))}. Any other of the first 72 materials in materials.txt works too"));
+            }
+            foreach (var hub in plan.Hubs)
+            {
+                foreach (var names in new[] { hub.Walls, hub.Roofs }) Known(hub.Line, names);
+                foreach (var area in hub.Areas) foreach (var names in new[] { area.Walls, area.Roofs }) Known(area.Line, names);
+                foreach (var lot in hub.Lots) Known(lot.Line, lot.Options.Where(o => o.Key is "wall" or "roof").Select(o => o.Value));
+            }
+        }
         Region? region = null;
         foreach (var step in RegionBuilder.Steps(plan, mistakes))
         {

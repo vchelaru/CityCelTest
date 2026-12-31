@@ -97,8 +97,8 @@ sealed class PlainCulling
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
-                float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
-                float end = b.End(pixelsPerMeter);
+                float most = small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue, last = Last(b.Radius);
+                float Last(float radius) => Math.Min(Math.Min(radius * pixelsPerMeter / smallest, b.Until - radius), most);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -126,8 +126,8 @@ sealed class PlainCulling
                     for (int i = from; i < to; i++)
                     {
                         var center = b.Centers[i] + shift;
-                        float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
-                        if (d > last || !whole && View.Contains(new BoundingSphere(center, b.Radius)) == ContainmentType.Disjoint) continue;
+                        float radius = b.RadiusOf(i), d = Math.Max(Vector3.Distance(center, eye) - radius, 0);
+                        if (d > Last(radius) || !whole && View.Contains(new BoundingSphere(center, radius)) == ContainmentType.Disjoint) continue;
                         if (d < Closest * wide) Closest = OldCulling.Closest(b.Model, b.Places[i].By(shift), eye, viewProjection, Closest);
                         int k = 0;
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
@@ -135,7 +135,7 @@ sealed class PlainCulling
                         while (counts >= CelRenderer.LineBands[k]) k++;
                         for (int c = 0; c < 3 && b.Trees && b.Far != null; c++)
                             if (Math.Abs(counts / CelRenderer.LineBands[CelRenderer.FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || c == 1 && (b.Farthest != null || b.Small) || c == 2 && b.Distant != null)) k = CelRenderer.LineBands.Length + c;
-                        if (small == null && Batch.Boxed(Vector3.Distance(center, eye), end) > 0) k = CelRenderer.LineBands.Length + 1;
+                        if (small == null && Batch.Boxed(Vector3.Distance(center, eye), b.End(pixelsPerMeter, radius)) > 0) k = CelRenderer.LineBands.Length + 1;
                         (_found[all], _band[all++]) = (i, (byte)k);
                     }
                 }
@@ -179,7 +179,7 @@ sealed class PlainCulling
             {
                 ref var place = ref Places[count[_band[n]]++];
                 place = b.Places[_found[n]].By(shift);
-                if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, eye), b.End(pixelsPerMeter));
+                if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, eye), b.End(pixelsPerMeter, b.RadiusOf(_found[n])));
                 else if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
             }
 
@@ -205,7 +205,7 @@ sealed class PlainCulling
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
-                        if (CelRenderer.Casts(Vector3.Transform(b.Centers[i] + shift, _now.Light), b.Radius, _now.Cascades, c, Sides))
+                        if (CelRenderer.Casts(Vector3.Transform(b.Centers[i] + shift, _now.Light), b.RadiusOf(i), _now.Cascades, c, Sides))
                         {
                             Places[at] = b.Places[i].By(shift);
                             if (b.Trees) Places[at].Lean = down;
@@ -254,7 +254,7 @@ sealed class PlainCulling
             if (b.Trees || b.Found.Start == b.Found.End || b.Model.Walls.Length == 0 && (b.Far == null || b.Far.Walls.Length == 0)) continue;
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
             for (int n = b.Found.Start; n < b.Found.End; n++)
-                if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.Radius * pixelsPerMeter) _hidden.Add(b.At(Math.Min(_band[n], CelRenderer.LineBands.Length - 1)).Walls, b.Places[_found[n]].By(shift));
+                if (Vector3.Distance(b.Centers[_found[n]] + shift, eye) * large < b.RadiusOf(_found[n]) * pixelsPerMeter) _hidden.Add(b.At(Math.Min(_band[n], CelRenderer.LineBands.Length - 1)).Of(b.Places[_found[n]]).Walls, b.Places[_found[n]].By(shift));
         }
     }
 
@@ -293,7 +293,7 @@ sealed class PlainCulling
                     var (middle, half) = b.Around(place);
                     hides = _hidden.Hides(new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift + middle, half);
                 }
-                else hides = _hidden.Hides(b.Box, place.By(shift));
+                else hides = _hidden.Hides(b.Model.Lower.Length > 0 ? b.Model.Of(place).Box : b.Box, place.By(shift));
                 if (!hides) (_found[kept], _band[kept++]) = (_found[n], _band[n]);
             }
             b.Found.End = kept;

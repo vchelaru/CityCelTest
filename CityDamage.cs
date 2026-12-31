@@ -307,5 +307,6 @@ public sealed partial class CityGame
         _effects.Water.Rain = _rain.Falls;
         _effects.Step(car);
         if (Condition < from) _effects.Fume(car, 1 - Condition / from);
+        _hitCars?.Burn(_effects);
     }
 }
