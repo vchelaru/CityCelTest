@@ -62,6 +62,8 @@ float Aloft;                        // meters more over the shade
 float3 Air;                         // see Aired: meters from the eye where it begins, 1 / meters until it is thick, and the most of it
 float3 AirColor;                    // the sky at the horizon
 float2 AirLow;                      // how much thicker it is at height 0, and 1 / meters up to where that is gone
+float3 LightAir;                    // as Air, for what shines, which gets farther through it, see FarAir.Lights
+float4 ClearAir;                    // the default Air, and x of its AirLow
 
 // place: xyz position, w heading. paint: xyz palette number + 1 for each paint slot, or 0; w how far it has rolled (wheels)
 // or tipped forward (car body). lean: left side up.
@@ -200,15 +202,26 @@ float3 Tint(float3 c, float4 t)
     return saturate(c * (1 - t.w) + dot(c, float3(.299, .587, .114)) * t.xyz);
 }
 
+float Hazy(float3 air, float low, float far, float height)
+{
+    return (1 - exp(min(air.x - far, 0) * air.y)) * air.z * (1 + low * exp(-max(height, 0) * AirLow.y));
+}
+
 // Far things turn a little toward the color of the sky at the horizon, more of it low in the valleys. Right by the eye almost nothing changes.
 float Thick(float far, float height)
 {
-    return (1 - exp(min(Air.x - far, 0) * Air.y)) * Air.z * (1 + AirLow.x * exp(-max(height, 0) * AirLow.y));
+    return Hazy(Air, AirLow.x, far, height);
 }
 
 float3 Aired(float3 c, float3 world)
 {
     return lerp(c, AirColor, Thick(distance(world, Eye), world.z));
+}
+
+// How much of a light gets through the haze, 0 to 1. The default haze takes nothing from it. FarAir.Through is the same in C#
+float Through(float far, float height)
+{
+    return saturate((1 - Hazy(LightAir, AirLow.x, far, height)) / (1 - Hazy(ClearAir, ClearAir.w, far, height)));
 }
 
 // p: from the eye. World coordinates of a kilometer or more leave so few digits that depth 150 m away would be off by centimeters,
@@ -622,9 +635,14 @@ float3 SkyBands(float3 ray)
 float2 SkyWet;                      // how much of the haze of the rain lies on the open sky at the horizon, 0 without rain, and the share of that high up
 
 // What is behind all land is at least as hazy as that
+float SkyVeil(float up)
+{
+    return SkyWet.x * lerp(1, SkyWet.y, smoothstep(.15, .8, up));
+}
+
 float3 SkyHazed(float3 c, float up)
 {
-    return lerp(c, AirColor, SkyWet.x * lerp(1, SkyWet.y, smoothstep(.15, .8, up)));
+    return lerp(c, AirColor, SkyVeil(up));
 }
 
 float4 SkyPS(SkyOut i) : COLOR0
@@ -1093,6 +1111,7 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         {
             i.Painted.w = Whole(i.Painted.w);
             i.Cell.z = Whole(i.Cell.z);
+            float3 unlit = color;
             // 240: a window. 236: one as wide as several rooms. 232: a wall of glass. 224: a shop's. 216: it shines in its own color. 208: tail lamps. 200: head lamps
             float2 room = kind > 238 ? 0 : float2(floor(i.Cell.x / 2.4 + 100), kind > 234 ? 0 : floor(i.Cell.y / 3.6));
             float a = Chance(float2(i.Painted.w + room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, i.Painted.w * 3 + room.x + 5));
@@ -1105,6 +1124,7 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
             else if (kind > 208.5) color = lerp(color, float3(.92, .86, .74), LampsOn);
             else if (kind > 204) color = lerp(color, float3(1, .16, .14), LampsOn);
             else color = lerp(color, float3(1, .97, .80), LampsOn);
+            color = lerp(unlit, color, Through(distance(i.World.xyz, Eye), i.World.z));
         }
     }
     return color;
@@ -1174,7 +1194,7 @@ struct DotOut
 {
     float4 Clip : POSITION0;
     float4 Color : TEXCOORD0;
-    float3 At : TEXCOORD1;          // z: 1 with a halo
+    float4 At : TEXCOORD1;          // z: 1 with a halo. w: how much of the lamp there is beside its halo
 };
 
 DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
@@ -1194,12 +1214,15 @@ DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : T
     if (color.a < .99) shown *= saturate(dot(float2(cos(turn), sin(turn)), -p.xy / dist) * 4);
     else shown *= lerp(1, .55, saturate(dist / 3000 - .5));                       // far away lamps stand closely together
     shown *= saturate(.8 + .2 * size / least);
-    float r = max(size, least) * (halo > .5 ? 3.2 : 1);
+    // in the haze the lamp fades sooner than its halo, which gets wider
+    float clear = Through(dist, p.z + Eye.z), core = halo > .5 ? sqrt(clear) : 1, wider = 1 + .5 * (1 - core);
+    shown *= halo > .5 ? core : clear;
+    float r = max(size, least) * (halo > .5 ? 3.2 * wider : 1);
     o.Clip = ToClip(p - p / dist * (dist < 3000 ? min(.5, dist * .1) : 25));          // far away the buildings are boxes around their real shape
     o.Clip.xy += info.xy * r / HalfViewport * o.Clip.w;
     if (shown < .02) o.Clip = float4(0, 0, -2, 1);
     o.Color = float4(color.rgb, shown);
-    o.At = float3(info.xy, halo);
+    o.At = float4(info.xy, halo, core);
     return o;
 }
 
@@ -1207,7 +1230,8 @@ float4 DotPS(DotOut i) : COLOR0
 {
     float d = length(i.At.xy), soft = max(fwidth(d), .001);
     if (i.At.z < .5) return float4(i.Color.rgb, 1) * i.Color.a * saturate((1 - d) / soft);
-    float core = saturate((.3125 - d) / soft + .5), ring = saturate((.6 - d) / soft + .5), wide = saturate((1 - d) / soft);
+    // the size of the lamp in its wider halo is worked out here: handed over by DotVS, an RTX card drew no lamp at all
+    float core = saturate((.3125 / (1.5 - .5 * i.At.w) - d) / soft + .5) * i.At.w, ring = saturate((.6 - d) / soft + .5), wide = saturate((1 - d) / soft);
     return float4(lerp(i.Color.rgb * (ring * .16 + wide * .10), lerp(i.Color.rgb, 1, .55), core), core) * i.Color.a;
 }
 
@@ -1222,9 +1246,9 @@ float4 NightSkyPS(SkyOut i) : COLOR0
         float3 right = normalize(float3(-SunDisc.y, SunDisc.x, 0));
         float2 m = float2(dot(ray, right), dot(ray, cross(SunDisc, right))) / sqrt(1 - SunSize * SunSize);
         float r = length(m), front = step(0, dot(ray, SunDisc));
-        c.rgb += (Hard(-r, -1.75) * .05 + Hard(-r, -1.3) * .07) * float3(.7, .75, 1) * front * StarLight * step(1, r);
+        c.rgb += (Hard(-r, -1.75) * .05 + Hard(-r, -1.3) * .07) * float3(.7, .75, 1) * front * StarLight * step(1, r) * (1 - SkyVeil(ray.z));
         float seas = max(max(Hard(-length(m - float2(-.30, .28)), -.34), Hard(-length(m - float2(.22, .42)), -.20)), Hard(-length((m - float2(.28, -.22)) / float2(1.2, 1)), -.26));
-        c.rgb = lerp(c.rgb, SunColor * float3(.86, .84, .90), seas * front);
+        c.rgb = lerp(c.rgb, SkyHazed(SunColor * float3(.86, .84, .90), ray.z), seas * front);
     }
     float2 way = normalize(ray.xy);
     // a low band behind each town that thins out to both sides, in two flat steps
@@ -1253,8 +1277,8 @@ DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : 
     o.Clip = ToClip(position * 7000);
     o.Clip.xy += info.xy * info.z * LineScale / HalfViewport * o.Clip.w;
     o.Clip.z = o.Clip.w * .99999;
-    o.Color = float4(color.rgb, StarLight);
-    o.At = float3(info.xy, 0);
+    o.Color = float4(color.rgb, StarLight * (1 - SkyVeil(position.z)));
+    o.At = float4(info.xy, 0, 1);
     return o;
 }
 
@@ -1491,9 +1515,9 @@ float4 NightBoxPS(NightFadeOut i) : COLOR0
 {
     Fades(i.At);
     float4 c = NightPS(i.Of);
-    float size = max(log2(distance(i.Of.World.xyz, Eye) / 1500), 0), one = exp2(floor(size));
+    float far = distance(i.Of.World.xyz, Eye), size = max(log2(far / 1500), 0), one = exp2(floor(size)), bright = .75 * Through(far, i.Of.World.z);
     float4 a = LitWindow(i.Of, one), b = LitWindow(i.Of, one * 2);
-    return float4(lerp(lerp(c.rgb, a.rgb, .75 * a.w), lerp(c.rgb, b.rgb, .75 * b.w), frac(size)), c.a);
+    return float4(lerp(lerp(c.rgb, a.rgb, bright * a.w), lerp(c.rgb, b.rgb, bright * b.w), frac(size)), c.a);
 }
 
 technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); PixelShader = compile ps_3_0 NightBoxPS(); } }

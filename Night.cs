@@ -337,7 +337,7 @@ sealed class NightLights : IDisposable
     }
 
     /// <summary>Before the picture: the light on the ground around the eye.</summary>
-    public int Prepare(double hour, Vector3 eye, Vector3 ahead, Flat origin)
+    public int Prepare(double hour, Vector3 eye, Vector3 ahead, Flat origin, Haze haze)
     {
         _lamps.SetValue(Night.Lamps(hour));
         _lit.SetValue(Night.Lit(hour));
@@ -356,7 +356,7 @@ sealed class NightLights : IDisposable
             {
                 var way = Vector2.Normalize(new Vector2(t.Middle.X - here.X, t.Middle.Y - here.Y));
                 float big = Math.Clamp(MathF.Sqrt(t.Size / 5000f), .25f, 1.1f), away = Math.Clamp((d - t.Reach * .6f) / 500, 0, 1);
-                _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1));
+                _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1) * FarAir.Through(haze, d, eye.Z));
             }
         _glow.SetValue(_glows);
         _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(.45f, 1, Math.Clamp(close / 500, 0, 1)));
