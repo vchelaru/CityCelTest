@@ -58,6 +58,8 @@ export async function open(site, query, before, run) {
         await send("Runtime.enable");
         await send("Page.enable");
         await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+        // as a page in front: without the focus MonoGame waits 20 ms in every frame, which no player has
+        await send("Emulation.setFocusEmulationEnabled", { enabled: true });
         await send("Page.addScriptToEvaluateOnNewDocument", { source: memory + before });
         await send("Page.navigate", { url: `${url}?${query}` });
         /** Until the city is there. */

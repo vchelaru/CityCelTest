@@ -80,11 +80,12 @@ public sealed class Costs
         Console.WriteLine(FormattableString.Invariant($"{p.Name + ",",-15} {p.Time}, {draws,6:0}, {triangles / 1e6,9:0.00}, {bytes,7:0}, {colored,7:0.00}, {calls,6:0.0}"));
         if (List) foreach (string line in _tally.Lines(Most)) Console.WriteLine(line);
         if (Gl) foreach (string line in GlCalls.Lines(Counted, draws)) Console.WriteLine(line);
+        if (Gl && OwnDraws.On) Console.WriteLine($"  OwnDraws: {renderer.Own.Draws} draws in the last frame, asked OpenGL {OwnDraws.Learned} times so far");
         Tell("draws", draws, p.Draws, "0");
         Tell("million triangles", triangles / 1e6, p.Triangles / 1e6, "0.00");
         Tell("bytes", bytes, p.Bytes, "0");
         Tell("times that a pixel is colored", colored, p.Colored, "0.00");
-        if (p.Calls > 0) Tell("calls into OpenGL for each draw", calls, p.Calls, "0.0");
+        if (p.Calls > 0 && OwnDraws.On) Tell("calls into OpenGL for each draw", calls, p.Calls, "0.0");
     }
 
     static void Tell(string what, double now, double most, string form)
