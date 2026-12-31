@@ -18,7 +18,7 @@ static class Spot
             if (w.Length == 1) return new("", "", 0, 0, 0, Map: true);
             if (w.Length == 3 && w[1] == "wide" && double.TryParse(w[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double wide) && wide > 0) return new("", "", 0, 0, 0, Map: true, Wide: wide);
             var place = w.Length == 3 && w[1] == "click" ? w[2].Split(',').Select(n => float.TryParse(n, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : float.NaN).ToArray() : [];
-            if (place.Length != 2 || !place.All(float.IsFinite)) throw new CliError($"'{text}': write it as map, or map wide <meters>, or map click <x,y>");
+            if (place.Length != 2 || !place.All(float.IsFinite)) throw new CliError($"'{text}': write it as map, or map click <x,y>, or map wide <meters>");
             return new("", "", 0, 0, 0, Click: new(place[0], place[1]));
         }
         bool above = w.Length >= 2 && w[^2] == "from" && w[^1] == "above";

@@ -157,7 +157,8 @@ public sealed class MapLabels
         var alone = new List<Sight>();
         foreach (var region in regions)
         {
-            var sights = MapSights.In(region).ToArray();
+            // what the player can drive into has a sign of its own, and its building needs no other
+            var sights = MapSights.In(region).Where(s => s.Town < 0 || places?.Any(p => Math.Abs(p.X - s.X) + Math.Abs(p.Y - s.Y) < 35) != true).ToArray();
             for (int i = 0; i < region.Hubs.Count; i++)
             {
                 var b = region.Hubs[i].Bounds;
@@ -185,7 +186,7 @@ public sealed class MapLabels
             var at = On((s.X, s.Y));
             if (!_free.Holds(at)) continue;
             var there = Box.At(at, new(32 * _unit));
-            if ((Fits(there) ? there : Beside(Box.At(at, new(6 * _unit)), there.Size, false, 40)) is { } free) Signs.Add((s, Take(free)));
+            if ((Fits(there) ? there : Beside(Box.At(at, new(6 * _unit)), there.Size, false, 60)) is { } free) Signs.Add((s, Take(free)));
         }
 
         // what stands at a place of its own, then the names of the towns, which are the most important ones, then what can stand beside a town

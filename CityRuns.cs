@@ -520,7 +520,7 @@ public sealed class CityRuns
         {
             Told(game);
             long before = Stopwatch.GetTimestamp();
-            game.ClickMap(game.OnMap(new(9200 - 600, 10000 + 150)));
+            game.JumpTo(new(9200 - 600, 10000 + 150));
             Console.WriteLine($"a jump to {game.Car.InWorld}: {Stopwatch.GetElapsedTime(before).TotalMilliseconds:F0} ms");
             return false;
         }
@@ -626,7 +626,7 @@ public sealed class CityRuns
         game.ShowMap(s.Map || s.Click != null, s.Wide);
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);
-        if (s.Click is { } click) game.ClickMap(game.OnMap(click));
+        if (s.Click is { } click) game.JumpTo(click);
         else if (s.Map || s.Stays) { }
         else if (s.On is { } on)
         {

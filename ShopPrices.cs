@@ -1,0 +1,51 @@
+using System.Globalization;
+
+namespace CityCelTest;
+
+/// <summary>The player's money, in all shops. It lasts until the game is closed.</summary>
+public sealed class Purse(long money)
+{
+    public long Money { get; private set; } = money;
+
+    /// <summary>False: there is too little, and nothing is paid.</summary>
+    public bool Pay(long costs)
+    {
+        if (costs > Money) return false;
+        Money -= costs;
+        return true;
+    }
+}
+
+/// <summary>shops.txt: what gas costs for a liter, and a repair for each percent of damage, by the file of the car.</summary>
+public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs)
+{
+    /// <summary>Throws a FormatException that names the line.</summary>
+    public static ShopPrices Parse(string text)
+    {
+        int? gas = null;
+        var repairs = new Dictionary<string, int>();
+        int number = 0;
+        foreach (var raw in text.Split('\n'))
+        {
+            number++;
+            var words = raw.Split('#')[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) continue;
+            int Yen(string word) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int yen) && yen > 0 ? yen : throw new FormatException($"shops.txt, line {number}: a price is a whole number of yen above 0, not '{word}'");
+            if (words is ["gas", var liter]) gas = Yen(liter);
+            else if (words is ["repair", var car, var percent]) repairs[$"cars/{car}.txt"] = Yen(percent);
+            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, or repair <car> <yen>");
+        }
+        if (gas == null) throw new FormatException("shops.txt has no price of gas");
+        return new(gas.Value, repairs);
+    }
+
+    /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>
+    public long Repair(string car, int damage) => (long)Repairs.GetValueOrDefault(car) * damage;
+
+    /// <summary>As much as is missing, or as the money buys.</summary>
+    public (double Liters, long Costs) Fill(double missing, long money)
+    {
+        long costs = (long)Math.Ceiling(missing * Gas);
+        return costs <= money ? (missing, costs) : ((double)money / Gas, money);
+    }
+}

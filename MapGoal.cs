@@ -1,0 +1,57 @@
+using CityGen;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Flat = System.Numerics.Vector2;
+
+namespace CityCelTest;
+
+/// <summary>
+/// The open map in the game, and the destination that a click or A sets on it: on the closest road, or where a sign or a goal of a quest stands for. The line leads there as to a quest.
+/// It goes when the car arrives, or with a click on its flag. Only this computer knows of it.
+/// </summary>
+public sealed partial class CityGame
+{
+    const float Arrived = 14;                // m: from any lane of the road that it is on
+
+    /// <summary>Where the player wants to go.</summary>
+    internal Flat? Destination { get; private set; }
+    IEnumerator<Flat?>? _toRoad;             // looks for the road closest to it
+
+    /// <summary>Where the line leads: the player's own destination first, and then that of the quest.</summary>
+    Flat? Leads => Destination ?? Goal;
+    /// <summary>For tests: where the line that is on the maps leads.</summary>
+    internal Flat? LineTo => _route is { Leads: true } line ? line.Goal : null;
+
+    /// <summary>One frame of the open map.</summary>
+    void MoveMap(KeyboardState keys, MouseState mouse, MouseState lastMouse, GamePadState pad, GamePadState lastPad, float seconds)
+    {
+        _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
+        if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is not { } at) return;
+        var sign = _worldMap.Hand.Under(at, _worldMap.Targets)?.Place;
+        bool again = Destination is { } old && (sign == old || WorldMap.OnFlag(_worldMap.Now.ToPicture(old.X, old.Y), at, WindowSize));
+        (Destination, _toRoad) = (again ? null : sign ?? _worldMap.Now.ToLand(at), null);
+        if (!again && sign == null) _toRoad = Road(Destination!.Value).GetEnumerator();
+    }
+
+    /// <summary>Every frame: the flag goes to the closest road as soon as that is found, and away when the car is there.</summary>
+    void StepDestination()
+    {
+        if (_toRoad != null)
+        {
+            _toRoad.MoveNext();
+            if (_toRoad.Current is not { } road) return;
+            (Destination, _toRoad) = (road, null);
+        }
+        if (!_worldMap.Open && Destination is { } to && Flat.Distance(to, _car.State.InWorld) < Arrived) Destination = null;
+    }
+
+    IEnumerable<Flat?> Road(Flat land)
+    {
+        foreach (var spots in Spots(land))
+            if (spots == null) yield return null;
+            else yield return LaneSpots.First(spots, null, _car.Values).Position;
+    }
+
+    /// <summary>The places that the player can drive into, for the map.</summary>
+    IEnumerable<Sight> Openings() => _story.Book.Spots.Where(s => s.Opens != null).Select(s => new Sight(s.Opens!, s.Place.X, s.Place.Y));
+}

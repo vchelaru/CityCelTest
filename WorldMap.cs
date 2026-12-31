@@ -60,7 +60,7 @@ sealed class WorldMap
         return MapLabels.View(all, window.X, window.Y);
     }
 
-    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null, IReadOnlyList<OnMap>? others = null, IEnumerable<Sight>? places = null, bool wait = false)
+    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null, IReadOnlyList<OnMap>? others = null, IEnumerable<Sight>? places = null, System.Numerics.Vector2? destination = null, bool wait = false)
     {
         var window = new Point(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
         var there = around.Regions.Select(r => r.Built.Region).ToArray();
@@ -104,6 +104,7 @@ sealed class WorldMap
         Box On(Box b) => _labeled.ToLand(b.Middle) is var p ? Box.At(now.ToPicture(p.X, p.Y), b.Size) : b;
         var targets = _labels!.Signs.Select(s => new MapTarget(On(s.At).Middle, new((float)s.Sight.X, (float)s.Sight.Y), Called(s.Sight))).ToList();
         if (goal is { } aim) targets.Insert(0, new(now.ToPicture(aim.Place.X, aim.Place.Y), aim.Place.ToNumerics(), aim.Name));
+        if (destination is { } own) targets.Add(new(now.ToPicture(own.X, own.Y), own, "Destination"));
         Targets = targets;
 
         sprites.Begin(samplerState: SamplerState.LinearClamp);
@@ -112,7 +113,12 @@ sealed class WorldMap
         sprites.End();
         if (route != null) (_route ??= new RouteLine(device)).Draw(route, now, 8 * unit);
         sprites.Begin(samplerState: SamplerState.LinearClamp);
-        foreach (var (sight, was) in _labels.Signs) if (On(was) is var at) sprites.Draw(Sign(device, sight.Kind, (int)at.Size.X), new Vector2(MathF.Round(at.X0), MathF.Round(at.Y0)), Color.White);
+        foreach (var (sight, was) in _labels.Signs)
+        {
+            var at = On(was);
+            if (close && sight.Town >= 0) sprites.Draw(dot, at.Middle, null, Color.White * .7f, 0, new Vector2(.5f), at.Size.X + 4 * unit, SpriteEffects.None, 0);        // on the red of its building
+            sprites.Draw(Sign(device, sight.Kind, (int)at.Size.X), new Vector2(MathF.Round(at.X0), MathF.Round(at.Y0)), Color.White);
+        }
         if (goal is var (place, _))
             for (int i = 0; i < 2; i++) sprites.Draw(dot, now.ToPicture(place.X, place.Y), null, i == 0 ? Ink : new Color(244, 136, 44), MathHelper.PiOver4, new Vector2(.5f), (i == 0 ? 22 : 14) * unit, SpriteEffects.None, 0);
         foreach (var name in _labels.Names)
@@ -126,6 +132,7 @@ sealed class WorldMap
             else for (int i = 0; i < 8; i++) sprites.DrawString(font, text, middle + new Vector2(MathF.Cos(i * MathHelper.PiOver4), MathF.Sin(i * MathHelper.PiOver4)) * 2 * unit, Ink, name.Angle, half, name.Size, SpriteEffects.None, 0);
             sprites.DrawString(font, text, middle, Color.White, name.Angle, half, name.Size, SpriteEffects.None, 0);
         }
+        if (destination is { } to) Flag(now.ToPicture(to.X, to.Y));
         _arrow ??= Arrow(device);
         foreach (var o in others ?? [])
         {
@@ -141,15 +148,34 @@ sealed class WorldMap
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
-        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: put the car on the nearest road     B or Back: close the map"
-            : "Click: put the car on the nearest road     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     B or Back: close the map"
+            : "Click: set or remove your destination     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
         var wide = font.MeasureString(keys);
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
         sprites.DrawString(font, keys, new Vector2((window.X - wide.X * size) / 2, (below + window.Y - wide.Y * size) / 2), Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
         sprites.End();
 
+        // on its pole, whose foot is the place
+        void Flag(Vector2 at)
+        {
+            at = new(MathF.Round(at.X), MathF.Round(at.Y));
+            void Bar(float x, float y, float wide, float high, Color color) => sprites.Draw(dot, at + new Vector2(x, y) * unit, null, color, 0, Vector2.Zero, new Vector2(wide, high) * unit, SpriteEffects.None, 0);
+            Bar(-3.5f, -FlagHigh - 2, 7, FlagHigh + 4, Ink);
+            Bar(-3.5f, -FlagHigh - 2, 27, 19, Ink);
+            Bar(-1.5f, -FlagHigh, 3, FlagHigh, Color.White);
+            Bar(1.5f, -FlagHigh, 20, 15, new Color(236, 0, 140));                    // as the line
+        }
         void Stroke(Vector2 a, Vector2 b, float wide, Color color) =>
             sprites.Draw(dot, (a + b) / 2, null, color, MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(.5f), new Vector2(Vector2.Distance(a, b), wide), SpriteEffects.None, 0);
+    }
+
+    const float FlagHigh = 32;
+
+    /// <summary>Whether a pixel is on the flag of the destination, which stands at another one.</summary>
+    public static bool OnFlag(System.Numerics.Vector2 foot, System.Numerics.Vector2 pixel, Point window)
+    {
+        var off = (pixel - foot) / MapLabels.Unit(window.X, window.Y);
+        return off.X is > -10 and < 26 && off.Y is > -FlagHigh - 4 and < 10;
     }
 
     static string Called(Sight s) => s.Name != "" ? s.Name : char.ToUpperInvariant(s.Kind[0]) + s.Kind[1..].Replace('_', ' ');
@@ -201,7 +227,7 @@ sealed class WorldMap
     /// <summary>From close by a road is as wide as it is. stroke: draws a line of a width in pixels. size: of the picture.</summary>
     public static void Roads(Action<Vector2, Vector2, float, Color> stroke, IReadOnlyList<Freeway> roads, MapView view, float unit, Point size)
     {
-        float Wide(Freeway f) => Math.Max((1.55f + (float)f.Half * .218f) * unit, (float)((f.Half * 2 + 1) * view.Scale));         // 2.6 with one lane each way, 3.6 for a freeway
+        float Wide(Freeway f) => Math.Max((1.55f + (float)f.Half * .218f) * unit, (float)((f.Half * 2 + 2) * view.Scale));         // 2.6 with one lane each way, 3.6 for a freeway
         var tunnels = roads.SelectMany(f => MapSights.Parts(f, "tunnel").Select(t => (Road: f, t.From, t.To))).ToArray();
         foreach (bool edge in new[] { true, false })
             foreach (var f in roads) Line(f, 0, f.Line.Length, Wide(f) + (edge ? 2.6f * unit : 0), edge ? Ink : f.Narrow ? Color.White : new Color(255, 214, 92));
@@ -246,10 +272,10 @@ sealed class WorldMap
                 a = On(f, from + (to - from) * Math.Min(i, n) / n);
             }
         }
-        // more: so much longer at both ends, so that no gap opens in a bend
+        // more: at least so much longer at both ends, so that no gap opens in a bend
         void Stroke(Vector2 a, Vector2 b, float wide, Color color, float more = 0)
         {
-            var past = a == b ? default : Vector2.Normalize(b - a) * more;
+            var past = a == b || more == 0 ? default : Vector2.Normalize(b - a) * Math.Max(more, wide * .05f);
             stroke(a - past, b + past, wide, color);
         }
     }

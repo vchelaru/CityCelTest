@@ -139,6 +139,6 @@ public sealed class MapHand
         return best;
     }
 
-    /// <summary>The place on the land that a pixel stands for: that of a sign or a goal there, or else what is under it.</summary>
-    public Flat Place(Flat pixel, IReadOnlyList<MapTarget> targets) => Find(pixel, targets, 14)?.Place ?? View.ToLand(pixel);
+    /// <summary>The sign or goal at a pixel.</summary>
+    public MapTarget? Under(Flat pixel, IReadOnlyList<MapTarget> targets) => Find(pixel, targets, 14);
 }

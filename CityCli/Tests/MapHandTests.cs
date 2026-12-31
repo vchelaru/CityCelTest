@@ -118,6 +118,6 @@ public class MapHandTests
         for (int i = 0; i < 60; i++) Pad(hand, i == 0 ? new(-.3f, 0) : default, targets: sign);
         Assert.Equal("Paint shop", hand.On?.Name);
         Assert.Equal(sign.At, Pad(hand, button: Buttons.A, targets: sign));
-        Assert.Equal(sign.Place, hand.Place(sign.At + new Flat(5, 5), [sign]));
+        Assert.Equal(sign.Place, hand.Under(sign.At + new Flat(5, 5), [sign])?.Place);
     }
 }

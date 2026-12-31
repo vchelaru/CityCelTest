@@ -13,9 +13,10 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
 | C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
 | R | Restart, in the window of Start | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
-| M | Back (View) | map, which opens on the town around the car. The wheel, + and - or the right stick zoom, as far out as the whole land; dragging, W, A, S, D or the arrow keys move it. With a gamepad the left stick moves a ring, which takes the map along at the edge. Click or A: put the car on the nearest road there, or by what the sign there stands for; a ring shows where, and M and R wait until it is there. M, Back or B: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
+| M | Back (View) | map, which opens on the town around the car. The wheel, + and - or the right stick zoom, as far out as the whole land; dragging, W, A, S, D or the arrow keys move it. With a gamepad the left stick moves a ring, which takes the map along at the edge. Click or A: a flag as your destination, on the nearest road or at what the sign there stands for, and the line leads to it, before that of a quest. Again on the flag: no destination. It goes when you arrive. M, Back or B: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge, at the end of a road from Sakura. Yatsuda is a valley of rice fields with dirt tracks, and no road leads into it |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
+| Enter | | in the circle of a shop: go in. Esc leaves. The gas station and the repair shop are on Yukemuri, the main road of Yunohana: Enter fills the tank, or repairs the car |
 | Enter | | in the circle of the paint shop, in front of the white storehouse on Yubatake in Yunohana: go in. W, A, S, D or the arrow keys choose a look, Enter buys it or puts on one you own, Esc leaves. With the mouse, a click on a card does the same |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
@@ -24,7 +25,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | F | | repair the car and fill its tank |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -54,7 +55,8 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 - `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
-- `paint.txt`: the money that the game starts with, the looks of the paint shop with their prices, and which cars can be painted. A look belongs to the car it was bought for. Press H to see a change: the money and the looks you have stay. They last until the game is closed.
+- `shops.txt`: the price of gas, and of a repair for each car. Press H to see a change.
+- `paint.txt`: the money that the game starts with, from how much damage on a car is not painted, the looks of the paint shop with their prices, and which cars can be painted. A look belongs to the car it was bought for. Press H to see a change: the money and the looks you have stay. They last until the game is closed.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.
 
 - `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
