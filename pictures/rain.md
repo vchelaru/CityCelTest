@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-rain/hail-panel.jpg"><img src="2026-12-30-rain/hail-panel.jpg" width="480" alt="K: the slider Precipitation, with Rain or Hail under it"></a><br>
+K: the slider Precipitation, with Rain or Hail under it
+
 <a href="2026-12-30-rain/hail.jpg"><img src="2026-12-30-rain/hail.jpg" width="480" alt="Hail: 30 and 100 %, in light wind and at EF1, low at the ground, and at night"></a><br>
 Hail: 30 and 100 %, in light wind and at EF1, low at the ground, and at night
 

@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/hail.jpg" width="360" alt="Hail: 30 and 100 %, in light wind and at EF1, low at the ground, and at night"></a>
+<a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
 
 ## [Clouds](clouds.md)
 
