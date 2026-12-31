@@ -383,8 +383,8 @@ sealed class SharedTraffic
             if (Tells && !Gives(things, c, o, from, m)) continue;
             o.Net ??= new() { GoesOn = 1 };
             o.Net.Delay = delay;
-            o.Net.Take(head.Stamp, m.Pose, _time);
-            (o.Last, o.Heard) = (m, _time);
+            o.Net.Take(head.Stamp, m.Pose, _party.Now);                        // not _time, which is still before this frame: after a long one the news would seem to have come early
+            (o.Last, o.Heard) = (m, _party.Now);
         }
     }
 

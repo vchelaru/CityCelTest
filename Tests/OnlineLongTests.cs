@@ -430,4 +430,30 @@ public class OnlineLongTests(ITestOutputHelper output)
             Assert.All(dents, d => Assert.Equal(dents[0], d));
         }
     }
+
+    /// <summary>A guest's computer stands still for a moment, and the news of that time come all at once. Then the traffic is again where the host has it: far cars were ahead for half a minute.</summary>
+    [Theory, InlineData(1), InlineData(4)]
+    public void Traffic_is_right_again_after_a_guest_stood_still(double stall)
+    {
+        var (net, all) = SharedTrafficTests.Begin(40, .01, 0, (new(65, 50), 0), (new(560, 30), 0));
+        SharedTrafficTests.Run(net, all, 20);
+        SharedTrafficTests.Run(net, all[..1], stall);
+        SharedTrafficTests.Run(net, all, 1);
+        int far = 0;
+        double most = 0;
+        SharedTrafficTests.Run(net, all, 3, () =>
+        {
+            foreach (var o in all[1].Cars.All)
+            {
+                var h = all[0].Cars.All[o.Number];
+                if (o.Doing != Doing.Driving || h.Doing != Doing.Driving || h.Speed < 6 || all[1].Shared.Came(o) % 4 != h.Came % 4) continue;
+                if (Vector2.Distance(new((float)o.X, (float)o.Y), all[1].Car.State.InWorld) > 380) far++;
+                double ahead = ((o.X - h.X) * Math.Cos(h.Heading) + (o.Y - h.Y) * Math.Sin(h.Heading)) / h.Speed;
+                if (Math.Abs(ahead) > Math.Abs(most)) most = ahead;
+            }
+        });
+        output.WriteLine($"{far} times a far car, at most {most:F2} s ahead");
+        Assert.InRange(far, 50, 100000);
+        Assert.InRange(most, -.2, .2);
+    }
 }
