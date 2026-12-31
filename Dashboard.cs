@@ -68,7 +68,7 @@ public sealed class Dashboard
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
         _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", car.Redline / 1000);
         yield return null;
-        _speed = Dial(Margin, 1, _speedTop, _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
+        _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
         yield return null;
 
         var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = 8, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
