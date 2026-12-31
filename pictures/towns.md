@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/shared-floors-night.jpg"><img src="2026-12-31-towns/shared-floors-night.jpg" width="480" alt="The same at night: only which windows are lit is different"></a><br>
+The same at night: only which windows are lit is different
+
+<a href="2026-12-31-towns/shared-floors-day.jpg"><img src="2026-12-31-towns/shared-floors-day.jpg" width="480" alt="Prototype, not in the game: narrow shop buildings put together from shared floors, by day. Above as now, below the prototype"></a><br>
+Prototype, not in the game: narrow shop buildings put together from shared floors, by day. Above as now, below the prototype
+
 <a href="2026-12-31-towns/mark83-before-after.jpg"><img src="2026-12-31-towns/mark83-before-after.jpg" width="480" alt="Paving beside a bend no longer shows through the sidewalk (mark 83): before and after"></a><br>
 Paving beside a bend no longer shows through the sidewalk (mark 83): before and after
 
