@@ -251,11 +251,11 @@ public class CloudTests
     }
 
     [Theory]
-    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line 17: 'lumps' is missing")]
-    [InlineData("models rag shred", "models rug shred", "clouds.txt line 35: no model line above has the name 'rug'")]
+    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line #: 'lumps' is missing")]
+    [InlineData("models rag shred", "models rug shred", "clouds.txt line #: no model line above has the name 'rug'")]
     [InlineData("\nseed ", "\n# ", "clouds.txt has no seed")]
     public void A_mistake_is_told_with_its_line(string from, string to, string told) =>
-        Assert.StartsWith(told, Assert.Throws<FormatException>(() => CloudPlan.Parse(Text.Replace(from, to))).Message);
+        Assert.StartsWith(told.Replace("#", $"{Text[..Text.IndexOf(from)].Count(c => c == '\n') + 1}"), Assert.Throws<FormatException>(() => CloudPlan.Parse(Text.Replace(from, to))).Message);
 }
 
 [Collection("pictures")]
