@@ -7,9 +7,9 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, WheelDust, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, WheelDust, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, WheelsAmount, FireAmount, FireSmoke, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
-    public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
+    public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, HitLeaves, BushLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -26,6 +26,7 @@ public sealed class CarEffects
     const float Heavy = 1.8f, Press = 1.5f;                 // from what load a tire scrubs even without sliding, and how much
     const float MarkFrom = 1.1f, Soft = 4;   // in m/s of a tire that slides under its normal load
     const float SmokeRate = 24, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hottest, and puffs of the exhaust
+    const float FlameRate = 26, SootRate = 9;               // per second, of one wreck
     const int Cluster = 3;
     const float UsualTire = .13f;                           // m wide: a wider one makes bigger puffs
     const float Cooling = .5f;                              // seconds from the hottest to cold
@@ -50,7 +51,7 @@ public sealed class CarEffects
     const float Settled = 1.5f;                             // the most load that counts: a hit throws a car onto two wheels for a moment
 
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
-    public readonly Puffs Puffs = new(512, 256);
+    public readonly Puffs Puffs = new(512, 256, 768);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
     public readonly Shards Shards = new(1024, 2500);
@@ -328,6 +329,25 @@ public sealed class CarEffects
 
     /// <summary>From the car to the world, as the body is drawn, however far it leans.</summary>
     static Matrix4x4 Body(in CarState s) => Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading) * Matrix4x4.CreateTranslation(new(s.Position, s.Height));
+
+    /// <summary>One step of a fire on a wreck: flames that lick up all over a place, and black smoke from above them. along, across: half the size of that place.</summary>
+    /// <param name="due">Shares of the next flame and of the next puff of smoke.</param>
+    public void Burn(Vector3 at, Vector3 along, Vector3 across, Vector3 velocity, ref Vector2 due)
+    {
+        due += new Vector2(FlameRate * Settings.FireAmount, SootRate * Settings.FireSmoke) * (float)Car.Step;
+        var fires = Puffs.Fires!;
+        if (due.X >= 1)
+        {
+            due.X -= 1;
+            // the middle ones are the largest
+            float x = fires.Made * .618f % 1 * 2 - 1, y = fires.Made * .755f % 1 * 2 - 1, middle = 1 - .5f * MathF.Abs(y);
+            fires.Add(at + along * x + across * y, velocity * .5f + new Vector3(0, 0, .3f), PuffKind.Flame, .5f * middle + .1f, .25f * middle, Time);
+        }
+        if (due.Y < 1) return;
+        due.Y -= 1;
+        float side = fires.Made * .570f % 1 * 2 - 1;
+        fires.Add(at + across * (side * .7f) + new Vector3(0, 0, .45f), velocity * .3f + new Vector3(0, 0, .8f), PuffKind.Soot, 3.2f, .5f, Time);
+    }
 
     /// <summary>One step of the steam from the hood: clouds of a few puffs each, that swell while they rise and then get thin.</summary>
     /// <param name="bad">0 to 1.</param>

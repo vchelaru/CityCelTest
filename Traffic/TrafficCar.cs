@@ -81,6 +81,8 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     public bool Keep;
     /// <summary>Another number each time that it comes into the world.</summary>
     public byte Came { get; internal set; }
+    /// <summary>It was hit so hard that it never drives again, until it has left the world.</summary>
+    public bool Wrecked { get; set; }
     /// <summary>The player whose computer says how it moves, because that one hit it. 0: this one.</summary>
     public int By { get; internal set; }
 

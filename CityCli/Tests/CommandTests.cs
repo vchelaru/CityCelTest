@@ -71,13 +71,30 @@ public class CommandTests
         Assert.Contains("bathhouse", f.Run("check").Text.Split("buildings/: ")[1]);
         f.FillModels();
         Assert.Equal(0, f.Run("check").Code);
-        foreach (var file in new[] { "bathhouse.txt", "bathhouse.py" })
+        foreach (var (file, text) in new[] { ("buildings/bathhouse.txt", "width 9\ndepth 8\nwall wall_cream\n"), ("buildings/bathhouse.py", "") })
         {
-            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(1));
+            // a new time is no change: git gives every file one, in any order
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, file), DateTime.UtcNow.AddMinutes(1));
+            Assert.Equal(0, f.Run("check").Code);
+            f.Write(file, text + "# changed\n");
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, file), DateTime.UtcNow.AddYears(-1));
             Assert.Equal(1, f.Run("check").Code);
-            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(-1));
+            f.Write(file, text);
         }
         Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "bathhouse" && p.Paint[0] == "wall_mint");
+    }
+
+    /// <summary>Otherwise the first picture that somebody takes builds them again, in the folder that the user plays from.</summary>
+    [Fact]
+    public void The_models_of_our_own_buildings_are_made_from_the_files_that_are_there()
+    {
+        using var f = new Folder();
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"))) f.Write("buildings/" + Path.GetFileName(file), File.ReadAllText(file));
+        City.Open();
+        var own = Catalog.Own.SelectMany(t => t.Far ? new[] { t.Name, "far_" + t.Name } : [t.Name]).ToArray();
+        Assert.Empty(CityFiles.ToExport(own));
+        f.Write("buildings/diner.py", "changed");
+        Assert.Equal(["diner", "far_diner"], CityFiles.ToExport(own).Order());               // and the one for far away follows from the same file
     }
 
     static CityRuns.Shot At(string spot) => Spot.Read(spot, City.Build());

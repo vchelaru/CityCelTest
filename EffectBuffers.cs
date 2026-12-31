@@ -209,6 +209,9 @@ public sealed class EffectBuffers : IDisposable
     /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>
     public System.Numerics.Vector3 WaterColor { set => _water.Color = value; }
 
+    /// <summary>Is it night? Then the small bits of a crash have another shader.</summary>
+    public bool Night { set => _shards.Night = value; }
+
     /// <summary>As WaterBuffers.Late.</summary>
     public float WaterLate { set => _water.Late = value; }
 

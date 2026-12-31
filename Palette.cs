@@ -10,10 +10,13 @@ public sealed class Palette
     readonly Dictionary<string, int> _number = new();
     readonly List<(Color Light, Color Mid, Color Shade)> _colors = new();
 
+    /// <summary>What it was read from.</summary>
+    public string Text { get; }
+
     public Palette(string path)
     {
         int line = 0;
-        foreach (var raw in File.ReadLines(path))
+        foreach (var raw in (Text = File.ReadAllText(path)).Split('\n'))
         {
             line++;
             int comment = raw.IndexOf("# ", StringComparison.Ordinal);

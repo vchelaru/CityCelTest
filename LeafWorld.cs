@@ -15,6 +15,8 @@ sealed class LeafWorld(Around around, Palette palette) : ILeafWorld
     public required World Near;
     readonly (Batch Batch, BitKind Falls, uint Light, uint Shade, (double X, double Y)[] Trunks)[] _trees = around.Batches.Where(b => b.Trees && !b.Small && b.Full == 0).Select(b => (b, LeafSorts.Of(b.Model.Name)))
         .Where(t => t.Item2 != null).Select(t => (t.b, t.Item2!.Value.Falls, Lit(palette, t.Item2.Value.Material), Shaded(palette, t.Item2.Value.Material), Catalog.Kind(t.b.Model.Name) is "woods" or "cedars" ? Catalog.Trunks(t.b.Model.Name).ToArray() : [(0, 0)])).ToArray();
+    readonly (Batch Batch, BitKind Falls, uint Light, uint Shade, (double X, double Y)[] Trunks)[] _bushes = around.Batches.Where(b => b.Model.Name == LeafSorts.Bush)
+        .Select(b => (b, BitKind.Leaf, Lit(palette, "leaf"), Shaded(palette, "leaf"), new[] { (0d, 0d) })).ToArray();
     readonly LooseGround _ground = new(around.Regions.Select(r => r.Built).ToArray());
     readonly (uint Light, uint Shade) _wood = (Lit(palette, "trunk"), Shaded(palette, "trunk"));
 
@@ -24,9 +26,13 @@ sealed class LeafWorld(Around around, Palette palette) : ILeafWorld
     public GroundPoint GroundAt(Flat p, float below) => Near.GroundAt(p, below);
     public bool IsSolid(Flat3 p) => Near.PushOut(new(p.X, p.Y), .05f, p.Z) != Flat.Zero;
 
-    public void Crowns(Flat at, float reach, List<Crown> into)
+    public void Crowns(Flat at, float reach, List<Crown> into) => Find(_trees, .66f, .28f, at, reach, into);
+    public void Bushes(Flat at, float reach, List<Crown> into) => Find(_bushes, .45f, .4f, at, reach, into);
+
+    /// <summary>middle, half: of a crown, as shares of the height of its model.</summary>
+    void Find((Batch, BitKind, uint, uint, (double X, double Y)[])[] all, float middle, float half, Flat at, float reach, List<Crown> into)
     {
-        foreach (var (b, falls, light, shade, trunks) in _trees)
+        foreach (var (b, falls, light, shade, trunks) in all)
         {
             var shift = new Flat(b.From.X - Origin.X, b.From.Y - Origin.Y);
             bool Far(Vector3 center, float radius) => Flat.Distance(new Flat(center.X, center.Y) + shift, at) > reach + radius;
@@ -56,7 +62,7 @@ sealed class LeafWorld(Around around, Palette palette) : ILeafWorld
                         var foot = new Flat((float)(trunks[k].X * cos - trunks[k].Y * sin), (float)(trunks[k].X * sin + trunks[k].Y * cos));
                         var p = new Flat(c.Place.X, c.Place.Y) + shift + foot;
                         if (Flat.Distance(p, at) > reach) continue;
-                        into.Add(new(new(p, c.Place.Z + foot.X * c.Paint.Y + foot.Y * c.Paint.Z + high * grown * .66f), wide * MathF.Min(grown, 1.2f), high * grown * .28f, falls, light, shade, _wood.Light, _wood.Shade));
+                        into.Add(new(new(p, c.Place.Z + foot.X * c.Paint.Y + foot.Y * c.Paint.Z + high * grown * middle), wide * MathF.Min(grown, 1.2f), high * grown * half, falls, light, shade, _wood.Light, _wood.Shade));
                     }
                 }
             }
