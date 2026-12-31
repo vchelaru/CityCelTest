@@ -32,7 +32,7 @@ public sealed class HazeNow
     /// <summary>From what shows now, also in the middle of another glide.</summary>
     public void Glide(Haze haze, float seconds) => (_from, _to, _passed, _seconds) = (Now, haze, 0, seconds);
 
-    float _damp, _washed;
+    float _damp, _washed, _thin = 1;
     RainPlan _rain = new();
 
     /// <summary>In a tunnel the haze of the rain begins where the roof ends, so many meters ahead.</summary>
@@ -46,7 +46,7 @@ public sealed class HazeNow
             var clear = Haze.Between(Now, Haze.None, _rain.Clears * _washed * (1 - _damp));
             if (_damp == 0) return clear;
             // no rain makes it thinner than it is without
-            var wet = Haze.Between(clear, _rain.Haze, Wet);
+            var wet = Haze.Between(clear, _rain.Haze, Wet * _thin);
             float begins = MathHelper.Lerp(clear.Begins, _rain.Haze.Begins, OnClouds);      // close by first, or light rain would have none where the drops end
             return new(Math.Min(clear.Begins, begins) + Covered * Wet, Math.Min(clear.Deep, wet.Deep), Math.Max(clear.Most, wet.Most));
         }
@@ -56,10 +56,10 @@ public sealed class HazeNow
     public float Wet => _damp;
 
     /// <summary>The share of it on the clouds: nearly all of what lies on the land early in the rain, as where it begins.</summary>
-    public float OnClouds => 1 - MathF.Pow(1 - Wet, 4);
+    public float OnClouds => 1 - MathF.Pow(1 - Wet * _thin, 4);
 
-    /// <summary>As after a long time with this much rain, 0 to 1.</summary>
-    public void Settle(float rain, RainPlan plan) => (_damp, _washed, _rain) = (plan.Shows(rain), rain, plan);
+    /// <summary>As after a long time with this much rain, 0 to 1. thin: the share of the rain's haze that what falls has.</summary>
+    public void Settle(float rain, RainPlan plan, float thin = 1) => (_damp, _washed, _rain, _thin) = (plan.Shows(rain), rain, plan, thin);
 
     /// <summary>How much of the rain's haze there is, and of the clear air after it, 0 to 1.</summary>
     public (float Damp, float Washed) Air => (_damp, _washed);
@@ -67,12 +67,13 @@ public sealed class HazeNow
     public void Settle((float Damp, float Washed) air, RainPlan plan) => (_damp, _washed, _rain) = (air.Damp, air.Washed, plan);
 
     /// <summary>Every step of the car. rain: how hard it falls, 0 to 1.</summary>
-    public void Weather(float seconds, float rain, RainPlan plan)
+    public void Weather(float seconds, float rain, RainPlan plan, float thin = 1)
     {
         _rain = plan;
         float by = seconds / plan.Comes;
         // what shows glides. The rain itself would bring a tenth of the haze in the first step, as a light rain already shows much of it
         float shows = plan.Shows(rain);
+        _thin = _damp == 0 ? thin : thin > _thin ? Math.Min(_thin + by, thin) : Math.Max(_thin - by, thin);
         _damp = shows > _damp ? Math.Min(_damp + by, shows) : Math.Max(_damp - by, shows);
         _washed = rain > 0 ? Math.Max(_washed, Math.Min(_washed + by, rain)) : Math.Max(_washed - seconds / plan.Stays, 0);
     }

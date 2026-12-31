@@ -15,7 +15,8 @@ namespace CityCelTest;
 /// <summary>A window with sliders that a key opens, to try other values while driving. Below the clock, beside what a talk on the radio and the dials cover.</summary>
 public sealed class SliderPanel
 {
-    const float Edge = 24, Each = 50, Narrow = 316;
+    const float Edge = 24, Narrow = 316;
+    readonly float _each;                                                       // the height of a row
     /// <summary>From where on each level of the EF scale is, in m/s at the ground: 65, 86, 111, 136, 166 and 201 mph.</summary>
     static readonly (float At, string Name)[] Tornados = [(29, "EF0"), (38, "EF1"), (50, "EF2"), (61, "EF3"), (74, "EF4"), (90, "EF5")];
 
@@ -27,14 +28,15 @@ public sealed class SliderPanel
     readonly List<GraphicalUiElement> _hidden = new();
     readonly Palette _palette;
     Dial? _dial;
+    readonly List<(RadioButton Button, Func<bool> Now)> _choices = new();
     readonly List<float> _shown = new();
     bool _following;
     float _next = 24;                                                           // where the next row begins
 
     /// <summary>After the dashboard, which starts Gum.</summary>
-    SliderPanel(Palette palette, string title, string key, float width, Action usual)
+    SliderPanel(Palette palette, string title, string key, float width, Action usual, float each = 50)
     {
-        _palette = palette;
+        (_palette, _each) = (palette, each);
         Panel(_all, 14, palette);
         Tab(_all, 18, -18, 18, palette).Text = title;
         Press("Reset", Edge, 90, usual);
@@ -78,13 +80,14 @@ public sealed class SliderPanel
     /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to. strike: what the button Lightning does.</summary>
     public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading, Action strike)
     {
-        var panel = new SliderPanel(palette, "Clouds and rain", "K", 422, () => sky.Set(plan().Sky));
+        var panel = new SliderPanel(palette, "Clouds, rain, hail", "K", 422, () => sky.Set(plan().Sky), 44);     // tight, or it would reach the dials
         panel.Press("Lightning", Edge + 100, 110, strike);
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
         panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);
         panel.Turns("Wind direction", heading, () => sky.Now.Wind, way => sky.Set(sky.Now.Toward(way)));
         panel.Row("Height", 200, 2000, 10, () => sky.Now.Foot, Meters, x => sky.Set(sky.Now with { Foot = x }));
-        panel.Row("Rain", 0, 1, .01f, () => sky.Now.Rain, Share, x => sky.Set(sky.Now with { Rain = x }));
+        panel.Row("Precipitation", 0, 1, .01f, () => sky.Now.Rain, Share, x => sky.Set(sky.Now with { Rain = x }));
+        panel.Choose(("Rain", () => !sky.Now.Hail, () => sky.Set(sky.Now with { Hail = false })), ("Hail", () => sky.Now.Hail, () => sky.Set(sky.Now with { Hail = true })));
         return panel;
     }
 
@@ -137,10 +140,32 @@ public sealed class SliderPanel
             }
             _marks.Add((slider, at, under));
         }
-        Takes(marks == null ? Each : Each + 20);
+        Takes(marks == null ? _each : _each + 20);
         _rows.Add((slider, number, now, text));
         _shown.Add(float.NaN);
     }
+
+    /// <summary>One of a few, side by side under the row before.</summary>
+    void Choose(params (string Name, Func<bool> Now, Action Set)[] these)
+    {
+        float x = Edge;
+        foreach (var (name, now, set) in these)
+        {
+            var button = new RadioButton { Text = name, X = x, Y = _next, Width = 84, Height = 22 };
+            var look = (RadioButtonVisual)button.Visual;
+            (look.BackgroundColor, look.RadioColor, look.ForegroundColor) = (Ink, _palette["orange"].Mid, Color.White);
+            (look.RadioBackground.Width, look.RadioBackground.Height) = (20, 20);
+            (look.TextInstance.Font, look.TextInstance.FontSize) = (Latin, 15);
+            button.Checked += (_, _) => { if (!_following) set(); };
+            _all.AddChild(button.Visual);
+            _choices.Add((button, now));
+            x += 100;
+        }
+        Takes(26);
+    }
+
+    /// <summary>For tests: the middle of a choice's circle, and whether it is the one.</summary>
+    internal (float X, float Y, bool On) Choice(int i) => (_choices[i].Button.Visual.AbsoluteLeft + 10, _choices[i].Button.Visual.AbsoluteTop + 11, _choices[i].Button.IsChecked == true);
 
     /// <summary>The name of a row, and room for what it is set to.</summary>
     TextRuntime Head(string name)
@@ -247,6 +272,7 @@ public sealed class SliderPanel
             r.Slider.Value = now;
             r.Number.Text = r.Text(now);
         }
+        foreach (var (button, now) in _choices) if (now() && button.IsChecked != true) button.IsChecked = true;
         _following = false;
     }
 

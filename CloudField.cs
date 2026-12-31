@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace CityCelTest;
 
-/// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north. Rain: 0 none, 1 a downpour.</summary>
-public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0)
+/// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north. Rain: 0 none, 1 a downpour. Hail: that much of it instead of rain.</summary>
+public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0, bool Hail = false)
 {
     /// <summary>Rain brings more clouds, and the hardest one all of them. falls: as hard as it rains now.</summary>
     public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much };
@@ -17,7 +17,7 @@ public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, flo
     /// <summary>As fast as now, that way. way: any length but 0.</summary>
     public CloudSky Toward(Vector2 way) => this with { Wind = Vector2.Normalize(way) * Wind.Length() };
 
-    public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share), float.Lerp(a.Rain, b.Rain, share));
+    public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share), float.Lerp(a.Rain, b.Rain, share), b.Hail);
 }
 
 /// <summary>The clouds that the running game shows, for anything that wants others: at once, or gliding there. As HazeNow.</summary>
