@@ -1242,6 +1242,18 @@ static string MapPad()
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
     Say("Restart");
     lines.Add($"car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) > 3 ? "is back" : "stays")}");
+    // in a circle, whose talk Enter begins
+    var place = game.Story.Book.Spots[0].Place;
+    game.Put(new(place.X, place.Y), 0);
+    HoldPad(game, .3);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    Push(Microsoft.Xna.Framework.Input.Buttons.A);
+    lines.Add($"Enter and A on the map: talks {(game.Story.Talk != null)}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.A | Microsoft.Xna.Framework.Input.Buttons.B);
+    lines.Add($"A while B closes it: map {game.ShowsMap}, talks {(game.Story.Talk != null)}");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"Enter after it: talks {(game.Story.Talk != null)}");
     return string.Join('\n', lines);
 }
 
@@ -1351,10 +1363,10 @@ static string MapGoal()
     var start = new System.Numerics.Vector2(110, 48);
     game.Put(start, 0);
     void Wait(double seconds) { for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < seconds; ) game.RunOneFrame(); }
-    void Click(System.Numerics.Vector2 place)
+    void Click(System.Numerics.Vector2 place, bool twice = false)
     {
         var at = game.OnMap(place);
-        foreach (var button in new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default })
+        foreach (var button in Enumerable.Repeat(new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default }, twice ? 2 : 1).SelectMany(b => b))
         {
             game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
             game.RunOneFrame();
@@ -1389,6 +1401,27 @@ static string MapGoal()
         game.Put(own, 0);
         Wait(.5);
         Say("there, with the quest");
+        void Fast(string what)
+        {
+            for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.ShowsMap || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; ) game.RunOneFrame();
+            Say(what);
+            lines.Add($"at the closest road: {System.Numerics.Vector2.Distance(game.Car.InWorld, new(198, 70)) < 8}");
+        }
+        game.Put(start, 0);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Click(new(190, 70), twice: true);
+        Fast("double click");
+        game.Put(start, 0);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Click(new(190, 70));
+        HoldPad(game, .1, x: .3f);
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 10 && game.OnMap(new(190, 70)) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
+        {
+            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
+            HoldPad(game, 0, off.X, -off.Y);
+        }
+        HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X);
+        Fast("X");
     }
     finally { game.Hand = default; }
     return string.Join('\n', lines);

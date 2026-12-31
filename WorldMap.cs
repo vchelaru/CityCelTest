@@ -144,12 +144,12 @@ sealed class WorldMap
             sprites.DrawString(font, o.Name, from, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
         }
         sprites.Draw(_arrow, now.ToPicture(car.X, car.Y), null, Color.White, -heading, new Vector2(_arrow.Width / 2f), 30 * unit / _arrow.Width, SpriteEffects.None, 0);
-        if (Hand.Pad) Circle(sprites, dot, font, unit, window);
+        if (Hand.Pad) Circle(sprites, dot, font, unit, window, _labels.Signs.Select(s => On(s.At)).Concat(_labels.Names.Select(n => On(n.At))).ToList());
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
-        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     B or Back: close the map"
-            : "Click: set or remove your destination     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     X: go there at once     B or Back: close the map"
+            : "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
         var wide = font.MeasureString(keys);
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
         sprites.DrawString(font, keys, new Vector2((window.X - wide.X * size) / 2, (below + window.Y - wide.Y * size) / 2), Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);
@@ -181,7 +181,7 @@ sealed class WorldMap
     static string Called(Sight s) => s.Name != "" ? s.Name : char.ToUpperInvariant(s.Kind[0]) + s.Kind[1..].Replace('_', ' ');
 
     /// <summary>The ring of a gamepad, as the circles on the ground that open a place. On something it is larger and says what that is.</summary>
-    void Circle(SpriteBatch sprites, Texture2D dot, SpriteFont font, float unit, Point window)
+    void Circle(SpriteBatch sprites, Texture2D dot, SpriteFont font, float unit, Point window, List<Box> labels)
     {
         const int sides = 48;
         Vector2 middle = Hand.Ring;
@@ -195,8 +195,12 @@ sealed class WorldMap
         if (Hand.On is not { } on) return;
         var text = Plain(on.Name);
         var size = font.MeasureString(text) * 1.1f * unit;
-        var from = new Vector2(Math.Clamp(middle.X - size.X / 2, 8 * unit, window.X - size.X - 8 * unit), middle.Y - radius - size.Y - 12 * unit);
-        if (from.Y < 4 * unit) from.Y = middle.Y + radius + 12 * unit;
+        // above, below, or beside the ring: where it covers the fewest signs and names
+        float up = size.Y / 2 + radius + 12 * unit, aside = size.X / 2 + radius + 14 * unit;
+        var free = MapLabels.Free(window.X, window.Y);
+        var from = new Vector2[] { new(0, -up), new(0, up), new(aside, 0), new(-aside, 0) }.Select(by => Vector2.Clamp(middle + by, new Vector2(free.X0, free.Y0) + size / 2 + new Vector2(8 * unit), new Vector2(free.X1, free.Y1) - size / 2 - new Vector2(8 * unit)))
+            .MinBy(at => labels.Count(l => l.Overlaps(Around(at, size + new Vector2(12, 4) * unit))) + (Around(at, size).Overlaps(Around(middle, new(2 * radius))) ? 100 : 0)) - size / 2;
+        static Box Around(Vector2 at, Vector2 size) => Box.At(at.ToNumerics(), size.ToNumerics());
         from = new(MathF.Round(from.X), MathF.Round(from.Y));
         sprites.Draw(dot, new Rectangle((int)(from.X - 6 * unit), (int)(from.Y - 2 * unit), (int)(size.X + 12 * unit), (int)(size.Y + 4 * unit)), Ink);
         sprites.DrawString(font, text, from, new Color(255, 190, 90), 0, Vector2.Zero, 1.1f * unit, SpriteEffects.None, 0);

@@ -106,16 +106,20 @@ public class PictureTests
             "there: destination none, line none, map False, car is elsewhere",
             "quest: destination none, line 160,50, map False, car stands",
             "A: the line leads there",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere"], text.Split('\n'));
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere",
+            "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
+            "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
 
     [Fact]
     public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        f.Write("talks/one.txt", "spot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\ntalk begin\nMika: Hello.\n");
         var (text, code) = f.Draw("map-pad");
         Assert.True(code == 0, text);
-        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back"], text.Split('\n'));
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back",
+            "Enter and A on the map: talks False", "A while B closes it: map False, talks False", "Enter after it: talks True"], text.Split('\n'));
     }
 
     [Fact]

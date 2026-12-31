@@ -22,6 +22,18 @@ White ground in hail at 21:00: before on the left, now on the right
 <a href="2026-12-31-hail-ground/light.jpg"><img src="2026-12-31-hail-ground/light.jpg" width="480" alt="White ground at 30 % hail: before on the left, now on the right"></a><br>
 White ground at 30 % hail: before on the left, now on the right
 
+<a href="2026-12-31-hail-ground/strip-final.jpg"><img src="2026-12-31-hail-ground/strip-final.jpg" width="480" alt="Hail at 100 %, driving at 100 km/h, a picture every 0.2 s, with the final amount of white: before on the left, now on the right"></a><br>
+Hail at 100 %, driving at 100 km/h, a picture every 0.2 s, with the final amount of white: before on the left, now on the right
+
+<a href="2026-12-31-hail-ground/bridge.jpg"><img src="2026-12-31-hail-ground/bridge.jpg" width="480" alt="Hail at 100 % by a freeway over the road, and out of a tunnel, whose road stays clean: before on the left, now on the right"></a><br>
+Hail at 100 % by a freeway over the road, and out of a tunnel, whose road stays clean: before on the left, now on the right
+
+<a href="2026-12-31-hail-ground/night.jpg"><img src="2026-12-31-hail-ground/night.jpg" width="480" alt="White ground in hail at 21:00: before on the left, now on the right"></a><br>
+White ground in hail at 21:00: before on the left, now on the right
+
+<a href="2026-12-31-hail-ground/light.jpg"><img src="2026-12-31-hail-ground/light.jpg" width="480" alt="White ground at 30 % hail: before on the left, now on the right"></a><br>
+White ground at 30 % hail: before on the left, now on the right
+
 <a href="2026-12-31-hail-ground/twice.jpg"><img src="2026-12-31-hail-ground/twice.jpg" width="480" alt="How white the ground gets at 100 % hail: with the speckles so far on the left, twice as much on the right"></a><br>
 How white the ground gets at 100 % hail: with the speckles so far on the left, twice as much on the right
 

@@ -90,6 +90,32 @@ public class MapHandTests
     }
 
     [Fact]
+    public void The_second_of_two_quick_clicks_or_X_goes_there_at_once()
+    {
+        var hand = Open();
+        Mouse(hand, At(500, 300));
+        bool Click(int x, int frames = 0)
+        {
+            for (int i = 0; i < frames; i++) Mouse(hand, At(x, 300));
+            Mouse(hand, At(x, 300, true));
+            Assert.NotNull(Mouse(hand, At(x, 300)));
+            return hand.Fast;
+        }
+        Assert.Equal((false, true, false), (Click(500), Click(502), Click(502)));                  // the third begins a new pair
+        Assert.False(Click(502, 40));                                                               // too late
+        Assert.False(Click(560));                                                                   // elsewhere
+        Mouse(hand, At(560, 300));
+        Assert.False(hand.Fast);
+
+        hand = Open(pad: true);
+        Pad(hand);
+        Assert.NotNull(Pad(hand, button: Buttons.A));
+        Assert.False(hand.Fast);
+        Assert.NotNull(Pad(hand, button: Buttons.X));
+        Assert.True(hand.Fast);
+    }
+
+    [Fact]
     public void The_ring_of_a_gamepad_moves_the_map_at_its_edge_and_chooses_what_a_click_there_does()
     {
         var hand = Open(pad: true);
@@ -117,6 +143,7 @@ public class MapHandTests
         var sign = new MapTarget(chosen + new Flat(-15, 0), new(77, 88), "Paint shop");
         for (int i = 0; i < 60; i++) Pad(hand, i == 0 ? new(-.3f, 0) : default, targets: sign);
         Assert.Equal("Paint shop", hand.On?.Name);
+        Assert.True(Flat.Distance(sign.At, hand.Ring) < .5f, $"{hand.Ring}");
         Assert.Equal(sign.At, Pad(hand, button: Buttons.A, targets: sign));
         Assert.Equal(sign.Place, hand.Under(sign.At + new Flat(5, 5), [sign])?.Place);
     }
