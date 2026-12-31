@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-31-towns/jokamachi-lane-kaji.jpg" width="360" alt="Kaji in Jokamachi, a lane 3 m wide"></a>
+<a href="towns.md"><img src="2026-12-31-towns/jokamachi-lanes-driven.jpg" width="360" alt="From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura"></a>
 
 ## [Performance](performance.md)
 

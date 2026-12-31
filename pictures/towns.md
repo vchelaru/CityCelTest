@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/jokamachi-lanes-driven.jpg"><img src="2026-12-31-towns/jokamachi-lanes-driven.jpg" width="480" alt="From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura"></a><br>
+From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura
+
+<a href="2026-12-31-towns/jokamachi-quarters-before-after.jpg"><img src="2026-12-31-towns/jokamachi-quarters-before-after.jpg" width="480" alt="Jokamachi&#x27;s quarters, before and after: samurai behind walls and hedges on Suji, Sakura, Ban and Yagura, yards of craftsmen on Take and Uomachi, the end of Kaji, merchants on Honmachi, and Ban at night"></a><br>
+Jokamachi's quarters, before and after: samurai behind walls and hedges on Suji, Sakura, Ban and Yagura, yards of craftsmen on Take and Uomachi, the end of Kaji, merchants on Honmachi, and Ban at night
+
 <a href="2026-12-31-towns/jokamachi-lane-kaji.jpg"><img src="2026-12-31-towns/jokamachi-lane-kaji.jpg" width="480" alt="Kaji in Jokamachi, a lane 3 m wide"></a><br>
 Kaji in Jokamachi, a lane 3 m wide
 
