@@ -30,6 +30,9 @@ public sealed class Sharpness(string? file = null, float first = 2)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }          // it holds until the game ends
     }
 
+    /// <summary>As when the game started.</summary>
+    public void Reset() => _step = Read(file, first);
+
     static int Read(string? file, float first)
     {
         try

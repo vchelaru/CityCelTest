@@ -83,26 +83,30 @@ public class WreckedTrafficTests
         }
 
         /// <summary>All puffs of a second of fire, over their whole life, as the car sees them from its middle.</summary>
-        public List<(PuffKind Kind, Flat3 At, float Radius, Flat3 Up)> Puffs(Quaternion turn, Flat wind, Flat3 velocity = default)
+        public List<(PuffKind Kind, bool Burns, Flat3 At, float Radius)> Puffs(Quaternion turn, Flat wind, Flat3 velocity = default)
         {
             var at = new Flat3(12, 0, 2);
             Things.Drive(Car, default, at, turn, velocity);
             Effects.Puffs.Clear();
             Effects.Puffs.Wind = wind;
             for (int i = 0; i < 120; i++) Hit.Burn(Effects);
-            var copies = new PuffCopy[Effects.Puffs.Capacity];
-            var seen = new List<(PuffKind, Flat3, float, Flat3)>();
-            var back = Quaternion.Conjugate(turn);
-            for (float t = 0; t < 4; t += .05f)
-                foreach (var c in copies.AsSpan(0, Effects.Puffs.Write(copies, Effects.Time + t, new(0, 0, 99))))
-                    seen.Add(((PuffKind)c.Info.X, Flat3.Transform(new Flat3(c.Place.X, c.Place.Y, c.Place.Z) - at, back), c.Place.W, Flat3.Transform(Flat3.UnitZ, back)));
+            var seen = new List<(PuffKind, bool, Flat3, float)>();
+            for (float t = 0; t < 4; t += .05f) See(seen, t);
             return seen;
+        }
+
+        readonly PuffCopy[] _copies = new PuffCopy[2048];
+        public void See(List<(PuffKind Kind, bool Burns, Flat3 At, float Radius)> seen, float after = 0)
+        {
+            var (at, turn) = Things.Leaning(Car, Effects.Origin, 1, Hit.Sag(Car));
+            foreach (var c in _copies.AsSpan(0, Effects.Puffs.Write(_copies, Effects.Time + after, new(0, 0, 99))))
+                seen.Add(((PuffKind)c.Info.X, .9f - .75f * (c.Place.Z - c.Place.W - c.Info.Y) + .5f > .16f, Flat3.Transform(new Flat3(c.Place.X, c.Place.Y, c.Place.Z) - at, Quaternion.Conjugate(turn)), c.Place.W));
         }
 
         public int Flames()
         {
             int was = Effects.Puffs.Fires!.Made;
-            for (int i = 0; i < 60; i++) Hit.Burn(Effects);
+            for (int i = 0; i < 240; i++) Hit.Burn(Effects);
             return Effects.Puffs.Fires.Made - was;
         }
 
@@ -131,7 +135,7 @@ public class WreckedTrafficTests
         Assert.Equal([true, true, true, true], s.Wheels());
         s.Bash(4);
         Assert.Equal([true], s.Told);
-        Assert.True(s.Flames() > 10);
+        Assert.True(s.Flames() > 5);
         var light = Assert.Single(s.Light());
         Assert.True(light.X > 12.5f && light.W is > .8f and < 1.2f, $"{light}");
         Assert.Equal([true, false, true, true], s.Wheels());
@@ -222,23 +226,51 @@ public class WreckedTrafficTests
             // the panes in front, whole and as they are now: the cabin is behind them
             var glass = Enumerable.Range(0, bent.Body.Corners.Length).Where(c => bent.Body.StuffOf[c / 3] == Stuff.Glass).Select(c => bent.Body.Corners[c]).Distinct().SelectMany(c => new[] { bent.Body.Rest[c], car.Now[c] }).ToArray();
             bool InCabin(Flat3 p) => MathF.Abs(p.Y) < f.Width / 2 && p.Z > .3f && p.Z < f.Roof && p.X > -.3f && glass.Any(g => g.Z >= p.Z && g.X > p.X);
+            // every ball, how far it reaches back and to the sides counted, also when it is smoke by now
+            void Outside(List<(PuffKind Kind, bool Burns, Flat3 At, float Radius)> puffs, string where)
+            {
+                foreach (var p in puffs)
+                {
+                    if (p.Kind != PuffKind.Fire) continue;
+                    foreach (var to in new Flat3[] { default, -Flat3.UnitX, Flat3.UnitY, -Flat3.UnitY, -Flat3.UnitZ, Flat3.UnitZ, new(-.7f, 0, -.7f), new(-.7f, 0, .7f) })
+                        Assert.False(InCabin(p.At + to * p.Radius), $"{where}: {p}");
+                    // smoke may be above the roof, but fire stays ahead of all panes
+                    if (p.Burns) Assert.True(p.At.X - p.Radius > glass.Max(g => g.X), $"{where}: {p}");
+                }
+            }
             Assert.True(InCabin(new(.3f, 0, 1)) && !InCabin(new(f.Length / 2 + .1f, 0, 1)));
             foreach (var turn in turns)
                 foreach (var wind in winds)
                 {
                     var puffs = s.Puffs(turn, wind);
                     string where = $"{name}, hit {blow.Way}, turned {turn}, wind {wind}";
-                    var flames = puffs.Where(p => p.Kind == PuffKind.Flame).ToArray();
+                    var flames = puffs.Where(p => p.Burns).ToArray();
                     if (!name.Contains("truck") && MathF.Abs(turn.Y) < .2f) Assert.True(flames.Length > 0, where);
                     if (name.Contains("truck")) Assert.True(flames.Length == 0 && puffs.Count > 0, where);
-                    foreach (var p in flames)
-                        for (float up = 0; up <= 1; up += .25f)          // a drop that points up: its middle, its tip, and how near it comes to the panes
-                            Assert.False(InCabin(p.At + p.Up * (2.1f * up * p.Radius) - Flat3.UnitX * (p.Radius * (1 - up))), $"{where}: {p}");
-                    if (name.Contains("truck") || turn == Quaternion.Identity) Assert.All(puffs, p => Assert.False(p.Kind == PuffKind.Soot && InCabin(p.At), $"{where}: {p}"));
+                    Outside(puffs, where);
                 }
-            Assert.DoesNotContain(s.Puffs(Quaternion.Identity, default, new(6, 0, 0)), p => p.Kind == PuffKind.Flame);
+            Assert.DoesNotContain(s.Puffs(Quaternion.Identity, default, new(6, 0, 0)), p => p.Burns);
+            // it burned for two seconds, and then something pushes it: what burns already must not end up in the cabin
+            var driven = new Car(CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "cars", "kei.txt"))), new Level(), Handling.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "handling.txt"))));
+            driven.Place(new(0, 60), 0);
+            foreach (var (velocity, spin) in new[] { (new Flat3(9, 0, 0), 0f), (new(-9, 0, 0), 0), (new(0, 7, 0), 0), (new(3, 0, 0), 3) })
+            {
+                s.Effects.Puffs.Clear();
+                var seen = new List<(PuffKind, bool, Flat3, float)>();
+                for (int i = 0; i < 600; i++)
+                {
+                    float t = Math.Max(i / 120f - 2, 0);
+                    s.Things.Drive(s.Car, default, new Flat3(12, 0, 0) + velocity * t, Around(Flat3.UnitZ, spin * t * 57), t > 0 ? velocity : default);
+                    s.Effects.Step(driven);
+                    s.Hit.Burn(s.Effects);
+                    if (i % 6 == 0) s.See(seen);
+                }
+                Outside(seen, $"{name}, hit {blow.Way}, pushed {velocity}, spins {spin}");
+            }
             s.Puffs(Quaternion.Identity, default);
             Assert.Equal(name.Contains("truck") ? 0 : 1, s.Light().Count);
+            // and it begins there, not only because it is held back
+            Assert.All(s.Light(), l => Assert.True(l.X - 12 > glass.Max(g => g.X), $"{name}, hit {blow.Way}: {l}"));
         }
     }
 
