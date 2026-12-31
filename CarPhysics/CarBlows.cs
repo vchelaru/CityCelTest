@@ -16,7 +16,8 @@ public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float W
         var left = Vector2.Normalize(new(-Way.Y, Way.X));
         float middle = Vector2.Dot(new(At.X, At.Y), left), end = (MathF.Abs(left.X) * length + MathF.Abs(left.Y) * width) / 2;
         float from = Math.Clamp(middle - Wide / 2, -end, end), to = Math.Clamp(middle + Wide / 2, -end, end), along = Math.Min((to - from) / 2, most);
-        var at = new Vector2(At.X, At.Y) + left * (Math.Clamp(middle, from + along, to - along) - middle);
+        float center = (from + to) / 2, room = (to - from) / 2 - along;            // never below 0, whatever the rounding: Clamp throws when its ends are the wrong way round
+        var at = new Vector2(At.X, At.Y) + left * (Math.Clamp(middle, center - room, center + room) - middle);
         // grip turns the push away from the face that was hit
         return (new(Math.Clamp(at.X, -length / 2, length / 2), Math.Clamp(at.Y, -width / 2, width / 2), At.Z), along);
     }
