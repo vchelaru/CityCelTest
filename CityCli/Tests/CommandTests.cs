@@ -953,11 +953,20 @@ public class CommandTests
     public void Compare_takes_pictures_of_both_plans()
     {
         using var f = new Folder();
-        f.Write("out/before.txt", Folder.Plan);
+        f.Write("land.txt", River);
+        string[] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(p => $"{Path.GetFileName(p)} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p)))}").ToArray();
+        // the other street makes the town another size, and what is kept of the land follows from that
+        f.Write("out/before.txt", Folder.Plan.Replace("60,0 -> 60,80", "60,0 -> 60,70").Replace("0,80 -> 120,80", "0,70 -> 120,70"));
         f.Write("city.txt", Folder.Plan.Replace("= konbini", "= ramen"));
+        f.Draw("shot", "Alpha.Side at 40 east");
+        var kept = Kept();
         var (text, code) = f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east");
         Assert.True(code == 0, text);
         Assert.Contains("ramen, was konbini", text);
+        Assert.Contains(kept, k => k.StartsWith("whole.bin"));
+        Assert.Equal(kept, Kept());
+        File.Delete("land.txt");
+        text = f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east").Text;
         // its left half is the earlier plan
         var picture = File.ReadAllBytes(text.Split('\n')[^1]);
         f.Write("out/before.txt", File.ReadAllText("city.txt"));

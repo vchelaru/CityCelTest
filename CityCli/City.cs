@@ -16,6 +16,7 @@ static class City
     {
         foreach (var file in new[] { plan, land }) if (file != null && !File.Exists(file)) throw new CliError($"there is no file {Path.GetFullPath(file)}");
         (_name, CityFiles.OtherPlan) = (plan ?? "city.txt", plan == null ? null : Path.GetFullPath(plan));
+        Kept.Writes = plan == null;
         CityFiles.OtherLand = land == null ? null : Path.GetFullPath(land);
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
