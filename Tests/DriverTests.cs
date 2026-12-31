@@ -74,6 +74,21 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         Assert.All(run.Steps.Skip(120 * 10), s => Assert.InRange(s.Motion.Velocity.Length() / Kmh, 39, 41));
     }
 
+    /// <summary>From a freeway through a main road into a street.</summary>
+    [Fact]
+    public void Without_a_speed_it_drives_as_fast_as_the_traffic_on_each_road()
+    {
+        var (x, y) = TinyTown.Region.Freeways[0].Line.At(20, 4);
+        using var run = Begin(new((float)x, (float)y), East, 1);
+        var driver = new Driver(Map, run.Traffic, new(800, 50), null, run.Car);
+        while (!driver.Arrived && !driver.Lost && run.Steps.Count < 120 * 120) run.Go(driver.Next(run.Car));
+        Assert.True(driver.Arrived);
+        float Most(Func<Vector2, bool> there) => run.Steps.Where(s => there(s.InWorld)).Max(s => s.Motion.Velocity.Length()) / Kmh;
+        Assert.InRange(Most(_ => true), 75, 82);
+        Assert.InRange(Most(p => p.X > 740 && p.Y < 8), 25, 42);
+        Assert.InRange(Most(p => p.Y > 15), 20, 32);
+    }
+
     /// <summary>
     /// One parked car at its curb, and one that comes toward it and would be beside that one at the same time. A taxi (4) is wider: where both have moved
     /// over, before the parked car or behind it, the two would stand in front of each other for good.
