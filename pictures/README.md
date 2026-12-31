@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Performance](performance.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Performance](performance.md)
+
+<a href="performance.md"><img src="2026-12-31-performance/ground-before-after.jpg" width="360" alt="Sakura&#x27;s shopping street before and after its ground went from 558,000 to 93,000 triangles: the same picture"></a>
 
 ## [Roads](roads.md)
 
