@@ -292,5 +292,5 @@ public sealed partial class CityBuilder
     }
 
     /// <summary>How likely a tree is: groves with open land between them, and some trees behind the houses. Few alone on open land: they are most of the triangles of such a town.</summary>
-    double Wooded(double x, double y) => Lump("groves", x, y, 85) > .64 ? .36 : .01 + .1 * Density(x, y, "");
+    double Wooded(double x, double y) => (Lump("groves", x, y, 85) > .64 ? .36 : .01 + .1 * Density(x, y, "")) * _plan.Centers.Select(c => c.Trees).DefaultIfEmpty(1).Min();
 }

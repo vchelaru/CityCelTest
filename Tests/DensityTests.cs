@@ -142,7 +142,8 @@ public class DensityTests
     }
 
     [Theory]
-    [InlineData("center 0,0", "write it as: center <x,y> dense=<m> reach=<m>")]
+    [InlineData("center 0,0", "write it as: center <x,y> dense=<m> reach=<m> [trees=<0 to 1>]")]
+    [InlineData("center 0,0 dense=10 reach=50 trees=3", "trees is a number from 0 to 1")]
     [InlineData("center 0,0 dense=200 reach=100", "reach is more than dense")]
     [InlineData("area houses 0,0 -> 9,9 built=2", "'built=2' is not built=number, from 0 to 1")]
     public void Mistakes_say_what_to_write(string line, string says) => Assert.Contains(PlanCheck.Run(Roads + "\n" + line, null, out _), m => $"{m}".Contains(says));
@@ -156,5 +157,12 @@ public class DensityTests
         Assert.True(Floors(150, 250) > Floors(300, 380) + 1.5);
         Assert.True(Floors(150, 250) > Floors(20, 100) + 1.5);
         Assert.Equal(2, Floors(-400, -150));
+    }
+
+    [Fact]
+    public void A_town_can_ask_for_fewer_trees()
+    {
+        int Trees(string more) => Build($"\ncenter 0,0 dense=120 reach=600{more}").Sections.Sum(s => s.Pieces.Count(p => p.Name.StartsWith("tree_")));
+        Assert.InRange((double)Trees(" trees=.5") / Trees(""), .35, .65);
     }
 }
