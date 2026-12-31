@@ -31,6 +31,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
     [InlineData("sports")]
     [InlineData("offroad")]
     [InlineData("van")]
+    [InlineData("storm")]
     public void Over_waves_off_a_drop_and_into_a_wall_the_wheels_stay_in_their_wells(string name)
     {
         var v = Read(name);
@@ -65,7 +66,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
     [Fact]
     public void In_normal_driving_the_body_is_drawn_where_it_is()
     {
-        foreach (string name in new[] { "kei", "sports", "offroad", "van" })
+        foreach (string name in new[] { "kei", "sports", "offroad", "van", "storm" })
         {
             var v = Read(name);
             var car = new Car(v, new Level(), Rules);
@@ -115,7 +116,7 @@ public sealed class WheelWellTests(ITestOutputHelper output)
     [Fact]
     public void Every_model_has_that_room_in_its_wells()
     {
-        foreach (string name in new[] { "kei", "sports", "offroad", "van" })
+        foreach (string name in new[] { "kei", "sports", "offroad", "van", "storm" })
         {
             var v = Read(name);
             Check(v.Body, v.Wheel, v.WheelRadius, [new(v.Wheelbase / 2 + v.AxlesAhead, v.Track / 2, 0), new(-v.Wheelbase / 2 + v.AxlesAhead, v.Track / 2, 0)]);

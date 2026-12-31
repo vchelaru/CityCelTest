@@ -91,6 +91,7 @@ public sealed class CityRuns
         new("change_van", "changed to the van, one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, To: "van", Street: ("Shotengai", 40, false)),
         new("change_sports", "changed to the sports car", 0, 0, 0, 1.2f, 1, To: "sports", Street: ("Ekimae", 740, true)),
         new("change_offroad", "changed to the off-road car", 0, 0, 0, 1.2f, 1, To: "offroad", Street: ("Ekimae", 740, true)),
+        new("change_storm", "changed to the storm chaser", 0, 0, 0, 1.2f, 1, To: "storm", Street: ("Ekimae", 740, true)),
         new("to_sun", "main road, toward the evening sun", 0, 0, 0, Street: ("Ekimae", 800, true)),
         new("from_sun", "main road, toward the morning sun", 0, 0, 0, Street: ("Ekimae", 560, false)),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),

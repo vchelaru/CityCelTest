@@ -20,7 +20,7 @@ static class KeyHints
         ("T", "Time"),
         ("C", "Camera"),
         ("V", "Haze"),
-        ("K", "Clouds"),
+        ("K", "Clouds, rain"),
     };
 
     /// <summary>With the free camera: how it flies, and which of the other keys work then too.</summary>
@@ -39,7 +39,7 @@ static class KeyHints
         ("R", "Restart"),
         ("T", "Time"),
         ("V", "Haze"),
-        ("K", "Clouds"),
+        ("K", "Clouds, rain"),
     };
 
     const int Outline = 3;

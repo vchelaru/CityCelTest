@@ -7,7 +7,7 @@ namespace CityCelTest;
 public readonly record struct Haze(float Begins, float Deep, float Most)
 {
     public static readonly Haze Default = new(0, 550, .45f);
-    static readonly Haze None = new(1000, 4000, 0), Thick = new(0, 300, .95f);
+    internal static readonly Haze None = new(1000, 4000, 0), Thick = new(0, 300, .95f);
 
     /// <summary>One number for all three: 0 is none, 1 the default, 2 clearly too much.</summary>
     public static Haze At(float level) => level <= 1 ? Between(None, Default, level) : Between(Default, Thick, level - 1);
@@ -31,6 +31,38 @@ public sealed class HazeNow
 
     /// <summary>From what shows now, also in the middle of another glide.</summary>
     public void Glide(Haze haze, float seconds) => (_from, _to, _passed, _seconds) = (Now, haze, 0, seconds);
+
+    float _damp, _washed;
+    RainPlan _rain = new();
+
+    /// <summary>What the picture shows: Now, thicker while it rains, and clearer for a while after it. Now itself never changes with the rain.</summary>
+    public Haze Shown
+    {
+        get
+        {
+            var clear = Haze.Between(Now, Haze.None, _rain.Clears * _washed * (1 - _damp));
+            if (_damp == 0) return clear;
+            // no rain makes it thinner than it is without
+            var wet = Haze.Between(clear, _rain.Haze, Wet);
+            float begins = MathHelper.Lerp(clear.Begins, _rain.Haze.Begins, 1 - MathF.Pow(1 - Wet, 4));      // close by first, or light rain would have none where the drops end
+            return new(Math.Min(clear.Begins, begins), Math.Min(clear.Deep, wet.Deep), Math.Max(clear.Most, wet.Most));
+        }
+    }
+
+    /// <summary>How much of the haze of a downpour there is, 0 to 1.</summary>
+    public float Wet => _rain.Shows(_damp);
+
+    /// <summary>As after a long time with this much rain, 0 to 1.</summary>
+    public void Settle(float rain, RainPlan plan) => (_damp, _washed, _rain) = (rain, rain, plan);
+
+    /// <summary>Every step of the car. rain: how hard it falls, 0 to 1.</summary>
+    public void Weather(float seconds, float rain, RainPlan plan)
+    {
+        _rain = plan;
+        float by = seconds / plan.Comes;
+        _damp = rain > _damp ? Math.Min(_damp + by, rain) : Math.Max(_damp - by, rain);
+        _washed = rain > 0 ? Math.Max(_washed, Math.Min(_washed + by, rain)) : Math.Max(_washed - seconds / plan.Stays, 0);
+    }
 
     /// <summary>Every frame while the game runs.</summary>
     public void Step(float seconds)
