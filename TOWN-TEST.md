@@ -132,6 +132,14 @@ lane   -           3320,-905 3300,-985
 - Dull: the first 300 m of Ekimae from Shinto, housing on both sides behind a railing, and the hamlet in the north, where many houses look alike.
 - Lanes of two sections end 4 m apart on East_loop. A car that waited there and one that crossed in front of it stopped each other for over a minute. A car now waits farther back where that happens (`Crossing.Clears`).
 
+### Phase 6, the roads out
+
+- Three roads with one lane each way: `Renshu` to the playground, `Kojima` along the lagoon to the shrine island, `Furumichi` past two lakes to Shinto. A road over the land can now begin at the end of a `street`.
+- Works: the bent bridge with the island coming into view, the torii in a grove ahead of a bend, the cherry row, and the stream beside the road.
+- Dull: `Furumichi` from 400 to 1350 m, where only the lake and one grove show. A bend alone gives the driver nothing.
+- A dead end on the island made cars wait over a minute to turn around. A small loop of streets fixed it.
+- Old lakes lay 8 m above the plain behind dykes, so no road could look at them. Two were lowered.
+
 ### Can be reused
 
 - `Curve` and `Strip`, which carry the freeways, already draw roads and lines along a bend.

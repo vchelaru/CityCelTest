@@ -9,7 +9,7 @@ public sealed class LandLook(Region region)
     readonly LandGround _ground = new(region);
     public LandGround Ground => _ground;
     /// <summary>The sort of the trees along a road, by its name.</summary>
-    public IReadOnlyDictionary<string, string> Rows => _land.Rows;
+    public IReadOnlyDictionary<string, (string Sort, double From, double To)> Rows => _land.Rows;
 
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 

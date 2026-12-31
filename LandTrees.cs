@@ -24,7 +24,7 @@ public static class LandTrees
     internal const string Color = "crown_cherry_1_8";
 
     /// <summary>All models that may stand on this land.</summary>
-    public static IEnumerable<string> Models(Land land) => Woods.Concat(Edge).Append(Shrine).Append(Color).Concat(land.Rows.Values.SelectMany(Row)).Distinct();
+    public static IEnumerable<string> Models(Land land) => Woods.Concat(Edge).Append(Shrine).Append(Color).Concat(land.Rows.Values.SelectMany(r => Row(r.Sort))).Distinct();
     static string[] Row(string sort) => sort == "cedars" ? ["cedars"] : [$"crown_{sort}_1_12", $"crown_{sort}_1_8"];
 
     public const double Apart = 10.5;                                       // of the pieces of woods, which are 12 m wide
@@ -174,7 +174,8 @@ public static class LandTrees
         // ---- rows along the roads, with gaps for the view
         foreach (var f in ground.Roads)
         {
-            if (!look.Rows.TryGetValue(f.Plan.Name, out var sort)) continue;
+            if (!look.Rows.TryGetValue(f.Plan.Name, out var row)) continue;
+            string sort = row.Sort;
             var models = Row(sort);
             double apart = f.Narrow ? 13 : 22;
             int seed = f.Plan.Name.Sum(c => c);
@@ -183,10 +184,10 @@ public static class LandTrees
                 if (i % 64 == 0) yield return null;
                 double s = (i + .3 * (Hash(i, seed) - .5)) * apart;
                 var (mx, my) = f.Line.At(s);
-                if (!land.Grow(40).Contains(mx, my) || f.Over!.Kind(s) != "" || f.Over.Kind(s - 15) != "" || f.Over.Kind(s + 15) != "") continue;
+                if (s < row.From || s > row.To || !land.Grow(40).Contains(mx, my) || f.Over!.Kind(s) != "" || f.Over.Kind(s - 15) != "" || f.Over.Kind(s + 15) != "") continue;
                 foreach (int side in new[] { -1, 1 })
                 {
-                    if (LandLook.Noise(s / 210 + seed, side * 3) < .47) continue;
+                    if (row is (_, 0, 1e9) && LandLook.Noise(s / 210 + seed, side * 3) < .47) continue;      // a part of a road has no gaps
                     double off = f.HalfAt(s) + Landscape.Verge + 3.5 + 1.5 * Hash(i + seed, side);
                     var (x, y) = f.Line.At(s, side * off);
                     if (Kind(LandLook.Woods, x, y) > .2 || Foot(x, y, 1.5) is not { } z || Math.Abs(z - f.Z(s)) > 2.5) continue;

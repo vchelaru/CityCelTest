@@ -35,6 +35,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Cars turn around where a street ends in the open**, if the end is 25 m or more from its last crossing (`HubRoads.cs`). An avenue or a lane that ends in the open has no traffic there. A town where nobody can turn around gets none at all, and none over its freeways.
 - **Crossings close together leave no room for lanes between them.** `check` names both and says how far apart they have to be: 18 m for two streets on a main road.
 - **Trying a plan without touching `city.txt`:** `--plan Tests/bent_town.txt` with `check`, `map`, `shot` and `drive`. It has no `land.txt` then, so its ground is level. `--land <file>` puts it on another land; nothing of that is kept in `Content/Land`.
+- **A road out is dull without something ahead.** Bends alone don't help. `MAP-LEARNINGS.md` under Roads says where things have to stand, and `citycli drive --every 5` shows how long nothing new appears.
 - **Two sections with no shared street between them get in each other's way.** Their houses stand back to back, and the section whose name comes first gets the land. A border along a shared street avoids it.
 - **Changing a `center` redraws every street within its reach**, ordered lots aside. Settle it before ordering lots, and tune one place with `built=` on a small area instead.
 - **Lanes behind the first row need an area of their own with `built=` around .7**, listed before the larger area. Without it they become a closed row of shops like the street in front.

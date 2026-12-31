@@ -32,9 +32,9 @@
 #   bridge and tunnel before a point: straight on to it, over or through whatever is there.
 #   hairpins before a point: up or down to it in switchbacks, which stay within `turn` meters of the straight way.
 #   within=<m> before a point: no farther than that from the straight way, from here on.
-# trees <road> <zelkova|ginkgo|camphor|cherry|cedars>       rows of them along a road above this line, with gaps
-# stands <farm|grove|torii> <x,y> <degrees>       one that stands alone on the land, and which way it faces: 0 is south, 90 east. Trees and bushes keep clear of it.
-#   A road that bends on open land needs a reason that the driver sees: put a grove or a farm on the inner side.
+# trees <road> <zelkova|ginkgo|camphor|cherry|cedars>       rows of them along a road above this line, with gaps. from=<m> to=<m>: only there, without gaps
+# stands <farm|hamlet|grove|shrine|tree|torii> <x,y> <degrees>       one that stands alone on the land, and which way it faces: 0 is south, 90 east. Trees and bushes keep clear of it.
+#   A road that bends on open land needs a reason that the driver sees: something that stands straight ahead where the road turns away. Beside a bend nobody sees it.
 # view <name> <name on signs> <x,y> <looks to x,y>
 # peak <name> <name on signs> <x,y>       pass <name> <name on signs> <x,y>       place <name> <name on signs> <x,y>      names on the map. A peak keeps its height
 # onward <name> <x,y> <degrees>       where the world can go on
@@ -130,7 +130,8 @@ road Nishi    西線     country  6   lanes=2 -610,-4130 within=700 -1400,-3890 
 road Tatsumi  竜見峠   mountain 9   lane=4.5 -4650,-1290 within=600 -4215,120 hairpins -4150,550 hairpins -4165,1150 within=200 -4180,1980 within=900 -> -4240,3355
 road Renshu   練習場道 country  6   lane=3.3 2780,-1690 -> 2640,-1870
 road Kojima   小島道   country  6   lane=3.3 4130,-1670 4200,-1720 within=60 4240,-1880 4262,-2050 4350,-2135 bridge 4505,-2045 bridge 4655,-1980 bridge 4819,-1930 bridge 4988,-1900 bridge 5151,-1890 bridge 5330,-1900 -> 5400,-1900
-road Furumichi 古道    country  7   lane=3.3 3300,-345 3271,-281 within=120 3075,-60 3012,90 2990,330 3118,620 3165,960 3215,1230 3130,1345 2960,1365 2890,1480 2930,1600 2720,1720 2400,1735 2060,1830 1600,1992 1131,2075 -> 1061,2075
+road Furumichi 古道    country  7   lane=3.3 3300,-345 3271,-281 within=120 3075,-60 3012,90 2990,330 3118,620 3165,960 3215,1230 3130,1345 2960,1365 2890,1480 2930,1600 2720,1720 2400,1735 2230,1650 2130,1660 2050,1790 1985,1900 1935,2020 1850,2085 1600,2030 1400,1975 1131,2075 -> 1061,2075
+trees Furumichi cherry from=2440 to=2860
 trees Wangan camphor
 trees Asahi camphor
 trees Yunagi zelkova
@@ -144,9 +145,11 @@ stands torii 5268,-1846 270
 stands farm  3135,-20 230
 stands farm  3040,-190 60
 stands grove 3070,625
-stands farm  3205,1345 220
-stands farm  2400,1775
-stands grove 1600,1952
+stands farm  3196,1332 0
+stands shrine 2884,1408 70
+stands hamlet 2352,1690 170
+stands tree  1868,2050 200
+stands tree  1400,2010 180
 
 view TatsumiPass 竜見峠  -4140,600    -4000,3560
 view Bridge      大橋     4380,700     3300,-1000

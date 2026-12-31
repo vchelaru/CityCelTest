@@ -176,6 +176,24 @@ public sealed class RegionBuilder
             case "grove":
                 for (int i = 0; i < 18; i++) P($"tree_{1 + i % 2}_{(i % 5 == 4 ? 10 : 14)}", Math.Cos(i * 2.4) * 4.4 * Math.Sqrt(i), Math.Sin(i * 2.4) * 4.4 * Math.Sqrt(i), .5, i * 50, "leaf");
                 break;
+            case "shrine":                                                              // a small one, in a grove that is open in front
+                P("torii", 0, -11, 1);
+                P("hokora", 0, 0, .5);
+                foreach (int i in new[] { -1, 1 }) P("lantern", i * 2.2, -4, .4);
+                for (int i = 2; i < 22; i++)
+                    if ((Math.Cos(i * 2.4) * 4.2 * Math.Sqrt(i), Math.Sin(i * 2.4) * 4.2 * Math.Sqrt(i)) is var (x, y) && (Math.Abs(x) > 5 || y > 3)) P($"tree_{1 + i % 2}_{(i % 5 == 4 ? 10 : 14)}", x, y, .5, i * 50, "leaf");
+                break;
+            case "tree": P("crown_camphor_1_12", 0, 0, .4); P("bench", 0, -3.4, .8); break;
+            case "hamlet":                                                              // a few houses side by side, with a vending machine at the road
+                P("machiya_74", -13, -2, 4, 0, "wall_cream", "roof_gray");
+                P("house_86", 0, -1, 4, 0, "white", "roof_brown");
+                P("machiya_64", 12, -3, 4, 0, "wood", "roof_blue");
+                P("kura", -4, 11, 3);
+                P("vending_red", 6.5, -3, .5);
+                P("vending_blue", 7.7, -3, .5);
+                P("truck", -7, -5, 1);
+                foreach (int i in new[] { -1, 1 }) P($"tree_{(i < 0 ? 1 : 2)}_14", i * 10, 13, .5, 0, "leaf");
+                break;
             case "torii": P("torii", 0, 0, 0); break;
         }
     }

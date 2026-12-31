@@ -50,6 +50,10 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Cars fell to about 60 km/h uphill, in bends even lower: the engines had almost no pull left. They now get help uphill (`climb` in `cars/`). | Drive every road in simulation with the slowest car, with bends, before fixing its grade. | `FourCarsTests` for the cars. No test drives the real climbs. |
 | Nobody could turn around on a freeway for kilometers: its divider had no opening. | Leave out 28 m of it every 500 to 800 m, on level and straight road, midway between two lamps so that no light is missing. Plan them together with bridges and tunnels: a long climb between tunnels has room for none. | `CityGen/Openings.cs`, `OpeningsTests`, `OpeningEndsTests` in `CityCli/Tests` |
 | A road ran up to 6 m lower than the river beside it, another up to 11 m. Only crossings looked at the water, and a river in a valley falls more steeply than the road may. | Keep a road 1.5 m above all water within 60 m beside it. Raise it by climbing a quarter more steeply just before, not by lifting kilometers of it: that turned the open bank along the river into a bridge with walls. A steep stream that comes down across the road is no fault. | `LandGroundTests.NoRoadLiesLowerThanTheWaterBesideIt` |
+| A road dropped 1.1 m within 5 m where it left a town. Its tops are cut round near a low bridge, and its first point counted as such a top. | A road is as high as the town at both ends, whatever smooths it in between. | `StreetRoadTests.It_begins_as_high_as_the_town_also_when_a_low_bridge_follows` |
+| A road began under the fields of a town, whose ground covers its whole box. | Lead the street to the edge of the box before the road begins. | `check`, and `StreetRoadTests.A_road_that_begins_inside_the_ground_of_an_open_town_is_found` |
+| Over a flat plain a slow road showed nothing new for 65 s at 40 km/h, though it bent all the time. | Something new every 20 to 30 s, straight ahead where the road turns away: the camera looks along the road, and what stands on the inner side of a bend is never seen. The next thing shows before the last one is gone. `stands` and `trees ... from= to=` in `land.txt` do this. | Look at `citycli drive --every 5` |
+| Farms on the open land were drawn, but cars drove through them. | What is new on the land has to reach the physics too, and a test should count it in both. | `PushedCarsTests` in `CityCli/Tests` |
 | Hairpins came out as a tangle of kinks. | Give a pass even slopes to climb on and mark its `hairpins` in `land.txt`. | `CityGen/LandRoads.cs` |
 | Cuts and fills ended in steps, and ground stuck out through roads. | Let them run out in a slope. Test the ground that is drawn, near and far. | `LandGroundTests.CutsAndFillsDoNotEndInAStep`, `NoGroundSticksThroughARoad` |
 
@@ -124,4 +128,4 @@ The tests are in `Tests` and `CityCli/Tests`.
 - One really large city with tall buildings and streets that look grown, in place of small grids.
 - Scenic routes between cities.
 - Buildings modeled on real ones in Japan.
-- Roads to the places that have none: the shrine island (`Kojima` is only a line in `land.txt`), the off-road valley and the playground.
+- A road to the off-road valley, which has none.

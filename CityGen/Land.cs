@@ -47,7 +47,7 @@ public sealed partial class Land
     public readonly List<RoadPlan> Roads = new();
     public readonly List<Mark> Marks = new();
     /// <summary>The sort of the trees along a road, by its name.</summary>
-    public readonly Dictionary<string, string> Rows = new();
+    public readonly Dictionary<string, (string Sort, double From, double To)> Rows = new();
     public readonly List<Spot[]> Coasts = new();                       // rings of land
     public readonly Rect Bounds = new(-9500, -6500, 7500, 8500);
     readonly double _low, _inland;
@@ -128,10 +128,15 @@ public sealed partial class Land
                     case "trees":
                         if (!Roads.Exists(r => r.Name == w[1])) throw new FormatException($"there is no road {w[1]} above this line");
                         if (!Plan.TreeTypes.Append("cedars").Contains(w[2])) throw new FormatException($"'{w[2]}' is not a sort of trees: there are {string.Join(", ", Plan.TreeTypes)} and cedars");
-                        Rows[w[1]] = w[2];
+                        double begins = 0, ends = 1e9;
+                        foreach (var p in w.Skip(3))
+                            if (p.StartsWith("from=")) begins = Number(p[5..]);
+                            else if (p.StartsWith("to=")) ends = Number(p[3..]);
+                            else throw new FormatException($"'{p}' is not from=<m> or to=<m>");
+                        Rows[w[1]] = (w[2], begins, ends);
                         break;
                     case "stands":
-                        double yard = w[1] switch { "farm" => 17, "grove" => 23, "torii" => 8, _ => throw new FormatException($"'{w[1]}' can't stand on the land by itself: there are farm, grove and torii") };
+                        double yard = w[1] switch { "farm" => 17, "grove" or "shrine" => 23, "hamlet" => 24, "torii" or "tree" => 9, _ => throw new FormatException($"'{w[1]}' can't stand on the land by itself: there are farm, hamlet, grove, shrine, tree and torii") };
                         Stands.Add((w[1], At(w[2]), w.Length > 3 ? (int)Number(w[3]) : 0, yard));
                         break;
                     case "view": Marks.Add(new(w[0], w[1], w[2], At(w[3]), At(w[4]))); break;

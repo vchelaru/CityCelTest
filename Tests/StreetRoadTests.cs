@@ -80,7 +80,7 @@ public class StreetRoadTests
     public void What_stands_alone_is_on_the_ground_and_has_room()
     {
         var plan = RegionPlan.Parse(Towns);
-        plan.Land = new Landscape(new Land(Ground("lane=3.3") + "\nstands farm 400,60 90\nstands grove 400,330\nstands torii 520,60 270"));
+        plan.Land = new Landscape(new Land(Ground("lane=3.3") + "\nstands farm 400,60 90\nstands grove 400,330\nstands torii 520,60 270\nstands shrine 300,-60 70\nstands hamlet 420,-60 170\nstands tree 520,-60"));
         var region = RegionBuilder.Build(plan);
         var land = plan.Land.Land;
         foreach (var s in land.Stands)
