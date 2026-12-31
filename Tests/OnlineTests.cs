@@ -87,7 +87,7 @@ public class OnlineTests
         return all;
     }
 
-    static byte[] Text(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+    internal static byte[] Text(string s) => System.Text.Encoding.UTF8.GetBytes(s);
     static string Seen(IEnumerable<Happening> all) => string.Join(" ", all.Where(h => h.Kind is not (Kind.Comes or Kind.Goes)).Select(h => $"{h.From}{(h.Old ? "old" : "")}:{h.Kind}{System.Text.Encoding.UTF8.GetString(h.Data)}"));
 
     /// <summary>A bend of 40 m at 20 m/s, like a car on a road.</summary>
@@ -310,7 +310,7 @@ public class OnlineTests
     }
 
     /// <summary>Says something as a changed game could: without its own limits.</summary>
-    static void Force(Party p, Kind kind, byte[] data)
+    internal static void Force(Party p, Kind kind, byte[] data)
     {
         if (p is Joining) ((Link)typeof(Joining).GetField("_link", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(p)!).Say([(byte)p.Number, (byte)kind, 0, 0, 0, 0, .. data]);
     }
@@ -330,7 +330,7 @@ public class OnlineTests
         Assert.Equal((all, all), (Seen(All(host)), Seen(All(b))));
         // and as nobody should
         for (int i = 0; i < 900; i++) Force(a, i % 100 == 0 ? Kind.Car : Kind.Hit, Text($"{i}"));
-        Run(net, 5, null, host, a, b);
+        Run(net, 8, null, host, a, b);
         var (atHost, atB) = (All(host), All(b));
         Assert.Equal(Seen(atHost), Seen(atB));
         Assert.InRange(atHost.Count(h => h.Kind == Kind.Hit), 50, 250);

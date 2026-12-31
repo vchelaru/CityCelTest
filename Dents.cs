@@ -21,6 +21,24 @@ sealed class Dents
         return true;
     }
 
+    /// <summary>Told about a car whose hits are forgotten.</summary>
+    public Action<int, int>? Forgot;
+
+    /// <summary>That hit was none. False: nobody knew of it.</summary>
+    public bool Remove(int number, int came, ReadOnlySpan<byte> hit)
+    {
+        if (!_all.TryGetValue(number, out var car) || car.Came != came) return false;
+        for (int i = car.Hits.Count - 1; i >= 0; i--) if (hit.SequenceEqual(car.Hits[i])) { car.Hits.RemoveAt(i); return true; }
+        return false;
+    }
+
+    public void Forget(int number, int came)
+    {
+        if (!_all.TryGetValue(number, out var car) || car.Came != came) return;
+        _all.Remove(number);
+        Forgot?.Invoke(number, came);
+    }
+
     public IReadOnlyList<byte[]> Of(int number, int came) => _all.TryGetValue(number, out var car) && car.Came == came ? car.Hits : [];
 
     public static Blow Blow(in Bump b) => new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
@@ -28,8 +46,8 @@ sealed class Dents
     /// <summary>Forgets what was before that time.</summary>
     public void Now(int number, int came)
     {
-        if (_all.TryGetValue(number, out var car) && car.Came != came) _all.Remove(number);
+        if (_all.TryGetValue(number, out var car) && car.Came != came) Forget(number, car.Came);
     }
 
-    public void Clear() => _all.Clear();
+    public void Clear() { foreach (var (number, car) in _all.ToArray()) Forget(number, car.Came); }
 }

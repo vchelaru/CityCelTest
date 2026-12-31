@@ -77,6 +77,7 @@ sealed class SharedTraffic
     {
         (_party, _car, _others, _dents) = (party, car, others, dents);
         if (!Tells) dents.Clear();
+        else dents.Forgot = (number, came) => party.Say(Kind.Mends, [(byte)number, (byte)(came & 3)]);        // the others only know the last bits of came, so a later one could look like it
         party.Allows = Allows;
         party.AboutTraffic = Write;
         party.OfTraffic = Read;
@@ -88,6 +89,7 @@ sealed class SharedTraffic
     /// <summary>The own traffic goes on where it is.</summary>
     public void End()
     {
+        _dents.Forgot = null;
         if (_traffic == null) return;
         if (_traffic.Told) _traffic.Listen(false);
         else foreach (var c in _traffic.All) if (c.By != 0) GoesOn(_traffic, c, _all[c.Number]);
@@ -118,6 +120,7 @@ sealed class SharedTraffic
             bool was = o.Here && c.Doing != Doing.Away;
             if (Tells) Keep(traffic, things, c, o); else Follow(traffic, things, c, o);
             if (Tells) _came[c.Number] = c.Came;
+            if (Tells && o.Here && c.Doing == Doing.Away) _dents.Forget(c.Number, o.Came);
             o.Here = c.Doing != Doing.Away;
             if (!o.Here || was && Came(c) == o.Came) continue;
             o.Came = Came(c);
@@ -128,7 +131,7 @@ sealed class SharedTraffic
 
     // ------------------------------------------------------------ dents
     /// <summary>The how manieth time a car is in the world. The others only know the last two bits of it.</summary>
-    int Came(TrafficCar c) => Tells ? c.Came : _all[c.Number].Last.Came;
+    public int Came(TrafficCar c) => Tells ? c.Came : _all[c.Number].Last.Came;
 
     static byte[] Dent(TrafficCar c, int came, byte[] hit) => [(byte)c.Number, (byte)(came & 3), .. hit];
 
@@ -143,7 +146,13 @@ sealed class SharedTraffic
 
     bool Allows(int from, Kind kind, byte[] data)
     {
-        if (kind != Kind.Dent) return true;
+        if (kind != Kind.Dent || Believes(from, data)) return true;
+        ((Host)_party).SayTo(from, Kind.Mends, data);                    // there it shows already
+        return false;
+    }
+
+    bool Believes(int from, byte[] data)
+    {
         return data.Length > 2 && _traffic is { } traffic && data[0] < traffic.All.Count && traffic.All[data[0]] is { Doing: not Doing.Away } c && data[1] == (c.Came & 3) && Bump.Read(data.AsSpan(2)) != null
             && (_time - _all[c.Number].Moved[from] < Later || Reaches(from, c.X, c.Y, c.Height, c.Speed, 2 * News(from)));                 // its hits may wait for a while, see Party.Say
     }
@@ -168,6 +177,16 @@ sealed class SharedTraffic
         // of the car that it was before. One that it will be is on its way
         else if (here && (came - Came(c) & 3) == 3) return;
         if (_dents.Keep(c.Number, came, h.Data[2..]) && here && came == Came(c)) Bent?.Invoke(c, Dents.Blow(hit));
+    }
+
+    /// <summary>The host doesn't believe a hit, or a car is gone.</summary>
+    public void Mend(in Happening h)
+    {
+        if (Tells || h.Data.Length < 2) return;
+        var (number, came) = (h.Data[0], (int)h.Data[1]);
+        if (h.Data.Length == 2) _dents.Forget(number, came);
+        else if (_dents.Remove(number, came, h.Data.AsSpan(2)) && _traffic is { } traffic && number < traffic.All.Count && _all[number].Here && Came(traffic.All[number]) == came)
+            Renewed?.Invoke(traffic.All[number], _dents.Of(number, came));
     }
 
     /// <summary>For one who has just come.</summary>
