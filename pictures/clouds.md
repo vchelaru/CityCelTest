@@ -4,6 +4,12 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/mark68-before-after.jpg"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="480" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a><br>
+A cloudy night in the rain without its pale horizon (mark 68), before and after
+
+<a href="2026-12-30-clouds/mark67-before-after.jpg"><img src="2026-12-30-clouds/mark67-before-after.jpg" width="480" alt="Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain"></a><br>
+Mark 67, before and after: under a closed sky no side of a cloud faces the sun, by day, at sunset and at night, from 50 to 100 % cloudy and in full rain
+
 <a href="2026-12-30-clouds/mark64-before-after.jpg"><img src="2026-12-30-clouds/mark64-before-after.jpg" width="480" alt="Mark 64, before and after: the haze of the rain lies over the clouds as it does over the hills, without rain, in half and in full rain, by day, at sunset and at night"></a><br>
 Mark 64, before and after: the haze of the rain lies over the clouds as it does over the hills, without rain, in half and in full rain, by day, at sunset and at night
 

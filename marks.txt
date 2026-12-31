@@ -265,6 +265,26 @@
   under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 6023.620,4248.724,5.000, 36.2 m away, Asahi at 1382 toward Shinto
   view: eye=6055.4253,4265.8789,7.5018 way=-0.893799,-0.423223,-0.148340 wide=69.98 window=1920,1129 mouse=888,455 hour=14.2592 car=6050.002,4263.311,205.338
 
-67 open
+67 fixed: clouds had a side toward the sun under a closed sky too; there the light now comes from everywhere
   under: sky
   view: eye=-4558.7363,-1289.5612,343.5016 way=0.988334,0.034512,-0.148341 wide=69.98 window=1280,720 mouse=939,36 hour=14.1469 car=-4552.740,-1289.352,2.000
+
+68 fixed: under half-closed clouds the pale horizon of a clear night showed, and the haze took its color. Its picture was white because it was see-through
+  under: sky
+  view: eye=-2782.2546,-2948.3892,178.7763 way=0.749642,-0.624627,-0.218812 wide=69.98 window=1280,720 mouse=100,126 hour=2.8045 car=-2777.645,-2952.230,-39.802
+
+69 open
+  under: ground or rail at 3072.00,-1024.00,6.00 turn 0, hit 4191.147,-1736.830,6.140, 4.2 m away, Kojima at 87 toward Shima
+  view: eye=4191.8135,-1740.6165,7.7677 way=-0.246016,0.962773,-0.111998 wide=69.98 window=1512,949 mouse=835,796 hour=14.5939 car=4190.328,-1734.803,-255.666
+
+70 open
+  under: ground or rail at 3072.00,-1024.00,6.00 turn 0, hit 4186.225,-1728.072,6.140, 13.7 m away, Kojima at 77 toward Shima
+  view: eye=4191.7930,-1740.5366,7.7721 way=-0.246002,0.962707,-0.112602 wide=69.98 window=1512,949 mouse=572,483 hour=14.5993 car=4190.308,-1734.723,-255.666
+
+72 open
+  under: ground or rail at 5120.00,-2048.00,0.00 turn 0, hit 5303.895,-1939.227,2.818, 42.5 m away
+  view: eye=5345.6777,-1939.2285,10.8181 way=-0.959590,0.243328,-0.141345 wide=69.98 window=1512,949 mouse=487,532 hour=15.3244 car=5339.280,-1937.606,-554.230
+
+71 open
+  under: pole_b at -4035.00,3468.30,222.51 turn 180, hit -4034.893,3468.395,226.723, 14.9 m away, Tenjin.Kitsune at -35 south
+  view: eye=-4020.3154,3470.6523,225.0061 way=-0.987306,-0.026772,-0.156555 wide=69.98 window=1280,720 mouse=520,103 hour=14.1833 car=-4026.313,3470.490,181.558

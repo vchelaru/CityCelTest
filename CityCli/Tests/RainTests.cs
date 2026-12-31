@@ -25,12 +25,12 @@ public class RainTests
         public (float, Surface) GroundAt(Vector2 p) => (-1000, Surface.Road);
     }
 
-    static RainLine[] Seen(Rain rain, IWorld world, Vector3 eye, Vector3 ahead, DryBox car = default, Vector2 origin = default, RainPlan? plan = null)
+    static RainLine[] Seen(Rain rain, IWorld world, Vector3 eye, Vector3 ahead, DryBox car = default, Vector2 origin = default, RainPlan? plan = null, IRainHouses? houses = null)
     {
         plan ??= Plan.Rain;
         var to = new RainLine[Rain.Most(plan)];
         var roofs = new RainRoofs();
-        roofs.Use(world, origin, world);
+        roofs.Use(world, origin, world, houses);
         return to[..rain.Write(to, plan, eye, ahead, origin, roofs, car)];
     }
 
@@ -177,6 +177,108 @@ public class RainTests
         }
     }
 
+    /// <summary>A wall of 12 m from x 0 to 2, and a bridge 5 to 6 m over the ground from x 40 to 50.</summary>
+    sealed class Built : IWorld, IRainHouses
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(p.X is >= 40 and < 50 && below > 6 ? 6 : 0, Surface.Road);
+        public void Around(Vector2 at, Vector2 origin) { }
+        public float Top(Vector2 at, Vector2 origin) => at.X + origin.X is >= 0 and < 2 ? 12 : float.MinValue;
+        public (float Top, float Bottom)? Deck(Vector2 at, Vector2 origin) => at.X + origin.X is >= 40 and < 50 ? (6, 5) : null;
+    }
+
+    static RainLine[] Beside(Rain rain, Vector3 eye, Vector2 origin = default)
+    {
+        var world = new Built();
+        return [.. Seen(rain, world, eye - new Vector3(origin, 0), Vector3.UnitY, origin: origin, houses: world).Where(d => d.Strength > .02f).Select(d => d with { From = d.From + eye })];
+    }
+
+    /// <summary>Rain that comes over the wall from the left is back some meters behind it, softly, and is there before it and over it.</summary>
+    [Theory]
+    [InlineData(38, 0), InlineData(61, 0), InlineData(38, 20480)]
+    public void Slanting_rain_does_not_come_out_of_a_wall(float wind, float origin)
+    {
+        var rain = After(1, Vector2.UnitX * wind);
+        var all = Beside(rain, new(4, -8, 2), new(origin, 0));
+        if (origin > 0) all = Beside(rain, new(origin + 4, -8, 2), new(origin, 0));       // far from 0,0 there is no wall
+        int In(float from, float to, float low, float high) => all.Count(d => d.From.X - origin >= from && d.From.X - origin < to && d.From.Z > low && d.From.Z < high);
+        float far = Plan.Rain.Shelter;
+        if (origin > 0) { Assert.True(In(2, 2 + far / 2, 0, 9) > 20); return; }
+        Assert.Equal(0, In(2, 1 + far / 2, -1, 9));                                 // drops and splashes
+        Assert.True(In(2 + far + 1, 12 + far, 0, 9) > 50 && In(-8, -1, 0, 9) > 50 && In(2, 2 + far / 2, 12.5f, 20) > 5);
+        float Mean(float from, float to) => all.Where(d => d.From.X >= from && d.From.X < to && d.From.Z is > .5f and < 5).Average(d => d.Strength);
+        Assert.InRange(Mean(2 + far * .6f, 2 + far * .8f) / Mean(2 + far, 2 + far * 1.4f), .15f, .85f);
+    }
+
+    /// <summary>Under a bridge none falls. Behind it only what flies through under it, and before it all.</summary>
+    [Fact]
+    public void Slanting_rain_blows_through_under_a_bridge()
+    {
+        var all = Beside(After(1, Vector2.UnitX * 61), new(52, -8, 2));
+        int In(float from, float to, float low, float high) => all.Count(d => d.From.X >= from && d.From.X < to && d.From.Z > low && d.From.Z < high);
+        Assert.Equal(0, In(40, 49.9f, -1, 5.9f));
+        Assert.True(In(51, 53, 0, 2.5f) > 5);
+        Assert.Equal(0, In(50.6f, 52, 4.9f, 5.4f));
+        Assert.True(In(50.6f, 52, 7, 12) > 5);
+        Assert.True(In(36, 39, 0, 6) > 20);
+    }
+
+    /// <summary>Straight down it is as if there were no blocks, except in houses.</summary>
+    [Fact]
+    public void Rain_in_calm_air_falls_right_beside_a_wall()
+    {
+        var all = Beside(After(1, default), new(4, -8, 2));
+        Assert.True(all.Count(d => d.From.X is > 3 and < 4) > 10);
+        Assert.DoesNotContain(all, d => d.From.X is > .6f and < 1.4f && d.From.Z < 10.9f);
+    }
+
+    /// <summary>Blocks are found out bit by bit, and again only when the wind has turned enough.</summary>
+    [Fact]
+    public void Blocks_are_found_out_over_some_pictures_and_kept()
+    {
+        var plan = Plan.Rain;
+        var world = new Built();
+        var roofs = new RainRoofs();
+        var to = new RainLine[Rain.Most(plan)];
+        var rain = After(1, Vector2.UnitX * 38);
+        List<int> Draw(int pictures)
+        {
+            List<int> found = [];
+            for (int i = 0; i < pictures; i++)
+            {
+                int before = roofs.Found;
+                roofs.Use(world, default, world, world);
+                roofs.Around(new(4, -8, 2));
+                rain.Write(to, plan, new(4, -8, 2), Vector3.UnitY, default, roofs, default);
+                found.Add(roofs.Found - before);
+            }
+            return found;
+        }
+        var first = Draw(60);
+        Assert.InRange(first.Max(), 1, 200);
+        Assert.True(first.Sum() > 500);
+        Assert.InRange(Draw(5).Sum(), 0, 40);                                       // a few that no drop was in yet
+        for (int i = 0; i < 200; i++) rain.Step(Step, 1, new(38, 1), plan);
+        Assert.InRange(Draw(5).Sum(), 0, 40);
+        for (int i = 0; i < 200; i++) rain.Step(Step, 1, new(38, 8), plan);
+        Assert.InRange(Draw(1)[0], 100, 200);
+    }
+
+    [Fact]
+    public void The_haze_of_the_rain_begins_where_the_tunnel_ends()
+    {
+        Assert.Equal(0, RainRoofs.Covered(new Built(), new(30, 0, 2), Vector2.UnitX, 200));
+        Assert.InRange(RainRoofs.Covered(new Built(), new(41, 0, 2), Vector2.UnitX, 200), 8, 13);
+        var haze = new HazeNow();
+        haze.Settle(1, Plan.Rain);
+        float open = haze.Shown.Begins;
+        haze.Covered = 60;
+        Assert.Equal(open + 60, haze.Shown.Begins);
+        haze.Settle(0, Plan.Rain);
+        Assert.Equal(haze.Now.Begins, haze.Shown.Begins);
+    }
+
     [Fact]
     public void It_does_not_rain_into_the_car()
     {
@@ -226,6 +328,30 @@ public class RainTests
         Rains(Plan.Rain.Stays, 0);
         Assert.Equal(Haze.At(level), haze.Shown);
         Assert.Equal(Haze.At(level), haze.Now);
+    }
+
+    /// <summary>Step by step while the game runs, for rain that starts, grows, and stops again. What the haze hides at 1 km, on the land and on low clouds.</summary>
+    [Fact]
+    public void The_haze_on_land_and_clouds_comes_and_goes_together_without_a_jump()
+    {
+        var rain = new Rain();
+        rain.Begin(0, default, Plan.Rain);
+        var haze = new HazeNow();
+        haze.Settle(0, Plan.Rain);
+        (float Land, float Clouds) Hides() => (1 - MathF.Exp(Math.Min(haze.Shown.Begins - 1000, 0) / haze.Shown.Deep)) * haze.Shown.Most is var land ? (land, land * haze.OnClouds) : default;
+        float dry = Hides().Land;
+        var before = Hides();
+        foreach (var (wanted, seconds) in new[] { (.3f, 20), (1, 20), (0, 30), (1, 5), (0, 5) })
+            for (int i = 0; i < seconds * 120; i++)
+            {
+                rain.Step(Step, wanted, default, Plan.Rain);
+                haze.Weather(Step, rain.Falls, Plan.Rain);
+                var now = Hides();
+                Assert.True(Math.Abs(now.Land - before.Land) < .005f && Math.Abs(now.Clouds - before.Clouds) < .005f, $"{wanted}, step {i}: {before} to {now}");
+                Assert.True(haze.Wet < .5f || now.Clouds > now.Land * .9f, $"{wanted}, step {i}: {now}");
+                Assert.True(haze.Wet > 0 || now.Clouds == 0 && now.Land <= dry, $"{wanted}, step {i}: {now}");
+                before = now;
+            }
     }
 
     [Fact]

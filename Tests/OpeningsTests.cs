@@ -12,7 +12,7 @@ public class OpeningsTests(ITestOutputHelper output)
     static readonly Region Real = RegionTests.Region, Level = RegionTests.Fixed;
     static readonly World Ground = new(Real);
     static IEnumerable<Freeway> Divided => Real.Freeways.Where(f => !f.Narrow);
-    public static TheoryData<string> Cars => new("kei", "sports", "offroad", "van", "storm");
+    public static TheoryData<string> Cars => new("kei", "sports", "offroad", "van", "storm", "super");
 
     static double Middle((double From, double To) o) => (o.From + o.To) / 2;
 
