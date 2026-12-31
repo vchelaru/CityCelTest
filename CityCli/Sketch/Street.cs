@@ -56,8 +56,8 @@ sealed class Street
             double turn = Math.Abs(Math.IEEERemainder(Angle(after) - Angle(before), 2 * Math.PI));
             if (turn > 1.4) return null;
             double cut = Math.Max(1.25 * Least(type) * Math.Tan(turn / 2), 7);
-            // a piece between two corners has room for both
-            if (cut > Far(corners[i - 1], corners[i]) * (i == 1 ? .8 : .46) || cut > Far(corners[i], corners[i + 1]) * (i == corners.Count - 2 ? .8 : .46)) return null;
+            // a piece between two corners has room for both, and at its ends it runs straight over the width of the other road
+            if (cut > (Far(corners[i - 1], corners[i]) is var b && i == 1 ? b - 22 : b * .46) || cut > (Far(corners[i], corners[i + 1]) is var a && i == corners.Count - 2 ? a - 22 : a * .46)) return null;
             if (turn < Rad(3)) p.Add(corners[i]);
             else p.AddRange([Go(corners[i], before, -cut), Go(corners[i], after, cut)]);
         }
@@ -66,7 +66,7 @@ sealed class Street
     }
 
     /// <summary>The tightest bend that traffic takes without braking.</summary>
-    static double Least(string type) => type switch { "avenue" => 45, "main" => 38, "street" => 34, _ => 22 };
+    static double Least(string type) => type switch { "avenue" => 45, "main" => 38, "street" => 42, _ => 26 };
 
     /// <summary>The place on it closest to a point.</summary>
     public (double X, double Y, double U) Near(Point p) => Line.MinBy(l => Far((l.X, l.Y), p));
