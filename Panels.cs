@@ -1,6 +1,7 @@
 using Gum;
 using Gum.DataTypes;
 using Gum.GueDeriving;
+using Gum.Managers;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
 
@@ -41,6 +42,33 @@ static class Panels
         Fill(parent, 4, round - 3, colors["chrome"].Mid);
         Fill(parent, 9, round - 7, Ink);
         Fill(parent, 11, round - 8, colors["indigo"].Shade);
+    }
+
+    /// <summary>What a key does now, in the middle at the bottom, this far from the edge. Hidden at first.</summary>
+    public static (ContainerRuntime All, ContainerRuntime Key, TextRuntime Text) Prompt(string keyName, float bottom, Palette colors, string words = "")
+    {
+        var all = Bare();
+        (all.Width, all.WidthUnits, all.Height) = (44, DimensionUnitType.RelativeToChildren, 52);
+        all.Anchor(Anchor.Bottom);
+        all.Y = -bottom;
+        all.Visible = false;
+        Panel(all, 12, colors);
+        var line = Bare();
+        (line.Width, line.WidthUnits, line.Height) = (0, DimensionUnitType.RelativeToChildren, 28);
+        (line.ChildrenLayout, line.StackSpacing) = (ChildrenLayout.LeftToRightStack, 10);
+        line.Anchor(Anchor.Center);
+        all.AddChild(line);
+        var key = Bare();
+        (key.Width, key.WidthUnits, key.Height) = (20, DimensionUnitType.RelativeToChildren, 28);
+        line.AddChild(key);
+        Fill(key, 0, 7, colors["yellow"].Mid);
+        var name = Text(18, Ink, keyName);
+        name.Anchor(Anchor.Center);
+        key.AddChild(name);
+        var text = Text(21, Color.White, words);
+        text.Y = 2;
+        line.AddChild(text);
+        return (all, key, text);
     }
 
     /// <summary>An orange tab over the upper edge of a box, as wide as its text.</summary>
