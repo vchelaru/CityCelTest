@@ -411,6 +411,8 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>Drives on in this world, in place of the one before. When something is wrong with it, that one stays.</summary>
     IEnumerable<float?> Show(IWorldSource source, Movables? things, Flat at, Palette palette, Surroundings next)
     {
+        Scene New() => new(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, things, HowMany);
+        Scene? scene = null;
         bool there = false;
         try
         {
@@ -421,17 +423,23 @@ public sealed partial class CityGame : Game, ITogether
                 yield return (now - made) * 250;
                 yield return null;
                 made = now;
+                if (_scene != null || Beside.Alone) continue;
+                // the first one: there is none to keep in case that something is wrong, so this is done while other threads make the ground
+                _scene = scene = New();
+                yield return null;
+                foreach (var step in MakeCarMenu(palette)) yield return step;
             }
             yield return (1 - made) * 250;
             there = true;
         }
         finally { if (!there) next.Dispose(); }
-        var scene = new Scene(work => work(GraphicsDevice), palette, Beside.Wait(source.Ask(0)).Region.Hubs[0].Bounds, AllCars, things, HowMany);
+        bool early = scene != null;
+        scene ??= New();
         _onLand = source.Regions[0].Plan.Land != null;
         _surroundings?.Dispose();
         _nightLights?.Forget();
         Repaint(palette);
-        _scene?.Dispose();
+        if (!early) _scene?.Dispose();
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
@@ -449,7 +457,7 @@ public sealed partial class CityGame : Game, ITogether
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
-        foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
+        if (!early) foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
         Show(next.Now!);
     }
 
