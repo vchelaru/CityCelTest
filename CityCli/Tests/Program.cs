@@ -1796,6 +1796,20 @@ static string PaintShop(string[] folder)
     PressKey(game, escape);
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars_after_van");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+
+    // in the shop, alone and then as the host of a game with others: does the city go on, and is the car hit there?
+    game.Repair();
+    PressKey(game, enter);
+    foreach (string name in new[] { "alone", "together" })
+    {
+        if (name == "together") game.Begin(new Online.Host(new NoWire(), default, "Host"));
+        var (clock, whole) = (game.Day.Hour, game.Condition);
+        game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 18, 9, 9));
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 10 && (since.Elapsed.TotalSeconds < .5 || name == "together" && game.Condition == whole); Thread.Sleep(1)) Frames(1);
+        lines.Add($"in the shop {name}: open {menu.Open}, time goes on {game.Day.Hour != clock}, dented {game.Condition < whole}");
+    }
+    ((ITogether)game).Leave();
+    PressKey(game, escape);
     return string.Join('\n', lines);
 }
 
@@ -1916,4 +1930,12 @@ sealed class DustStrip(float from, float to) : Effects.ILeafWorld
     public bool IsSolid(System.Numerics.Vector3 p) => false;
     public Effects.Loose LooseAt(System.Numerics.Vector2 p) => p.Y > from && p.Y < to ? new(1, 0xFFFFFFFF, 0xFFFFFFFF, false) : default;
     public void Crowns(System.Numerics.Vector2 around, float reach, List<Effects.Crown> into) { }
+}
+
+/// <summary>Nobody else is there.</summary>
+sealed class NoWire : Online.IWire
+{
+    public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to) { }
+    public int Receive(Span<byte> packet, System.Net.SocketAddress from) => -1;
+    public void Dispose() { }
 }
