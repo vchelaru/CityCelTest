@@ -103,6 +103,13 @@ public sealed partial class CityGame : Game, ITogether
     readonly bool _night;
     internal bool BeganAtNight => _night;
 
+    /// <summary>What R does, and Restart in the window of Esc.</summary>
+    void BeginAgain()
+    {
+        Begin("R");
+        _worldMap.Open = false;
+    }
+
     void Begin(string by)
     {
         if (!_night) { Restart(_start.Position, _start.Heading, by); return; }
@@ -310,7 +317,7 @@ public sealed partial class CityGame : Game, ITogether
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice);
         _paintMenu ??= new PaintMenu();
-        _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -667,9 +674,9 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Begin("R"); _worldMap.Open = false; }
-            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
-            if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) BeginJump(mouse.Position);
+            if (Pressed(Keys.R)) BeginAgain();
+            if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
@@ -837,13 +844,22 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
     internal CityRuns Runs { set => (_runs, Done) = (value, false); }
 
-    internal void ShowMap(bool open) => _worldMap.Open = open;
+    /// <summary>wide: so many meters from left to right, or 0: as M opens it.</summary>
+    internal void ShowMap(bool open, double wide = 0)
+    {
+        _worldMap.Open = false;
+        (_worldMap.Wide, _worldMap.Open) = (wide, open);
+    }
     internal bool ShowsMap => _worldMap.Open;
     internal bool AllThere => _surroundings!.AllThere;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
-    internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(_source, _around, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
+    internal Point OnMap(Flat place)
+    {
+        _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
+        return ((Vector2)_worldMap.Now.ToPicture(place.X, place.Y)).ToPoint();
+    }
 
     /// <summary>Lets time pass around the car.</summary>
     internal void Wait(float seconds)
@@ -972,7 +988,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps());
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps(), Openings(), _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             DrawNotice();

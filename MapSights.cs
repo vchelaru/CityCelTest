@@ -69,8 +69,9 @@ public readonly record struct Box(float X0, float Y0, float X1, float Y1)
 /// <summary>Where the names and signs go on the open map, so that none covers another and as few roads as possible are hidden. No graphics.</summary>
 public sealed class MapLabels
 {
-    public enum Style { Town, Goal, Sight }
-    public readonly record struct Name(string Text, Box At, float Size, Style Style);
+    public enum Style { Town, Goal, Sight, Street }
+    /// <summary>Angle: how far it is turned, only for a street.</summary>
+    public readonly record struct Name(string Text, Box At, float Size, Style Style, float Angle = 0);
 
     public readonly List<Name> Names = new();
     public readonly List<(Sight Sight, Box At)> Signs = new();
@@ -97,18 +98,43 @@ public sealed class MapLabels
         return region.Plan.Land is { } on ? view with { X0 = Math.Max(view.X0, on.Land.Bounds.X0) } : view;
     }
 
+    /// <summary>What the map opens with. In a town: all of it. Elsewhere: the car in the middle, and as much as it takes to see the closest town.</summary>
+    public static MapView Opening(IReadOnlyList<Rect> towns, MapView whole, Vector2 car, int width, int height)
+    {
+        var (free, unit) = (Free(width, height), Unit(width, height));
+        var middle = free.Middle;
+        double x = car.X, y = car.Y, scale = 1.2 * unit;
+        if (towns.Where(t => t.Grow(30).Contains(car.X, car.Y)).OrderBy(t => t.X1 - t.X0).Cast<Rect?>().FirstOrDefault() is { } town)
+        {
+            (x, y) = ((town.X0 + town.X1) / 2, (town.Y0 + town.Y1) / 2);
+            scale = Math.Min(MapView.Fit(town.Grow(35), (int)free.X1, (int)free.Y1).Scale, 2.4 * unit);
+        }
+        else if (towns.Count > 0)
+        {
+            var (tx, ty) = towns.Select(t => (X: (t.X0 + t.X1) / 2 - x, Y: (t.Y0 + t.Y1) / 2 - y)).MinBy(t => t.X * t.X + t.Y * t.Y);
+            scale = Math.Min(scale, Math.Min((middle.X - 90 * unit) / Math.Abs(tx), (middle.Y - 70 * unit) / Math.Abs(ty)));
+        }
+        return new MapView(x - middle.X / scale, y + middle.Y / scale, scale).Within(whole, width, height);
+    }
+
     readonly List<Box> _taken = new();
     readonly List<Vector2> _roads = new();
     readonly Box _free;
     readonly float _unit;
 
-    /// <summary>measure: how large a text is at size 1.</summary>
-    public MapLabels(IReadOnlyList<Region> regions, MapView view, int width, int height, Func<string, Vector2> measure, (Vector2 Place, string Name)? goal = null)
+    /// <summary>measure: how large a text is at size 1. places: what the player can drive into. streets: what gets a name as soon as it is wide enough, beside the car.</summary>
+    public MapLabels(IReadOnlyList<Region> regions, MapView view, int width, int height, Func<string, Vector2> measure, (Vector2 Place, string Name)? goal = null, IReadOnlyList<Sight>? places = null, IReadOnlyList<MapStreet>? streets = null, Vector2? car = null)
     {
         (_free, _unit) = (Free(width, height), Unit(width, height));
         double step = 4 * _unit / view.Scale;
+        var seen = view.Seen(width, height);
         foreach (var f in regions.SelectMany(r => r.Freeways))
-            for (double s = 0; s < f.Line.Length; s += step) _roads.Add(On(f.Line.At(s)));
+            for (double s = 0; s < f.Line.Length; s += step)
+            {
+                var (x, y) = f.Line.At(s);
+                if (seen.Contains(x, y)) _roads.Add(On((x, y)));
+                else s += Math.Max(Math.Max(Math.Max(seen.X0 - x, x - seen.X1), Math.Max(seen.Y0 - y, y - seen.Y1)) - step, 0);      // it can't be back in view sooner
+            }
 
         var towns = new List<(string Name, Box At, Sight[] Sights)>();
         var alone = new List<Sight>();
@@ -119,12 +145,25 @@ public sealed class MapLabels
             {
                 var b = region.Hubs[i].Bounds;
                 var (a, c) = (On((b.X0, b.Y1)), On((b.X1, b.Y0)));
-                towns.Add((region.Plan.Hubs[i].Name, new(a.X, a.Y, c.X, c.Y), sights.Where(s => s.Town == i).ToArray()));
+                var box = new Box(a.X, a.Y, c.X, c.Y);
+                if (!_free.Overlaps(box)) continue;
+                // from close by its landmarks stand where they are, and its name has to lie on it
+                var own = sights.Where(s => s.Town == i).ToArray();
+                if (Near(box)) alone.AddRange(own);
+                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : own));
             }
             alone.AddRange(sights.Where(s => s.Town < 0));
         }
-        foreach (var t in towns) _taken.Add(t.At);
+        alone.RemoveAll(s => !_free.Holds(On((s.X, s.Y))));
+        foreach (var t in towns) if (!Near(t.At)) _taken.Add(t.At);
         if (goal is { } g) _taken.Add(Box.At(On((g.Place.X, g.Place.Y)), new(32 * _unit)));
+        foreach (var s in places ?? [])
+        {
+            var at = On((s.X, s.Y));
+            if (!_free.Holds(at)) continue;
+            var there = Box.At(at, new(32 * _unit));
+            if ((Fits(there) ? there : Beside(Box.At(at, new(6 * _unit)), there.Size, false, 40)) is { } free) Signs.Add((s, Take(free)));
+        }
 
         // what stands at a place of its own, then the names of the towns, which are the most important ones, then what can stand beside a town
         var sign = new Vector2(28 * _unit);
@@ -137,8 +176,8 @@ public sealed class MapLabels
             Signs.Add((s, Take(there)));
             if (s.Name != "") named.Add((there, s.Name));
         }
-        var plates = towns.Select(t => Put(t.Name, t.At, 1.3f, Style.Town, 60)).ToArray();
-        if (goal is { } to) Put(to.Name, Box.At(On((to.Place.X, to.Place.Y)), new(32 * _unit)), 1.1f, Style.Goal, 60);
+        var plates = towns.Select(t => Near(t.At) ? Over(t.Name, t.At) : Put(t.Name, t.At, 1.3f, Style.Town, 60)).ToArray();
+        if (goal is { } to && _free.Holds(On((to.Place.X, to.Place.Y)))) Put(to.Name, Box.At(On((to.Place.X, to.Place.Y)), new(32 * _unit)), 1.1f, Style.Goal, 60);
         foreach (var (t, plate) in towns.Zip(plates))
         {
             if (t.Sights.Length == 0) continue;
@@ -150,7 +189,45 @@ public sealed class MapLabels
             for (int i = 0; i < t.Sights.Length; i++) Signs.Add((t.Sights[i], new(at.X0 + i * sign.X, at.Y0, at.X0 + (i + 1) * sign.X, at.Y1)));
         }
         foreach (var (at, name) in named) Put(name, at, 1, Style.Sight, 0);
+        if (car is { } driver) _taken.Add(Box.At(On((driver.X, driver.Y)), new(30 * _unit)));
+        foreach (var s in streets ?? []) if (s.Half * 2 * view.Scale > 5.5f * _unit) Along(s);
 
+        bool Near(Box town) => Math.Max(town.Size.X, town.Size.Y) > 240 * _unit;
+        // at the upper edge of what is in view of the town
+        Box? Over(string text, Box town)
+        {
+            var room = measure(text) * 1.3f * _unit + new Vector2(10, 4) * _unit;
+            float x0 = Math.Max(town.X0, _free.X0), x1 = Math.Min(town.X1, _free.X1), y = Math.Max(town.Y0 - room.Y - 4 * _unit, _free.Y0 + 8 * _unit);
+            for (int i = 0; i < 5; i++, y += room.Y)
+                foreach (float part in new[] { .5f, .3f, .7f })
+                    if (Box.At(new(x0 + (x1 - x0) * part, y + room.Y / 2), room) is var at && Fits(at)) { Names.Add(new(text, Take(at), 1.3f * _unit, Style.Town)); return at; }
+            return null;
+        }
+        // on its road, as close to the middle of what is in view as there is room
+        void Along(MapStreet street)
+        {
+            float size = .85f * _unit;
+            var text = measure(street.Name) * size;
+            int first = -1, last = -1;
+            for (int i = 0; i < street.Points.Length; i++)
+                if (_free.Holds(On((street.Points[i].X, street.Points[i].Y)))) { if (first < 0) first = i; last = i; }
+            if (first < 0 || (last - first) * MapStreet.Apart * view.Scale < text.X + 12 * _unit) return;
+            int middle = (first + last) / 2, half = Math.Max((int)(text.X / 2 / view.Scale / MapStreet.Apart), 1);
+            for (int k = 0; k <= last - first; k++)
+            {
+                int i = middle + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);
+                if (i - half < first || i + half > last) continue;
+                var (a, b) = (On((street.Points[i - half].X, street.Points[i - half].Y)), On((street.Points[i + half].X, street.Points[i + half].Y)));
+                var at = On((street.Points[i].X, street.Points[i].Y));
+                if (Vector2.Distance((a + b) / 2, at) > 5 * _unit) continue;                     // a bend
+                var way = Vector2.Normalize(b - a);
+                if (way.X < -.01f || Math.Abs(way.X) <= .01f && way.Y > 0) way = -way;           // to read from the left, or upward
+                var box = Box.At(at, new Vector2(Math.Abs(way.X) * text.X + Math.Abs(way.Y) * text.Y, Math.Abs(way.Y) * text.X + Math.Abs(way.X) * text.Y));
+                if (!Fits(box)) continue;
+                Names.Add(new(street.Name, Take(box), size, Style.Street, MathF.Atan2(way.Y, way.X)));
+                return;
+            }
+        }
         Vector2 On((double X, double Y) p) => view.ToPicture(p.X, p.Y);
         Box? Put(string text, Box to, float size, Style style, float most)
         {

@@ -1,5 +1,6 @@
 using CityGen;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
@@ -20,11 +21,21 @@ public sealed partial class CityGame
     float _ringTurn;
     int _held;                               // frames that stay covered: the first ones of a new place take longer
 
+    /// <summary>One frame of the open map.</summary>
+    void MoveMap(KeyboardState keys, MouseState mouse, MouseState lastMouse, GamePadState pad, GamePadState lastPad, float seconds)
+    {
+        _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
+        if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is { } chosen) BeginJump(((Vector2)chosen).ToPoint());
+    }
+
+    /// <summary>The places that the player can drive into, for the map.</summary>
+    IEnumerable<Sight> Openings() => _story.Book.Spots.Where(s => s.Opens != null).Select(s => new Sight(s.Opens!, s.Place.X, s.Place.Y));
+
     void BeginJump(Point pixel)
     {
         Ringed = _ringTo = pixel.ToVector2();
         (_ringTurn, _held) = (0, 0);
-        _jump = Jump(WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y))).GetEnumerator();
+        _jump = Jump(_worldMap.Hand.Place(new(pixel.X, pixel.Y), _worldMap.Targets)).GetEnumerator();
         _jump.MoveNext();
     }
 
@@ -59,7 +70,7 @@ public sealed partial class CityGame
     /// <summary>Finds the road that is closest to this place, and gets the land there. Null in every turn until all is ready, and then where the car goes.</summary>
     IEnumerable<(Flat Position, float Heading, float? Height)?> Jump(Flat land)
     {
-        var view = WorldMap.View(_source, _around, WindowSize);
+        var view = _worldMap.Now;
         int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
         var built = _source.Ask(closest);
         while (!built.IsCompleted) { Beside.Step(); yield return null; }
@@ -82,7 +93,7 @@ public sealed partial class CityGame
     /// <summary>All of a click on the map before it returns, as the automatic runs do.</summary>
     internal void ClickMap(Point pixel)
     {
-        foreach (var place in Jump(WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y))))
+        foreach (var place in Jump(_worldMap.Now.ToLand(new(pixel.X, pixel.Y))))
             if (place is { } there) Arrive(there);
             else if (!Beside.Alone) Thread.Sleep(1);
     }

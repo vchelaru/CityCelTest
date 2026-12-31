@@ -23,20 +23,25 @@ static class MapRelief
     }
 
     /// <summary>One pixel for each of the picture. Past the north and the south end of the land its hills go on, as in a mirror, and get lower.</summary>
-    public static Color[] Paint(HillShade land, MapView view, Point size)
+    public static Color[] Paint(HillShade land, MapView view, Point size) => Making(land, view, size).Last()!;
+
+    /// <summary>The same in short steps, see Beside.</summary>
+    public static IEnumerable<Color[]?> Making(HillShade land, MapView view, Point size)
     {
         var (width, height) = (size.X, size.Y);
         float each = (float)(1 / view.Scale / land.Step);                              // squares of the land for each pixel
         float left = (float)((view.X0 - land.X0) / land.Step), top = (float)((view.Y1 - land.Y0) / land.Step), last = land.Ny - 1.001f;
         // the height of each pixel, and one more row and column for the slopes
         int w = width + 1;
+        bool smooth = each < .5f;                                                      // from close by the squares would show
         var (z, sea) = (new float[w * (height + 1)], new float[w * (height + 1)]);
         for (int j = 0; j <= height; j++)
         {
+            if (j % 32 == 31) yield return null;
             float v = top - (j + .5f) * each, end = Math.Clamp(v, 0, last), past = Math.Abs(v - end) * (float)land.Step;
             float t = 1 - Math.Min(past / 4000, 1), high = t * t * (3 - 2 * t);
-            var heights = new Row(land.Heights, land.Nx, Math.Clamp(2 * end - v, 0, last));
-            var water = new Row(land.Water, land.Nx, end);
+            var heights = new Row(land.Heights, land.Nx, Math.Clamp(2 * end - v, 0, last), smooth);
+            var water = new Row(land.Water, land.Nx, end, smooth);
             float bay = MathF.Sin(past / 900) * 9 + MathF.Sin(past / 370) * 3;           // the coast there isn't straight
             for (int i = 0; i < w; i++)
             {
@@ -48,6 +53,8 @@ static class MapRelief
         float slope = 1 / (each * (float)land.Step);
         var pixels = new Color[width * height];
         for (int j = 0; j < height; j++)
+        {
+            if (j % 32 == 31) yield return null;
             for (int i = 0; i < width; i++)
             {
                 int at = j * w + i;
@@ -70,19 +77,32 @@ static class MapRelief
                 else if (lit > .22f) color = Color.Lerp(color, new Color(255, 250, 200), Math.Min((lit - .22f) * 12, 1) * .18f);
                 pixels[j * width + i] = color;
             }
-        return pixels;
+        }
+        yield return pixels;
     }
 
     /// <summary>One line from west to east between two rows of corners.</summary>
-    readonly struct Row(float[] of, int nx, float v)
+    readonly struct Row(float[] of, int nx, float v, bool smooth)
     {
         readonly int _at = (int)v * nx;
         readonly float _t = v - (int)v;
         public float At(float u)
         {
+            if (smooth) return Smooth(u);
             int i = _at + (int)u;
             float s = u - (int)u;
             return (of[i] * (1 - s) + of[i + 1] * s) * (1 - _t) + (of[i + nx] * (1 - s) + of[i + nx + 1] * s) * _t;
+        }
+
+        static float Line(float[] of, int at, float a, float b, float c) => of[at - 1] * a + of[at] * b + of[at + 1] * c;
+
+        /// <summary>From the nine corners around it, so that slopes have no edges either.</summary>
+        float Smooth(float u)
+        {
+            int i = Math.Clamp((int)(u + .5f), 1, nx - 2), j = Math.Clamp((int)(v + .5f), 1, of.Length / nx - 2) * nx;
+            float s = Math.Clamp(u + .5f - i, 0, 1), t = Math.Clamp(v + .5f - j / nx, 0, 1);
+            float a = (1 - s) * (1 - s) / 2, b = .5f + s * (1 - s), c = s * s / 2;
+            return Line(of, j - nx + i, a, b, c) * (1 - t) * (1 - t) / 2 + Line(of, j + i, a, b, c) * (.5f + t * (1 - t)) + Line(of, j + nx + i, a, b, c) * t * t / 2;
         }
     }
 
@@ -100,7 +120,8 @@ static class MapRelief
         }
     }
 
-    public static void Rivers(SpriteBatch sprites, Texture2D dot, Land land, MapView view, float unit)
+    /// <summary>stroke: draws a line of a width in pixels.</summary>
+    public static void Rivers(Action<Vector2, Vector2, float, Color> stroke, Land land, MapView view, float unit)
     {
         foreach (var course in Courses(land))
             for (int i = 0; i + 1 < course.Length; i++)
@@ -108,7 +129,8 @@ static class MapRelief
                 var ((from, half), to) = (course[i], course[i + 1].At);
                 Vector2 a = view.ToPicture(from.X, from.Y), b = view.ToPicture(to.X, to.Y);
                 float wide = Math.Max((float)(half * 2 * view.Scale), Math.Clamp((float)half / 6, .8f, 2.4f) * unit);
-                sprites.Draw(dot, (a + b) / 2, null, River, MathF.Atan2(b.Y - a.Y, b.X - a.X), new Vector2(.5f), new Vector2(Vector2.Distance(a, b) + .8f * unit, wide), SpriteEffects.None, 0);
+                var more = a == b ? default : Vector2.Normalize(b - a) * Math.Max(.4f * unit, wide * .25f);
+                stroke(a - more, b + more, wide, River);
             }
     }
 }
