@@ -393,6 +393,7 @@ public sealed class CityRuns
         _nightBench = args.Contains("--night-bench");
         if (args.Contains("--costs")) _costs = new();
         _sharpBench = args.Contains("--sharpness-bench");
+        if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         Bench = _sharpBench || _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
@@ -525,57 +526,55 @@ public sealed class CityRuns
         Console.WriteLine($"{NightPlaces[_nightAt]}  {game.NightCount}");
         for (int w = 0; w < Ways.Length; w++)
         {
-            double Median(int k) { var l = _nightMs[k]; l.Sort(); return l[l.Count / 2]; }
-            Console.WriteLine(FormattableString.Invariant($"  {Ways[w],-20} {Median(w * 2):F2} ms, with glFinish {Median(w * 2 + 1):F2} ms, {_nightDraws[w]} draws"));
+            string Of(int k) { var l = _nightMs[k]; l.Sort(); return FormattableString.Invariant($"mean {l.Average():F2} ms, median {l[l.Count / 2]:F2}, worst 1 % {l[^(1 + l.Count / 100)]:F1}"); }       // a median alone hides frames that pile up
+            Console.WriteLine(FormattableString.Invariant($"  {Ways[w],-20} {Of(w * 2)}, with glFinish {Of(w * 2 + 1)}, {_nightDraws[w]} draws"));
         }
         foreach (var l in _nightMs) l.Clear();
     }
 
-    // ---- --sharpness-bench: the steps of Sharpness in turns, and some without MSAA. The car stands still, and the traffic runs. Every second round waits for the card
+    // ---- --sharpness-bench: the steps of Sharpness in turns, some of them without MSAA or without a limit for the frames that wait for the card. The car stands still, and the traffic runs.
+    // Each block has its time of day, so that those in which other programs drew can be left out. Windows counts that as "GPU Engine".
     readonly bool _sharpBench;
-    static readonly (float Super, int Samples)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4)), (2, 0), (1, 0), (.5f, 0)];
+    readonly int _rounds = 4;
+    static readonly (float Super, int Samples, bool Limit)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, true)), (2, 0, true), (1, 0, true), (.5f, 0, true), (2, 4, false), (1, 4, false)];
     static readonly string[] SharpPlaces = { "Sakura", "Tenjin", "Yatsuda north" };
-    const int SharpRounds = 24;
-    readonly List<(double Frame, double Cpu)>[] _sharpMs = Enumerable.Range(0, SharpWays.Length * 2).Select(_ => new List<(double, double)>()).ToArray();
+    const int SharpBlock = 120, SharpSkipped = 20;
+    readonly double[] _sharpMs = new double[SharpBlock - SharpSkipped];
+    double _sharpMain;
+    DateTime _sharpFrom;
 
     bool NextOfSharp(CityGame game)
     {
         _n++;
-        int one = SharpWays.Length * InTurn, all = one * SharpRounds, place = _n / all, i = _n % all;
-        if (place >= SharpPlaces.Length) return false;
-        if (i == 0)
+        int one = SharpWays.Length * SharpBlock, place = _n / one % SharpPlaces.Length;
+        if (_n >= one * SharpPlaces.Length * _rounds) return false;
+        if (_n % one == 0)
         {
-            var tenjin = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
-            if (place == 0) { var (s, _) = OnLand(Array.Find(_shots, s => s.Name == "main")!, game.Region); game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees)); }
-            else if (place == 1) game.Put(new((float)tenjin.X - 5.3f, (float)tenjin.Y - 190), MathF.PI / 2);
-            else game.Put(Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
+            var (at, heading) = Standing(SharpPlaces[place], game.Region);
+            game.Put(at, heading);
+            game.Wait(2);
+            game.Settle();
         }
         game.Drive(default, 1 / 60f);
-        (Super, game.Renderer.Samples) = SharpWays[i / InTurn % SharpWays.Length];
+        (Super, game.Renderer.Samples, var limit) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        game.Queue.Off = !limit;
         return true;
     }
 
-    void SharpFrame(long start, CelRenderer renderer)
+    void SharpFrame(long start)
     {
-        int one = SharpWays.Length * InTurn, all = one * SharpRounds, i = _n % all, round = i / one, way = i / InTurn % SharpWays.Length;
-        double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        bool wait = round % 2 == 1;
-        if (wait) FrameTimer.Finish();
         long now = Stopwatch.GetTimestamp();
-        if (i % InTurn >= Skipped && round > 1) _sharpMs[way * 2 + (wait ? 1 : 0)].Add((Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu));
-        _began = now;
-        if (i != all - 1) return;
-        Console.WriteLine($"{SharpPlaces[_n / all]}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles");
-        for (int w = 0; w < SharpWays.Length; w++)
+        int i = _n % SharpBlock - SharpSkipped;
+        if (i == 0) (_sharpFrom, _sharpMain) = (DateTime.Now, 0);
+        if (i >= 0)
         {
-            string Of(int k)
-            {
-                double[] frames = [.. _sharpMs[k].Select(m => m.Frame).Order()], cpus = [.. _sharpMs[k].Select(m => m.Cpu).Order()];
-                return FormattableString.Invariant($"{frames[frames.Length / 2],6:F2} ms (95 %: {frames[frames.Length * 95 / 100]:F1}), main thread drawing {cpus[cpus.Length / 2]:F2}");
-            }
-            Console.WriteLine(FormattableString.Invariant($"  {SharpWays[w].Super,4}x, MSAA {SharpWays[w].Samples}: {Of(w * 2)};  with glFinish {Of(w * 2 + 1)}"));
+            _sharpMs[i] = Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds;
+            _sharpMain += Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
         }
-        foreach (var l in _sharpMs) l.Clear();
+        _began = now;
+        if (i != _sharpMs.Length - 1) return;
+        var (super, samples, limit) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        Console.WriteLine(FormattableString.Invariant($"{_sharpFrom:HH:mm:ss.f} to {DateTime.Now:HH:mm:ss.f}, {SharpPlaces[_n / (SharpWays.Length * SharpBlock) % SharpPlaces.Length]}, {super}x, MSAA {samples}, {(limit ? "limit" : "no limit")}: mean {_sharpMs.Average():F2} ms, worst 1 % {_sharpMs.Max():F1} ms, main thread drawing {_sharpMain / _sharpMs.Length:F2} ms"));
     }
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
@@ -778,7 +777,7 @@ public sealed class CityRuns
         }
         else if (_nightDrive != null) { if (_n % 6 == 0) Capture.Save(device, Path.Combine(_nightDrive, $"{_n / 6:D4}.png")); }
         else if (_nightBench) NightFrame(start, renderer, game);
-        else if (_sharpBench) SharpFrame(start, renderer);
+        else if (_sharpBench) SharpFrame(start);
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

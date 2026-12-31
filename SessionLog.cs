@@ -56,6 +56,8 @@ public sealed class SessionLog : IDisposable
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. main: until all was sent, shown: until it was handed over, which waits for the screen, card: waited for the card.
+        # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
         # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it. A replay leaves these three out, too.

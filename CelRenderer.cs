@@ -351,7 +351,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist, _larger;
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
@@ -424,7 +424,7 @@ public sealed class CelRenderer : IDisposable
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
         Towns = new FarBoxes(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist, _larger) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"), Pass("Larger"));
         var p = fx.Parameters;
         (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
@@ -807,9 +807,21 @@ public sealed class CelRenderer : IDisposable
 
         // ---- to the size of the window
         _device.SetRenderTarget(null);
-        _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
-        _sprites.End();
+        if (super < 1)
+        {
+            (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
+            _fx.Parameters["SmallMap"].SetValue(big);
+            _fx.Parameters["SmallSize"].SetValue(new Vector2(across, down));
+            _larger.Apply();
+            _device.SetVertexBuffer(_screen);
+            _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+        }
+        else
+        {
+            _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+            _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
+            _sprites.End();
+        }
         DrawCalls++;
     }
 

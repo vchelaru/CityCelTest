@@ -60,6 +60,9 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     readonly Sharpness _sharpness;
+    FrameQueue _queue = null!;
+    internal FrameQueue Queue => _queue;
+    readonly FrameTimes _frameTimes = new();
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     Mirror _mirror = null!;
@@ -186,6 +189,7 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void LoadContent()
     {
+        _queue = new();
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
@@ -997,6 +1001,16 @@ public sealed partial class CityGame : Game, ITogether
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _lookZ + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
         return (eye, target, lens);
+    }
+
+    protected override void EndDraw()
+    {
+        long drawn = Stopwatch.GetTimestamp();
+        base.EndDraw();
+        long shown = Stopwatch.GetTimestamp();
+        _queue.Wait();
+        var size = GraphicsDevice.PresentationParameters;
+        if (_steps == null && _scene != null && _frameTimes.Add(drawn, shown, Stopwatch.GetTimestamp(), _sharpness.Now, size.BackBufferWidth, size.BackBufferHeight) is { } line) Session?.Note(line);
     }
 
     protected override void Draw(GameTime time)
