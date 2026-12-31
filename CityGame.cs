@@ -350,7 +350,8 @@ public sealed partial class CityGame : Game, ITogether
     Surroundings Surround(IWorldSource source, Palette palette, Movables? things)
     {
         Surroundings? next = null;
-        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
+        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); })
+            { KeptIn = _runs.Active || Web || CityFiles.OtherPlan != null || CityFiles.OtherLand != null ? null : Path.Combine(_root, "out", "ground") };
     }
 
     /// <summary>With the night, unless it is off.</summary>
