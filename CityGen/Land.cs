@@ -133,10 +133,10 @@ public sealed partial class Land
                             if (p.StartsWith("from=")) begins = Number(p[5..]);
                             else if (p.StartsWith("to=")) ends = Number(p[3..]);
                             else throw new FormatException($"'{p}' is not from=<m> or to=<m>");
-                        Rows[w[1]] = (w[2], begins, ends);
+                        if (!Rows.TryAdd(w[1], (w[2], begins, ends))) throw new FormatException($"{w[1]} has trees already: a road has one trees line");
                         break;
                     case "stands":
-                        double yard = w[1] switch { "farm" => 17, "grove" or "shrine" => 23, "hamlet" => 24, "torii" or "tree" => 9, _ => throw new FormatException($"'{w[1]}' can't stand on the land by itself: there are farm, hamlet, grove, shrine, tree and torii") };
+                        double yard = w[1] switch { "farm" => 17, "grove" or "shrine" => 23, "teahouse" => 12, "wayside" => 6, "hamlet" => 24, "torii" or "tree" => 9, "castle" => 60, _ => throw new FormatException($"'{w[1]}' can't stand on the land by itself: there are farm, hamlet, teahouse, grove, shrine, wayside, tree, torii and castle") };
                         Stands.Add((w[1], At(w[2]), w.Length > 3 ? (int)Number(w[3]) : 0, yard));
                         break;
                     case "view": Marks.Add(new(w[0], w[1], w[2], At(w[3]), At(w[4]))); break;

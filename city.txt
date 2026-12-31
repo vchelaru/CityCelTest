@@ -280,6 +280,16 @@ hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
 
 road Iriguchi street 146,-20 -> 188,-20
 
+# ================================================================ the castle town: short streets that never lead straight through, below the castle on its hill. Its sections are in towns/Jokamachi
+hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills
+
+center -50,85 dense=150 reach=330 trees=.8
+
+# these are the streets that the sections share. No street goes on straight over a crossing: each ends at a house of another one
+road Uomachi  street -41,195 -> -30,141 -> -5,91 -> 19,20          # merchants | samurai | craftsmen
+road Suji     street -131,168 -> -118,127 -> -90,53 -> -60,-19          # samurai | craftsmen
+road Bizen    street -104,89 -> -195,55          # samurai | craftsmen
+
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
 freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south
 freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Chuo east
@@ -292,3 +302,5 @@ freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south
 freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east
 freeway Kojima  小島道   Sakura.Old_road ahead    -> Shima.Sando west
 freeway Furumichi 古道   Sakura.Old_road back     -> Shinto.Minami east
+freeway Shiromi  城見街道 Sakura.Shiro_michi ahead -> Jokamachi.Ote back
+freeway Minami   南街道   Sakura.Minami_michi ahead -> Jokamachi.Minami back

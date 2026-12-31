@@ -22,6 +22,12 @@ sealed class MeshFile
 
     public MeshFile(string path, Palette palette)
     {
+        if (Castle.Is(Path.GetFileNameWithoutExtension(path)))
+        {
+            (Corners, Index, Edges, Materials, Of) = Castle.Make(palette);
+            Box = BoundingBox.CreateFromPoints(Corners.Select(c => c.Position));
+            return;
+        }
         using var r = new BinaryReader(File.OpenRead(path));
         int corners = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
         Vector3 Vec() => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
