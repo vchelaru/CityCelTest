@@ -183,7 +183,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
     {
         ["Sakura"] = ("station town", "dry ground between two rivers"), ["Minato"] = ("harbor", "deep bay between two capes"), ["Shinto"] = ("downtown", "where the river leaves the gorge"),
         ["Teramachi"] = ("temples", "terrace at the foot of the holy hill"), ["Midori"] = ("suburb", "on the crest of low hills"), ["Yunohana"] = ("hot springs", "last flat ground up the valley"),
-        ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Kojima"] = ("shrine island", ""),
+        ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Shima"] = ("shrine island", ""),
     };
     static readonly Dictionary<string, (string Text, double Share)> Ways = new()
     {

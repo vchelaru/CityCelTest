@@ -19,6 +19,9 @@
 #   rows lie vegetable beds and sheds. A second row of houses needs a lane, which you write yourself.
 #   With several, the densest counts. One in a section is for its own streets and makes shared ones denser: a hamlet far out.
 #   Example: center 45,110 dense=130 reach=820
+# highest <x,y> floors=<n> reach=<m>
+#   For a town with a center: its shops have about n floors here, 9 at most, and fewer in all directions, down to 2 at reach. So a town can be told
+#   from afar. Lots that you order, such as an office, stand out above them. Example: highest 62,25 floors=9 reach=300
 # area <shopping|houses|oldtown|downtown|harbor|park|plaza> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
 #   built=<0 to 1> at its end: that much of what would stand there, with or without a center. built=.7 leaves gaps for gardens.
 #   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
@@ -67,10 +70,11 @@
 hub Sakura 桜町 at 3300,-1000 skyline=hills
 
 center 45,110 dense=130 reach=820
+highest 62,25 floors=9 reach=300
 
 # these are the streets that the sections share. Ekimae runs from the freeway to Shinto to the one to Minato
 road Ekimae    main   -560,8 -> -400,-3 -> -250,-12 -> -120,5 -> 0,15 -> 100,10 -> 190,25 -> 300,65 -> 400,95 -> 500,140 -> 660,195 -> 825,240
-road Old_road  street 0,655 -> 25,600 -> 0,480 -> 35,360 -> 90,260 -> 85,150 -> 100,10 -> 140,-100 -> 210,-210 -> 290,-330 -> 400,-450 -> 550,-560 -> 780,-650
+road Old_road  street 0,655 -> 25,600 -> 0,480 -> 35,360 -> 90,260 -> 85,150 -> 100,10 -> 140,-100 -> 210,-210 -> 290,-330 -> 400,-450 -> 550,-560 -> 780,-650 -> 830,-670
 road Shotengai street -60,10 -> -45,100 -> 10,180 -> 90,260          # center | west
 road West_side street 10,180 -> -100,220 -> -190,300 -> -210,410 -> -180,590          # center | west | north
 road East_loop street 85,150 -> 180,170 -> 270,150 -> 300,65          # center | shrine | east
@@ -256,6 +260,20 @@ lot on Higashizaka at -150 west = slittower
 lot on Higashizaka at 110 east  = gridhotel
 lot on Higashizaka at 30 east   = slittower
 
+# ================================================================ the shrine island: where the road over the bridge ends. It turns around the shrine and its trees, past a place to park
+hub Shima 小島 at 5480,-1900 seed=13 skyline=hills
+
+center 0,0 dense=30 reach=90
+
+road Sando  street -75,0  -> 94,0
+road Mori   street -40,48 -> 58,48
+road Nishi  street -40,0  -> -40,48
+road Higashi street 58,0   -> 58,48
+
+area houses -90,-60 -> 80,80 built=.6 apartment=0 townhouse=0 kura=1
+
+landmark shrine on Sando at 5 north
+
 # ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
 hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
 
@@ -271,3 +289,4 @@ freeway Tatsumi 竜見峠  Yunohana.Yukemuri west   -> Tenjin.Kawabata west
 freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
 freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south
 freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east
+freeway Kojima  小島道   Sakura.Old_road ahead    -> Shima.Sando west

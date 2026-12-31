@@ -11,3 +11,13 @@ area oldtown 20,108 -> 70,156
 area shopping -130,-40 -> 200,290
 
 landmark station on Ekimae at 625 right
+
+# the highest ones, around the station: seen from every road into town
+lot on Ekimae centered at 588 left  = pencil
+lot on Ekimae centered at 603 left  = office floors=14
+lot on Ekimae centered at 620 left  = office floors=16 wall=white
+lot on Ekimae centered at 636 left  = pencil
+lot on Ekimae at 602 right = zakkyo floors=9
+lot on Ekimae at 649 right = zakkyo floors=9
+lot on Ekimae centered at 678 left  = office floors=12
+lot on Ekimae centered at 682 right = pencil
