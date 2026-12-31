@@ -73,7 +73,7 @@ public sealed class Batch
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
     public float Until = float.MaxValue;
     /// <summary>The same for a view: where a copy gets too small, if that is closer.</summary>
-    internal float End(float pixelsPerMeter) => Until == float.MaxValue ? Until : Math.Min(Until, Radius * (1 + pixelsPerMeter / Culling.Smallest));
+    internal float End(float pixelsPerMeter, float radius) => Until == float.MaxValue ? Until : Math.Min(Until, radius * (1 + pixelsPerMeter / Culling.Smallest));
     /// <summary>How much of a copy is a box already, 0 to 1. It changes over the last 2 * Soft of the way to the end, as trees do.</summary>
     internal static float Boxed(float distance, float end) => (distance / end - 1) / Soft / 2 + 1;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
@@ -139,6 +139,9 @@ public sealed class Batch
     public System.Numerics.Vector2 From;
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
     internal float Radius { get; private set; }
+    /// <summary>Of each copy, where they are not as high as each other, see Tall. Radius is that of the highest.</summary>
+    readonly float[]? _radii;
+    internal float RadiusOf(int copy) => _radii == null ? Radius : _radii[copy];
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places. Half: of the box around all of them.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius, Vector3 Half);
@@ -184,6 +187,8 @@ public sealed class Batch
     (float, CelModel, CelModel?, CelModel?) _levels;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
+    /// <summary>For each entry of ViewCount: meters from the eye to the middle of the closest copy.</summary>
+    internal readonly float[] Near = new float[CelRenderer.LineBands.Length + 3];
     internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 3], ViewCount = new int[CelRenderer.LineBands.Length + 3];       // the last three: trees that change from Model to Far, and from Far to Farthest, or buildings from Far to a box, and trees to Distant
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
@@ -205,6 +210,7 @@ public sealed class Batch
             foreach (var g in p.Groups) groups.Add(g with { Start = g.Start + all, Center = g.Center + shift });
             for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
         }
+        if (Model.Lower.Length > 0) _radii = parts.SelectMany(p => p._radii!).ToArray();
         Count = count;
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
@@ -223,14 +229,16 @@ public sealed class Batch
         (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2 * (trees ? 1.6f : 1);           // room for a slope and for tall ones, the same for all, because the levels of detail count from it
         Trees = trees;
+        if (model.Lower.Length > 0) _radii = Array.ConvertAll(places, p => model.Of(p).Box is var box ? Vector3.Distance(box.Min, box.Max) / 2 : 0);
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();
         for (int i = 0; !moves && i < places.Length;)
         {
             int n = i;
             var box = new BoundingBox(Centers[i], Centers[i]);
-            for (; n < places.Length && Cell(places[n]) == Cell(places[i]); n++) box = BoundingBox.CreateMerged(box, new(Centers[n], Centers[n]));
-            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + Radius, (box.Max - box.Min) / 2 + new Vector3(Radius)));
+            float widest = 0;
+            for (; n < places.Length && Cell(places[n]) == Cell(places[i]); n++) (box, widest) = (BoundingBox.CreateMerged(box, new(Centers[n], Centers[n])), Math.Max(widest, RadiusOf(n)));
+            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + widest, (box.Max - box.Min) / 2 + new Vector3(widest)));
             i = n;
         }
         Groups = groups.ToArray();
@@ -251,7 +259,7 @@ public sealed class Batch
         Blocks = blocks.ToArray();
     }
 
-    Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
+    Vector3 Center(Copy p) => Vector3.Transform((Model.Of(p).Box.Min + Model.Of(p).Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
     /// <summary>Finds the runs in view. shift: from the batch's point to that of the eye. A section that would be smaller than so many pixels is left out.</summary>
     internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
@@ -644,7 +652,14 @@ public sealed class CelRenderer : IDisposable
         effects?.Prepare();
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
+        bool counts = Coloring != null && small == null;
+        if (counts) Coloring!.Begin();
         Solids(false);
+        if (counts)
+        {
+            Coloring!.End();
+            Colorings = 1.0 / across / down / big.MultiSampleCount;
+        }
         if (small == null) FarOnes();
         Fading();
         _device.BlendState = Glass;
@@ -656,8 +671,10 @@ public sealed class CelRenderer : IDisposable
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
-            foreach (var b in batches)
+            int parts = glass ? batches.Length : NearFirst(batches);
+            for (int n = 0; n < parts; n++)
             {
+                var (b, part) = glass ? (batches[n], 0) : (batches[(int)(_order[n] >> 8 & 0xffffff)], (int)(_order[n] & 0xff));
                 _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
@@ -684,12 +701,12 @@ public sealed class CelRenderer : IDisposable
                     continue;
                 }
                 var triangles = glass ? b.LodReflections : b.LodTriangles;
-                for (int k = 0; k < LineBands.Length;)
+                for (int k = part, first = k; k < LineBands.Length && (glass || first == part); first = k)
                 {
-                    int n = 0, first = k;
-                    for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) n += b.ViewCount[k];
+                    int copies = 0;
+                    for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) copies += b.ViewCount[k];
                     var model = b.At(first);
-                    if (model.Sections.Length == 0 || n == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], n, glass ? model.Reflections : 0);
+                    if (model.Sections.Length == 0 || copies == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], copies, glass ? model.Reflections : 0);
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
             }
@@ -864,6 +881,39 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
+
+    /// <summary>For --costs: counts the samples that the solids of the main picture color. Times Colorings: how often a pixel is colored on average, those of the sky with 0.</summary>
+    internal OcclusionQuery? Coloring;
+    internal double Colorings { get; private set; }
+
+    ulong[] _order = [];                     // what is drawn: from the top a distance (a positive float sorts as its bits do), the number of its batch, and its first level of detail
+
+    /// <summary>
+    /// Puts what stands on the ground in order by its closest copy, then the ground, so that the graphics card doesn't color what something closer covers later. The picture is the same.
+    /// One entry for each draw, as the levels of a batch are far apart. Returns how many.
+    /// </summary>
+    int NearFirst(Batch[] batches)
+    {
+        if (_order.Length < batches.Length * LineBands.Length) _order = new ulong[batches.Length * LineBands.Length];
+        int n = 0;
+        for (int i = 0; i < batches.Length; i++)
+        {
+            var b = batches[i];
+            // the finer land lies on the ground of a town, and the woods far away stand behind both
+            float ground = b.Full > 0 ? 3e9f : b.Model.Sections.Length > 0 ? 1e9f : b.Model.Ground ? 2e9f : 0;
+            for (int k = 0; k < LineBands.Length;)
+            {
+                int first = k, copies = 0;
+                float near = float.MaxValue;
+                for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodTriangles[k] == b.LodTriangles[first]; k++)
+                    if (b.ViewCount[k] > 0) (copies, near) = (copies + b.ViewCount[k], Math.Min(near, b.Near[k]));
+                if (b.Full > 0 || copies > 0) _order[n++] = (ulong)BitConverter.SingleToUInt32Bits(ground > 0 ? ground : b.Own ? 0 : near) << 32 | (uint)i << 8 | (uint)first;
+                if (b.Full > 0) break;
+            }
+        }
+        Array.Sort(_order, 0, n);
+        return n;
+    }
 
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {

@@ -123,6 +123,15 @@ public class PictureTests
     }
 
     [Fact]
+    public void Gums_grouped_order_draws_every_screen_of_the_interface_with_the_same_pixels_and_fewer_draws()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("orderers");
+        Assert.True(code == 0, text);
+        Assert.Equal(["BatchKeyGroupedOrderer", .. new[] { "driving", "clouds", "haze", "car", "pause", "flying", "map" }.Select(s => $"{s}: 0 pixels differ of many, fewer draws")], text.Split('\n'));
+    }
+
+    [Fact]
     public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);

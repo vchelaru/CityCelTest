@@ -74,7 +74,7 @@ public sealed partial class CityBuilder
         {
             double far = Math.Sqrt((x - top.X) * (x - top.X) + (y - top.Y) * (y - top.Y)), uneven = .6 + .6 * Roll($"high {r.Name}/{side}/{Whole(u)}").Unit("h");
             int most = (int)Math.Round(2 + (top.Floors - 2) * uneven * Math.Pow(Math.Clamp(1.1 - far / top.Reach, 0, 1), 1.8));
-            // a few heights only: every other one is another model, and such a town is seen from end to end
+            // 6 and 8 would cost no draws, as all heights share a model (Tall.cs), but they would change the towns that are there
             return new[] { 2, 3, 4, 5, 7, 9 }.Last(f => f <= Math.Max(most, 2));
         }
         double high = _plan.Centers.Where(c => Counts(c, r.Section))
