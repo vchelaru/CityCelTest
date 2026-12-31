@@ -43,6 +43,7 @@ public sealed partial class CityGame : Game
     CelRenderer _renderer = null!;
     internal CelRenderer Renderer => _renderer;
     internal float RaysShown => _rays.Shown;
+    internal CarEffects CarEffects => _effects;
     SpriteBatch _sprites = null!;
     SpriteFont _font = null!;
     Texture2D _dot = null!;
