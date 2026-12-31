@@ -39,6 +39,10 @@
     <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(JapaneseFont)" Link="Content/NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Gum's generator lists the elements that "gumcli pack" of a Gum project keeps. This game has no Gum project, and looking through all of its code took 6 of the compiler's 9 seconds, after each changed line. -->
+  <Target Name="WithoutGumGenerator" BeforeTargets="CoreCompile">
+    <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Gum.Analyzers'" /></ItemGroup>
+  </Target>
   <!-- The shader is compiled by ShadowDusk (dotnet-tools.json), so it builds on a Mac. -->
   <Target Name="CompileShader" BeforeTargets="BeforeBuild" Inputs="Content/Cel.fx" Outputs="Content/Cel.mgfx">
     <Exec Command="dotnet tool restore" />
