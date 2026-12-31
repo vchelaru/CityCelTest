@@ -145,6 +145,8 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Prototype: `zakkyo` put together from a shared floor and a shared roof for each width, cut out of its models while loading (`Floors.cs`, branch `shared-floors`, `CITY_FLOORS=zakkyo`), issue 31 | `--costs`: Sakura 540 to 519 draws, Tenjin 641 to 623, triangles the same. Main thread for drawing on a PC with Intel Arc, in turns, 24 rounds, other programs ran: 0.05 ms less in Sakura and 0.09 in Tenjin, both within the noise (up to 0.3), of it 0.04 to 0.06 more for culling, as 4 times as many copies are drawn. Offices and apartments too: only 8 draws fewer in Sakura and 17 more in Tenjin, as they have few heights there | not on `main`, no gain in speed. It buys variety: at the busiest place found (Ekimae at 722, 653 draws) two more heights cost 31 draws today and none with it, another kind of floor for half of the houses 45 and 22. Floors hide less behind them than one wall does, which costs a few draws of other things |
 | Idea: one model for each width of `zakkyo`, with the height as a number of the copy that the vertex shader reads | counted with the highest model sunk into the ground, which looks wrong at the street: Sakura 540 to 469 draws, Tenjin 641 to 604, no more copies than now *(estimate for the real thing)* | not built. Better than shared floors, if the draws are needed |
 | Idea: shop fronts share models. 8 kinds in 3 widths, each with its own colors and wares, take 97 draws on average on a drive through Sakura and 135 at most: 26 outlines, 23 solids, 15 glass, 34 in the shadow maps | at most 51 draws on average with one model for each kind, 76 with one for each width, 89 with a single one *(upper limits, counted)* | not built |
+| The lights of cars fill the same two lists for every picture (`NightLights.Cars` in `Night.cs`), and the lookup of the ground on a road between towns has no lambda (`LandWays.At` in `LandTile.cs`) | memory on the main thread for a frame: 103 to 4 KB in Tenjin and 53 to 4 KB at Yatsuda north, both at 17:42, and 12 to 2 KB in Sakura and on the freeway. ms not measured | kept, the same picture. Both were there on 30 December already |
+| The dials add all ticks first and then all numbers (`Dashboard.Dial`), as Gum changes between shapes and text for each | 23 draws of 62 that the interface takes. ms not measured | kept, the same picture to the pixel |
 
 ### Starting the game
 
@@ -178,7 +180,6 @@ In this order. Each saving is for the place named.
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
 | 1 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 2 | The dials add all ticks first and then all numbers. Gum draws them in the order they were added, and changes between shapes and text 25 times in a frame | part of the 0.4 ms of the main thread that drawing the dashboard takes; how much is not known | none, if nothing lies over something else in another way | small |
 
 Near land in the shadow maps without the cuts for colors was on this list: 0.2 to 0.5 million triangles fewer. That is under 0.05 ms, see the shadow maps above.
 
