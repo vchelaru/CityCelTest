@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CarPhysics;
 using CityGen;
 using Daylight;
+using Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Flat = System.Numerics.Vector2;
@@ -138,6 +139,18 @@ public sealed class CityRuns
         new("parked_truck", "a parked truck in Tenjin, before a hit", 147.45f, -150, 90, .3f, In: "Tenjin"),
         new("parked_truck_hit", "a parked truck in Tenjin, just hit", 147.45f, -150, 90, 2.9f, 1, In: "Tenjin"),
         new("parked_truck_after", "a parked truck in Tenjin, after a hit", 147.45f, -150, 90, 2.9f, 1, Seconds2: 1.5f, Throttle2: -.6f, In: "Tenjin"),
+        new("tree_before", "just before a tree", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Leaf, 28, -3.2f, 0)),
+        new("tree_hit", "a tree, 0.5 s after the hit", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Leaf, 28, 9, .5f)),
+        new("tree_after", "a tree, 2 s after the hit", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Leaf, 28, 9, 2)),
+        new("tree_soft", "a tree, 1 s after a slow hit", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Leaf, 5, 9, 1)),
+        new("tree_driver", "a tree, 1.5 s after the hit, from the driving camera", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => g.DriveInto(BitKind.Leaf, 28, 9, 1.5f)),
+        new("cedar_driver", "a cedar, 1.5 s after the hit, from the driving camera", -18.5f, -140, 100, Talk: g => g.DriveInto(BitKind.Needle, 24, 9, 1.5f), In: "Yatsuda"),
+        new("cherry_before", "just before a cherry tree", -100, -208, 0, Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Petal, 28, -3.2f, 0), In: "Tenjin"),
+        new("cherry_hit", "a cherry tree, 1.5 s after the hit", -100, -208, 0, Beside: new(-14, 9, 2), Talk: g => g.DriveInto(BitKind.Petal, 28, 9, 1.5f), In: "Tenjin"),
+        new("cherry_driver", "a cherry tree, 1.5 s after the hit, from the driving camera", -100, -208, 0, Talk: g => g.DriveInto(BitKind.Petal, 28, 9, 1.5f), In: "Tenjin"),
+        new("bush_before", "just before a bush", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-7, 5, 2.2f), Talk: g => g.DriveInto(null, 28, -3.2f, 0)),
+        new("bush_past", "just past a bush", 0, 0, 0, On: ("Yunagi", .5, false), Beside: new(-7, 5, 2.2f), Talk: g => g.DriveInto(null, 28, 4, 0)),
+        new("bush_driver", "just past a bush, from the driving camera", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => g.DriveInto(null, 28, 4.5f, 0)),
         new("wreck", "after six hard hits", 0, 0, 0, 1.2f, 1, Talk: Wrecked, Street: ("Shotengai", 13.5, false)),
         new("wreck_front", "after six hard hits, from the front", 0, 0, 0, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked, Street: ("Ekimae", 100, false)),
         new("wreck_parts", "parts that fell off", 0, 0, 0, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed, Street: ("Shotengai", 13.5, false)),
