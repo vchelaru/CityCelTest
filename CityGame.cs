@@ -615,6 +615,7 @@ public sealed partial class CityGame : Game, ITogether
         Session?.Placed(by, position, heading, height);
         _put++;
         _car.Place(position, heading, height);
+        FromOthers();
         _mirror.Away();
         Recenter();
         _lookYaw = heading;
@@ -763,6 +764,7 @@ public sealed partial class CityGame : Game, ITogether
         _trainBodies?.Move(Clock, car.Latest.InWorld.X, car.Latest.InWorld.Y);
         MovePeople(Traffic.Player.Of(car));
         Smoke(car);
+        _otherCars?.Move();
         LogWeather();
         Session?.Step(car);
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds

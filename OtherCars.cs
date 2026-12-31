@@ -1,0 +1,156 @@
+using CarPhysics;
+using Online;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+using Turn = System.Numerics.Quaternion;
+
+namespace CityCelTest;
+
+/// <summary>
+/// The cars of the other players among the things that the own car hits. Every computer decides about its own car only, and for a moment guesses what a hit does to the other one:
+/// until the news come, which takes as long as the network does. Both see the hit when they see the cars touch. When one saw it and the other didn't, that one is told. No graphics.
+/// </summary>
+sealed class OtherCars(Party party, Car car)
+{
+    const float Step = (float)Car.Step;
+    const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
+    const float Alone = .12f, Back = .5f;                // s after a hit in which the other car moves by itself, and until which it comes back to what its own computer says
+    const float Quiet = .1f;                             // s without touching, and a hit is over
+    const float Remembers = .6f;                         // s
+    const float Least = 1;                               // m/s that a hit has to give for the other one to be told
+    const float Hardest = 40;                            // m/s that this car takes from a hit that it didn't see
+
+    sealed class One(CarValues values)
+    {
+        public CarValues Values = values;
+        public bool There, Awake;
+        public Pose Net, Before, Now;                    // as told; and what is shown, in the last two steps
+        public (Flat By, float Turn) Off;                // from what is told to what is shown
+        public float Free, Calm;                         // s since it was hit, and since it last touched the own car
+        public Flat Gave, At;                            // the hit that goes on
+        public float Hard;
+        public readonly List<(double When, Flat Took)> Took = [];                        // by the own car
+        public double Shoved = double.NegativeInfinity;
+    }
+
+    readonly One[] _all = [.. Enumerable.Range(0, Party.Players).Select(_ => new One(car.Values))];
+    Movables? _things;
+    double _time;
+
+    /// <summary>What somebody drives from now on.</summary>
+    public void Be(int number, CarValues values)
+    {
+        if (_all[number].Values == values) return;
+        _all[number].Values = values;
+        _things = null;
+    }
+
+    /// <summary>Before the own car goes on. time: until then it has.</summary>
+    public void Begin(double time) => _time = time - Step * car.Share;
+
+    /// <summary>After each step of the own car.</summary>
+    public void Move()
+    {
+        _time += Step;
+        if (car.Things is not { } things) return;
+        if (_things != things || things.Guests == 0)
+        {
+            things.SetGuests([.. _all.Select(o => Movables.Guest(o.Values))]);
+            _things = things;
+            foreach (var o in _all) o.There = o.Awake = false;
+        }
+        for (int n = 0; n < _all.Length; n++) if (n != party.Number) Move(n, _all[n], things, things.GuestAt(n));
+    }
+
+    void Move(int number, One o, Movables things, int body)
+    {
+        if (party[number]?.Car is not { Any: true } told)
+        {
+            if (!o.There) return;
+            things.Settle(body);
+            things.Drive(body, default, new(0, 0, Movables.Nowhere), Turn.Identity, default);
+            (o.There, o.Awake) = (false, false);
+            return;
+        }
+        var mine = car.Latest;
+        told.Lead = Flat.Distance(On(told.Newest, mine.Origin), mine.Position) < Close ? 1 : 0;
+        var was = o.Net;
+        var net = o.Net = told.Show(_time);
+        var at = On(net, mine.Origin);
+        var goes = new Flat(net.Velocity.X, net.Velocity.Y);
+        bool put = !o.There || net.Put != was.Put || Math.Abs(net.X - was.X) + Math.Abs(net.Y - was.Y) > 5;
+        if (put)
+        {
+            things.Settle(body);
+            (o.Off, o.Awake, o.There) = (default, false, true);
+        }
+        bool awake = things.IsAwake(body);
+        if (awake && !o.Awake) (o.Free, o.Calm) = (0, 0);
+        bool met = things.Met(body, out var gave, out var where);
+        if (awake || o.Awake)
+        {
+            var (place, turn) = things.Place(body, mine.Origin);
+            var ahead = Flat3.Transform(Flat3.UnitX, turn);
+            o.Off = (new Flat(place.X, place.Y) - at, MathF.IEEERemainder(MathF.Atan2(ahead.Y, ahead.X) - net.Heading, MathF.Tau));
+        }
+        if (awake)
+        {
+            o.Free += Step;
+            o.Calm = met ? 0 : o.Calm + Step;
+            // little while they lean against each other, or two that push would shake
+            float share = Math.Clamp((o.Free - Alone) / (Back - Alone), 0, 1), rate = o.Calm < Quiet ? 4 * share : 14 * share;
+            things.Steer(body, goes - o.Off.By * 5, net.Turning - o.Off.Turn * 5, 1 - MathF.Exp(-rate * Step));
+            if (o.Off.By.Length() > 4 || o.Calm > Back && (o.Off.By.Length() < .3f && MathF.Abs(o.Off.Turn) < .15f || o.Calm > 2 * Back))
+            {
+                things.Settle(body);
+                awake = false;
+            }
+        }
+        if (!awake)
+        {
+            float left = MathF.Exp(-Step / .12f);
+            o.Off = (o.Off.By * left, o.Off.Turn * left);
+            var turn = Turn.CreateFromAxisAngle(Flat3.UnitZ, net.Heading + o.Off.Turn) * Turn.CreateFromAxisAngle(Flat3.UnitY, net.Pitch) * Turn.CreateFromAxisAngle(Flat3.UnitX, net.Roll);
+            things.Drive(body, mine.Origin, new(at + o.Off.By, net.Height), turn, net.Velocity);
+        }
+        o.Awake = awake;
+        o.Before = put ? Seen(o) : o.Now;
+        o.Now = Seen(o);
+
+        // ---- what the other computer has to know
+        if (met)
+        {
+            o.Took.Add((_time, gave * (-o.Values.Mass / car.Values.Mass)));
+            o.Gave += gave;
+            if (gave.Length() > o.Hard) (o.Hard, o.At) = (gave.Length(), where);
+        }
+        while (o.Took.Count > 0 && _time - o.Took[0].When > Remembers) o.Took.RemoveAt(0);
+        if (o.Hard > 0 && (o.Calm > Quiet || o.Free > 2 * Quiet))
+        {
+            if (o.Gave.Length() > Least) party.Say(Kind.Shove, new Shove(number, o.Gave, o.At).Bytes());
+            (o.Gave, o.Hard) = (default, 0);
+        }
+
+        static Pose Seen(One o) => o.Net with { X = o.Net.X + o.Off.By.X, Y = o.Net.Y + o.Off.By.Y, Heading = o.Net.Heading + o.Off.Turn };
+    }
+
+    static Flat On(in Pose p, Flat origin) => new((float)(p.X - origin.X), (float)(p.Y - origin.Y));
+
+    /// <summary>What another player's computer saw. If that was for this car, and it felt less of it so far, it gets the rest.</summary>
+    public void Take(int from, ReadOnlySpan<byte> data)
+    {
+        if (Shove.Read(data) is not { } hit || hit.To != party.Number || _all[from] is not { There: true } o) return;
+        if (_time - o.Shoved < Quiet || Flat.Distance(On(o.Net, car.Latest.Origin), car.Latest.Position) > 15) return;
+        float all = Math.Min(hit.Change.Length(), Hardest);
+        var way = Flat.Normalize(hit.Change);
+        float felt = 0;
+        foreach (var (_, took) in o.Took) felt += Flat.Dot(took, way);
+        if (all - felt < Math.Max(all * .4f, Least)) return;
+        o.Shoved = _time;
+        o.Took.Add((_time, way * (all - felt)));
+        car.Shove(way * (all - felt), hit.At);
+    }
+
+    /// <summary>To draw. Null: nobody is there.</summary>
+    public Pose? Seen(int number) => !_all[number].There ? null : Pose.Between(_all[number].Before, _all[number].Now, Step, car.Share);
+}

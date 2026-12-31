@@ -86,7 +86,7 @@ public sealed partial class Movables
         for (int i = 0; i < _all; i++)
         {
             ref readonly var b = ref _bodies[i];
-            if (i == Count || b.Awake || b.Kind.Fixed || b.Rested == Wind || !Reached(b, car) || !Carries(b, out _, out _)) continue;
+            if (i == Count || b.Awake || b.Kind.Fixed || b.Kind.Guided || b.Rested == Wind || !Reached(b, car) || !Carries(b, out _, out _)) continue;
             _lifts.Add((Far(b, car), i));
         }
         if (Air * Wind.LengthSquared() > _lightestStanding)
@@ -120,7 +120,7 @@ public sealed partial class Movables
     /// <summary>One step of the wind on one that is awake. What it holds against a wall or in a heap is left alone after two seconds, so that it can sleep.</summary>
     void Blow(ref Body b, Vector3 car, float dt)
     {
-        if (b.Left || !Reached(b, car) || !Carries(b, out float area, out var arm)) return;
+        if (b.Left || b.Kind.Guided || !Reached(b, car) || !Carries(b, out float area, out var arm)) return;
         var way = Vector2.Normalize(Wind);
         var goes = new Vector2(b.Velocity.X, b.Velocity.Y);
         if (b.Rested == Wind)

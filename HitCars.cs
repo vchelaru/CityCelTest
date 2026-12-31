@@ -157,6 +157,7 @@ sealed class HitCars
 
     void Hurt(int body, Blow b)
     {
+        if (_things.Kind(body).Guided) return;                           // its own computer says what happens to it
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         if (_things.Carried(body) && IsTruck(body)) Unload(body);
         if (hit.Speed <= hit.Harmless) return;

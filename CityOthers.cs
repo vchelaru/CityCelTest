@@ -77,6 +77,7 @@ public sealed partial class CityGame
     {
         Whole(o);
         o.Type = type;
+        foreach (var (number, other) in _others) if (other == o) _otherCars?.Be(number, _cars[type].Values);
         PrepareDamage(type);
         var (body, wheels, bare) = _scene.Cars[type];
         o.Batches.Body.Become(type == _dressed?.Car ? _dressed.Value.Whole : body.Model);
@@ -139,7 +140,7 @@ public sealed partial class CityGame
         if (_party == null) return;
         foreach (var (number, o) in _others)
         {
-            if (number == Me || _party[number]?.Car is not { Any: true } car)
+            if (number == Me || _party[number] == null || _otherCars!.Seen(number) is not { } p)
             {
                 if (o.Pose == null) continue;
                 o.Pose = null;                                           // who left
@@ -148,7 +149,7 @@ public sealed partial class CityGame
                 foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
                 continue;
             }
-            var p = o.Now = car.Show(_partyTime);
+            o.Now = p;
             var s = new CarState(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y)), p.Heading, p.Velocity.X * MathF.Cos(p.Heading) + p.Velocity.Y * MathF.Sin(p.Heading), p.WheelAngle, p.Spin, 0, 1,
                 p.Height, p.Pitch, p.Roll, p.Wheels + new System.Numerics.Vector4(p.Height), 0, p.Stands, p.WheelAngle, _origin, p.Held);
             o.Pose = s;
@@ -158,6 +159,14 @@ public sealed partial class CityGame
             if (lamps != null) o.Brakes.Become(lamps);
             o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);
         }
+    }
+
+    /// <summary>Where another player stands, as at the start, the own car goes beside.</summary>
+    void FromOthers()
+    {
+        if (_otherCars == null) return;
+        _otherCars.Move();                                               // the things may have begun anew
+        if (_car.InThings() && CarSwap.Spot(_car, _car.Values) is { } spot) _car.Place(spot.Position, spot.Heading, spot.Height);
     }
 
     /// <summary>The lamps of a whole car, once it can bend, because that knows where they are.</summary>

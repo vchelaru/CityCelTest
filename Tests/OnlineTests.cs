@@ -6,10 +6,10 @@ using Xunit;
 /// <summary>Games of up to three players over a made-up network that loses, delays and mixes up packets. Time is made up too.</summary>
 public class OnlineTests
 {
-    static readonly Same Files = new(12345);
+    internal static readonly Same Files = new(12345);
 
     /// <summary>Lag, Jitter: seconds one way. Lost: share of the packets.</summary>
-    sealed class Net(double lag = 0, double jitter = 0, double lost = 0)
+    internal sealed class Net(double lag = 0, double jitter = 0, double lost = 0)
     {
         public double Now, Lag = lag, Lost = lost;
         readonly Random _luck = new(7);
@@ -39,7 +39,7 @@ public class OnlineTests
         double Jitter => jitter;
     }
 
-    static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "") => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name);
+    internal static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "") => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name);
 
     static void Run(Net net, double seconds, Action? each, params Party[] all)
     {

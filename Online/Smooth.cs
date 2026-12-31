@@ -18,6 +18,11 @@ public sealed class Smooth
     double _behind, _now = double.NaN;
     (double X, double Y, float Height, float Heading) _off;             // from the poses to what is shown
 
+    /// <summary>Seconds that its packets take to come here.</summary>
+    public double Delay;
+    /// <summary>1: shown where it should be by now, guessed from the last pose. 0: Late, and exactly where it was.</summary>
+    public double Lead;
+
     /// <summary>What is shown now, by the clock of whoever sent it.</summary>
     double Shown => _now - _behind;
     public bool Any => _poses.Count > 0;
@@ -56,7 +61,7 @@ public sealed class Smooth
     /// <summary>To draw now. Only when there is any.</summary>
     public Pose Show(double now)
     {
-        double passed = Math.Max(now - _now, 0), should = _took.AsSpan(0, Math.Min(_count, _took.Length)) is var took && took.Length > 0 ? Least(took) + Late : _behind, wrong = should - _behind;
+        double passed = Math.Max(now - _now, 0), should = _took.AsSpan(0, Math.Min(_count, _took.Length)) is var took && took.Length > 0 ? Least(took) + Late * (1 - Lead) - Delay * Lead : _behind, wrong = should - _behind;
         _now = now;
         _behind += Math.Abs(wrong) > .3 ? wrong : Math.Clamp(wrong, -.1 * passed, .1 * passed);                                   // a tenth faster or slower: nobody sees it
         float left = MathF.Exp(-(float)(passed / Fades));

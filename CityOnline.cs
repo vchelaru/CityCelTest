@@ -19,6 +19,7 @@ public sealed partial class CityGame
     static readonly string[] Paints = ["red", "teal", "yellow"];         // of that car, for each player
 
     Party? _party;
+    OtherCars? _otherCars;
     TimeSpan _sleeps;                                                    // of a window without focus, while nobody else is there
     /// <summary>Only for this computer, as when two games on it play together: Windows doesn't ask about its firewall then.</summary>
     readonly bool _local = Environment.GetCommandLineArgs().Contains("--local");
@@ -82,6 +83,7 @@ public sealed partial class CityGame
     {
         _party?.Dispose();
         _party = party;
+        _otherCars = new(party, _car);
         InactiveSleepTime = TimeSpan.Zero;                               // MonoGame lets a window without focus wait in every frame, and the others would see that
         _why.Clear();
         MakeOthers();
@@ -94,7 +96,8 @@ public sealed partial class CityGame
         InactiveSleepTime = _sleeps;
         _lightning.Told = false;
         _party?.Dispose();
-        (_party, _looksUp, _arrives, _address) = (null, null, false, null);
+        (_party, _otherCars, _looksUp, _arrives, _address) = (null, null, null, false, null);
+        _car.Things?.SetGuests();
         _why.Clear();
         _why.AddRange(why);
         ForgetOthers();
@@ -130,6 +133,7 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ in every frame
     void StepParty(float seconds)
     {
+        _otherCars?.Begin(_partyTime);
         _partyTime += seconds;
         if (_looksUp is { IsCompleted: true } found)
         {
@@ -191,6 +195,7 @@ public sealed partial class CityGame
         {
             case Kind.Comes: if (!h.Old && h.From != Me) Notify($"{name} is here"); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
+            case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Car or Kind.Hit or Kind.Mended when h.From != Me: OtherDid(h); break;

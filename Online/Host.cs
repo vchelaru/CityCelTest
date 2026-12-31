@@ -78,7 +78,7 @@ public sealed class Host : Party
         if (guest.Packets < 1) return;
         guest.Packets--;
         guest.Link.Heard = Now;
-        guest.Link.Confirm(ref r);
+        guest.Link.Confirm(ref r, Now);
         while (r.Ok && r.Left > 0)
         {
             var section = (Section)r.Byte();
@@ -101,6 +101,7 @@ public sealed class Host : Party
         var pose = Pose.Read(ref r);
         if (!r.Ok) return;
         if (guest.Pose is not { } last || (int)(stamp - last.Stamp) > 0 || (int)(last.Stamp - stamp) > 10000) guest.Pose = (stamp, pose);
+        All[n]!.Car.Delay = guest.Link.Delay;
         All[n]!.Car.Take(stamp, pose, Now);
     }
 
@@ -111,7 +112,7 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Mended) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Mended or Kind.Shove) || message.Length > Link.LongestMessage) return false;
         var data = message[Head..];
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         var bytes = Message(n, kind, stamp, data);
