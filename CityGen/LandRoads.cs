@@ -186,7 +186,8 @@ public static class LandRoads
             return sign * best;
         }).ToArray();
         var cut = Arcs(Arcs(z, -1), 1);
-        return z.Select((now, i) => now + (cut[i] - now) * (1 - Smooth((near.Min(n => Math.Abs(n - s[i])) - 150) / 100))).ToArray();
+        // not where it begins and ends: there it is as high as the town
+        return z.Select((now, i) => i == 0 || i == z.Length - 1 ? now : now + (cut[i] - now) * (1 - Smooth((near.Min(n => Math.Abs(n - s[i])) - 150) / 100))).ToArray();
     }
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 

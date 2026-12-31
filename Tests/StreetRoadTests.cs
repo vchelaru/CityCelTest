@@ -63,6 +63,35 @@ public class StreetRoadTests
         }
     }
 
+    /// <summary>The tops of a road near a low bridge are cut round, but not where it begins at a town.</summary>
+    [Fact]
+    public void It_begins_as_high_as_the_town_also_when_a_low_bridge_follows()
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground("lane=3.3").Replace("150,130", "150,130 slope=30").Replace("road Path", "river Low x 10-14 200,-900,1,20 200,900,.5,20\nroad Path")));
+        var region = RegionBuilder.Build(plan);
+        var path = region.Freeways.Single();
+        Assert.Contains(Enumerable.Range(0, (int)path.Line.Length), s => path.Over!.Kind(s) == "bridge");
+        Assert.Equal(region.Hubs[0].Rise, path.Z(0), .01);
+        Assert.Equal(region.Hubs[1].Rise, path.Z(path.Line.Length), .01);
+    }
+
+    [Fact]
+    public void What_stands_alone_is_on_the_ground_and_has_room()
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground("lane=3.3") + "\nstands farm 400,60 90\nstands grove 400,330\nstands torii 520,60 270"));
+        var region = RegionBuilder.Build(plan);
+        var land = plan.Land.Land;
+        foreach (var s in land.Stands)
+        {
+            var pieces = region.Land.Sections.Single(o => o.Title.StartsWith(s.What + " at")).Pieces;
+            Assert.All(pieces, p => Assert.InRange(p.Base!.Value - land.Height(p.X, p.Y), -.3, .2));
+            Assert.All(pieces, p => Assert.True(new LandGround(region).InYard(p.X, p.Y), p.Name));
+        }
+        Assert.Contains("can't stand", Assert.Throws<FormatException>(() => new Land(Ground("lane=3.3") + "\nstands castle 0,0")).Message);
+    }
+
     [Fact]
     public void Two_lanes_each_way_need_a_main_road()
     {

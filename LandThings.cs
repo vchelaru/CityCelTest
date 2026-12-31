@@ -103,7 +103,7 @@ public static class LandThings
         // Turn, or null where nothing may stand: on roads and right beside them, on cuts, what is solid on fills either, in water, at the mouths of tunnels and at bridges
         double? Foot(string model, double x, double y, double solid)
         {
-            if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8) || solid > 0 && Playground.Near(x, y)) return null;
+            if (!land.Grow(solid > 0 ? -Room - 3 : 0).Contains(x, y) || ground.InTown(x, y, 8) || ground.InYard(x, y) || solid > 0 && Playground.Near(x, y)) return null;
             var c = Near(x, y);
             if (c.Beside < Landscape.Verge + (solid > 0 ? 1.8 + solid : 1) || c.Bank < .5 || c.High < Math.Max(c.Land, c.Low) + .2 || solid > 0 && c.Low > c.Land - .2) return null;
             foreach (var (r, _) in ground.Mouths) if (r.Grow(12).Contains(x, y)) return null;
@@ -285,7 +285,7 @@ public static class LandThings
                 if (!land.Grow(-14).Contains(x, y) || Near(x, y) is not { Bank: < -7 and var bank, Water: < .2f and > -1 }) continue;
                 string? model = bank > -38 ? h < .55 && LandLook.Noise(x / 190 + 5, y / 190) > .56 ? Skerry : null
                     : bank > -260 && h > .97 ? Buoy : bank is < -60 and > -400 && h is > .90 and < .912 ? Floats : bank < -90 && h is > .885 and < .892 ? Trawler : null;
-                if (model == null || ground.InTown(x, y, 60) || ground.InRiver(x, y)) continue;
+                if (model == null || ground.InTown(x, y, 60) || ground.InYard(x, y) || ground.InRiver(x, y)) continue;
                 double wide = model switch { Skerry => 3, Trawler => 5, Floats => 9, _ => 1 };
                 bool near = false;
                 foreach (var f in ground.Roads) near |= f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + 12 + wide;

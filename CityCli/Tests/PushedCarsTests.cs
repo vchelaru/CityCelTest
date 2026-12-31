@@ -36,7 +36,7 @@ public class PushedCarsTests
         var pushed = new PushedCars(_ => { }, palette);
         var hit = Hit(things, palette).Cars;
         // each is touched from below its middle, so softly that it stays where it is
-        var parked = Enumerable.Range(0, built.Region.Hubs.Count).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
+        var parked = Enumerable.Range(0, built.Region.Hubs.Count + 1).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
         Assert.Equal(before.Length, parked.Length);
         Copy At(int i)
         {
