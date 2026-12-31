@@ -34,7 +34,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>What is in the picture now.</summary>
-    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning);
+    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning, _hail.Falls);
 
     /// <summary>The weather of a mark again, but without its lightning.</summary>
     internal void Restore(MarkWeather then)
@@ -43,8 +43,10 @@ public sealed partial class CityGame
         Haze.Set(then.Haze);
         Blow();
         BeginRain();
-        _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
-        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);
+        var wind = _cloudPlan!.AtGround(then.Sky.Wind);
+        _rain.Begin(then.Falls, wind, _cloudPlan.Rain);
+        _hail.Begin(then.Hail, wind);
+        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain, then.Sky.Hail ? _cloudPlan.Hail.Haze : 1);
     }
 
     (SessionLog? To, CloudSky Sky, Haze Haze) _logged;
