@@ -1,5 +1,5 @@
 """Three real copies of the game play together by themselves, on this computer only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
-Windows open, but not on a Mac. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
+No windows open on a Mac or on Windows. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
@@ -27,7 +27,7 @@ def play():
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
     dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-    more = ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform == "darwin")
+    more = ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32"))
     copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more, cwd=root,
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
@@ -47,7 +47,7 @@ def read(i):
         w = line.split()
         if w[0] == "at": now = all[int(w[1])] = dict(players={}, cars={}, about=dict(zip(w[2::2], w[3::2])), working=int(w[5]))
         elif w[0] == "player":
-            m = re.match(r"player (\d) (.*) (\S+) hits (\d+) at (\S+) (\S+) speed (\S+) (\w+)", line)
+            m = re.match(r"player (\d) (.*) (\S+ \S+) hits (\d+) at (\S+) (\S+) speed (\S+) (\w+)", line)
             now["players"][int(m[1])] = (m[2], m[3], int(m[4]), float(m[5]), float(m[6]), float(m[7]), m[8])
         elif w[0] == "weather": now["weather"] = line.split()
         elif w[0] == "car": now["cars"][int(w[1])] = dict(doing=w[2], came=w[4], by=w[6], x=float(w[8]), y=float(w[9]), speed=float(w[12]), dents=int(w[14]))

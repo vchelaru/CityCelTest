@@ -10,6 +10,8 @@ public enum Kind : byte
     Car = 1,
     /// <summary>The car was hit, see Bump.</summary>
     Hit,
+    /// <summary>The look from the paint shop that this car has from now on, by its name. One that nobody knows, or none: the color that tells the players apart. Its hits stay.</summary>
+    Paint,
     /// <summary>Its car hit that of another one, see Shove.</summary>
     Shove,
     /// <summary>Hour, clouds and haze.</summary>
@@ -35,7 +37,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 7;
+    public const ushort Version = 8;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -65,6 +67,8 @@ public abstract class Party : IDisposable
     /// <summary>Of one car. Those after them bend it nowhere any more.</summary>
     public const int MostHits = 2000;
     protected const byte IsOld = 128;
+    /// <summary>Bytes. A longer name of a look is none.</summary>
+    internal const int LongestPaint = 64;
     const int MostToDo = 8192;
     internal const uint Magic = 0x59544943;
 
@@ -108,13 +112,14 @@ public abstract class Party : IDisposable
     /// <summary>Where the own car is now.</summary>
     public void Drives(in Pose pose) => Own = (Stamp, pose);
 
-    /// <summary>Tells all others. Hits that come faster than anybody takes them wait for a moment, and another car makes those before it needless.</summary>
+    /// <summary>Tells all others. Hits that come faster than anybody takes them wait for a moment, and another car makes those before it needless, as another look the one before.</summary>
     public void Say(Kind kind, ReadOnlySpan<byte> data)
     {
         var message = Message(Number, kind, Stamp, data);
-        if (kind is not (Kind.Car or Kind.Hit or Kind.Dent or Kind.Mends)) { if (_limits.May(kind, Now)) Tell(message); return; }
+        if (kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Dent or Kind.Mends)) { if (_limits.May(kind, Now)) Tell(message); return; }
         if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] is not (Kind.Dent or Kind.Mends));
-        if (_waits.Count < MostHits + 1) _waits.Add(message);
+        if (kind == Kind.Paint) _waits.RemoveAll(m => (Kind)m[1] == Kind.Paint);
+        if (_waits.Count < MostHits + 1 || kind == Kind.Paint) _waits.Add(message);
         SayWaiting();
     }
 

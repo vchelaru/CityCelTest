@@ -32,7 +32,7 @@ public sealed class Host : Party
 
     readonly Guest?[] _guests = new Guest?[Players];
     readonly List<Guest> _asking = [];                                  // who got a Welcome and hasn't answered yet. Their addresses may be made up, so nothing else is sent there, and nobody hears of them
-    readonly List<byte[]>[] _story = [.. Enumerable.Range(0, Players).Select(_ => new List<byte[]>())];      // of each car: which one it is, and its hits
+    readonly List<byte[]>[] _story = [.. Enumerable.Range(0, Players).Select(_ => new List<byte[]>())];      // of each car: which one it is, its look, and its hits
     readonly byte[]?[] _latest = new byte[]?[(int)Kind.Goes + 1];       // of what the host alone says
     readonly byte[] _reply = new byte[64];
     double _second;
@@ -80,10 +80,11 @@ public sealed class Host : Party
         var story = _story[from];
         if (kind == Kind.Car) story.Clear();
         if (kind is Kind.Sky) _latest[(int)kind] = message;
-        if (kind != Kind.Car && kind != Kind.Hit) return;
+        if (kind is not (Kind.Car or Kind.Paint or Kind.Hit)) return;
+        if (kind == Kind.Paint) story.RemoveAll(m => (Kind)(m[1] & ~IsOld) == Kind.Paint);
         var old = (byte[])message.Clone();
         old[1] |= IsOld;
-        story.Add(old);
+        if (kind == Kind.Paint) story.Insert(Math.Min(1, story.Count), old); else story.Add(old);           // before the hits, so that a newcomer's computer bends the car once
     }
 
     private protected override void Take(ReadOnlySpan<byte> packet, SocketAddress from)
@@ -143,9 +144,10 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
+        if (kind == Kind.Paint && data.Length > LongestPaint) data = default;
         if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         var bytes = Message(n, kind, stamp, data);
