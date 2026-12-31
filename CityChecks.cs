@@ -13,7 +13,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -74,15 +74,31 @@ public static class CityChecks
             {
                 var near = Enumerable.Range(1, Math.Max(river.Points.Length - 2, 0)).Where(i => Far(river.Points[i].At) < town.Slope).ToList();
                 if (near.Count == 0) continue;
-                double Over(int i)
-                {
-                    var (at, level, half) = river.Points[i];
-                    var way = (river.Points[i + 1].At - river.Points[i - 1].At).Unit;
-                    return new[] { -10, -15, 10, 15 }.Max(off => at + new Spot(-way.Y, way.X) * (off + Math.Sign(off) * half) is var p && land.Shaped(p.X, p.Y) is { Bank: > 5 } ground ? level - ground.Z : 0);
-                }
-                var (over, worst) = near.Select(i => (Over(i), river.Points[i].At)).MaxBy(o => o.Item1);
+                var (over, worst) = near.Select(i => (Over(land, river, i), river.Points[i].At)).MaxBy(o => o.Item1);
                 if (over > .5) yield return new(plan.Hubs.FirstOrDefault(h => h.Name == town.Name)?.Line ?? 0, FormattableString.Invariant($"the river {river.Name} stands {over:0.0} m over the ground beside it at {worst.X - town.At.X:0},{worst.Y - town.At.Y:0} in {town.Name}: the slope around the town lifts it. End the slope before the river, with slope={Math.Floor(near.Min(i => Far(river.Points[i].At) - river.Points[i].Half)):0} or less in the line 'town {town.Name}' of land.txt, or move the level ground away from it"));
             }
+        }
+    }
+
+    /// <summary>How far the water of a river stands over the ground 10 or 15 m from it, on the lower side.</summary>
+    static double Over(Land land, Land.Stream river, int i)
+    {
+        var (at, level, half) = river.Points[i];
+        var way = (river.Points[i + 1].At - river.Points[i - 1].At).Unit;
+        return new[] { -10, -15, 10, 15 }.Max(off => at + new Spot(-way.Y, way.X) * (off + Math.Sign(off) * half) is var p && land.Shaped(p.X, p.Y) is { Bank: > 5 } ground ? level - ground.Z : 0);
+    }
+
+    /// <summary>Rivers that stand over the ground on one side of them, anywhere along their way. Not where one ends: there it has the level of the water that it runs into.</summary>
+    public static IEnumerable<Mistake> Raised(RegionPlan plan)
+    {
+        if (plan.Land?.Land is not { } land) yield break;
+        const int end = 5;
+        foreach (var river in land.Streams)
+        {
+            var high = Enumerable.Range(1, Math.Max(river.Points.Length - 1 - end, 0)).Select(i => (Over: Over(land, river, i), river.Points[i].At)).Where(o => o.Over > .7).ToList();
+            if (high.Count == 0) continue;
+            var (over, worst) = high.MaxBy(o => o.Over);
+            yield return new(0, FormattableString.Invariant($"the river {river.Name} stands up to {over:0.0} m over the ground beside it, most at {worst.X:0},{worst.Y:0} of the land, and in {high.Count} places 8 m apart: Land.Lower should have led it lower"));
         }
     }
 
