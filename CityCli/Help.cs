@@ -46,7 +46,7 @@ static class Help
             With a hub, what concerns the town itself comes first, after 2 to 10 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, and all that
             makes its streets undrivable, at once: blocked streets, angles too sharp, crossings too close together, narrow roads with less than 35 cm beside a car, lanes that jump or lead nowhere, corners where
             a delivery truck has no room. Where another point for the end of a street works, it names it; it tried it on the two streets alone. Without mistakes its
-            lots and repeats follow, and warnings: traffic lights less than 60 m apart on one road, and what reaches into a road on columns.
+            lots and repeats follow, and warnings: a grid, long straight streets, too few T-junctions and a road overhead that follows a street (TownShape.Limits), traffic lights less than 60 m apart on one road, and what reaches into a road on columns.
             The rest follows when the whole city is built, with all mistakes once more.
             --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
                                 the whole check before you hand anything over. The exit code is only about the first part.
