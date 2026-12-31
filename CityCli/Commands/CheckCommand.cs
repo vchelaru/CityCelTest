@@ -53,7 +53,7 @@ static class CheckCommand
         float High(string name)
         {
             if (highs.TryGetValue(name, out float high)) return high;
-            if (Castle.Is(name) || File.Exists(CityFiles.Model(name))) return highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
+            if (Catalog.InCode(name) || File.Exists(CityFiles.Model(name))) return highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
             flat.Add(name);
             return highs[name] = 0;
         }

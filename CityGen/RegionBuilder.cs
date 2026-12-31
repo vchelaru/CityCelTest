@@ -116,6 +116,7 @@ public sealed class RegionBuilder
         if (_plan.Land != null)
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }
+            foreach (var f in _region.Freeways) { Pipes(f); yield return null; }
             foreach (var s in _plan.Land.Land.Stands)
             {
                 if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
@@ -155,6 +156,36 @@ public sealed class RegionBuilder
         foreach (var f in _plan.Freeways) if (!land.Land.Roads.Exists(r => r.Name == f.Name)) _mistakes.Add(new(f.Line, $"land.txt has no road {f.Name}"));
         else foreach (var e in new[] { f.From, f.To })
             if (e.Road.Class == "street" && land.Land.Roads.Find(r => r.Name == f.Name)!.Lanes > 1) _mistakes.Add(new(f.Line, $"{f.Name} has two lanes each way, and {e.Hub.Name}.{e.Road.Name} is a street: use a main road, or lanes=1 in land.txt"));
+    }
+
+    /// <summary>Where a road crosses a ravine on a bank, the water of the ravine goes through a pipe: its mouth on each side, near the foot of the bank.</summary>
+    void Pipes(Freeway f)
+    {
+        const double step = 2, least = 2, far = 24, cover = .3;         // the bank is at least so high; so far from the road its foot is looked for; and so high it still lies there before the mouth
+        var land = _plan.Land!.Land;
+        var ground = new LandGround(_region);
+        var pipes = _region.Land.Add($"pipes under {f.Plan.Name}");
+        bool Ravine(double s) => f.Over!.Kind(s) == "" && f.Line.At(s) is var (x, y) && land.Ground(x, y, true) is var (z, water) && water > z && land.Shore(x, y) > 0 && !ground.InTown(x, y, 5);
+        for (double from = 0; from < f.Line.Length; from += step)
+        {
+            if (!Ravine(from)) continue;
+            double to = from;
+            while (to + step < f.Line.Length && Ravine(to + step)) to += step;
+            foreach (int side in new[] { -1, 1 })
+                for (double off = f.Half + Landscape.Verge; off < far; off += .5)
+                {
+                    // the bottom of the ravine there, which can cross at an angle
+                    var (z, s, x, y) = Enumerable.Range((int)from - 8, (int)(to - from) + 17).Where(s => s > 0 && s < f.Line.Length).Select(s => f.Line.At(s, side * off) is var (x, y) ? (ground.Natural(x, y).Z, s, x, y) : default).Min();
+                    if (off == f.Half + Landscape.Verge && f.Z(s) - z < least) break;                                  // a ditch, no more
+                    if (ground.At(x, y).Z - z > cover) continue;
+                    var way = f.Line.Way(s);
+                    // its back to the road
+                    int turn = ((int)Math.Round(Math.Atan2(way.X * side, -way.Y * side) * 180 / Math.PI) + 90 + 360) % 360;
+                    pipes.Pieces.Add(new Piece("culvert", x, y, 0, turn, []) { Base = z });
+                    break;
+                }
+            from = to;
+        }
     }
 
     /// <summary>What stands outside of a town stands on the land there.</summary>
