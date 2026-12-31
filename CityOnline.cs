@@ -87,6 +87,7 @@ public sealed partial class CityGame
     {
         _party?.Dispose();
         _party = party;
+        party.KeepAlive();
         _otherCars = new(party, _car);
         LandOf(party);
         _hostHas = 0;
