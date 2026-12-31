@@ -36,6 +36,18 @@ public class TalkTests
     static readonly string NoFreeway = Folder.Plan[..Folder.Plan.IndexOf("freeway")];
     static readonly string Long = string.Join(' ', Enumerable.Range(1, 90).Select(i => $"word{i}"));
 
+    [Theory]
+    [InlineData("Dad", "worried", "dad_worried.png")]
+    [InlineData("Dad", "kind", "dad.png")]
+    [InlineData("Dad", "", "dad.png")]
+    [InlineData("Mika", "worried", null)]
+    public void A_line_shows_the_face_of_its_mood_or_the_usual_one_or_none(string speaker, string mood, string? file)
+    {
+        using var f = new Folder(NoFreeway);
+        foreach (var name in new[] { "dad", "dad_worried" }) f.Write($"Content/Portraits/{name}.png", "");
+        Assert.Equal(file, Path.GetFileName(CityFiles.Portrait(speaker, mood, f.Root)));
+    }
+
     [Fact]
     public void A_talk_hides_the_kept_picture_of_dials_and_hints_and_they_come_back_after_it()
     {
