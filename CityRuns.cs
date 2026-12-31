@@ -421,7 +421,7 @@ public sealed class CityRuns
             int way = on.Back ? -1 : 1;
             var (x, y) = road.At(on.At, 0);
             var (dx, dy) = road.Way(on.At);
-            double left = s.X + road.Class switch { "main" => 3, "street" => 1.6, _ => .95 };
+            double left = s.X + road.Class switch { "main" => 3, "street" => 1.6, "quiet" or "old" => 1.25, _ => .95 };
             s = s with { X = (float)(x - dy * way * left), Y = (float)(y + dx * way * left), Degrees = s.Degrees + (float)(Math.Atan2(dy * way, dx * way) * 180 / Math.PI) };
         }
         return (s with { X = s.X + at.X, Y = s.Y + at.Y, Eye = s.Eye + at, Target = s.Target + at }, at.Z);

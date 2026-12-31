@@ -16,7 +16,8 @@ namespace CityCli;
 sealed class DrivesKept(string folder, Region region, string[] car, string[]? sources = null) : CityChecks.IDriven
 {
     /// <summary>The source files that a drive follows from, beside those of LandKept. DrivesKeptTests finds one that is missing.</summary>
-    internal static readonly string[] Ours = ["CityChecks.cs", "Countryside.cs", "HeadlightShade.cs", "HeightField.cs", "LandFar.cs", "Terrain.cs", "Tour.cs", "Works.cs", "World.cs", "WorldArea.cs", "WorldSource.cs"],
+    internal static readonly string[] Ours = ["Countryside.cs", "HeightField.cs", "LandFar.cs", "Terrain.cs", "Works.cs", "World.cs", "WorldArea.cs", "WorldSource.cs"],
+        Checks = ["CityChecks.cs", "HeadlightShade.cs", "Tour.cs"],
         Towns = ["Mistakes.cs", "Plot.cs", "Relief.cs", "TownEdge.cs"],
         Physics = ["Car.cs", "CarBlows.cs", "CarThings.cs", "Guests.cs", "Handling.cs", "Movables.cs", "MovablesJolts.cs", "MovablesWind.cs", "Solid.cs", "Tank.cs", "ThingBlows.cs"];
 
@@ -26,7 +27,7 @@ sealed class DrivesKept(string folder, Region region, string[] car, string[]? so
     const double Square = 64;
 
     internal static readonly Lazy<string[]> Sources = new(() =>
-        [.. LandKept.Sources.Value, .. Ours.Select(f => Kept.Source(typeof(World).Assembly, f)), .. Towns.Select(f => Kept.Source(typeof(Land).Assembly, f)), .. Physics.Select(f => Kept.Source(typeof(Car).Assembly, f)), Kept.Source(typeof(DrivesKept).Assembly, "DrivesKept.cs")]);
+        [.. LandKept.Sources.Value, .. Ours.Select(f => Kept.Source(typeof(World).Assembly, f)), .. Checks.Select(f => Kept.Source(typeof(World).Assembly, f + ".check")), .. Towns.Select(f => Kept.Source(typeof(Land).Assembly, f)), .. Physics.Select(f => Kept.Source(typeof(Car).Assembly, f)), Kept.Source(typeof(DrivesKept).Assembly, "DrivesKept.cs")]);
 
     readonly Lazy<string> _land = new(() => LandKept.From(region, new Palette(CityFiles.Materials), sources ?? Sources.Value));
     readonly Dictionary<Freeway, byte[]> _hashes = new();

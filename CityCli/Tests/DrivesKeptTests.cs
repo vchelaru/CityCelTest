@@ -15,7 +15,7 @@ public class DrivesKeptTests
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var made = new Sources([typeof(World).Assembly, typeof(Land).Assembly, typeof(CarPhysics.Car).Assembly], [.. typeof(World).GetConstructors(all), .. typeof(CityChecks).GetMethods(all).Where(m => m.Name == "Drive")]);
         var files = made.Files.ToDictionary(f => Path.GetFileName(f.Key), f => f.Value);
-        string[] hashed = [.. LandKept.Ours, .. LandKept.Towns, .. DrivesKept.Ours, .. DrivesKept.Towns, .. DrivesKept.Physics];
+        string[] hashed = [.. LandKept.Ours, .. LandKept.Towns, .. DrivesKept.Ours, .. DrivesKept.Checks, .. DrivesKept.Towns, .. DrivesKept.Physics];
         // the car menu has a level ground of its own, on which no road lies
         Assert.StartsWith("Level.", files["CarMenu.cs"]);
         files.Remove("CarMenu.cs");
@@ -95,6 +95,7 @@ public class DrivesKeptTests
         var folder = Path.Combine(f.Root, "out", "driven");
         var region = LandKeptTests.Read(LandKeptTests.Towns, LandKeptTests.Lands);
         var sources = DrivesKept.Sources.Value;
+        Assert.DoesNotContain(SameWorld.Sources(typeof(World).Assembly), s => DrivesKept.Checks.Contains(s.Name));        // or nobody plays together with another version of the checks
         foreach (var part in new[] { "class Tank", "class Car", "class Terrain", "class Tour", "class TownEdge", "class CityChecks", "class LandTile" }) Assert.Contains(sources, s => s.Contains(part));
         var kept = new DrivesKept(folder, region, Car);
         foreach (var road in region.Freeways) if (!kept.Has(road)) kept.Keep(road);

@@ -1,6 +1,6 @@
 # The merchants: shops and an inn along the way from the gate to the fish market street.
 road Ote      street 122,262 -> 119,246 -> 98,229 -> 25,174
-road Honmachi street 10,214 -> 55,104
+road Honmachi old 10,214 -> 55,104
 road Kita     street 10,214 -> -41,195
 road Naka     street 85,115 -> -3,81
 road Gofuku   street 85,115 -> 118,31

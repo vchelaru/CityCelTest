@@ -44,14 +44,17 @@ public static class CityChecks
         {
             var hub = region.Plan.Hubs[h];
             var walks = region.Hubs[h].Lands("walk").ToList();
+            var roads = region.Hubs[h].Lands("road").ToList();
             var bad = new List<(string Type, Written Line, Piece Piece)>();
             foreach (var s in region.Hubs[h].Sections)
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {
+                    // some roads have none, and people walk on their edge
+                    var ways = s.On?.Road.Flush == true ? roads : walks;
                     double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 + (s.On?.Road.Green ?? 0) };      // these stand behind a gate or a yard
-                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy))
+                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && ways.Exists(w => w.Contains(p.X + dx, p.Y + dy))
                         // some homes show the street a side, 3.7 or 4.3 m from their middle, and have their door in the garden
-                        || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && walks.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
+                        || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && ways.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
                     if (!OnWalk(reach) && !Enumerable.Range(4, (int)reach * 4 - 3).Any(i => OnWalk(i / 4.0))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }
             foreach (var g in bad.GroupBy(b => b.Type))
