@@ -392,8 +392,10 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
         if (args.Contains("--costs")) _costs = new();
+        _sharpBench = args.Contains("--sharpness-bench");
+        if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         if (args.Contains("--measure")) _measure = new();
-        Bench = _costs != null || _measure != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        Bench = _sharpBench || _measure != null || _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -526,10 +528,55 @@ public sealed class CityRuns
         Console.WriteLine($"{NightPlaces[_nightAt]}  {game.NightCount}");
         for (int w = 0; w < Ways.Length; w++)
         {
-            double Median(int k) { var l = _nightMs[k]; l.Sort(); return l[l.Count / 2]; }
-            Console.WriteLine(FormattableString.Invariant($"  {Ways[w],-20} {Median(w * 2):F2} ms, with glFinish {Median(w * 2 + 1):F2} ms, {_nightDraws[w]} draws"));
+            string Of(int k) { var l = _nightMs[k]; l.Sort(); return FormattableString.Invariant($"mean {l.Average():F2} ms, median {l[l.Count / 2]:F2}, worst 1 % {l[^(1 + l.Count / 100)]:F1}"); }       // a median alone hides frames that pile up
+            Console.WriteLine(FormattableString.Invariant($"  {Ways[w],-20} {Of(w * 2)}, with glFinish {Of(w * 2 + 1)}, {_nightDraws[w]} draws"));
         }
         foreach (var l in _nightMs) l.Clear();
+    }
+
+    // ---- --sharpness-bench: the steps of Sharpness in turns, some of them without MSAA or with another limit for the frames that wait for the card. The car stands still, and the traffic runs.
+    // Each block has its time of day, so that those in which other programs drew can be left out. Windows counts that as "GPU Engine".
+    readonly bool _sharpBench;
+    readonly int _rounds = 4;
+    static readonly (float Super, int Samples, int Queue)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4, 2)), (2, 0, 2), (1, 0, 2), (.5f, 0, 2), (2, 4, 1), (2, 4, 100), (1, 4, 1), (1, 4, 100)];
+    static readonly string[] SharpPlaces = { "Sakura", "Tenjin", "Yatsuda north" };
+    const int SharpBlock = 120, SharpSkipped = 20;
+    readonly double[] _sharpMs = new double[SharpBlock - SharpSkipped];
+    double _sharpMain;
+    DateTime _sharpFrom;
+
+    bool NextOfSharp(CityGame game)
+    {
+        _n++;
+        int one = SharpWays.Length * SharpBlock, place = _n / one % SharpPlaces.Length;
+        if (_n >= one * SharpPlaces.Length * _rounds) return false;
+        if (_n % one == 0)
+        {
+            var (at, heading) = Standing(SharpPlaces[place], game.Region);
+            game.Put(at, heading);
+            game.Wait(2);
+            game.Settle();
+        }
+        game.Drive(default, 1 / 60f);
+        (Super, game.Renderer.Samples, var queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        game.Queue.Most = queue;
+        return true;
+    }
+
+    void SharpFrame(long start)
+    {
+        long now = Stopwatch.GetTimestamp();
+        int i = _n % SharpBlock - SharpSkipped;
+        if (i == 0) (_sharpFrom, _sharpMain) = (DateTime.Now, 0);
+        if (i >= 0)
+        {
+            _sharpMs[i] = Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds;
+            _sharpMain += Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+        }
+        _began = now;
+        if (i != _sharpMs.Length - 1) return;
+        var (super, samples, queue) = SharpWays[_n / SharpBlock % SharpWays.Length];
+        Console.WriteLine(FormattableString.Invariant($"{_sharpFrom:HH:mm:ss.f} to {DateTime.Now:HH:mm:ss.f}, {SharpPlaces[_n / (SharpWays.Length * SharpBlock) % SharpPlaces.Length]}, {super}x, MSAA {samples}, at most {queue} frames wait: mean {_sharpMs.Average():F2} ms, worst 1 % {_sharpMs.Max():F1} ms, main thread drawing {_sharpMain / _sharpMs.Length:F2} ms"));
     }
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
@@ -603,6 +650,7 @@ public sealed class CityRuns
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
         if (_nightBench) return NextOfNight(game);
+        if (_sharpBench) return NextOfSharp(game);
         if (_nightDrive != null) return NextOfNightDrive(game);
         if (Bench)
         {
@@ -733,6 +781,7 @@ public sealed class CityRuns
         }
         else if (_nightDrive != null) { if (_n % 6 == 0) Capture.Save(device, Path.Combine(_nightDrive, $"{_n / 6:D4}.png")); }
         else if (_nightBench) NightFrame(start, renderer, game);
+        else if (_sharpBench) SharpFrame(start);
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
