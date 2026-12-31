@@ -57,7 +57,7 @@ Keep the wall and roof colors that the `.py` file returns as the only ones that 
 
 ## A flicker pass
 
-Only when the user asks for one. `marks.txt` holds the places they marked with Z in the game. The app only adds to it, so you set the states.
+Only when the user asks for one. `marks.txt` holds the places they marked with Z in the game. The app only adds to it, so you set the states. The line `weather:` has the sliders, the rain and haze of that frame, and the lightning that glowed (`flash=none`: none), so never guess those from colors. `mark` draws the view in it.
 
 1. Run `mark <number>` for every open mark, and look at the pictures.
 2. Group the marks by cause, and fix the cause instead of the single spot. Faces of different colors in one plane are separated by `separate` in `realtime.py`. `ToClip` in `Content/Cel.fx` keeps depth exact far from 0,0. Dark patches on trees mean that the model that casts a shadow isn't the one that is drawn: `FarModels` in `Cel.fx` keeps far models to the cascade that casts with them. `DepthFrom` in `CelRenderer.cs` sets how thin a detail can be at a distance: 6 cm hold still up to about 1.6 km, and less while something is right in front of the camera.

@@ -10,25 +10,58 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     readonly Rain _rain = new();
+    readonly Hail _hail = new();
     readonly RainRoofs _roofs = new();
+    RainRoofs? _hailRoofs;                             // it slants another way, and for a moment both fall
     readonly Look _wet = new();
     RainBuffers? _rainBuffers;
     RainHouses? _houses;
     Flat _along;
     int _wetSteps;
 
+    /// <summary>How hard rain or hail falls now, 0 to 1. While one turns into the other it stays the same.</summary>
+    float Falls => Math.Min(_rain.Falls + _hail.Falls, 1);
+
     /// <summary>As at the start of the game, and with the air as after a long time of that rain.</summary>
     internal void BeginRain()
     {
-        _rain.Begin(Sky.Now.Rain, _cloudPlan!.AtGround(Sky.Now.Wind), _cloudPlan.Rain);
-        Haze.Settle(Sky.Now.Rain, _cloudPlan.Rain);
+        var (now, wind) = (Sky.Now, _cloudPlan!.AtGround(Sky.Now.Wind));
+        _rain.Begin(now.Hail ? 0 : now.Rain, wind, _cloudPlan.Rain);
+        _hail.Begin(now.Hail ? now.Rain : 0, wind);
+        Haze.Settle(now.Rain, _cloudPlan.Rain, now.Hail ? _cloudPlan.Hail.Haze : 1);
         _wetSteps = 0;
         Haze.Covered = Covered();
     }
 
+    /// <summary>What is in the picture now.</summary>
+    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning);
+
+    /// <summary>The weather of a mark again, but without its lightning.</summary>
+    internal void Restore(MarkWeather then)
+    {
+        Sky.Begin(then.Sky, then.Drifted);
+        Haze.Set(then.Haze);
+        Blow();
+        BeginRain();
+        _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
+        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);
+    }
+
+    (SessionLog? To, CloudSky Sky, Haze Haze) _logged;
+
+    /// <summary>What the panels are set to, into the recording when it is another than in the last step.</summary>
+    void LogWeather()
+    {
+        var now = (Session, Sky.Now, Haze.Now);
+        if (now == _logged || Session == null) return;
+        if (_logged.To != Session || _logged.Sky != Sky.Now) Session.Note("sky " + MarkWeather.Text(Sky.Now));
+        if (_logged.To != Session || _logged.Haze != Haze.Now) Session.Note("haze " + MarkWeather.Text(Haze.Now));
+        _logged = now;
+    }
+
     void StepRain()
     {
-        if (_rain.Falls > 0 && _wetSteps++ % 12 == 0)
+        if (Falls > 0 && _wetSteps++ % 12 == 0)
         {
             Roofs();
             var s = _car.State;
@@ -36,15 +69,18 @@ public sealed partial class CityGame
             (_houses as IRainHouses)!.Around(s.Position, _origin);
             _along = _roofs.Along(at, _car.Wind);
         }
-        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, _along, new(_car.Motion.Velocity, _car.Motion.Rising));
-        Haze.Weather((float)CarPhysics.Car.Step, _rain.Falls, _cloudPlan.Rain);
+        var now = Sky.Now;
+        var rides = new Flat3(_car.Motion.Velocity, _car.Motion.Rising);
+        _rain.Step((float)CarPhysics.Car.Step, now.Hail ? 0 : now.Rain, _car.Wind, _cloudPlan!.Rain, _along, rides);
+        _hail.Step((float)CarPhysics.Car.Step, now.Hail ? now.Rain : 0, _car.Wind, _cloudPlan.Hail, _cloudPlan.Rain, _along, rides);
+        Haze.Weather((float)CarPhysics.Car.Step, Falls, _cloudPlan.Rain, now.Hail ? _cloudPlan.Hail.Haze : 1);
         Haze.Covered += (Covered() - Haze.Covered) * (1 - MathF.Exp(-(float)CarPhysics.Car.Step / .4f));
     }
 
     /// <summary>How many meters of roof there are ahead of the car.</summary>
     float Covered()
     {
-        if (_rain.Falls == 0) return 0;
+        if (Falls == 0) return 0;
         var s = _car.State;
         return RainRoofs.Covered(_near, new(s.Position.X, s.Position.Y, s.Height + 2), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), 200);
     }
@@ -54,6 +90,7 @@ public sealed partial class CityGame
         if (_houses?.Of != _around) _houses = new(_around);
         _houses.Near = _near;
         _roofs.Use(_near, _origin, _world, _houses);
+        if (_hail.Shows(_cloudPlan!.Hail)) (_hailRoofs ??= new()).Use(_near, _origin, _world, _houses);
     }
 
     void ShowRain(Vector3 eye, Vector3 ahead)
@@ -68,8 +105,11 @@ public sealed partial class CityGame
         var body = drawn.Turn * Matrix.CreateTranslation(drawn.Place.X - eye.X, drawn.Place.Y - eye.Y, drawn.Place.Z - eye.Z);
         var whole = _skins[_cars[_driven].File];
         if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
+        var skin = Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null);
         _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
-            _free ? default : _rain.Rides, Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null), body.ToNumerics());
+            _free ? default : _rain.Rides, skin, body.ToNumerics());
+        if (_hail.Shows(_cloudPlan.Hail)) _hailRoofs!.Around(eye.ToNumerics(), _runs.Active);
+        _rainBuffers.Take(_hail, _cloudPlan.Hail, _cloudPlan.Rain, eye, ahead, _origin, _hailRoofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, new(1)), _cloudPlan.Rain.Gray), _free ? default : _rain.Rides, skin, body.ToNumerics());
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
@@ -115,6 +155,9 @@ public sealed partial class CityGame
         var to = new RainLine[Rain.Most(plan)];
         var skin = Beside.Wait(_skins[_cars[_driven].File]);
         Roofs();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        RainSkin.Of(_scene.Cars[_driven].Body.Model).Last();
+        yield return $"its skin, beside the game: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:0} ms";
         foreach (float speed in new[] { 0, 28 })
         {
             var rain = new Rain();
@@ -133,11 +176,41 @@ public sealed partial class CityGame
                 times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
             }
             var later = times.Skip(100).Order().ToArray();
-            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, {count / 3} splashes of {skin.Places.Length} places";
+            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, about {count * 2 / 7} splashes, {skin.Count} triangles";
         }
     }
 
-    static Flat3 Gray(Flat3 c, float share)
+    /// <summary>For PERFORMANCE.md, too: all of the hardest hail around the car and on it, in light wind and at 38 m/s.</summary>
+    internal IEnumerable<string> HailCosts()
+    {
+        var (plan, rain) = (_cloudPlan!.Hail, _cloudPlan.Rain);
+        var to = new RainLine[Hail.Most(plan, rain)];
+        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        var eye = new Flat3(_car.State.Position, _car.State.Height + 2);
+        foreach (var wind in new Flat[] { new(3, 1), new(35, 15) })
+        {
+            var roofs = new RainRoofs();
+            IRainHouses houses = new RainHouses(_around) { Near = _near };
+            var hail = new Hail();
+            hail.Begin(1, wind);
+            var times = new List<double>();
+            int count = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                for (int k = 0; k < 2; k++) hail.Step(1 / 120f, 1, wind, plan, rain);
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                roofs.Use(_near, _origin, _world, houses);
+                roofs.Around(eye);
+                count = hail.Write(to, plan, rain, eye, Flat3.UnitY, _origin, roofs, default);
+                count += hail.OnCar(to.AsSpan(count), plan, rain, eye, skin, System.Numerics.Matrix4x4.CreateTranslation(0, 0, -2), roofs);
+                times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+            }
+            var later = times.Skip(60).Order().ToArray();
+            yield return $"hail, wind {wind.Length():0} m/s: middle {later[120]:0.00} ms, worst {later[^1]:0.00} ms, {count} grains";
+        }
+    }
+
+    internal static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
         // a plain gray looks brown beside the blue of the night
@@ -148,7 +221,7 @@ public sealed partial class CityGame
     /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(_rain.Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = _cloudPlan.Dark(Sky.Now.Under(Falls)), dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
         if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);

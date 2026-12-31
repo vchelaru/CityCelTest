@@ -184,6 +184,21 @@ public sealed class WindTests(ITestOutputHelper output)
         Assert.True(Goes(moves) > .3f);
     }
 
+    /// <summary>From the side it falls over before it slides, in a wind in which small cars still stand. From ahead it stands.</summary>
+    [Theory]
+    [InlineData(90, 31, true), InlineData(90, 35, false), InlineData(-90, 35, false), InlineData(60, 38, false), InlineData(0, 45, true)]
+    public void A_wind_from_the_side_blows_a_delivery_truck_over(float from, float wind, bool stands)
+    {
+        var t = Loose(new("carbody_boxtruck", default, 0, 0), new("car", new(0, 20), 0, 0));
+        t.Wind = wind * TinyTown.Way(from);
+        Step(t, 10, new Yard());
+        var (at, turn) = t.Place(0, default);
+        output.WriteLine($"{at.Length():0.0} m, up {Vector3.Transform(Vector3.UnitZ, turn).Z:0.00}");
+        Assert.Equal(stands, Vector3.Transform(Vector3.UnitZ, turn).Z > .99f);
+        Assert.InRange(at.Length(), 0, stands ? 0 : 5);
+        if (wind <= 35) Assert.Equal(new(0, 20, 0), t.Place(1, default).At);
+    }
+
     [Fact]
     public void In_a_light_wind_all_things_do_exactly_what_they_do_in_still_air()
     {

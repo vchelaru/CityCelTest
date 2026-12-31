@@ -465,9 +465,9 @@ static string RainKey(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
     var lines = new List<string>();
-    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 78 + 50), name =>
+    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 80 + 50), name =>
     {
-        if (folder.Length == 0 || name is not ("clouds open" or "clouds rain" or "clouds reset")) return;
+        if (folder.Length == 0 || name is not ("clouds open" or "clouds rain" or "clouds hail" or "clouds reset")) return;
         for (int i = 0; i < 90; i++) game.Drive(default, 1 / 60f);
         game.RunOneFrame();
         game.RunOneFrame();
@@ -476,7 +476,7 @@ static string RainKey(string[] folder)
     return string.Join('\n', lines);
 }
 
-// Pictures of places: a file name for them and the hour, then for each a place, how hard it rains, the wind at the ground and, for another view than the driving camera's, how many meters the eye is ahead of the car, left of it and up.
+// Pictures of places: a file name for them and the hour, then for each a place, how hard it rains, or hails with an h after it, the wind at the ground, with +n for n frames later, and, for another view than the driving camera's, how many meters the eye is ahead of the car, left of it and up.
 static string RainLook(string[] a)
 {
     City.Open();
@@ -485,7 +485,7 @@ static string RainLook(string[] a)
     int n = 0;
     CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 5 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
     {
-        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2]))) with { Rain = N(w[1]) });
+        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2].Split('+')[0]))) with { Rain = N(w[1].TrimEnd('h')), Hail = w[1].EndsWith('h') });
         g.BeginRain();
         // a speed in km/h may come last
         float way = g.Car.Heading;
@@ -493,7 +493,7 @@ static string RainLook(string[] a)
         float fast = w.Length is 4 or 7 ? N(w[^1]) / 3.6f : 0;
         if (fast > 0) g.ChangeTo("sports");
         for (int i = 0; i < 1200 && g.Car.Speed < fast; i++) g.Drive(new(1, Straight()), 1 / 60f);
-        for (int i = 0; i < 30; i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
+        for (int i = 0; i < 30 + (w[2].Contains('+') ? N(w[2].Split('+')[1]) : 0); i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
         if (fast > 0) Console.Error.WriteLine(g.Status);
         return true;
     } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
@@ -510,6 +510,7 @@ static string RainCost(string[] a)
     {
         lines.AddRange(g.RainCosts([.. a[1..].Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture))]));
         lines.AddRange(g.HitCosts());
+        lines.AddRange(g.HailCosts());
         return true;
     } }], "out", 14, _ => { }) { Picture = Path.Combine("out", "rain.png") });
     return string.Join('\n', lines);
@@ -1375,8 +1376,13 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         }
         if (panel.Direction != null)
         {
-            At(1100, reset.Y - 45, "", "PrimaryPush", "PrimaryClick", "");
+            At(1100, panel.Choice(0).Y - 22, "", "PrimaryPush", "PrimaryClick", "");
             See("rain");
+            foreach (var (i, name) in new[] { (1, "hail"), (0, "rain again"), (1, "hail again") })
+            {
+                At(panel.Choice(i).X, panel.Choice(i).Y, "", "PrimaryPush", "PrimaryClick", "");
+                See(name);
+            }
         }
         At(reset.X, reset.Y, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
@@ -1416,6 +1422,25 @@ static string LightningKey(string[] folder)
         var one = seen.Single();
         lines.Add(FormattableString.Invariant($"click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
         if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
+        // with the recording on: the slider of the clouds, and a mark in the light of a strike
+        game.Record();
+        seen.Clear();                                              // its lightning begins again, with another clock
+        game.RunOneFrame();
+        game.CloudPanel.Move(0, .6f);
+        Click();
+        game.Hand = new(600, 100, 0, default, default, default, default, default);
+        typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
+        game.RunOneFrame();
+        game.Hand = default;
+        lines.Add($"marked: {ZMark.Read().Single().Weather}");
+        for (double end = game.Lightning.Time + .1; game.Lightning.Time < end; ) game.RunOneFrame();
+        game.Session!.Dispose();
+        lines.Add("recorded: " + string.Join("; ", Session.Read(game.Session.Path).Events.Where(e => e.Kind is "sky" or "haze" or "strike").Select(e => e.Text)));
+        game.Session = null;
+        // and drawn again
+        game.Sky.Begin(new(0, 680, new(1, 0)));
+        game.Restore(ZMark.Read().Single().Weather!);
+        lines.Add($"again: {game.Weather}");
         for (double end = game.Lightning.Time + 4; game.Lightning.Time < end; ) Click();
         lines.Add("hammered: " + string.Join(' ', seen.SelectMany(s => s.Flares).Select(f => f.At).Order().Select(t => FormattableString.Invariant($"{t:0.000}"))));
     }
@@ -1528,7 +1553,7 @@ static string Story(string[] folder)
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
     Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 78 + 50), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 80 + 50), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");

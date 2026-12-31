@@ -20,6 +20,7 @@ public sealed class CloudPlan
     /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and how many meters from the eye it ends for a lean of 1.</summary>
     public (float Leans, float Swings, float Low, float Seen) Sway;
     public readonly RainPlan Rain = new();
+    public readonly HailPlan Hail = new();
     public int Seed;
     public (float From, float To) Groups, Rows;
     public float RowsCount;
@@ -35,7 +36,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "lee", "hits", "rides", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "lee", "hits", "rides", "hail", "grains", "bounces", "oncar", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -92,6 +93,24 @@ public sealed class CloudPlan
                 if (Rain.Hits is < 0 or > 2000 || Rain.HitTime <= 0 || Rain.HitSpeed <= 0) throw new FormatException("there can be 0 to 2000 splashes on the car, and their seconds and the speed must be above 0");
                 break;
             case "rides": Rain.Rides = N(w[1]) is >= 0 and <= 1 and var rides ? rides : throw new FormatException("it is a number from 0 to 1"); break;
+            case "hail":
+                (Hail.Grains, Hail.Falls, Hail.Large, Hail.Long, Hail.Haze) = ((int)N(w[1]), N(w[2]), N(w[3]), N(w[4]), N(w[5]));
+                if (Hail.Grains is < 0 or > 20000 || Hail.Falls <= 0 || Hail.Large <= 0) throw new FormatException("there can be 0 to 20000 grains, and they must fall and have a size");
+                break;
+            case "grains":
+                Hail.Sizes.Clear();
+                foreach (var size in w[1..].Select(x => x.Split(',').Select(N).ToArray()))
+                    Hail.Sizes.Add(size is [> 0, > 0, >= 0 and < 1] ? (size[0], size[1], size[2]) : throw new FormatException("a size is 'cm,how many,from', such as 2,0.2,0.4"));
+                if (Hail.Sizes.Count == 0 || Hail.Sizes[0].From != 0) throw new FormatException("the first size must be there from 0 on");
+                break;
+            case "bounces":
+                (Hail.Lies, Hail.Stays, Hail.Jumps) = ((int)N(w[1]), N(w[2]), N(w[3]));
+                if (Hail.Lies is < 0 or > 10000 || Hail.Stays is < 2 or > 12) throw new FormatException("there can be 0 to 10000 grains on the ground, for 2 to 12 seconds");
+                break;
+            case "oncar":
+                (Hail.OnCar, Hail.CarStays) = ((int)N(w[1]), N(w[2]));
+                if (Hail.OnCar is < 0 or > 2000 || Hail.CarStays is < 2 or > 12) throw new FormatException("there can be 0 to 2000 grains on the car, for 2 to 12 seconds");
+                break;
             case "lee":
                 (Rain.LeeDrops, Rain.LeeWide, Rain.LeeWind) = (N(w[1]), N(w[2]), N(w[3]));
                 if (Rain.LeeDrops is < 0 or > 1 || Rain.LeeWide <= 0 || Rain.LeeWind is < 0 or > 1) throw new FormatException("the share of the drops and of the wind goes from 0 to 1, and drops need some width");
@@ -116,7 +135,7 @@ public sealed class CloudPlan
                 break;
             case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
-            case "veil": Veil = N(w[1]); break;
+            case "veil": (Veil, SkyVeil) = (N(w[1]), N(w[2])); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -143,6 +162,9 @@ public sealed class CloudPlan
     /// <summary>How far such a sky is closed: 0 up to a fair day, 1 without a gap.</summary>
     public float Closed(float much) => Math.Clamp((much - Cover.From) / (1 - Cover.From), 0, 1);
 
+    /// <summary>As cloudy as the light and the colors are: by the clouds or by the rain, whichever is more.</summary>
+    public float Dark(CloudSky sky) => Math.Max(sky.Much, StormFrom + (1 - StormFrom) * sky.Stormy);
+
     /// <summary>From where on clouds have no side toward the sun, and how much of their contrast is left without one.</summary>
     public (float From, float Contrast, float Night) Blanket;
 
@@ -158,6 +180,8 @@ public sealed class CloudPlan
 
     /// <summary>How much of the rain's haze there is on clouds right overhead, for those low over the land.</summary>
     public float Veil;
+    /// <summary>The same for the open sky.</summary>
+    public float SkyVeil;
 
     /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
     public Vector4 Gloomy(Vector4 turn, float share)

@@ -49,25 +49,35 @@ public sealed partial class CityGame
     /// <summary>The wheels, where the bodies are drawn, and the lights near the car.</summary>
     void DrawTraffic()
     {
-        if (_traffic is not { } traffic || _scene.TrafficWheels is not { } wheels) return;
+        if (_traffic is not { } traffic || _scene.TrafficWheels is not { } small) return;
         for (int n = 0; n < traffic.All.Count; n++)
         {
             var c = traffic.All[n];
             if (c.Doing == Doing.Away) _hitCars!.Forget(c.Body);
             var (at, turn) = _car.Things!.Place(c.Body, _origin, _car.Share);
-            var body = _car.Things.Leaning(c.Body, _origin, _car.Share, _hitCars!.Sag(c.Body));
-            float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / CarKind.WheelRadius;
+            var body = _car.Things.Leaning(c.Body, _origin, _car.Share, _hitCars!.Sag(c.Body) + Leans(c));
+            float rolled = (c.Rolled - c.Speed * (float)CarPhysics.Car.Step * (1 - _car.Share)) / c.Kind.Radius;
+            var (wheels, first) = _scene.TrucksFrom is var from && c.Number >= from ? (_scene.TruckWheels!, from) : (small, 0);
             for (int i = 0; i < 4; i++)
             {
                 bool front = i < 2;
-                var hub = at + Flat3.Transform(new(front ? c.Kind.Front : c.Kind.Rear, (i & 1) == 0 ? c.Kind.Track : -c.Kind.Track, CarKind.WheelRadius), turn);
+                var hub = at + Flat3.Transform(new(front ? c.Kind.Front : c.Kind.Rear, (i & 1) == 0 ? c.Kind.Track : -c.Kind.Track, c.Kind.Radius), turn);
                 var own = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, front ? c.Steer : 0) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, rolled % MathF.Tau);
-                wheels.Move(c.Number * 4 + i, _hitCars.Wheel(c.Body, i, hub, turn, own, _origin), _origin);
+                wheels.Move((c.Number - first) * 4 + i, _hitCars.Wheel(c.Body, i, hub, turn, own, _origin), _origin);
             }
             int kind = Array.IndexOf(CarKind.All, c.Kind), lit = traffic.Lit(c) ? c.Signal : 0;
             for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit && !_hitCars!.Dark(c.Body, side) ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
         }
         _lights!.Follow();
+    }
+
+    /// <summary>How far the wind bends a delivery truck over to the side: more in every gust.</summary>
+    Flat Leans(TrafficCar c)
+    {
+        const float most = .07f;
+        if (!c.Kind.Wide || _car.Things!.Wind is var wind && wind == default) return default;
+        float left = (wind.Y * MathF.Cos(c.Heading) - wind.X * MathF.Sin(c.Heading)) / wind.Length();
+        return new(0, -left * most * Math.Min(_car.Things.Strain(c.Body), 1));
     }
 
     /// <summary>For pictures: the traffic drives on for some seconds around a car of its own, and the camera is behind that one.</summary>

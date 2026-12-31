@@ -32,10 +32,8 @@ public sealed partial class CityGame
         var palette = _scene.Palette;
         _bends[file] = Beside.Do(Steps());
         var whole = _scene.Cars[_driven].Body.Model;
-        _skins[file] = Beside.Do(Skin());
+        _skins[file] = Beside.Do(RainSkin.Of(whole));
         if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
-
-        IEnumerable<RainSkin?> Skin() { yield return RainSkin.Of(whole); }
 
         IEnumerable<BentCar?> Steps()
         {
@@ -94,7 +92,13 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken), RainSkin.Of(model!));
+        RainSkin? skin = null;
+        foreach (var s in RainSkin.Of(model!))
+        {
+            skin = s;
+            yield return null;
+        }
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken), skin!);
     }
 
     internal void Repair()

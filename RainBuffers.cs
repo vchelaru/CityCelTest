@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>The drops and splashes of Rain on the graphics card: one draw call.</summary>
+/// <summary>The drops and splashes of Rain on the graphics card, and the grains of Hail: one draw call for each that falls.</summary>
 public sealed class RainBuffers : IDisposable
 {
     static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
@@ -12,16 +12,37 @@ public sealed class RainBuffers : IDisposable
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectPass _pass;
     readonly EffectParameter _color;
-    DynamicVertexBuffer? _places;
-    RainLine[] _lines = [];
-    int _count;
+    readonly Kind _rain, _hail;
+
+    /// <summary>What falls, and how it is drawn.</summary>
+    sealed class Kind(GraphicsDevice device, EffectPass pass)
+    {
+        public readonly EffectPass Pass = pass;
+        public DynamicVertexBuffer? Places;
+        public RainLine[] Lines = [];
+        public int Count;
+        public Vector4 Color;
+
+        public void Room(int most)
+        {
+            if (Lines.Length == most) return;
+            Places?.Dispose();
+            Lines = new RainLine[most];
+            Places = most == 0 ? null : new DynamicVertexBuffer(device, LineLook, most, BufferUsage.WriteOnly);
+        }
+
+        public void Take(int count, System.Numerics.Vector3 color)
+        {
+            (Count, Color) = (count, new Vector4(color, 1));
+            if (count > 0) Places!.SetData(Lines, 0, count, SetDataOptions.Discard);
+        }
+    }
 
     public RainBuffers(GraphicsDevice device, Effect fx)
     {
         _device = device;
-        (_pass, _color) = (fx.Techniques["Rain"].Passes[0], fx.Parameters["RainColor"]);
+        (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
@@ -32,38 +53,48 @@ public sealed class RainBuffers : IDisposable
     {
         _quad.Dispose();
         _index.Dispose();
-        _places?.Dispose();
+        _rain.Places?.Dispose();
+        _hail.Places?.Dispose();
     }
 
     /// <summary>For the next picture. As Rain.Write, and Rain.OnCar with skin and body. color: of the drops in the light of now.</summary>
     public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color, System.Numerics.Vector3 rides, RainSkin? skin, System.Numerics.Matrix4x4 body)
     {
-        if (_lines.Length != Rain.Most(plan))
+        _rain.Room(Rain.Most(plan));
+        int count = rain.Write(_rain.Lines, plan, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late, rides);
+        if (skin != null) count += rain.OnCar(_rain.Lines.AsSpan(count), plan, eye.ToNumerics(), skin, body, roofs, late);
+        _rain.Take(count, color);
+    }
+
+    /// <summary>The same for the hail. roofs: null if there is none.</summary>
+    public void Take(Hail hail, HailPlan plan, RainPlan rain, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs? roofs, DryBox car, float late, System.Numerics.Vector3 color, System.Numerics.Vector3 rides, RainSkin? skin, System.Numerics.Matrix4x4 body)
+    {
+        int count = 0;
+        if (roofs != null && hail.Shows(plan))
         {
-            _places?.Dispose();
-            _lines = new RainLine[Rain.Most(plan)];
-            _places = _lines.Length == 0 ? null : new DynamicVertexBuffer(_device, LineLook, _lines.Length, BufferUsage.WriteOnly);
+            _hail.Room(Hail.Most(plan, rain));
+            count = hail.Write(_hail.Lines, plan, rain, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late, rides);
+            if (skin != null) count += hail.OnCar(_hail.Lines.AsSpan(count), plan, rain, eye.ToNumerics(), skin, body, roofs, late);
         }
-        _count = rain.Write(_lines, plan, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late, rides);
-        if (skin != null) _count += rain.OnCar(_lines.AsSpan(_count), plan, eye.ToNumerics(), skin, body, roofs, late);
-        if (_count == 0) return;
-        _places!.SetData(_lines, 0, _count, SetDataOptions.Discard);
-        _color.SetValue(new Vector4(color, 1));
+        _hail.Take(count, color);
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>
-    public int Draw()
+    public int Draw() => Draw(_rain) + Draw(_hail);
+
+    int Draw(Kind kind)
     {
-        if (_count == 0) return 0;
+        if (kind.Count == 0) return 0;
         _device.BlendState = BlendState.NonPremultiplied;
         _device.DepthStencilState = DepthStencilState.DepthRead;
         _device.RasterizerState = Faces;
-        _pass.Apply();
+        _color.SetValue(kind.Color);
+        kind.Pass.Apply();
         _bind[0] = new VertexBufferBinding(_quad);
-        _bind[1] = new VertexBufferBinding(_places, 0, 1);
+        _bind[1] = new VertexBufferBinding(kind.Places, 0, 1);
         _device.SetVertexBuffers(_bind);
         _device.Indices = _index;
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 2, _count);
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 2, kind.Count);
         return 1;
     }
 }

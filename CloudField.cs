@@ -2,11 +2,14 @@ using System.Numerics;
 
 namespace CityCelTest;
 
-/// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north. Rain: 0 none, 1 a downpour.</summary>
-public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0)
+/// <summary>What the clouds are like now, see CloudSkyNow. Much: 0 none, 1 all that are in clouds.txt. Foot: meters over the sea where most of them begin. Wind: m/s to the east and to the north. Rain: 0 none, 1 a downpour. Hail: that much of it instead of rain.</summary>
+public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0, bool Hail = false)
 {
     /// <summary>Rain brings more clouds, and the hardest one all of them. falls: as hard as it rains now.</summary>
-    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much };
+    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much, Stormy = 1 - (1 - falls) * (1 - falls) };
+
+    /// <summary>How dark the rain alone makes the clouds and the light, 0 to 1. A light rain already does much of it.</summary>
+    internal float Stormy { get; init; }
 
     /// <summary>Much without what the rain adds. Null: no rain does.</summary>
     internal float? Dry { get; init; }
@@ -17,7 +20,7 @@ public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, flo
     /// <summary>As fast as now, that way. way: any length but 0.</summary>
     public CloudSky Toward(Vector2 way) => this with { Wind = Vector2.Normalize(way) * Wind.Length() };
 
-    public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share), float.Lerp(a.Rain, b.Rain, share));
+    public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share), float.Lerp(a.Rain, b.Rain, share), b.Hail);
 }
 
 /// <summary>The clouds that the running game shows, for anything that wants others: at once, or gliding there. As HazeNow.</summary>
@@ -34,8 +37,8 @@ public sealed class CloudSkyNow
 
     public CloudSky Now { get; private set; }
 
-    /// <summary>As at the start of the game.</summary>
-    public void Begin(CloudSky sky) { Set(sky); (_east, _north) = (0, 0); Array.Clear(_swung); (_gustsEast, _gustsNorth) = (0, 0); }
+    /// <summary>As at the start of the game, or after the clouds have moved so far.</summary>
+    public void Begin(CloudSky sky, Vector2 drifted = default) { Set(sky); (_east, _north) = (drifted.X, drifted.Y); Array.Clear(_swung); (_gustsEast, _gustsNorth) = (0, 0); }
 
     /// <summary>What swings in the wind: three angles that only grow, faster in more wind. So nothing jumps when the wind changes. See Sway.</summary>
     public Vector3 Swung => new((float)_swung[0], (float)_swung[1], (float)_swung[2]);

@@ -619,6 +619,14 @@ float3 SkyBands(float3 ray)
     return lerp(Sky[(int)max(k - 1, 0)], Sky[(int)k], edge);
 }
 
+float2 SkyWet;                      // how much of the haze of the rain lies on the open sky at the horizon, 0 without rain, and the share of that high up
+
+// What is behind all land is at least as hazy as that
+float3 SkyHazed(float3 c, float up)
+{
+    return lerp(c, AirColor, SkyWet.x * lerp(1, SkyWet.y, smoothstep(.15, .8, up)));
+}
+
 float4 SkyPS(SkyOut i) : COLOR0
 {
     float3 ray = normalize(i.Ray);
@@ -627,7 +635,7 @@ float4 SkyPS(SkyOut i) : COLOR0
     float3 on = saturate((d - float3(RingSize, SunSize)) / max(fwidth(d), .000001) + .5);
     color = lerp(color, RingOuter.rgb, RingOuter.a * on.x);
     color = lerp(color, RingInner.rgb, RingInner.a * on.y);
-    return float4(lerp(color, SunColor, on.z), 1);
+    return float4(SkyHazed(lerp(color, SunColor, on.z), ray.z), 1);
 }
 
 // ------------------------------------------------------------ tire marks
@@ -1572,7 +1580,7 @@ float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
     c = lerp(c, AirColor, CloudHaze(d, p.z / d));
-    return lerp(c, lerp(SkyBands(p / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
+    return lerp(c, lerp(SkyHazed(SkyBands(p / d), p.z / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
 float4 CloudPS(CloudOut i) : COLOR0
@@ -1694,18 +1702,23 @@ technique Splash { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader
 // ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
 float4 RainColor;
 
+// The headlights shine on it, as on the road in NightColor. By day they are lost in its own color. bright: above 1 it is brighter at night
+float3 RainLit(float3 p, float bright)
+{
+    float3 d = p + Eye - BeamAt;
+    float ahead = dot(d.xy, BeamWay.xy), y = max(abs(dot(d.xy, float2(-BeamWay.y, BeamWay.x))) - .5, 0) / (.27 * max(ahead, .05));
+    float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
+    float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
+    return lerp(RainColor.rgb * lerp(1, max(bright, 1), night), float3(1, .96, .78), lit * .8);
+}
+
 float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2, out float4 color : TEXCOORD0) : POSITION0
 {
     float3 p = from.xyz + way.xyz * corner.y;                          // from the eye
     float3 aside = cross(way.xyz, p);
     aside /= max(length(aside), 1e-5);
     float wide = max(from.w, length(p) / PixelsPerMeter * Super);      // never slimmer than a pixel, but then paler
-    // the headlights shine on it, as on the road in NightColor. By day they are lost in its own color
-    float3 d = p + Eye - BeamAt;
-    float ahead = dot(d.xy, BeamWay.xy), y = max(abs(dot(d.xy, float2(-BeamWay.y, BeamWay.x))) - .5, 0) / (.27 * max(ahead, .05));
-    float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
-    float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
-    color = float4(lerp(RainColor.rgb * lerp(1, max(way.w, 1), night), float3(1, .96, .78), lit * .8), way.w * max(from.w / wide, .35));
+    color = float4(RainLit(p, way.w), way.w * max(from.w / wide, .35));
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
 
@@ -1714,6 +1727,32 @@ float4 RainPS(float4 color : TEXCOORD0) : COLOR0
     return color;
 }
 
+// Hail: a white grain, drawn out by the way that it takes in a moment, with a line where it is large enough
+struct HailOut { float4 Clip : POSITION0; float4 Color : TEXCOORD0; float4 At : TEXCOORD1; };     // At: in pixels, from the middle across and along its way, how long that is, and half its size
+
+HailOut HailVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : TEXCOORD2)
+{
+    float pixel = length(from.xyz) / PixelsPerMeter, wide = max(from.w, pixel * Super * 1.3), more = wide * .5 + pixel;
+    float3 look = normalize(from.xyz), aside = cross(way.xyz, look);
+    aside /= max(length(aside), 1e-8);
+    float3 along = cross(look, aside);
+    float far = dot(way.xyz, along), y = corner.y * far + (corner.y * 2 - 1) * more;
+    HailOut o;
+    o.Clip = ToClip(from.xyz + aside * (corner.x * more) + along * y);
+    o.Color = float4(RainLit(from.xyz, 1.7), way.w * max(from.w / wide, .5));
+    o.At = float4(corner.x * more, y, far, wide * .5) / pixel;
+    return o;
+}
+
+float4 HailPS(HailOut i) : COLOR0
+{
+    float y = i.At.y - clamp(i.At.y, 0, i.At.z), inside = i.At.w - length(float2(i.At.x, y)), width = LineScale * Super;
+    float3 color = lerp(i.Color.rgb, i.Color.rgb * float3(.72, .8, .92), saturate(-y - i.At.w * .25 + .5));
+    color = lerp(color, Ink, saturate(width - inside + .5) * saturate(i.At.w / width - 2));
+    return float4(color, i.Color.a * saturate(inside + .5));
+}
+
+technique Hail { pass P { VertexShader = compile vs_3_0 HailVS(); PixelShader = compile ps_3_0 HailPS(); } }
 technique Rain { pass P { VertexShader = compile vs_3_0 RainVS(); PixelShader = compile ps_3_0 RainPS(); } }
 
 // ---- the closed layer over the clouds, see CloudCover.cs. In place of the sky, after sun, moon and stars

@@ -30,10 +30,19 @@ static class SessionCommand
         var top = steps.MaxBy(s => s.Motion.Velocity.Length());
         text.Append(Text($"top speed {top.Motion.Velocity.Length() * 3.6f:F1} km/h at step {top.Number}\n"));
         text.Append($"driven: {string.Join(", then ", Driven(session))}\nevents:\n");
-        foreach (var e in session.Events) text.Append(Text($"  step {e.Step}, {(e.Step - 1) * CarPhysics.Car.Step:F2} s: {e.Text}{(e.Files.Count > 0 ? $" ({string.Join(", ", e.Files.Select(f => f.Name))})" : "")}\n"));
+        foreach (var e in session.Events.Where((_, i) => !Moves(session.Events, i))) text.Append(Text($"  step {e.Step}, {(e.Step - 1) * CarPhysics.Car.Step:F2} s: {e.Text}{(e.Files.Count > 0 ? $" ({string.Join(", ", e.Files.Select(f => f.Name))})" : "")}\n"));
         text.Append(Moments(session, steps));
         if (args.Positional.Count == 0 && all.Length > 1) text.Append($"\nother recordings, the last one first: {string.Join(", ", all.Skip(1).Select(f => f.Name))}");
         return (text.ToString().TrimEnd(), 0);
+    }
+
+    /// <summary>While a slider is dragged, only where it ends: the same thing changes again within half a second.</summary>
+    static bool Moves(List<Session.Event> all, int i)
+    {
+        if (all[i].Kind is not ("wind" or "sky" or "haze")) return false;
+        for (int k = i + 1; k < all.Count && all[k].Step - all[i].Step <= 60; k++)
+            if (all[k].Kind == all[i].Kind) return true;
+        return false;
     }
 
     /// <summary>The files of the cars, in order.</summary>

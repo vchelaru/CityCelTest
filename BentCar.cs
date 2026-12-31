@@ -92,6 +92,7 @@ public sealed class BentCar
     {
         bool truck = c.Model == "truckbody";                             // its cab begins at the nose, and it has no hood
         float belt = truck ? 1.05f : .92f;
+        if (c.Wide) return new(c.Length, 2 * c.Half, 1.16f, 2.95f, c.Front, c.Rear, c.Track, c.Radius, .27f, 9, 9, c.Half - .13f);
         return new(c.Length, 2 * c.Half, belt, truck ? 1.77f : 1.55f, c.Front, c.Rear, c.Track, Traffic.CarKind.WheelRadius, .21f, truck ? 9 : c.Length * .29f, truck ? 9 : c.Length * .5f - .10f, c.Half - .13f);
     }
 

@@ -332,13 +332,74 @@ public class RainTests
         Assert.Equal(0, Within(car));
     }
 
-    /// <summary>A box of a car, 4 x 1.6 x 1.4 m, with its nose along x, and places on its roof, front, back and both sides.</summary>
-    static readonly RainSkin Box = new([.. new[] { Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY }.SelectMany(f => Enumerable.Range(0, 100).Select(i => (f * new Vector3(2, .8f, .7f) + new Vector3(0, 0, .7f) + (Vector3.One - Vector3.Abs(f)) * (i / 100f - .5f), f)))]);
+    /// <summary>A box of a car, 4 x 1.6 x 1.4 m, with its nose along x: its roof, front, back and both sides.</summary>
+    static readonly RainSkin Box = new(new[] { Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY }.SelectMany(f =>
+    {
+        var side = f.Z != 0 ? Vector3.UnitX : Vector3.UnitZ;
+        Vector3 Corner(float u, float v) => (f + side * u + Vector3.Cross(f, side) * v) * new Vector3(2, .8f, .7f) + new Vector3(0, 0, .7f);
+        return new[] { (Corner(-1, -1), Corner(1, -1), Corner(1, 1)), (Corner(-1, -1), Corner(1, 1), Corner(-1, 1)) };
+    }));
+
+    /// <summary>With splashes on the car that are only the point where each begins.</summary>
+    static RainPlan Points()
+    {
+        var plan = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt"))).Rain;
+        (plan.HitHigh, plan.StreakLong) = (0, 0);
+        return plan;
+    }
+
+    /// <summary>No place sprays again and again: in 3 seconds on the roof no more splashes begin within 2 cm of another than by chance.</summary>
+    [Fact]
+    public void Each_splash_on_the_car_is_at_another_place()
+    {
+        var plan = Points();
+        var rain = new Rain();
+        rain.Begin(1, default, plan);
+        var roofs = new RainRoofs();
+        roofs.Use(new Bare(), default, rain);
+        var to = new RainLine[Rain.Most(plan)];
+        List<Vector3> starts = [];
+        HashSet<Vector3> before = [];
+        for (int i = 0; i < 360; i++)
+        {
+            rain.Step(Step, 1, default, plan);
+            roofs.Falls(rain.Speed, rain.Speed, plan);
+            HashSet<Vector3> now = [.. to[..rain.OnCar(to, plan, new(0, 0, 3), Box, Matrix4x4.CreateTranslation(0, 0, -3), roofs)].Select(l => l.From)];
+            starts.AddRange(now.Except(before));
+            before = now;
+        }
+        int close = 0;
+        for (int i = 0; i < starts.Count; i++) for (int j = 0; j < i; j++) if (Vector3.Distance(starts[i], starts[j]) < .02f) close++;
+        float chance = starts.Count * (starts.Count - 1f) / 2 * MathF.PI * .02f * .02f / (4 * 1.6f);
+        Assert.True(starts.Count > 300 && close < chance * 1.5f + 5, $"{starts.Count} splashes, {close} pairs, {chance:0} by chance");
+    }
+
+    /// <summary>How many there are at a time changes only by chance: the car doesn't pulse.</summary>
+    [Fact]
+    public void Splashes_on_a_driving_car_do_not_come_in_waves()
+    {
+        var plan = Points();
+        var rain = new Rain();
+        rain.Begin(1, default, plan);
+        for (int i = 0; i < 300; i++) rain.Step(Step, 1, default, plan, default, new(28, 0, 0));
+        var roofs = new RainRoofs();
+        roofs.Use(new Bare(), default, rain);
+        var to = new RainLine[Rain.Most(plan)];
+        List<float> many = [];
+        for (int i = 0; i < 360; i++)
+        {
+            rain.Step(Step, 1, default, plan, default, new(28, 0, 0));
+            roofs.Falls(rain.Speed, rain.Speed, plan);
+            many.Add(to[..rain.OnCar(to, plan, new(0, 0, 3), Box, Matrix4x4.CreateTranslation(0, 0, -3), roofs)].DistinctBy(l => l.From).Count());
+        }
+        float middle = many.Average(), wide = MathF.Sqrt(many.Average(m => (m - middle) * (m - middle)));
+        Assert.True(wide < MathF.Sqrt(middle) * 1.2f, $"{many.Min()} to {many.Max()} at a time, on average {middle:0} and {wide:0.0} off, by chance {MathF.Sqrt(middle):0.0}");
+    }
 
     /// <summary>The splashes on the roof, the front, the back, the left and the right of a car at a place, over some seconds.</summary>
     static int[] Hits(Vector3 drives, Vector2 wind, Vector3 at, IWorld world, float falls = 1)
     {
-        var plan = Plan.Rain;
+        var plan = Points();
         var rain = new Rain();
         rain.Begin(falls, wind, plan);
         for (int i = 0; i < 300; i++) rain.Step(Step, falls, wind, plan, default, drives);
@@ -351,7 +412,7 @@ public class RainTests
         {
             for (int i = 0; i < 6; i++) rain.Step(Step, falls, wind, plan, default, drives);
             roofs.Falls(rain.Speed, rain.Speed, plan);
-            foreach (var d in to[..rain.OnCar(to, plan, eye, Box, Matrix4x4.CreateTranslation(at - eye), roofs)].Chunk(3).Select(c => c[1]))
+            foreach (var d in to[..rain.OnCar(to, plan, eye, Box, Matrix4x4.CreateTranslation(at - eye), roofs)].DistinctBy(l => l.From))
             {
                 var p = d.From + eye - at - new Vector3(0, 0, .7f);
                 sides[MathF.Abs(p.Z) > .7f ? 0 : p.X > 2 ? 1 : p.X < -2 ? 2 : p.Y > 0 ? 3 : 4]++;
@@ -360,13 +421,13 @@ public class RainTests
         return sides;
     }
 
-    /// <summary>Standing it is the roof, driving fast the front, and never the back. Wind wets one side.</summary>
+    /// <summary>Standing it is the roof, driving fast most on each square meter of the front, and never the back. Wind wets one side.</summary>
     [Fact]
     public void Rain_hits_the_side_of_the_car_that_it_comes_to()
     {
         int[] standing = Hits(default, default, default, new Bare()), fast = Hits(new(28, 0, 0), default, default, new Bare()), side = Hits(default, new(0, 15), default, new Bare());
         Assert.True(standing[0] > 200 && standing[1..].Sum() == 0, string.Join(' ', standing));
-        Assert.True(fast[1] > fast[0] * 1.5f && fast[2..].Sum() == 0 && fast.Sum() > standing.Sum() * 2, string.Join(' ', fast));
+        Assert.True(fast[1] / 2.24f > fast[0] / 6.4f * 1.5f && fast[2..].Sum() == 0 && fast.Sum() > standing.Sum() * 1.3f, string.Join(' ', fast));
         Assert.True(side[4] > 200 && side[0] > 200 && side[1] + side[2] + side[3] == 0, string.Join(' ', side));
         Assert.True(Hits(default, default, default, new Bare(), .1f)[0] < standing[0]);
     }
@@ -489,8 +550,10 @@ public class RainPictureTests
         Assert.True(code == 0, text);
         var said = text.Split('\n').Select(l => l.Trim().Split(": ", 2)).Where(l => l[0] != "clouds, marks").ToDictionary(l => l[0], l => l[1]);
         Assert.StartsWith("open True", said["clouds, open"]);
-        Assert.EndsWith("Rain = 0 }", said["clouds, open"]);
-        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        Assert.EndsWith("Rain = 0, Hail = False }", said["clouds, open"]);
+        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(',')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        // a click on each of the two circles
+        foreach (var (name, hail) in new[] { ("rain", false), ("hail", true), ("rain again", false), ("hail again", true) }) Assert.EndsWith($"Hail = {hail} }}", said["clouds, " + name]);
         Assert.Equal(said["clouds, open"], said["clouds, reset"]);
         Assert.StartsWith("open False", said["clouds, again"]);
     }

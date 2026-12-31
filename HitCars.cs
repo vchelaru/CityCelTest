@@ -42,7 +42,7 @@ sealed class HitCars
     readonly Movables _things;
     readonly Palette _palette;
     readonly Batch[] _batches;
-    readonly Batch _bare;
+    readonly Batch _bare, _bareTruck;
     readonly Dictionary<string, (Task<BentCar> Bent, CelModel Whole)> _kinds;
     readonly Dictionary<int, One> _cars = [];
     readonly Stack<int> _free;
@@ -55,8 +55,11 @@ sealed class HitCars
     {
         (_graphics, _things, _palette, _batches) = (graphics, things, scene.Palette, scene.Bent);
         (_parts, _bare) = (parts, scene.BareWheels!);
+        _bareTruck = scene.BareTruckWheels ?? _bare;
         _free = new(Enumerable.Range(0, _batches.Length));
-        _kinds = CarKind.All.ToDictionary(k => k.Model, k => (Kind(k, scene.Palette), scene.Pushed!.Whole(k.Model)));
+        // a delivery truck is only there with the traffic
+        _kinds = CarKind.All.Where(k => !k.Wide || scene.TruckWheels != null)
+            .ToDictionary(k => k.Model, k => (Kind(k, scene.Palette), k.Wide ? Array.Find(scene.Things, t => t.Batch.Model.Name == k.Model).Batch.Model : scene.Pushed!.Whole(k.Model)));
         _pushed = scene.Pushed!;
         _unloaded = Beside.Do(Load(_kinds[Truck].Bent));
         things.Hurt = Hurt;
@@ -263,7 +266,7 @@ sealed class HitCars
         if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return Copy.Turned(at, turn * turned, 0);
         var copy = Copy.Turned(at, turn * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Leans[wheel] * (wheel % 2 == 0 ? 1 : -1)) * turned, 0);
         if (!look.Bare[wheel]) return copy;
-        _bare.Move(car.Place * 4 + wheel, copy, origin);
+        (_things.Kind(body).WheelRadius > CarKind.WheelRadius ? _bareTruck : _bare).Move(car.Place * 4 + wheel, copy, origin);
         return SceneRegion.Below(copy);
     }
 
@@ -282,7 +285,7 @@ sealed class HitCars
         (batch.Far, var whole) = (null, _kinds[Things.Model(_things.Kind(body).Name)].Whole);
         batch.Become(whole);
         batch.Move(0, SceneRegion.Below(new(Vector4.Zero)), batch.From);
-        for (int i = 0; i < 4; i++) _bare.Move(car.Place * 4 + i, SceneRegion.Below(new(Vector4.Zero)), _bare.From);
+        for (int i = 0; i < 4; i++) foreach (var bare in new[] { _bare, _bareTruck }) bare.Move(car.Place * 4 + i, SceneRegion.Below(new(Vector4.Zero)), bare.From);
         car.Look?.Model.Dispose();
         _free.Push(car.Place);
         _things.Again(body);
