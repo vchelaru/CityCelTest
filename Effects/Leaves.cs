@@ -42,20 +42,25 @@ public sealed class Leaves(int capacity)
         public Vector3 At, Velocity;
         public Vector4 Ground;                              // its plane: height at 0,0 of the next two, slope east and north, from GroundFrom
         public Vector2 GroundFrom;
+        public float P, Q, Own;                             // what makes it differ from the others: two angles, and 0 to 1
         public BitKind Kind;
         public uint Light, Shade, Seed;
-        public float Age, Size, Turned, Lies, Going, Life;          // seconds; m; rad; how long it has been lying, how long it has been shrinking
-        public bool Alive;
+        public float Age, Size, Turned, Lies, Going, Life;          // seconds; m; rad; how long it has been on the ground, how long it has been shrinking
+        public float Runs, Pace, Heads, Yaw, Flat;          // on the ground: seconds left of a run, its share of the wind and its angle to it; how it is turned; 1 is flat on the ground, 0 tumbling
+        public bool Alive, Stays;                           // stays: was there before anybody came, and goes only when nobody is near
     }
 
     public const float Step = 1 / 30f;
     const float Reach = 75;                                 // m from the eye to the crowns that shed
     const float FadeFrom = 60, Farthest = 85;               // m from the eye: there a leaf is about two pixels
     const float Grow = .3f, Shrink = 1.1f;                  // seconds. What is solid can't fade, so it gets smaller
-    const float Rests = 4;                                  // seconds on the ground
-    const float Lifts = 6;                                  // m/s from which nothing stays on the ground
+    const float Rests = 25;                                 // seconds on the ground, for one that fell while we were here. Less where many lie
+    const float Strewn = 78;                                // m from the eye to the trees that have leaves around them already. They get there while they are too far away to be seen
+    const float Curb = .06f;                                // m: a step up that stops what slides
     const float Few = 4;                                    // crowns, with which half of the most leaves fly
-    const float Look = 8;                                   // of the steps: so often each looks for its ground
+    const int Look = 8;                                     // of the steps: so often each looks for its ground, and one far away half as often
+    /// <summary>For each kind: how fast it sinks, in m/s, and which part of the way to the speed of the air it gets in a step.</summary>
+    static readonly (float Sinks, float Follows)[] Ways = new[] { (1.15f, 3), (.7f, 4), (1.8f, 3), (3.2f, 1.6f), (1.15f, 3), (-.25f, 2.5f) }.Select(k => (k.Item1, 1 - MathF.Exp(-k.Item2 * Step))).ToArray();
     const float Lead = 1.2f;                                // seconds that the eye is ahead of itself where leaves begin
 
     readonly Bit[] _all = new Bit[capacity];
@@ -63,7 +68,10 @@ public sealed class Leaves(int capacity)
     Vector2 _crownsAt = new(float.NaN);
     Vector3 _eye, _eyeMoves;
     bool _seen;
-    int _next, _steps;
+    int _next, _steps, _lying, _lay;
+    readonly HashSet<(int, int)> _strewn = [];              // trees that have had theirs, by their place in the world
+    readonly List<Crown> _around = [];
+    Vector2 _strewnAt = new(float.NaN), _shift;
     uint _made;
     float _beat, _leavesDue, _dustDue, _paperDue, _last;
     public Vector2 Wind { get; private set; }
@@ -80,11 +88,13 @@ public sealed class Leaves(int capacity)
     public void Clear()
     {
         Array.Clear(_all);
+        _strewn.Clear();
+        (_strewnAt, _lying) = (new(float.NaN), 0);
         (_seen, _steps, _next, _made, _beat, _leavesDue, _dustDue, _paperDue, _crownsAt) = (false, 0, 0, 0, 0, 0, 0, 0, new(float.NaN));
     }
 
     /// <summary>The trees around may be others now.</summary>
-    public void LookAgain() => _crownsAt = new(float.NaN);
+    public void LookAgain() => _crownsAt = _strewnAt = new(float.NaN);
 
     /// <summary>As Marks.MoveOrigin.</summary>
     public void MoveOrigin(Vector2 by)
@@ -95,6 +105,7 @@ public sealed class Leaves(int capacity)
             b.GroundFrom -= by;
         }
         _eye -= new Vector3(by, 0);
+        _shift += by;
         LookAgain();
     }
 
@@ -124,6 +135,9 @@ public sealed class Leaves(int capacity)
         return float.Lerp(gust, .6f + .4f * gust, steady);
     }
 
+    /// <summary>The wind that something feels in a gust, or between two. Strong wind has no gaps.</summary>
+    static float Felt(float wind, float gust) => wind * float.Lerp(.45f + .75f * gust, 1, Share(wind, 15, 20));
+
     static float Share(float x, float from, float full) => Math.Clamp((x - from) / Math.Max(full - from, .001f), 0, 1);
 
     // ------------------------------------------------------------ a step
@@ -137,7 +151,8 @@ public sealed class Leaves(int capacity)
         _eyeMoves = moved.Length() < 120 ? Vector3.Lerp(_eyeMoves, moved, .15f) : default;        // a jump is no speed
         (_eye, _seen) = (eye, true);
         float speed = wind.Length();
-        Fly(world, wind, speed);
+        Strew(world, s, speed);
+        Fly(world, s, wind, speed);
         _beat += Step / Math.Max(s.GustEvery, .1f);
         Begin(world, s, wind, speed);
     }
@@ -163,7 +178,7 @@ public sealed class Leaves(int capacity)
             var c = Upwind(n, from, wind / speed, storm);
             if (c.Falls == BitKind.Needle && Chance(n, 2) > .3f) { _made++; continue; }          // what a cedar loses is hardly seen
             bool twig = Chance(n, 3) < s.TwigsShare * storm;
-            float size = twig ? .16f + .3f * Chance(n, 6) * Chance(n, 7) : c.Falls switch { BitKind.Petal => .08f, BitKind.Needle => .09f, _ => .1f } * (.75f + .5f * Chance(n, 6));
+            float size = twig ? .16f + .3f * Chance(n, 6) * Chance(n, 7) : SizeOf(c.Falls, n);
             // blossoms come off by the handful in a gust
             for (int k = c.Falls == BitKind.Petal && !twig && speed > s.GustsFrom ? 4 : 1; k > 0; k--)
             {
@@ -195,6 +210,43 @@ public sealed class Leaves(int capacity)
         New(world, BitKind.Paper, new(spot, world.GroundAt(spot, _eye.Z + 3).Height + .05f), new(wind * .3f, 1.5f), .16f, 0xFFF0F6F8, 0xFFC8B4A8, 14);
     }
 
+    /// <summary>Puts leaves around the trees that came near since the last time.</summary>
+    void Strew(ILeafWorld world, EffectSettings s, float speed)
+    {
+        if (s.GroundLeaves * s.LeavesAmount <= 0) return;
+        var eye = new Vector2(_eye.X, _eye.Y);
+        if (Vector2.Distance(eye, _strewnAt) < 4) return;
+        _strewnAt = eye;
+        _around.Clear();
+        world.Crowns(eye, Strewn, _around);
+        _strewn.RemoveWhere(k => Vector2.Distance(new Vector2(k.Item1, k.Item2) - _shift, eye) > Farthest + 10);
+        float each = s.GroundLeaves * s.LeavesAmount * Math.Min(100f / Math.Max(_around.Count, 1), 1) * (1 - .85f * Share(speed, 15, 22));
+        foreach (var c in _around)
+        {
+            if (Vector3.Distance(c.At, _eye) > Strewn || !_strewn.Add(((int)MathF.Round(c.At.X + _shift.X), (int)MathF.Round(c.At.Y + _shift.Y)))) continue;
+            float many = each * c.Falls switch { BitKind.Petal => 1.5f, BitKind.Needle => .3f, _ => 1 };
+            for (int k = (int)(many + Chance(_made + 1, 60)); k > 0; k--)
+            {
+                uint n = _made + 1;
+                for (uint t = 0; t < 8; t++)
+                {
+                    var (sin, cos) = MathF.SinCos(Chance(n, 61 + t) * MathF.Tau);
+                    var p = new Vector2(c.At.X, c.At.Y) + new Vector2(cos, sin) * (c.Wide * .3f + (c.Wide * .7f + 8) * Chance(n, 70 + t));
+                    var g = world.GroundAt(p, c.At.Z);
+                    // they are seen on the road, and hardly on grass
+                    if (g.Surface != Surface.Road && (t < 7 || Chance(n, 80) > .4f)) continue;
+                    var at = new Vector3(p, g.Height + .03f);
+                    if (world.IsSolid(at)) continue;
+                    New(world, c.Falls, at, default, SizeOf(c.Falls, n) * s.LeavesSize, c.Light, c.Shade, 14, true);
+                    break;
+                }
+                if (_made < n) _made++;
+            }
+        }
+    }
+
+    static float SizeOf(BitKind kind, uint n) => kind switch { BitKind.Petal => .08f, BitKind.Needle => .09f, _ => .1f } * (.75f + .5f * Chance(n, 6));
+
     /// <summary>One of the crowns, more likely one whose leaves the wind takes past the eye.</summary>
     Crown Upwind(uint n, Vector2 from, Vector2 way, float storm)
     {
@@ -218,14 +270,15 @@ public sealed class Leaves(int capacity)
         return from + new Vector2(cos, sin) * (45 * Chance(_made, 11));
     }
 
-    void New(ILeafWorld world, BitKind kind, Vector3 at, Vector3 velocity, float size, uint light, uint shade, float life)
+    void New(ILeafWorld world, BitKind kind, Vector3 at, Vector3 velocity, float size, uint light, uint shade, float life, bool lies = false)
     {
         uint n = ++_made;
         // one that still flies never makes room
         int tries = 0;
         while (_all[_next].Alive) { _next = (_next + 1) % _all.Length; if (++tries == _all.Length) return; }
         ref var b = ref _all[_next];
-        b = new() { At = at, Velocity = velocity, Kind = kind, Size = size, Light = light & 0xFFFFFF | (uint)kind << 24, Shade = shade, Seed = n, Life = life, Turned = Chance(n, 20) * MathF.Tau, Alive = true };
+        b = new() { At = at, Velocity = velocity, Kind = kind, Size = size, Light = light & 0xFFFFFF | (uint)kind << 24, Shade = shade, Seed = n, Life = life, Turned = Chance(n, 20) * MathF.Tau, P = Chance(n, 23) * MathF.Tau, Q = Chance(n, 24) * MathF.Tau, Own = Chance(n, 25), Yaw = Chance(n, 30) * MathF.Tau, Alive = true };
+        if (lies) (b.Stays, b.Age, b.Lies, b.Flat) = (true, 1, 1, 1);
         Ground(world, ref b);
     }
 
@@ -236,55 +289,112 @@ public sealed class Leaves(int capacity)
         (b.Ground, b.GroundFrom) = (new(g.Height, g.Slope.X, g.Slope.Y, 0), p);
     }
 
-    void Fly(ILeafWorld world, Vector2 wind, float speed)
+    /// <summary>One step of one that is on the ground: it rests, runs a little way with the wind, stops, and now and then hops or is lifted.</summary>
+    void Slide(ILeafWorld world, EffectSettings s, ref Bit b, int i, Vector2 wind, float speed, float far)
     {
+        _lying++;
+        b.Lies += Step;
+        b.Flat = Math.Min(b.Flat + 5 * Step, 1);
+        var way = wind / Math.Max(speed, .01f);
+        // a gust runs over the land, so those upwind feel it first
+        float late = ((b.At.X - _eye.X) * way.X + (b.At.Y - _eye.Y) * way.Y) / Math.Max(speed, 3) / Math.Max(s.GustEvery, .1f);
+        float felt = Felt(speed, Gust(_beat - late, Math.Clamp(s.GustLasts / Math.Max(s.GustEvery, .1f), .05f, 1)));
+        uint now = b.Seed + (uint)_steps * 0x1F123BB5;
+        if (b.Going == 0)
+        {
+            float lifts = s.LiftFrom * (.85f + .3f * b.Own), starts = s.SlideFrom * (.8f + .6f * b.Own);
+            // with the square, so that they rest between gusts and most of them run in one
+            float over = Math.Max(felt - starts, 0);
+            bool lifted = Chance(now, 50) < (felt - lifts) * .3f * Step;
+            if (lifted || b.Runs <= 0 && Chance(now, 51) < Math.Min(over * over * .15f, 3) * Step)
+            {
+                (b.Runs, b.Pace, b.Heads) = (.3f + 1.2f * Chance(now, 52), .6f + .8f * Chance(now, 53), Chance(now, 54) - .5f);
+                // now and then it only turns on the spot
+                if (Chance(now, 55) < .2f) b.Pace = .05f;
+                if (lifted || b.Pace > .1f && Chance(now, 56) < .18f)
+                {
+                    (b.Lies, b.Runs, b.Life) = (0, 0, b.Age + 14);
+                    b.Velocity.Z = lifted ? 1 + 1.5f * Chance(now, 57) : .6f + .7f * Chance(now, 57);
+                    return;
+                }
+            }
+            if (!b.Stays && b.Lies > Rests * (.6f + .8f * Chance(b.Seed, 22)) * Math.Min(150f / Math.Max(_lay, 1), 1) * (far < 25 * 25 ? 2 : 1)) b.Going = Step;
+        }
+        var goes = Vector2.Zero;
+        if (b.Runs > 0)
+        {
+            b.Runs -= Step;
+            var (sin, cos) = MathF.SinCos(b.Heads);
+            goes = new Vector2(way.X * cos - way.Y * sin, way.X * sin + way.Y * cos) * (felt * s.SlideSpeed * b.Pace);
+            b.Yaw += Step * (b.Pace < .1f ? 5 : 2.5f) * (b.Own < .5f ? -1 : 1) * (.4f + b.Own);
+        }
+        var v = new Vector2(b.Velocity.X, b.Velocity.Y);
+        v += (goes - v) * .2f;
+        if (b.Runs <= 0 && v.Length() < .05f) { b.Velocity = default; return; }
+        var was = b.At;
+        b.At += new Vector3(v * Step, 0);
+        if ((i + _steps) % (far < 30 * 30 ? 2 : Look) == 0)
+        {
+            var before = (b.Ground, b.GroundFrom);
+            float flat = Plane(b);
+            Ground(world, ref b);
+            // a curb or a wall stops it
+            if (Plane(b) - flat > Curb || world.IsSolid(b.At))
+            {
+                (b.Ground, b.GroundFrom) = before;
+                (b.At, b.Velocity, b.Runs) = (was - new Vector3(v * Step, 0), default, 0);
+                b.At.Z = Plane(b) + .03f;
+                return;
+            }
+        }
+        float z = Math.Max(Plane(b) + .03f, b.At.Z - 2 * Step);                 // down a curb it falls
+        b.Velocity = new(v, b.Ground.Y * v.X + b.Ground.Z * v.Y);
+        b.At.Z = z;
+    }
+
+    /// <summary>How high the ground is below it, as far as it knows.</summary>
+    static float Plane(in Bit b) => b.Ground.X + b.Ground.Y * (b.At.X - b.GroundFrom.X) + b.Ground.Z * (b.At.Y - b.GroundFrom.Y);
+
+    void Fly(ILeafWorld world, EffectSettings s, Vector2 wind, float speed)
+    {
+        (_lay, _lying) = (_lying, 0);
+        float air = Felt(speed, Gust(_beat, Math.Clamp(s.GustLasts / Math.Max(s.GustEvery, .1f), .05f, 1)));
         for (int i = 0; i < _all.Length; i++)
         {
             ref var b = ref _all[i];
             if (!b.Alive) continue;
             b.Age += Step;
             if (b.Going > 0 && (b.Going += Step) > Shrink) { b.Alive = false; continue; }
-            if (b.Lies > 0)
-            {
-                b.Lies += Step;
-                b.Velocity = default;
-                if (speed > Lifts * 1.3f && b.Going == 0) (b.Lies, b.Velocity) = (0, new(0, 0, 1 + 1.5f * Chance(b.Seed, 21)));          // the wind takes it up again
-                else if (b.Lies > Rests * (.6f + .8f * Chance(b.Seed, 22)) && b.Going == 0) b.Going = Step;
-                continue;
-            }
+            float far = Vector3.DistanceSquared(b.At, _eye);
+            if (far > Farthest * Farthest) { b.Alive = false; continue; }
+            if (b.Lies > 0) { Slide(world, s, ref b, i, wind, speed, far); continue; }
             if (b.Age > b.Life && b.Going == 0) b.Going = Step;
-            if (Vector3.Distance(b.At, _eye) > Farthest) { b.Alive = false; continue; }
-            var from = new Vector2(b.At.X, b.At.Y) - b.GroundFrom;
-            float ground = b.Ground.X + b.Ground.Y * from.X + b.Ground.Z * from.Y, high = b.At.Z - ground;
-            float p = Chance(b.Seed, 23) * MathF.Tau, q = Chance(b.Seed, 24) * MathF.Tau, own = Chance(b.Seed, 25), t = b.Age;
-            var (sink, follows) = b.Kind switch { BitKind.Twig => (3.2f, 1.6f), BitKind.Needle => (1.8f, 3), BitKind.Petal => (.7f, 4), BitKind.Dust => (-.25f, 2.5f), _ => (1.15f, 3f) };
+            b.Flat = Math.Max(b.Flat - 5 * Step, 0);
+            float high = b.At.Z - Plane(b);
+            float p = b.P, q = b.Q, own = b.Own, t = b.Age;
+            var (sink, follows) = Ways[(int)b.Kind];
             // each has its own speed, and wavers to the sides and up and down, more in more wind
             float wavers = b.Kind == BitKind.Dust ? .03f * speed : .5f + .09f * speed;
             var goes = new Vector3(wind * (.6f + .35f * own), -sink) + new Vector3(MathF.Sin(t * 2.3f + p), MathF.Sin(t * 1.9f + q), .8f * MathF.Sin(t * 2.9f + p + q)) * wavers;
             // strong wind mixes the air from the ground up to the crowns, so each finds a height of its own
-            goes.Z += Math.Clamp(.3f + (b.Kind == BitKind.Dust ? 2 : 5.5f) * Chance(b.Seed, 26) - high, -3, 3) * .09f * speed * Share(speed, 6, 16);
+            goes.Z += Math.Clamp(.3f + (b.Kind == BitKind.Dust ? 2 : 5.5f) * Chance(b.Seed, 26) - high, -3, 3) * .09f * air * Share(air, 6, 16);
             // the wind that runs along the ground takes up what is low
-            if (speed > Lifts && b.Kind != BitKind.Dust && high < 1.5f) goes.Z += (1 - high / 1.5f) * (sink + .12f * speed);
-            b.Velocity += (goes - b.Velocity) * (1 - MathF.Exp(-follows * Step));
+            if (b.Kind != BitKind.Dust && high < 1.5f) goes.Z += (1 - high / 1.5f) * (sink + .12f * air) * Share(air, s.LiftFrom - 2, s.LiftFrom + 2);
+            b.Velocity += (goes - b.Velocity) * follows;
             b.At += b.Velocity * Step;
             if (b.Kind != BitKind.Dust) b.Turned += Step * (1.5f + .35f * speed + 2 * own);
-            if ((i + _steps) % (int)Look == 0)
+            if ((i + _steps) % (far > 40 * 40 ? Look * 2 : Look) == 0)
             {
                 Ground(world, ref b);
                 // it flew into a hill, a building or down onto a roof
                 if (b.Going == 0 && (b.Ground.X - b.At.Z > 1 || world.IsSolid(b.At))) b.Going = Shrink * .7f;
             }
-            from = new Vector2(b.At.X, b.At.Y) - b.GroundFrom;
-            ground = b.Ground.X + b.Ground.Y * from.X + b.Ground.Z * from.Y;
+            float ground = Plane(b);
             if (b.Kind == BitKind.Dust || b.At.Z > ground + .03f || b.Going > 0) continue;
             b.At.Z = ground + .03f;
-            if (speed < Lifts)
-            {
-                // it slides to a stop
-                b.Velocity = new(b.Velocity.X * .8f, b.Velocity.Y * .8f, 0);
-                if (b.Velocity.Length() < 1.2f) b.Lies = Step;
-            }
-            else b.Velocity.Z = MathF.Abs(b.Velocity.Z) * .5f + .06f * speed * own;
+            // it slides on to a stop
+            b.Velocity.Z = 0;
+            b.Lies = Step;
         }
     }
 
@@ -317,9 +427,9 @@ public sealed class Leaves(int capacity)
                     at = Beside(at, car, half, sin, cos);
                     // one right before the eye would look as large as a door
                     size = Math.Min(size, far * (b.Kind == BitKind.Twig ? .06f : .025f));
-                    float lies = Math.Min(b.Lies * 4, 1), a = Chance(b.Seed, 30) * MathF.Tau, z = Chance(b.Seed, 31) * 1.4f - .7f, w = MathF.Sqrt(1 - z * z);
+                    float lies = Math.Clamp(b.Flat + (b.Lies > 0 ? 5 : -5) * ahead, 0, 1), a = Chance(b.Seed, 30) * MathF.Tau, z = Chance(b.Seed, 31) * 1.4f - .7f, w = MathF.Sqrt(1 - z * z);
                     var tumbles = Quaternion.CreateFromAxisAngle(new(w * MathF.Cos(a), w * MathF.Sin(a), z), b.Turned + (b.Lies > 0 ? 0 : ahead * 3));
-                    var q = lies == 0 ? tumbles : Quaternion.Slerp(tumbles, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a), lies);
+                    var q = lies == 0 ? tumbles : lies == 1 ? Laid(b) : Quaternion.Slerp(tumbles, Laid(b), lies);
                     turned = new(q.X, q.Y, q.Z, q.W);
                 }
                 if (size < .004f) continue;
@@ -330,6 +440,9 @@ public sealed class Leaves(int capacity)
         }
         return (solid, n - solid);
     }
+
+    /// <summary>Flat on the ground there, which may be a slope.</summary>
+    static Quaternion Laid(in Bit b) => Quaternion.Normalize(new Quaternion(b.Ground.Z, -b.Ground.Y, 0, 1 + MathF.Sqrt(1 + b.Ground.Y * b.Ground.Y + b.Ground.Z * b.Ground.Z))) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, b.Yaw);
 
     /// <summary>Where something is that the air carries around a body: right at it as far out as its side, and a few meters away hardly moved.</summary>
     public static Vector3 Beside(Vector3 at, Vector3 car, Vector3 half, float sin, float cos)

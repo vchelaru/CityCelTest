@@ -119,6 +119,64 @@ public class RainTests
         Assert.DoesNotContain(all, d => (d.From + eye).Z < -.001f);
     }
 
+    /// <summary>A road that climbs along x, falls along y, and has nothing over it.</summary>
+    sealed class Slope(Vector2 up) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (Vector2.Dot(p, up), Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(Vector2.Dot(p, up), Surface.Road, up);
+    }
+
+    /// <summary>Only the splashes, the three lines of each together.</summary>
+    static RainLine[][] Splashes(Rain rain, IWorld world, float? time = null)
+    {
+        var plan = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt"))).Rain;
+        (plan.Drops, plan.SplashTime) = (0, time ?? plan.SplashTime);
+        var all = Seen(rain, world, new(0, 0, 2), Vector3.UnitX, plan: plan).Chunk(3).ToArray();
+        Assert.InRange(all.Length, 50, plan.Splashes);
+        return all;
+    }
+
+    /// <summary>In calm air a crown, thrown evenly to all sides. The more wind, the longer and the flatter it lies in the way of the wind.</summary>
+    [Theory]
+    [InlineData(0, 0, .03f, .09f), InlineData(10, .1f, .17f, .09f), InlineData(30, .2f, .35f, .001f), InlineData(60, .45f, .7f, .001f)]
+    public void A_splash_is_thrown_with_the_wind_and_is_a_streak_on_the_road_in_a_storm(float wind, float least, float most, float high)
+    {
+        var all = Splashes(After(1, Way * wind), new Slope(default));
+        Vector2 Ahead(RainLine[] s) => new Vector2(s.Sum(l => l.Way.X), s.Sum(l => l.Way.Y)) / 3;
+        Assert.InRange(all.Max(s => s.Max(l => new Vector2(l.Way.X, l.Way.Y).Length())), least, most);
+        if (wind == 0) Assert.All(all, s => Assert.InRange(Ahead(s).Length(), 0, 1e-5f));
+        else Assert.All(all, s => { if (Ahead(s).Length() > .005f) Assert.InRange(Vector2.Dot(Vector2.Normalize(Ahead(s)), Way), .999f, 1.001f); });
+        float top = all.Max(s => s.Max(l => Math.Max(l.From.Z, l.From.Z + l.Way.Z))) + 2 - .01f;
+        Assert.InRange(top, high > .01f ? high * .7f : -.001f, high + .001f);
+    }
+
+    [Fact]
+    public void A_streak_lies_on_the_slope_of_the_road()
+    {
+        Vector2 up = new(.12f, -.06f);
+        foreach (var l in Splashes(After(1, Way * 40), new Slope(up)).SelectMany(s => s))
+            foreach (var p in new[] { l.From, l.From + l.Way })
+                Assert.InRange(p.Z + 2 - Vector2.Dot(new(p.X, p.Y), up), .005f, .015f);
+    }
+
+    /// <summary>The dial is turned round and the slider pulled in a storm: a splash turns with the wind, bit by bit.</summary>
+    [Fact]
+    public void Splashes_do_not_jump_when_the_wind_changes()
+    {
+        var rain = After(1, Way * 40);
+        var before = Splashes(rain, new Slope(default), 1e6f);                   // so slow that only the wind moves them, and none ends
+        for (int i = 0; i < 480; i++)
+        {
+            rain.Step(Step, 1, (i / 120) switch { 0 => -Way * 40, 1 => new(-30, 50), 2 => default, _ => Way * 25 }, Plan.Rain);
+            var now = Splashes(rain, new Slope(default), 1e6f);
+            Assert.Equal(before.Length, now.Length);
+            foreach (var (a, b) in before.SelectMany(l => l).Zip(now.SelectMany(l => l)))
+                Assert.InRange(Math.Max(Vector3.Distance(a.From, b.From), Vector3.Distance(a.From + a.Way, b.From + b.Way)), 0, .05f);
+            before = now;
+        }
+    }
+
     [Fact]
     public void It_does_not_rain_into_the_car()
     {
