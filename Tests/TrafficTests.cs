@@ -365,6 +365,20 @@ public class RightOfWayTests
         Assert.True(car.X < 56 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
     }
 
+    /// <summary>The player creeps over a crossing, into the way of one that already turns there. It stops for them, and then drives on.</summary>
+    [Theory]
+    [InlineData(85, 59, 180, 1, 64, 1)]
+    [InlineData(45, 61, 0, -1, 63, 1)]
+    public void ACarThatTurnsStopsForAPlayerWhoCreeps(float x, float y, float degrees, int side, float from, float speed)
+    {
+        var run = TinyTown.Run(1);
+        var car = run.Put(0, "Yoko", x, y, degrees, side, 5);
+        run.Player = t => new(66.7, from - speed * t, 0, -MathF.PI / 2, 3.4f, 1.48f, new(0, -speed));
+        run.Run(40);
+        Assert.Empty(run.IntoPlayer);
+        Assert.True(Math.Abs(car.X - 65) + Math.Abs(car.Y - 60) > 9, $"at {car.X:0.0},{car.Y:0.0}: {car.Why}");
+    }
+
     /// <summary>Who turns around at an open end needs room behind it, so those behind it stand farther back than in another queue. Two more come over the crossing toward them, and none may stand on it.</summary>
     [Theory]
     [InlineData(26)]
