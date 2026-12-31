@@ -50,7 +50,7 @@ public sealed class Leaves(int capacity)
 
     public const float Step = 1 / 30f;
     const float Reach = 75;                                 // m from the eye to the crowns that shed
-    const float FadeFrom = 85, Farthest = 115;              // m from the eye: up there a leaf is about a pixel
+    const float FadeFrom = 60, Farthest = 85;               // m from the eye: there a leaf is about two pixels
     const float Grow = .3f, Shrink = 1.1f;                  // seconds. What is solid can't fade, so it gets smaller
     const float Rests = 4;                                  // seconds on the ground
     const float Lifts = 6;                                  // m/s from which nothing stays on the ground
@@ -319,7 +319,7 @@ public sealed class Leaves(int capacity)
                     size = Math.Min(size, far * (b.Kind == BitKind.Twig ? .06f : .025f));
                     float lies = Math.Min(b.Lies * 4, 1), a = Chance(b.Seed, 30) * MathF.Tau, z = Chance(b.Seed, 31) * 1.4f - .7f, w = MathF.Sqrt(1 - z * z);
                     var tumbles = Quaternion.CreateFromAxisAngle(new(w * MathF.Cos(a), w * MathF.Sin(a), z), b.Turned + (b.Lies > 0 ? 0 : ahead * 3));
-                    var q = Quaternion.Slerp(tumbles, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a), lies);
+                    var q = lies == 0 ? tumbles : Quaternion.Slerp(tumbles, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a), lies);
                     turned = new(q.X, q.Y, q.Z, q.W);
                 }
                 if (size < .004f) continue;
