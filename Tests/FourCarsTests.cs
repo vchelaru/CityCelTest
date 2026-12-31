@@ -9,9 +9,9 @@ using Xunit.Abstractions;
 public partial class FourCarsTests(ITestOutputHelper output)
 {
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van"), Storm = Read("storm"), Super = Read("super");
-    static readonly CarValues[] All = [Kei, Sports, Offroad, Van, Storm, Super];
-    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm", "super");
+    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van"), Storm = Read("storm"), Super = Read("super"), Hatch = Read("oldhatch");
+    static readonly CarValues[] All = [Kei, Sports, Offroad, Van, Storm, Super, Hatch];
+    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm", "super", "oldhatch");
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
     static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);
@@ -215,7 +215,23 @@ public partial class FourCarsTests(ITestOutputHelper output)
             var car = At(Super, kmh);
             output.WriteLine($"{kmh} km/h after {Seconds(Super, kmh):0.0} s and {car.Latest.InWorld.X:0} m");
         }
-        foreach (var v in new[] { Kei, Sports, Offroad, Van, Storm }) Assert.True(Bend(Super, Surface.Grass) < Bend(v, Surface.Grass) * .95f, v.Name);
+        foreach (var v in new[] { Kei, Sports, Offroad, Van, Storm, Hatch }) Assert.True(Bend(Super, Surface.Grass) < Bend(v, Surface.Grass) * .95f, v.Name);
+    }
+
+    [Fact]
+    public void The_old_hatchback_is_faster_than_the_small_car_and_turns_in_sooner()
+    {
+        float Bend(CarValues v)                                                // how far it has turned half a second after the wheel, at 60 km/h
+        {
+            var car = At(v, 60);
+            float from = car.Latest.Heading;
+            for (int i = 0; i < 60; i++) car.Advance(new(0, 1), Car.Step);
+            return car.Latest.Heading - from;
+        }
+        output.WriteLine(string.Join("\n", All.Select(v => $"{v.Name}: turned {Bend(v):0.000}, 98 km/h after {Seconds(v, 98):0.0} s")));
+        Assert.InRange(Top(Hatch), Top(Kei) + 20, 140);
+        Assert.True(Seconds(Hatch, 50) < Seconds(Kei, 50) && Seconds(Hatch, 98) < Seconds(Kei, 98) * .7f);
+        foreach (var v in new[] { Kei, Offroad, Van, Storm }) Assert.True(Bend(Hatch) > Bend(v) * 1.03f, v.Name);
     }
 
     [Fact]

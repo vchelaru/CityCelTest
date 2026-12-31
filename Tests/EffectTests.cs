@@ -375,6 +375,7 @@ public class EffectTests
     [InlineData("offroad", 88)]
     [InlineData("storm", 88)]
     [InlineData("super", 88)]
+    [InlineData("oldhatch", 88)]
     [InlineData("sports", 88)]
     public void Hard_braking_smokes_more_the_longer_it_lasts(string name, float kmh)
     {
@@ -411,6 +412,7 @@ public class EffectTests
     [InlineData("storm", 100)]
     [InlineData("sports", 180)]
     [InlineData("super", 200)]
+    [InlineData("oldhatch", 120)]
     public void Full_steering_at_top_speed_smokes_but_calmer_turns_do_not(string name, float top)
     {
         var values = CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", name + ".txt")));
@@ -509,7 +511,7 @@ public class EffectTests
         public (float, Surface) GroundAt(Vector2 p) => (p.Y * MathF.Tan(degrees * MathF.PI / 180), Surface.Road);
     }
 
-    static readonly CarValues[] Cars = Array.ConvertAll(new[] { "kei", "sports", "offroad", "van", "storm", "super" }, n => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", n + ".txt"))));
+    static readonly CarValues[] Cars = Array.ConvertAll(new[] { "kei", "sports", "offroad", "van", "storm", "super", "oldhatch" }, n => CarValues.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cars", n + ".txt"))));
 
     /// <summary>How far a point of the world is from where a place on the car is drawn.</summary>
     static float Off(Vector3 seen, Vector3 onCar, Car car)
