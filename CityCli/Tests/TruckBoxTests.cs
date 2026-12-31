@@ -90,6 +90,56 @@ public class TruckBoxTests
         met.AllLieOnTheRoad();
     }
 
+    /// <summary>A wall across the way of the wind, 4 m behind the truck.</summary>
+    sealed class Walled : IWorld
+    {
+        public Flat PushOut(Flat c, float r) => new(Math.Min(16 - r - c.X, 0), 0);
+        public (float, Surface) GroundAt(Flat point) => (0, Surface.Road);
+    }
+
+    /// <summary>Three seconds of this wind from the west. Where the truck is then.</summary>
+    static (Stand Stand, float At) Blown(float wind, IWorld world, float heading = 0)
+    {
+        var stand = new Stand(heading);
+        (stand.Things.Wind, stand.Things.Air, stand.Things.Unloads) = (new(wind, 0), Rules.WindThings, Rules.WindBoxes);
+        for (int i = 0; i < 360; i++)
+        {
+            stand.Things.Step(1 / 120f, world);
+            stand.Hit.Follow(true);
+        }
+        return (stand, stand.Things.Place(stand.Truck, default).At.X);
+    }
+
+    static readonly Handling Rules = Handling.Parse(File.ReadAllText(Path.Combine(Folder.Real, "handling.txt")));
+
+    [Fact]
+    public void A_truck_that_the_wind_carries_off_loses_its_boxes_when_it_hits_something_or_at_once_in_more_wind()
+    {
+        const float turned = .5f;                                            // so that less wind moves it
+        float less = Rules.WindBoxes - 3, more = Rules.WindBoxes + 1;
+        var (held, stays) = Blown(less, new Level(), MathF.PI / 2);          // across the wind it stands, with all of them
+        Assert.Equal((12, 0), (stays, held.Boxes.Length));
+        var (rolls, far) = Blown(less, new Level(), turned);
+        Assert.True(far > 14);
+        Assert.Empty(rolls.Boxes);
+        Assert.Equal(4, Blown(less, new Walled(), turned).Stand.Boxes.Length);
+        var (blown, _) = Blown(more, new Level(), turned);
+        Assert.Equal(4, blown.Boxes.Length);
+        Assert.All(blown.Boxes, b => Assert.True(blown.Things.Place(b.Body, default).At.X > 20, "the wind takes them along"));
+        // it is drawn once, without them, and as a whole one when another truck takes its place
+        blown.Scene.Things.Single(t => t.Batch.Model.Name == "truckbody").Batch.Move(0, blown.Hit.Put(blown.Truck, default, Quaternion.Identity, new(default), default), default);
+        Assert.Single(blown.Scene.Pushed!.Empty.Places, p => p.Place.Z > -1000);
+        Assert.True(blown.Scene.Things.Single(t => t.Batch.Model.Name == "truckbody").Batch.Places[0].Place.Z < -1000);
+        Assert.NotSame(blown.Scene.Pushed.Whole("truckbody"), blown.Scene.Pushed.Empty.Model);
+        var car = new CarDamage(Truck.Body);
+        car.Unload();
+        Assert.Equal((4, 100), (car.Off.Count(CarDamage.IsBox), car.Condition));
+        Assert.True(Truck.Model(null, car).Corners.Where(k => k.Position.X < .2f).Max(k => k.Position.Z) < 1.15f, "the gates of the bed are the highest now");
+        blown.Hit.Forget(blown.Truck);
+        Assert.DoesNotContain(blown.Scene.Pushed.Empty.Places, p => p.Place.Z > -1000);
+        Assert.Equal(0, blown.Hit.Put(blown.Truck, default, Quaternion.Identity, new(default), default).Place.Z);
+    }
+
     /// <summary>To the physics a truck has no bed, but a slope from its cab to its tail, on which a box hung in the air.</summary>
     [Fact]
     public void No_box_stays_on_a_truck_that_stands_still()

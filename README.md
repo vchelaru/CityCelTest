@@ -35,7 +35,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `handling.txt`: the car that the game starts with, the grip of sidewalks and grass, walls, how hard the wind pushes, and the gamepad. Press H to see a change; another first car needs a restart.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
 - `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.
-- `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
+- `effects.txt`: tire marks, smoke, exhaust, steam, and leaves and dust in the wind. Press H to see a change.
 - `clouds.txt`: the clouds: models, sizes, how many, how high, colors, and the wind, with the share of it that reaches the ground and how trees and grass bend and power lines swing in it. The rain too: its drops, its haze, and how long the air stays clear after it. Press H to see a change.
 - `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
@@ -83,7 +83,7 @@ A piece that already has a model is skipped, so delete its `.mesh` after changin
 
 ## Another car
 
-1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with bars that come from its values.
+1. Copy the file in `cars/` that is closest to it, and change its sizes and how it drives. G shows it after a restart, with a picture that the game draws from its model (`CarPictures.cs`) and bars that come from its values.
 2. For a new look, add a function for the body to `art/cars.py`, as `van`, and its wheel to `WHEELS`. The function's name is the end of the pieces' names: `carbody_van`, `wheel_van`. Put `carbody_<name>` and `wheel_<name>` in a text file, a line each, and build them with the command above and that file behind `--pieces`.
    Make its parts with the helpers in `art/kit.py`: `window` for glass in a hole, `groove` for the seam of a door, `solid` for lamps, plates and handles, each in its own material of `materials.txt`. Damage and the lights at night find `taillamp`, `headlamp`, `amber`, `plate`, `glass` and `glassdark` by these names. Paint no lines: `Content/Cel.fx` draws them, `CarContour` wide around the car and `CarInside` on it.
 3. Set `body`, `wheel` and the sizes in the car's file to what the model has.

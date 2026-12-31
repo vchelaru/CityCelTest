@@ -88,10 +88,6 @@ public sealed class CityRuns
         new("car_back", "rear quarter", 0, 0, 0, On: ("Wangan", .42, false), Beside: new(-5.2f, -4.4f, 1.9f)),
         new("cars", "the cars that G shows", 0, 0, 0, 1.2f, 1, Cars: true, Street: ("Ekimae", 740, true)),
         new("pause", "paused", 0, 0, 0, 1.2f, 1, Paused: true, Street: ("Ekimae", 740, true)),
-        new("change_van", "changed to the van, one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, To: "van", Street: ("Shotengai", 40, false)),
-        new("change_sports", "changed to the sports car", 0, 0, 0, 1.2f, 1, To: "sports", Street: ("Ekimae", 740, true)),
-        new("change_offroad", "changed to the off-road car", 0, 0, 0, 1.2f, 1, To: "offroad", Street: ("Ekimae", 740, true)),
-        new("change_storm", "changed to the storm chaser", 0, 0, 0, 1.2f, 1, To: "storm", Street: ("Ekimae", 740, true)),
         new("to_sun", "main road, toward the evening sun", 0, 0, 0, Street: ("Ekimae", 800, true)),
         new("from_sun", "main road, toward the morning sun", 0, 0, 0, Street: ("Ekimae", 560, false)),
         new("fw_ramp", "from Sakura onto the freeway", 0, 0, 0, On: ("Wangan", .02, false)),
@@ -354,6 +350,11 @@ public sealed class CityRuns
         Directory.CreateDirectory(folder);
     }
 
+    /// <summary>For every car in cars/ one picture after changing to it, and one of the van with one side on the sidewalk. The last ones, since the car stays.</summary>
+    static IEnumerable<Shot> Changes() => CityFiles.Cars(CityFiles.FindRoot()).Select(f => Path.GetFileNameWithoutExtension(f))
+        .Select(n => new Shot("change_" + n, "changed to " + n, 0, 0, 0, 1.2f, 1, To: n, In: "Sakura", Street: ("Ekimae", 740, true)))
+        .Append(new("change_curb", "changed to the van, one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, To: "van", In: "Sakura", Street: ("Shotengai", 40, false)));
+
     public CityRuns(string[] args)
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
@@ -366,7 +367,7 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
         Bench = _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
-        _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).ToArray();
+        _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
         if (Array.IndexOf(args, "--size") is >= 0 and var z) Size = Array.ConvertAll(args[z + 1].Split('x'), int.Parse);

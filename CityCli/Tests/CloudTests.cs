@@ -251,6 +251,27 @@ public class CloudTests
         Assert.True(field.Except(fair).Average(c => c.Size.X) > 700);
     }
 
+    /// <summary>The user wants clouds without a gap at the end of the slider, and a fair day as it was. In between the layer covers more and more, and never opens again.</summary>
+    [Fact]
+    public void The_sky_closes_step_by_step()
+    {
+        var map = new CloudCover(Plan, new CloudField(Plan).Clouds);
+        Assert.Equal(0, Plan.Closed(.5f));
+        var places = Enumerable.Range(0, 90000).Select(i => new Vector2(i % 300, i / 300) * 82.1f).ToArray();
+        bool[] before = new bool[places.Length];
+        foreach (float much in new[] { .4f, .5f, .6f, .7f, .8f, .9f, 1 })
+        {
+            float closed = Plan.Closed(much);
+            var now = Array.ConvertAll(places, p => map.At(p, closed));
+            Assert.InRange(now.Count(n => n) / (float)places.Length, Math.Min(closed * CloudCover.Over, 1) - .01f, closed * CloudCover.Over + .01f);
+            for (int i = 0; i < now.Length; i++) Assert.True(now[i] || !before[i]);
+            before = now;
+        }
+        Assert.DoesNotContain(false, before);
+        // it repeats as the clouds do
+        Assert.All(places.Take(900), p => Assert.Equal(map.At(p, .5f), map.At(p + new Vector2(CloudField.Tile, -CloudField.Tile), .5f)));
+    }
+
     /// <summary>The user: thick clouds must get darker, as in a storm. A fair day keeps the colors that it had, and a storm is dark at every hour.</summary>
     [Theory, InlineData(12.0), InlineData(17.5), InlineData(21.0)]
     public void Many_clouds_are_as_dark_as_a_storm(double hour)
@@ -285,6 +306,17 @@ public class CloudPictureTests
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 2000, text);
+    }
+
+    [Fact]
+    public void No_direction_is_blue_under_a_closed_sky()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("closed-sky");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[0] > 200000 && n[1] == 0, text);             // 40 %: no layer
+        Assert.True(n[2] == 0 && n[3] > 2000, text);
     }
 
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>

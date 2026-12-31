@@ -114,14 +114,16 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
 /// </summary>
 public sealed class Lightning(LightningSettings settings, int seed = 7)
 {
-    // Fast flashing harms some people: no more than 3 flashes in a second, of all strikes together. A little longer than a second, because pictures come unevenly
+    // Fast flashing harms some people: no more than 3 flashes in a second, of all strikes and the streaks of the sun together. A little longer than a second, because pictures come unevenly
     const int Most = 3;
     const double Second = 1.1;
+    const double Ahead = 1.2;                                         // seconds that a natural strike is known before, so that the streaks can be still by then
     const int Each = 120;                                             // steps, which is a second: one natural strike at most
 
     public LightningSettings Settings = settings;
     readonly List<double> _flashes = new();                           // when it flashes, in order: the last ones, and those to come
     readonly List<Strike> _now = new();
+    readonly Queue<(double At, int Of)> _due = new();
     long _steps;
     int _asked;
 
@@ -130,12 +132,16 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
     /// <summary>Those that still give light.</summary>
     public IReadOnlyList<Strike> Now => _now;
 
+    /// <summary>Around a strike, from before it to a second after its last flash: nothing else may flash.</summary>
+    public bool Near => _due.Count > 0 || _flashes.Count > 0 && Time - _flashes[^1] < Second;
+
     /// <summary>As at the start of the game.</summary>
     public void Begin()
     {
         (_steps, _asked) = (0, 0);
         _flashes.Clear();
         _now.Clear();
+        _due.Clear();
     }
 
     /// <summary>How many there are in a minute. A downpour (rain 1) has twice as many as dry clouds.</summary>
@@ -150,38 +156,37 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
     {
         _steps++;
         if (_now.Count > 0) _now.RemoveAll(s => s.Ends <= Time);
-        if (cloudy <= Settings.FromCloudy) return null;
         uint second = (uint)(_steps / Each);
-        if (_steps % Each != Mixed(second, 1) % Each || Mixed(second, 2) / (double)uint.MaxValue >= PerMinute(cloudy, rain) / 60) return null;
-        return Flash((int)Mixed(second, 3), false);
+        if (cloudy > Settings.FromCloudy && _steps % Each == Mixed(second, 1) % Each && Mixed(second, 2) / (double)uint.MaxValue < PerMinute(cloudy, rain) / 60) _due.Enqueue((Time + Ahead, (int)Mixed(second, 3)));
+        return _due.Count > 0 && Time >= _due.Peek().At ? Flash(_due.Dequeue().Of, false, 0) : null;
     }
 
-    /// <summary>The button: one bolt now. Null when that would flash too often.</summary>
-    public Strike? Ask() => Flash((int)Mixed((uint)++_asked, 4), true);
+    /// <summary>The button: one bolt now. Null when that would flash too often. others: how often something else flashed in the last second.</summary>
+    public Strike? Ask(int others) => Flash((int)Mixed((uint)++_asked, 4), true, others);
 
-    Strike? Flash(int of, bool asked)
+    Strike? Flash(int of, bool asked, int others)
     {
         var luck = new Random(of);
         bool inside = luck.NextSingle() < Settings.InClouds && !asked;
         var flares = new List<(double, float)>();
-        if (May(Time)) flares.Add((Time, 1));
+        if (May(Time, others)) flares.Add((Time, 1));
         else return null;
         double again = Time + Settings.Lasts * (.45 + .3 * luck.NextDouble());
-        if (luck.NextSingle() < Settings.Again && May(again)) flares.Add((again, .8f));
+        if (luck.NextSingle() < Settings.Again && May(again, others)) flares.Add((again, .8f));
         var strike = new Strike(of, Time, inside, asked, flares.ToArray(), Settings.Lasts);
         _now.Add(strike);
         return strike;
     }
 
     /// <summary>Whether it may flash then, and if so, it will.</summary>
-    bool May(double time)
+    bool May(double time, int others)
     {
         _flashes.RemoveAll(t => t < Time - 2 * Second);
-        int at = _flashes.FindIndex(t => t > time);
-        if (at < 0) at = _flashes.Count;
-        _flashes.Insert(at, time);
-        for (int i = 0; i + Most < _flashes.Count; i++)
-            if (_flashes[i + Most] - _flashes[i] < Second) { _flashes.RemoveAt(at); return false; }
+        var all = _flashes.Append(time).Concat(Enumerable.Repeat(Time, others)).Order().ToArray();
+        for (int i = 0; i + Most < all.Length; i++)
+            if (all[i + Most] - all[i] < Second) return false;
+        _flashes.Add(time);
+        _flashes.Sort();
         return true;
     }
 

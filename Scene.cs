@@ -52,7 +52,7 @@ sealed class Scene : IDisposable
         Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * parked.Length], true, moves: true), parked);
         if (things != null)
         {
-            Pushed = new PushedCars(graphics, palette);
+            Pushed = new PushedCars(graphics, palette, Enumerable.Range(0, things.Count).Count(i => CityCelTest.Things.Model(things.Begins(i).Kind) == "truckbody"));
             Parts = CityCelTest.Things.Parts.Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true)).ToArray();
             Bent = Enumerable.Range(0, HitCars.Most).Select(_ => new Batch(Pushed.Whole("carbody"), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true) { GlintStrength = 1 }).ToArray();
             BareWheels = new Batch(BentCar.BareWheel(graphics, CityFiles.Model("wheel"), palette), Enumerable.Repeat(SceneRegion.Below(new(Vector4.Zero)), 4 * HitCars.Most).ToArray(), true, moves: true);

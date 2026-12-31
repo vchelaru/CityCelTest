@@ -8,7 +8,7 @@ namespace CarPhysics;
 public sealed partial class Movables
 {
     const float BlowsTo = 80;                           // m from the car. What gets farther comes to rest there
-    const float Carried = 36;                           // m/s that the wind gets something to. Walls are looked for .3 m ahead, which is a step at this speed
+    const float Swept = 36;                             // m/s that the wind gets something to. Walls are looked for .3 m ahead, which is a step at this speed
     const float Stuck = .1f, Freed = 3;                 // m/s along the wind below which it gets nowhere, and m/s from which on a hit has freed it
     const int MostBlown = 40;                           // awake, from which on the wind wakes no more. What those hit wakes too, but the wind has only so many
     const int LooksEvery = 12, AtOnce = 3;              // steps between two looks at what sleeps, and how many it wakes in one
@@ -17,6 +17,13 @@ public sealed partial class Movables
     public Vector2 Wind;
     /// <summary>How hard it pushes, in kg/m for each square meter. 0: not at all.</summary>
     public float Air;
+    /// <summary>In m/s: a truck that a stronger one carries off loses its boxes. 0: none does.</summary>
+    public float Unloads;
+
+    /// <summary>Is the wind carrying it off, or did it since it began to move?</summary>
+    public bool Carried(int i) => _bodies[i].Awake && _bodies[i].Carried;
+    /// <summary>Is that wind so strong that it takes the load off a truck, too?</summary>
+    public bool Unloaded(int i) => Unloads > 0 && Wind.LengthSquared() >= Unloads * Unloads && Carried(i);
 
     readonly float _lightest, _lightestStanding;        // the push for each square meter that moves nothing of any kind, and no parked car
     long _steps;
@@ -73,11 +80,11 @@ public sealed partial class Movables
         }
         b.Gets = Math.Min(b.Gets + (Vector2.Dot(goes, way) - b.Gets) * dt, 1);
         if (b.Gets < Stuck) b.Rested = Wind;
-        b.Blown = true;
+        (b.Blown, b.Carried) = (true, true);
         var through = Wind - goes;
         float share = Air * area * through.Length() / b.Kind.Mass * dt;
         var gets = through * (share / (1 + share));                         // never more than the wind has, however light it is
-        float along = Vector2.Dot(gets, way), most = Math.Max(Carried - Vector2.Dot(goes, way), 0);
+        float along = Vector2.Dot(gets, way), most = Math.Max(Swept - Vector2.Dot(goes, way), 0);
         if (along > most) gets *= most / along;
         b.Push(b.Axes.Out(arm), new Vector3(gets, 0) * b.Kind.Mass);
     }

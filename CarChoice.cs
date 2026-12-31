@@ -9,6 +9,7 @@ public sealed partial class CityGame
     readonly List<(string File, CarValues Values)> _cars = new();
     int _driven;                             // which of them
     CarMenu _carMenu = null!;
+    CarPictures _carPictures = null!;
 
     CarValues[] AllCars => _cars.Select(c => c.Values).ToArray();
 
@@ -29,21 +30,34 @@ public sealed partial class CityGame
         _dashboard.Build(_car.Values = _cars[_driven].Values);
     }
 
+    /// <summary>The screen with the cars, ready to be opened.</summary>
+    IEnumerable<float?> MakeCarMenu(Palette palette)
+    {
+        foreach (var step in _carPictures.Draw(_renderer, _scene, AllCars, File.ReadAllText(CityFiles.Materials))) yield return step;
+        _carMenu.Make(AllCars, _car.Handling, palette, c => _carPictures[c]);
+        yield return 0;
+    }
+
     internal bool CarsOpen => _carMenu.Open;
+    internal CarMenu CarMenu => _carMenu;
+    internal int Driven => _driven;
+    internal CarValues Values => _cars[_driven].Values;
+    internal CarPictures CarPictures => _carPictures;
     internal void ShowCars(bool open)
     {
         if (!open) { _carMenu.Close(); return; }
         _free = false;
-        _carMenu.Show(AllCars, _car.Handling, _driven, _scene.Palette);
+        _carMenu.Show(AllCars, _car.Handling, _driven, _scene.Palette, c => _carPictures[c]);
     }
 
     /// <summary>What the keys and the pad do for the screen with the cars. Whether they were for it.</summary>
     bool ChooseCar(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad)
     {
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
+        int Way(Buttons plus, Buttons minus) => (Pushed(plus) ? 1 : 0) - (Pushed(minus) ? 1 : 0);
         bool was = _carMenu.Open;
         if (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || Pushed(Buttons.X)) ShowCars(!was);
-        else if (was && _carMenu.Keys(keys, last, Pushed(Buttons.DPadLeft), Pushed(Buttons.DPadRight), Pushed(Buttons.A)))
+        else if (was && _carMenu.Keys(keys, last, Way(Buttons.DPadRight, Buttons.DPadLeft), Way(Buttons.DPadDown, Buttons.DPadUp), Pushed(Buttons.A)))
         {
             _carMenu.Close();
             if (_carMenu.Chosen != _driven) Change(_carMenu.Chosen);

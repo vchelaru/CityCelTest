@@ -8,25 +8,26 @@ using Quaternion = System.Numerics.Quaternion;
 
 namespace CityCelTest;
 
-/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing.</summary>
+/// <summary>What fell off a car: a mirror, a bumper or a corner, as bent as it was there, or a box off a truck. It lies on the road, and can be pushed as every other thing. When there are too many, the one that is farthest from the car goes.</summary>
 sealed class LostParts
 {
-    /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece.</summary>
-    public sealed record Part(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat3 At, Flat3 Size, bool Box);
+    /// <summary>One that has just fallen off. At and Size: as in BentCar.Piece. Shared: others have the same model, and it stays when this one goes.</summary>
+    public sealed record Part(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat3 At, Flat3 Size, bool Box, bool Shared = false);
 
     readonly ToGraphics _graphics;
     readonly Movables _things;
     readonly Batch[] _batches;
     readonly CelModel?[] _models;                                       // null until it is used
+    readonly bool[] _shared;
     readonly int _first;                                                // of its bodies in Movables
     readonly CelModel _none;
-    int _next, _count;
+    int _count;
     const float BoxMass = 40;                                           // kg for a cubic meter, as the crate and the carton of Things
 
     public LostParts(ToGraphics graphics, Movables things, Scene scene)
     {
         (_graphics, _things, _batches, _none) = (graphics, things, scene.Parts, scene.Pushed!.Whole("carbody"));
-        _models = new CelModel?[_batches.Length];
+        (_models, _shared) = (new CelModel?[_batches.Length], new bool[_batches.Length]);
         _first = Enumerable.Range(0, things.Count).First(i => things.Begins(i).Kind == Things.Part);
     }
 
@@ -38,15 +39,23 @@ sealed class LostParts
         return new Part(model, upload, at, size, CarDamage.IsBox(p));
     }).ToArray();
 
-    /// <summary>It leaves a car that is here and moves like this. push: what the hit did to its speed, for a box, which nothing holds back. Returns what the physics got, for the recording.</summary>
-    public Movables.Thrown Drop(Part part, Flat origin, Flat3 at, Quaternion turn, Flat3 velocity, Flat3 push = default)
+    /// <summary>It leaves a car that is here and moves like this. push: what the hit did to its speed, for a box, which nothing holds back. Returns what the physics got, for the recording, or null when all that lie around are closer to the car.</summary>
+    public Movables.Thrown? Drop(Part part, Flat origin, Flat3 at, Quaternion turn, Flat3 velocity, Flat3 push = default)
     {
         foreach (var work in part.Upload) _graphics(work);
-        int n = _next;
-        _next = (_next + 1) % _batches.Length;
-        _batches[n].Become(part.Model);
-        _models[n]?.Dispose();
-        _models[n] = part.Model;
+        part.Upload.Clear();
+        int n = Array.IndexOf(_models, null);
+        if (n < 0)
+        {
+            float Far(int i) => _things.FromCar(_first + i);
+            n = Enumerable.Range(0, _batches.Length).MaxBy(Far);
+            if (_things.FromCar(origin, at) > Far(n))
+            {
+                if (!part.Shared) part.Model.Dispose();
+                return null;
+            }
+        }
+        Put(n, part.Model, part.Shared);
         // a hit that stops the truck doesn't stop its boxes
         var before = velocity - push;
         if (part.Box && before.Length() > .5f && Flat3.Dot(push, before) < 0) velocity -= before * (Flat3.Dot(push, before) / before.LengthSquared());
@@ -57,6 +66,14 @@ sealed class LostParts
             new Flat3(-away.Y, away.X, 0) * 5 + new Flat3(0, 0, luck * 5));
         _things.Throw(thrown);
         return thrown;
+    }
+
+    /// <summary>model: null for none.</summary>
+    void Put(int n, CelModel? model, bool shared)
+    {
+        _batches[n].Become(model ?? _none);
+        if (!_shared[n]) _models[n]?.Dispose();
+        (_models[n], _shared[n]) = (model, shared);
     }
 
     public void Follow(bool all, Flat origin, float share)
@@ -74,10 +91,8 @@ sealed class LostParts
     {
         for (int n = 0; n < _batches.Length; n++)
         {
-            _batches[n].Become(_none);
+            Put(n, null, false);
             _batches[n].Move(0, SceneRegion.Below(new(Vector4.Zero)), _batches[n].From);
-            _models[n]?.Dispose();
-            _models[n] = null;
         }
     }
 }

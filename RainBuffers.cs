@@ -1,4 +1,3 @@
-using Daylight;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -36,8 +35,8 @@ public sealed class RainBuffers : IDisposable
         _places?.Dispose();
     }
 
-    /// <summary>For the next picture. As Rain.Write.</summary>
-    public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, Look look)
+    /// <summary>For the next picture. As Rain.Write. color: of the drops in the light of now.</summary>
+    public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color)
     {
         if (_lines.Length != Rain.Most(plan))
         {
@@ -48,7 +47,7 @@ public sealed class RainBuffers : IDisposable
         _count = rain.Write(_lines, plan, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late);
         if (_count == 0) return;
         _places!.SetData(_lines, 0, _count, SetDataOptions.Discard);
-        _color.SetValue(new Vector4(Look.Apply(look.Light, plan.Color), 1));
+        _color.SetValue(new Vector4(color, 1));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>

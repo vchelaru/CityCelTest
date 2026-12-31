@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -97,6 +97,7 @@ public sealed class CloudPlan
                 StormFrom = N(w[1]);
                 for (int i = 0; i < 4; i++) StormColors[i] = Hex(w[i + 2]);
                 break;
+            case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
             case "shadow": (Shadow, NoShadow) = (N(w[1]), N(w[2])); break;
@@ -115,6 +116,12 @@ public sealed class CloudPlan
         string Word(string name) => Array.IndexOf(w, name) is > 0 and var i ? w[i + 1] : throw new FormatException($"'{name}' is missing");
         float Of(string name, float? without = null) => without is { } o && !w.Contains(name) ? o : N(Word(name));
     }
+
+    /// <summary>The closed layer, see CloudCover: from how much sky on it grows, how many meters over the foot of the clouds it is, and how steep it is where it is no longer dark, and where it is light.</summary>
+    public (float From, float High, float Mid, float Light) Cover;
+
+    /// <summary>How far such a sky is closed: 0 up to a fair day, 1 without a gap.</summary>
+    public float Closed(float much) => Math.Clamp((much - Cover.From) / (1 - Cover.From), 0, 1);
 
     /// <summary>One of Colors, as it is when the sky is so cloudy.</summary>
     public Vector3 Color(int i, float much) => Vector3.Lerp(Colors[i], StormColors[i], Math.Clamp((much - StormFrom) / (1 - StormFrom), 0, 1));

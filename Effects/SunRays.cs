@@ -36,6 +36,9 @@ public sealed class SunRays
     public readonly Ray[] Rays = new Ray[Most];
     /// <summary>1 in the sun, 0 in the shade, and what is in between while it changes.</summary>
     public float Shown { get; private set; }
+    /// <summary>How often they got brighter in the last second.</summary>
+    public int Flashed => _rises.Count(t => _time - t < Second);
+    const double Second = 1.1;
     // It may flash no more than 3 times in a second, because fast flashing harms some people: when it got brighter lately, newest first
     readonly double[] _flashes = { -9, -9, -9 };
     readonly double[] _rises = { -9, -9, -9 };                       // the same for the light of all fans together
@@ -64,8 +67,8 @@ public sealed class SunRays
     /// <summary>1 with the sun in view or to the side, 0 behind. ahead: cosine of the angle between the view and the sun.</summary>
     public static float Strength(float ahead) => 1 - Smooth(FullTo, GoneAt, MathF.Acos(Math.Clamp(ahead, -1, 1)) * 180 / MathF.PI);
 
-    /// <summary>lit: share of the car in the sun. sun: the way to it in the world. rings: how far its rings reach, in radians. view: from the world to the camera. half: of the picture, 1 m ahead. flicker: 0 to 1, how deep it blinks.</summary>
-    public void Step(float lit, Vector3 sun, float rings, in Matrix4x4 view, Vector2 half, float flicker, float seconds)
+    /// <summary>lit: share of the car in the sun. sun: the way to it in the world. rings: how far its rings reach, in radians. view: from the world to the camera. half: of the picture, 1 m ahead. flicker: 0 to 1, how deep it blinks. still: they get no brighter, because something else flashes.</summary>
+    public void Step(float lit, Vector3 sun, float rings, in Matrix4x4 view, Vector2 half, float flicker, float seconds, bool still = false)
     {
         _time += seconds;
         var seen = Vector3.TransformNormal(sun, view);
@@ -81,16 +84,16 @@ public sealed class SunRays
         _view += (strength - _view) * (1 - MathF.Exp(-seconds / Settles));
         Shade(lit, flicker, seconds);
         Aim(seen, rings, view, half, fresh, seconds);
-        Calm(fresh, seconds);
+        Calm(fresh, seconds, still);
     }
 
     /// <summary>Blinking and fans that come and go can meet. The light of all of them together may still get brighter only 3 times in a second: the fourth time it waits.</summary>
-    void Calm(bool fresh, float seconds)
+    void Calm(bool fresh, float seconds, bool still)
     {
         const float Much = .22f;                                      // of all their light, what counts as brighter or darker
         float wanted = Rays.Sum(r => r.Bright) / Three.Sum(t => t.Bright);
-        if (fresh) (_light, _high, _low, _rose) = (wanted, wanted, wanted, true);
-        float light = wanted;
+        if (fresh && !still) (_light, _high, _low, _rose) = (wanted, wanted, wanted, wanted > .5f);
+        float light = still ? Math.Min(wanted, _light) : wanted;
         if (_rose)
         {
             _high = Math.Max(_high, light);
@@ -101,7 +104,7 @@ public sealed class SunRays
             _low = Math.Min(_low, light);
             if (light > _low + Much)
             {
-                if (_time - _rises[2] < 1.1) light = _low + Much;
+                if (_time - _rises[2] < Second) light = _low + Much;
                 else (_rose, _high, _rises[2], _rises[1], _rises[0]) = (true, light, _rises[1], _rises[0], _time);
             }
         }

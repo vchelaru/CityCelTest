@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -703,12 +703,36 @@ static string CloudInside()
     return $"{differ} {changed}";
 }
 
+// An empty city under so many clouds, by day: how many pixels of the sky are blue, to four sides and up, from the ground and from 1900 m. Then how many change when the closed layer hangs at another height.
+static string ClosedSky()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    string Under(float much)
+    {
+        pictures.Clear();
+        CityRuns.Shot To(float up, float x, float y, float z, float high = 500) => new("", "", 160, 50, 0, Eye: new(160, 50, up), Target: new Microsoft.Xna.Framework.Vector3(160 + x, 50 + y, up + z), Talk: g =>
+        {
+            g.Sky.Begin(new(much, 680, new(11, 4.5f)));
+            g.Renderer.Clouds!.Plan.Cover.High = high;
+            return true;
+        });
+        CityGame.Take(new CityRuns([To(3, 9, 0, 3), To(3, 0, 9, 3), To(3, -9, 0, 3), To(3, 0, -9, 3), To(3, 1, 1, 9), To(1900, 9, 0, 3), To(3, 9, 0, 3, 900)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "closed.png") }).Renderer.Clouds!.Plan.Cover.High = 500;
+        // over the horizon in the middle of the picture, where nothing is written
+        var sky = Enumerable.Range(20, 340).SelectMany(y => Enumerable.Range(400, 480).Select(x => y * 1280 + x)).ToArray();
+        return $"{pictures.Take(6).Sum(p => sky.Count(i => p[i].B - p[i].R > 60))} {sky.Count(i => pictures[0][i] != pictures[6][i])}";
+    }
+    return $"{Under(.4f)} {Under(1)}";
+}
+
 static string UnderClouds()
 {
     City.Open();
     var region = City.Build();
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
-    var sky = new CloudSky(1, 680, new(11, 4.5f));
+    var sky = new CloudSky(.75f, 680, new(11, 4.5f));
     var bright = new List<int>();
     // at 17:00 with clouds that rise over high land, of which nothing is drawn
     var high = new CloudLift(new(-6000, -6000, 32, 401, Enumerable.Repeat(780f, 401 * 401).ToArray()), CloudPlan.Parse(File.ReadAllText("clouds.txt")), 1500);
@@ -1306,6 +1330,71 @@ static string Story(string[] folder)
     long before = GC.GetAllocatedBytesForCurrentThread();
     for (int i = 0; i < 200; i++) game.StoryView.Show(.001f);
     lines.Add($"bytes of 200 frames: {GC.GetAllocatedBytesForCurrentThread() - before}");
+    return string.Join('\n', lines);
+}
+
+// The screen with the cars of this folder, with the real keys: G, then the arrow keys and letters in this order, then the scroll bar with the mouse, and Enter.
+// Each line has the chosen car, the ends of its card and of what is in view, the width of the first card, and whether there is a scroll bar. With a folder it saves pictures.
+static string CarMenus(string keys, string[] folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720)));
+    game.ShowMap(false);
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var (lines, menu, count) = (new List<string>(), game.CarMenu, CityFiles.Cars().Length);
+    void See(string name)
+    {
+        var (card, view, first) = (menu.Place(menu.Chosen), menu.View, menu.Place(0));
+        lines.Add(FormattableString.Invariant($"{name}: {menu.Chosen} {card.Left:0} {card.Top:0} {card.Right:0} {card.Bottom:0} {view.Left:0} {view.Top:0} {view.Right:0} {view.Bottom:0} {first.Right - first.Left:0} {menu.Thumb != null}"));
+        if (folder.Length == 0) return;
+        game.RunOneFrame();
+        CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], $"{count}_{lines.Count:00}_{name}_{menu.Chosen}.png"));
+    }
+    var took = System.Diagnostics.Stopwatch.StartNew();
+    game.ShowCars(true);
+    lines.Add($"ms: {took.Elapsed.TotalMilliseconds:0.0}");
+    game.ShowCars(false);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+    See("open");
+    foreach (var name in keys.Split(' ')) { PressKey(game, Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(name)); See(name); }
+    if (menu.Thumb is { } thumb)
+    {
+        var real = Gum.Forms.FormsUtilities.Cursor;
+        var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+        try
+        {
+            Gum.Forms.FormsUtilities.SetCursor(mouse);
+            foreach (var (y, button) in new[] { (thumb.Y, ""), (thumb.Y, "PrimaryPush"), (710, "PrimaryDown"), (710, "PrimaryClick"), (710, "") })
+            {
+                (((Mouse)(object)mouse).At, ((Mouse)(object)mouse).Button) = (new(thumb.X, y), button);
+                game.RunOneFrame();
+            }
+        }
+        finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
+        See("dragged");
+    }
+    int chosen = menu.Chosen;
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"Enter: {game.CarsOpen} {game.Driven == chosen}");
+    // how much of each picture is a car, in %, and how much of its edge, where nothing of the car may be
+    foreach (var car in CityFiles.Cars().Select(c => CarPhysics.CarValues.Parse(File.ReadAllText(c))))
+    {
+        var texture = game.CarPictures[car]!;
+        var pixels = new Microsoft.Xna.Framework.Color[texture.Width * texture.Height];
+        texture.GetData(pixels);
+        int edge = pixels.Where((p, i) => p != pixels[0] && (i < texture.Width || i >= pixels.Length - texture.Width || i % texture.Width == 0 || i % texture.Width == texture.Width - 1)).Count();
+        lines.Add($"picture: {pixels.Count(p => p != pixels[0]) * 100 / pixels.Length} {edge}");
+    }
+    // at night, with the screen open, H after a change to materials.txt: the pictures are drawn again, in the same light
+    var shown = game.CarPictures[game.Values]!;
+    Microsoft.Xna.Framework.Color[] Pixels() { var p = new Microsoft.Xna.Framework.Color[shown.Width * shown.Height]; game.CarPictures[game.Values]!.GetData(p); return p; }
+    var before = Pixels();
+    game.At(22);
+    File.AppendAllText("materials.txt", "\n# changed\n");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.H);
+    lines.Add($"H at night: {game.CarsOpen} {game.CarPictures[game.Values] != shown} {before.Zip(Pixels()).Count(p => p.First != p.Second)} {game.Trouble}");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     return string.Join('\n', lines);
 }
 

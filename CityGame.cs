@@ -302,9 +302,10 @@ public sealed partial class CityGame : Game
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
+        _carPictures ??= new CarPictures(GraphicsDevice);
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask()));
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -414,6 +415,7 @@ public sealed partial class CityGame : Game
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
+        foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
         Show(next.Now!);
     }
 
@@ -751,10 +753,7 @@ public sealed partial class CityGame : Game
         Blow();
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
-        if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
-        var s = car.Latest;
-        _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
-        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+        StepLeaves();
     }
 
     internal Lightning Lightning => _lightning;
@@ -772,6 +771,15 @@ public sealed partial class CityGame : Game
     }
 
     LeafWorld? _leafWorld;
+
+    void StepLeaves()
+    {
+        if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
+        var s = _car.Latest;
+        _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+    }
+
     Flat? _recordedWind;
 
     /// <summary>From now on the car has the wind of a recording, whatever the clouds do.</summary>
@@ -1008,7 +1016,7 @@ public sealed partial class CityGame : Game
         float lit = _free ? _shade.Lit(_fly.Eye, _origin, light) : _shade.Lit(_car.State, _car.Values, light);
         var (at, height) = _free ? (new Flat(_fly.Eye.X, _fly.Eye.Y) + _origin, _fly.Eye.Z) : (_car.State.InWorld, _car.State.Height + _car.Values.RoofHeight);
         if (_renderer.Hills.Shades(at, height) || lit > 0 && _renderer.Clouds!.Shades(at, height, light)) lit = 0;       // a mountain or a cloud stands before the sun
-        _rays.Step(lit, sun, SunPath.Radius(sun.Z) * SunPath.Outer, view.ToNumerics(), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen);
+        _rays.Step(lit, sun, SunPath.Radius(sun.Z) * SunPath.Outer, view.ToNumerics(), new(1 / projection.M11, 1 / projection.M22), _effects.Settings.RaysFlicker, _unseen, _lightning.Near);
         _unseen = 0;
     }
 
