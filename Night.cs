@@ -347,7 +347,11 @@ sealed class NightLights : IDisposable
             _shaded = true;
         }
         if (Night.Fires)
-            foreach (var f in Fires) Pool(beams, new(f.X, f.Y, f.Z), new(FireReach, 0), new(0, FireReach), Fire, 0, 1.5f * f.W);
+            foreach (var f in Fires)
+            {
+                float far = FireReach * Math.Max(f.W / 1.12f, 1);                 // a tree burns harder than a wreck ever does, and higher
+                Pool(beams, new(f.X, f.Y, f.Z), new(far, 0), new(0, far), Fire, 0, 1.5f * f.W);
+            }
         (_beams, _tails) = (beams.Count, lamps.Count);
         int n = Math.Min(beams.Count + lamps.Count, _movingNow.Length), first = Math.Min(beams.Count, n);
         beams.CopyTo(0, _movingNow, 0, first);

@@ -11,6 +11,9 @@ public sealed class EffectSettings
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, HitLeaves, BushLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
+    /// <summary>What a burning wreck sets on fire, see Wildfire.</summary>
+    public float WildfireFrom, WildfireAfter, WildfireSpread, WildfireFades, WildfireReach, WildfireCatch, WildfireBurns, WildfireSmoke, WildfireWind, WildfireLargest, WildfireClear;
+
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
 
@@ -57,6 +60,8 @@ public sealed class CarEffects
     public readonly Puffs Puffs = new(512, 256, 512, Wrecks);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
+    /// <summary>They go on when the car jumps somewhere else, so Clear leaves them.</summary>
+    public readonly List<Wildfire> Wildfires = [];
     public readonly Shards Shards = new(1024, 2500);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1

@@ -29,6 +29,7 @@ sealed class HitCars
         public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
         public float Strain;                                            // of all hits so far, before their shape is ready
         public bool Wreck;
+        public float Close;                                          // s that it has burnt close to a tree. Below 0: that one is on fire
         public float Due;                                            // share of the next ball of its fire
         public int Side;                                             // where it smokes if it has no hood: 1 for its left
         public Task<Look>? Work;
@@ -364,6 +365,20 @@ sealed class HitCars
             at += Flat3.Transform(new(flames.Ahead, 0, 0), turn);
             float t = effects.Time + car.Body * 1.7f;
             fires.Add(new(at.X, at.Y, at.Z, Math.Min(effects.Settings.FireAmount, 1) * (1 + .07f * MathF.Sin(t * 9) + .05f * MathF.Sin(t * 23))));
+        }
+    }
+
+    /// <summary>Asks for every wreck that burns whether it is close to a tree. After so many seconds of that it sets one on fire, and no other one after it. light: false only asks.</summary>
+    public void Light(float seconds, float after, Func<Flat, bool, bool> light)
+    {
+        foreach (var car in _cars.Values)
+        {
+            if (car.Close < 0 || !Burns(car)) continue;
+            var (at, turn) = _things.Place(car.Body, Flat.Zero);
+            if (Flames(car, turn) is not { } flames) continue;
+            at += Flat3.Transform(new(flames.Ahead, 0, 0), turn);
+            car.Close = light(new(at.X, at.Y), false) ? car.Close + seconds : 0;
+            if (car.Close >= after && light(new(at.X, at.Y), true)) car.Close = -1;
         }
     }
 
