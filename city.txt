@@ -43,7 +43,7 @@
 #   A hub on slopes: the ground at every crossing of these lines, with smooth slopes between them. Every road needs a line of its own
 #   where it runs across a slope. Two lines less than .5 m apart make a retaining wall, with a railing on top.
 # deck <name> <width> [walk=<m>] <x,y,height> -> <x,y,height> ...
-#   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks.
+#   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks. Along an avenue it needs a height of 7.2 or more: its columns stand on the two sidewalks, with a beam across.
 # canal <x,y> -> <x,y> <height of the water>          roads across it become bridges
 # railing <x,y> -> <x,y>          the gaps where a car could leave a town with a freeway get theirs by themselves
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
