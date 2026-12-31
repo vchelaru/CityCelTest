@@ -27,6 +27,9 @@ static class Help
             Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
             that has one of the same model, and the ten worst places, those with the most in the same colors first. A lot line with another type or
             other colors changes one. This is no mistake, and doesn't count for the exit code.
+            With a hub and all models exported, also the most draws that a frame there will probably have, and where: it looks from every 25 m of its streets,
+            both ways, and of the roads that lead there, at 14:00. Traffic counts as usual, and the mirror of a car in reverse, which adds up to 450, not
+            at all. PROBABLY OVER THE DRAW LIMIT is a warning only: "drive" there counts the real ones.
             An area line can end with types and how often they come up. 0 leaves a type out, and types it doesn't name stay as they are:
               area oldtown 0,0 -> 90,60 ryokan=2 kura=0
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:

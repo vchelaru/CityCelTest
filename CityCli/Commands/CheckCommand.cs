@@ -33,6 +33,7 @@ static class CheckCommand
             if (only == null) continue;
             lines.AddRange(Free(region.Hubs[i], region.Hubs[i].Sections.Where(s => s.Order != null).ToList(), section));
             lines.AddRange(Repeats.Report(region, i, section));
+            lines.AddRange(missing.Length == 0 ? DrawEstimate.Report(region, i, section) : ["draws: not estimated, because models are not exported yet"]);
         }
         lines.Add(missing.Length > 0
             ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
