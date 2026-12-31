@@ -40,6 +40,7 @@ public sealed partial class CityGame
         Tour? _tour;
         Region? _toured;
         string? _picture;
+        int _look;                                                       // that it paints in the next frame
 
         public string Code => code;
         string At(string name) => Path.Combine(folder, name);
@@ -117,11 +118,17 @@ public sealed partial class CityGame
             At("mends", 1, 9.3, game.Repair);
         }
 
-        /// <summary>Before the first failure, between two, and the host while the guest is gone.</summary>
+        /// <summary>Before the first failure, between two, and the host while the guest is gone. The car is hit a frame before, so that the other computer still works on that dent when the look comes.</summary>
         void Paints()
         {
+            if (_look > 0) Paint(_look);
+            _look = 0;
             foreach (var (who, at, look) in new[] { (1, 4, 3), (0, 6, 1), (1, 46, 5), (0, 90, 2) })
-                if (copy == who && Once($"paints {at}", at)) Paint(look);
+                if (copy == who && Once($"paints {at}", at))
+                {
+                    _look = look;
+                    game.Struck(new(new(0, game._car.Values.Width / 2, .6f), -System.Numerics.Vector3.UnitY, 12, 1, .8f, default));
+                }
         }
 
         /// <summary>With the keys of the shop, but from where the car is.</summary>

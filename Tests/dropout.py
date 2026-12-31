@@ -109,5 +109,8 @@ for what, seconds, before, after in did:
         print(f"  {name}: {same}" + "".join(f"\n    WRONG {s}" for s in says))
     good = next((t for t in range(int(after) + 1, int(after) + 12) if not compare(t)[0]), None)
     print(f"  the same again {good - after:.1f} s after at the latest" if good else "  never the same again")
+for name, n, saw in (("host", 1, hosts), ("guest", 0, guests)):         # a look that came while a dent was worked out, see CityTogether.Paints. One second may be the moment of the work itself
+    late = [t for t in saw if t + 1 in saw and all(n in saw[s]["players"] and saw[s]["players"][n][4].endswith("/old") for s in (t, t + 1))]
+    if late: wrong += 1; print(f"\n  WRONG at the {name} a bent car kept its old paint at {late} s")
 print("\nwrong:", wrong)
 sys.exit(wrong > 0)
