@@ -728,11 +728,14 @@ public sealed partial class CityBuilder
                 const double step = .25;
                 var land = r.Plots(a, b, side * off, side * (off + deepest)).Select(p => p.Around).Aggregate((p, q) => new(Math.Min(p.X0, q.X0), Math.Min(p.Y0, q.Y0), Math.Max(p.X1, q.X1), Math.Max(p.Y1, q.Y1)));
                 var near = new Nearby(Blocks(land).Where(o => o.Around.Overlaps(land)), deepest + 1);
-                for (double u = a; u < b + step; u += step)
+                var at = new List<double>();
+                for (double u = a; u < b + step; u += step) at.Add(u);
+                var met = Beside.Each(at.Count, i =>
                 {
-                    var (p, q) = (r.At(u, side * off), r.At(u, side * (off + deepest)));
-                    if (near.At(p.X, p.Y).Exists(n => n.Meets(p, q))) Take(u - step, u + step);
-                }
+                    var (p, q) = (r.At(at[i], side * off), r.At(at[i], side * (off + deepest)));
+                    return near.At(p.X, p.Y).Exists(n => n.Meets(p, q));
+                });
+                for (int i = 0; i < met.Length; i++) if (met[i]) Take(at[i] - step, at[i] + step);
             }
             return free.OrderBy(f => f.A).ToList();
         }
@@ -1421,18 +1424,24 @@ public sealed partial class CityBuilder
         if (_thinned.Count > 0) foreach (var _ in PlaceFields()) yield return null;
         var keep = new Nearby(Corridors().Concat(_taken), 2.3);
         var land = _layout.Bounds.Grow(14);
-        for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
+        int first = (int)(land.Y0 / 5) - 1, rows = 0;
+        while ((first + rows) * 5 <= land.Y1) rows++;
+        if (Beside.Alone) for (int j = 0; j < rows; j++) { yield return null; s.Pieces.AddRange(Row(first + j)); }
+        else foreach (var row in Beside.Each(rows, j => Row(first + j))) s.Pieces.AddRange(row);
+
+        List<Piece> Row(int j)
         {
-            yield return null;
+            var trees = new List<Piece>();
             for (int i = (int)(land.X0 / 5) - 1; i * 5 <= land.X1; i++)
             {
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
                 if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
-                s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
+                trees.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
+            return trees;
         }
     }
 
