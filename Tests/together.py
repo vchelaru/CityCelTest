@@ -2,6 +2,7 @@
 No windows open on a Mac or on Windows. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
+They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
 Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
 import argparse, hashlib, math, os, re, subprocess, sys, time
 

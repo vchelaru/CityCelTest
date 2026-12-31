@@ -20,6 +20,7 @@ public sealed partial class CityGame
 {
     sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two)
     {
+        public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two ? 1 : 30;                             // s from one line to the next
         static readonly string[] Names = ["Host", "Ann", "Bob"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
