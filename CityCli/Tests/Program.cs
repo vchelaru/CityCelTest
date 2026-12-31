@@ -1552,12 +1552,12 @@ static string Join(bool pad, string? folder, string size)
             Until(() => me.Games.Count() == 3);
             if (!pad) Letter('Q');                                        // the list has just come under the box, and this goes on behind the letters before it
             lines.Add($"name {me.Typed[PauseMenu.Name]}, games {string.Join(", ", me.Games.Select(g => NearbyGames.Title(g) + (NearbyGames.Reason(g) is { } why ? $" ({why})" : "")).Order())}");
-            while (!game.Pause.Seen.Contains("Ben")) Down();
+            for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Ben"); i++) Down();
             Say("full");
             Picture("list");
             Ok();
             Say("chosen");
-            while (!game.Pause.Seen.Contains("Victor")) Down();
+            for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Victor"); i++) Down();
             Ok();
             lines.Add($"joined without a code: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
             me.Leave();
