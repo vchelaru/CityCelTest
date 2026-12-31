@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/jokamachi-lane-kaji.jpg"><img src="2026-12-31-towns/jokamachi-lane-kaji.jpg" width="480" alt="Kaji in Jokamachi, a lane 3 m wide"></a><br>
+Kaji in Jokamachi, a lane 3 m wide
+
+<a href="2026-12-31-towns/jokamachi-lanes-before-after.jpg"><img src="2026-12-31-towns/jokamachi-lanes-before-after.jpg" width="480" alt="Jokamachi with old streets and narrow lanes everywhere, before and after: Honmachi, Suji, the lane Kaji, its corner with Uomachi and with Suji, the lane Yagura, and Kaji at night. The castle&#x27;s middle is in view on 53 % of Suji (80 before), 54 % of Uomachi (70), 68 % of Hama (64) and 43 % of Ban (59)"></a><br>
+Jokamachi with old streets and narrow lanes everywhere, before and after: Honmachi, Suji, the lane Kaji, its corner with Uomachi and with Suji, the lane Yagura, and Kaji at night. The castle's middle is in view on 53 % of Suji (80 before), 54 % of Uomachi (70), 68 % of Hama (64) and 43 % of Ban (59)
+
 <a href="2026-12-31-towns/road-kinds-test-town.jpg"><img src="2026-12-31-towns/road-kinds-test-town.jpg" width="480" alt="Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet"></a><br>
 Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet
 
