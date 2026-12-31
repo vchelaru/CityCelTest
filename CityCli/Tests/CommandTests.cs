@@ -902,13 +902,19 @@ public class CommandTests
         Assert.Contains("there is no place 'Gamma'", f.Refuses("drive", "Gamma"));
         Assert.Contains("write <seconds> [steer", f.Refuses("drive", "--hand", "fast"));
         Assert.Contains("there is no drive 'last'", f.Refuses("drive", "Alpha", "--after", "last"));
+        var windy = File.ReadAllText(Path.Combine(f.Root, "clouds.txt"));
+        f.Write("clouds.txt", windy.Replace("\nground ", "\nground 0 # "));       // as in a recording from before there was wind
         var (first, code) = f.Draw("drive", "--hand", "2 speed 20, 1 steer .2 throttle .3", "--from", "Alpha.Main at 20 east", "--every", "1", "--car", "van");
         Assert.True(code == 0 && f.Has("out", "drives", "1", "sheet.png") && f.Has("out", "drives", "1", "0003.0s.png"), first);
         Assert.Equal(3, first.Split('\n').Count(l => l.Contains(".png  0:0")));
+        string Recorded(string drive) => File.ReadAllText(Directory.GetFiles(Path.Combine(f.Root, "out", "drives", drive), "*.txt").Single());
+        Assert.DoesNotContain("wind blows", Recorded("1"));
+        f.Write("clouds.txt", windy);
         var (second, _) = f.Draw("drive", "Alpha.East at 40", "--after", "last", "--hour", "17:45");
         Assert.Contains("arrived, now at Alpha.East at", second);
         Assert.Contains("this stretch: 0:03 to", second);
         Assert.Contains("no hits", second);                                  // the van is wide, and cars stand at both curbs of that street
+        Assert.Contains("\n361 ! wind blows=", Recorded("2"));               // from its own first step on
         Assert.DoesNotContain("NOT of this drive", first + second);           // the game drives exactly what was driven without it
     }
 

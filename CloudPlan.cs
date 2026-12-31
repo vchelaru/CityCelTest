@@ -81,6 +81,9 @@ public sealed class CloudPlan
         float Of(string name, float? without = null) => without is { } o && !w.Contains(name) ? o : N(Word(name));
     }
 
+    /// <summary>The wind at the ground under clouds that move like this.</summary>
+    public Vector2 AtGround(Vector2 clouds) => clouds * Ground;
+
     static CloudShape.Ball Ball(string s) => s.Split(',') is [var x, var y, var z, var r] ? new(new(N(x), N(y), N(z)), N(r)) : throw new FormatException($"'{s}' is no ball: x,y,z,radius");
 
     static float N(string s) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : throw new FormatException($"'{s}' is no number");

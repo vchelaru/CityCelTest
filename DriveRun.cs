@@ -44,6 +44,12 @@ public sealed class DriveRun(string folder, Func<List<(string Name, string Text)
         return true;
     }
 
+    /// <summary>The wind at the ground from the next step on.</summary>
+    public void Blow(Vector2 wind)
+    {
+        if (wind != Car.Wind) Take(new(Steps.Count + 1, SessionLog.WindText(wind), []));
+    }
+
     void Take(Session.Event e)
     {
         _log.Take(e);
