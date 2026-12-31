@@ -26,6 +26,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **The tool or code is wrong, missing something or slow:** fix it if it is small and part of the task. Otherwise make a GitHub issue in this repo, after a search for duplicates, with the steps and what should happen instead, so that an agent can work from it alone.
 - **A trap or a way around it that will come up in the next town:** a line or two here, under Traps. Remove it when the issue behind it is fixed.
 - **What happened in this town:** the log in `TOWN-TEST.md`, with how long the slow steps took.
+- **After each finished town:** compare its times with the table in `TOWN-TEST.md`, name the largest cost, and get the tool or rule that removes it built before the next town begins.
 
 ## Traps
 
@@ -48,4 +49,5 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Order lots last.** Their positions go wrong as soon as a street, a mix or a `center` changes.
 - **New models need Blender.** On Windows: `winget install BlenderFoundation.Blender`. In a new worktree all models look older than their sources, so `touch` the files in `Content/Models` before the first picture.
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
+- **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m and `check` says nothing; `RoadMapTests` does. Keep the default slope there.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.

@@ -277,11 +277,6 @@ area houses -90,-60 -> 80,80 built=.6 apartment=0 townhouse=0 kura=1
 
 landmark shrine on Sando at 5 north
 
-# ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
-hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
-
-road Iriguchi street 146,-20 -> 188,-20
-
 # ================================================================ the castle town: short streets that never lead straight through, below the castle on its hill. Its sections are in towns/Jokamachi
 hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills
 
@@ -291,6 +286,11 @@ center -50,85 dense=150 reach=330 trees=.8
 road Uomachi  street -41,195 -> -30,141 -> -5,91 -> 19,20          # merchants | samurai | craftsmen
 road Suji     street -131,168 -> -118,127 -> -90,53 -> -60,-19          # samurai | craftsmen
 road Bizen    street -104,89 -> -195,55          # samurai | craftsmen
+
+# ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
+hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
+
+road Iriguchi street 146,-20 -> 188,-20
 
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
 freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south

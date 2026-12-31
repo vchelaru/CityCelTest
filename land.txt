@@ -119,7 +119,7 @@ town Yatsuda   谷津田   -1660,-3560  80   -200,-200  200,200  slope=80
 town Shima     小島     5480,-1900   9    -90,-45  108,70  slope=60
 town Playground 練習場  2450,-1850   10   -80,-255  200,230
 
-town Jokamachi 城下町  1815,-2250   14.4 -211,-80  214,262  slope=60
+town Jokamachi 城下町  1815,-2250   13.9 -211,-80  214,262  slope=170
 
 # ================================================================ level 4: only lines so far
 road Wangan   湾岸線   freeway  5   4130,-795 4330,150 bridge 4430,1500 4650,2150 tunnel 4850,2950 -> 4900,3490
@@ -163,20 +163,27 @@ stands wayside  2690,-1349 184
 stands teahouse 2614,-1326 4
 stands farm     2518,-1376 187
 stands wayside  2408,-1368 40
-stands shrine   2379,-1442 220
+stands shrine   2376,-1446 220
 stands teahouse 2177,-1646 221
 stands wayside  2150,-1630 41
 stands farm     2074,-1679 39
-stands grove    2036,-1774 219
+stands grove    2034,-1778 219
 stands hamlet   1952,-1809 67
 stands wayside  1965,-1892 260
-stands grove 2925,-1945
-stands farm  2810,-2020 135
-stands hamlet 2820,-2160 180
-stands shrine 2640,-2225 90
-stands farm  2345,-2280 135
-stands hamlet 2595,-2145 45
-stands hamlet 3012,-1790 315
+stands wayside  2941,-1733 84
+stands teahouse 2962,-1816 264
+stands farm     2931,-1909 231
+stands wayside  2846,-1968 77
+stands shrine   2869,-2055 257
+stands teahouse 2801,-2131 215
+stands farm     2738,-2182 215
+stands wayside  2634,-2207 187
+stands hamlet   2565,-2226 187
+stands grove    2476,-2255 200
+stands teahouse 2370,-2257 159
+stands wayside  2324,-2209 339
+stands farm     2118,-2217 178
+
 # on a spur of the hill, where the castle town sees it
 stands castle 1515,-1415 0
 

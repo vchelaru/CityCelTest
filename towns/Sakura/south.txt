@@ -2,9 +2,11 @@
 road South_road street -120,5 -> -130,-110 -> -210,-230 -> -300,-380 -> -400,-520 -> -520,-690
 road South_arc  street -130,-110 -> -10,-130 -> 140,-100 -> 260,-90 -> 340,-10 -> 300,65
 road Kajiya     lane   -10,-130 -> 10,-240 -> 100,-290 -> 210,-210
-# to the castle town: one road north of the playground and one south of it
+# to the castle town: one road north of the playground and one south of it.
 road Shiro_michi  street -300,-380 -> -430,-352 -> -560,-335
 road Minami_michi street -400,-520 -> -365,-600 -> -343,-690
+# into the fields, where cars turn around: without it nobody comes to the parking places on South_road
+road Tanbo_michi  street -460,-605 -> -505,-573
 # between the station road and the workshops
 road Ekiminami  lane 22,14 -> 26,-45 -> 6,-128
 road Tatami     lane 26,-45 -> 75,-52 -> 124,-58
