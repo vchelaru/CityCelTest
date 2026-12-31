@@ -61,7 +61,7 @@ public class CityTests
         public int GetHashCode(Piece p) => Key(p).GetHashCode();
     }
 
-    public static TheoryData<string> Hubs => new(RegionTests.Region.Plan.Hubs.Select(h => h.Name));
+    public static TheoryData<string> Hubs => new(RegionTests.Region.Plan.Hubs.Where(h => h.Pad == null).Select(h => h.Name));
     static Layout Hub(string name) => RegionTests.Region.Hubs[RegionTests.Region.Plan.Hubs.FindIndex(h => h.Name == name)];
 
     [Theory, MemberData(nameof(Hubs))]

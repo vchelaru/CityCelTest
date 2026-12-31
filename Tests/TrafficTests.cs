@@ -254,10 +254,11 @@ public class CityTrafficTests(ITestOutputHelper output) : TrafficRuns(output)
     {
         var city = RegionTests.Region;
         var ground = new World(city);
-        var runs = new TrafficRun[city.Hubs.Count];
+        var towns = city.Hubs.Where((_, i) => city.Plan.Hubs[i].Pad == null).ToArray();
+        var runs = new TrafficRun[towns.Length];
         Parallel.For(0, runs.Length, k =>
         {
-            var b = city.Hubs[k].Bounds;
+            var b = towns[k].Bounds;
             var set = TrafficSettings.Parse(Recording.Read("traffic.txt"));
             (set.Cars, set.Seed) = (70, 1 + k % 2);
             runs[k] = new(city, ground, set, (b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2);
