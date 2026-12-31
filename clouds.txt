@@ -8,7 +8,7 @@ sway     0.02  0.5 2 10000 # how trees and other plants bend in that: leaning by
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
 # ---- rain. Its slider is on the panel on K, too
-rain     0               # when the game begins: 0 none, 1 a downpour
+rain     0               # rain or hail when the game begins: 0 none, 1 a downpour
 drops    8000  20  5-9  0.35-0.9  0.014  #E6F0FA  0.75 # how many there are in a downpour, and up to how many m from the eye. How fast they fall in m/s and how long they are drawn in m, each in the lightest rain and in a downpour. How wide in m, their color, and how much they cover, 0 to 1
 splashes 400  0.25  0.09 # how many at a time in a downpour, how many seconds one takes, and how high it gets in m
 streaks  5-29  0.012  0.01 # wind throws a splash ahead. Between which winds at the ground in m/s it turns from a crown into a flat streak on the road. How long that streak is and how far it slides on, both as the seconds in which the wind goes as far: 0.012 is 0.35 m in a wind of 29 and 0.72 m in one of 60
@@ -16,6 +16,10 @@ shelter  1  6  1           # rain doesn't come through houses, bridges and hills
 lee      0.8  0.75  0.35   # where houses keep the slanting rain off and the sky is free above, finer rain falls steeply: how many of the drops, how wide they are, and how much is left of the wind that blows along the street, each as a share of the rain in the open
 hits     800  0.16  0.09  18 # splashes on the driven car: how many at a time at the most, how many seconds one takes, how high it gets in m, and how fast the rain must come at a place in m/s to hit it all the time. Standing it is the roof and the hood, driving fast the windshield and the front
 rides    1               # how much the drops slant toward a driving car: 1 as they come at it, 0 as if it stood
+hail     2600  9  1.8  0.003  0.45 # hail in place of rain: how many grains in the air at the hardest, how fast one of 1 cm falls in m/s (one 4 times as large twice as fast), how many times as large as they are they get drawn, how many seconds of their way show, and how much of the haze of the rain there is
+grains   0.7,1,0  1.2,0.5,0.15  2,0.16,0.4  3.5,0.03,0.7 # their sizes: cm, how many beside the others, and from how hard a hail on
+bounces  2600  6  2     # grains that jump, roll and lie on the ground: how many at a time, for how many seconds, and how fast they jump up in m/s
+oncar    260  4          # the same on the driven car. Air that is faster along it than 7 m/s blows them off
 light    0.3             # how soon a light rain shows in drops and haze: 1 half as much of both in half the rain, closer to 0 the sooner. With 0.3, 30 % of rain has 70 % of both
 dampness 8  45  0.92  0.85  12 # the haze of a downpour: from how many m on, over how many m it gets thick, and how much it hides far away, 0 to 1. It hides where the drops end. How gray the sky gets, 0 to 1. And in how many seconds all that comes and goes
 washed   0.7  240        # how much clearer than usual the air is after a downpour, 0 to 1, and for how many seconds: the usual haze comes back slowly
