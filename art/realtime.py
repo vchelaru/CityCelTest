@@ -517,6 +517,10 @@ def piece(name):
         kit.crate(name)
     elif kind == "carton":
         kit.carton(name)
+    elif kind == "planter":
+        japan.planter(name)
+    elif kind == "shopbench":
+        japan.shopbench(name)
     elif kind == "tree":
         kit.random.seed(int(a[0]))
         t = Mesh()

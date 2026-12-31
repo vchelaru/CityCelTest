@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/loose-bench.jpg"><img src="2026-12-31-towns/loose-bench.jpg" width="480" alt="A bench before an old house, before and after a car hit it"></a><br>
+A bench before an old house, before and after a car hit it
+
+<a href="2026-12-31-towns/loose-planter.jpg"><img src="2026-12-31-towns/loose-planter.jpg" width="480" alt="A planter before an old house, before and after a car pushed it along the wall"></a><br>
+A planter before an old house, before and after a car pushed it along the wall
+
 <a href="2026-12-31-towns/jokamachi-stone-lanterns.jpg"><img src="2026-12-31-towns/jokamachi-stone-lanterns.jpg" width="480" alt="Stone lanterns in the walls of Jokamachi&#x27;s samurai quarter at 19:30, before and after: Ban both ways and Sakura"></a><br>
 Stone lanterns in the walls of Jokamachi's samurai quarter at 19:30, before and after: Ban both ways and Sakura
 
