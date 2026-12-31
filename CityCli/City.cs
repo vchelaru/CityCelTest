@@ -25,17 +25,17 @@ static class City
                 throw new CliError($"buildings/{t.Name}.txt: there is no color '{odd}'. The names are in {CityFiles.Materials}, and only the first 72 can be used here");
     }
 
-    /// <summary>file: an earlier plan, with its sections beside it, on the land that there is now.</summary>
-    public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null)
+    /// <summary>file: an earlier plan, with its sections beside it, on the land that there is now, or on an earlier one: land, the text of its land.txt.</summary>
+    public static IReadOnlyList<Mistake> Check(out Region? region, string? file = null, string? land = null)
     {
         var colors = CityFiles.Colors();
         var texts = CityFiles.CityTexts();
         var plan = file == null ? texts : CityFiles.PlanTexts(file);
-        return PlanCheck.Run(plan[0].Text, colors, out region, land: CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
+        return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
     }
 
-    /// <summary>For commands that need a plan without mistakes. file: as for Check.</summary>
-    public static Region Build(string? file = null) => Check(out var region, file) is { Count: > 0 } mistakes
+    /// <summary>For commands that need a plan without mistakes. file, land: as for Check.</summary>
+    public static Region Build(string? file = null, string? land = null) => Check(out var region, file, land) is { Count: > 0 } mistakes
         ? throw new CliError($"{file ?? _name} can't be drawn yet:\n" + string.Join("\n", mistakes.Select(m => Text(m, file)))) : region!;
 
     /// <summary>A mistake, with the path of its file when that isn't one of the city's own.</summary>
