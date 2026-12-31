@@ -24,7 +24,7 @@ public sealed class CarMenu
     const float Inside = 12, Pictured = 40, Lines = 157, Line = 22, Thick = 12, Labels = 104;      // of a card: its edge, where the picture and the lines with the bars begin, and the room for their names
     static readonly string[] Bars = ["Speed", "Acceleration", "Off-road grip", "Weight"];
 
-    sealed record Card(ContainerRuntime Box, RectangleRuntime Mark, TextRuntime Name, TextRuntime[] Labels);
+    sealed record Card(ContainerRuntime Box, RectangleRuntime Mark, TextRuntime Name, TextRuntime[] Labels, SpriteRuntime? Picture);
     readonly ContainerRuntime _root = Bare();
     readonly List<Card> _cards = new();
     Palette _palette = null!;
@@ -59,7 +59,8 @@ public sealed class CarMenu
         return all.Select(a => a.Select((x, i) => x / all.Max(o => o[i])).ToArray()).ToArray();
     }
 
-    sealed class Level : IWorld
+    /// <summary>A road without an end.</summary>
+    internal sealed class Level : IWorld
     {
         public System.Numerics.Vector2 PushOut(System.Numerics.Vector2 center, float radius) => default;
         public (float Height, Surface Surface) GroundAt(System.Numerics.Vector2 point) => (0, Surface.Road);
@@ -133,6 +134,7 @@ public sealed class CarMenu
         var name = Text(21, Color.White, car.Name.Replace('_', ' '));
         (name.X, name.Y) = (Inside + 2, 9);
         card.AddChild(name);
+        SpriteRuntime? shown = null;
         if (picture != null)
         {
             var plate = Bare();
@@ -140,7 +142,7 @@ public sealed class CarMenu
             card.AddChild(plate);
             Fill(plate, 0, 7, CarPictures.Back(_palette));
             float size = Math.Min((plate.Width - 8) / CarPictures.Wide, 1);
-            var shown = new SpriteRuntime { Texture = picture, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = CarPictures.Wide * size, Height = CarPictures.High * size };
+            shown = new SpriteRuntime { Texture = picture, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = CarPictures.Wide * size, Height = CarPictures.High * size };
             plate.AddChild(shown);
             shown.Anchor(Anchor.Center);
         }
@@ -154,10 +156,16 @@ public sealed class CarMenu
             card.AddChild(new RectangleRuntime { X = x, Y = y + 3, Width = room, Height = Thick, CornerRadius = 5, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
             card.AddChild(new RectangleRuntime { X = x + 3, Y = y + 6, Width = Math.Max((room - 6) * shares[i], 6), Height = Thick - 6, CornerRadius = 3, IsFilled = true, FillColor = _palette["yellow"].Mid, StrokeWidth = 0 });
         }
-        return new(card, mark, name, labels);
+        return new(card, mark, name, labels, shown);
     }
 
     public void Close() => _root.Visible = false;
+
+    /// <summary>The car was painted.</summary>
+    public void Picture(int car, Texture2D? picture)
+    {
+        if (car < _cards.Count && _cards[car].Picture is { } shown) shown.Texture = picture;
+    }
 
     /// <summary>Whether the car that is marked now shall be driven, also because of a click since the last time. right, down: 1 for the button of the pad to that side, -1 for the one to the other.</summary>
     public bool Keys(KeyboardState keys, KeyboardState last, int right, int down, bool enter)

@@ -433,6 +433,12 @@ def side(s, x0, x1, y, z0, z1, y1=None):
 DOORS = .045, .395, .94       # where the seams of the doors are along the cabin, from the tail: the rear door of a sedan, and the front door
 
 
+def coat(paint, roof=None, *more):
+    """The paint slots of a car that the paint shop can paint: 1 for its body, 2 for its roof, which is the cabin from the windows up. roof: what the cabin is made of, when
+    that isn't paint. more: how the names of other objects end whose parts of that material belong to the roof."""
+    return {paint: 1} | {(end, roof or paint): 2 for end in ("_cabin", *more)}
+
+
 def cabin(d, name, root, paint, W, belt, x, top, doors):
     T = W - .10                   # roof height, roof half width
     z0, w0 = belt - .03, W - .015

@@ -36,7 +36,7 @@ public sealed partial class CityGame
     void Smash(in Blow b)
     {
         var (at, turn, velocity) = Pose();
-        Smash(b, at, turn, velocity, ChipsOf(_driven, OwnPaint), true);
+        Smash(b, at, turn, velocity, ChipsOf(_driven, OwnCoat(_driven)?.Body), true);
     }
 
     void SmashOther(int body, Blow b, (uint, uint) paint)

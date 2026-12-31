@@ -9,6 +9,7 @@ import math
 from mathutils import Vector
 
 import japan
+import kit
 from kit import Mesh, arches, between, carve, groove, pillar, rounded, rr, shoulder, side, window
 
 WHEELS = {                                       # radius, width, size of the rim, spokes
@@ -179,7 +180,7 @@ def sports(name):
     carve(ob, name, None, holes, seams, sills)
     d.build(name + "_details", "cars")
     pipes(name, -2.05, .27, (-.52, -.40))
-    return {}
+    return kit.coat(paint)
 
 
 OFFROAD_DOOR = .49, .966
@@ -261,7 +262,7 @@ def offroad(name):
     painted.build(name + "_painted", "signs")
     d.build(name + "_details", "cars")
     pipes(name, -1.62, .42, (-.46,))
-    return {}
+    return kit.coat(paint, "white")
 
 
 VAN_DOORS = .42, .71, .965   # the sliding door, and the front door
@@ -330,7 +331,7 @@ def van(name):
     d.build(name + "_details", "cars")
     signs.build(name + "_signs", "signs")
     pipes(name, -2.14, .24, (-.50,))
-    return {}
+    return kit.coat(paint, "white", "_ribs")
 
 
 STORM_DOOR = .46, .95
@@ -463,7 +464,7 @@ def storm(name):
     signs.build(name + "_signs", "signs")
     d.build(name + "_details", "cars")
     pipes(name, -2.32, .32, (-.52,))
-    return {}
+    return kit.coat(paint)
 
 
 def loft(stations):
@@ -577,7 +578,7 @@ def super(name):
                [(.68, s * 1.10 - .10, .94), (.76, s * 1.10 - .08, .93), (.76, s * 1.10 + .08, .93), (.68, s * 1.10 + .10, .94)], paint)
     carve(ob, name, None, holes, seams)
     d.build(name + "_details", "cars")
-    return {}
+    return kit.coat(paint)
 
 
 HATCH_DOOR = .445, .955
@@ -650,7 +651,7 @@ def oldhatch(name):
     even.weight = 100
     d.build(name + "_details", "cars")
     pipes(name, -2.08, .24, (-.50,), .035)
-    return {}
+    return kit.coat(paint)
 
 
 def boxtruck(name):

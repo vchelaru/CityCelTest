@@ -7,6 +7,13 @@ using Flat3 = System.Numerics.Vector3;
 
 namespace CityCelTest;
 
+/// <summary>The colors of a painted car. Roof: of its cabin, from the windows up, or null when it is as the body. The models have slot 1 for the one and 2 for the other, see kit.coat.</summary>
+public readonly record struct Coat((Color Light, Color Mid, Color Shade) Body, (Color Light, Color Mid, Color Shade)? Roof = null)
+{
+    public static implicit operator Coat((Color, Color, Color) all) => new(all);
+    public (Color Light, Color Mid, Color Shade) Of(int slot) => slot == 2 ? Roof ?? Body : Body;
+}
+
 /// <summary>What a damaged car is drawn with: the model of its kind, cut so that it can bend, and its colors. All cars of the kind share it.</summary>
 public sealed class BentCar
 {
@@ -52,7 +59,9 @@ public sealed class BentCar
         var areas = new float[stuff.Length];
         for (int i = 0; i < ix.Length; i += 3)
             areas[file.Of[ix[i]]] += Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
-        stuff[Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").MaxBy(m => areas[m])] = Stuff.Paint;
+        // a body and a roof of the same paint are two materials here, because they have two slots
+        var paint = Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").GroupBy(m => file.Materials[m]).MaxBy(g => g.Sum(m => areas[m]))!;
+        foreach (int m in paint) stuff[m] = Stuff.Paint;
         return stuff;
     }
 
@@ -115,14 +124,14 @@ public sealed class BentCar
     }
 
     /// <summary>What to draw for a car in this state. paint: its own color, or null for that of the model. piece: only this one, which has fallen off.</summary>
-    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null, int? piece = null)
+    public (SolidVertex[] Corners, int Glints, Edge[] Edges) Draw(CarDamage car, Coat? paint = null, int? piece = null)
     {
         bool Gone(int triangle) => piece is { } only ? car.PieceOf(triangle) != only : car.Gone(triangle);
         // the model has the number of a slot in its alpha, for which every copy has a color. Shades of that color need the color itself
         SolidVertex Own(int triangle)
         {
             var c = _colors[Body.Source[triangle]];
-            if (paint is { } color && c.Mid.A is >= 1 and <= 3) (c.Light, c.Mid, c.Shade) = color;
+            if (paint is { } coat && c.Mid.A is >= 1 and <= 3) (c.Light, c.Mid, c.Shade) = coat.Of(c.Mid.A);
             return c;
         }
 
@@ -336,7 +345,7 @@ public sealed class BentCar
     /// <summary>
     /// A piece that has fallen off, as a thing of its own that stands on the ground, the middle of its lower side at 0,0,0. At: where that was on the car. Size: of the box around it.
     /// </summary>
-    public (CelModel Model, Flat3 At, Flat3 Size) Piece(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint, int piece)
+    public (CelModel Model, Flat3 At, Flat3 Size) Piece(ToGraphics? graphics, CarDamage car, Coat? paint, int piece)
     {
         var (corners, glints, edges) = Draw(car, paint, piece);
         var box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position));
@@ -359,10 +368,10 @@ public sealed class BentCar
         return corners.Count == 0 ? null : new(graphics, corners.ToArray(), [.. Enumerable.Range(0, corners.Count)], []);
     }
 
-    public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null) => ModelSteps(graphics, car, paint).Last()!;
+    public CelModel Model(ToGraphics? graphics, CarDamage car, Coat? paint = null) => ModelSteps(graphics, car, paint).Last()!;
 
     /// <summary>In short steps, see Beside. The last one gives the model.</summary>
-    public IEnumerable<CelModel?> ModelSteps(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null)
+    public IEnumerable<CelModel?> ModelSteps(ToGraphics? graphics, CarDamage car, Coat? paint = null)
     {
         var (corners, glints, edges) = Draw(car, paint);
         yield return null;
