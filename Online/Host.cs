@@ -209,7 +209,7 @@ public sealed class Host : Party
         if (!home && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
         if ((Array.Find(_guests, Asked) ?? _asking.Find(Asked)) is not { } guest)
         {
-            if (files != _same.Files) { Refuse(Why.Files, nonce, from); return; }
+            if (files != _same.Files) { Refuse(Why.Files, nonce, from, new(files)); return; }
             _asking.RemoveAll(g => g.Who == who || Now - g.Link.Heard > Quiet);
             // who comes back gets the old place. Then one that is free, and one of somebody who is silent
             int n = Array.FindIndex(_guests, g => g?.Who == who);
@@ -235,7 +235,7 @@ public sealed class Host : Party
     /// <summary>A code as it is compared: typed in small letters, with or without the dash.</summary>
     internal static string Plain(string code) => new([.. code.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
 
-    void Refuse(Why why, ulong nonce, SocketAddress to)
+    void Refuse(Why why, ulong nonce, SocketAddress to, Same has = default)
     {
         if (Math.Floor(Now) != _second) (_second, _refused) = (Math.Floor(Now), 0);
         if (_refused++ >= Answers) return;
@@ -243,8 +243,9 @@ public sealed class Host : Party
         w.Byte((byte)Packet.Refuse);
         w.Long(nonce);
         w.Byte((byte)why);
+        if (why == Why.Files) w.Long(_same.Files);                      // older games don't read on
         Wire.Send(w.Written, to);
-        Note("join refused", to, $"why={why}");
+        Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}");
     }
 
     /// <summary>It has answered the Welcome, so it is where it says.</summary>

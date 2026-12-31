@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using CarPhysics;
 using Damage;
@@ -25,7 +24,9 @@ public sealed partial class CityGame
     internal bool Local { get; set; } = Environment.GetCommandLineArgs().Contains("--local");
     double _partyTime;                                                   // that the cars go by: the real one, because MonoGame's gives a frame half a second at most, and the others would see this car elsewhere after a longer one
     static readonly long Began = System.Diagnostics.Stopwatch.GetTimestamp();
-    ulong _hostHas;                                                      // files, by its last word. 0: the same as here
+    Same? _hostHas;                                                      // by its last word. Null: not in a game of somebody else
+    (string Name, string Text)[] _cityTexts = [];                        // the files that the world which is there was made from, and a hash of its land
+    byte[] _landUsed = [];
     byte _put;                                                           // how often the car was put somewhere
     bool _arrives;                                                       // it has joined, and is not beside the host yet
     Task<IPAddress[]>? _looksUp;
@@ -76,7 +77,7 @@ public sealed partial class CityGame
         if (on == (_search != null)) return;
         _search?.Dispose();
         var log = Session;
-        _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t)), new(FilesHash()), t => log?.Note(t)) : null;
+        _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t)), Made(), t => log?.Note(t)) : null;
     }
 
     void ITogether.Forget()
@@ -94,7 +95,7 @@ public sealed partial class CityGame
     void ITogether.Host()
     {
         if (Opens("start") is not { } wire) return;
-        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code) { Log = t => Session?.Note(t) });
+        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, Made(), Typed(PauseMenu.Name), _robot?.Code) { Log = t => Session?.Note(t) });
         (_reads, _readsAt, _networks) = (null, 0, "");
     }
 
@@ -145,7 +146,7 @@ public sealed partial class CityGame
         _asks = (to, by, code != "");
         Session?.Note($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
         // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
-        Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, new(FilesHash()), Typed(PauseMenu.Name), Joining.This));
+        Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, Made(), Typed(PauseMenu.Name), Joining.This));
     }
 
     void ITogether.Leave() => Over();
@@ -157,7 +158,7 @@ public sealed partial class CityGame
         party.KeepAlive();
         _otherCars = new(party, _car);
         LandOf(party);
-        _hostHas = 0;
+        _hostHas = null;
         InactiveSleepTime = TimeSpan.Zero;                               // MonoGame lets a window without focus wait in every frame, and the others would see that
         _why.Clear();
         MakeOthers();
@@ -186,31 +187,37 @@ public sealed partial class CityGame
     {
         Why.Code => "The code is wrong. The host sees it in the window of Esc.",
         Why.Version => "The host has another version of the game. Get the newest one on both computers, then try again.",
-        Why.Files => "The host's city is another one. Get the newest version on both computers, without changes in the text files, then try again.",
+        Why.Files => "The host's city is not the same as yours. Get the newest version of the game on both computers, without changes in its files, and start both again.",
         Why.Full => $"{Party.Players} play there already.",
         Why.NoAnswer => "Nobody answers there. Is the address right, does somebody host, and does that computer's firewall let the game through?",
         Why.Closed => "The host has ended the game.",
         _ => "The connection to the host is lost.",
     };
 
-    /// <summary>Of everything that the city, the cars and the weather are made of. Ends of lines don't count: git gives them to every system in its own way.</summary>
-    internal ulong FilesHash()
+    /// <summary>The world that is there now is made from these. Files that change on disk count only when H has read them.</summary>
+    void MadeFrom((string Name, string Text)[] texts, CityGen.Region region)
     {
-        var all = _texts.Select(t => (t.Key, t.Value)).Concat(CityFiles.CityTexts().Select(t => (t.Name, t.Text))).Select(t => $"{t.Item1}\n{t.Item2.Replace("\r", "")}\n").Order(StringComparer.Ordinal);
-        return BitConverter.ToUInt64(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(all))));
+        (_cityTexts, _landUsed) = (texts, SameWorld.Land(region));
+        Session?.Uses("city", texts);
     }
+
+    /// <summary>What the city, the cars and the weather are made of, as this game uses it.</summary>
+    internal Same Made() => Same.Of(SameWorld.Text(_texts.Select(t => (t.Key, t.Value)).Concat(_cityTexts)), _landUsed, SameWorld.Code.Value);
 
     /// <summary>What H loaded may be another city than that of the others.</summary>
     void TellFiles()
     {
+        Session?.Note($"world {Made()}");
         if (_party == null) return;
         LandOf(_party);
-        if (_party is Host host) host.Same = new(FilesHash()); else CompareFiles();
+        if (_party is Host host) host.Same = Made(); else CompareFiles();
     }
 
     void CompareFiles()
     {
-        if (_hostHas != 0 && _hostHas != FilesHash()) Notify("The host's city has changed. Get the same files, then join again");
+        if (_hostHas is not { } host || Made() is var here && host == here) return;
+        Session?.Note($"online other world differs={here.Differs(host)} here={here} there={host}");
+        Notify("The host's city has changed. Get the same files, then join again");
     }
 
     /// <summary>Whoever is said to be farther away than this isn't there.</summary>
@@ -271,7 +278,7 @@ public sealed partial class CityGame
         if (party.Over != Why.None)
         {
             bool wants = party.Over == Why.Code && _asks is { Code: false };
-            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}");
+            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}");
             if (!_pause.Open) Notify(Say(party.Over));                   // that window says it too
             Over(wants ? [] : [!joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? "That game doesn't answer any more." : Say(party.Over)]);
             _wantsCode = wants;
@@ -280,7 +287,7 @@ public sealed partial class CityGame
         if (!joined && party is Joining { Joined: true })
         {
             _arrives = _lightning.Told = _skyIsNew = true;
-            _hostHas = FilesHash();                                      // or it would have refused
+            _hostHas = Made();                                           // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
             ShareTraffic();
             AllWhole();
@@ -335,7 +342,7 @@ public sealed partial class CityGame
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Blaze: Burns(h); break;
-            case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same.Files; CompareFiles(); } break;
+            case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same; CompareFiles(); } break;
             case Kind.Car or Kind.Hit or Kind.Paint or Kind.Load when h.From != Me: OtherDid(h); break;
         }
     }

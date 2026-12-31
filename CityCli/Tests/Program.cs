@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -38,6 +38,77 @@ static string PressH(string spot, string file)
     }) { Picture = Path.Combine("out", "first.png") });
     int different = pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second);
     return $"car {car}\npicture {(different > 20000 ? "changed" : "stayed")}\n{game.Trouble}";
+}
+
+// What the game says that its world is made of, while its files change on disk, and after H. Then it meets a host with other land, in the list and at an address. folder: for a picture of both.
+static string SameWorlds(string? folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (FreePort(), true);
+    var (me, lines, before, recordings) = ((ITogether)game, new List<string>(), game.Session, Directory.CreateTempSubdirectory("same-world").FullName);
+    var log = game.Session = new SessionLog(recordings);
+    bool Until(Func<bool> done) { for (var since = System.Diagnostics.Stopwatch.StartNew(); !done() && since.Elapsed.TotalSeconds < 8;) game.RunOneFrame(); return done(); }
+    void Picture(string name)
+    {
+        if (folder == null) return;
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
+    string Differs(Online.Same from) => game.Made().Differs(from) is { Length: > 0 } parts ? parts : "nothing";
+    try
+    {
+        var start = game.Made();
+        File.WriteAllText("city.txt", File.ReadAllText("city.txt").Replace("\r", "").Replace("\n", "\r\n"));
+        game.LoadFiles();
+        lines.Add($"other ends of lines, H: {Differs(start)}");
+        File.AppendAllText("city.txt", "\n# pulled");
+        CityGen.Kept.Folder = Path.Combine(recordings, "land");          // a real land takes half a minute to make, and this is all that is left of reading one
+        CityGen.Kept.Get("ravines", ["another land"], () => [1, 2, 3]);
+        CityGen.Kept.Folder = null;
+        lines.Add($"changed on disk: {Differs(start)}");
+        game.LoadFiles();
+        lines.Add($"H: {Differs(start)}{game.Trouble}");
+
+        var here = game.Made();
+        var other = new Online.Same(here.Files ^ 1ul << 21);              // the first bit of the land
+        var at = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort);
+        (me.Typed[PauseMenu.Name], me.Typed[PauseMenu.Address]) = ("Ann", "127.0.0.1");
+        using (new Hosted(new(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []) }))
+        {
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+            for (int i = 0; i < 3; i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+            Until(() => me.Games.Any());
+            game.RunOneFrame();
+            lines.Add($"list: {string.Join(", ", me.Games.Select(g => $"{NearbyGames.Title(g)} ({NearbyGames.Reason(g)})"))}");
+            for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Victor"); i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+            game.RunOneFrame();
+            lines.Add($"chosen: {game.Pause.Message}");
+            Picture("other-world");
+            me.Join();
+            Until(() => !me.On);
+            lines.Add($"at the address: {string.Join(' ', me.Lines)}");
+        }
+        game.Session = before;
+        log.Dispose();
+        var recorded = File.ReadLines(log.Path).Where(l => l.Contains(" ! ")).ToArray();
+        lines.Add($"worlds recorded: {recorded.Count(l => l.Contains("! world text="))}, the last one is this: {recorded.Last(l => l.Contains("! world ")).Contains(here.ToString())}");
+        foreach (var what in new[] { "search found", "join failed" }) lines.Add($"{what}: {recorded.Any(l => l.Contains(what) && l.Contains($"why=Files differs=land here={here} there={other}"))}");
+        return string.Join('\n', lines);
+    }
+    finally
+    {
+        me.Leave();
+        if (game.Pause.Open) { PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape); if (game.Pause.Open) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape); }
+        game.Session = before;
+        log.Dispose();
+        Directory.Delete(recordings, true);
+    }
 }
 
 // The game with --plan and a file: where the car begins, and which models of railways are drawn. Then the same after the file has become another one and H.
@@ -806,7 +877,7 @@ static void Goes(CityGame g, float seconds) { for (int n = 0; n < 60 * seconds; 
 static string BurnsAsHost() => BurnsWith((g, net, say) =>
 {
     static string Fires(IEnumerable<Online.Blaze?> all) => string.Join(" ", all.Select(b => b == null ? "whole" : FormattableString.Invariant($"{b.Trees.Length}@{b.Age:0}{(float.IsFinite(b.Rain) ? " rain" : "")}")));
-    var same = new Online.Same(g.FilesHash());
+    var same = g.Made();
     var host = new Online.Host(new LineInMemory(net, At(1)), same, "a");
     g.Begin(host);
     LightsACedar(g);
@@ -835,7 +906,7 @@ static string BurnsAsHost() => BurnsWith((g, net, say) =>
 
 static string BurnsAsGuest() => BurnsWith((g, net, say) =>
 {
-    var same = new Online.Same(g.FilesHash());
+    var same = g.Made();
     using var host = new Online.Host(new LineInMemory(net, At(1)), same, "a");
     LightsACedar(g);
     Goes(g, 1);
@@ -2023,7 +2094,7 @@ static string Join(string with, string? folder, string size)
         game.Components.Remove(see);
     }
     var at = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort);
-    var same = new Online.Same(game.FilesHash());
+    var same = game.Made();
     var real = Gum.Forms.FormsUtilities.Cursor;
     using var log = game.Session = new SessionLog(recordings);
     try

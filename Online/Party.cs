@@ -37,11 +37,24 @@ public enum Why : byte { None, Code, Version, Files, Full, NoAnswer, Lost, Close
 public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool Old, long Order = 0);
 
 /// <summary>What both computers must have the same of.</summary>
-/// <param name="Files">A hash of everything that the city is made of.</param>
+/// <param name="Files">Hashes of the parts of the world, a few bits of each, so that both sides can say which one differs. See Of.</param>
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
     public const ushort Version = 11;
+
+    const int Bits = 21;
+    static readonly string[] Parts = ["text", "land", "code"];
+
+    /// <summary>From hashes of the text files, of the land that was read or made, and of the code that makes the world.</summary>
+    public static Same Of(ReadOnlySpan<byte> text, ReadOnlySpan<byte> land, ReadOnlySpan<byte> code) => new(Some(text) | Some(land) << Bits | Some(code) << 2 * Bits);
+    static ulong Some(ReadOnlySpan<byte> hash) => BitConverter.ToUInt64(hash) & (1ul << Bits) - 1;
+    ulong[] Each() { ulong all = Files; return [.. Parts.Select((_, i) => all >> i * Bits & (1ul << Bits) - 1)]; }
+
+    /// <summary>For the recording: the parts that differ, as land,code.</summary>
+    public string Differs(Same other) => string.Join(',', Parts.Zip(Each(), other.Each()).Where(p => p.Second != p.Third).Select(p => p.First));
+    /// <summary>For the recording, as text=0a1b2c,land=0d3e4f,code=15a6b7.</summary>
+    public override string ToString() => string.Join(',', Parts.Zip(Each(), (name, value) => $"{name}={value:x6}"));
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
