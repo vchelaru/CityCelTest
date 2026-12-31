@@ -185,6 +185,8 @@ public class RainTests
         public GroundPoint GroundAt(Vector2 p, float below) => new(p.X is >= 40 and < 50 && below > 6 ? 6 : 0, Surface.Road);
         public void Around(Vector2 at, Vector2 origin) { }
         public float Top(Vector2 at, Vector2 origin) => at.X + origin.X is >= 0 and < 2 ? 12 : float.MinValue;
+        public float Far(Vector2 at, Vector2 origin) => at.X + origin.X is > -2 and < 4 ? 12 : float.MinValue;
+        public float Highest => 12;
         public (float Top, float Bottom)? Deck(Vector2 at, Vector2 origin) => at.X + origin.X is >= 40 and < 50 ? (6, 5) : null;
     }
 
@@ -194,21 +196,61 @@ public class RainTests
         return [.. Seen(rain, world, eye - new Vector3(origin, 0), Vector3.UnitY, origin: origin, houses: world).Where(d => d.Strength > .02f).Select(d => d with { From = d.From + eye })];
     }
 
-    /// <summary>Rain that comes over the wall from the left is back some meters behind it, softly, and is there before it and over it.</summary>
+    static bool Slants(RainLine d) => MathF.Abs(d.Way.X) > d.Way.Z;
+
+    /// <summary>Rain that comes from the left over the wall is there before it and over it. Behind it there is none, as far as the wall stands in its way, but some that falls steeply.</summary>
     [Theory]
     [InlineData(38, 0), InlineData(61, 0), InlineData(38, 20480)]
     public void Slanting_rain_does_not_come_out_of_a_wall(float wind, float origin)
     {
-        var rain = After(1, Vector2.UnitX * wind);
-        var all = Beside(rain, new(4, -8, 2), new(origin, 0));
-        if (origin > 0) all = Beside(rain, new(origin + 4, -8, 2), new(origin, 0));       // far from 0,0 there is no wall
-        int In(float from, float to, float low, float high) => all.Count(d => d.From.X - origin >= from && d.From.X - origin < to && d.From.Z > low && d.From.Z < high);
-        float far = Plan.Rain.Shelter;
-        if (origin > 0) { Assert.True(In(2, 2 + far / 2, 0, 9) > 20); return; }
-        Assert.Equal(0, In(2, 1 + far / 2, -1, 9));                                 // drops and splashes
-        Assert.True(In(2 + far + 1, 12 + far, 0, 9) > 50 && In(-8, -1, 0, 9) > 50 && In(2, 2 + far / 2, 12.5f, 20) > 5);
-        float Mean(float from, float to) => all.Where(d => d.From.X >= from && d.From.X < to && d.From.Z is > .5f and < 5).Average(d => d.Strength);
-        Assert.InRange(Mean(2 + far * .6f, 2 + far * .8f) / Mean(2 + far, 2 + far * 1.4f), .15f, .85f);
+        var all = Beside(After(1, Vector2.UnitX * wind), new(origin + 4, -8, 2), new(origin, 0));
+        int In(float from, float to, float low, float high, bool slants = true) => all.Count(d => Slants(d) == slants && d.From.X - origin >= from && d.From.X - origin < to && d.From.Z > low && d.From.Z < high);
+        if (origin > 0) { Assert.True(In(2, 5, 0, 9) > 20); return; }                // far from 0,0 there is no wall
+        Assert.Equal(0, In(2, 20, .2f, 7));
+        Assert.True(In(2, 12, .2f, 7, false) > 50 && In(-8, -1, 0, 9) > 50 && In(2, 5, 13, 20) > 5);
+        Assert.Equal(0, In(-12, -3, .2f, 9, false));
+    }
+
+    /// <summary>Two rows of houses beside a lane from x 0 to 5, one 12 m high and one 9, with a gap in each, and a tower of 60 m farther off to the left.</summary>
+    sealed class Lane : IWorld, IRainHouses
+    {
+        static readonly (float X0, float X1, float Y0, float Y1, float High)[] Houses = [(-8, 0, -60, 10, 12), (-8, 0, 16, 60, 12), (5, 12, -60, 20, 9), (5, 12, 24, 60, 9), (-70, -50, -10, 14, 60)];
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(0, Surface.Road);
+        public void Around(Vector2 at, Vector2 origin) { }
+        static float High(Vector2 p, float more) => Houses.Where(h => p.X > h.X0 - more && p.X < h.X1 + more && p.Y > h.Y0 - more && p.Y < h.Y1 + more).Select(h => h.High).DefaultIfEmpty(float.MinValue).Max();
+        public float Top(Vector2 at, Vector2 origin) => High(at + origin, 0);
+        public float Far(Vector2 at, Vector2 origin) => High(at + origin, 2);
+        public float Highest => 60;
+        public (float Top, float Bottom)? Deck(Vector2 at, Vector2 origin) => null;
+
+        /// <summary>Whether a way from p meets a house. A block is a meter wide, so it may touch one.</summary>
+        public static bool Meets(Vector3 p, Vector3 way)
+        {
+            for (var at = p; at.Z < 60; at += way * (.25f / way.Length())) if (High(new(at.X, at.Y), -.6f) > at.Z + .6f) return true;
+            return false;
+        }
+    }
+
+    /// <summary>In a lane across the wind, seen from its middle: whatever flies there comes from the sky, and the lane still has rain.</summary>
+    [Theory]
+    [InlineData(20, 8), InlineData(38, 8), InlineData(65, 8), InlineData(65, -9), InlineData(38, 70)]
+    public void No_drop_comes_from_a_house(float wind, float across)
+    {
+        var way = new Vector2(wind, across);
+        var world = new Lane();
+        var roofs = new RainRoofs();
+        roofs.Use(world, default, world, world);
+        var eye = new Vector3(2.5f, 0, 2);
+        var rain = new Rain();
+        rain.Begin(1, way, Plan.Rain);
+        for (int i = 0; i < 600; i++) rain.Step(Step, 1, way, Plan.Rain, roofs.Along(eye, way));
+        var to = new RainLine[Rain.Most(Plan.Rain)];
+        var all = to[..rain.Write(to, Plan.Rain, eye, Vector3.UnitY, default, roofs, default)];
+        var drops = all.Where(d => d.Way.Length() > .8f && d.From.Z + eye.Z > .3f).ToArray();
+        Assert.DoesNotContain(drops, d => Lane.Meets(d.From + eye, d.Way));
+        Assert.True(drops.Count(d => (d.From + eye).X is > 0 and < 5 && (d.From + eye).Z < 6) > 40);
     }
 
     /// <summary>Under a bridge none falls. Behind it only what flies through under it, and before it all.</summary>
@@ -216,7 +258,8 @@ public class RainTests
     public void Slanting_rain_blows_through_under_a_bridge()
     {
         var all = Beside(After(1, Vector2.UnitX * 61), new(52, -8, 2));
-        int In(float from, float to, float low, float high) => all.Count(d => d.From.X >= from && d.From.X < to && d.From.Z > low && d.From.Z < high);
+        int In(float from, float to, float low, float high) => all.Count(d => Slants(d) && d.From.X >= from && d.From.X < to && d.From.Z > low && d.From.Z < high);
+        Assert.DoesNotContain(all, d => d.From.X is > 40.5f and < 49.5f && d.From.Z < 5.9f);
         Assert.Equal(0, In(40, 49.9f, -1, 5.9f));
         Assert.True(In(51, 53, 0, 2.5f) > 5);
         Assert.Equal(0, In(50.6f, 52, 4.9f, 5.4f));
