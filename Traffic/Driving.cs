@@ -9,6 +9,7 @@ public sealed partial class Cars
     const float Behind = 1.6f, BehindWreck = 9.5f;        // m that it leaves to a car in a queue, and to what it may have to drive around
     const float Closes = 1;                               // m less than it could that a queue closes up, for each car in it
     const float Seen = 90;                                // m that it looks ahead at most
+    const float Slows = .5f;                              // of the wind that carries it off, from which on it drives slower
     const float Patience = 12, Round = 40;                // seconds after which others let it go first, and the same at a light, where it is once around
 
     /// <summary>A place on its way, d meters from its middle, counted from x, y.</summary>
@@ -144,6 +145,15 @@ public sealed partial class Cars
         float gas = v < limit ? Gas * (1 - v * v / (limit * limit)) : Math.Max((limit - v) / .25f, -Hard);
         if (limit < .05f && v < .3f) gas = -Hard;
 
+        // ---- a strong wind: slower the closer it is to carry the car off, and then it stands until it does
+        float strain = _bodies.Strain(c.Body);
+        if (strain > Slows)
+        {
+            limit *= Math.Max((1 - strain) / (1 - Slows), 0);
+            gas = Math.Min(gas, v < limit ? Gas * (1 - v * v / (limit * limit)) : Math.Max((limit - v) / .25f, -Hard));
+            if (strain >= 1) why = "waits for the wind to drop";
+        }
+
         // ---- what is in its way
         if (c.Blocker != TrafficCar.Nobody)
         {
@@ -162,7 +172,7 @@ public sealed partial class Cars
         c.Stands = (_step - c.Still) * Step;
         c.Blocked = c.Stands > 5 && c.Blocker != TrafficCar.Nobody && (Wreck(c.Blocker) || c.Blocker >= 0 && _cars[c.Blocker].Blocked);
         if ((_step / ThinksEvery + c.Number) % 32 == 0) Avoid(c);
-        if (c.Stands > 1.5f) Trouble(c);
+        if (c.Stands > 1.5f && strain < 1) Trouble(c);
     }
 
     /// <summary>Is this link of its way one over rails, and the next crossing so close that the car would wait for that one with its tail on them? to: from the one line to the other.</summary>

@@ -140,6 +140,23 @@ public class TruckBoxTests
         Assert.Equal(0, blown.Hit.Put(blown.Truck, default, Quaternion.Identity, new(default), default).Place.Z);
     }
 
+    /// <summary>There is room for the boxes of six trucks. Those of a seventh far away take none from around the car.</summary>
+    [Fact]
+    public void Boxes_far_away_take_no_place_from_close_ones()
+    {
+        var trucks = Enumerable.Range(0, 8).Select(i => new Placed("truck", new(i == 0 ? 300 : 20 * i, 0), 0, .5f)).ToArray();
+        var things = new Movables([.. Things.Parts, .. trucks], Things.Kinds) { Wind = new(45, 0), Air = Rules.WindThings, Unloads = Rules.WindBoxes };
+        var scene = new Scene(_ => { }, Colors, new(0, 0, 1, 1), [], things);
+        var hit = new HitCars(_ => { }, things, scene, new(_ => { }, things, scene)) { Dropped = t => things.Throw(t) };
+        for (int i = 0; i < 60; i++)
+        {
+            var car = new Hitter { Solid = Things.Kinds["cone"].Solid, At = new(0, 50, .5f), Turn = Quaternion.Identity, Mass = 700, Inertia = 1 };
+            things.Step(1 / 120f, new Level(), default, ref car);
+            hit.Follow(true);
+        }
+        Assert.All(Enumerable.Range(0, 24), i => Assert.InRange(things.Place(i, default).At.X, 15, 160));
+    }
+
     /// <summary>To the physics a truck has no bed, but a slope from its cab to its tail, on which a box hung in the air.</summary>
     [Fact]
     public void No_box_stays_on_a_truck_that_stands_still()
