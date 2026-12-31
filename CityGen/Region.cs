@@ -213,6 +213,8 @@ public sealed class Region
     public readonly List<TownMouth> Mouths = new();
     /// <summary>Landmarks and the like that a freeway took away, whole or in part. No reason not to load the city: only "citycli check" tells.</summary>
     public readonly List<Mistake> Dropped = new();
+    /// <summary>What stands by itself on the land, those beside a road with their place and turn.</summary>
+    public readonly List<Land.Stand> Stands = new();
     public required Layout Land { get; init; }
     public IEnumerable<Layout> All => Hubs.Append(Land);
     public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());
