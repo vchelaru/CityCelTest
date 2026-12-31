@@ -316,6 +316,8 @@ public sealed class CelRenderer : IDisposable
     internal const float DepthStart = 4;              // where depth begins at the latest
     /// <summary>The scene is drawn at so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
+    /// <summary>Of MSAA. Another number only for measurements.</summary>
+    internal int Samples = 4;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
     internal const float DepthRange = 1200;
@@ -594,10 +596,10 @@ public sealed class CelRenderer : IDisposable
         float super = small == null ? Super : Math.Clamp(Super, 1, 2);
         int across = (int)MathF.Round(w * super), down = (int)MathF.Round(h * super);
         ref var big = ref small == null ? ref _big : ref _bigSmall;
-        if (big == null || big.Width != across || big.Height != down)
+        if (big == null || big.Width != across || big.Height != down || big.MultiSampleCount != Samples)
         {
             big?.Dispose();
-            big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 4, RenderTargetUsage.DiscardContents);
+            big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, Samples, RenderTargetUsage.DiscardContents);
         }
         _device.SetRenderTarget(big);
         var vp = _device.Viewport;

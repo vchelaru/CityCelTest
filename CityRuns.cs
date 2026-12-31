@@ -371,7 +371,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        Bench = _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        _sharpBench = args.Contains("--sharpness-bench");
+        Bench = _nightBench || _sharpBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -508,6 +509,53 @@ public sealed class CityRuns
         foreach (var l in _nightMs) l.Clear();
     }
 
+    // ---- --sharpness-bench: the steps of Sharpness in turns, and some without MSAA. The car stands still, and the traffic runs. Every second round waits for the card
+    readonly bool _sharpBench;
+    static readonly (float Super, int Samples)[] SharpWays = [.. Sharpness.Steps.Select(s => (s, 4)), (2, 0), (1, 0), (.5f, 0)];
+    static readonly string[] SharpPlaces = { "Sakura", "Tenjin", "Yatsuda north" };
+    const int SharpRounds = 24;
+    readonly List<(double Frame, double Cpu)>[] _sharpMs = Enumerable.Range(0, SharpWays.Length * 2).Select(_ => new List<(double, double)>()).ToArray();
+
+    bool NextOfSharp(CityGame game)
+    {
+        _n++;
+        int one = SharpWays.Length * InTurn, all = one * SharpRounds, place = _n / all, i = _n % all;
+        if (place >= SharpPlaces.Length) return false;
+        if (i == 0)
+        {
+            var tenjin = game.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
+            if (place == 0) { var (s, _) = OnLand(Array.Find(_shots, s => s.Name == "main")!, game.Region); game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees)); }
+            else if (place == 1) game.Put(new((float)tenjin.X - 5.3f, (float)tenjin.Y - 190), MathF.PI / 2);
+            else game.Put(Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
+        }
+        game.Drive(default, 1 / 60f);
+        (Super, game.Renderer.Samples) = SharpWays[i / InTurn % SharpWays.Length];
+        return true;
+    }
+
+    void SharpFrame(long start, CelRenderer renderer)
+    {
+        int one = SharpWays.Length * InTurn, all = one * SharpRounds, i = _n % all, round = i / one, way = i / InTurn % SharpWays.Length;
+        double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        bool wait = round % 2 == 1;
+        if (wait) FrameTimer.Finish();
+        long now = Stopwatch.GetTimestamp();
+        if (i % InTurn >= Skipped && round > 1) _sharpMs[way * 2 + (wait ? 1 : 0)].Add((Stopwatch.GetElapsedTime(_began, now).TotalMilliseconds, cpu));
+        _began = now;
+        if (i != all - 1) return;
+        Console.WriteLine($"{SharpPlaces[_n / all]}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles");
+        for (int w = 0; w < SharpWays.Length; w++)
+        {
+            string Of(int k)
+            {
+                double[] frames = [.. _sharpMs[k].Select(m => m.Frame).Order()], cpus = [.. _sharpMs[k].Select(m => m.Cpu).Order()];
+                return FormattableString.Invariant($"{frames[frames.Length / 2],6:F2} ms (95 %: {frames[frames.Length * 95 / 100]:F1}), main thread drawing {cpus[cpus.Length / 2]:F2}");
+            }
+            Console.WriteLine(FormattableString.Invariant($"  {SharpWays[w].Super,4}x, MSAA {SharpWays[w].Samples}: {Of(w * 2)};  with glFinish {Of(w * 2 + 1)}"));
+        }
+        foreach (var l in _sharpMs) l.Clear();
+    }
+
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
     readonly List<(double Ms, double Moving, double Drawing, float X)> _crossed = new();
@@ -577,6 +625,7 @@ public sealed class CityRuns
         if (_follow != null) return NextOfTrip(game);
         if (_cross != null) return NextOfCrossing(game);
         if (_nightBench) return NextOfNight(game);
+        if (_sharpBench) return NextOfSharp(game);
         if (_nightDrive != null) return NextOfNightDrive(game);
         if (Bench)
         {
@@ -704,6 +753,7 @@ public sealed class CityRuns
         }
         else if (_nightDrive != null) { if (_n % 6 == 0) Capture.Save(device, Path.Combine(_nightDrive, $"{_n / 6:D4}.png")); }
         else if (_nightBench) NightFrame(start, renderer, game);
+        else if (_sharpBench) SharpFrame(start, renderer);
         else if (_cross != null)
         {
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
