@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.RegularExpressions;
 using CarPhysics;
 using CityCelTest;
 using CityGen;
@@ -36,6 +37,7 @@ public class OverheadRoadTests
         ["straight"] = new(() => new("-260,0 -> 260,0", "-254,52,0 -> -215,48,3 -> -165,14,7.5 -> -125,0,7.6 -> 0,0,7.6 -> 125,0,7.6 -> 165,14,7.5 -> 215,48,3 -> 254,52,0")),
         ["bent"] = new(() => new("-260,0 -> 0,0 -> 120,8 -> 260,40", "-254,52,0 -> -215,48,3 -> -165,14,7.5 -> -125,0,7.6 -> 0,0,7.6 -> 120,8,7.6 -> 150,20,7.5 -> 200,60,3.6 -> 254,66,0")),
     };
+    static readonly string Straight = Text("-260,0 -> 260,0", "-254,52,0 -> -215,48,3 -> -165,14,7.5 -> -125,0,7.6 -> 0,0,7.6 -> 125,0,7.6 -> 165,14,7.5 -> 215,48,3 -> 254,52,0");
     static Town Of(string name) => Towns[name].Value;
     static readonly CarValues Kei = TinyTown.Read("kei");
 
@@ -161,6 +163,33 @@ public class OverheadRoadTests
     {
         var town = Of(name);
         Assert.Empty(CityChecks.Uneven(town.Region, new RoadMap(town.Region), town.Ground).Select(m => m.Message));
+    }
+
+    /// <summary>The way over it lies right above the lanes of the avenue, and some of the lights there are red when it comes.</summary>
+    [Fact]
+    public void The_driver_on_it_does_not_stop_for_the_lights_below()
+    {
+        var town = Of("straight");
+        var (x, y) = town.Deck.Line.At(60, 2.1);
+        var way = town.Deck.Line.Way(60);
+        var traffic = Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|\w+_each)(\s+)\S+", m => $"{m.Groups[1]}{m.Groups[2]}{(m.Groups[1].Value == "cars" ? 1 : 0)}");
+        string folder = Path.Combine(Path.GetTempPath(), $"drive_{Guid.NewGuid():N}");
+        try
+        {
+            using var run = new DriveRun(folder, _ => town.Ground);
+            run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Straight)],
+                Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic)), traffic, new((float)x, (float)y), MathF.Atan2((float)way.Y, (float)way.X), _ => (float)town.Deck.At(60).Z);
+            var driver = new Driver(new RoadMap(town.Region), run.Traffic, new(260, 90), 50 / 3.6f, run.Car);
+            float slowest = 99;
+            while (run.Car.Latest.InWorld.X < 150 && run.Steps.Count < 120 * 90)
+            {
+                run.Go(driver.Next(run.Car));
+                if (run.Car.Latest.InWorld.X > -120) slowest = Math.Min(slowest, run.Car.Latest.Speed * 3.6f);
+            }
+            Assert.InRange(run.Car.Latest.Height, 7, 8);
+            Assert.InRange(slowest, 40, 55);
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     [Fact]

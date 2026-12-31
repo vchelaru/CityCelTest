@@ -221,7 +221,7 @@ public sealed class Driver
             {
                 var (from, turn) = _turns[i];
                 float to = from - _s - nose;
-                if (to < -.5f) continue;
+                if (to < -.5f || MathF.Abs(turn.At(0).Z - s.Height) > 3) continue;       // that one lies below or above the road here
                 if (to > v * v / (2 * Brakes) + 12) break;
                 if ((Waits(turn, to, v, car.Values.Length) ?? (turn.Crossing!.Rails ? NoRoom(car, s, i, to) : null)) is not { } reason) continue;
                 _limit = Math.Min(_limit, MathF.Sqrt(2 * Brakes * Math.Max(to - .8f, 0)));
