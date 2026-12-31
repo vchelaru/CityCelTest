@@ -607,6 +607,7 @@ public sealed class CelRenderer : IDisposable
         {
             if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
+            if (Tally != null) _pass = "shadow " + c;
             if (some) Empty();
             _device.BlendState = BlendState.Opaque;
             _device.DepthStencilState = DepthStencilState.Default;
@@ -689,6 +690,7 @@ public sealed class CelRenderer : IDisposable
 
         void Solids(bool glass)
         {
+            if (Tally != null) _pass = glass ? "glass" : "solid";
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -751,6 +753,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
+            if (Tally != null) _pass = "fading";
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -828,6 +831,7 @@ public sealed class CelRenderer : IDisposable
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
+            if (Tally != null) _pass = contour ? "lines of cars" : "lines";
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
             _outline.Apply();
@@ -946,7 +950,12 @@ public sealed class CelRenderer : IDisposable
         _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
+        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
     }
+
+    /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
+    internal static DrawTally? Tally;
+    string _pass = "";
 
     /// <summary>Empties the shadow map that is drawn next, and only that one. Clear empties all of the texture.</summary>
     void Empty()
