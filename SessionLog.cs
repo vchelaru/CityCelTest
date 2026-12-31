@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Unicode;
 using CarPhysics;
+using Damage;
 
 namespace CityCelTest;
 
@@ -54,6 +55,9 @@ public sealed class SessionLog : IDisposable
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
+        # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
+        # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it. A replay leaves these three out, too.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -134,6 +138,15 @@ public sealed class SessionLog : IDisposable
         Note(what);
         Add(new(default, text));
     }
+
+    /// <summary>The driven car was hit. at: on the car, x ahead.</summary>
+    public void Hit(string car, in Hit hit) => Note(string.Create(CultureInfo.InvariantCulture, $"hit car={car} speed={hit.Speed:0.0} at={hit.At.X:0.00},{hit.At.Y:0.00},{hit.At.Z:0.00} way={hit.Way.X:0.00},{hit.Way.Y:0.00},{hit.Way.Z:0.00} wide={hit.Wide:0.00} high={hit.High:0.00}{(hit.Slides != null ? " fell=yes" : "")} harmless={(hit.Speed > hit.Harmless ? "no" : "yes")} limit={hit.Harmless}"));
+
+    /// <summary>The bent car is in the picture. All in milliseconds.</summary>
+    public void Bent(string car, int hits, double after, double waited, double prepared, double bending, double model) =>
+        Note(string.Create(CultureInfo.InvariantCulture, $"bent car={car} hits={hits} after={after:0} waited={waited:0} prepared={prepared:0} bending={bending:0} model={model:0}"));
+
+    public void Skinned(string car, double took) => Note(string.Create(CultureInfo.InvariantCulture, $"rainskin car={car} took={took:0}"));
 
     void Add(Line line)
     {

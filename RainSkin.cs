@@ -8,12 +8,15 @@ public sealed class RainSkin
     readonly (Vector3 A, Vector3 B, Vector3 C, Vector3 Faces)[] _triangles;
     readonly float[] _sums;                             // of their areas
 
-    public RainSkin(IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> triangles)
+    public RainSkin(IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> triangles) : this([.. triangles], null) { }
+
+    /// <param name="stands">For how many times its own area each one stands.</param>
+    RainSkin(List<(Vector3 A, Vector3 B, Vector3 C)> triangles, List<float>? stands)
     {
         _triangles = [.. triangles.Select(t => (t.A, t.B, t.C, Vector3.Normalize(Vector3.Cross(t.B - t.A, t.C - t.A))))];
         _sums = new float[_triangles.Length];
         float sum = 0;
-        for (int i = 0; i < _sums.Length; i++) _sums[i] = sum += Vector3.Cross(_triangles[i].B - _triangles[i].A, _triangles[i].C - _triangles[i].A).Length();
+        for (int i = 0; i < _sums.Length; i++) _sums[i] = sum += Vector3.Cross(_triangles[i].B - _triangles[i].A, _triangles[i].C - _triangles[i].A).Length() * (stands?[i] ?? 1);
     }
 
     public int Count => _triangles.Length;
@@ -28,7 +31,8 @@ public sealed class RainSkin
     }
 
     /// <summary>Without what something of the car covers, and without its floor. A triangle that is covered in part is split until only its open parts are left. In short steps, see Beside.</summary>
-    internal static IEnumerable<RainSkin?> Of(CelModel model)
+    /// <param name="each">m². Above 0, only some of the triangles that are smaller are tried, and each of those stands for this area. For a bent car, which is cut into very many.</param>
+    internal static IEnumerable<RainSkin?> Of(CelModel model, float each = 0)
     {
         const float large = .3f, small = .05f, off = .001f;          // m. Longest side: larger ones may hide something between the points that are tried, and smaller ones aren't split. off: what lies closer is the skin itself
         var all = new (Vector3 A, Vector3 B, Vector3 C)[model.Reflections];
@@ -38,14 +42,25 @@ public sealed class RainSkin
             all[i] = (a.ToNumerics(), b.ToNumerics(), c.ToNumerics());
         }
         List<(Vector3, Vector3, Vector3)> open = [], covers = [];
+        List<float> stands = [];
+        float stand = 1, some = .5f;
+        int tried = 0;
         for (int i = 0; i < all.Length; i++)
         {
-            if (i % 50 == 49) yield return null;
             var (a, b, c) = all[i];
             var across = Vector3.Cross(b - a, c - a);
             if (across.Length() < 1e-8f) continue;
             var faces = Vector3.Normalize(across);
             if (faces.Z <= -.3f) continue;
+            float share = across.Length() / 2 / each;
+            if (share < 1)
+            {
+                some += share;                                       // spread evenly over all of them
+                if (some < 1) continue;
+                some--;
+            }
+            stand = Math.Max(1, 1 / share);
+            if (++tried % 50 == 0) yield return null;
             // only what is somewhere over it can cover it
             Vector3 side = Vector3.Normalize(b - a), other = Vector3.Cross(faces, side);
             float to = Vector3.Dot(b - a, side), u = Vector3.Dot(c - a, side), v = Vector3.Dot(c - a, other);
@@ -59,7 +74,7 @@ public sealed class RainSkin
             }
             Take(a, b, c, faces);
         }
-        yield return new(open);
+        yield return new(open, stands);
 
         static float Most(Vector3 x, Vector3 y, Vector3 z, Vector3 way) => Math.Max(Vector3.Dot(x, way), Math.Max(Vector3.Dot(y, way), Vector3.Dot(z, way)));
 
@@ -83,7 +98,11 @@ public sealed class RainSkin
             {
                 var middle = (a + b + c) / 3;
                 int free = (Free(middle, faces) ? 1 : 0) + (Free(Vector3.Lerp(a, middle, .2f), faces) ? 1 : 0) + (Free(Vector3.Lerp(b, middle, .2f), faces) ? 1 : 0) + (Free(Vector3.Lerp(c, middle, .2f), faces) ? 1 : 0);
-                if (free == 4) open.Add((a, b, c));
+                if (free == 4)
+                {
+                    open.Add((a, b, c));
+                    stands.Add(stand);
+                }
                 if (free is 0 or 4 || longest < small) return;
             }
             // in two, through the longest side

@@ -973,6 +973,11 @@ public class CommandTests
         Assert.Contains("ended by leaving", report);
         Assert.Matches(@"driven: cars/kei\.txt from step 1, then cars/van\.txt from step 1\d{3}\n", report);
         Assert.Contains("placed by=car", report);
+        Assert.Matches(@"hit car=cars/van\.txt speed=1\.5 .* harmless=yes limit=2", report);
+        Assert.Matches(@"hit car=cars/van\.txt speed=9\.0 .* harmless=no limit=2", report);
+        var shown = System.Text.RegularExpressions.Regex.Match(report, @"bent car=cars/van\.txt hits=1 after=(\d+) waited=\d+ prepared=\d+ bending=\d+ model=\d+[^\n]*");
+        Assert.True(shown.Success, report);
+        Assert.Equal(int.Parse(shown.Groups[1].Value) > 100, shown.Value.Contains("LATE"));
 
         var (replay, same) = f.Run("session", "--replay");
         Assert.Contains("the replay is exact", replay);

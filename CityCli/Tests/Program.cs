@@ -1252,6 +1252,8 @@ static string Play()
     Drive(3, -1, -1);
     game.ChangeTo("van");
     Drive(3, 1, .1f);
+    foreach (float speed in new[] { 1.5f, 9 }) game.Struck(new(new(1.5f, .5f, .5f), new(-1, 0, 0), speed, .2f, 9));
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == 100 && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Drive(.02f, 0, 0);
     game.Session!.Dispose();
     var path = game.Session.Path;
     game.Session = null;
