@@ -12,12 +12,13 @@
 #   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
 #   are left and right, seen from the first point toward the last: lot on Magari at 40 right = konbini
 #   Such a road can't have slopes, decks or canals yet. Tests/bent_town.txt is an example of a whole town.
-# center <x,y> dense=<m> reach=<m>
+# center <x,y> dense=<m> reach=<m> [trees=<0 to 1>]
 #   Lets the town thin out: closed rows and the highest buildings within dense meters of this point, then more and more gaps, and
 #   nothing past reach. Wide roads and crossings stay built up for longer. Without a center, houses stand along every street to its end.
 #   The gaps get fields, gardens, trees, parking lots and farms by themselves, and the sidewalk ends where the houses do. Behind dense
 #   rows lie vegetable beds and sheds. A second row of houses needs a lane, which you write yourself.
 #   With several, the densest counts. One in a section is for its own streets and makes shared ones denser: a hamlet far out.
+#   trees=.7: that much of the trees that would stand behind the houses and on open land. They are most of the triangles of a large town.
 #   Example: center 45,110 dense=130 reach=820
 # highest <x,y> floors=<n> reach=<m>
 #   For a town with a center: its shops have about n floors here, 9 at most, and fewer in all directions, down to 2 at reach. So a town can be told
@@ -69,7 +70,7 @@
 # ================================================================ the station town: grown along an old road, with a railway. Its sections are in towns/Sakura
 hub Sakura 桜町 at 3300,-1000 skyline=hills
 
-center 45,110 dense=130 reach=820
+center 45,110 dense=130 reach=820 trees=.75
 highest 62,25 floors=9 reach=300
 
 # these are the streets that the sections share. Ekimae runs from the freeway to Shinto to the one to Minato

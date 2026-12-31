@@ -1119,7 +1119,7 @@ public sealed partial class CityBuilder
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets
                 int edge = corner != 0 ? corner : dice.Chance("edge", .5) ? 1 : -1;
                 // every other word is another model, and a town that thins out is seen from end to end
-                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), words = Thins(r) ? 9 : Words.Length, first = dice.Below("word", words), color = dice.Below("color", SignColors.Length);
+                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), words = Thins(r) ? 7 : Words.Length, first = dice.Below("word", words), color = dice.Below("color", SignColors.Length);
                 for (int i = 0; i < signs; i++)
                 {
                     var (board, ink) = SignColors[(color + i) % SignColors.Length];

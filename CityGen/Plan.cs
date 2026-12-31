@@ -134,7 +134,7 @@ public sealed record GatePlan(Road Road, double At, int Way, string Text, Writte
 /// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
 public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1);
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
-public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line);
+public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line, double Trees = 1);
 /// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
 public sealed record HighestPlan(double X, double Y, int Floors, double Reach);
 public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
@@ -288,10 +288,12 @@ public sealed class Plan
                 Incomplete |= !ok;
                 break;
             case "center":
-                if (!Shape(w.Length == 4 && w[2].StartsWith("dense=") && w[3].StartsWith("reach="), "center <x,y> dense=<m> reach=<m>")) break;
-                var (middle, dense, reach) = (Point(w[1]), Number(w[2][6..]), Number(w[3][6..]));
+                if (!Shape((w.Length == 4 || w.Length == 5 && w[4].StartsWith("trees=")) && w[2].StartsWith("dense=") && w[3].StartsWith("reach="), "center <x,y> dense=<m> reach=<m> [trees=<0 to 1>]")) break;
+                var (middle, dense, reach, trees) = (Point(w[1]), Number(w[2][6..]), Number(w[3][6..]), w.Length == 5 ? Number(w[4][6..]) : 1);
                 if (ok && !(dense >= 0 && reach > dense)) Bad("dense is 0 or more, and reach is more than dense");
-                if (ok) Centers.Add(new(middle.X, middle.Y, dense, reach, line));
+                if (ok && trees is not (>= 0 and <= 1)) Bad("trees is a number from 0 to 1");
+                if (trees != 1 && line.Section != "") Bad("trees is for the whole town, so it goes on a center line of the hub");
+                if (ok) Centers.Add(new(middle.X, middle.Y, dense, reach, line, trees));
                 break;
             case "highest":
                 if (!Shape(w.Length == 4 && w[2].StartsWith("floors=") && w[3].StartsWith("reach="), "highest <x,y> floors=<2 to 9> reach=<m>")) break;

@@ -1,0 +1,20 @@
+# A parking lot for those who take the train, with the hut of its keeper. Its model is in carpark.py. Meters.
+land    27 20        # its own piece of land: along the road, and away from it. No other building comes here
+width   3            # of the hut, along the road
+depth   2.6
+front   2.2
+paving  pave_concrete
+
+put     car         -10.6 12.4  turn=90 color=teal
+put     car          -7.8 12.4  turn=90 color=white
+put     car          -2.2 12.4  turn=90 color=pink
+put     car           3.4 12.4  turn=90 color=gray
+put     truck         6.4 12.2  turn=90
+put     car          10.8 12.4  turn=90 color=yellow
+
+# What stops a car. The rest it can drive on.
+solid   -1.5 0  1.5 2.6
+solid   -12.4 -1.3  -11.8 -.7         # the sign
+
+# It has a simpler model for the distance.
+far
