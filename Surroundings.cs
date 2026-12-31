@@ -108,7 +108,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     }
 
     /// <summary>Does all of it, each part on a thread of its own.</summary>
-    static void AtOnce(IEnumerable<IEnumerable<object?>> work) => Task.WhenAll(work.Select(w => Task.Run(() => { foreach (var _ in w) { } }))).GetAwaiter().GetResult();
+    static void AtOnce(IEnumerable<IEnumerable<object?>> work) => Task.WhenAll(work.Select(w => Task.Run(() => Beside.Told("Area", () => { foreach (var _ in w) { } return true; })))).GetAwaiter().GetResult();
 
     // Of a part, in short steps. Those of different areas can go on at the same time
     static IEnumerable<object?> Copies(Part part, int i)
@@ -311,7 +311,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         var moving = things?.AwakeAt() ?? [];
         var prepare = Prepare(at, moving, _jumps, _landed != _jumps);
         if (Beside.Alone) _steps = prepare.GetEnumerator();
-        else _thread = Task.Run(() => { foreach (bool wait in prepare) { if (wait) Thread.Sleep(1); between?.Invoke(); } });
+        else _thread = Task.Run(() => Beside.Told("Surroundings", () => { foreach (bool wait in prepare) { if (wait) Thread.Sleep(1); between?.Invoke(); } return true; }));
         return false;
     }
 

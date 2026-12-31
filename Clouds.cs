@@ -19,8 +19,8 @@ public sealed class Clouds : IDisposable
 
     /// <summary>w of the size: how much of it is left, see Left.</summary>
     struct Place { public Vector4 At, Size; }
-    static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector4, VertexElementUsage.Normal, 0));
-    static readonly VertexDeclaration PlaceLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
+    internal static readonly VertexDeclaration CornerLook = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector4, VertexElementUsage.Normal, 0));
+    internal static readonly VertexDeclaration PlaceLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
     static readonly BlendState Larger = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
     static readonly RasterizerState Front = new() { CullMode = CullMode.CullClockwiseFace, MultiSampleAntiAlias = true }, Back = new() { CullMode = CullMode.CullCounterClockwiseFace, MultiSampleAntiAlias = true };
 

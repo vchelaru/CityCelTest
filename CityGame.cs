@@ -654,6 +654,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
+        SlowFrames.Begin(Session);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -752,12 +753,15 @@ public sealed partial class CityGame : Game, ITogether
 
     internal void Drive(DriverInput input, float seconds)
     {
+        SlowFrames.Did(FramePart.Input);
         _unseen += seconds;
         var at = _car.State.InWorld;
         _surroundings!.Follow(new(at, 0), Eye(at));
         _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
+        SlowFrames.Did(FramePart.Around);
         _car.Advance(input, seconds);
+        SlowFrames.Did(FramePart.Physics);
         _mirror.Step(_car.State, seconds);
         Recenter();
         Follow(seconds);
@@ -915,12 +919,16 @@ public sealed partial class CityGame : Game, ITogether
     {
         var s = _car.State;
         var own = OwnPaint(_driven, LookOf(_driven));
+        SlowFrames.Did(FramePart.Move);
         Dress();
+        SlowFrames.Did(FramePart.Dress);
         Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         FollowOthers();
         if (_car.Things is { } things)
         {
+            SlowFrames.Did(FramePart.Move);
             _hitCars!.Follow(_runs.Active);
+            SlowFrames.Did(FramePart.Others);
             for (int k = 0; k < _scene.Parked.Of.Length; k++)
                 if (things.Moved(_scene.Parked.Of[k], false) || _drawn != _origin) PushedCars.PutWheels(_scene.Parked.Wheels, k, things, _hitCars, _scene.Parked.Of[k], _origin, _car.Share);
             foreach (var (batch, of) in _scene.Things)
@@ -1029,6 +1037,7 @@ public sealed partial class CityGame : Game, ITogether
             base.Draw(time);
             return;
         }
+        SlowFrames.Did(FramePart.Move);
         if (!_free) _miniMap.Prepare(_car.State);
         var (eye, target, lens) = Follow();
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
@@ -1058,8 +1067,11 @@ public sealed partial class CityGame : Game, ITogether
         _circles.Follow(_story.Shown, _world, _runs.Active);
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
+        SlowFrames.Did(FramePart.Setup);
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null);
+        SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
+        SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
         _flyKeys!.All.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
@@ -1089,6 +1101,13 @@ public sealed partial class CityGame : Game, ITogether
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         _robot?.Drawn();
         base.Draw(time);
+    }
+
+    protected override void EndDraw()
+    {
+        SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+        base.EndDraw();
+        SlowFrames.Did(FramePart.Present);
     }
 
     /// <summary>Where the quest leads that shows now.</summary>
@@ -1124,7 +1143,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)), Weather).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }
