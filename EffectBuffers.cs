@@ -24,6 +24,7 @@ public sealed class EffectBuffers : IDisposable
 
     const int MostSteam = 2048;
     readonly CarEffects _effects;
+    readonly SteamAir _air = new();
     SteamOutlet[] _outlets = [], _near = [];         // near: counted from _origin
     System.Numerics.Vector2 _origin;
     readonly Func<System.Numerics.Vector3, float, bool> _sees;
@@ -129,7 +130,8 @@ public sealed class EffectBuffers : IDisposable
         if (origin != _origin) { _origin = origin; Near(); }
         _view = view;
         _smoke = _count = _effects.Puffs.Write(_copies, _effects.Time, eye.ToNumerics(), true);
-        _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _effects.Time, _effects.Settings.SteamAmount, _effects.Puffs.Wind, eye.ToNumerics(), _sees);
+        _air.Blow(_effects.Puffs.Wind, _effects.Time);
+        _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _air.Clock, _effects.Settings.SteamAmount, _air.Wind, eye.ToNumerics(), _sees);
         _count += _effects.Puffs.Write(_copies.AsSpan(_count), _effects.Time, eye.ToNumerics(), false);
         if (_count > 0) _puffs.SetData(_copies, 0, _count, SetDataOptions.Discard);
         if (_smoke == 0) return;
