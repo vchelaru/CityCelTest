@@ -139,7 +139,7 @@ public class MapTests
     {
         string[] own = Catalog.Own.Select(t => t.Name).ToArray(), known = Plan.LandmarkTypes.Except(own).ToArray();
         Assert.All(known, k => Assert.True(MapSigns.Has(k), k));
-        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
+        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
         for (int i = 0; i < signs.Length; i++)
         {
             Assert.True(signs[i].Count(p => p.W > .9f) > 150);

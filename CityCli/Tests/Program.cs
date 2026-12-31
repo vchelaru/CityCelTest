@@ -1360,6 +1360,7 @@ static string MapClick(string[] a)
             var to = place.Split(',').Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is var p ? new System.Numerics.Vector2(p[0], p[1]) : default;
             for (var settle = System.Diagnostics.Stopwatch.StartNew(); a.Length > 0 && (settle.Elapsed.TotalSeconds < 1 || !game.AllThere); ) game.RunOneFrame();
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+            game.ShowMap(true, 1e6);                                             // all the way out, with every place on it
             game.RunOneFrame();
             var (at, before) = (game.OnMap(to), game.Car.InWorld);
             see.Visible = true;
