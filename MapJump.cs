@@ -11,7 +11,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     const float Fade = .15f;                 // s, out and in again
-    IEnumerator<(Flat Position, float Heading)?>? _jump;
+    IEnumerator<(Flat Position, float Heading, float? Height)?>? _jump;
     /// <summary>How far the screen is covered, 0 to 1.</summary>
     internal float Cover { get; private set; }
     /// <summary>Where the ring is, in pixels, from the click until the car is there.</summary>
@@ -24,7 +24,15 @@ public sealed partial class CityGame
     {
         Ringed = _ringTo = pixel.ToVector2();
         (_ringTurn, _held) = (0, 0);
-        _jump = Jump(pixel).GetEnumerator();
+        _jump = Jump(WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y))).GetEnumerator();
+        _jump.MoveNext();
+    }
+
+    /// <summary>The same without a click.</summary>
+    void BeginJump(IEnumerable<(Flat Position, float Heading, float? Height)?> way)
+    {
+        (Ringed, _held) = (null, 0);
+        _jump = way.GetEnumerator();
         _jump.MoveNext();
     }
 
@@ -39,7 +47,7 @@ public sealed partial class CityGame
             return false;
         }
         Cover = Math.Min(Cover + step / Fade, 1);
-        Ringed = Vector2.Lerp(Ringed!.Value, _ringTo, 1 - MathF.Exp(-20 * step));
+        if (Ringed is { } ring) Ringed = Vector2.Lerp(ring, _ringTo, 1 - MathF.Exp(-20 * step));
         _ringTurn += step;
         if (_jump.Current == null) _jump.MoveNext();
         if (_jump.Current is not { } place || Cover < 1) return true;
@@ -48,11 +56,10 @@ public sealed partial class CityGame
         return true;
     }
 
-    /// <summary>Finds the road that is closest to this pixel of the map, and gets the land there. Null in every turn until all is ready, and then where the car goes.</summary>
-    IEnumerable<(Flat Position, float Heading)?> Jump(Point pixel)
+    /// <summary>Finds the road that is closest to this place, and gets the land there. Null in every turn until all is ready, and then where the car goes.</summary>
+    IEnumerable<(Flat Position, float Heading, float? Height)?> Jump(Flat land)
     {
         var view = WorldMap.View(_source, _around, WindowSize);
-        var land = view.ToLand(new(pixel.X, pixel.Y));
         int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
         var built = _source.Ask(closest);
         while (!built.IsCompleted) { Beside.Step(); yield return null; }
@@ -62,19 +69,20 @@ public sealed partial class CityGame
         var road = LaneSpots.First(spots, null, _car.Values).Position;
         _ringTo = view.ToPicture(road.X, road.Y);
         while (!_surroundings!.Comes(new(road, 0))) yield return null;
-        yield return LaneSpots.First(spots, _world, _car.Values);
+        var (at, heading) = LaneSpots.First(spots, _world, _car.Values);
+        yield return (at, heading, null);
     }
 
-    void Arrive((Flat Position, float Heading) place)
+    void Arrive((Flat Position, float Heading, float? Height) place)
     {
         _free = _worldMap.Open = false;
-        Put(place.Position, place.Heading, "map");
+        Put(place.Position, place.Heading, "map", place.Height);
     }
 
     /// <summary>All of a click on the map before it returns, as the automatic runs do.</summary>
     internal void ClickMap(Point pixel)
     {
-        foreach (var place in Jump(pixel))
+        foreach (var place in Jump(WorldMap.View(_source, _around, WindowSize).ToLand(new(pixel.X, pixel.Y))))
             if (place is { } there) Arrive(there);
             else if (!Beside.Alone) Thread.Sleep(1);
     }

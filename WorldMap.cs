@@ -4,12 +4,15 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
+/// <summary>Another player on a map. Place: in the world.</summary>
+public readonly record struct OnMap(System.Numerics.Vector2 Place, float Heading, Color Color, string Name);
+
 /// <summary>The map that M opens: the whole land in the whole window, with the names of the hubs and the car.</summary>
 sealed class WorldMap
 {
     public bool Open;
     RenderTarget2D? _picture;                        // without names and car
-    Texture2D? _arrow;
+    Texture2D? _arrow, _white;
     RouteLine? _route;
     Region[]? _drawn;                                // what is on the picture in full. Of the others, only the roads of their plans
     MapView _view;
@@ -26,7 +29,7 @@ sealed class WorldMap
         return MapLabels.View(all, window.X, window.Y);
     }
 
-    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null)
+    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null, IReadOnlyList<OnMap>? others = null)
     {
         var window = new Point(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
         var there = around.Regions.Select(r => r.Built.Region).ToArray();
@@ -72,6 +75,15 @@ sealed class WorldMap
             sprites.DrawString(font, text, from, Color.White, 0, Vector2.Zero, name.Size, SpriteEffects.None, 0);
         }
         _arrow ??= Arrow(device);
+        foreach (var o in others ?? [])
+        {
+            var at = _view.ToPicture(o.Place.X, o.Place.Y);
+            var half = font.MeasureString(o.Name) * unit / 2;
+            sprites.Draw(_white ??= Arrow(device, Color.White), at, null, o.Color, -o.Heading, new Vector2(_arrow.Width / 2f), 30 * unit / _arrow.Width, SpriteEffects.None, 0);
+            var from = new Vector2(at.X - half.X, at.Y + 14 * unit);
+            for (int i = 0; i < 8; i++) sprites.DrawString(font, o.Name, from + new Vector2(MathF.Cos(i * MathHelper.PiOver4), MathF.Sin(i * MathHelper.PiOver4)) * 2 * unit, Ink, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
+            sprites.DrawString(font, o.Name, from, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
+        }
         sprites.Draw(_arrow, _view.ToPicture(car.X, car.Y), null, Color.White, -heading, new Vector2(_arrow.Width / 2f), 30 * unit / _arrow.Width, SpriteEffects.None, 0);
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
@@ -155,7 +167,7 @@ sealed class WorldMap
     public static readonly Color Ink = new(26, 28, 44), Yellow = new(255, 220, 40);
 
     /// <summary>A yellow arrowhead with a dark edge that points right.</summary>
-    public static Texture2D Arrow(GraphicsDevice device)
+    public static Texture2D Arrow(GraphicsDevice device, Color? color = null)
     {
         const int size = 64, parts = 4;
         // inside when it is behind the side that runs back from the tip, and ahead of the notch at the back
@@ -171,7 +183,7 @@ sealed class WorldMap
             for (int k = 0; k < parts * parts; k++)
             {
                 float x = i % size + (k % parts + .5f) / parts - size / 2, y = i / size + (k / parts + .5f) / parts - size / 2;
-                if (Inside(x, y, 0)) sum += (Inside(x, y, 5) ? Yellow : Ink).ToVector4();
+                if (Inside(x, y, 0)) sum += (Inside(x, y, 5) ? color ?? Yellow : Ink).ToVector4();
             }
             pixels[i] = new Color(sum / (parts * parts));
         }

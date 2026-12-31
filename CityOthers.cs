@@ -1,0 +1,209 @@
+using System.Text;
+using CarPhysics;
+using CityGen;
+using Damage;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Online;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+
+namespace CityCelTest;
+
+/// <summary>The cars of the other players. Each has batches of its own, with the models of the car it is, and bends by the hits that its own computer tells.</summary>
+public sealed partial class CityGame
+{
+    sealed class Other(Batch body, Batch wheels, Batch bare, Batch brakes)
+    {
+        public readonly (Batch Body, Batch Wheels, Batch Bare) Batches = (body, wheels, bare);
+        public readonly Batch Brakes = brakes;
+        public int Type;                                                 // in _cars
+        public CarDamage? Damage;
+        public readonly List<Hit> All = [];                              // since it was whole
+        public readonly Queue<(Hit Hit, bool Old)> New = new();          // that it isn't bent by yet
+        public Task<BentLook>? Work;
+        public bool WorksOnOld;                                           // on hits from before this computer was there
+        public BentLook? Look;
+        public CarState? Pose;
+        public Pose Now;                                                 // the same as it came
+    }
+
+    readonly SortedDictionary<int, Other> _others = [];                  // by the number of the player
+    readonly Dictionary<string, CelModel?> _brakes = [];                 // of whole cars, by file
+
+    /// <summary>The number of a paint for a copy, 0 for the color of the model.</summary>
+    float PaintNumber(int player) => player == 0 ? 0 : _scene.Palette.Number(Paints[player]) + 1;
+    (Color, Color, Color)? PaintOf(int player) => player == 0 ? null : _scene.Palette[Paints[player]];
+    (Color, Color, Color)? OwnPaint => PaintOf(Me);
+
+    /// <summary>The color of the chips that fly off a car.</summary>
+    (uint, uint) ChipsOf(int type, (Color Light, Color Mid, Color Shade)? paint) =>
+        paint is { } p && _cars[type].File == Basic ? (p.Light.PackedValue, p.Shade.PackedValue) : Beside.Wait(_paints[_cars[type].File]).ToValueTuple();
+
+    /// <summary>Places for all players that can come, in the scene that is there now. Those who are there already stay, with their damage.</summary>
+    void MakeOthers(bool show = true)
+    {
+        var before = _others.ToDictionary(o => o.Key, o => (o.Value.Type, All: o.Value.All.ToArray()));
+        ForgetOthers(false);
+        var below = SceneRegion.Below(new(Vector4.Zero));
+        Batch Of(CelModel model, int count) => new(model, [.. Enumerable.Repeat(below, count)], true, moves: true);
+        for (int i = 0; i < Party.Players; i++)
+        {
+            var (body, wheels, bare) = _scene.Cars[_driven];
+            var other = new Other(Of(body.Model, 1), Of(wheels.Model, 4), Of(bare.Model, 4), new(body.Model, [below], false, moves: true) { Tinted = Tinted.Lamp });
+            other.Batches.Body.GlintStrength = 1;
+            _others[i] = other;
+            if (!before.TryGetValue(i, out var old)) { Become(other, _driven); continue; }
+            Become(other, old.Type);
+            foreach (var hit in old.All) { other.All.Add(hit); other.New.Enqueue((hit, true)); }
+        }
+        _scene.Others = [.. _others.Values.SelectMany(o => new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes })];
+        if (show) Show(_around);
+    }
+
+    void ForgetOthers(bool show = true)
+    {
+        if (_others.Count == 0) return;
+        foreach (var o in _others.Values) Whole(o);
+        _others.Clear();
+        foreach (var model in _brakes.Values) model?.Dispose();
+        _brakes.Clear();
+        _scene.Others = [];
+        if (show) Show(_around);
+    }
+
+    /// <summary>It is a whole car of this type now.</summary>
+    void Become(Other o, int type)
+    {
+        Whole(o);
+        o.Type = type;
+        PrepareDamage(type);
+        var (body, wheels, bare) = _scene.Cars[type];
+        o.Batches.Body.Become(type == _dressed?.Car ? _dressed.Value.Whole : body.Model);
+        o.Batches.Wheels.Become(wheels.Model);
+        o.Batches.Bare.Become(bare.Model);
+    }
+
+    void Whole(Other o)
+    {
+        if (o.Work is { } work)
+        {
+            foreach (var part in Beside.Wait(work).Lost) part.Model.Dispose();
+            Drop(work.Result);
+        }
+        o.All.Clear();
+        o.New.Clear();
+        (o.Work, o.Damage) = (null, null);
+        if (o.Look is { } look) Drop(look);
+        o.Look = null;
+        if (_scene.Cars.Length > o.Type) o.Batches.Body.Become(o.Type == _dressed?.Car ? _dressed.Value.Whole : _scene.Cars[o.Type].Body.Model);
+
+        static void Drop(BentLook look)
+        {
+            look.Model.Dispose();
+            look.Brakes?.Dispose();
+        }
+    }
+
+    /// <summary>What another player says about the car there. Anything may be in it.</summary>
+    void OtherDid(in Happening h)
+    {
+        if (!_others.TryGetValue(h.From, out var o)) return;
+        if (h.Kind == Kind.Car)
+        {
+            string file = Encoding.UTF8.GetString(h.Data);               // only looked for among those that are there
+            Become(o, Math.Max(_cars.FindIndex(c => c.File == file), 0));
+        }
+        else if (h.Kind == Kind.Mended) Whole(o);
+        else if (Bump.Read(h.Data) is { } b && o.All.Count < 3000)
+        {
+            var hit = new Hit(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
+            o.All.Add(hit);
+            o.New.Enqueue((hit, h.Old));
+            if (h.Old || o.Pose is not { } s || Flat.Distance(s.Position, _car.State.Position) > ShardsWithin) return;
+            var (at, turn) = Stands(o, s);
+            Smash(new Blow(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), at, turn, o.Now.Velocity, ChipsOf(o.Type, PaintOf(h.From)), false);
+        }
+    }
+
+    /// <summary>The middle of the car on the ground, and how it is turned.</summary>
+    (Flat3 At, System.Numerics.Quaternion Turn) Stands(Other o, CarState s)
+    {
+        s = s.Drawn(_cars[o.Type].Values);
+        return (new(s.Position, s.Height), System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, s.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, s.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, s.Roll));
+    }
+
+    /// <summary>Moves all of them to where they are seen now.</summary>
+    void FollowOthers()
+    {
+        if (_party == null) return;
+        foreach (var (number, o) in _others)
+        {
+            if (number == Me || _party[number]?.Car is not { Any: true } car)
+            {
+                if (o.Pose == null) continue;
+                o.Pose = null;                                           // who left
+                Whole(o);
+                var below = SceneRegion.Below(new(Vector4.Zero));
+                foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
+                continue;
+            }
+            var p = o.Now = car.Show(_partyTime);
+            var s = new CarState(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y)), p.Heading, p.Velocity.X * MathF.Cos(p.Heading) + p.Velocity.Y * MathF.Sin(p.Heading), p.WheelAngle, p.Spin, 0, 1,
+                p.Height, p.Pitch, p.Roll, p.Wheels + new System.Numerics.Vector4(p.Height), 0, p.Stands, p.WheelAngle, _origin, p.Held);
+            o.Pose = s;
+            Bend(number, o, s);
+            var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, PaintNumber(number));
+            var lamps = p.Brakes ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
+            if (lamps != null) o.Brakes.Become(lamps);
+            o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);
+        }
+    }
+
+    /// <summary>The lamps of a whole car, once it can bend, because that knows where they are.</summary>
+    CelModel? Brakes(int type)
+    {
+        string file = _cars[type].File;
+        if (_brakes.TryGetValue(file, out var known) || _bends[file] is not { IsCompletedSuccessfully: true } bend) return known;
+        return _brakes[file] = bend.Result.Brakes(work => work(GraphicsDevice), new(bend.Result.Body));
+    }
+
+    /// <summary>As Dress does with the driven car: off this thread, and shown when it is ready.</summary>
+    void Bend(int number, Other o, in CarState s)
+    {
+        if (o.Work is { } work && (work.IsCompleted || _runs.Active))
+        {
+            var look = Beside.Wait(work);
+            o.Work = null;
+            foreach (var upload in look.Upload) upload(GraphicsDevice);
+            look.Upload.Clear();
+            var (at, turn) = Stands(o, s);
+            foreach (var part in look.Lost)
+                if (o.WorksOnOld) part.Model.Dispose();                  // it lay somewhere before this computer was there
+                else if (_lost?.Drop(part, _origin, at, turn, o.Now.Velocity) is { } thrown) Dropped(thrown);
+            if (!o.WorksOnOld && look.Shatters.Length > 0 && Flat.Distance(s.Position, _car.State.Position) < ShardsWithin) Shatter(look.Shatters, at, turn, o.Now.Velocity);
+            o.Look?.Model.Dispose();
+            o.Look?.Brakes?.Dispose();
+            o.Look = look;
+            o.Batches.Body.Become(look.Model);
+        }
+        if (o.Work != null || o.New.Count == 0) return;
+        List<Hit> hits = [];
+        o.WorksOnOld = o.New.Peek().Old;
+        while (o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
+        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[_cars[o.Type].File], PaintOf(number), _effects.Settings.PartsAmount);
+        o.Work = Beside.Do(Steps());
+
+        IEnumerable<BentLook?> Steps()
+        {
+            var bent = Beside.Wait(bends);
+            var damage = o.Damage ??= new(bent.Body) { Sheds = sheds };
+            foreach (var look in Bend(file, bent, damage, [.. hits], paint, true)) yield return look;
+        }
+    }
+
+    /// <summary>Those with their lights on, for the night.</summary>
+    (Vector3, float, CarValues)[] OthersDriving() => _party == null ? [] : [.. _others.Values.Where(o => o.Pose != null).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values))];
+
+    OnMap[] OnMaps() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && _party[o.Key] != null).Select(o => new OnMap(new((float)o.Value.Now.X, (float)o.Value.Now.Y), o.Value.Now.Heading, ColorOf(o.Key), _party[o.Key]!.Name))];
+}

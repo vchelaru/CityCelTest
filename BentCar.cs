@@ -346,6 +346,19 @@ public sealed class BentCar
         return (CelModel.Bent(graphics, corners, glints, edges), at.ToNumerics(), (box.Max - box.Min).ToNumerics());
     }
 
+    /// <summary>Its tail lamps that still work, as they shine while it brakes. Null when none does.</summary>
+    internal CelModel? Brakes(ToGraphics? graphics, CarDamage car)
+    {
+        var lit = new Color(255, 64, 44);
+        var corners = new List<SolidVertex>();
+        for (int t = 0; t < Body.Triangles; t++)
+        {
+            if (_materials[Body.Source[t]] != "taillamp" || car.Gone(t) || car.Lamps.GetValueOrDefault(Body.Piece[t]) >= 1) continue;
+            for (int k = 0; k < 3; k++) corners.Add(new() { Position = car.Now[Body.Corners[t * 3 + k]] + car.Normals[t * 3 + k] * .004f, Normal = Pack(car.Normals[t * 3 + k], Body.Lift[t] + .015f), Light = lit, Mid = lit, Shade = lit });
+        }
+        return corners.Count == 0 ? null : new(graphics, corners.ToArray(), [.. Enumerable.Range(0, corners.Count)], []);
+    }
+
     public CelModel Model(ToGraphics? graphics, CarDamage car, (Color Light, Color Mid, Color Shade)? paint = null) => ModelSteps(graphics, car, paint).Last()!;
 
     /// <summary>In short steps, see Beside. The last one gives the model.</summary>
