@@ -1623,33 +1623,35 @@ WaterOut WaterVS(float4 at : POSITION0, float4 look : TEXCOORD0)
     o.Clip = ToClip(p);
     o.Clip.z -= Near * .15 * .06 * (1 - splash);          // as MarkVS
     o.Look = look;
-    // a splash right before the eye would hide the road
-    o.Color = float4(lerp(WaterColor.rgb, AirColor, Thick(far, at.z)), at.w * lerp(1, saturate((far - 1.5) / 2.5), splash));
+    // a splash right before the eye would hide the road, and a track gets lost in the haze over it
+    o.Color = float4(lerp(WaterColor.rgb, AirColor, Thick(far, at.z)), at.w * lerp(1 - Thick(far, at.z), saturate((far - 1.5) / 2.5), splash));
     return o;
 }
 
-float4 WaterPS(WaterOut i) : COLOR0
+// the blend state writes only alpha, and keeps the lowest
+float4 WaterTrackPS(WaterOut i) : COLOR0
 {
-    float u = abs(i.Look.x), a;
-    if (i.Look.z < 1.5)
-    {
-        // a track: pushed aside, the water stands in two light rims, which come closer as it closes
-        float w = max(fwidth(i.Look.x), .001), open = i.Look.z;
-        a = saturate((open - u) / w + .5) * lerp(.5, 1, saturate((u - open * .62) / w + .5));
-    }
-    else
-    {
-        // a crown: a bowl with a few tongues of different heights, pointed, with round valleys between them
-        float n = i.Look.z * 1.7, x = i.Look.x * 1.7 + n, tooth = abs(frac(x) * 2 - 1);
-        float top = (1 - u * u) * (.34 + .66 * tooth * tooth * (.72 + .28 * sin(floor(x + .5) * 2.4 + n)));
-        float over = min(top - i.Look.y, i.Look.y - .2 * u * u), w = max(fwidth(i.Look.y), .001);
-        a = saturate(over / w + .5) * lerp(.55, 1, saturate((.13 - top + i.Look.y) / w + .5));
-    }
-    a *= i.Color.a;
+    return float4(0, 0, 0, 1 - i.Color.a);
+}
+
+float4 WaterOverPS() : COLOR0
+{
+    return float4(WaterColor.rgb, 1);
+}
+
+// a crown: a bowl with a few tongues of different heights, pointed, with round valleys between them
+float4 SplashPS(WaterOut i) : COLOR0
+{
+    float u = abs(i.Look.x), n = i.Look.z * 1.7, x = i.Look.x * 1.7 + n, tooth = abs(frac(x) * 2 - 1);
+    float top = (1 - u * u) * (.34 + .66 * tooth * tooth * (.72 + .28 * sin(floor(x + .5) * 2.4 + n)));
+    float over = min(top - i.Look.y, i.Look.y - .2 * u * u), w = max(fwidth(i.Look.y), .001);
+    float a = saturate(over / w + .5) * lerp(.55, 1, saturate((.13 - top + i.Look.y) / w + .5)) * i.Color.a;
     return float4(i.Color.rgb * a, a);
 }
 
-technique Water { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 WaterPS(); } }
+technique WaterTrack { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 WaterTrackPS(); } }
+technique WaterOver { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 WaterOverPS(); } }
+technique Splash { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 SplashPS(); } }
 
 // ------------------------------------------------------------ rain, see RainBuffers.cs: a slim quad for each drop, thin at its upper end
 float4 RainColor;
