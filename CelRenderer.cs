@@ -23,6 +23,10 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public const float Stiff = 32;
     /// <summary>The Paint of what grows on a field, whose models have no slots: how much it bends in the wind, above .5. from: it hangs so high, and swings there instead. See Waved in Cel.fx.</summary>
     public static Vector4 Waving(float bends, float from) => new(0, -bends, from, 0);
+    /// <summary>Bytes, as in PlaceDeclaration.</summary>
+    internal const int Size = 36;
+    /// <summary>The Lean of a tree: how far each of its up to five trees has burnt, 0 to 7, from the lowest three bits on. See Burnt in Cel.fx. Culling adds its own number to it.</summary>
+    public static float Burnt(int levels) => levels * 4;
     readonly bool Leans => Paint.X < -.5f && Paint.Y < Floats && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>

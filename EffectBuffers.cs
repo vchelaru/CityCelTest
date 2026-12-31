@@ -44,6 +44,7 @@ public sealed class EffectBuffers : IDisposable
     readonly VertexBuffer _disc;
     readonly IndexBuffer _discIndex;
     int _count, _smoke;                              // puffs in _puffs, tire smoke first
+    const int MostTrees = 60;                        // that burn or smoke in one picture
     BoundingSphere _cloud;                           // around the tire smoke
     readonly EffectPass _mark, _darken, _ballInk, _ballFill, _smokeCaster;
     readonly EffectParameter _room, _time, _life, _laid, _kept;
@@ -66,7 +67,7 @@ public sealed class EffectBuffers : IDisposable
         _markIndex.SetData(index);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
-        _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity];
+        _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity + MostTrees * Wildfire.Balls];
         _puffs = new DynamicVertexBuffer(device, PuffDeclaration, _copies.Length, BufferUsage.WriteOnly);
         (_ball, _ballIndex) = Ball(device);
         (_disc, _discIndex) = Disc(device);
@@ -148,6 +149,8 @@ public sealed class EffectBuffers : IDisposable
         _air.Blow(_effects.Puffs.Wind, _effects.Time);
         _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _air.Clock, _effects.Settings.SteamAmount, _air.Wind, eye.ToNumerics(), _sees);
         _count += _effects.Puffs.Write(_copies.AsSpan(_count), _effects.Time, eye.ToNumerics(), false);
+        for (int i = 0; i < _effects.Wildfires.Count; i++)
+            _count += _effects.Wildfires[i].Write(_copies.AsSpan(_count), _origin, _effects.Puffs.Wind, eye.ToNumerics(), _effects.Settings, _effects.Fireproof, _sees);
         if (_count > 0) _puffs.SetData(_copies, 0, _count, SetDataOptions.Discard);
         if (_smoke == 0) return;
         var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));

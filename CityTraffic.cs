@@ -94,6 +94,24 @@ public sealed partial class CityGame
         return new(0, -left * most * Math.Min(_car.Things.Strain(c.Body), 1));
     }
 
+    /// <summary>For a mark on a car of the traffic: what it does, how high it is over the ground, and where the host is who told that, when somebody else calculates it.</summary>
+    string AboutTraffic(ZMark.Hit? hit)
+    {
+        if (hit == null || _traffic?.All.Where(c => c.Doing != Doing.Away).MinBy(c => Math.Abs(c.X - hit.At.X) + Math.Abs(c.Y - hit.At.Y) + Math.Abs(c.Height - hit.At.Z)) is not { } c) return "";
+        if (Math.Abs(c.X - hit.At.X) + Math.Abs(c.Y - hit.At.Y) + Math.Abs(c.Height - hit.At.Z) > c.Kind.Length) return "";
+        float over = c.Height - _near.GroundAt(new((float)(c.X - _origin.X), (float)(c.Y - _origin.Y)), c.Height + .5f).Height;
+        var host = _party is Joining && _party[0]?.Car is { Any: true } there ? FormattableString.Invariant($", told by the host at {there.Newest.X:F0},{there.Newest.Y:F0},{there.Newest.Height:F0}") : "";
+        return FormattableString.Invariant($", traffic: car {c.Number} {c.Doing} {over:F2} m over the ground{host}");
+    }
+
+    /// <summary>For pictures: it stands there now.</summary>
+    internal void Push(TrafficCar c, Flat to)
+    {
+        var (at, turn) = _car.Things!.Place(c.Body, _origin);
+        float high = at.Z - _near.GroundAt(new(at.X, at.Y), at.Z + 1).Height;
+        _car.Things.Drive(c.Body, _origin, new(to - _origin, _near.GroundAt(to - _origin, at.Z + 5).Height + high), turn, default);
+    }
+
     /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
     internal void Bash(TrafficCar c, Blow blow) => _car.Things!.Hurt!((Bashed = c).Body, blow);
     internal TrafficCar? Bashed { get; private set; }

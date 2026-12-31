@@ -11,6 +11,9 @@ public sealed class EffectSettings
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, HitLeaves, BushLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
+    /// <summary>What a burning wreck sets on fire, see Wildfire.</summary>
+    public float WildfireFrom, WildfireAfter, WildfireSpread, WildfireFades, WildfireReach, WildfireCatch, WildfireBurns, WildfireSmoke, WildfireWind, WildfireLargest, WildfireClear;
+
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
 
@@ -54,9 +57,13 @@ public sealed class CarEffects
     const float Settled = 1.5f;                             // the most load that counts: a hit throws a car onto two wheels for a moment
 
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
-    public readonly Puffs Puffs = new(512, 256, 512, Wrecks);
+    public readonly Puffs Puffs = new(512, 256, 768, Wrecks);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
+    /// <summary>They go on when the car jumps somewhere else, so Clear leaves them.</summary>
+    public readonly List<Wildfire> Wildfires = [];
+    /// <summary>The cars around the wildfires, as they are drawn.</summary>
+    public readonly List<FireproofCar> Fireproof = [];
     public readonly Shards Shards = new(1024, 2500);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
@@ -351,14 +358,14 @@ public sealed class CarEffects
             fires.Stay(at + across * (i * .52f) + along * (.1f * MathF.Sin(Time * 4 + i)) + new Vector3(0, 0, .025f * MathF.Sin(Time * 5.3f + i)),
                 (.32f + .03f * i) * size * (1 + .07f * MathF.Sin(Time * 6.1f + 1.2f * i)), from, wreck, Time);
         // strong wind pulls them apart: more of them then, for a shorter time
-        float torn = Math.Max(fires.Wind.Length() / 4, 1);
+        float torn = Math.Max(fires.Wind.Length() / 2, 1);
         due += FireRate * torn * (float)Car.Step;
         if (due < 1) return;
         due -= 1;
         int n = fires.Made;
         // left and right in turns, never as far as the one before, and ahead and behind in pairs: seen from any side they don't stand on each other
         var side = across * ((n % 2 * 2 - 1) * (.35f + 1.3f * (n * .618f % 1))) + along * (.9f * (n / 2 % 2 * 2 - 1));
-        fires.Add(at + side * .2f, velocity * .5f + side * 1.05f - new Vector3(0, 0, .5f), PuffKind.Fire, (1.3f + 2.1f * Settings.FireSmoke) / torn, .64f * wide / FireWide, Time, from: from, wreck: wreck);
+        fires.Add(at + side * .2f, velocity * .5f + side * 1.05f - new Vector3(0, 0, .5f), PuffKind.Fire, (1.3f + 2.1f * Settings.FireSmoke) / MathF.Pow(torn, .75f), .64f * wide / FireWide, Time, from: from, wreck: wreck);
     }
 
     /// <summary>One step of the steam from the hood: clouds of a few puffs each, that swell while they rise and then get thin.</summary>
