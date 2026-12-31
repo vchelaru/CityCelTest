@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>[/<section>]] [--plan <file>] [--land <file>]",
+            "citycli check [<hub>[/<section>]] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -41,6 +41,11 @@ static class Help
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
+            --sees <name>       With a hub, and instead of everything above: from which of its streets a landmark of the hub, or a thing that a "stands" line of
+                                land.txt puts on the land, is in the driver's view, such as "check Jokamachi --sees castle". For each street and direction
+                                it says how much of its length that is, from where to where, how large the thing gets in the picture, and what hides it.
+                                It takes seconds and needs no picture, so ask it as soon as the streets are laid, and again when houses stand.
+                                Where several have the name, it lists them, to be written as "shrine at 2376,-1446".
             --plan <file>       Another file in place of city.txt, such as Tests/bent_town.txt. It is read without land.txt and drawn.txt, which are
                                 about the real city, so all its land is level. Its sections are in the towns/ folder beside it. "map", "shot" and "drive" take it too.
             --land <file>       Another file in place of land.txt, also with --plan, for a town or a road on uneven ground. It needs the towns and roads

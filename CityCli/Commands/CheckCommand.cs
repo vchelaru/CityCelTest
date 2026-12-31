@@ -7,10 +7,11 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1, "plan", "land");
+        var args = new Arguments("check", argv, 0, 1, "plan", "land", "sees");
         City.Open(args.Get("plan"), args.Get("land"));
         var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
         if (wrong != null) throw args.Wrong(wrong);
+        if (args.Get("sees") is { } what) return (Look(only ?? throw args.Wrong("--sees needs a hub"), section, what), 0);
         var mistakes = City.Check(out var region);
         if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
         if (mistakes.Count > 0)
@@ -39,6 +40,28 @@ static class CheckCommand
             ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
             : $"{City.PlanName} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
         return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
+    }
+
+    /// <summary>Only that, since it is asked again and again while the streets are laid. A model that isn't there yet counts as flat.</summary>
+    static string Look(string only, string? section, string what)
+    {
+        var region = City.Build();
+        var hub = region.Plan.Hubs.Find(h => h.Name == only)!;
+        var materials = new Palette(CityFiles.Materials);
+        var flat = new SortedSet<string>();
+        var highs = new Dictionary<string, float>();
+        float High(string name)
+        {
+            if (highs.TryGetValue(name, out float high)) return high;
+            if (Castle.Is(name) || File.Exists(CityFiles.Model(name))) return highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
+            flat.Add(name);
+            return highs[name] = 0;
+        }
+        var world = new World(region);
+        float Ground(System.Numerics.Vector2 p) => world.GroundAt(p).Height;
+        var lines = Sees.Report(Dull.Of(region, Ground, High), hub, hub.Roads.Where(r => section == null || r.Section == section).ToList(), Ground, what).ToList();
+        if (flat.Count > 0) lines.Add($"These hide nothing here, because their models are not exported yet: {string.Join(", ", flat)}");
+        return string.Join("\n", lines);
     }
 
     /// <summary>The lengths where buildings stand that no lot line asked for.</summary>
