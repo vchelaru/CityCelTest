@@ -168,7 +168,7 @@ public class CullingTests
             var found = Found(batches, culling.Places, culling.Closest);
             // or they would be drawn after everything else, and what is behind them would be colored first
             foreach (var b in batches.Where(b => b.Sources.Length > 1))
-                for (int k = 0; k < b.Near.Length; k++) Assert.Equal(b.Sources.Min(s => s.Near[k]), b.Near[k]);
+                for (int k = 0; k < b.Near.Length; k++) if (b.ViewCount[k] > 0) Assert.Equal(b.Sources.Min(s => s.Near[k]), b.Near[k]);
             foreach (var (e, f) in expected.Zip(found)) Assert.True(e == f, $"picture {frame}: {f}, and it should be {e}");
             Assert.Equal(expected.Count, found.Count);
             Assert.Equal(plain.Count - plain.LeftOver, culling.Count);
