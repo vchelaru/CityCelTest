@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/gamepad.jpg"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="480" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a><br>
+With the gamepad: the hints on the road and in the shops name its buttons
+
 <a href="2026-12-31-maps-and-interface/pause-letters.jpg"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="480" alt="Typing the code of a game with a gamepad, in the pause menu"></a><br>
 Typing the code of a game with a gamepad, in the pause menu
 

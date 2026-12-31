@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="360" alt="Typing the code of a game with a gamepad, in the pause menu"></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="360" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a>
 
 ## [Cars](cars.md)
 
