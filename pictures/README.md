@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Towns](towns.md) · [Performance](performance.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Towns](towns.md) · [Performance](performance.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Smoke and steam](smoke-and-steam.md)
+
+<a href="smoke-and-steam.md"><img src="2026-12-31-smoke-and-steam/mark91-before-after.jpg" width="360" alt="Mark 91: the smoke of a crushed truck comes out of its bent front corner. Before (left) and after (right), also on its side"></a>
 
 ## [Roads](roads.md)
 
@@ -79,10 +83,6 @@ Click a topic to see all its pictures, newest first.
 ## [People](people.md)
 
 <a href="people.md"><img src="2026-12-29-people/sakura-at-night.jpg" width="360" alt="People in a quiet street at night (switched off for now)"></a>
-
-## [Smoke and steam](smoke-and-steam.md)
-
-<a href="smoke-and-steam.md"><img src="2026-12-29-smoke-and-steam/head-on-before-after.jpg" width="360" alt="Tire smoke in a head-on hit: before and after"></a>
 
 ## [Web version](web-version.md)
 

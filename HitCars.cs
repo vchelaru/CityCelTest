@@ -36,7 +36,7 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood, (Flat3 At, Flat3 Out, Flat3 Cab, Flat3 Foot, Flat3 Under)[] Corners);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -255,7 +255,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood);
+        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood, HasHood(car.Body.Form) ? [] : [car.FrontCorner(-1), car.FrontCorner(1)]);
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -402,13 +402,16 @@ sealed class HitCars
                 effects.Burn(car.Place, at + ahead * x + up * (f.Belt - .04f - half * .3f), ahead * (half * .4f), left * half, f.Width * .3f, velocity, flames != null, ref car.Due);
                 continue;
             }
-            // beside the front corner that the wind blows away from, or the upper one if it lies on its side: from ahead of the windshield the smoke would go through the cabin.
+            // at the front corner that the wind blows away from, or the upper one if it lies on its side: from ahead of the windshield the smoke would go through the cabin.
             // A little wind the other way doesn't change that, because what is in the air goes along
             float to = MathF.Abs(left.Z) > .5f ? left.Z * 9 : Flat.Dot(effects.Puffs.Wind, new(left.X, left.Y));
             if (car.Side == 0 || to * car.Side < -2) car.Side = to < 0 ? -1 : 1;
-            var side = left * car.Side;
-            effects.Puffs.Fires!.Guard(car.Place, at + side * (f.Width / 2), side, top);
-            effects.Burn(car.Place, at + ahead * ((f.FrontAxle + f.Length / 2) / 2) + side * (f.Width / 2 + .35f) + up * .3f, side * .1f, ahead * .3f, .4f, velocity, false, ref car.Due);
+            // from the bent bodywork itself, low at that corner, and from there up outside of both the windshield and the window
+            var corner = car.Look.Corners[car.Side > 0 ? 1 : 0];
+            Flat3 way = Flat3.Transform(corner.Out, turn), along = Flat3.Transform(new(corner.Out.Y, -corner.Out.X, 0), turn);
+            effects.Puffs.Fires!.Guard(car.Place, On(corner.Cab), way, top, On(corner.Foot), Flat3.Transform(corner.Under, turn));
+            effects.Burn(car.Place, On(corner.At), way * .1f, along * .3f, .4f, velocity, false, ref car.Due);
+            Flat3 On(Flat3 p) => at + Flat3.Transform(p, turn);
         }
     }
 
