@@ -10,8 +10,12 @@ using Four = System.Runtime.Intrinsics.Vector128<float>;
 
 namespace CityCelTest;
 
-/// <summary>What culling has to know about a picture. Light: the world as the sun sees it. Cascades: see CelRenderer.FitCascades. Maps: how many of them are in use. Old: those that are not drawn now, see FarMaps; null: every map is drawn in every frame. Origin: the point of the world that all of it counts from.</summary>
-readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null);
+/// <summary>What culling has to know about a picture. Light: the world as the sun sees it. Cascades: see CelRenderer.FitCascades. Maps: how many of them are in use. Old: those that are not drawn now, see FarMaps; null: every map is drawn in every frame. Bends: see Sway.Most. Origin: the point of the world that all of it counts from.</summary>
+readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null, float Bends = 0)
+{
+    /// <summary>How far the wind can move the highest tree of a batch, in meters: about twice as high as its ball reaches.</summary>
+    public float Room(Batch b) => b.Trees ? Bends * b.Radius * 2.2f : 0;
+}
 
 /// <summary>Picks what is drawn: in the picture, and in each of the shadow maps. It needs no graphics card.</summary>
 sealed class Culling
@@ -79,7 +83,7 @@ sealed class Culling
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
                 float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / Smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
-                float end = b.End(pixelsPerMeter);
+                float end = b.End(pixelsPerMeter), room = now.Room(b);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -93,22 +97,22 @@ sealed class Culling
                         if (next < b.Blocks.Length && b.Blocks[next] is var block && g == block.Start)
                         {
                             next++;
-                            if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || view.Misses(block.Center + shift, block.Radius)) { g += block.Count - 1; continue; }
+                            if (Vector3.Distance(block.Center + shift, eye) - block.Radius > last || view.Misses(block.Center + shift, block.Radius + room)) { g += block.Count - 1; continue; }
                         }
                         ref readonly var group = ref b.Groups[g];
                         var center = group.Center + shift;
                         if (Vector3.Distance(center, eye) - group.Radius > last) continue;
-                        if (view.Misses(center, group.Radius)) continue;
+                        if (view.Misses(center, group.Radius + room)) continue;
                         whole = view.Holds(center, group.Radius);
-                        if (late && !_hidden.Open && _hidden.Hides(center, group.Half)) continue;
+                        if (late && !_hidden.Open && _hidden.Hides(center, group.Half + new Vector3(room))) continue;
                         (from, to) = (group.Start, group.Start + group.Count);
                     }
                     for (int i = from; i < to; i++)
                     {
                         var center = b.Centers[i] + shift;
                         float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
-                        if (d > last || !whole && view.Misses(center, b.Radius)) continue;
-                        if (d < Closest * wide) Closest = b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest);
+                        if (d > last || !whole && view.Misses(center, b.Radius + room)) continue;
+                        if (d - room < Closest * wide) Closest = Math.Min(Closest, b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest + room) - room);
                         int k = 0;
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
                         if (b.Small && counts > CelRenderer.LineBands[CelRenderer.FarBand] * (1 + Batch.Soft)) continue;
@@ -180,16 +184,16 @@ sealed class Culling
     {
         b.ShadowStart[c] = at;
         if (_now.Old?[c] == true) { b.ShadowCount[c] = 0; return at; }
-        float down = b.Caster(c).Down;
+        float down = b.Caster(c).Down, room = _now.Room(b);
         ref readonly var beam = ref _beams[c];
         if (b.Groups.Length == 0) at = Take(beam, 0, b.Count, false, at);
         foreach (ref readonly var block in b.Blocks.AsSpan())
         {
-            if (!beam.Holds(block.Center + shift, block.Radius)) continue;
+            if (!beam.Holds(block.Center + shift, block.Radius + room)) continue;
             for (int g = block.Start; g < block.Start + block.Count; g++)
             {
                 ref readonly var group = ref b.Groups[g];
-                if (!beam.Holds(group.Center + shift, group.Radius) || !CelRenderer.AllShadows && hills != null && b.Shaded(g, hills)) continue;
+                if (!beam.Holds(group.Center + shift, group.Radius + room) || !CelRenderer.AllShadows && hills != null && b.Shaded(g, hills)) continue;
                 // a tree never moves out of its group, as a traffic light does that is dark
                 at = Take(beam, group.Start, group.Start + group.Count, b.Trees && beam.HoldsAll(group.Center + shift, group.Radius - b.Radius, b.Radius), at);
             }
@@ -204,7 +208,7 @@ sealed class Culling
         {
             for (int i = from; i < to; i++)
             {
-                if (!all && !beam.Holds(b.Centers[i] + shift, b.Radius)) continue;
+                if (!all && !beam.Holds(b.Centers[i] + shift, b.Radius + room)) continue;
                 ref var place = ref Places[at++];
                 place = b.Places[i].By(shift);
                 if (b.Trees) place.Lean = down;
@@ -348,6 +352,7 @@ sealed class Culling
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
             int kept = b.Found.Start, g = 0;
             var box = b.Box;
+            var room = new Vector3(_now.Room(b));
             Vector3 boxMiddle = (box.Min + box.Max) / 2, boxHalf = (box.Max - box.Min) / 2;
             for (int n = b.Found.Start; n < b.Found.End; n++)
             {
@@ -373,7 +378,7 @@ sealed class Culling
                 if (b.Trees)
                 {
                     var (middle, half) = b.Around(place);
-                    hides = _hidden.Hides(new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift + middle, half);
+                    hides = _hidden.Hides(new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift + middle, half + room);
                 }
                 else hides = _hidden.Hides(boxMiddle, boxHalf, place, shift);
                 if (!hides) (_found[kept], _band[kept++]) = (_found[n], _band[n]);

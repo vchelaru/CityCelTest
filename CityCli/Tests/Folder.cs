@@ -50,7 +50,7 @@ sealed class Folder : IDisposable
         Directory.CreateDirectory(Path.Combine(Root, "cars"));
         foreach (var f in new[] { "handling.txt", "daylight.txt", "night.txt", "materials.txt", "effects.txt", "traffic.txt", "people.txt" }.Concat(CityFiles.Cars(Real))) File.Copy(Path.Combine(Real, f), Path.Combine(Root, f));
         Write("city.txt", plan);
-        Write("clouds.txt", File.ReadAllText(Path.Combine(Real, "clouds.txt")).Replace("\nsky ", "\nsky 0 0 # "));       // the shadow of one would change what a picture counts
+        Write("clouds.txt", File.ReadAllText(Path.Combine(Real, "clouds.txt")).Replace("\nsky ", "\nsky 0 0 # ").Replace("\nsway ", "\nsway 0 0 0 1-2 # "));       // the shadow of one would change what a picture counts, and so would trees in the wind
         Directory.CreateDirectory(Path.Combine(Root, "Content"));
         if (Spare.TryTake(out var spare)) Directory.Move((_models = spare).At, Path.Combine(Root, Models));
         else
