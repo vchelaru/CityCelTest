@@ -51,7 +51,7 @@
 
 ## The shape of a town's streets
 
-The numbers are first guesses, to be replaced by ones measured on maps of real towns.
+`check` measures a town against them; its limits are in `TownShape.Limits` (`CityGen/TownShape.cs`).
 
 28. Streets follow what was there first: an old road, a river, a slope, the edge of the fields, the way to a shrine or a station. They bend and meet at uneven angles. A grid is one small part that was planned at one time, and the next part lies at another angle. [check]
 29. No street in a town runs straight for more than about 250 m of view. A bend, a T-junction or a building closes the view, and something new comes into sight every few seconds. A long curve with nothing new is just as boring. [check]
