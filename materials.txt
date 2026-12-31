@@ -103,7 +103,7 @@ cracked_glass   #ECF6F8 #E2EEF2 #AAC4CE
 
 # ---- TOWERS
 towerglass      #58B8CC #3C9CB8 #28708C     # it reflects the sky in stripes, and is lit at night
-far_tower       #96A0BE #96A0BE #6E78A0     # a town that is too far away for more than boxes, at night
+far_tower       #96A0BE #96A0BE #6E78A0     # towns that are too far away for more than boxes turn to its first color, see fartowns in daylight.txt
 
 # ---- LIGHTS
 lamplight       #FFF4C8

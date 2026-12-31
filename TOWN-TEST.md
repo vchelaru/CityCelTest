@@ -100,13 +100,12 @@ lane   -           3320,-905 3300,-985
 
 - A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
 - Most shops of the center stand on shared streets, so work on the center also changes those.
-- `land.txt` levels the ground for the old Sakura only, a small part of the draft.
 - `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
 - Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
 
 ### The station
 
-- It stands on Ekimae at 464, just east of Old_road. One line, `railway`, leads its rails over South_road, Ekiminami, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
+- It stands on Ekimae at 625, just east of Old_road. One line, `railway`, leads its rails over South_road, Ekiminami, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
 - The rails run on behind houses and trees at both ends. No end can be seen from the outer crossings, so there are no buffer stops.
 - The rails lie as low as the road, so a car feels nothing: 0.6 cm on its springs at 40 km/h.
 - Slow: the points of the railway took several tries, because the first ones bent too tightly beside the station.
@@ -121,6 +120,17 @@ lane   -           3320,-905 3300,-985
 - Large lawns remain inside the blocks south-west of the station and in the east. They hardly show from the car.
 - People still walk beside the road where the sidewalk has ended (issue 20).
 - Times: `check` 4.3 s of processor time, 3.6 s before; `map` 7 s, as before; a drive with 25 pictures about 25 s.
+
+### On the real land
+
+- The town stands in `city.txt` in place of the old one. Other towns, their roads and the rivers came out byte for byte the same. Only the freeways to Minato (its first 1300 m) and to Shinto (its first 450 m) run differently.
+- Height 6, between the natural 9 in the south-west and 0.6 in the north-east. The level ground ends before the river, with a slope of 80 m.
+- Ekimae got longer at both ends, up to the edge of the level ground, so the freeways begin outside the houses. Everything on it moved by 161 m, because the new first point comes before the old one.
+- Old_road ends 100 m before the river in the north. The sketch went on beyond it.
+- What pointed at the old streets: 63 places and the bench route in `CityRuns.cs`, examples in the help and the skill, four tests that knew only straight streets. The player's start, the quests and `marks.txt` had nothing there.
+- Slow: finding that the land walled off two streets, and finding why traffic crawled.
+- Dull: the first 300 m of Ekimae from Shinto, housing on both sides behind a railing, and the hamlet in the north, where many houses look alike.
+- Traffic still waits long at crossings without lights (issue 22).
 
 ### Can be reused
 

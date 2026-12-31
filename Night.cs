@@ -69,7 +69,7 @@ sealed class NightLights : IDisposable
     LightVertex[] _movingNow = new LightVertex[16384];
     int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
     readonly Vector4[] _glows = new Vector4[4];
-    readonly List<(Layout Hub, Flat Middle, float Size, VertexBuffer Windows, int Count, Batch Boxes, float Reach)> _towns = new();
+    readonly List<(Layout Hub, Flat Middle, float Size, VertexBuffer Windows, int Count, float Reach)> _towns = new();
     readonly HashSet<Layout> _known = new();
 
     public NightLights(GraphicsDevice device, Effect fx)
@@ -212,32 +212,31 @@ sealed class NightLights : IDisposable
         buffer.SetData(list.ToArray());
     }
 
-    /// <summary>The windows of a town as points, and its buildings as boxes for where it is too far away to be drawn.</summary>
-    public void Add(BuiltRegion built, ToGraphics graphics, Palette palette)
+    /// <summary>The windows of a town as points, for where it is too far away for its models.</summary>
+    public void Add(BuiltRegion built)
     {
         foreach (var (plan, hub) in built.Region.Plan.Hubs.Zip(built.Region.Hubs))
         {
             if (!_known.Add(hub) || !hub.Pieces.Any(p => Catalog.IsBuilding(p.Name))) continue;
             var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
             var points = new List<LightVertex>();
-            var boxes = FarTowns.Make(graphics, palette, plan, hub, middle, points);
+            FarWindows.Find(plan, hub, middle, points);
             var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
             Room(points.Count / 4);
             float size = (float)Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0);
-            _towns.Add((hub, middle, points.Count / 4, buffer, points.Count, boxes, size / 2));
+            _towns.Add((hub, middle, points.Count / 4, buffer, points.Count, size / 2));
         }
     }
 
-    /// <summary>The towns of a plan that was loaded before: their boxes would stand among the new ones.</summary>
+    /// <summary>The towns of a plan that was loaded before.</summary>
     public void Forget()
     {
-        foreach (var t in _towns) { t.Windows.Dispose(); t.Boxes.Model.Dispose(); }
+        foreach (var t in _towns) t.Windows.Dispose();
         _towns.Clear();
         _known.Clear();
     }
 
-    public IEnumerable<Batch> FarBoxes(Around around) => Night.Far ? _towns.Where(t => !around.Towns.Contains(t.Hub)).Select(t => t.Boxes) : [];
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
@@ -424,12 +423,12 @@ sealed class NightLights : IDisposable
     public void Dispose()
     {
         foreach (var r in new GraphicsResource?[] { _map, _free, _columns, _moving, _starQuads, _quads, _pools, _points }) r?.Dispose();
-        foreach (var t in _towns) { t.Windows.Dispose(); t.Boxes.Model.Dispose(); }
+        foreach (var t in _towns) t.Windows.Dispose();
     }
 }
 
-/// <summary>From the prototype on origin/far-towns: a town as one model of boxes. Here with points for its windows and street lamps.</summary>
-static class FarTowns
+/// <summary>Points for the windows and street lamps of a town, which FarTowns draws as boxes.</summary>
+static class FarWindows
 {
     static readonly Dictionary<string, (float X0, float Y0, float X1, float Y1, float Top)> _shapes = new();
 
@@ -442,19 +441,9 @@ static class FarTowns
         return _shapes[name] = (x0, y0, r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
     }
 
-    public static Batch Make(ToGraphics graphics, Palette palette, CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
+    public static void Find(CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
     {
-        var v = new List<SolidVertex>();
-        var ix = new List<int>();
         var luck = new Random(11);
-        var (light, mid, shade) = palette["far_tower"];
-        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-        {
-            var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
-            int o = v.Count;
-            foreach (var p in new[] { a, b, c, d }) v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, 0)), Light = light, Mid = mid, Shade = shade });
-            ix.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
-        }
         void Point(Vector3 at, Color color, float size, float info)
         {
             foreach (var (x, y) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) }) points.Add(new() { At = at - new Vector3(middle.X, middle.Y, -(float)hub.Rise), Color = color, Info = new(x, y, size, info) });
@@ -479,12 +468,6 @@ static class FarTowns
             if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .98f);
             if (!Catalog.IsBuilding(p.Name)) continue;
             var (x0, y0, x1, y1, top) = Shape(p.Name);
-            var c = new[] { (X: x0, Y: y0), (X: x1, Y: y0), (X: x1, Y: y1), (X: x0, Y: y1) };
-            for (int i = 0; i < 4; i++)
-            {
-                var (a, b) = (c[i], c[(i + 1) % 4]);
-                Quad(At(a.X, a.Y, -ground), At(b.X, b.Y, -ground), At(b.X, b.Y, top), At(a.X, a.Y, top));
-            }
             foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
             {
                 if (luck.NextDouble() > .45) continue;
@@ -492,10 +475,7 @@ static class FarTowns
                 var color = hue < .46 ? new Color(255, 214, 128) : hue < .64 ? new Color(255, 172, 92) : hue < .88 ? new Color(214, 238, 255) : neon[luck.Next(neon.Length)];
                 Point(At(room.X, room.Y, room.Z), color, .62f, (float)luck.NextDouble() * .98f);
             }
-            Quad(At(x0, y0, top), At(x1, y0, top), At(x1, y1, top), At(x0, y1, top));
             if (tallest.Contains(p)) Point(At((x0 + x1) / 2, (y0 + y1) / 2, top + 1.5f), new(255, 56, 60), .5f, 2);       // the red lamp on a high roof
         }
-        var m = new CelModel(graphics, v.ToArray(), ix.ToArray(), []);
-        return new Batch(m, new[] { new Vector4(0, 0, (float)hub.Rise, 0) }, false) { From = m.From, Tinted = Tinted.City, AtNight = true };
     }
 }

@@ -41,6 +41,10 @@ The tests are in `Tests` and `CityCli/Tests`.
 | What and why | Next time | Guarded by |
 |---|---|---|
 | Every town was a square grid, because a street had one fixed coordinate, and houses, crossings and traffic counted on it. | Let a street be a line through points from the start. | `BentTownTests` |
+| A river rose when a town grew. The land goes up or down to a town's level ground over 170 m, and the river lay within that. | Look where the rivers run before choosing the height and the box of a town, and let the slope end before them: `slope=80` on its line in `land.txt`. | `LandTests.ATownChangesTheLandNoFartherThanItsSlope` |
+| Thin green walls, 14 cm high, stood across two streets. Squares of the land have a wall down at their edges, and one edge ran through the larger town. | What is made for the open land has to stop at a town. Look at every place where a border of the land crosses one. | `LandGroundTests.TheEdgeOfASquareOfLandDoesNotCrossATown` |
+| Straight railings stood around a town that thins out into fields. With those gone, an invisible wall behind them still stopped cars. | Railings only where something drops off. Drive out over the fields after taking a border away, not only up to it. | `RegionTests.A_car_drives_out_of_an_open_town_over_the_land` |
+| Traffic crawled at 17 km/h on a long street. Lanes swing out around parking places 28 m apart and back, and each corner in between slowed every car. | A new kind of street shows faults that short ones hide. Drive all of it behind the traffic. | `RoadMapTests.Traffic_need_not_brake_for_the_lane_between_parking_places` |
 | On a land the sky showed at the edge of a town with bent streets: the land leaves towns out in whole meters, and is dug out under a road that leaves at an angle. | Put the edge of such a town on whole meters, and give its ground a wall down where a road leaves. | `BentFreewayPlaceTests.On_a_land_no_sky_shows_at_the_edge_of_the_town` |
 | Roads between towns were narrow and dangerous. Four later got two lanes each way and the pass got wider lanes. | Decide `lanes` and `lane` before laying a road: a change touches bridges, tunnels, traffic and the map. | `TrafficTests.CarsUseBothLanesOfARoadOverTheLand` |
 | Cars fell to about 60 km/h uphill, in bends even lower: the engines had almost no pull left. They now get help uphill (`climb` in `cars/`). | Drive every road in simulation with the slowest car, with bends, before fixing its grade. | `FourCarsTests` for the cars. No test drives the real climbs. |
@@ -119,6 +123,5 @@ The tests are in `Tests` and `CityCli/Tests`.
 - A world perhaps 20 times as large, with places the user designs.
 - One really large city with tall buildings and streets that look grown, in place of small grids.
 - Scenic routes between cities.
-- Faraway cities on the horizon: see `TODO.md`.
 - Buildings modeled on real ones in Japan.
 - Roads to the places that have none: the shrine island (`Kojima` is only a line in `land.txt`), the off-road valley and the playground.

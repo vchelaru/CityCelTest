@@ -5,6 +5,7 @@ minutes   64        # of real time for a whole day; 0 stops the clock
 night     0.33      # share of these minutes from sunset to sunrise: here 21 minutes, or 2 for each hour
 lamplight 1.0       # at night, on roads and sidewalks: 0 none, 0.5 small dim pools, 1 as made, 1.5 large bright ones
 headlights 1.0 54   # of your car: how bright, and how many meters they reach. They get weaker with distance
+fartowns  0.3       # towns more than 3.4 km away are boxes in the colors of their buildings. So far they turn to one color, far_tower in materials.txt: 0 not at all, 1 a skyline in that color
 
 # The colors at a few times, blended in between. The sun rises in the east at 5:23, is south at 12:00 and sets in the west at 18:37.
 #   sky        from the horizon up, 2 to 8 colors; always drawn as 8 flat bands

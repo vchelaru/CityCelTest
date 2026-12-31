@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
 }
@@ -243,6 +243,53 @@ static string FarCar()
         var near = Enumerable.Range(310, 100).SelectMany(y => p.Skip(y * 1280 + 590).Take(100)).ToArray();
         return $"{near.Count(c => c is { R: < 70, G: < 70, B: < 100 })} {near.Count(c => c.R > c.G + 40)}";
     }));
+}
+
+// A house and a high tower, by day and at night. How many pixels differ: 1 m before the model ends, between the model and the model with its box, and between the model and nothing.
+// 1 m after it, between the box and the box with its model, and between the box and nothing. Then from 6 of its radius away, when the town isn't loaded: pixels of the box, of the model, and of both.
+static string FarTown()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.Hubs[0].Sections[0].Pieces;
+    var palette = new Palette(CityFiles.Materials);
+    var lines = new List<string>();
+    Night.Far = false;                                                   // the points of its windows, which are there with both
+    foreach (var name in new[] { "house_74", "tower_bands_52" })
+        foreach (double hour in new[] { 14, 21 })
+        {
+            pieces.Clear();
+            var piece = new CityGen.Piece(name, 160, 90, 0, 30);
+            pieces.Add(piece);
+            var town = FarTowns.Of(region, palette, default, (hub, p) => new(160, 90, 0, MathF.PI / 6)).First(t => t != null)!;
+            var ball = town.Boxes[0].Model;
+            var middle = new Microsoft.Xna.Framework.Vector3(ball.X, ball.Y, ball.Z);
+            float smallest = 1280 / 2 / CameraAim.Lens / Culling.Smallest, end = Math.Min(FarTowns.From, ball.W * (1 + smallest));
+            Microsoft.Xna.Framework.Color[][] Pictures(bool model, bool box, bool there = true)
+            {
+                pieces.Clear();
+                if (model) pieces.Add(piece);
+                var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+                var shots = new[] { end - 1, end + 1, ball.W * 6 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: middle + Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .3f)) * d, Target: middle, Talk: g =>
+                {
+                    foreach (var b in g.Batches) if (FarTowns.Has(Path.GetFileNameWithoutExtension(b.Model.Name))) b.Until = FarTowns.From;
+                    g.Renderer.Towns.Show(box ? [town] : [], there ? region.Hubs.ToHashSet() : []);
+                    return true;
+                }));
+                CityGame.Take(new CityRuns(shots.ToArray(), "out", hour, pictures.Add) { City = region, Picture = Path.Combine("out", "far_town.png") });
+                return pictures.ToArray();
+            }
+            Microsoft.Xna.Framework.Color[][] none = Pictures(false, false), model = Pictures(true, false), box = Pictures(false, true), both = Pictures(true, true), away = Pictures(false, true, false);
+            // the middle of the picture: at night the sky glows over a town that is there
+            Microsoft.Xna.Framework.Color[] Middle(Microsoft.Xna.Framework.Color[] p) => Enumerable.Range(300, 120).SelectMany(y => p.Skip(y * 1280 + 580).Take(120)).ToArray();
+            bool Other((Microsoft.Xna.Framework.Color A, Microsoft.Xna.Framework.Color B) p) => Math.Abs(p.A.R - p.B.R) + Math.Abs(p.A.G - p.B.G) + Math.Abs(p.A.B - p.B.B) > 6;
+            int Differ(Microsoft.Xna.Framework.Color[] a, Microsoft.Xna.Framework.Color[] b) => Middle(a).Zip(Middle(b)).Count(Other);
+            var (here, real) = (away[2].Zip(none[2]).Select(Other).ToArray(), model[2].Zip(none[2]).Select(Other).ToArray());
+            lines.Add($"{Differ(model[0], both[0])} {Differ(model[0], none[0])} {Differ(box[1], both[1])} {Differ(box[1], none[1])} {here.Count(b => b)} {real.Count(b => b)} {here.Zip(real).Count(p => p.First && p.Second)}");
+        }
+    Night.Far = true;
+    return string.Join('\n', lines);
 }
 
 // A tree in an empty city, 35 m away. For some hours: how many of its pixels are darker than those one to three pixels to the left and to the right,

@@ -335,7 +335,7 @@ public sealed partial class CityGame : Game
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
-        foreach (var r in around.Regions) _nightLights.Add(r.Built, work => work(GraphicsDevice), _scene.Palette);
+        foreach (var r in around.Regions) _nightLights.Add(r.Built);
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
@@ -355,7 +355,7 @@ public sealed partial class CityGame : Game
         }
         var shown = all.ToArray();
         _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null, around.Regions.SelectMany(r => r.Built.Region.Freeways));
-        return shown.Concat(_nightLights.FarBoxes(around)).ToArray();
+        return shown;
     }
 
     /// <summary>What Blender makes the missing models from.</summary>
@@ -419,6 +419,7 @@ public sealed partial class CityGame : Game
         _trainBodies?.Use(around.Regions.SelectMany(r => TrainBodies.Of(r.Built.Region)));
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
+        _renderer.Towns.Show(around.FarTowns, around.Towns);
         LiftClouds();
         _renderer.MakeRoom(_scene.Batches.Sum(b => b.Full > 0 ? 0 : b.Places.Length));
         _shade = new Shade(_scene.Batches, _scene.Cars.SelectMany(c => new[] { c.Body, c.Wheels, c.Bare }).ToArray());
@@ -436,6 +437,7 @@ public sealed partial class CityGame : Game
     Region RegionAt(Flat place) => _around.Regions.MinBy(r => Surroundings.Distance(_source.Regions[r.Index].Land, place)).Built.Region;
     internal Region Region => RegionAt(_car.State.InWorld);
     internal IEnumerable<string> Drawn => _scene.Batches.Select(b => b.Model.Name);
+    internal Batch[] Batches => _scene.Batches;
 
     /// <summary>Waits for what the physics needs around a place. In the automatic runs for everything, so that their pictures are the same every time.</summary>
     void Need(Flat place) => _surroundings!.Need(new(place, 0), Eye(place), _runs.Active);
@@ -906,6 +908,7 @@ public sealed partial class CityGame : Game
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.Haze = Haze.Now;
+        _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now, Sky.Drifted);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);

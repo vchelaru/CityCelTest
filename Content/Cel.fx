@@ -1189,6 +1189,76 @@ float4 NightGroundPS(NightOut i) : COLOR0
     return float4(Aired(c, i.World.xyz), MarkRoom);
 }
 
+// ------------------------------------------------------------ faraway towns: a box for each building, see FarTowns.cs
+float4 TownAt;                      // from the renderer's point to that of the town, and w: meters from the eye where the models of its buildings end, or 0 when they aren't there
+float TownSmall;                    // for each meter of a model's radius, the meters from the eye where it is too small to be drawn, see Culling
+float4 TownColor;                   // that they turn to with the distance, and w: how far
+
+struct BoxIn
+{
+    float3 Corner : POSITION0;      // -1 to 1 to the sides, 0 to 1 up
+    float3 Normal : NORMAL0;
+    float4 Model : TEXCOORD1;       // the middle of the model that it stands for, and its radius
+    float4 Foot : TEXCOORD2;        // w: heading
+    float3 Size : TEXCOORD3;
+    float4 WallLight : COLOR0;
+    float4 WallMid : COLOR1;        // a: the share of glass
+    float4 WallShade : COLOR2;
+    float4 RoofLight : COLOR3;
+    float4 RoofMid : COLOR4;
+    float4 RoofShade : COLOR5;
+};
+
+float Far(BoxIn i) { return distance(i.Model.xyz + TownAt.xyz, Eye); }
+
+// Where the model is drawn, the box is not: the same distances as in the culling
+float4 InPlace(float4 clip, BoxIn i)
+{
+    return Far(i) > min(TownAt.w, i.Model.w * TownSmall) ? clip : float4(0, 0, -2, 1);
+}
+
+SolidIn Boxed(BoxIn i)
+{
+    SolidIn o;
+    bool roof = i.Normal.z > .5;
+    float one = TownColor.w * saturate(Far(i) / 2500 - 1);                  // nothing yet where a model turns into a box
+    o.Position = i.Corner * i.Size;
+    o.Normal = float4(i.Normal, 0);
+    o.Light = float4(lerp(roof ? i.RoofLight.rgb : i.WallLight.rgb, TownColor.rgb, one), 1);
+    o.Mid = float4(lerp(roof ? i.RoofMid.rgb : i.WallMid.rgb, TownColor.rgb, one), roof ? 0 : i.WallMid.a);
+    o.Shade = float4(lerp(roof ? i.RoofShade.rgb : i.WallShade.rgb, TownColor.rgb, one), 1);
+    o.Place = float4(i.Foot.xyz + TownAt.xyz, i.Foot.w);
+    o.Paint = 0;
+    o.Lean = 0;
+    return o;
+}
+
+SolidOut BoxVS(BoxIn i)
+{
+    SolidOut o = SolidVS(Boxed(i));
+    o.Clip = InPlace(o.Clip, i);
+    return o;
+}
+
+NightOut NightBoxVS(BoxIn i)
+{
+    NightOut o = NightVS(Boxed(i));
+    o.Clip = InPlace(o.Clip, i);
+    return o;
+}
+
+technique Boxes { pass P { VertexShader = compile vs_3_0 BoxVS(); PixelShader = compile ps_3_0 SolidPS(); } }
+// Lit windows, as many as the walls have glass. They grow with the distance and are never much smaller than a pixel. The points of FarWindows are before them
+float4 NightBoxPS(NightOut i) : COLOR0
+{
+    float4 c = NightPS(i);
+    float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * exp2(ceil(log2(distance(i.World.xyz, Eye) / 3000)))) + 100);
+    float a = Chance(float2(room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, room.x + 5));
+    float3 light = b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46);
+    return float4(lerp(c.rgb, light, .75 * step(a, i.Painted.w / 255 * LitShare)), c.a);
+}
+
+technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); PixelShader = compile ps_3_0 NightBoxPS(); } }
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
 
