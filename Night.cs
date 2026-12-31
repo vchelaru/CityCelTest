@@ -148,7 +148,7 @@ sealed class NightLights : IDisposable
             var shift = new Vector3(b.From.X - from.X, b.From.Y - from.Y, 0);
             foreach (ref readonly var c in b.Places.AsSpan())
             {
-                if (c.Place.Z < -1000) continue;
+                if (c.Place.Z < -1000 || c.Paint.Z < 0 && b.Whole > 0 || b.Model.Name.Contains("xroof")) continue;
                 void Round(Vector3 lamp, float radius, Color color, float size, in Copy c)
                 {
                     var at = Out(c, lamp, shift);
@@ -485,7 +485,7 @@ static class FarWindows
             if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .98f);
             if (!Catalog.IsBuilding(p.Name)) continue;
             var (x0, y0, x1, y1, top) = Shape(p.Name);
-            foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
+            foreach (var room in Floors.Rooms(p.Name))
             {
                 if (luck.NextDouble() > .45) continue;
                 double hue = luck.NextDouble();

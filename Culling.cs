@@ -83,7 +83,7 @@ sealed class Culling
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
-                float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / Smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
+                float last = Math.Min(Math.Min(Math.Max(b.Radius, b.Whole) * pixelsPerMeter / Smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
                 float end = b.End(pixelsPerMeter), room = now.Room(b);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band

@@ -73,7 +73,9 @@ public sealed class Batch
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
     public float Until = float.MaxValue;
     /// <summary>The same for a view: where a copy gets too small, if that is closer.</summary>
-    internal float End(float pixelsPerMeter) => Until == float.MaxValue ? Until : Math.Min(Until, Radius * (1 + pixelsPerMeter / Culling.Smallest));
+    internal float End(float pixelsPerMeter) => Until == float.MaxValue ? Until : Math.Min(Until, (Whole > 0 ? Whole : Radius) * (1 + pixelsPerMeter / Culling.Smallest));
+    /// <summary>Its copies are parts of buildings with about this radius: all of them turn into the box of the building at the same time. 0: whole things.</summary>
+    public float Whole;
     /// <summary>How much of a copy is a box already, 0 to 1. It changes over the last 2 * Soft of the way to the end, as trees do.</summary>
     internal static float Boxed(float distance, float end) => (distance / end - 1) / Soft / 2 + 1;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
@@ -194,6 +196,7 @@ public sealed class Batch
     {
         (Model, Far, CastsShadow, Tinted, GlintStrength, Radius, From) = (parts[0].Model, parts[0].Far, parts[0].CastsShadow, parts[0].Tinted, parts[0].GlintStrength, parts[0].Radius, from);
         (FarShadows, Farthest, Distant, Trees, Small, ShadowMaps, Until) = (parts.Min(p => p.FarShadows), Array.Find(parts, p => p.Farthest != null)?.Farthest, Array.Find(parts, p => p.Distant != null)?.Distant, parts[0].Trees, parts[0].Small, parts.Max(p => p.ShadowMaps), parts[0].Until);
+        Whole = parts[0].Whole;
         int count = parts.Sum(p => p.Places.Length), all = 0;
         (Places, Centers) = (new Copy[count], new Vector3[count]);
         List<Group> groups = new();
@@ -818,6 +821,7 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>Clip depth for each meter ahead, and at the camera.</summary>
     internal static Vector2 Depths(float start, float far) => new(far / (far - start), -start * far / (far - start));
+
 
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {

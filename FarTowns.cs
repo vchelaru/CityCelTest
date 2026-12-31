@@ -134,7 +134,7 @@ static class FarTowns
             var foot = Out(new((_min.X + _max.X) / 2, (_min.Y + _max.Y) / 2, -Deep));
             return new()
             {
-                Model = new(middle, Vector3.Distance(_model.Min, _model.Max) / 2), Foot = new(foot, place.W), Size = new((_max.X - _min.X) / 2, (_max.Y - _min.Y) / 2, _max.Z + Deep),
+                Model = new(middle, Floors.Whole(piece.Name) is > 0 and var whole ? whole : Vector3.Distance(_model.Min, _model.Max) / 2), Foot = new(foot, place.W), Size = new((_max.X - _min.X) / 2, (_max.Y - _min.Y) / 2, _max.Z + Deep),
                 WallLight = Mean(0, 0), WallMid = mid, WallShade = Mean(0, 2), RoofLight = Mean(1, 0), RoofMid = Mean(1, 1), RoofShade = Mean(1, 2),
             };
         }

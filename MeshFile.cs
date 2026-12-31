@@ -49,6 +49,79 @@ sealed class MeshFile
         }
     }
 
+    MeshFile(MeshFile of, SolidVertex[] corners, int[] index, int[] material, Edge[] edges)
+    {
+        (Corners, Index, Of, Edges, Materials, Own) = (corners, index, material, edges, of.Materials, of.Own);
+        Box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position));
+    }
+
+    /// <summary>What is between two heights. Whatever hangs together and is lower than long belongs where its middle is, as a whole. The rest, which is walls, is cut, and reaches down to wall.</summary>
+    internal MeshFile Slice(float from, float to, float wall, float longer)
+    {
+        var parent = new int[Corners.Length];
+        var spots = new Dictionary<Vector3, int>(Corners.Length);
+        for (int i = 0; i < parent.Length; i++) parent[i] = spots.TryAdd(Corners[i].Position, i) ? i : spots[Corners[i].Position];
+        int Find(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
+        for (int i = 0; i < Index.Length; i += 3) (parent[Find(Index[i])], parent[Find(Index[i + 1])]) = (Find(Index[i + 1]), Find(Index[i + 2]));
+        var ends = new Dictionary<int, (float Low, float High)>();
+        for (int i = 0; i < parent.Length; i++)
+        {
+            float z = Corners[i].Position.Z;
+            ends[Find(i)] = ends.TryGetValue(Find(i), out var e) ? (Math.Min(e.Low, z), Math.Max(e.High, z)) : (z, z);
+        }
+        bool Long(int corner) => ends[Find(corner)] is var e && e.High - e.Low > longer;
+        bool Here(int corner) => ends[Find(corner)] is var e && (e.Low + e.High) / 2 is var middle && middle >= from && middle < to;
+
+        var (corners, index, material, edges) = (new List<SolidVertex>(), new List<int>(), new List<int>(), new List<Edge>());
+        var moved = new Dictionary<int, int>();
+        int Same(int i)
+        {
+            if (moved.TryGetValue(i, out int at)) return at;
+            corners.Add(Corners[i]);
+            material.Add(Of[i]);
+            return moved[i] = corners.Count - 1;
+        }
+        for (int i = 0; i < Index.Length; i += 3)
+        {
+            int a = Index[i];
+            if (!Long(a))
+            {
+                if (Here(a)) index.AddRange([Same(a), Same(Index[i + 1]), Same(Index[i + 2])]);
+                continue;
+            }
+            // floors and roofs of walls that go on are never seen
+            if (Math.Abs(Corners[a].Normal.ToVector4().Z) > .5f) continue;
+            List<SolidVertex> face = [Corners[a], Corners[Index[i + 1]], Corners[Index[i + 2]]];
+            foreach (var (at, up) in new[] { (wall, 1), (to, -1) })
+            {
+                var cut = new List<SolidVertex>();
+                for (int k = 0; k < face.Count; k++)
+                {
+                    var (p, q) = (face[k], face[(k + 1) % face.Count]);
+                    float u = (p.Position.Z - at) * up, v = (q.Position.Z - at) * up;
+                    if (u >= 0) cut.Add(p);
+                    if (u > 0 && v < 0 || u < 0 && v > 0) cut.Add(p with { Position = Vector3.Lerp(p.Position, q.Position, u / (u - v)) with { Z = at } });
+                }
+                face = cut;
+            }
+            if (face.Count < 3 || face.Max(p => p.Position.Z) - face.Min(p => p.Position.Z) < .001f) continue;
+            for (int k = 2; k < face.Count; k++) index.AddRange([corners.Count, corners.Count + k - 1, corners.Count + k]);
+            corners.AddRange(face);
+            material.AddRange(face.Select(_ => Of[a]));
+        }
+        foreach (var e in Edges)
+        {
+            if (!spots.TryGetValue(e.A, out int a)) continue;
+            if (!Long(a)) { if (Here(a)) edges.Add(e); continue; }
+            // across the wall there is a line only at its real ends
+            if (Math.Abs(e.A.Z - e.B.Z) < .01f) { if (wall == float.MinValue && e.A.Z < to) edges.Add(e); continue; }
+            Vector3 At(float z) => Vector3.Lerp(e.A, e.B, (z - e.A.Z) / (e.B.Z - e.A.Z));
+            float low = Math.Max(Math.Min(e.A.Z, e.B.Z), wall), high = Math.Min(Math.Max(e.A.Z, e.B.Z), to);
+            if (high - low > .01f) edges.Add(e.A.Z < e.B.Z ? e with { A = At(low), B = At(high) } : e with { A = At(high), B = At(low) });
+        }
+        return new(this, corners.ToArray(), index.ToArray(), material.ToArray(), edges.ToArray());
+    }
+
     /// <summary>With the model of what lies on it, whose materials come after its own.</summary>
     public MeshFile(string path, Palette palette, string? load) : this(path, palette)
     {

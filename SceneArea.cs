@@ -74,7 +74,7 @@ sealed class SceneRegion
 
     /// <summary>The models that the copies in an area need.</summary>
     public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => p.Name).Distinct()
-        .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]);
+        .SelectMany(n => Floors.Parts(n)?.Select(p => p.Part) ?? [n]).Distinct().SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]);
     static string[] LightsOf(string size) => ["light_red" + size, "light_blue" + size];
 
     /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
@@ -83,10 +83,10 @@ sealed class SceneRegion
         if (area >= _areas.Length) yield break;
         var layout = _areas[area];
         float rise = Rise(area);
-        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name))
+        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).SelectMany(p => Floors.Parts(p.Name)?.Select(f => (f.Part, Piece: p, f.Up)) ?? [(p.Name, p, 0)]).GroupBy(p => p.Item1))
         {
             foreach (var _ in _models.Load(g.Key)) yield return null;
-            yield return (g.Key, Of(g.Key, g, rise));
+            yield return (g.Key, Of(g.Key, g.Select(p => (p.Item2, p.Item3)), rise));
         }
         if (!_lights) yield break;
         foreach (var size in layout.Pieces.Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
@@ -94,7 +94,7 @@ sealed class SceneRegion
             {
                 foreach (var _ in _models.Load(name)) yield return null;
                 // all of them stand while the batch groups them, so that each is found where it will show
-                var batch = Of(name, size, rise);
+                var batch = Of(name, size.Select(p => (p, 0f)), rise);
                 var shown = size.Where(p => p.Name == name).Select(p => ToCopy(p, 0, rise).Place).ToHashSet();
                 for (int k = 0; k < batch.Places.Length; k++) if (!shown.Contains(batch.Places[k].Place)) batch.Move(k, Below(batch.Places[k]), batch.From);
                 yield return (name, batch);
@@ -103,14 +103,24 @@ sealed class SceneRegion
 
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
-    Batch Of(string piece, IEnumerable<Piece> copies, float rise)
+    /// <summary>The parts of a building carry how high they stand on it, below 0, where the third paint would be: only what stands on the ground has light before it, see Night.Show.</summary>
+    static Copy Lifted(Copy copy, float up)
+    {
+        if (up == 0) return copy;
+        copy = copy.By(new(0, 0, up));
+        copy.Paint.Z = -up;
+        return copy;
+    }
+
+    /// <summary>Up: how high a part of a building stands on it.</summary>
+    Batch Of(string piece, IEnumerable<(Piece Piece, float Up)> copies, float rise)
     {
         string kind = Catalog.Kind(piece);
         var (model, far, farthest, distant) = _models[piece];
-        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
+        return new(model, copies.Select(p => Lifted(ToCopy(p.Piece, Step(p.Piece), rise), p.Up)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
-            Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
+            Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue, Whole = Floors.Whole(piece),
         };
     }
 

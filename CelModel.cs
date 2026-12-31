@@ -109,7 +109,7 @@ public sealed class CelModel : IDisposable
 
     IEnumerable<object?> Read(ToGraphics? graphics, string path, Palette palette, float scale, string? load = null)
     {
-        var file = new MeshFile(path, palette, load);
+        var file = Floors.Cut(Name, palette) ?? new MeshFile(path, palette, load);
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         Box = new BoundingBox(file.Box.Min * scale, file.Box.Max * scale);
         Triangles = ix.Length / 3;
