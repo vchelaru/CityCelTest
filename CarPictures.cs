@@ -6,7 +6,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
-/// Each is drawn once, while the city loads, and again only when the car or materials.txt has changed.
+/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed.
 /// </summary>
 sealed class CarPictures(GraphicsDevice device) : IDisposable
 {
@@ -18,32 +18,38 @@ sealed class CarPictures(GraphicsDevice device) : IDisposable
     /// <summary>What is behind the cars.</summary>
     public static Color Back(Palette colors) => colors["glass"].Light;
 
-    /// <summary>Null: there is none.</summary>
-    public Texture2D? this[CarValues car] => _all.TryGetValue(Key(car), out var p) ? p.Picture : null;
+    /// <summary>paint: the materials of its body and its roof, or null for the colors of its model. Null: there is no picture.</summary>
+    public Texture2D? this[CarValues car, (string? Body, string? Roof) paint = default] => _all.TryGetValue(Key(car, paint), out var p) ? p.Picture : null;
 
-    static string Key(CarValues c) => FormattableString.Invariant($"{c.Body} {c.Wheel} {c.Wheelbase} {c.Track} {c.AxlesAhead} {c.WheelRadius}");
+    static string Key(CarValues c, (string? Body, string? Roof) paint) => FormattableString.Invariant($"{c.Body} {c.Wheel} {c.Wheelbase} {c.Track} {c.AxlesAhead} {c.WheelRadius} {paint.Body} {paint.Roof}");
+    string _materials = "";
 
-    /// <summary>Draws those that are missing, one in each step. materials: the text that the colors come from. The hills around the car have to be set again after it.</summary>
-    public IEnumerable<float?> Draw(CelRenderer renderer, Scene scene, CarValues[] cars, string materials)
+    /// <summary>Draws those that are missing, one in each step. materials: the text that the colors come from. paint: of each car. The hills around the car have to be set again after it.</summary>
+    public IEnumerable<float?> Draw(CelRenderer renderer, Scene scene, CarValues[] cars, string materials, Func<int, (string?, string?)> paint)
     {
-        for (int i = 0; i < cars.Length; i++)
-        {
-            string key = Key(cars[i]);
-            if (_all.TryGetValue(key, out var had) && had.Of == materials) continue;
-            had.Picture?.Dispose();
-            var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
-            Photograph(renderer, scene.Cars[i].Body.Model, scene.Cars[i].Wheels.Model, cars[i], Back(scene.Palette), picture);
-            _all[key] = (materials, picture);
-            yield return 0;
-        }
+        _materials = materials;
+        for (int i = 0; i < cars.Length; i++) if (Draw(renderer, scene, i, cars[i], paint(i))) yield return 0;
     }
 
-    void Photograph(CelRenderer renderer, CelModel body, CelModel wheel, CarValues car, Color back, RenderTarget2D into)
+    /// <summary>One picture, in the materials that were given last. False: it is there already.</summary>
+    public bool Draw(CelRenderer renderer, Scene scene, int number, CarValues car, (string? Body, string? Roof) paint)
+    {
+        string key = Key(car, paint);
+        if (_all.TryGetValue(key, out var had) && had.Of == _materials) return false;
+        had.Picture?.Dispose();
+        var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
+        float Number(string? material) => material == null ? 0 : scene.Palette.Number(material) + 1;
+        Photograph(renderer, scene.Cars[number].Body.Model, scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
+        _all[key] = (_materials, picture);
+        return true;
+    }
+
+    void Photograph(CelRenderer renderer, CelModel body, CelModel wheel, CarValues car, Vector4 paint, Color back, RenderTarget2D into)
     {
         var turn = Matrix.CreateRotationZ(Heading);
         var wheels = Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(Vector3.Transform(
             new Vector3(car.AxlesAhead + (i < 2 ? .5f : -.5f) * car.Wheelbase, (i % 2 == 0 ? .5f : -.5f) * car.Track, car.WheelRadius), turn), Heading))).ToArray();
-        Batch[] batches = [new(body, [new Copy(new Vector4(0, 0, 0, Heading))], true) { GlintStrength = 1 }, new(wheel, wheels, true)];
+        Batch[] batches = [new(body, [new Copy(new Vector4(0, 0, 0, Heading), paint)], true) { GlintStrength = 1 }, new(wheel, wheels, true)];
 
         // in the middle, and as close as shows all of it
         var points = Enumerable.Range(0, body.Triangles).Select(body.Triangle).SelectMany(t => new[] { t.A, t.B, t.C }).Select(p => Vector3.Transform(p, turn))

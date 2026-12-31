@@ -33,10 +33,14 @@ public sealed partial class CityGame
     /// <summary>The screen with the cars, ready to be opened.</summary>
     IEnumerable<float?> MakeCarMenu(Palette palette)
     {
-        foreach (var step in _carPictures.Draw(_renderer, _scene, AllCars, File.ReadAllText(CityFiles.Materials))) yield return step;
-        _carMenu.Make(AllCars, _car.Handling, palette, c => _carPictures[c]);
+        foreach (var step in _carPictures.Draw(_renderer, _scene, AllCars, File.ReadAllText(CityFiles.Materials), i => PaintedAs(i))) yield return step;
+        _carMenu.Make(AllCars, _car.Handling, palette, PictureOf);
         yield return 0;
     }
+
+    /// <summary>The materials that the player has painted a car in.</summary>
+    (string?, string?) PaintedAs(int car) => _paintJobs.On(_cars[car].File) is { } look ? (look.Body, look.Roof) : default;
+    Microsoft.Xna.Framework.Graphics.Texture2D? PictureOf(CarValues car) => _carPictures[car, PaintedAs(_cars.FindIndex(c => c.Values == car))];
 
     internal bool CarsOpen => _carMenu.Open;
     internal CarMenu CarMenu => _carMenu;
@@ -47,7 +51,7 @@ public sealed partial class CityGame
     {
         if (!open) { _carMenu.Close(); return; }
         _free = false;
-        _carMenu.Show(AllCars, _car.Handling, _driven, _scene.Palette, c => _carPictures[c]);
+        _carMenu.Show(AllCars, _car.Handling, _driven, _scene.Palette, PictureOf);
     }
 
     /// <summary>What the keys and the pad do for the screen with the cars. Whether they were for it.</summary>

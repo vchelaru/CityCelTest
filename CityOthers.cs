@@ -39,7 +39,6 @@ public sealed partial class CityGame
     /// <summary>The number of a paint for a copy, 0 for the color of the model.</summary>
     float NumberOf(string? paint) => paint == null ? 0 : _scene.Palette.Number(paint) + 1;
     (Color, Color, Color)? ColorsOf(string? paint) => paint == null ? null : _scene.Palette[paint];
-    Coat? OwnCoat(int type) => ColorsOf(PaintOf(type, Me));
 
     /// <summary>The color of the chips that fly off a car.</summary>
     (uint, uint) ChipsOf(int type, (Color Light, Color Mid, Color Shade)? paint) =>

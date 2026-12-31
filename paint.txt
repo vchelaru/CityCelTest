@@ -13,3 +13,9 @@ look Pizza blue: blue white 80000
 look Cherry: pink white 80000
 
 car kei: Plain red
+car sports: Plain blue
+car offroad: Plain orange
+car van: Plain green
+car storm: Plain navy
+car super: Plain lime
+car oldhatch: Faded

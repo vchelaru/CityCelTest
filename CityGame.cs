@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
@@ -258,7 +258,7 @@ public sealed partial class CityGame : Game, ITogether
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
-        if (!LoadClouds()) throw new FormatException(_problem);
+        if (!LoadClouds() || !LoadPaint()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
@@ -272,7 +272,7 @@ public sealed partial class CityGame : Game, ITogether
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
         _storyView.Story = _story = new Story(StoryBook.Empty) { Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
-        _storyView.Entered = s => Session?.Note($"enter spot={s.Name}");
+        _storyView.Entered = Enter;
         LoadTalks();
         yield return 40;
         if (_night) _day.Set(21);
@@ -309,6 +309,7 @@ public sealed partial class CityGame : Game, ITogether
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice);
+        _paintMenu ??= new PaintMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -471,6 +472,7 @@ public sealed partial class CityGame : Game, ITogether
     internal void LoadFiles()
     {
         _problem = null;
+        LeavePaintShop();
         Session?.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"H at={_car.Latest.Position.X},{_car.Latest.Position.Y} heading={_car.Latest.Heading}"));
         _car.Handling = Load("handling.txt", Handling.Parse) ?? _car.Handling;
         LoadCarsAgain();
@@ -478,6 +480,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
+        LoadPaint();
         if (LoadDay() is { } day)
         {
             day.Set(_day.Hour);                                               // new colors, same time
@@ -648,7 +651,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool menu = IsActive && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
+        bool menu = IsActive && !_paintMenu.Open && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
         if (menu && !Together)
         {
             _aiming = false;
@@ -706,12 +709,12 @@ public sealed partial class CityGame : Game, ITogether
         base.Update(time);
     }
 
-    /// <summary>The map, the list of quests or the screen with the cars is open. A talk is none: the car rolls to a stop.</summary>
-    bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open;
+    /// <summary>The map, the list of quests, the screen with the cars or the paint shop is open. A talk is none: the car rolls to a stop.</summary>
+    bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open || _paintMenu.Open;
 
-    /// <summary>Gives the keys and the pad to a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
+    /// <summary>Gives the keys and the pad to the paint shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
+        InPaintShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad()
@@ -874,8 +877,9 @@ public sealed partial class CityGame : Game, ITogether
     void Follow(float seconds)
     {
         var s = _car.State;
+        var own = OwnPaint(_driven, LookOf(_driven));
         Dress();
-        Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(PaintOf(_driven, Me)));
+        Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -974,6 +978,15 @@ public sealed partial class CityGame : Game, ITogether
             DrawNotice();
             DrawJump();
             if (paused) _pause.Draw(time);
+            _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
+            base.Draw(time);
+            return;
+        }
+        if (_paintMenu.Open)
+        {
+            DrawPaintShop(time);
+            if (_runs.Label is { } shop) Label(shop, 1.5f);
+            DrawNotice();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
