@@ -12,7 +12,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | A, D | left stick | steer |
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
 | C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
-| R | Restart, in the window of Start | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
+| R | Restart, in the window of Start | back to the start. Crates, boxes, parked cars and vending machines that were pushed around stand where they began again, whole and without the cans, and the traffic starts anew, also after H |
 | M | Back (View) | map, which opens on the town around the car. The wheel, + and - or the right stick zoom, as far out as the whole land; dragging, W, A, S, D or the arrow keys move it. With a gamepad the left stick moves a ring, which takes the map along at the edge. Click or A: a flag as your destination, on the nearest road or at what the sign there stands for, and the line leads to it, before that of a quest. Again on the flag: no destination. It goes when you arrive. Double click or X: the car is there at once, on the nearest road. M, Back or B: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge, at the end of a road from Sakura. Yatsuda is a valley of rice fields with dirt tracks, and no road leads into it |
 | G | X | another car. A, D, the d-pad or the left stick choose, Enter or A drives it from where the car stands, G, X or B: not |
 | Enter, 1 to 4 | A | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The d-pad marks an answer. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
@@ -131,7 +131,7 @@ The world is a list of regions (`WorldSource.cs`), and each is built when somebo
 
 - The physics and the traffic never run without the ground: when it isn't there within 1100 m, the game waits. So a recorded drive is the same on a slow computer.
 - A town stays while something in it still moves.
-- A parked car is part of its area until something hits it. Then `Movables` has it (`IWorld.Standing`, `PushedCars.cs`), until R or H.
+- A parked car or a vending machine is part of its area until something hits it. Then `Movables` has it (`IWorld.Standing`, `PushedCars.cs`), until R or H. `VendingMachines.cs` has the dents and cans of the machines; `cans_amount` in `effects.txt` says how many cans.
 - The roads of the traffic are made one region at a time too (`RoadMap.cs`).
 
 A building more than 3400 m away, or too small to be seen as its model, is a box in its average colors, with one draw for each town (`FarTowns.cs`). `fartowns` in `daylight.txt` says how far they turn to one color.
