@@ -13,6 +13,10 @@ Your parents ask a neighbor to drive them to the doctor. It is the night the pla
 - *(proposal)* It ends at the lit door of the doctor's house. Then the beautiful morning years later, driving to the city in the player's own car.
 - *(proposal)* The neighbor comes back later in the story, and tells about that night.
 
+## The midnight car club turns you away (user)
+
+The club meets at midnight. They don't let the player in until the player has a cool car, or one that can be tuned. The car from the parents never gets them in. A delivery job at 9:00 the next morning makes a late night a choice.
+
 ## From the design notes
 
 Details are in `notes.md`.
@@ -21,7 +25,6 @@ Details are in `notes.md`.
 - Wrecking cars for a movie studio, or a dinosaur chase that needs a jeep.
 - Painting the car blue to be hired for pizza deliveries.
 - A cake or a carsick passenger that rough driving spoils.
-- A midnight car club meet, with a delivery job at 9:00 the next morning.
 - A magazine photo shoot with a fancy sports car.
 - An unthankful customer who warms up over time, and an owner who finally says what the work meant.
 - Dinner with friends: picking up the food, collecting guests, taking people home at night.
