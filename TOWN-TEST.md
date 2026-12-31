@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
 | Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
-| Shinto 新都心 | 2026-12-31 12:03 | | | | | | | |
+| Shinto 新都心 | 2026-12-31 12:03 | 13:10 | 13:55 | 1700 | 9 % | 85 % | 697 on Asahi, before the last cheaper fronts | |
 
 # Shinto, the big city
 
@@ -21,6 +21,14 @@ In ten seconds the driver sees fronts of 8 floors and more without a gap, six la
 | Homes | Where the people of the city live | Crooked lanes that end at each other | The shrine on Ido, and the rented lot on Ura | People to work | Groceries, parcels |
 
 Through traffic: Kita and Aozora arrive on Nishi_dori and Asahi on Higashi_dori, and the road overhead joins the two. Yunagi arrives on the main avenue, and the old road Furumichi in the market. The trains stop at the northern end of the avenue and cross no street.
+
+## Log
+
+- 12:03 to 13:55, and the plan on level ground before that. Waiting for commands took more than half of it: drives 48 minutes, `check`, `map` and `compare` 32, tests 18, pictures 14, builds 12, with the plan before 12:03 in these numbers.
+- Angles, crossings and "too close beside" came one after another from `check`, each round 30 to 60 s.
+- The estimate of draws was right within 50. Triangles were 15 M at the first drive in, and `check` said nothing about them: shop fronts, narrow houses and signs had no far models.
+- Drives found what `check` and pictures didn't: three red lights within 75 m on one way in, and a tree in the ramp.
+- Freeway meters count from the hub that the plan names first. Two pictures of ways in were taken at the wrong end of the road.
 
 # Jokamachi, the castle town
 
