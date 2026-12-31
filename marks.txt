@@ -366,3 +366,13 @@
   under: carbody at 2524.60,-2204.53,13.32 turn -173, hit 2526.104,-2204.714,14.172, 61.7 m away, Minami at 746 toward Jokamachi, surfaces: red of carbody +0 mm lift 0 mm, light: faces the sun -0.13, lies -0.29, before the sun: carbody after 0.08 m
   view: eye=2587.5024,-2200.0396,9.9738 way=-0.990997,-0.050821,-0.123861 wide=69.98 window=1280,720 mouse=617,182 hour=15.4616 car=2580.911,-2200.378,-177.064 shades=2560,-2048
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=3164.58,1265.832 flash=none last=never commit=fc39b47bb3531725b9a22bdb5c6eb757830700c8
+
+89 open
+  under: ground or rail at -2048.00,2048.00,0.00 turn 0, hit -1308.000,2680.475,130.511, 17.8 m away, Aozora at 2598 toward Tenjin, surfaces: cedar of ground or rail +0 mm lift 0 mm, light: faces the sun 0.92, lies -0.17, before the sun: ground or rail after 3.65 m
+  view: eye=-1290.5118,2683.1431,128.6473 way=-0.978471,0.193729,-0.071158 wide=69.98 window=1280,720 mouse=306,191 hour=12.7263 car=-1296.986,2684.425,888.805 shades=-1024,2560
+  weather: cloudy=0 foot=680 wind=0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=0,0 drifted=604.079,10072.03 flash=none last=1362.2 commit=fc39b47bb3531725b9a22bdb5c6eb757830700c8
+
+90 open
+  under: ground or rail at -2048.00,2048.00,0.00 turn 0, hit -1424.838,2716.000,137.592, 138.6 m away, Aozora at 2720 toward Tenjin, surfaces: leaf_dark of ground or rail +0 mm lift 0 mm, light: faces the sun 0.91, lies 0.63, before the sun: ground or rail after 3.44 m
+  view: eye=-1290.5118,2683.1436,128.6472 way=-0.978484,0.193664,-0.071158 wide=69.98 window=1280,720 mouse=681,235 hour=12.7351 car=-1296.986,2684.425,888.805 shades=-1024,2560
+  weather: cloudy=0 foot=680 wind=0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=0,0 drifted=604.08,10072.03 flash=none last=1363.67 commit=fc39b47bb3531725b9a22bdb5c6eb757830700c8
