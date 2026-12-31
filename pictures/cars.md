@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-cars/van-large.jpg"><img src="2026-12-31-cars/van-large.jpg" width="480" alt="In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash"></a><br>
+In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash
+
 <a href="2026-12-31-cars/packages-in-the-game.jpg"><img src="2026-12-31-cars/packages-in-the-game.jpg" width="480" alt="In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van&#x27;s large one comes later"></a><br>
 In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van's large one comes later
 

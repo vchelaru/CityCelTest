@@ -527,7 +527,7 @@ def piece(name):
         return kit.coat("red")
     elif kind == "load":                         # what the car you drive carries on a delivery
         piece("_".join(["carbody", *a[:-1]]))
-        loads.build(name, a[0] if len(a) > 1 else "kei", a[-1])
+        return loads.build(name, a[0] if len(a) > 1 else "kei", a[-1])
     elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too
         keep, kit.wheels = kit.wheels, lambda *a: None
         if kind == "truckbody":
