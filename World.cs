@@ -66,7 +66,11 @@ public sealed partial class World : IWorld
     GroundPoint Land(Vector2 p, float below = float.MaxValue)
     {
         double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
-        var near = Near(x, y);
+        return Land(Near(x, y), x, y, below);
+    }
+
+    static GroundPoint Land(WorldArea[] near, double x, double y, float below)
+    {
         foreach (var a in near) if (a.Rough is { } rough && rough.At(x, y, below - a.Rise) is { } g) return g with { Height = g.Height + a.Rise };
         foreach (var a in near) if (a.IsRoad(x, y)) return new(a.Rise, Surface.Road);
         foreach (var a in near) if (a.IsBed(x, y)) return new(a.Rise, Surface.Sidewalk);          // ballast holds a little less than asphalt
@@ -148,30 +152,31 @@ public sealed partial class World : IWorld
         {
             if (area.Misses(i, height - area.Rise) || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
             var b = Near(area.Solids[i]);
-            if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
-            if (area.IsTurned(i, out var turned))
-            {
-                // the same seen along its sides
-                var (u, v) = turned.FromLand((double)at.X + _origin.X, (double)at.Y + _origin.Y);
-                var box = turned.Box;
-                Vector2 seen = new((float)(u - box.X0), (float)(v - box.Y0)), moved = Out(seen, Vector2.Zero, new((float)(box.X1 - box.X0), (float)(box.Y1 - box.Y0)), radius) - seen;
-                at += new Vector2((float)(moved.X * turned.Cos - moved.Y * turned.Sin), (float)(moved.X * turned.Sin + moved.Y * turned.Cos));
-                continue;
-            }
-            at = Out(at, b.Min, b.Max, radius);
+            OutOf(area, i, b.Min, b.Max, ref at, radius, _origin);
         }
         for (int n = near.Length - 1; n >= 0; n--)
         foreach (int i in near[n].Near(x, y).Walls)
         {
             ref readonly var w = ref near[n].Walls[i];
-            Vector2 a = w.A.From(_origin), along = w.B.From(_origin) - a;
-            var close = a + along * Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
-            var d = at - close;
-            float length = d.Length(), reach = radius + w.Half;
-            // right on the middle of a wall either side is as good
-            if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
+            var a = w.A.From(_origin);
+            OutOf(a, w.B.From(_origin) - a, w.Half, ref at, radius);
         }
         return at - center;
+    }
+
+    /// <summary>Moves a circle out of a solid. min, max: the box around it.</summary>
+    static void OutOf(WorldArea area, int solid, Vector2 min, Vector2 max, ref Vector2 at, float radius, Vector2 origin)
+    {
+        if (at.X < min.X - radius || at.X > max.X + radius || at.Y < min.Y - radius || at.Y > max.Y + radius) return;
+        if (area.IsTurned(solid, out var turned))
+        {
+            // the same seen along its sides
+            var (u, v) = turned.FromLand((double)at.X + origin.X, (double)at.Y + origin.Y);
+            var box = turned.Box;
+            Vector2 seen = new((float)(u - box.X0), (float)(v - box.Y0)), moved = Out(seen, Vector2.Zero, new((float)(box.X1 - box.X0), (float)(box.Y1 - box.Y0)), radius) - seen;
+            at += new Vector2((float)(moved.X * turned.Cos - moved.Y * turned.Sin), (float)(moved.X * turned.Sin + moved.Y * turned.Cos));
+        }
+        else at = Out(at, min, max, radius);
 
         // where a circle goes that must not reach into a box
         static Vector2 Out(Vector2 at, Vector2 min, Vector2 max, float radius)
@@ -185,6 +190,16 @@ public sealed partial class World : IWorld
             float left = at.X - min.X, right = max.X - at.X, down = at.Y - min.Y, up = max.Y - at.Y, least = Math.Min(Math.Min(left, right), Math.Min(down, up));
             return least == left ? new(min.X - radius, at.Y) : least == right ? new(max.X + radius, at.Y) : least == down ? new(at.X, min.Y - radius) : new(at.X, max.Y + radius);
         }
+    }
+
+    /// <summary>Moves a circle out of a wall, which begins at a.</summary>
+    static void OutOf(Vector2 a, Vector2 along, float half, ref Vector2 at, float radius)
+    {
+        var close = a + along * Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
+        var d = at - close;
+        float length = d.Length(), reach = radius + half;
+        // right on the middle of a wall either side is as good
+        if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
     }
 
     /// <summary>The height for the camera at a place: not in a hill, and below a deck that the car is below too. wanted: without either. car: the height of the car's roof there.</summary>

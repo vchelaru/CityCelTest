@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using CarPhysics;
 
 namespace CityCelTest;
@@ -114,11 +115,14 @@ public sealed class Terrain(Vector2 origin = default)
     (List<int> Faces, List<int> Walls) At(Vector2 p) => _cells.TryGetValue((Index(p.X), Index(p.Y)), out var l) ? l : Empty;
 
     /// <summary>The highest surface at a point that is not above this height. from: what the point counts from.</summary>
-    public (float Height, Vector2 Slope)? Under(Vector2 p, float below, Vector2 from = default)
+    public (float Height, Vector2 Slope)? Under(Vector2 p, float below, Vector2 from = default) => Under(CollectionsMarshal.AsSpan(At(p - (origin - from)).Faces), p, below, from);
+
+    /// <summary>The same among these faces.</summary>
+    internal (float Height, Vector2 Slope)? Under(ReadOnlySpan<int> faces, Vector2 p, float below, Vector2 from)
     {
         p -= origin - from;
         (float Height, Vector2 Slope)? best = null;
-        foreach (int i in At(p).Faces)
+        foreach (int i in faces)
         {
             var f = _faces[i];
             if (Beside(f.A, f.B, p) < -1e-4f || Beside(f.B, f.C, p) < -1e-4f) continue;
@@ -153,6 +157,27 @@ public sealed class Terrain(Vector2 origin = default)
         return best;
     }
 
+    /// <summary>The cell that a point is in. from: what the point counts from.</summary>
+    internal (int, int) CellOf(Vector2 p, Vector2 from) { p -= origin - from; return (Index(p.X), Index(p.Y)); }
+
+    /// <summary>Adds the numbers of those faces and walls that a question at p looks at and that reach into a box.</summary>
+    internal void Within(Vector2 p, Vector2 min, Vector2 max, Vector2 from, List<int> faces, List<int> walls)
+    {
+        const float some = .1f;                      // a point this close beside a small face may still be on it
+        var by = origin - from;
+        var (all, sides) = At(p - by);
+        (min, max) = (min - by, max - by);
+        foreach (int i in all)
+        {
+            var f = _faces[i];
+            var d = f.D ?? f.A;
+            if (Touches(Vector3.Min(Vector3.Min(f.A, f.B), Vector3.Min(f.C, d)), Vector3.Max(Vector3.Max(f.A, f.B), Vector3.Max(f.C, d)), some)) faces.Add(i);
+        }
+        foreach (int i in sides) if (_walls[i] is var w && Touches(Vector3.Min(w.A, w.B), Vector3.Max(w.A, w.B), w.Half + .01f)) walls.Add(i);
+
+        bool Touches(Vector3 a, Vector3 b, float more) => b.X >= min.X - more && a.X <= max.X + more && b.Y >= min.Y - more && a.Y <= max.Y + more;
+    }
+
     static float Beside(Vector3 a, Vector3 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
 
     /// <summary>Where a point is beside a wall: from 0 at A to 1 at B.</summary>
@@ -163,11 +188,15 @@ public sealed class Terrain(Vector2 origin = default)
     }
 
     /// <summary>As IWorld.PushOut. from: what the center counts from.</summary>
-    public Vector2 PushOut(Vector2 center, float radius, float height, Vector2 from = default)
+    public Vector2 PushOut(Vector2 center, float radius, float height, Vector2 from = default) => PushOut(CollectionsMarshal.AsSpan(At(center - (origin - from)).Walls), center, radius, height, from, float.MaxValue, out _);
+
+    /// <summary>The same for these walls. strayed: one of them pushed it farther away than strays.</summary>
+    internal Vector2 PushOut(ReadOnlySpan<int> walls, Vector2 center, float radius, float height, Vector2 from, float strays, out bool strayed)
     {
+        strayed = false;
         center -= origin - from;
         var at = center;
-        foreach (int i in At(center).Walls)
+        foreach (int i in walls)
         {
             var w = _walls[i];
             Vector2 a = Flat(w.A), along = Flat(w.B) - a;
@@ -184,6 +213,7 @@ public sealed class Terrain(Vector2 origin = default)
             if (!w.OneSided) at += (length > 1e-5f ? d / length : right) * (reach - length);
             else if (Vector2.Dot(d, right) is var off && off >= 0) at += (length > 1e-5f ? d / length : right) * (reach - length);
             else if (t is > 0 and < 1) at += right * (reach - off);                     // the middle is inside
+            strayed |= Vector2.Distance(at, center) > strays;
         }
         return at - center;
     }

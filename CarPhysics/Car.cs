@@ -71,6 +71,9 @@ public interface IWorld
     /// <summary>The same world without what gives way when it is hit, such as parked cars: Movables takes care of those.</summary>
     IWorld Fixed => this;
 
+    /// <summary>The same for a thing that asks many times in one step, no farther than reach from a point along x and y. last: what this gave for the thing before, to be used again.</summary>
+    IWorld Close(Vector2 at, float reach, IWorld? last) => this;
+
     /// <summary>Adds everything that gives way when it is hit and stands no farther than this from a point, counted from the origin as all points.</summary>
     void Standing(Vector2 at, float reach, List<Standing> to) { }
 

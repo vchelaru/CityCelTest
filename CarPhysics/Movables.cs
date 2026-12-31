@@ -1,6 +1,7 @@
 using System.Numerics;
 
 namespace CarPhysics;
+public static class P { public static long T, W; }
 
 /// <summary>What can be pushed around, such as a crate. Its solid is in the coordinates of its model, which stands on the ground.</summary>
 public sealed record MovableKind(string Name, float Mass, Solid Solid)
@@ -138,6 +139,8 @@ public sealed partial class Movables
     readonly float _widestPlaced, _widestKind;
     float _widest;
     Vector2 _origin;
+    IWorld? _close;                                     // around the one that Stand looks at
+    public static bool Closely = true;
     IWorld _world = null!, _whole = null!;              // without what gives way, and with it
 
     public Movables(IEnumerable<Placed> placed, IReadOnlyDictionary<string, MovableKind> kinds)
@@ -421,7 +424,7 @@ public sealed partial class Movables
     /// <summary>near: the world, counted from origin. Returns whether the car touched anything, and its new motion is in car then.</summary>
     public bool Step(float dt, IWorld near, Vector2 origin, ref Hitter car)
     {
-        MoveOrigin(origin);
+        long TS = System.Diagnostics.Stopwatch.GetTimestamp(); MoveOrigin(origin);
         (_whole, _world) = (near, near.Fixed);
         if (_all + Spare > _bodies.Length)
         {
@@ -456,6 +459,7 @@ public sealed partial class Movables
             Stand(_awake[k], dt);
             Meet(_awake[k], dt);
         }
+        P.W += System.Diagnostics.Stopwatch.GetTimestamp() - TS;
         for (int i = 0; i < _found; i++) Prepare(ref _contacts[i], dt);
         // the pushes of the step before are a good beginning
         for (int i = 0; i < _found; i++) Push(_contacts[i], _contacts[i].Normal * _contacts[i].Push + _contacts[i].Along * _contacts[i].PushAlong + _contacts[i].Across * _contacts[i].PushAcross);
@@ -465,7 +469,7 @@ public sealed partial class Movables
             for (int i = 0; i < _found; i++) SolveOut(ref _contacts[i], dt);
         Move(dt);
         Swing(dt);
-        Sleep(dt);
+        Sleep(dt); P.T += System.Diagnostics.Stopwatch.GetTimestamp() - TS;
 
         bool touched = false;
         for (int i = 0; i < withCar; i++) touched |= _contacts[i].Push > 0 || _contacts[i].PushOut > 0;
@@ -714,10 +718,12 @@ public sealed partial class Movables
         float pace = (b.Velocity.Length() + b.Spin.Length() * solid.Radius) * dt, close = Math.Min(pace, .3f) + .01f, low = 0;
         foreach (var c in solid.Corners) low = Math.Min(low, b.Axes.Out(c).Z);
 
+        _close = Closely ? _world.Close(new(b.At.X, b.At.Y), solid.Radius + solid.Wide + close + 1.5f, _close as IWorld) : _world;
+
         // ---- walls, as circles in its corners and one or more in the middle. A wall that rises less than 5 cm is a step on the ground
         const float over = -.25f;
         int walls = _found;
-        if (solid.Radius > 1.2f || _world.PushOut(new(b.At.X, b.At.Y), solid.Radius + close, b.At.Z + low + over) != Vector2.Zero)
+        if (solid.Radius > 1.2f || _close.PushOut(new(b.At.X, b.At.Y), solid.Radius + close, b.At.Z + low + over) != Vector2.Zero)
         {
             if (solid.Long > solid.Wide * 1.3f && b.Axes.Z.Z > .8f)
                 for (int k = -1; k <= 1; k++) Beside(i, 100 + k, b.Axes.X * ((solid.Long - solid.Wide) * k), solid.Wide, low, close, over);
@@ -739,7 +745,7 @@ public sealed partial class Movables
     void Beside(int i, int part, Vector3 at, float radius, float z, float close, float over)
     {
         ref var b = ref _bodies[i];
-        var push = _world.PushOut(new(b.At.X + at.X, b.At.Y + at.Y), radius + close, b.At.Z + z + over);
+        var push = _close!.PushOut(new(b.At.X + at.X, b.At.Y + at.Y), radius + close, b.At.Z + z + over);
         float length = push.Length();
         if (length < 1e-6f) return;
         var normal = new Vector3(push / length, 0);
@@ -753,7 +759,7 @@ public sealed partial class Movables
         var at = b.At + arm;
         // It may be this far inside after a step. Where no wall is near, it can also be in deeper, below its middle
         float inside = at.Z + .05f + b.VelocityAt(arm).Length() * dt;
-        var g = _world.GroundAt(new Vector2(at.X, at.Y), wall ? inside : Math.Max(inside, b.At.Z));
+        var g = _close!.GroundAt(new Vector2(at.X, at.Y), wall ? inside : Math.Max(inside, b.At.Z));
         var up = Vector3.Normalize(new Vector3(-g.Slope.X, -g.Slope.Y, 1));
         float apart = (at.Z - g.Height) * up.Z;
         if (apart > close) return;

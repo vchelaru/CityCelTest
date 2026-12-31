@@ -269,7 +269,7 @@ public sealed partial class LandWays : IRough
 
     public GroundPoint? At(double x, double y, float below)
     {
-        if (!_squares.Contains(Curve.Square(x, y))) return null;
+        if (!Reaches(x, y)) return null;
         GroundPoint? best = null;
         foreach (var f in _roads)
         {
@@ -325,9 +325,12 @@ public sealed partial class LandWays : IRough
         return deep < a - near ? (-deep - radius, 0) : (0, near - radius - a);
     }
 
+    /// <summary>Whether a road or a mouth may be in that square of the ground.</summary>
+    internal bool Reaches(double x, double y) => _squares.Contains(Curve.Square(x, y));
+
     public Vector2 PushOut(double x, double y, float radius, float height)
     {
-        if (!_squares.Contains(Curve.Square(x, y))) return Vector2.Zero;
+        if (!Reaches(x, y)) return Vector2.Zero;
         for (int k = 0; k < _roads.Length; k++)
         {
             var f = _roads[k];

@@ -283,5 +283,5 @@ public sealed class WorldArea
             for (int y = (int)Math.Floor(r.Y0 / Block); y <= (int)Math.Floor(r.Y1 / Block); y++) yield return (x, y);
     }
 
-    static int Index(double v) => (int)Math.Floor(v / Cell);
+    internal static int Index(double v) => (int)Math.Floor(v / Cell);
 }
