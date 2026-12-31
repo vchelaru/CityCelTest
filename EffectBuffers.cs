@@ -7,9 +7,9 @@ namespace CityCelTest;
 /// <summary>Tire marks and puffs on the graphics card. Marks are one draw call and one pass over the screen; smoke, exhaust and steam are two more, and one for each shadow map that tire smoke shows in.</summary>
 public sealed class EffectBuffers : IDisposable
 {
-    static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
+    internal static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
         new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 0));
-    static readonly VertexDeclaration PuffDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
+    internal static readonly VertexDeclaration PuffDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
         new VertexElement(16, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 2));
     // Marks first take their strength off the picture's alpha, which stops at 0: that is the cap. Then the picture is darkened by what is left.
     static readonly BlendState Collect = new()
