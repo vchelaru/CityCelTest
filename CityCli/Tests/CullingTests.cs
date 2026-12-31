@@ -127,7 +127,7 @@ public class CullingTests
         PlainCulling plain = new();
         var hub = source.Ask(0).Result.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
         var avenue = new Flat((float)hub.X - 5.3f, (float)hub.Y - 190);
-        int frame = 0, copies = 0, hidden = 0, fading = 0, worlds = 0;
+        int frame = 0, copies = 0, fronts = 0, hidden = 0, fading = 0, worlds = 0;
         Batch[]? last = null;
 
         void Frame(Flat at, float height, Vector3 ahead, double hour)
@@ -160,6 +160,7 @@ public class CullingTests
             plain.Find(batches, now, null, null);
             var expected = Found(batches, plain.Places, plain.Closest);
             copies += plain.Count;
+            fronts += plain.LeftOver;
             hidden += plain.LeftOut;
             fading += batches.Sum(b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3]);
             foreach (var b in batches) b.Left = 1;                        // the first way took some of it
@@ -167,7 +168,7 @@ public class CullingTests
             var found = Found(batches, culling.Places, culling.Closest);
             foreach (var (e, f) in expected.Zip(found)) Assert.True(e == f, $"picture {frame}: {f}, and it should be {e}");
             Assert.Equal(expected.Count, found.Count);
-            Assert.Equal(plain.Count, culling.Count);
+            Assert.Equal(plain.Count - plain.LeftOver, culling.Count);
             frame++;
         }
 
@@ -178,6 +179,7 @@ public class CullingTests
         for (int i = 0; i < 6; i++) Frame(north + new Flat(0, i * 20), 2, new(MathF.Sin(i), MathF.Cos(i), 0), 14);
         for (int i = 0; i < 4; i++) Frame(avenue + new Flat(0, 100 + i * 7), 2.5f, new(0, i % 2 == 0 ? 1 : -1, 0), 14);
         Assert.True(worlds >= 3, $"{worlds} worlds");
+        Assert.True(fronts > 100, $"{fronts} shop fronts");
         Assert.True(hidden > 10000, $"{hidden} copies behind walls");
         Assert.True(copies > 100000 && fading > 100, $"{copies} copies, {fading} that change");
     }

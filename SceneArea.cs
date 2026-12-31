@@ -34,10 +34,11 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
     readonly List<Fronts.Joined> _fronts = new();
     int _joined;
 
-    /// <summary>The models that the shop fronts share, for all that are loaded. In short steps, with null for those that have no result. Not while others load.</summary>
+    /// <summary>The models that the shop fronts share, for all that are loaded. In short steps, with null for those that have no result.</summary>
     public IEnumerable<Fronts.Joined[]?> Fronts()
     {
-        var all = _models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray();
+        CelModel[] all;
+        lock (_models) all = _models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray();
         if (all.Length != _joined)
         {
             _now.Clear();

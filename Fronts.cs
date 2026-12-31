@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CityGen;
 using Microsoft.Xna.Framework;
@@ -39,12 +40,19 @@ sealed class Fronts
         public float[] CasterSizes { get; init; } = [];
     }
 
-    /// <summary>Alphas: of its three colors, which are no color but tell the shader what it is. The corners of a triangle can have different ones, see NightPaint.</summary>
-    readonly record struct Spot(int X, int Y, int Z, ulong Normal, int Alphas = 0);
-    /// <summary>A triangle without its colors, or an edge. Nth: another one at the same place.</summary>
-    readonly record struct Shape(Spot A, Spot B, Spot C, int Size, bool Glass, int Move, int Nth);
-    /// <summary>Colors: of each piece that has it, or null. First: the piece whose triangle or edge it is, and its number there.</summary>
-    sealed record Shared((Color Light, Color Mid, Color Shade)?[] Colors, int First, int At);
+    /// <summary>What a triangle or an edge is but for its colors, as a number of 128 bits, which no two different ones share.</summary>
+    readonly record struct Shape(ulong A, ulong B)
+    {
+        public Shape With(ulong n)
+        {
+            ulong a = (A ^ n) * 0x9E3779B97F4A7C15, b = (BitOperations.RotateLeft(B, 23) + n) * 0xC2B2AE3D27D4EB4F;
+            return new(a ^ a >> 29, b ^ b >> 32);
+        }
+        public Shape With(int a, int b) => With((uint)a | (ulong)(uint)b << 32);
+        public override int GetHashCode() => (int)(A ^ B >> 32);
+    }
+    /// <summary>Colors: of each piece that has it, see Making.ColorOf, or -1. First: the piece whose triangle or edge it is, and its number there. Move: see Moves.</summary>
+    sealed record Shared(int[] Colors, int First, int At, int Move);
 
     /// <summary>In short steps, see Beside.</summary>
     public static IEnumerable<Joined?> Make(ToGraphics? graphics, Palette palette, IEnumerable<CelModel> models)
@@ -76,108 +84,157 @@ sealed class Fronts
         }
 
         static int Round(float x) => (int)MathF.Floor(x * 10000 + .37f);
-        Spot At(int model, Vector3 p, ulong normal, int move, int alphas = 0) => new(Round(p.X - Moves[move] * _widths[_of[model].Width]), Round(p.Y), Round(p.Z), normal, alphas);
+        Shape At(Shape all, int model, Vector3 p, ulong normal, int move, int alphas = 0) => all.With(Round(p.X - Moves[move] * _widths[_of[model].Width]), Round(p.Y)).With(Round(p.Z), alphas).With(normal);
+
+        readonly Dictionary<(uint, uint, uint), int> _known = new();
+        readonly List<(Color Light, Color Mid, Color Shade)> _colors = new();
+        /// <summary>The number of the colors of a corner.</summary>
+        int ColorOf(in SolidVertex v)
+        {
+            const uint rgb = 0xFFFFFF;
+            var key = (v.Light.PackedValue & rgb, v.Mid.PackedValue & rgb, v.Shade.PackedValue & rgb);
+            if (_known.TryGetValue(key, out int n)) return n;
+            _colors.Add((new(v.Light, 255), new(v.Mid, 255), new(v.Shade, 255)));
+            return _known[key] = _colors.Count - 1;
+        }
 
         /// <summary>Finds what the models have in common. shape: of a triangle or an edge of a model, when it moves with the width in one of the ways.</summary>
-        IEnumerable<object?> Find(Dictionary<Shape, Shared> all, Func<int, int> count, Func<int, int, int, Shape> shape, Func<int, int, (Color, Color, Color)> color)
+        IEnumerable<object?> Find(List<Shared> all, Func<int, int> count, Func<int, int, int, Shape> shape, Func<int, int, int> color)
         {
             var has = new Dictionary<Shape, int>();
+            var known = new Dictionary<Shape, Shared>();
             var shapes = new Shape[_models.Length][];
             for (int m = 0; m < _models.Length; m++)
+            {
+                Look(m);
+                yield return null;
+            }
+            for (int m = 0; m < _models.Length; m++)
+            {
+                Take(m);
+                yield return null;
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+            void Look(int m)
             {
                 shapes[m] = new Shape[count(m) * Moves.Length];
                 for (int i = 0; i < shapes[m].Length; i++)
                 {
                     var s = shape(m, i / Moves.Length, i % Moves.Length);
-                    int pieces;
-                    while (has.TryGetValue(s, out pieces) && (pieces >> m & 1) != 0) s = s with { Nth = s.Nth + 1 };
-                    has[s] = pieces | 1 << m;
+                    while (true)
+                    {
+                        ref int pieces = ref CollectionsMarshal.GetValueRefOrAddDefault(has, s, out _);
+                        if ((pieces >> m & 1) == 0) { pieces |= 1 << m; break; }
+                        s = s.With(1);                                   // another one at the same place
+                    }
                     shapes[m][i] = s;
                 }
-                yield return null;
             }
-            for (int m = 0; m < _models.Length; m++)
+
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+            void Take(int m)
             {
                 for (int i = 0; i < shapes[m].Length; i += Moves.Length)
                 {
-                    int best = i;
-                    for (int k = i + 1; k < i + Moves.Length; k++) if (BitOperations.PopCount((uint)has[shapes[m][k]]) > BitOperations.PopCount((uint)has[shapes[m][best]])) best = k;
-                    if (!all.TryGetValue(shapes[m][best], out var shared)) all[shapes[m][best]] = shared = new(new (Color, Color, Color)?[_models.Length], m, i / Moves.Length);
+                    int best = i, most = 0;
+                    for (int k = i; k < i + Moves.Length; k++) if (BitOperations.PopCount((uint)has[shapes[m][k]]) is var pieces && pieces > most) (best, most) = (k, pieces);
+                    ref var shared = ref CollectionsMarshal.GetValueRefOrAddDefault(known, shapes[m][best], out _);
+                    if (shared == null)
+                    {
+                        all.Add(shared = new(new int[_models.Length], m, i / Moves.Length, best - i));
+                        Array.Fill(shared.Colors, -1);
+                    }
                     shared.Colors[m] = color(m, i / Moves.Length);
                 }
-                yield return null;
             }
         }
 
-        /// <summary>The colors of the kinds at one width, or null when one of them doesn't have it.</summary>
-        (Color, Color, Color)[]? Row(Shared s, int width)
+        /// <summary>The colors of the kinds at one width as one number, 7 bits for each. 0: one of them doesn't have it.</summary>
+        ulong Row(Shared s, int width)
         {
-            var row = new (Color, Color, Color)[_kinds.Length];
+            ulong row = 0;
             for (int m = 0; m < _of.Length; m++)
                 if (_of[m].Width == width)
-                    if (s.Colors[m] is { } c) row[_of[m].Kind] = c; else return null;
+                    if (s.Colors[m] >= 0) row |= (ulong)(s.Colors[m] + 1) << 7 * _of[m].Kind; else return 0;
             return row;
+        }
+        static int InRow(ulong row, int kind) => (int)(row >> 7 * kind & 127) - 1;
+        bool OneColor(ulong row)
+        {
+            for (int k = 1; k < _kinds.Length; k++) if (InRow(row, k) != InRow(row, 0)) return false;
+            return true;
         }
 
         /// <summary>Whose it is, as few times as possible: for which kind and width (-1: all), and its color or its slot.</summary>
-        IEnumerable<(int Kind, int Width, (Color, Color, Color) Color, int Slot)> Whose(Shared s, List<string> slots)
+        IEnumerable<(int Kind, int Width, int Color, int Slot)> Whose(Shared s, ulong[] slots)
         {
             // all kinds together, at all widths or at some
-            var rows = Enumerable.Range(0, _widths.Length).Select(w => Row(s, w)).ToArray();
-            bool same = Array.TrueForAll(rows, r => r != null && r.SequenceEqual(rows[0]!));
-            for (int w = 0; w < (same ? 1 : rows.Length); w++)
+            ulong first = Row(s, 0);
+            bool same = first != 0;
+            for (int w = 1; w < _widths.Length; w++) same &= Row(s, w) == first;
+            for (int w = 0; w < (same ? 1 : _widths.Length); w++)
             {
-                if (rows[w] is not { } row) continue;
-                int width = same ? -1 : w, slot = slots.IndexOf(Told(row));
-                if (slot >= 0 || Array.TrueForAll(row, c => c == row[0])) yield return (-1, width, row[0], slot + 1);
-                else for (int k = 0; k < _kinds.Length; k++) yield return (k, width, row[k], 0);
+                ulong row = Row(s, w);
+                if (row == 0) continue;
+                int width = same ? -1 : w, slot = Array.IndexOf(slots, row);
+                if (slot >= 0 || OneColor(row)) yield return (-1, width, InRow(row, 0), slot + 1);
+                else for (int k = 0; k < _kinds.Length; k++) yield return (k, width, InRow(row, k), 0);
             }
+            if (same) yield break;
             // and what only some kinds have
             for (int k = 0; k < _kinds.Length; k++)
             {
-                var own = Enumerable.Range(0, _of.Length).Where(m => _of[m].Kind == k && s.Colors[m] != null && rows[_of[m].Width] == null).ToArray();
-                if (own.Length == _widths.Length && Array.TrueForAll(own, m => s.Colors[m] == s.Colors[own[0]])) yield return (k, -1, s.Colors[own[0]]!.Value, 0);
-                else foreach (int m in own) yield return (k, _of[m].Width, s.Colors[m]!.Value, 0);
+                int color = -1, count = 0;
+                bool one = true;
+                for (int m = 0; m < _of.Length; m++)
+                    if (_of[m].Kind == k && s.Colors[m] >= 0 && Row(s, _of[m].Width) == 0)
+                    {
+                        one &= count++ == 0 || s.Colors[m] == color;
+                        color = s.Colors[m];
+                    }
+                if (one && count == _widths.Length) yield return (k, -1, color, 0);
+                else for (int m = 0; m < _of.Length; m++) if (_of[m].Kind == k && s.Colors[m] >= 0 && Row(s, _of[m].Width) == 0) yield return (k, _of[m].Width, s.Colors[m], 0);
             }
         }
 
-        static string Told((Color, Color, Color)[] row) => string.Join(' ', row);
-        int? Number((Color Light, Color Mid, Color Shade) c) => _numbers.TryGetValue((c.Light.ToVector3(), c.Mid.ToVector3(), c.Shade.ToVector3()), out int n) ? n : null;
+        /// <summary>The paint of a copy that has these colors, from 1 on, or 0.</summary>
+        int Paint(int color) => _colors[color] is var (light, mid, shade) && _numbers.TryGetValue((light.ToVector3(), mid.ToVector3(), shade.ToVector3()), out int n) ? n + 1 : 0;
 
         public IEnumerable<Joined?> Steps(ToGraphics? graphics)
         {
             var from = Array.ConvertAll(_models, m => m.Source!);
-            static (Color, Color, Color) Plain(in SolidVertex v) => (new(v.Light, 255), new(v.Mid, 255), new(v.Shade, 255));
-            Dictionary<Shape, Shared> faces = new(), lines = new(), solids = new();
+            List<Shared> faces = new(), lines = new(), solids = new();
             Shape Face(int m, int t, int move, bool looks)
             {
                 var s = from[m];
-                Spot Of(int k) => s.Corners[s.Index[t * 3 + k]] is var c ? At(m, c.Position, c.Normal.PackedValue, move, looks ? c.Light.A | c.Mid.A << 8 | c.Shade.A << 16 : 0) : default;
-                return new(Of(0), Of(1), Of(2), Round((t < s.Sizes.Length ? s.Sizes[t] : s.Glass[t - s.Sizes.Length]) / 10), t >= s.Sizes.Length, move, 0);
+                var all = new Shape(1, 2).With(Round((t < s.Sizes.Length ? s.Sizes[t] : s.Glass[t - s.Sizes.Length]) / 10), t < s.Sizes.Length ? move : move + Moves.Length);
+                for (int k = 0; k < 3; k++)
+                {
+                    ref var c = ref s.Corners[s.Index[t * 3 + k]];
+                    // the alphas are no color, but tell the shader what it is. The corners of a triangle can have different ones, see NightPaint
+                    all = At(all, m, c.Position, c.Normal.PackedValue, move, looks ? c.Light.A | c.Mid.A << 8 | c.Shade.A << 16 : 0);
+                }
+                return all;
             }
-            foreach (var _ in Find(faces, m => from[m].Index.Length / 3, (m, t, move) => Face(m, t, move, true), (m, t) => Plain(from[m].Corners[from[m].Index[t * 3]]))) yield return null;
+            foreach (var _ in Find(faces, m => from[m].Index.Length / 3, (m, t, move) => Face(m, t, move, true), (m, t) => ColorOf(from[m].Corners[from[m].Index[t * 3]]))) yield return null;
+            if (_colors.Count > 126) throw new InvalidDataException($"shop fronts have {_colors.Count} colors, and Row has room for 126");
             // shadows have no colors, so there more of it is the same
-            foreach (var _ in Find(solids, m => from[m].Sizes.Length, (m, t, move) => Face(m, t, move, false), (_, _) => default)) yield return null;
+            foreach (var _ in Find(solids, m => from[m].Sizes.Length, (m, t, move) => Face(m, t, move, false), (_, _) => 0)) yield return null;
             foreach (var _ in Find(lines, m => from[m].Edges.Length, (m, e, move) =>
             {
                 ref var l = ref from[m].Edges[e];
                 static ulong Way(Vector3 n) => new Microsoft.Xna.Framework.Graphics.PackedVector.NormalizedShort4(new Vector4(n, 0)).PackedValue;
-                return new(At(m, l.A, Way(l.N0), move), At(m, l.B, Way(l.N1), move), new(Round(l.Always), Round(l.Width), Round(l.Lift), 0), Round(l.Size / 10), false, move, 0);
-            }, (_, _) => default)) yield return null;
+                return At(At(new Shape(1, 2).With(Round(l.Size / 10), move).With(Round(l.Always), Round(l.Width)).With(Round(l.Lift), 0), m, l.A, Way(l.N0), move), m, l.B, Way(l.N1), move);
+            }, (_, _) => 0)) yield return null;
 
             // the colors that take the most triangles become paints of the copy, as each of the three slots saves as many copies of a triangle as there are kinds
-            var slots = faces.Values.SelectMany(s => Enumerable.Range(0, _widths.Length).Select(w => Row(s, w)))
-                .Where(r => r != null && !Array.TrueForAll(r, c => c == r[0]) && Array.TrueForAll(r, c => Number(c) != null)).Select(r => Told(r!))
-                .GroupBy(r => r).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(3).Select(g => g.Key).ToList();
-            var painted = new Vector4[_kinds.Length];
-            foreach (var s in faces.Values)
+            var rows = new Dictionary<ulong, int>();
+            foreach (var s in faces)
                 for (int w = 0; w < _widths.Length; w++)
-                    if (Row(s, w) is { } row && slots.IndexOf(Told(row)) is >= 0 and var slot)
-                        for (int k = 0; k < row.Length; k++)
-                        {
-                            float number = Number(row[k])!.Value + 1;
-                            if (slot == 0) painted[k].X = number; else if (slot == 1) painted[k].Y = number; else painted[k].Z = number;
-                        }
+                    if (Row(s, w) is > 0 and var row && !OneColor(row)) CollectionsMarshal.GetValueRefOrAddDefault(rows, row, out _)++;
+            var slots = rows.Where(r => Enumerable.Range(0, _kinds.Length).All(k => Paint(InRow(r.Key, k)) > 0)).OrderByDescending(r => r.Value).ThenBy(r => r.Key).Take(3).Select(r => r.Key).ToArray();
+            float Painted(int slot, int kind) => slot < slots.Length ? Paint(InRow(slots[slot], kind)) : 0;
             yield return null;
 
             Vector3 Put(int model, Vector3 p, int move, int kind, int width) =>
@@ -188,13 +245,14 @@ sealed class Fronts
             float[][] sizes = [[], []];
             List<int> casters = new();
             List<float> casterSizes = new();
-            void Add(List<int> to, Shape shape, Shared face, int kind, int width, (Color, Color, Color) color, int slot)
+            void Add(List<int> to, Shared face, int kind, int width, int color, int slot)
             {
+                var (light, mid, shade) = _colors[color];
                 for (int k = 0; k < 3; k++)
                 {
                     var v = from[face.First].Corners[from[face.First].Index[face.At * 3 + k]];
-                    v.Position = Put(face.First, v.Position, shape.Move, kind, width);
-                    (v.Light, v.Mid, v.Shade) = (new(color.Item1, v.Light.A), new(color.Item2, slot > 0 ? slot : v.Mid.A), new(color.Item3, v.Shade.A));
+                    v.Position = Put(face.First, v.Position, face.Move, kind, width);
+                    (v.Light, v.Mid, v.Shade) = (new(light, v.Light.A), new(mid, slot > 0 ? slot : v.Mid.A), new(shade, v.Shade.A));
                     var key = (v.Position, v.Normal.PackedValue, v.Light.PackedValue, v.Mid.PackedValue, v.Shade.PackedValue);
                     if (!known.TryGetValue(key, out int at))
                     {
@@ -207,39 +265,37 @@ sealed class Fronts
             for (int glass = 0; glass < 2; glass++)
             {
                 var own = new List<float>();
-                float Size(Shape s, Shared f) => s.Glass ? from[f.First].Glass[f.At - from[f.First].Sizes.Length] : from[f.First].Sizes[f.At];
-                foreach (var (shape, face) in faces.Where(f => f.Key.Glass == (glass == 1)).OrderByDescending(f => Size(f.Key, f.Value)))
-                {
+                float Size(Shared f) => glass == 1 ? from[f.First].Glass[f.At - from[f.First].Sizes.Length] : from[f.First].Sizes[f.At];
+                foreach (var face in faces.Where(f => f.At >= from[f.First].Sizes.Length == (glass == 1)).OrderByDescending(Size))
                     foreach (var (kind, width, color, slot) in Whose(face, slots))
                     {
-                        own.Add(Size(shape, face));
-                        Add(index, shape, face, kind, width, color, slot);
+                        own.Add(Size(face));
+                        Add(index, face, kind, width, color, slot);
                     }
-                }
                 sizes[glass] = own.ToArray();
                 yield return null;
             }
-            foreach (var (shape, solid) in solids.OrderByDescending(f => from[f.Value.First].Sizes[f.Value.At]))
+            foreach (var solid in solids.OrderByDescending(f => from[f.First].Sizes[f.At]))
                 foreach (var (kind, width, _, _) in Whose(solid, []))
                 {
                     if (kind >= 0 && from[solid.First].Sizes[solid.At] < Letter) continue;
                     casterSizes.Add(from[solid.First].Sizes[solid.At]);
-                    Add(casters, shape, solid, kind, width, Plain(from[solid.First].Corners[from[solid.First].Index[solid.At * 3]]), 0);
+                    Add(casters, solid, kind, width, 0, 0);
                 }
             yield return null;
             var edges = new List<Edge>();
-            foreach (var (shape, line) in lines.OrderByDescending(l => from[l.Value.First].Edges[l.Value.At].Size))
+            foreach (var line in lines.OrderByDescending(l => from[l.First].Edges[l.At].Size))
                 foreach (var (kind, width, _, _) in Whose(line, []))
                 {
                     var e = from[line.First].Edges[line.At];
-                    edges.Add(e with { A = Put(line.First, e.A, shape.Move, kind, width), B = Put(line.First, e.B, shape.Move, kind, width) });
+                    edges.Add(e with { A = Put(line.First, e.A, line.Move, kind, width), B = Put(line.First, e.B, line.Move, kind, width) });
                 }
             yield return null;
             CelModel model = null!;
             foreach (var step in CelModel.Joined(graphics, "fronts_" + string.Join('_', _kinds), new(corners.ToArray(), index.ToArray(), edges.ToArray(), sizes[0], sizes[1]) { Casters = casters.ToArray(), CasterSizes = casterSizes.ToArray() }))
                 if (step == null) yield return null; else model = step;
             yield return new(model, Array.ConvertAll(_models, m => m.Name),
-                Array.ConvertAll(_of, o => new Front(painted[o.Kind] + new Vector4(1000 * (o.Kind + 1 + (Kinds + 1) * (o.Width + 1)), 0, 0, 0), _widths[o.Width])));
+                Array.ConvertAll(_of, o => new Front(new(1000 * (o.Kind + 1 + (Kinds + 1) * (o.Width + 1)) + Painted(0, o.Kind), Painted(1, o.Kind), Painted(2, o.Kind), 0), _widths[o.Width])));
         }
     }
 }

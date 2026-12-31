@@ -215,7 +215,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             {
                 // nobody drives yet, so all processors can work on it
                 IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
-                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
+                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Append(_models.Fronts()).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
                 _jobs += models.Length + 20 * (rest.Length - woods.Length) + 2 * woods.Length;
                 foreach (var jobs in new[] { models, rest })
                     if (!Beside.Alone) AtOnce(jobs);
