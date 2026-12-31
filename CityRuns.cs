@@ -464,6 +464,13 @@ public sealed class CityRuns
             case var _ when place.Split('.', ' ') is [var town, var street, var at, "ahead" or "back"]:
                 var (t, _) = OnLand(new("", "", 0, 0, 0, In: town, Street: (street, float.Parse(at, System.Globalization.CultureInfo.InvariantCulture), place.EndsWith("back"))), region);
                 return (new(t.X, t.Y), MathHelper.ToRadians(t.Degrees));
+            // a road between towns, as in Asahi at 8560 toward Shinto: in its outer lane, meters from the town that the plan names first
+            case var _ when place.Split(' ') is [var road, "at", var m, "toward", var to] && region.Freeways.Find(f => f.Plan.Name == road) is { } f:
+                double along = double.Parse(m, System.Globalization.CultureInfo.InvariantCulture);
+                bool on = to == f.Plan.To.Hub.Name;
+                var way = f.Line.Way(along);
+                var (x, y) = f.Line.At(along, on ? f.Lane(1, along) : -f.Lane(1, along));
+                return (new((float)x, (float)y), MathF.Atan2((float)(on ? way.Y : -way.Y), (float)(on ? way.X : -way.X)));
             default: throw new FormatException($"no place is called {place}");
         }
     }
