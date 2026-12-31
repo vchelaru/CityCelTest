@@ -57,15 +57,22 @@ public sealed partial class CityGame
             return Drive(seconds);
         }
 
+        /// <summary>For the other copies, who see it when it is whole.</summary>
+        void Give(string file, string text)
+        {
+            File.WriteAllText(At("new.txt"), text);
+            File.Move(At("new.txt"), At(file));
+        }
+
         void Meet(double seconds)
         {
             var me = (ITogether)game;
             me.Typed[PauseMenu.Name] = Names[copy];
             if (copy == 0)
             {
-                if (game._party == null && _done.Add("hosts")) { me.Host(); File.WriteAllText(At("code.txt"), ((Host)game._party!).Code); }
+                if (game._party == null && _done.Add("hosts")) { me.Host(); Give("code.txt", ((Host)game._party!).Code); }
                 if (_start == null && game._party!.There.Count(p => p.Car.Any) == 2 && !File.Exists(At("start.txt")))
-                    File.WriteAllText(At("start.txt"), DateTime.UtcNow.AddSeconds(8).ToString("O"));
+                    Give("start.txt", DateTime.UtcNow.AddSeconds(8).ToString("O"));
             }
             else if (!game.Together && (_joins -= seconds) <= 0 && File.Exists(At("code.txt")))
             {
