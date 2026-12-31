@@ -329,6 +329,8 @@ public sealed class CityRuns
     /// <summary>--large: twenty copies of the region, each built on its own, to try a larger world. Where they stand; empty: only the real one.</summary>
     public readonly Flat[] World = [];
     public readonly bool Ordered;
+    /// <summary>Every shot is the next frame, as when someone plays. Otherwise each stands still for three, so nothing that is left from the frame before shows.</summary>
+    public bool Film { get; init; }
     public readonly bool Bench;
     /// <summary>The one to drive, a file in cars/. Null: the one in handling.txt.</summary>
     public string? Car { get; init; }
@@ -660,7 +662,7 @@ public sealed class CityRuns
             eye = new(car.InWorld.X + b.X * cos - b.Y * sin, car.InWorld.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
         }
         game.Look(eye, target);
-        _wait = 2;
+        _wait = Film ? 0 : 2;
         return true;
     }
 
@@ -713,7 +715,7 @@ public sealed class CityRuns
             if (run < Benches.Length) _timer.Frame(_n % _timer.Length, Benches[run], run % 2 == 1, start, renderer);
         }
         else if (_dir != null && _shot >= 0 && _shot < _shots.Length && _shots[_shot].Drawn is { } drawn) { if (_wait < 2) drawn(renderer); }        // the first after a jump draws more than any while driving
-        else if (_dir != null && _wait == 1 && _shot < _shots.Length)
+        else if (_dir != null && _wait == (Film ? 0 : 1) && _shot < _shots.Length)
         {
             _seen?.Invoke(Capture.Pixels(device));
             if (Sheet != null) Sheet.Add(device, Cell(_shot), Capture.Pixels(device));
