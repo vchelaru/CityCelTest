@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Hail ground](hail-ground.md)
 
-<a href="hail-ground.md"><img src="2026-12-31-hail-ground/strip.jpg" width="360" alt="Hail at 100 %, driving at 100 km/h, a picture every 0.2 s: before on the left, new on the right"></a>
+<a href="hail-ground.md"><img src="2026-12-31-hail-ground/twice.jpg" width="360" alt="How white the ground gets at 100 % hail: with the speckles so far on the left, twice as much on the right"></a>
 
 ## [Multiplayer](multiplayer.md)
 

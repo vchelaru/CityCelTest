@@ -85,10 +85,10 @@ public sealed class RainBuffers : IDisposable
         _hail.Take(count, color);
         Lies = hail.Lying(plan, rain);
         if (Lies == 0) return;
-        float room = Hail.Room(plan, rain) * .55f;
+        float room = Hail.Room(plan, rain) * .39f;
         static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
         _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
-        _white.SetValue(new Vector3(plan.Large / 100, .013f, .7f));
+        _white.SetValue(new Vector3(plan.Large / 100, .026f, .7f));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>
