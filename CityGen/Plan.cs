@@ -62,8 +62,8 @@ public sealed class Road
         return new Strip("", Course, u0 + Lead, u1 + Lead, Math.Min(off0, off1), Math.Max(off0, off1), Math.Min(off0, off1), Math.Max(off0, off1)).Plots();
     }
 
-    /// <summary>The smooth line of a road through these points.</summary>
-    public static Curve Through(IReadOnlyList<(double X, double Y)> p)
+    /// <summary>The ways in which a road through these points begins and ends.</summary>
+    public static ((double X, double Y) From, (double X, double Y) To) Ends(IReadOnlyList<(double X, double Y)> p)
     {
         // it begins and ends on the circle through the three points there
         (double, double) Begin((double X, double Y) a, (double X, double Y) b, (double X, double Y) c)
@@ -72,17 +72,18 @@ public sealed class Road
             double way = Way(a, b) - Math.IEEERemainder(Way(b, c) - Way(a, c), 2 * Math.PI);
             return (Math.Cos(way), Math.Sin(way));
         }
-        (double X, double Y) from, to;
         if (p.Count == 2)
         {
             double dx = p[1].X - p[0].X, dy = p[1].Y - p[0].Y, l = Math.Sqrt(dx * dx + dy * dy);
-            from = to = (dx / l, dy / l);
+            return ((dx / l, dy / l), (dx / l, dy / l));
         }
-        else
-        {
-            from = Begin(p[0], p[1], p[2]);
-            to = Begin(p[^1], p[^2], p[^3]) is var (x, y) ? (-x, -y) : default;
-        }
+        return (Begin(p[0], p[1], p[2]), Begin(p[^1], p[^2], p[^3]) is var (x, y) ? (-x, -y) : default);
+    }
+
+    /// <summary>The smooth line of a road through these points.</summary>
+    public static Curve Through(IReadOnlyList<(double X, double Y)> p)
+    {
+        var (from, to) = Ends(p);
         var all = Sampled(new(p, from, to));
         for (double s = 2; s <= Lead; s += 2)
         {
