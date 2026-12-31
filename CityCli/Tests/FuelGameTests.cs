@@ -15,7 +15,7 @@ public class FuelGameTests
         Assert.Equal("""
             full: 27.0 of 27 l, shows 1.00
             half: 13.5 of 27 l, shows 0.50
-            another_car: 70.0 of 70 l, shows 1.00
+            another_car: 90.0 of 90 l, shows 1.00
             back_in_the_first: 13.5 of 27 l, shows 0.50
             low: 2.7 of 27 l, shows 0.10 lamp
             pedal: 0.0 m/s, 0 rpm
@@ -24,7 +24,7 @@ public class FuelGameTests
             condition: 100
             F_at_night: 27.0 of 27 l, shows 1.00
             pedal: drives True
-            recorded: 10
+            recorded: 11
             """, told.Text, ignoreLineEndingDifferences: true);
     }
 }

@@ -1721,10 +1721,11 @@ static string Fuel(string[] order)
     }
     if (order.Length > 2) game.ChangeTo(order[2]);
     game.At(13);
+    game.FillTank();                                                                 // the tests share this game, and another may have driven
     See("full");
     Leave(.5);
     See("half");
-    game.ChangeTo("van");
+    game.ChangeTo("storm");
     See("another_car");
     game.ChangeTo(order.Length > 2 ? order[2] : "kei");
     See("back_in_the_first");
