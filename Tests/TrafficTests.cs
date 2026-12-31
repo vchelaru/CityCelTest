@@ -188,7 +188,9 @@ public class TrafficTests(ITestOutputHelper output) : TrafficRuns(output)
         Assert.True(hits > 0);
         var read = Session.Read(path);
         Assert.Equal(steps, read.Replay(_ => TinyTown.Ground));
-        Assert.Contains(read.Events, e => e.Kind == "wreck");
+        var again = new Driven(_ => TinyTown.Ground);
+        foreach (var e in read.Events.TakeWhile(e => e.Kind != "back")) again.Take(e);
+        Assert.Equal(hits > 0, again.Traffic!.All.Any(c => c.Wrecked));
         read.Events.RemoveAll(e => e.Kind == "traffic");
         Assert.NotEqual(steps, read.Replay(_ => TinyTown.Ground));
         Directory.Delete(folder, true);
