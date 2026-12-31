@@ -14,7 +14,7 @@ Work out the details yourself: how wide a street is, where cars stand, what a ha
 
 Don't invent story (who people are, why they do something, what happens before or after) until the user says that you are talking about the story. Write down a scene as they told it, and comment only on how it plays.
 
-Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at the newest pictures in `pictures/` (its `README.md` lists the topics, `pictures.tsv` has the captions, and says which are only mocks). Build ideas on what is already there.
+Know the game before you suggest anything. At the start of a session read `README.md` and `talks/sample.txt`, and look at the newest pictures in `pictures/` (its `README.md` lists the topics, `pictures.tsv` has the captions, and says which are only mocks). Build ideas on what is already there, and hold each suggestion for a scene against "What a scene can use today" in `notes.md` before you say it.
 
 What a coder could do (systems, tools, performance, prototypes) goes to the coder as a GitHub issue. New towns are the designer's own: decide their idea and purpose, and have a subagent build them with the `grow-town` skill.
 
