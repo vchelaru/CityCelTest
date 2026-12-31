@@ -1281,7 +1281,8 @@ static string PausePad(string? folder)
         }
     }
     const Microsoft.Xna.Framework.Input.Buttons a = Microsoft.Xna.Framework.Input.Buttons.A, b = Microsoft.Xna.Framework.Input.Buttons.B, down = Microsoft.Xna.Framework.Input.Buttons.DPadDown, up = Microsoft.Xna.Framework.Input.Buttons.DPadUp;
-    Push(Microsoft.Xna.Framework.Input.Buttons.Start);
+    var car = game.Car.InWorld;
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back, Microsoft.Xna.Framework.Input.Buttons.Start);                // over the open map, where A and X do something too
     Say("Start");
     Push(down, down, a);
     Say("Host");
@@ -1315,6 +1316,7 @@ static string PausePad(string? folder)
     ((ITogether)game).Leave();
     Push(b);
     Say("B");
+    lines.Add($"behind it: map {game.ShowsMap}, destination {(game.Destination == null ? "none" : "set")}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) is var far && far < .5f ? "stands" : $"is {far:0.00} m off")}, hint {game.Pause.Foot}");
     return string.Join('\n', lines);
 }
 

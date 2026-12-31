@@ -129,7 +129,8 @@ public class PictureTests
         var (text, code) = f.Draw("pause-pad");
         Assert.True(code == 0, text);
         Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Join, down: Join box 1", "A: Join types 1", "up from the first letter 0: Join types 1", "held: goes on",
-            "address 127.0.0.1, B: Join box 2", "code ACDE7, B: Join Join", "Join, asks the host: Main Resume", "B: closed"], text.Split('\n'));
+            "address 127.0.0.1, B: Join box 2", "code ACDE7, B: Join Join", "Join, asks the host: Main Resume", "B: closed",
+            "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
     [Fact]
