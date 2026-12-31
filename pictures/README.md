@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Cars](cars.md)
 
-<a href="cars.md"><img src="2026-12-31-cars/packages-in-the-game.jpg" width="360" alt="In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van&#x27;s large one comes later"></a>
+<a href="cars.md"><img src="2026-12-31-cars/van-large.jpg" width="360" alt="In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

@@ -1,6 +1,6 @@
 """What the cars carry on a delivery, one piece for each car and size: load_<car>_<small, medium or large>, and without a car's name on the small one,
 as its carbody. Each is built around the body it lies on, with ropes that end at its sides, and holds only what lies on it.
-The van has none for small and medium: those are inside.
+The van has none for small and medium: those are inside. Its large one sticks out between the two open doors of its tail, which are part of the load, on the body carbody_vanopen.
 """
 import math
 
@@ -8,6 +8,7 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import cars
 import kit
 from kit import Mesh
 
@@ -184,8 +185,57 @@ def sits(t, x, size, tilt):
     return Matrix.Translation((x, 0, best)) @ turn
 
 
+def open_van(name):
+    """A wardrobe half in the van, the doors tied together behind it, and a red cloth at its end."""
+    _, y, z0, z1 = cars.VAN_TAIL
+    dims = LARGE["wardrobe"]
+    L, W, H = dims
+    M = Matrix.Translation((-2.30, 0, z0))
+    for o in wardrobe(name, dims): o.matrix_world = M
+    d, tips = Mesh(), []
+    for s in (-1, 1):                                               # the doors, hinged at the edges of the hole
+        a = math.radians(14)
+        out, side = Vector((-math.cos(a), s * math.sin(a), 0)), Vector((math.sin(a), s * math.cos(a), 0))
+        p = Vector((-2.07, s * (y + .045), 0)); w = .60
+        low = [p, p + out * w, p + out * w + side * .05, p + side * .05][::1 if out.cross(side).z > 0 else -1]
+        for za, zb, mat in ((z0 + .02, 1.02, "green"), (1.02, z1, "white")):
+            d.hexa([(v.x, v.y, za) for v in low], [(v.x, v.y, zb) for v in low], mat)
+        for k, face in ((0, -side), (.05, side)):                   # the window, on both sides
+            c0, c1 = p + out * .10 + side * k, p + out * (w - .08) + side * k
+            q = [(c0.x, c0.y, 1.30), (c1.x, c1.y, 1.30), (c1.x, c1.y, 1.80), (c0.x, c0.y, 1.80)]
+            if (Vector(q[1]) - Vector(q[0])).cross(Vector(q[3]) - Vector(q[0])).dot(face) < 0: q = [q[1], q[0], q[3], q[2]]
+            d.solid(q, kit.rounded(0, 0, 1, 1, .08, .08), "glass", .006)
+        for z in (.86, 1.70): d.box(p + side * .02 + Vector((0, 0, z)), (.06, .06, .10), "trim")
+        tips.append(p + out * (w - .05) + side * .05 + Vector((0, 0, 1.16)))
+        d.box(tips[-1], (.10, .035, .05), "trim")
+    d.build(name + "_tail", "cars", .008)
+    m = Mesh()
+    tube(m, tips)
+    end = M.translation.x - L / 2
+    zt = z0 + H + .012
+    for x in (tips[0].x - .10, end + .28):                          # around the wardrobe
+        tube(m, [(x, -W / 2 - .01, z0 - .01), (x, -W / 2 - .01, zt), (x, W / 2 + .01, zt), (x, W / 2 + .01, z0 - .01), (x, -W / 2 - .01, z0 - .01)])
+    for s, tip in zip((-1, 1), tips):                               # from the doors to the rope behind them, and from there down to the bumper
+        tube(m, [tip, (end + .28, s * (W / 2 + .015), z0 + H * .7)])
+        tube(m, [(end + .28, s * (W / 2 + .015), z0), (-2.14, s * .66, .50)])
+        hook(m, (-2.14, s * .66, .50))
+    m.build(name + "_ropes", "cars")
+    c = Mesh()
+    z, x = z0 + H, end - .010
+    c.box((end + .06, 0, z + .012), (.16, .42, .016), "red")
+    folds = [(-.21, .02, .42), (-.07, .07, .39), (.07, .03, .43), (.21, .08, .40)]                      # y, how far out and how far down
+    for (ya, da, la), (yb, db, lb) in zip(folds, folds[1:]):
+        c.hexa([(x - da - .012, ya, z - la), (x - da, ya, z - la), (x - db, yb, z - lb), (x - db - .012, yb, z - lb)],
+               [(x - .012, ya, z + .02), (x, ya, z + .02), (x, yb, z + .02), (x - .012, yb, z + .02)], "red")
+    c.build(name + "_cloth", "cars")
+    return {("_tail", "green"): 1, ("_tail", "white"): 2}           # painted as the van
+
+
 def build(name, car, size):
-    """The body of the car stands there already, and goes when the load has its place on it."""
+    """The body of the car stands there already, and goes when the load has its place on it. Returns the paint slots."""
+    if car == "van":
+        for o in meshes(): bpy.data.objects.remove(o)
+        return open_van(name)
     spec, under = CARS[car], meshes()
     i = ("small", "medium", "large").index(size)
     t = tree(under)
@@ -220,3 +270,4 @@ def build(name, car, size):
     m.build(name + "_ropes", "cars")
     for o in under:
         bpy.data.objects.remove(o)
+    return {}

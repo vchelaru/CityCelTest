@@ -18,9 +18,8 @@ public class PackageTests
         foreach (string file in CityFiles.Cars())
         {
             var values = CarValues.Parse(File.ReadAllText(CityFiles.Root + "/" + file));
-            BentCar Made(string? load) => new(CityFiles.Model(values.Body), values, Folder.Materials, true, load);
-            var bare = Made(null);
-            foreach (var size in Enum.GetValues<LoadSize>()) if (CityFiles.Load(values, size) is { } load) yield return (load, bare, Made(CityFiles.Model(load)));
+            BentCar Made(LoadSize size, string? load) => new(CityFiles.Model(CityFiles.Body(values, size)), values, Folder.Materials, true, load);
+            foreach (var size in Enum.GetValues<LoadSize>()) if (CityFiles.Load(values, size) is { } load) yield return (load, Made(size, null), Made(size, CityFiles.Model(load)));
         }
     }
 
@@ -28,7 +27,7 @@ public class PackageTests
     [Fact]
     public void A_package_changes_nothing_else_about_the_car()
     {
-        Assert.Equal(18, All.Length);
+        Assert.Equal(19, All.Length);
         foreach (var (name, bare, car) in All)
         {
             Assert.True(bare.PaintColor() == car.PaintColor(), name);
@@ -36,6 +35,14 @@ public class PackageTests
             Assert.True(bare.Body.PartOf.Append(Part.Load).ToHashSet().SetEquals(car.Body.PartOf), name);
             Assert.True(bare.Body.TrimOf.ToHashSet().SetEquals(car.Body.TrimOf), name);
         }
+    }
+
+    /// <summary>The wardrobe goes through the tail of the van, so nothing of the body is there.</summary>
+    [Fact]
+    public void The_van_is_open_behind_for_a_large_one()
+    {
+        var body = All.Single(c => c.Name == "load_van_large").Bare.Body;
+        Assert.DoesNotContain(body.Rest, p => p.X < -1.9f && MathF.Abs(p.Y) < .55f && p.Z is > .75f and < 1.85f);
     }
 
     [Fact]

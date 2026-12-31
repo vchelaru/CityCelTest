@@ -66,7 +66,7 @@ public sealed partial class CityGame
 
         IEnumerable<BentCar?> Steps()
         {
-            var bend = new BentCar(CityFiles.Model(values.Body), values, palette, on);
+            var bend = new BentCar(CityFiles.Model(CityFiles.Body(values, load)), values, palette, on);
             yield return null;
             foreach (var _ in Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)])) yield return null;
             yield return bend;
@@ -79,7 +79,7 @@ public sealed partial class CityGame
         var (file, values) = _cars[which];
         if (_loaded.TryGetValue((file, load), out var known)) return known;
         List<Action<GraphicsDevice>> upload = [];
-        return _loaded[(file, load)] = (Beside.Do(CelModel.Steps(upload.Add, CityFiles.Model(values.Body), _scene.Palette, CityFiles.Model(CityFiles.Load(values, load)!))), upload);
+        return _loaded[(file, load)] = (Beside.Do(CelModel.Steps(upload.Add, CityFiles.Model(CityFiles.Body(values, load)), _scene.Palette, CityFiles.Model(CityFiles.Load(values, load)!))), upload);
     }
 
     /// <summary>The same, once it can be drawn. Until then null.</summary>
