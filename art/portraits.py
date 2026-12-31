@@ -1,7 +1,8 @@
 """The faces of the dialog box: draws people with the game's own renderer and cuts them to a circle.
 
-Run:  python art/portraits.py [who[:mood] ...]        writes Content/Portraits/<who>_<mood>.png, without names all of FACES
-Blender and citycli do the drawing. To add somebody: a line in CAST of cast.py, and one here. The first mood is the one that a line without a mood gets.
+Run:  python art/portraits.py [who[:mood] ...]        writes Content/Portraits/<who>_<mood>.png, without names all of FACES,
+                                                       and <who>.png, which a line gets without a mood or with one that has no picture
+Blender and citycli do the drawing. To add somebody: a line in CAST of cast.py, and one here. The first mood is also <who>.png.
 """
 import os
 import subprocess
@@ -15,7 +16,7 @@ BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blende
 FACES = {
     "mom": (("calm", "brave", "happy"), 1.36, .262),
     "dad": (("worried", "pleading", "relieved"), 1.525, .262),
-    "neighbor": (("sleepy", "surprised", "determined"), 1.345, .262),
+    "neighbor": (("determined", "sleepy", "surprised"), 1.345, .262),
 }
 DRAWN = {"sleepy": "drowsy"}                    # what people.py calls it, where that differs
 SIZE, UP, FAR = 256, 4, 6.0                     # pixels in the game, how much larger it is drawn, and meters from the camera
@@ -44,7 +45,9 @@ def main():
         circle = Image.new("L", (n, n))
         ImageDraw.Draw(circle).ellipse((0, 0, n - 1, n - 1), fill=255)
         im.putalpha(circle)
-        im.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(out, f"{who}_{mood}.png"), optimize=True)
+        im = im.resize((SIZE, SIZE), Image.LANCZOS)
+        for name in (f"{who}_{mood}", who) if mood == FACES[who][0][0] else (f"{who}_{mood}",):
+            im.save(os.path.join(out, name + ".png"), optimize=True)
 
 
 if __name__ == "__main__":

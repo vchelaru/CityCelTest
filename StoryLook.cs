@@ -24,7 +24,9 @@ public sealed partial class StoryView
     sealed record Row(ContainerRuntime Back, RectangleRuntime Mark, TextRuntime Text, TextRuntime? Number = null);
     sealed record ListRow(ContainerRuntime Back, RectangleRuntime Mark, TextRuntime Text, TextRuntime Step, RectangleRuntime Badge, TextRuntime State, TextRuntime Shown);
     /// <summary>Fit: after its choices changed.</summary>
-    sealed record Box(DialogBox Dialog, TextRuntime Name, TextRuntime Text, ContainerRuntime More, ContainerRuntime Answers, Row[] Rows, Action? Fit = null);
+    sealed record Box(DialogBox Dialog, TextRuntime Name, TextRuntime Text, ContainerRuntime More, ContainerRuntime Answers, Row[] Rows, Face Face, Action? Fit = null);
+    /// <summary>Of who speaks. Unknown is there as long as nobody has drawn them.</summary>
+    sealed record Face(SpriteRuntime Picture, TextRuntime Unknown);
     sealed record Hint(ContainerRuntime All, ContainerRuntime Key, TextRuntime Text);
     sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step);
     sealed record QuestList(ContainerRuntime All, ListRow[] Rows, TextRuntime Foot)
@@ -46,7 +48,7 @@ public sealed partial class StoryView
         all.Visible = false;
         _root.AddChild(all);
         Panel(all, 14, _palette);
-        Portrait(all, 26, 25, 144);
+        var face = Portrait(all, 26, 25, 144);
         var text = Text(27, Color.White);
         (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, 38, -270, DimensionUnitType.RelativeToParent, 128, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
@@ -62,7 +64,7 @@ public sealed partial class StoryView
         var stack = Stack(answers, 12);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, 22, 9)).ToArray();
         var more = More(all, -40, -30);                                          // before the DialogBox, which looks for it
-        return new(new DialogBox(all), name, text, more, answers, rows);
+        return new(new DialogBox(all), name, text, more, answers, rows, face);
     }
 
     Box MakeRadio()
@@ -74,7 +76,7 @@ public sealed partial class StoryView
         all.Visible = false;
         _root.AddChild(all);
         Panel(all, 12, _palette);
-        Portrait(all, 17, 19, 74);
+        var face = Portrait(all, 17, 19, 74);
         var name = Text(17, Orange);
         (name.X, name.Y) = (106, 18);
         var line = Bare();                                       // the speaker's name with what it is beside it
@@ -97,7 +99,7 @@ public sealed partial class StoryView
         all.AddChild(answers);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(answers, i, 18, 6, true)).ToArray();
         var more = More(all, -28, -20);
-        return new(new DialogBox(all), name, text, more, answers, rows, () => all.Height = 58 + RadioText + (answers.Visible ? answers.AbsoluteHeight + 6 : 0));
+        return new(new DialogBox(all), name, text, more, answers, rows, face, () => all.Height = 58 + RadioText + (answers.Visible ? answers.AbsoluteHeight + 6 : 0));
     }
 
     QuestPlate MakeQuest()
@@ -187,7 +189,7 @@ public sealed partial class StoryView
     }
 
     /// <summary>The place for a picture of who speaks.</summary>
-    void Portrait(ContainerRuntime parent, float x, float y, float size)
+    Face Portrait(ContainerRuntime parent, float x, float y, float size)
     {
         float thin = Math.Max(size / 144, .75f);
         foreach (var (inside, color) in new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) })
@@ -196,6 +198,18 @@ public sealed partial class StoryView
         empty.Text = "?";
         (empty.XOrigin, empty.YOrigin, empty.X, empty.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, x + size / 2, y + size / 2);
         parent.AddChild(empty);
+        float edge = 11 * thin;
+        var picture = new SpriteRuntime { X = x + edge, Y = y + edge, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = size - 2 * edge, Height = size - 2 * edge, Visible = false };
+        parent.AddChild(picture);
+        return new(picture, empty);
+    }
+
+    /// <summary>The pictures are round already, see art/portraits.py.</summary>
+    static void Show(Face face, string speaker, string mood)
+    {
+        var file = CityFiles.Portrait(speaker, mood);
+        if (file != null) face.Picture.SourceFileName = file;
+        (face.Picture.Visible, face.Unknown.Visible) = (file != null, file == null);
     }
 
     /// <summary>small: only as wide as its text.</summary>
