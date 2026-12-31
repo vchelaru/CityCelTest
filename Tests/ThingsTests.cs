@@ -254,8 +254,10 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         }
         Drive(null, out _, out _);
         var things = Of(many);
-        var without = Drive(null, out long usual, out var alone);
-        var with = Drive(things, out long bytes, out var time);
+        var without = Drive(null, out _, out var alone);
+        var with = Drive(things, out _, out var time);
+        long Bytes(Movables? t) => Allocations.Least(() => { Drive(t, out long b, out _); return b; });
+        long usual = Bytes(null), bytes = Bytes(things);
         output.WriteLine($"1200 steps: {alone.TotalMilliseconds:0.0} ms without, {time.TotalMilliseconds:0.0} ms with 20000 things; {bytes - usual} bytes more");
         Assert.Equal(without, with);
         Assert.Equal(0, things.Awake);
@@ -269,11 +271,8 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         var world = new Level();
         t.WakeAll();
         for (int i = 0; i < 60; i++) t.Step(Frame, world);
-        t.Reset();
-        t.WakeAll();
-        long bytes = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 30; i++) t.Step(Frame, world);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        Assert.Equal(0, Allocations.Least(() => { for (int i = 0; i < 30; i++) t.Step(Frame, world); },
+            before: () => { t.Reset(); t.WakeAll(); }));
     }
 
     [Fact]

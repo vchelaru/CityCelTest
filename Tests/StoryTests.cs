@@ -293,9 +293,7 @@ public class StoryTests
     {
         var story = new Story(Book(Stops));
         story.Drive(new(30, 0), 9);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) story.Drive(new(30, i % 9), 9);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Allocations.Least(() => { for (int i = 0; i < 1000; i++) story.Drive(new(30, i % 9), 9); }));
     }
 
     // ------------------------------------------------------------ mistakes in the files

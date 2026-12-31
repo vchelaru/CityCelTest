@@ -250,8 +250,7 @@ public class EffectTests
         Assert.Equal(0, grass.Puffs);
         // no garbage, and the cars move as they do without
         var without = HitSide(kind, 50, effect: false);
-        // the least of some runs: a collection in the middle of one changes the count, which has happened with and without the effects
-        long Least(bool effect) => Enumerable.Range(0, 4).Min(_ => HitSide(kind, 50, effect: effect).Bytes);
+        long Least(bool effect) => Allocations.Least(() => HitSide(kind, 50, effect: effect).Bytes, of: 4);
         Assert.Equal(Least(false), Least(true));
         Assert.Equal(without.Things.Place(0, default), hard.Things.Place(0, default));
     }
