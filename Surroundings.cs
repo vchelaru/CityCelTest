@@ -265,7 +265,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         {
             foreach (var f in step ?? [])
                 if (batches.Where(b => Array.IndexOf(f.Pieces, b.Model.Name) >= 0).ToArray() is { Length: > 0 } own)
-                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])));
+                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])) { Far = f.Far });
             yield return false;
         }
         CasterKin.Join(batches);                           // before those that are drawn already

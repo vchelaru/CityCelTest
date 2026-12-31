@@ -18,7 +18,7 @@ far_hiraya b75257c7021d2278
 far_kurashop 6526b03d7bdaa65b
 far_mushiko a3ac9ece8dace4e7
 far_oldbank a7bb7cacb140604b
-far_pencil fe3edf0d53b30a8f
+far_pencil d0e07f1cd8249faa
 far_sakagura f3e4b547289553e9
 far_sangai 44ea82c5e41e6a99
 far_slittower feb955fc87c40cfc
@@ -32,7 +32,7 @@ hotspring 76cf583cc0ddaa90
 kurashop 6526b03d7bdaa65b
 mushiko a3ac9ece8dace4e7
 oldbank a7bb7cacb140604b
-pencil fe3edf0d53b30a8f
+pencil d0e07f1cd8249faa
 ribtower 3530b49f923e3077
 ryokan 89e64123473be4c3
 sakagura f3e4b547289553e9

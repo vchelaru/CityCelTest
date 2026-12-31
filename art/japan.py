@@ -142,12 +142,10 @@ class Site:
     def door(self, wall, u, w=1.8, h=2.1, frame="chrome", glass="towerglass", base=.15):
         z = base + h / 2
         self.slab(wall, u, z, w + .2, h + .1, .05, frame)
-        if far():
-            self.slab(wall, u, z, w - .2, h - .14, .03, glass, .05)
-            return
         for s in (-1, 1):
             self.slab(wall, u + s * w / 4, z, w / 2 - .1, h - .14, .03, glass, .05)
-            self.slab(wall, u + s * .10, z, .04, .4, .05, "bumper", .08)
+            if not far():
+                self.slab(wall, u + s * .10, z, .04, .4, .05, "bumper", .08)
 
     def awning(self, wall, u, z, w, reach, colors, drop=.45):
         o, n = wall
