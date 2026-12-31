@@ -15,7 +15,6 @@ namespace CityCelTest;
 sealed class SharedTraffic
 {
     const float Step = (float)Car.Step;
-    const float Close = 60;                              // m, inside of which a car is shown where it should be now, and not where it was a moment ago
     const float Farthest = 1000;                         // m from a player: beyond that no car is told
     const double Gone = 2.5, Lost = .6;                  // s without news until a car isn't there any more, and until the host takes one back
     const double Asks = .6;                              // s in which the host has to agree that a car is moved here
@@ -298,7 +297,7 @@ sealed class SharedTraffic
     Pose Show(Smooth net, TrafficCar c)
     {
         var here = _car.Latest.InWorld;
-        net.Lead = Math.Abs(net.Newest.X - here.X) + Math.Abs(net.Newest.Y - here.Y) < Close ? 1 : 0;
+        net.Meets(Math.Abs(net.Newest.X - here.X) + Math.Abs(net.Newest.Y - here.Y), _car.Motion.Velocity.Length());
         return net.Show(_time);
     }
 

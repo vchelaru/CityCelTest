@@ -24,7 +24,8 @@ public sealed partial class CityGame
     TimeSpan _sleeps;                                                    // of a window without focus, while nobody else is there
     /// <summary>Only for this computer, as when two games on it play together: Windows doesn't ask about its firewall then.</summary>
     readonly bool _local = Environment.GetCommandLineArgs().Contains("--local");
-    double _partyTime;                                                   // that the cars go by
+    double _partyTime;                                                   // that the cars go by: the real one, because MonoGame's gives a frame half a second at most, and the others would see this car elsewhere after a longer one
+    static readonly long Began = System.Diagnostics.Stopwatch.GetTimestamp();
     ulong _hostHas;                                                      // files, by its last word. 0: the same as here
     byte _put;                                                           // how often the car was put somewhere
     bool _arrives;                                                       // it has joined, and is not beside the host yet
@@ -160,12 +161,12 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ in every frame
-    void StepParty(float seconds)
+    void StepParty()
     {
         if (_late.Count > 0) DropLate();
         _otherCars?.Begin(_partyTime);
         _shared?.Begin(_partyTime);
-        _partyTime += seconds;
+        _partyTime = System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds;
         if (_looksUp is { IsCompleted: true } found)
         {
             _looksUp = null;

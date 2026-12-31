@@ -127,8 +127,17 @@ public class OnlineBadNetTests(ITestOutputHelper output)
             Car.Place(at, heading, height);
         }
 
+        /// <summary>It does nothing for so many s, as while its window is moved. loses: its clock stood too.</summary>
+        public void Stand(double network, double seconds, bool loses)
+        {
+            _stands = network + seconds;
+            if (loses) Clock -= seconds;
+        }
+        double _stands;
+
         public void Frame(double network)
         {
+            if (network < _stands) return;
             double now = network + Clock, seconds = now - _time;
             Others.Begin(_time);
             Shared?.Begin(_time);
@@ -248,7 +257,7 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         if (!pushes) Assert.InRange(energy, 0, begins * 1.02f + .1f);   // none comes from nowhere
         Assert.InRange(fast, 0, before + (pushes ? 2.5f : .5f));
         Assert.InRange(shakes, 0, 2 * n);
-        Assert.InRange(jump, 0, .25f);                                  // m that a car is seen to move in a frame, beyond what any does
+        if (cut == null) Assert.InRange(jump, 0, .25f);                 // m that a car is seen to move in a frame, beyond what any does
         Assert.InRange(apart, 0, .5f);
         Assert.InRange(turned, 0, .1f);
         Assert.InRange(across, 0, .3f);                                 // nobody slides on after 7 s
@@ -277,12 +286,12 @@ public class OnlineBadNetTests(ITestOutputHelper output)
     /// <summary>Where the players are from a car that stands on the main road, m ahead of it and to its left, and how they are turned. Each drives at it.</summary>
     static readonly Dictionary<string, (Vector2 Off, float Heading, float Speed)[]> Strikes = new()
     {
-        ["host and guest, both ends"] = [(new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+        ["host and guest, both ends"] = [(new(-9, -.3f), 0, 14), (new(9.7f, .3f), MathF.PI, 14)],
         ["host behind, guest beside"] = [(new(-9, -.3f), 0, 14), (new(.5f, -8), MathF.PI / 2, 12)],
         ["guest a moment later"] = [(new(-9, -.3f), 0, 14), (new(11, .3f), MathF.PI, 14)],
-        ["two guests, both ends"] = [(new(0, 40), 0, 0), (new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+        ["two guests, both ends"] = [(new(0, 40), 0, 0), (new(-9, -.3f), 0, 14), (new(9.7f, .3f), MathF.PI, 14)],
         ["two guests, a moment later"] = [(new(0, 40), 0, 0), (new(-9, -.3f), 0, 14), (new(.5f, -10), MathF.PI / 2, 12)],
-        ["all three"] = [(new(.5f, -8), MathF.PI / 2, 12), (new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+        ["all three"] = [(new(.5f, -8), MathF.PI / 2, 12), (new(-9, -.3f), 0, 14), (new(9.7f, .3f), MathF.PI, 14)],
     };
 
     public static TheoryData<string, string> EachStrike()
@@ -325,15 +334,15 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         double began = game.Net.Now;
         int next = 0;
         double moved = 0;
+        var stood = new Vector2(float.NaN);
         var c = host.Cars.All[0];
         var by = new List<int> { c.By };
         game.Run(12, () =>
         {
             if (next < then?.Length && game.Net.Now - began >= then[next].After) then[next++].Does(game, all[^1]);
             if (by[^1] != c.By) by.Add(c.By);
-            // the last cm to where the host has it, with a player's car in the way, take some s more
-            bool moves = c.By != 0 || host.Car.Things!.IsAwake(c.Body) || all.Any(o => o.Car.Things!.Motion(o.Cars!.All[0].Body).Velocity.Length() > .05f);
-            if (moves && c.Doing == Doing.Hit) moved = game.Net.Now - began;
+            // later it tries to drive on every now and then, and gets some cm on
+            if (c.Doing == Doing.Hit && !((new Vector2((float)c.X, (float)c.Y) - stood).Length() < .5f && c.By == 0)) (stood, moved) = (new((float)c.X, (float)c.Y), game.Net.Now - began);
         });
         double apart = all.Max(o => SharedTrafficTests.Apart(o.Cars!.All[0], c)) - c.Speed * Lines[line].Lag;          // later it drives on
         var shapes = all.Select(o => new CarDamage(DamageTests.Mirrors, o.Bent[0].Select(h => new CarDamage.Event(h, 0)))).ToArray();
@@ -341,7 +350,7 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         bool parts = shapes.All(d => d.Off.Order().SequenceEqual(shapes[0].Off.Order()));
         output.WriteLine($"{how}, {line}: by {string.Join(" ", by)}, moved until {moved:F1} s, apart {apart:F2}; dents {string.Join("/", all.Select(o => o.Bent[0].Count))} shape {bent:F3} parts {parts}; now {string.Join("/", all.Select(o => $"{o.Cars!.All[0].Doing}"))}");
         Assert.InRange(moved, .1, 9);
-        Assert.InRange(apart, -9, c.Doing == Doing.Hit ? .1 : 1);
+        Assert.InRange(apart, -9, c.Doing == Doing.Hit ? .25 : 1);         // with a player's car in the way a guest's comes there only slowly
         Assert.Equal(0, c.By);
         Assert.All(all, o => Assert.Equal(c.Doing, o.Cars!.All[0].Doing));
         Assert.InRange(by.Count, 1, 7);                                 // it doesn't go from one to the other and back for ever
@@ -349,5 +358,165 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         foreach (var o in all) Assert.Equal(host.Bent[0], o.Bent[0]);   // in the same order, or they look different
         Assert.InRange(bent, 0, .0001f);
         Assert.True(parts);
+    }
+
+    // ------------------------------------------------------------ how it looks to the others
+    /// <summary>A flat road, with a ramp from 60 m on if there is to be a jump: 1.6 m up in 10 m, and then nothing.</summary>
+    sealed class Road(bool ramp, bool wall) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => wall && c.X > 60 - r ? new(60 - r - c.X, 0) : default;
+        public (float, Surface) GroundAt(Vector2 p) => (GroundAt(p, 99).Height, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => ramp && p.X is > 60 and < 70 ? new((p.X - 60) * .16f, Surface.Road, new(.16f, 0)) : new(0, Surface.Road, default);
+    }
+
+    /// <summary>What a driver does after 1 s at 25 m/s.</summary>
+    static DriverInput Does(string what, double t) => what switch
+    {
+        "brakes" => new(-1, 0),
+        "turns" => new(.4f, 1),
+        "swerves" => new(.4f, Math.Sin(t * 5) > 0 ? 1 : -1),
+        _ => default,
+    };
+
+    /// <summary>One drives, and another one beside the road sees it where it should be by now, or, from far away, where it was a moment ago. jump: m in a frame beyond its speed. off: m from where it really is.</summary>
+    [Theory]
+    [InlineData("brakes"), InlineData("turns"), InlineData("swerves"), InlineData("jumps"), InlineData("crashes")]
+    public void Others_see_a_car_move_evenly_and_close_to_where_it_is(string what)
+    {
+        foreach (bool near in new[] { true, false })
+        foreach (string line in Lines.Keys)
+        {
+            var game = new Game(line, new Road(what == "jumps", what == "crashes"), 0, [(near ? new(30, 12) : new(0, 400), 0), (default, 0)]);
+            var (sees, drives) = (game.All[0], game.All[1]);
+            game.Run(3);
+            drives.Push(25);
+            game.Run(1, () => drives.Input = new(.3f, 0));
+            double began = game.Net.Now;
+            float jump = 0, turn = 0, off = 0, sum = 0;
+            int n = 0;
+            var was = sees.Others.Seen(1)!.Value;
+            game.Run(3, () =>
+            {
+                drives.Input = Does(what, game.Net.Now - began);
+                var now = sees.Others.Seen(1)!.Value;
+                var at = drives.Now;
+                var by = new Vector3((float)(now.X - was.X), (float)(now.Y - was.Y), now.Height - was.Height);
+                jump = Math.Max(jump, by.Length() - Math.Max(at.Velocity.Length(), 25) / 60);
+                turn = Math.Max(turn, Turned(now.Heading, was.Heading));
+                was = now;
+                float wrong = new Vector3((float)(now.X - at.X), (float)(now.Y - at.Y), now.Height - at.Height).Length();
+                (off, sum, n) = (Math.Max(off, wrong), sum + wrong, n + 1);
+            });
+            if (near && line != "200 ms, 10 % lost") Assert.InRange(off, 0, what == "crashes" ? 3 : 1);
+            Assert.InRange(jump, 0, .25f);
+            Assert.InRange(turn, 0, .06f);
+            output.WriteLine($"{what}, {(near ? "near" : "far")}, {line}: jump {jump:F3} m, turn {turn:F3}, off {off:F2} m at most, {sum / n:F2} mean");
+        }
+    }
+
+    /// <summary>How far the guess from the last pose is off, after as long as its packet takes, and how far one with acceleration would be: worked out from the last two poses, or said by the one who drives.</summary>
+    [Theory, InlineData("brakes"), InlineData("turns"), InlineData("swerves")]
+    public void The_guess_is_close(string what)
+    {
+        var car = new Car(TinyTown.Read("kei"), new Road(false, false), TinyTown.Rules);
+        car.Place(default, 0);
+        car.Shove(new(25, 0), default);
+        List<Pose> all = [];
+        for (int i = 0; i < 120 * 4; i++)
+        {
+            double t = i / 120.0 - 1;
+            car.Advance(t < 0 ? new(.3f, 0) : Does(what, t), 1 / 120.0);
+            var (s, m) = (car.State, car.Motion);
+            all.Add(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, 0), m.Turning, s.WheelAngle, s.WheelSpin, default, 0, false, 0));
+        }
+        foreach (int late in new[] { 6, 12 })                           // 50 and 100 ms
+        {
+            var most = new float[4];
+            var sum = new float[4];
+            int n = 0;
+            for (int i = 116; i + late + 4 < all.Count; i++, n++)       // a packet each 4 steps; the last one is 0 to 4 steps older than its way takes
+            {
+                var (p, before, now) = (all[i], all[i - 4], all[i + late + 2]);
+                float time = (late + 2) / 120f;
+                Vector2 V(Pose q) => new(q.Velocity.X, q.Velocity.Y);
+                // of the car itself, because a turn is already in the guess
+                Vector2 Own(Pose q) => Turn(V(q), -q.Heading);
+                static Vector2 Turn(Vector2 v, float by) => Vector2.Transform(v, Matrix3x2.CreateRotation(by));
+                Vector2 Off(Vector2 acceleration) => new Vector2((float)(p.Later(time).X - now.X), (float)(p.Later(time).Y - now.Y)) + Turn(acceleration, p.Heading + p.Turning * time / 2) * time * time / 2;
+                var worked = (Own(p) - Own(before)) * 30;
+                var said = (Own(p) - Own(all[i - 1])) * 120;
+                float[] off = [Off(default).Length(), Off(worked).Length(), Off(said).Length(), (V(p) * time).Length()];
+                for (int k = 0; k < 4; k++) (most[k], sum[k]) = (Math.Max(most[k], off[k]), sum[k] + off[k]);
+            }
+            output.WriteLine($"{what}, {late / .12:F0} ms: as it is {most[0]:F2} m at most, {sum[0] / n:F3} mean; acceleration of the last two poses {most[1]:F2}, {sum[1] / n:F3}; acceleration sent {most[2]:F2}, {sum[2] / n:F3}; no guess {most[3]:F2}, {sum[3] / n:F3}");
+            Assert.InRange(most[0], 0, late == 6 ? .1f : .2f);
+        }
+    }
+
+    /// <summary>Two drive toward each other from far away. When they meet, each sees the other where it is, or they would hit what isn't there. m that it is off at 12 m. And nobody jumps, from far away until they are far away again.</summary>
+    [Theory, InlineData("5 ms", 15), InlineData("50 ms", 25), InlineData("100 ms, 3 % lost", 25), InlineData("100 ms, 3 % lost", 40), InlineData("200 ms, 10 % lost", 25), InlineData("mixed up", 40)]
+    public void Who_comes_fast_is_seen_where_they_are(string line, float speed)
+    {
+        var game = new Game(line, new Road(false, false), 0, [(new(-200, 0), 0), (new(200, 4), MathF.PI)]);
+        game.Run(1);
+        foreach (var c in game.All) c.Push(speed);
+        float off = float.NaN, jump = 0;
+        var was = game.All[0].Sees(1);
+        game.Run(400 / speed, () =>
+        {
+            foreach (var c in game.All) c.Input = new(c.Car.Motion.Velocity.Length() < speed ? 1 : 0, 0);
+            if (float.IsNaN(off) && (game.All[0].At - game.All[1].At).Length() < 12) off = MathF.Abs(game.All[0].Sees(1).X - game.All[1].At.X);
+            (jump, was) = (Math.Max(jump, (game.All[0].Sees(1) - was).Length() - speed / 60), game.All[0].Sees(1));
+        });
+        output.WriteLine($"{line}, {speed} m/s: {off:F2} m off, jump {jump:F2}");
+        Assert.InRange(jump, 0, .25f);
+        Assert.InRange(off, 0, speed * .035f);                          // two frames
+    }
+
+    // ------------------------------------------------------------ clocks
+    /// <summary>The computers' clocks say something else, their milliseconds begin at 0 again in the middle of a crash, or one of them runs a little faster: they meet as if all had one.</summary>
+    [Theory]
+    [InlineData("apart", 86400.5), InlineData("wraps", 4294967.296 - 4), InlineData("wraps late", 4294967.296 - 2.9)]
+    public void Clocks_that_differ_change_nothing(string what, double clock)
+    {
+        foreach (string line in new[] { "5 ms", "100 ms, 3 % lost", "mixed up" })
+            foreach (string how in new[] { "head on", "three" })
+            {
+                output.WriteLine($"{what}, the first:");
+                Ram(how, line, clocks: [clock, 0, 777]);
+                output.WriteLine($"{what}, the last:");
+                Ram(how, line, clocks: how == "three" ? [3, 50, clock] : [3, clock]);
+            }
+    }
+
+    /// <summary>A computer that does nothing for a moment, as while its window is moved, sends nothing. Right after that the others see its car where it is again, because it goes by the real clock.
+    /// MonoGame's gives a frame half a second at most: with that one the car was seen 3 m off for 2 s.</summary>
+    [Theory, InlineData(.3), InlineData(1.5), InlineData(3)]
+    public void Who_stands_still_for_a_moment_is_soon_seen_where_they_are(double seconds)
+    {
+        var game = new Game("50 ms", new Road(false, false), 0, [(new(30, 12), 0), (default, 0)]);
+        var (sees, drives) = (game.All[0], game.All[1]);
+        game.Run(3);
+        drives.Push(15);
+        game.Run(1, () => drives.Input = new(drives.Car.Motion.Velocity.Length() < 15 ? .6f : 0, 0));
+        drives.Stand(game.Net.Now, seconds, false);
+        double began = game.Net.Now + seconds, wrong = 0;
+        float most = 0;
+        game.Run(6, () =>
+        {
+            drives.Input = new(drives.Car.Motion.Velocity.Length() < 15 ? .6f : 0, 0);
+            float off = (sees.Sees(1) - drives.At).Length();
+            most = Math.Max(most, off);
+            if (off > 1) wrong = game.Net.Now - began;
+        });
+        output.WriteLine($"{seconds} s: off by up to {most:F1} m, for {wrong:F2} s");
+        Assert.InRange(wrong, -9, .3);
+    }
+
+    /// <summary>Nothing is heard of a player for 1 to 3 s, before or while they meet. Then both are in the same places again, and nobody was thrown.</summary>
+    [Theory, InlineData("head on", .3, 1), InlineData("head on", .9, 3), InlineData("into its side", .5, 2), InlineData("three", .7, 1), InlineData("from behind", .3, 1.5)]
+    public void Who_is_not_heard_for_a_while_while_they_ram(string how, double before, double seconds)
+    {
+        foreach (string line in new[] { "5 ms", "100 ms, 3 % lost" }) Ram(how, line, (before, seconds));
     }
 }

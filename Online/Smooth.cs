@@ -17,13 +17,18 @@ public sealed class Smooth
     readonly double[] _took = new double[64];                           // of the last packets: from that clock to the one here
     int _count;
     uint _stamp;
-    double _behind, _now = double.NaN;
+    double _behind, _now = double.NaN, _lead;                           // _lead: as Lead, but it takes its time
+    bool _appears;                                                      // where nobody saw it before, so nobody sees it jump
     (double X, double Y, float Height, float Heading) _off;             // from the poses to what is shown
 
     /// <summary>Seconds that its packets take to come here.</summary>
     public double Delay;
     /// <summary>1: shown where it should be by now, guessed from the last pose. 0: Late, and exactly where it was.</summary>
     public double Lead;
+    const double Close = 60, Faster = .1;                               // m, inside of which Lead is 1; and by how much of the time what is shown may go faster or slower: nobody sees it
+
+    /// <summary>Sets Lead. far: m from the car here, which drives with that speed. It takes a while from 0 to 1, and is done before the two can meet.</summary>
+    public void Meets(double far, double speed) => Lead = far < Close + (speed + Newest.Velocity.Length()) * (Late + Delay) / Faster ? 1 : 0;
 
     /// <summary>What is shown now, by the clock of whoever sent it.</summary>
     double Shown => _now - _behind;
@@ -51,8 +56,8 @@ public sealed class Smooth
         if (_poses.Count == Most) _poses.RemoveAt(0);
         _poses.Add((at, pose));
         _stamp = stamp;
-        if (first) (_behind, _now, _off) = (now - at + Late, now, default);
-        else if (put) _off = default;
+        if (first) (_behind, _now, _off, _appears) = (now - at + Late, now, default, true);
+        else if (put) (_off, _appears) = (default, true);
         else if (guessed)
         {
             var after = Raw(Shown);
@@ -63,9 +68,12 @@ public sealed class Smooth
     /// <summary>To draw now. Only when there is any.</summary>
     public Pose Show(double now)
     {
-        double passed = Math.Max(now - _now, 0), should = _took.AsSpan(0, Math.Min(_count, _took.Length)) is var took && took.Length > 0 ? Least(took) + Late * (1 - Lead) - Delay * Lead : _behind, wrong = should - _behind;
+        double passed = Math.Max(now - _now, 0), faster = Faster * passed;
+        _lead = _appears ? Lead : _lead + Math.Clamp(Lead - _lead, -faster / (Late + Delay), faster / (Late + Delay));
+        double should = _took.AsSpan(0, Math.Min(_count, _took.Length)) is var took && took.Length > 0 ? Least(took) + Late * (1 - _lead) - Delay * _lead : _behind, wrong = should - _behind;
         _now = now;
-        _behind += Math.Abs(wrong) > .3 ? wrong : Math.Clamp(wrong, -.1 * passed, .1 * passed);                                   // a tenth faster or slower: nobody sees it
+        _behind += _appears || Math.Abs(wrong) > .3 ? wrong : Math.Clamp(wrong, -faster, faster);                  // more: its clock is another one
+        _appears = false;
         float left = MathF.Exp(-(float)(passed / Fades));
         _off = (_off.X * left, _off.Y * left, _off.Height * left, _off.Heading * left);
         var p = Raw(Shown);
