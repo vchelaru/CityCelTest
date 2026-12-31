@@ -203,7 +203,9 @@ public sealed class Clouds : IDisposable
         // an eye that is as high still has it above
         _coverFrom.SetValue(new Vector4(at.X - MathF.Floor(at.X), at.Y - MathF.Floor(at.Y), Math.Max(Sky.Foot + _plan.Cover.High - eye.Z, 250) / CloudField.Tile, closed * CloudCover.Over));
         var side = Vector2.Normalize(new(sun.X, sun.Y)) * 80 / CloudField.Tile;
-        _coverLook.SetValue(new Vector4(_plan.Cover.Mid, _plan.Cover.Light, side.X, side.Y));
+        // its first patches are one flat shape
+        float lit = Math.Max(MathHelper.SmoothStep(0, 1, MathHelper.Clamp(closed * 2.5f - .5f, 0, 1)), .01f);
+        _coverLook.SetValue(new Vector4(_plan.Cover.Mid / lit, _plan.Cover.Light / lit, side.X, side.Y));
         _device.BlendState = BlendState.NonPremultiplied;
         _device.SetVertexBuffer(screen);
         _layer.Apply();
@@ -212,8 +214,8 @@ public sealed class Clouds : IDisposable
         return 1;
     }
 
-    /// <summary>The color of the haze far away: under a closed sky that of the light side of its clouds, so that land, clouds and sky meet in it.</summary>
-    public Vector3 Air(Look look, Vector3 open) => Vector3.Lerp(open, Colors(look, _plan, Sky.Much).Light, _plan.Closed(Sky.Much));
+    /// <summary>The color of the haze far away: under a closed sky the middle one of its clouds, so that land, clouds and sky meet in it.</summary>
+    public Vector3 Air(Look look, Vector3 open) => Vector3.Lerp(open, Colors(look, _plan, Sky.Much).Mid, _plan.Closed(Sky.Much));
 
     void Colors(Look look)
     {
