@@ -83,6 +83,10 @@ static class HomeShapes
                 Box(-.5f, -.11f, .3f, .5f, .11f, 1.75f, "white", 1);
                 Roof(1.75f, .34f, .3f, "roof_gray");
                 break;
+            case "step":
+                // the stone before the door of an old house, half as high as its floor
+                Box(-.65f, -.18f, 0, .65f, .18f, .15f, "stone");
+                break;
             case "carport":
                 foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) Box(x * 1.12f - .05f, y * 1.55f - .05f, 0, x * 1.12f + .05f, y * 1.55f + .05f, 2.12f, "pole");
                 Box(-1.3f, -1.85f, 2.12f, 1.3f, 1.85f, 2.24f, "chrome");

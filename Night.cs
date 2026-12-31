@@ -167,7 +167,7 @@ sealed class NightLights : IDisposable
                         Round(new(0, 3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         break;
-                    case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
+                    case "lantern": Round(new(0, 0, 1.52f), 2.6f, Warm, .18f, c); break;            // behind its little window
                     case "vending":
                         _machines.Add(((double)b.From.X + c.Place.X, (double)b.From.Y + c.Place.Y, _poolList.Count));
                         Front(c, .55f, 2.4f, Cool, 1.1f);
