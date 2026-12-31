@@ -1127,7 +1127,7 @@ static string Teeth()
                 before = now;
             }
         }
-        foreach (var (left, right) in new[] { (210, 480), (800, 965) })
+        foreach (var (left, right) in new[] { (240, 480), (800, 965) })             // the words of the keys end at 222
         {
             Look(left, right, 460, 715, Dark);
             Look(460, 715, left, right, (y, x) => Dark(x, y));
@@ -1539,6 +1539,9 @@ static void Pause(CityGame game, List<string> lines)
     {
         Gum.Forms.FormsUtilities.SetCursor(mouse);
         Gum.Wireframe.GraphicalUiElement.CanvasWidth = 1880;                    // a wider window: the mouse is in its middle
+        game.RunOneFrame();                                                     // which moves the menu there
+        var (x, y) = game.Pause.Middle("Resume");
+        ((Mouse)(object)mouse).At = new(x, y);
         See("click on Resume", () => { foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick" }) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); } ((Mouse)(object)mouse).Button = ""; });
     }
     finally { Gum.Wireframe.GraphicalUiElement.CanvasWidth = wide; Gum.Forms.FormsUtilities.SetCursor(real!); }

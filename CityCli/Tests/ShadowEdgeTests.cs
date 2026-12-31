@@ -11,6 +11,6 @@ public class ShadowEdgeTests
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")]);
         var (text, code) = f.Draw("teeth");
         Assert.True(code == 0, text);
-        Assert.True(text.Split(' ').Sum(int.Parse) < 30, text);        // 17, which are its corners. With the filter of far shadows: 56
+        Assert.True(text.Split(' ').Sum(int.Parse) < 30, text);        // 15, which are its corners. With the filter of far shadows: 50
     }
 }
