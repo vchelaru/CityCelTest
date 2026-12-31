@@ -187,6 +187,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Sharpness in the pause menu, 2x to 0.5x (`Sharpness.cs`), and a cleaner scaling up below 1x (`Larger` in `Cel.fx`: Catmull-Rom that stays within its four closest pixels) | from 2x to 1x: Sakura 15.9 to 9.2, Tenjin 15.7 to 10.0. See "On a laptop with Intel Arc" | kept, 2x stays the default |
 | Shadow maps of 1024 in place of 2048 | Sakura on Intel Arc, one frame after the other: 22.3 in place of 22.7, one block each, which is noise | dropped |
 | Windows told not to slow this process down (power throttling off) | the same on the Core Ultra 9 185H, three pairs | dropped |
+| Shadow maps 2 and 3 take what stands still from one mesh for each square of the world, 64 and 128 m wide, with corners of 8 bytes, made beside the game when a map needs it (`ShadeCells.cs`, branch `shade-cells`) | draws, counted with `--costs --list`: Sakura 362 to 329, with 26 MB on the card and 0.2 million triangles more; Tenjin 541 to 521 with 10 MB, map 3 only. On the freeway and at Yatsuda north cells would be more draws than the copies, so a rule leaves them out. Under a limit of 16 MB Sakura gains nothing. ms not measured | dropped, about 1 MB for each draw less. Map 2 is 372 m wide and map 3 1200 m, so a drawn map needs 23 or 35 cells where it had 74 or 95 models, and a house keeps 1500 triangles in its far model. Cells twice as wide would save about 50 draws and hold about 40 MB *(estimate)*. Pictures with and without were not compared, and no test ran |
 
 ### Starting the game
 

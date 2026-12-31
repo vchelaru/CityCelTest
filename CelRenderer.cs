@@ -212,6 +212,7 @@ public sealed class Batch
             for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
         }
         if (Model.Lower.Length > 0) _radii = parts.SelectMany(p => p._radii!).ToArray();
+        Moved = parts.Sum(p => p.Moved);
         Count = count;
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
@@ -324,7 +325,13 @@ public sealed class Batch
     internal void Become(CelModel model) => (Model, Radius) = (model, Vector3.Distance(model.Box.Min, model.Box.Max) / 2);
 
     /// <summary>from: what its place counts from, which is one point for all copies.</summary>
-    public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);
+    public void Move(int i, Copy copy, System.Numerics.Vector2 from)
+    {
+        (Places[i], Centers[i], From) = (copy, Center(copy), from);
+        Moved++;
+    }
+    /// <summary>How often a copy got another place. Above 0 its copies are not part of ShadeCells.</summary>
+    internal int Moved;
 }
 
 /// <summary>A small picture besides the main one, drawn before it. Finish makes it from the large one, in Into. Without: what isn't in it. Reach: how far it shows the city, in meters.
@@ -358,6 +365,8 @@ public sealed class CelRenderer : IDisposable
     readonly float[] _mainSplits;
     int _maps = CascadeCount;                // shadow maps of this picture
     readonly FarMaps _far = new();
+    readonly ShadeCells _cells = new();
+    internal ShadeCells Cells => _cells;
     readonly bool[] _old = new bool[CascadeCount];                             // the maps that are not drawn in this picture, but read as they are
     Point _size;                             // of this picture
     bool _more;                              // the small picture was just drawn, and the counts go on from it
@@ -392,6 +401,8 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
+    readonly EffectPass _cellCaster;
+    readonly EffectParameter _cellAt;
     readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
@@ -464,6 +475,7 @@ public sealed class CelRenderer : IDisposable
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
         (_depths, _near, _riding, _sunk, _super) = (p["Depths"], p["Near"], p["Riding"], p["Sunk"], p["Super"]);
+        (_cellCaster, _cellAt) = (Pass("CellCaster"), p["CellAt"]);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
 
@@ -473,6 +485,7 @@ public sealed class CelRenderer : IDisposable
     public void Dispose()
     {
         _streaks.Dispose();
+        _cells.Dispose();
         Hills.Dispose();
         Clouds?.Dispose();
         Bolts?.Dispose();
@@ -574,6 +587,9 @@ public sealed class CelRenderer : IDisposable
         FitCascades(view, projection);
         Array.Clear(_old);
         if (small == null) _far.Choose(new(_lightView, _origin, batches, Hills.Shown, _night), _culling.Ends(viewProjection, eye), _cascades, _old);
+        int cells = CascadeCount;
+        if (small == null) cells = _cells.Plan(_device, batches, _origin, _lightView, _cascades, _culling.Ends(viewProjection, eye), _old, _maps);
+        else _cells.Rest();
         _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves, and what grows bends close to the eye
         _eye.SetValue(eye);
         _breeze.SetValue(Sway.Breeze);
@@ -603,6 +619,7 @@ public sealed class CelRenderer : IDisposable
         {
             if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
+            if (Tally != null) _pass = "shadow " + c;
             if (some) Empty();
             _device.BlendState = BlendState.Opaque;
             _device.DepthStencilState = DepthStencilState.Default;
@@ -630,6 +647,12 @@ public sealed class CelRenderer : IDisposable
                     }
                 }
             _riding.SetValue(0f);
+            if (c >= cells)
+            {
+                int more = 0;
+                DrawCalls += _cells.Draw(_device, _cellCaster, _cellAt, c, _origin, ref more);
+                Triangles += more;
+            }
             // the last one shows places so far away that smoke is hardly seen there
             if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
         }
@@ -685,6 +708,7 @@ public sealed class CelRenderer : IDisposable
 
         void Solids(bool glass)
         {
+            if (Tally != null) _pass = glass ? "glass" : "solid";
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -747,6 +771,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
+            if (Tally != null) _pass = "fading";
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -824,6 +849,7 @@ public sealed class CelRenderer : IDisposable
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
+            if (Tally != null) _pass = contour ? "lines of cars" : "lines";
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
             _outline.Apply();
@@ -942,7 +968,12 @@ public sealed class CelRenderer : IDisposable
         _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
+        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
     }
+
+    /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
+    internal static DrawTally? Tally;
+    string _pass = "";
 
     /// <summary>Empties the shadow map that is drawn next, and only that one. Clear empties all of the texture.</summary>
     void Empty()
@@ -1008,6 +1039,29 @@ public sealed class CelRenderer : IDisposable
             if (Math.Abs(at.X - sharper.X) < inside && Math.Abs(at.Y - sharper.Y) < inside) return false;
         }
         foreach (var side in sides) if (side.X * at.X + side.Y * at.Y + side.Z * (at.Z * DepthRange - Deeper * own.W) > side.W + radius) return false;
+        return true;
+    }
+
+    /// <summary>The same for a box, by its eight corners as the sun sees them. It says yes for every ball inside the box for which Casts does.</summary>
+    internal static bool Casts(ReadOnlySpan<Vector3> box, Vector4[] cascades, int c, List<Vector4> sides, float moves = 0)
+    {
+        var own = cascades[c];
+        Vector2 min = new(float.MaxValue), max = new(float.MinValue);
+        foreach (var p in box) (min, max) = (Vector2.Min(min, new(p.X, p.Y)), Vector2.Max(max, new(p.X, p.Y)));
+        float half = .5f / own.Z + 4 * own.W;
+        if (min.X > own.X + half || max.X < own.X - half || min.Y > own.Y + half || max.Y < own.Y - half) return false;
+        if (c > 0)
+        {
+            var sharper = cascades[c == CascadeCount - 1 ? c - 2 : c - 1];
+            float inside = .49f / sharper.Z - 4 * own.W - moves;
+            if (min.X > sharper.X - inside && max.X < sharper.X + inside && min.Y > sharper.Y - inside && max.Y < sharper.Y + inside) return false;
+        }
+        foreach (var side in sides)
+        {
+            bool all = true;
+            foreach (var p in box) all &= side.X * p.X + side.Y * p.Y + side.Z * (p.Z * DepthRange - Deeper * own.W) > side.W + 4 * own.W;
+            if (all) return false;
+        }
         return true;
     }
 

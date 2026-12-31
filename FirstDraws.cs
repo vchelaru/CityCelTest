@@ -25,6 +25,7 @@ static class FirstDraws
         new(Into.Picture, BlendState.Opaque, Bits, "Shards", "Bits"),
         new(Into.Picture, BlendState.AlphaBlend, Bits, "Dust"),
         new(Into.ShadowMap, BlendState.Opaque, Solids, "Caster"),
+        new(Into.ShadowMap, BlendState.Opaque, [ShadeCells.Corner.Look], "CellCaster"),
         new(Into.Picture, BlendState.Opaque, Solids, "Solid", "Ground", "Fade"),
         new(Into.Picture, BlendState.AlphaBlend, Solids, "Glass"),
         new(Into.Picture, BlendState.AlphaBlend, [LineVertex.Declaration, CelRenderer.PlaceDeclaration], "Outline"),

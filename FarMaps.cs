@@ -11,7 +11,7 @@ namespace CityCelTest;
 sealed class FarMaps
 {
     /// <summary>The first map that takes turns, and in which frame each one from there on has its turn.</summary>
-    const int First = 2;
+    internal const int First = 2;
     static readonly int[] Turn = { 0, 1 };
     static readonly int Frames = Turn.Max() + 1;
     /// <summary>How far the next sharper map can move until a map is drawn again, in meters. What is well inside of that one is left out of this one.</summary>

@@ -570,6 +570,18 @@ float4 CasterPS(CasterOut i) : COLOR0
     return float4(min(i.Depth, 1) + Riding * 2, 0, 0, 1);         // what stands beyond the end of the map is drawn too, and from 1.5 on it would count as what moves
 }
 
+// What stands still, as one mesh for a square of the world, see ShadeCells.cs. xyz: where the middle of the square is, w: meters for a corner at 1
+float4 CellAt;
+
+CasterOut CellCasterVS(float4 corner : POSITION0)
+{
+    CasterOut o;
+    float3 p = mul(float4(corner.xyz * CellAt.w + CellAt.xyz, 1), LightView).xyz;
+    o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
+    o.Depth = p.z;
+    return o;
+}
+
 // The shadow of a ball is that of a disc through its middle that faces the sun. Its depth is written below 0, so that puffs can tell it from other shadows.
 CasterOut SmokeCasterVS(float3 rim : POSITION0, float4 place : TEXCOORD1)
 {
@@ -1009,6 +1021,7 @@ technique Solid { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader 
 technique Fade { pass P { VertexShader = compile vs_3_0 FadeVS(); PixelShader = compile ps_3_0 FadePS(); } }
 technique Glass { pass P { VertexShader = compile vs_3_0 SolidVS(); PixelShader = compile ps_3_0 GlassPS(); } }
 technique Caster { pass P { VertexShader = compile vs_3_0 CasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
+technique CellCaster { pass P { VertexShader = compile vs_3_0 CellCasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique SmokeCaster { pass P { VertexShader = compile vs_3_0 SmokeCasterVS(); PixelShader = compile ps_3_0 CasterPS(); } }
 technique Outline { pass P { VertexShader = compile vs_3_0 LineVS(); PixelShader = compile ps_3_0 LinePS(); } }
 technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 SkyPS(); } }

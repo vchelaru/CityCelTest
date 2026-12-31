@@ -627,6 +627,9 @@ public sealed class CelModel : IDisposable
         for (int i = 0; i < v.Length; i++) of[i] = first.TryAdd((v[i].Position, LeftOut(v[i])), i) ? i : first[(v[i].Position, LeftOut(v[i]))];
         return Array.ConvertAll(ix, i => of[i]);
     }
+    bool[] _leftOut = [];
+    /// <summary>For ShadeCells: where its corners are, the triangles that throw shadows with the largest features first, how many of them have features of this size or more, and the corners that CasterVS leaves out.</summary>
+    internal (Vector3[] Corners, int[] Index, int Triangles, bool[] LeftOut) Casting(float size) => (_corners, _casters ?? _index, CastersFrom(size), _leftOut);
     /// <summary>As in CasterVS.</summary>
     static bool LeftOut(in SolidVertex v) => Palette.IsReflection(v) || v.Normal.ToVector4().W > .1f;
 
@@ -645,6 +648,7 @@ public sealed class CelModel : IDisposable
             yield return null;
         }
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
+        _leftOut = Array.ConvertAll(v, c => LeftOut(c));
         if (graphics == null) (Corners, Ink) = (v, edges);
         yield return null;
         foreach (var _ in FindWalls()) yield return null;
@@ -665,7 +669,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None));
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None) { Name = Name });
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
@@ -693,7 +697,7 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly));
+        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly) { Name = Name });
         Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
         graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
         Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));
