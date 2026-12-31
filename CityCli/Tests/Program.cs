@@ -1279,7 +1279,29 @@ static string MapRing(string folder)
         See($"ring-{where}-on");
         HoldPad(game, 4, right: -1);
     }
-    return $"on {game.MapHand.On?.Name}";
+    // with the mouse, from Sakura: the wheel out, a drag, and a click on the Playground
+    string on = $"on {game.MapHand.On?.Name}";
+    HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.B);
+    game.Put(Spot.Read("Sakura.Ekimae at 600 ahead", game.Region) is var sakura ? new(sakura.X, sakura.Y) : default, 0);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+    void Hand(float x, float y, bool down = false, int wheel = -240)
+    {
+        game.Hand = new((int)x, (int)y, wheel, down ? Microsoft.Xna.Framework.Input.ButtonState.Pressed : default, default, default, default, default);
+        game.RunOneFrame();
+    }
+    foreach (int wheel in new[] { 0, -240 }) for (int i = 0; i < 200; i++) Hand(640, 360, wheel: wheel);
+    for (int x = 640; x <= 760; x += 10) Hand(x, 360, true);
+    Hand(760, 360);
+    var playground = game.OnMap(Playground.InCity);
+    Hand(playground.X, playground.Y, true);
+    for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 3; ) Hand(playground.X, playground.Y);
+    See("mouse-destination");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.OemMinus, 3);
+    See("mouse-far");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+    See("mouse-street");
+    game.Hand = default;
+    return on;
 }
 
 // How long the frames of the open map take in a window of 1920 x 1080 of the real city, from each place: while it zooms all the way out and back in, and moves.
