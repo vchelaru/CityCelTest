@@ -47,6 +47,9 @@ Where it stands, as the user sees it (31 December 2026):
 - **Systems:** most of them work, the core ones are fun to play, and the rest can surely be built. Performance is what is left to get under control.
 - **Conceptual design,** such as quests and how they are threaded, goes well and can go on at any time.
 - **The world is the critical path,** half design and half tech. The layout of the towns is the weakest part of the game, and quests need good places to stand in. The way there is to build towns, learn from each, and make each round faster than the last.
+- **Towns feel the same from inside.** There are many, but driving through one is like driving through another. For later, while the towns are still being tried out: each one has to feel different from the driver's seat.
+- **A big downtown is badly missing,** like the center of Tokyo.
+- **Streets are a mixture.** Small city streets belong in it, but far fewer than now.
 - **Stories can be written before the world is final.** They belong to people and kinds of places ("the baker, on a shopping street"), never to coordinates or to one town's streets. When the world is redone, only where each person lives is set again.
 
 Prove the big, risky systems first, the ones that may not work or may run too slowly, like night lighting and visible car damage. Money, percentages and other plain logic are certain to work, so they can wait and don't count as proving anything.
