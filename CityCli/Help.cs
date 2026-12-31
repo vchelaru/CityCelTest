@@ -167,7 +167,7 @@ static class Help
             """
             Z in the game marks what is under the mouse, for surfaces that flicker. marks.txt keeps the marks and their state. This
             command changes nothing in it.
-            Without a number: every mark with its state, the model under it and the closest road.
+            Without a number: every mark with its state, the model under it, the closest road and the surfaces that lie there.
             With a number: the same view again, from a camera that moves ahead 3 mm per frame for 16 frames. It prints how many
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
             The view is drawn in the weather of the mark, which it prints: clouds, rain, haze, wind, and the lightning that glowed in

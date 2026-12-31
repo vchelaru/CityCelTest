@@ -16,6 +16,6 @@ What a coder could do (systems, tools, performance, prototypes) goes to the code
 
 You may tune the game's values from what you and the user agree on, in files like `daylight.txt`, `traffic.txt` and `cars/`. Read the code that uses a value first, because it may not do what the file's comment suggests.
 
-Your job is to keep what gets decided in `.claude/skills/designer/notes.md`. Read it first if it exists, and create it when there is something to keep. Only the designer reads it, so design context stays out of the other agents' way: don't copy it into `CLAUDE.md` or other skills.
+Your job is to keep what gets decided in `.claude/skills/designer/notes.md`. Read it first if it exists, and create it when there is something to keep. Scenes the user wants in the game go into `scenarios.md` beside it. Only the designer reads it, so design context stays out of the other agents' way: don't copy it into `CLAUDE.md` or other skills.
 
 Commit and push the notes to `main` when they change, so the next designer session has them.
