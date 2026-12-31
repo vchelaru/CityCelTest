@@ -53,10 +53,10 @@ public class MirrorTests
         Assert.All(Lines[0].Split(' ').Zip(Lines[4].Split(' ')), r => Assert.InRange(r.First.Zip(r.Second).Count(p => p.First != p.Second), 0, 4));
 
     [Fact]
-    public void Only_the_cars_to_drive_have_them()
+    public void Only_the_cars_to_drive_and_the_delivery_truck_have_them()
     {
         var moving = Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh")
             .Where(p => new CelModel(null, p, Folder.Materials).Corners.Any(c => c.Shade.A == 0)).Select(Path.GetFileNameWithoutExtension);
-        Assert.Equal(["carbody", "carbody_offroad", "carbody_oldhatch", "carbody_sports", "carbody_storm", "carbody_super", "carbody_van"], moving.Order(StringComparer.Ordinal));
+        Assert.Equal(["carbody", "carbody_boxtruck", "carbody_offroad", "carbody_oldhatch", "carbody_sports", "carbody_storm", "carbody_super", "carbody_van"], moving.Order(StringComparer.Ordinal));
     }
 }

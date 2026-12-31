@@ -98,7 +98,7 @@ faded           #F8E0B4 #E0C08C #A48860     # paint of the old hatchback, many s
 blinker         #FF8C10                     # one that is on
 blinker_middle  #FFE88C
 glint           #FFFFFF                     # the reflection painted on a pane, which lets the glass show through
-turning         #FFFFFF                     # the same on the car you drive, where it moves as the car turns
+turning         #FFFFFF                     # the same on the cars you can drive and on the delivery truck, where it moves as the car turns
 bare_metal      #DEE4EA #ACB4C0 #687082     # scratches
 primer          #BCB0B4 #96868E #625062     # paint that came off
 cracked_glass   #ECF6F8 #E2EEF2 #AAC4CE
