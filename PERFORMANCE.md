@@ -2,6 +2,8 @@
 
 For anyone who is about to make something faster, or to add something that costs time. How to add things so that they stay cheap is in "Speed" in `README.md`. *(estimate)* marks a number that follows from other measurements but was never measured itself.
 
+**Making the game faster never ends.** The browser, slower computers, more effects, gameplay and physics will use up whatever is gained. So the largest gain comes first: propose it, build it, measure it, then take the next one. Aim well past what is enough today, and measure the browser and a computer with built-in graphics too, because they run out first. What is gained is kept by a limit in a test, and something new fits into its share of a frame or makes room for itself.
+
 **Whoever makes something faster, or tries and drops it, adds a row to "What has been tried" in the same change.** An idea that comes up with the user goes into this file right away, also when nobody builds it yet.
 
 ## Where the time goes now

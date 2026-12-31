@@ -314,7 +314,10 @@ public sealed class CelRenderer : IDisposable
     const int ShadowSize = 2048;
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
-    const int Super = 2;                     // render at twice the size, on top of 4x MSAA: keeps thin road lines whole far away
+    /// <summary>The scene is drawn at so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
+    public float Super { get; set; } = 2;
+    /// <summary>For tests: the size that the scene was drawn at.</summary>
+    internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
     internal const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
@@ -363,7 +366,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -434,8 +437,7 @@ public sealed class CelRenderer : IDisposable
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
-        (_depths, _near, _riding) = (p["Depths"], p["Near"], p["Riding"]);
-        p["Super"].SetValue((float)Super);
+        (_depths, _near, _riding, _super) = (p["Depths"], p["Near"], p["Riding"], p["Super"]);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
 
@@ -589,11 +591,13 @@ public sealed class CelRenderer : IDisposable
 
         // ---- the scene
         int w = _size.X, h = _size.Y;
+        float super = small == null ? Super : Math.Clamp(Super, 1, 2);
+        int across = (int)MathF.Round(w * super), down = (int)MathF.Round(h * super);
         ref var big = ref small == null ? ref _big : ref _bigSmall;
-        if (big == null || big.Width != w * Super || big.Height != h * Super)
+        if (big == null || big.Width != across || big.Height != down)
         {
             big?.Dispose();
-            big = new RenderTarget2D(_device, w * Super, h * Super, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 4, RenderTargetUsage.DiscardContents);
+            big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 4, RenderTargetUsage.DiscardContents);
         }
         _device.SetRenderTarget(big);
         var vp = _device.Viewport;
@@ -607,7 +611,8 @@ public sealed class CelRenderer : IDisposable
         _cascadeParam.SetValue(_cascades);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
-        _scale.SetValue(small == null ? vp.Height / 720f * (Stage.Now?.Lines ?? 1) : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
+        _super.SetValue(super);
+        _scale.SetValue(small == null ? vp.Height / 720f * (Stage.Now?.Lines ?? 1) : super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture
         _right.SetValue(new Vector3(view.M11, view.M21, view.M31) / projection.M11);
         _up.SetValue(new Vector3(view.M12, view.M22, view.M32) / projection.M22);
         _forward.SetValue(new Vector3(-view.M13, -view.M23, -view.M33));
@@ -678,7 +683,7 @@ public sealed class CelRenderer : IDisposable
             _aloft.SetValue(0f);
             _air.SetValue(FarAir.Values(Haze));
             if (_night) Night!.Own(false);
-            DrawCalls += Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super / Culling.Smallest, TownColor, _night);
+            DrawCalls += Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super / Culling.Smallest, TownColor, _night);
             Triangles += Towns.Triangles;
         }
 
@@ -713,7 +718,7 @@ public sealed class CelRenderer : IDisposable
         DrawCalls += effects?.DrawMarks() ?? 0;
         if (Clouds != null)
         {
-            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / Super, projection.M43 / (projection.M33 + 1), small != null);
+            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super, projection.M43 / (projection.M33 + 1), small != null);
             Triangles += Clouds.Triangles;
             _device.RasterizerState = AllFaces;
         }
@@ -798,7 +803,7 @@ public sealed class CelRenderer : IDisposable
             return;
         }
 
-        // ---- shrink to the window
+        // ---- to the size of the window
         _device.SetRenderTarget(null);
         _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
         _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
