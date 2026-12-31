@@ -141,7 +141,7 @@ public sealed partial class CityGame
             o.New.Enqueue((hit, h.Old));
             if (h.Old || o.Pose is not { } s || Flat.Distance(s.Position, _car.State.Position) > ShardsWithin) return;
             var (at, turn) = Stands(o, s);
-            Smash(new Blow(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), at, turn, o.Now.Velocity, ChipsOf(o.Type, ColorsOf(PaintOf(o.Type, h.From))), false);
+            Smash(new Blow(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), _cars[o.Type].Values.Length, _cars[o.Type].Values.Width, at, turn, o.Now.Velocity, ChipsOf(o.Type, ColorsOf(PaintOf(o.Type, h.From))), false);
         }
     }
 
