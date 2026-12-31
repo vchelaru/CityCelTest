@@ -543,10 +543,24 @@ def machiya(name, place, w=6.0, d=8.0, word="そば", cloth="indigo", ink="white
         s.sign(F, board, -w * .23, 3.95, w * .40, .55, "wood", "yellow", .12, .10, rim="wood_dark")
     if lantern:
         s.lantern(F, lantern, -w * .02, 1.95, .24, .5)
-    s.m.box((-w * .25, -.45, .35), (1.4, .4, .10), "wood")                    # bench
-    for a in (-.55, .55):
-        s.m.box((-w * .25 + a, -.45, .16), (.1, .35, .32), "wood")
     s.done()
+
+
+def shopbench(name):
+    """The low bench in front of an old shop. It is loose, so no house has it in its own model: see Loose in CityGen/Catalog.cs."""
+    m = Mesh()
+    m.box((0, 0, .35), (1.4, .4, .10), "wood")
+    for x in (-.55, .55):
+        m.box((x, 0, .16), (.1, .35, .32), "wood")
+    m.build(name, "props")
+
+
+def planter(name):
+    """A wooden box with a round bush, loose as the bench."""
+    m = Mesh()
+    m.box((0, 0, .3), (1.3, .4, .6), "wood")
+    m.ball((0, 0, .85), .42, "leaf", .9, 6, 10)
+    m.build(name, "props")
 
 
 def townhouse(name, place, w=5.2, d=8.0, wall="wall_cream", tile="roof_blue"):

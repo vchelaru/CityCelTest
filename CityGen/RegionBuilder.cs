@@ -126,6 +126,25 @@ public sealed class RegionBuilder
             }
         }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
+        foreach (var l in _region.All) { SetOut(l); yield return null; }
+    }
+
+    /// <summary>Puts the loose things before their buildings, once those stand where they stay. Each on the ground at its own place.</summary>
+    void SetOut(Layout layout)
+    {
+        foreach (var s in layout.Sections)
+            for (int i = s.Pieces.Count - 1; i >= 0; i--)
+            {
+                var house = s.Pieces[i];
+                if (!Catalog.IsBuilding(house.Name)) continue;
+                foreach (var t in Catalog.Before(house.Name))
+                {
+                    var (dx, dy) = Piece.Rotate(t.X, t.Y, house.Turn);
+                    double x = house.X + dx, y = house.Y + dy;
+                    bool open = _plan.Land != null && (layout == _region.Land || !layout.Bounds.Contains(x, y));
+                    s.Pieces.Add(new Piece(t.Piece, x, y, 0, (house.Turn + t.Turn) % 360) { Base = open ? _plan.Land!.Land.Height(x, y) + GroundMap.Curb - layout.Rise : null });
+                }
+            }
     }
 
     // ------------------------------------------------------------ what can't be

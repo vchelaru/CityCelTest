@@ -9,7 +9,7 @@ namespace CityCli.Tests;
 /// <summary>How a parked car or a vending machine is drawn: with its area until it is hit, and by itself from then on.</summary>
 public class PushedCarsTests
 {
-    static bool IsCar(Batch b) => b.Model.Name is "car" or "taxi" or "truck" or "vending_red" or "vending_blue" or "carbody" or "taxibody" or "truckbody";
+    static bool IsCar(Batch b) => b.Model.Name is "car" or "taxi" or "truck" or "vending_red" or "vending_blue" or "carbody" or "taxibody" or "truckbody" || CityGen.Catalog.IsLoose(b.Model.Name);
     static IEnumerable<(string Name, Vector4 Place, Vector4 Paint)> Shown(IEnumerable<Batch> batches) =>
         batches.Where(IsCar).SelectMany(b => b.Places.Select(c => c.By(new(b.From.X, b.From.Y, 0))).Where(c => c.Place.Z > -1000).Select(c => (b.Model.Name.Replace("body", ""), c.Place, c.Paint)));
 
@@ -26,7 +26,7 @@ public class PushedCarsTests
             using var models = new PieceModels(null, palette);
             var scene = new SceneRegion(built, palette, models, null);
             // as Surroundings joins them
-            return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck" or "vending_red" or "vending_blue").Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
+            return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck" or "vending_red" or "vending_blue" || CityGen.Catalog.IsLoose(g.Key)).Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
         }
         var areas = Areas();
         var before = Shown(areas).OrderBy(c => MathF.Round(c.Place.X)).ThenBy(c => c.Place.Y).ToArray();
@@ -38,12 +38,15 @@ public class PushedCarsTests
         // each is touched from below its middle, so softly that it stays where it is
         var parked = Enumerable.Range(0, built.Region.Hubs.Count + 1).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
         Assert.Equal(before.Length, parked.Length);
+        // where it was right after the touch: hundreds of steps for the others let it settle by millimeters, which is no matter of drawing
+        var places = new Dictionary<int, Copy>();
         Copy At(int i)
         {
+            if (places.TryGetValue(i, out var known)) return known;
             var (at, turn) = things.Place(i, default);
             var x = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, turn);
             var color = things.Begins(i).Color;
-            return new(new Vector4(at.X, at.Y, at.Z, MathF.Atan2(x.Y, x.X)), new Vector4(color == "-" ? 0 : palette.Number(color) + 1, 0, 0, 0));
+            return places[i] = new(new Vector4(at.X, at.Y, at.Z, MathF.Atan2(x.Y, x.X)), new Vector4(color == "-" ? 0 : palette.Number(color) + 1, 0, 0, 0));
         }
         void Same(IEnumerable<Batch> batches)
         {
@@ -73,6 +76,7 @@ public class PushedCarsTests
         Assert.Empty(Shown(areas));
         Assert.Equal(4 * parked.Count(s => s.Kind is "car" or "taxi" or "truck"), Wheels());
         Assert.Contains(parked, s => s.Kind == "vending_red");
+        Assert.All(CityGen.Catalog.Loose, kind => Assert.Contains(parked, s => s.Kind == kind));
         // the areas come anew, as after a long drive
         areas = Areas();
         pushed.Hide(things, areas);

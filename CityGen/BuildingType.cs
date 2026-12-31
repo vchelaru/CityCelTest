@@ -8,7 +8,7 @@ public sealed record LotType(string Name, string[] Options, int Least = 0, int M
 /// <summary>Where steam comes out of a building: x to the right and y back from the middle of its front wall, z up. Strength 1 is a chimney. With a width and a depth it rises from a surface.</summary>
 public sealed record SteamLine(double X, double Y, double Z, double Strength, double Width, double Depth);
 
-/// <summary>Something that stands around a landmark: x to the right of its middle, y back from the sidewalk.</summary>
+/// <summary>Something that stands around a landmark: x to the right of its middle, y back from the sidewalk. Or something loose before any other building, and then y counts from its front wall, below 0 toward the street.</summary>
 public sealed record Thing(string Piece, double X, double Y, int Turn, string Color);
 /// <summary>A piece of a landmark's land with another ground, measured like its things.</summary>
 public sealed record Ground(string Kind, Rect Area);
@@ -119,12 +119,13 @@ public sealed class BuildingType
                     if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
                     type.Areas[w[1]] = Number(2, 0);
                     break;
-                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, paving, wall, roof, solid, steam, board, signs, far, area, and for a landmark: land, ground, put");
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, paving, wall, roof, solid, steam, board, signs, far, area, put, and for a landmark: land, ground");
             }
         }
         if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");
         FormatException Wrong(string m) => new($"buildings/{name}.txt: {m}");
-        if (!type.IsLandmark) return type.Things.Count + type.Grounds.Count == 0 ? type : throw Wrong("'put' and 'ground' are for landmarks: add 'land <width> <depth>', or take them out");
+        if (!type.IsLandmark) return type.Grounds.Count == 0 && type.Things.TrueForAll(t => Catalog.IsLoose(t.Piece)) ? type
+            : throw Wrong($"'put' and 'ground' are for landmarks: add 'land <width> <depth>', or take them out. Only what is loose can be put before any building: {string.Join(", ", Catalog.Loose)}");
         if (type.Areas.Count > 0 || seen.Contains("beside")) throw Wrong("a landmark stands only where a landmark line puts it, on its own land: take out 'area' and 'beside'");
         if (type.Width > type.LandWidth || type.Front + type.Depth > type.LandDepth)
             throw Wrong(FormattableString.Invariant($"its land of {type.LandWidth} by {type.LandDepth} m is too small: the building is {type.Width} m wide, and reaches {type.Front + type.Depth} m back from the sidewalk"));
