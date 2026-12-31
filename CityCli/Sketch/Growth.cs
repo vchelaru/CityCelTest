@@ -23,7 +23,7 @@ sealed class Growth
     readonly record struct Join(Street On, double V, double U);
 
     static readonly string[] Names = "Aoi Asahi Azuma Bancho Benten Bizen Chaya Daiku Ebisu Edo Fuji Fukagawa Funaba Gion Hachiman Hagi Hama Hanazono Hashiba Higuchi Hikari Hinode Hiyoshi Hon Ichibancho Ikeda Inari Ishibashi Iwai Izumi Izutsu Jizo Kaede Kagiya Kaji Kamiya Kana Kashiwa Kasuga Kawabata Kawara Kiku Kinoshita Kitano Kobiki Kogane Komeya Koyama Kuwa Kyobashi Maruta Masago Matsuba Matsuya Midori Minato Miyuki Momiji Mori Motomachi Murasaki Nagai Naka Nando Naniwa Nishiki Nunoya Ogawa Okachi Omiya Ota Otowa Renge Sakae Sakura Sanno Sarugaku Sasaya Shimizu Shinmei Shiro Sugi Sumiyoshi Suwa Suzuki Taiko Takara Takeya Tamachi Tenma Teppo Tokiwa Tomoe Tsukiji Uchide Ume Uo Wakaba Yagi Yamabuki Yanagi Yaoya Yayoi Yoko Yoshino Zaimoku".Split(' ');
-    static readonly string[] AvenueNames = ["Showa_dori", "Chuo_dori"];
+    static readonly string[] AvenueNames = ["Showa_dori", "Chuo_dori", "Meiji_dori"];
 
     readonly Brief _brief;
     readonly Random _dice;
@@ -31,6 +31,8 @@ sealed class Growth
     readonly Point _middle;
     bool City => _brief.Kind == "city";
     public readonly List<Street> Streets = new();
+    /// <summary>How many of its sides have no street around, and more when a second avenue is missing.</summary>
+    public readonly int Open;
 
     public Growth(Brief brief, int seed)
     {
@@ -38,10 +40,27 @@ sealed class Growth
         _names = new(Names.Except(brief.Arrivals.Select(a => a.Name)).OrderBy(_ => _dice.Next()));
         var b = brief.Box;
         _middle = brief.Places.Count > 0 ? brief.Places[0] : ((b.X0 + b.X1) / 2 + Some(.12) * (b.X1 - b.X0), (b.Y0 + b.Y1) / 2 + Some(.12) * (b.Y1 - b.Y0));
-        var through = FirstRoads();
-        Around();
+        // a start that leaves a side of the town open is thrown away, unless none is better
+        var starts = new List<(int Open, List<Street> Streets, List<Street> Through)>();
+        for (int t = 0; t < 40 && (starts.Count == 0 || starts[^1].Open > 0); t++)
+        {
+            Streets.Clear();
+            _ends.Clear();
+            _around.Clear();
+            bool any = t >= 25 && starts.Count == 0;
+            if (FirstRoads() is not { } first) continue;
+            int open = Around(any);
+            if (open == 0 || any) starts.Add((open, [.. Streets], first));
+        }
+        if (starts.Count == 0) throw new CliError("no road fits between two of the arriving ones without a tight bend: put their points further apart");
+        var best = starts.MinBy(s => s.Open);
+        Open = best.Open;
+        var through = best.Through;
+        Streets.Clear();
+        Streets.AddRange(best.Streets);
         if (City) foreach (var (s, i) in through.Select((s, i) => (s, i))) Avenue(s, i);
         Fill();
+        Fray();
     }
 
     /// <summary>As lines of city.txt.</summary>
@@ -52,7 +71,7 @@ sealed class Growth
     double From(double least, double most) => least + _dice.NextDouble() * (most - least);
     bool Chance(double p) => _dice.NextDouble() < p;
     string Name() => _names.Count > 0 ? _names.Dequeue() : $"Street_{Streets.Count}";
-    static double Longest(IReadOnlyList<Measures.Spot> line) => Measures.Straight(line).Longest;
+    const double View = TownShape.Limits.Run - 5;               // m that a driver may look along a street
 
     /// <summary>m that have to lie between two crossings on a street, where one of this kind joins it: 60 between traffic lights.</summary>
     static double Gap(string on, string type) => on is "avenue" or "main" ? type is "avenue" or "main" or "street" ? 62 : 36 : on == "street" ? 34 : 28;
@@ -83,23 +102,24 @@ sealed class Growth
     }
 
     /// <summary>A wide road through some points: straight pieces with a bend to the side between them, so that no view along it is long. Of several that fit, the one with the gentlest bends.</summary>
-    Street? Long(string name, string type, IReadOnlyList<Point> keys, Func<Street, bool> fits)
+    Street? Long(string name, string type, IReadOnlyList<Point> keys, Func<Street, bool> fits, int tries = 400)
     {
         Street? best = null;
-        for (int t = 0, found = 0; t < 150 && found < 5; t++)
+        for (int t = 0, found = 0; t < tries && found < 12; t++)
         {
-            double wide = type is "main" or "avenue" ? 50 : 35;
+            double wide = type == "main" ? 62 : 32, side = Chance(.5) ? 1 : -1;
             var p = new List<Point> { keys[0] };
             for (int i = 1; i < keys.Count; i++)
             {
                 var (a, b) = (keys[i - 1], keys[i]);
-                int n = Math.Max((int)Math.Round(Far(a, b) / From(130, 230)), 1);
-                for (int k = 1; k < n; k++) p.Add(Go(Go(a, To(a, b), Far(a, b) * (k + Some(.2)) / n), Left(To(a, b)), Some(wide)));
+                int n = Math.Max((int)Math.Round(Far(a, b) / From(150, 235)), 1);
+                for (int k = 1; k < n; k++) p.Add(Go(Go(a, To(a, b), Far(a, b) * (k + Some(.2)) / n), Left(To(a, b)), (side = Chance(.5) ? -side : side) * From(.35, 1) * wide));
                 p.Add(b);
             }
-            if (Street.Straight(name, type, p) is not { } s || Longest(s.Seen) > Measures.View || !fits(s)) continue;
+            if (Street.Straight(name, type, p) is not { } s || !fits(s) || TownShape.Sees(s.Seen, View)) continue;
             found++;
-            if (best == null || s.Radius > best.Radius) best = s;
+            // the fewest bends, and then the gentlest
+            if (best == null || s.Points.Count + s.Turns < best.Points.Count + best.Turns) best = s;
         }
         return best;
     }
@@ -124,26 +144,28 @@ sealed class Growth
 
     // ---- the roads that arrive
 
-    /// <summary>Gives those that lead through the middle.</summary>
-    List<Street> FirstRoads()
+    /// <summary>Gives those that become avenues, or null when none fits. In a city two cross at the middle, or one or two others end at the first one, or it is the only one.</summary>
+    List<Street>? FirstRoads()
     {
         string type = _brief.Kind == "oldtown" ? "street" : "main";
         var arrivals = _brief.Arrivals.OrderBy(_ => _dice.Next()).ToList();
         var through = new List<Street>();
+        int second = City ? _dice.Next(4) : 3;                  // 0: a second one crosses it, 1 and 2: so many end there, 3: none
         if (_brief.OldRoad is { } old) through.Add(Street.Of("Old_road", type, old) ?? throw new CliError("two points of the old road are the same place"));
         foreach (var s in through) Add(s);
         // those that come from nearly opposite sides are one road
         foreach (var (a, b) in arrivals.SelectMany((a, i) => arrivals.Skip(i + 1).Select(b => (A: a, B: b))).OrderBy(p => Math.Abs(Math.IEEERemainder(Angle(To(_middle, p.A.At)) - Angle(To(_middle, p.B.At)) - Math.PI, 2 * Math.PI)) + From(0, .7)).ToList())
         {
-            if (through.Count == (City ? 2 : 1)) break;
+            if (through.Count == (second == 0 ? 2 : 1)) break;
             if (!arrivals.Contains(a) || !arrivals.Contains(b)) continue;
-            for (int t = 0; t < 12; t++)
+            for (int t = 0; t < 20; t++)
             {
-                // it runs straight through the middle, so that another can cross it there
+                // it runs straight through the middle, and a second one crosses it there
                 double way = Angle(To(a.At, b.At)) + Rad(Some(30));
-                List<Point> by = _brief.Places.Count > 1 ? [.. _brief.Places.OrderBy(p => Dot(p, To(a.At, b.At)))] : [Go(_middle, Way(way), -80), Go(_middle, Way(way), 80)];
+                if (through.Count == 1 && Angle(Left(through[0].WayAt(through[0].Near(_middle).U))) + Rad(Some(28)) is var over) way = Dot(Way(over), To(a.At, b.At)) > 0 ? over : over + Math.PI;
+                List<Point> by = _brief.Places.Count > 1 ? [.. _brief.Places.OrderBy(p => Dot(p, To(a.At, b.At)))] : [Go(_middle, Way(way), -75), Go(_middle, Way(way), 75)];
                 Join[] Joins(Street s) => through.Count == 0 ? [] : [new(through[0], through[0].Near(_middle).U, s.Near(_middle).U)];
-                if (Long(a.Name, type, [a.At, Go(a.At, a.Way, 55), .. by, Go(b.At, b.Way, 55), b.At], s => through.Count == 0 || Free(s, 90, Joins(s))) is not { } road) continue;
+                if (Long(a.Name, type, [a.At, Go(a.At, a.Way, 55), .. by, Go(b.At, b.Way, 55), b.At], s => (through.Count == 0 || Free(s, 90, Joins(s))) && !(City && Wide(s))) is not { } road) continue;
                 _ends[road] = b.Name;
                 Add(road, Joins(road));
                 through.Add(road);
@@ -152,7 +174,7 @@ sealed class Growth
                 break;
             }
         }
-        if (through.Count == 0) throw new CliError("no road fits between two of the arriving ones without a tight bend: put their points further apart");
+        if (through.Count == 0) return null;
         foreach (var a in arrivals.OrderBy(a => Far(a.At, _middle)))
         {
             // the others join them close to the middle, from their own side
@@ -170,32 +192,30 @@ sealed class Growth
                 if (cost > least) continue;
                 if (Long(a.Name, type, [a.At, Go(a.At, a.Way, 55), Go(end, Way(Angle(side) + Rad(Some(25))), 60), end], s => Free(s, 55, new Join(on, v, s.Length))) is { } s) (best, least) = ((s, new(on, v, s.Length)), cost);
             }
-            if (best is { } found) Add(found.S, found.At);
+            if (best is not { } found) return null;
+            Add(found.S, found.At);
+            if (second is 1 or 2 && through.Count <= second && Far(found.S.At(found.S.Length), _middle) < 160 && found.At.On == through[0]) through.Add(found.S);
         }
-        return City ? through : [];
+        return !City ? [] : second == 0 && through.Count < 2 ? null : through;
     }
+    /// <summary>Whether one could look too far along its part near the middle, once that is an avenue.</summary>
+    bool Wide(Street s) => TownShape.Sees([.. s.Line.Where(p => Far((p.X, p.Y), _middle) < 300).Select(p => (p.X, p.Y, 16.1))], View);
     readonly Dictionary<Street, string> _ends = new();          // the name of the other arriving road, for those that lead through
 
     /// <summary>
-    /// The middle of a road through the city becomes an avenue: of the first one all between the street around, and of the second one the part near the middle.
+    /// The middle of a road through the city becomes an avenue: more of the first one than of the second.
     /// Its ends stay main roads, since only those lead out of a town.
     /// </summary>
     void Avenue(Street road, int number)
     {
         double middle = road.Near(_middle).U;
         double Cut(double from, double to) => road.Meets.Where(m => m.U > Math.Min(from, to) && m.U < Math.Max(from, to)).OrderBy(m => Math.Abs(m.U - from)).Select(m => (double?)m.U).FirstOrDefault() ?? from + Math.Sign(to - from) * 90;
-        var (first, last) = number == 0 ? (Cut(0, middle - 150), Cut(road.Length, middle + 150)) : (Cut(middle - 130, 0), Cut(middle + 130, road.Length));
-        // the same line in three parts, each with a point close to its ends, so that they keep their way there
+        double reach = number == 0 ? 230 : 130, first = Cut(Math.Min(middle - reach, road.Length - 200), 0), last = middle > road.Length - 60 ? road.Length : Cut(middle + reach, road.Length);
         var parts = new List<(Street S, double From)>();
-        foreach (var (from, to, name, type) in new[] { (0, first, road.Name, "main"), (first, last, AvenueNames[number], "avenue"), (last, road.Length, _ends.GetValueOrDefault(road) ?? Name(), "main") })
+        foreach (var (from, to, name, type) in new[] { (0, first, road.Name, "main"), (first, last, AvenueNames[number], "avenue"), (last, road.Length, _ends.GetValueOrDefault(road) ?? "", "main") })
         {
-            var inside = road.Points.Select(p => (P: p, road.Near(p).U)).Where(p => p.U > from + 45 && p.U < to - 45).ToList();
-            List<Point> points = [road.At(from)];
-            if (from > 0) points.Add(road.At(from + 25));
-            points.AddRange(inside.Select(p => p.P));
-            if (to < road.Length) points.Add(road.At(to - 25));
-            points.Add(road.At(to));
-            if (Street.Of(name, type, points) is not { } part) return;
+            if (to - from < 1) continue;
+            if (Part(road, from, to, name, type) is not { } part) return;
             parts.Add((part, from));
         }
         Streets.Remove(road);
@@ -208,34 +228,51 @@ sealed class Growth
             other.Meets.Remove(its);
             other.Meets.Add(its with { Other = parts.Last(p => u > p.From - 1).S });
         }
-        for (int i = 1; i < 3; i++)
+        for (int i = 1; i < parts.Count; i++)
         {
             parts[i - 1].S.Meets.Add((parts[i - 1].S.Length, parts[i].S, default));
             parts[i].S.Meets.Add((0, parts[i - 1].S, default));
         }
     }
 
+    /// <summary>The same line from one place to another, with a point close to each cut, so that it keeps its way there.</summary>
+    static Street? Part(Street road, double from, double to, string name, string type)
+    {
+        List<Point> points = [road.At(from)];
+        if (from > 0) points.Add(road.At(from + 25));
+        points.AddRange(road.Points.Where(p => road.Near(p).U is var u && u > from + (from > 0 ? 45 : 5) && u < to - (to < road.Length - 1 ? 45 : 5)));
+        if (to < road.Length - 1) points.Add(road.At(to - 25));
+        points.Add(road.At(to));
+        return Street.Of(name, type, points);
+    }
+
     // ---- the street around
-    void Around()
+
+    /// <summary>Gives the number of sides where none fits. Without all it stops at the first one.</summary>
+    int Around(bool all)
     {
         var b = _brief.Box;
         Point center = ((b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2);
         // the ends of the roads out, around the town
         var outs = Streets.SelectMany(s => new[] { (Street: s, U: 0.0, In: 1), (Street: s, U: s.Length, In: -1) }).Where(e => !e.Street.Meets.Exists(m => Math.Abs(m.U - e.U) < 2)).OrderBy(e => Angle(To(center, e.Street.At(e.U)))).ToList();
+        int open = outs.Count;
         for (int i = 0; i < outs.Count; i++)
         {
             var (from, to) = (outs[i], outs[(i + 1) % outs.Count]);
-            string type = City && Chance(.4) ? "main" : _brief.Kind == "oldtown" && Chance(.5) ? "quiet" : "street", name = Name();
-            for (int t = 0; t < 150; t++)
+            // on one side at most it is a wide road past the town
+            string type = City && _around.Count == 0 && Chance(.35) ? "main" : _brief.Kind == "oldtown" && Chance(.5) ? "quiet" : "street", name = Name();
+            for (int t = 0; t < 200; t++)
             {
+                // deeper and deeper into the town, until one fits
                 double inset = From(10, 100);
                 // where another sector joined, this one joins too or stays away
-                var (u, v) = (Snap(from.Street, from.U + from.In * From(45, 130)), Snap(to.Street, to.U + to.In * From(45, 130)));
+                var (u, v) = (Snap(from.Street, from.U + from.In * From(45, 110 + t * 2)), Snap(to.Street, to.U + to.In * From(45, 110 + t * 2)));
                 if (Close(from.Street, u) || Close(to.Street, v)) continue;
                 var (p, q) = (from.Street.At(u), to.Street.At(v));
                 // counterclockwise: seen on the way in, the next road lies to the right of this one
                 Point Off(Street s, double at, int into, int side) => Way(Angle(Left(s.WayAt(at))) + (side * into < 0 ? Math.PI : 0) + Rad(Some(25)));
-                var keys = new List<Point> { p, Go(p, Off(from.Street, u, from.In, -1), 45) };
+                var (offP, offQ) = (Off(from.Street, u, from.In, -1), Off(to.Street, v, to.In, 1));
+                var keys = new List<Point> { p };
                 foreach (var c in Corners(Angle(To(center, from.Street.At(from.U))), Angle(To(center, to.Street.At(to.U)))))
                     if (Far(c, p) > 130 && Far(c, q) > 130)
                     {
@@ -243,13 +280,20 @@ sealed class Growth
                         keys.AddRange([Go(k, To(k, p), 45), Go(k, To(k, q), 45)]);
                     }
                 Point half = ((p.X + q.X) / 2, (p.Y + q.Y) / 2);
-                if (keys.Count == 2 && Far(p, q) > 300) keys.Add(Go(half, To(half, center), inset));
-                keys.AddRange([Go(q, Off(to.Street, v, to.In, 1), 45), q]);
-                if (Long(name, type, keys, s => s.Line.All(p => b.Grow(8).Contains(p.X, p.Y)) && !Crosses(s) && Free(s, 50, new(from.Street, u, 0), new(to.Street, v, s.Length))) is not { } street) continue;
+                if (keys.Count == 1 && Far(p, q) > 200) keys.Add(Go(half, To(half, center), inset));
+                keys.Add(q);
+                // it begins and ends more squarely where it would come in too much along the road
+                if (Dot(offP, To(p, keys[1])) < .9) keys.Insert(1, Go(p, offP, 45));
+                if (Dot(offQ, To(q, keys[^2])) < .9) keys.Insert(keys.Count - 1, Go(q, offQ, 45));
+                if (Long(name, type, keys, s => s.Line.All(p => b.Grow(20).Contains(p.X, p.Y)) && !Crosses(s) && Free(s, 50, new(from.Street, u, 0), new(to.Street, v, s.Length)), 25) is not { } street) continue;
                 Add(street, new(from.Street, u, 0), new(to.Street, v, street.Length));
+                if (type != "main") _around.Add(street);
+                open--;
                 break;
             }
+            if (!all && open >= outs.Count - i) return open;
         }
+        return open;
         double Snap(Street s, double u) => s.Meets.Where(m => Math.Abs(m.U - u) < 62).Select(m => (double?)m.U).FirstOrDefault() ?? u;
         bool Close(Street s, double u) => s.Meets.Exists(m => Math.Abs(m.U - u) is > .5 and < 62);
         IEnumerable<Point> Corners(double a, double z)
@@ -277,7 +321,7 @@ sealed class Growth
         {
             var p = pieces.MaxBy(p => p.Area)!;
             pieces.Remove(p);
-            var plain = new Quarter("", From(0, Math.PI / 2), 0, .1, 22, .5, "", "");
+            var plain = new Quarter("", From(0, Math.PI / 2), 0, .1, 22, .8, "", "");
             var two = p.Area < largest * From(.9, 1.2) ? null : (City && Chance(.4) ? Cut(p, plain, "main", "") : null) ?? Cut(p, plain, "street", "");
             if (two == null) quarters.Add(p); else pieces.AddRange(two);
         }
@@ -298,13 +342,13 @@ sealed class Growth
             double axis = Angle(To(side[0].P, side[^1].P)) + Rad(sort == "planned" ? From(12, 30) * (Chance(.5) ? 1 : -1) : Some(12));
             var its = sort switch
             {
-                "planned" => new Quarter(sort, axis, 5500, 3, 0, .95, "street", "street"),
+                "planned" => new Quarter(sort, axis, 5500, 3, 0, .98, "street", "street"),
                 "old" => new(sort, axis, 2600, .05, 9, .35, City ? "street" : "quiet", "quiet", .8),
-                "station" or "offices" => new(sort, axis, 11500, .5, 6, .6, "street", "street"),
-                "market" => new(sort, axis, 8500, .4, 8, .6, "street", "lane"),
-                "amusement" or "shops" or "merchants" => new(sort, axis, 5500, .15, 12, .5, "street", "quiet"),
-                "samurai" => new(sort, axis, 6500, .4, 5, .5, "quiet", "quiet"),
-                _ => new(sort, axis, 6000, .2, 12, .5, City ? "street" : "quiet", "quiet"),
+                "station" or "offices" => new(sort, axis, 11500, .5, 6, .8, "street", "street"),
+                "market" => new(sort, axis, 8500, .4, 8, .8, "street", "lane"),
+                "amusement" or "shops" or "merchants" => new(sort, axis, 5500, .15, 12, .75, "street", "quiet"),
+                "samurai" => new(sort, axis, 6500, .4, 5, .7, "quiet", "quiet"),
+                _ => new(sort, axis, 6000, .2, 12, .75, City ? "street" : "quiet", "quiet"),
             };
             string title = $"{sort}{(sort == "homes" ? $" {number}" : "")}, turned {(axis * 180 / Math.PI + 720) % 90:0} degrees";
             var rest = new Stack<Piece>([q]);
@@ -315,6 +359,27 @@ sealed class Growth
             }
         }
     }
+
+    /// <summary>
+    /// No town that grew has a street all around it. A long part of each is taken away, and the streets that ended there lead out to the fields.
+    /// They become streets, since only on those cars turn around at an open end.
+    /// </summary>
+    void Fray()
+    {
+        foreach (var s in _around)
+        {
+            var at = s.Meets.Where(m => m.U > 25 && m.U < s.Length - 25).Select(m => m.U).Distinct().Order().Prepend(0).Append(s.Length).ToList();
+            // from the crossing i to the crossing k, with one or more between them
+            var gaps = Enumerable.Range(0, at.Count).SelectMany(i => Enumerable.Range(i + 2, Math.Max(at.Count - i - 2, 0)).Select(k => (From: at[i], To: at[k]))).Where(g => (g.To - g.From) / s.Length is > .4 and < .85).ToList();
+            if (gaps.Count == 0) continue;
+            var (from, to) = gaps[_dice.Next(gaps.Count)];
+            Street? before = from == 0 ? null : Part(s, 0, from, s.Name, s.Class), after = to == s.Length ? null : Part(s, to, s.Length, Name(), s.Class);
+            Streets.Remove(s);
+            foreach (var part in new[] { before, after }) if (part != null) Streets.Add(part);
+            foreach (var m in s.Meets.Where(m => m.U > from + 1 && m.U < to - 1)) if (m.Other.Class is "quiet" or "lane") m.Other.Class = "street";
+        }
+    }
+    readonly List<Street> _around = new();                      // but for the wide one
 
     static double Area(List<Rim> rims) => Net.Area(rims.ConvertAll(r => r.P));
 
@@ -327,7 +392,7 @@ sealed class Growth
         double least = double.MaxValue;
         var starts = Enumerable.Range(0, n).Select(i => (I: i, Start: Start(rims, i, type))).Where(s => s.Start != null).Select(s => (s.I, Start: s.Start!.Value)).ToList();
         if (starts.Count < 2) return null;
-        for (int t = 0; t < 240; t++)
+        for (int t = 0, found = 0; t < 4000 && found < 14; t++)
         {
             var (i, (a, inA, onA)) = starts[_dice.Next(starts.Count)];
             // a planned street runs along the axis, any other one about squarely to where it begins
@@ -346,23 +411,24 @@ sealed class Growth
             var (area1, area2) = (Area(one), Area(two));
             if (area1 < 0 || area2 < 0 || Math.Min(area1, area2) < Math.Max(land.Area * .24, 1500)) continue;
             if (Tight(line, rims, s.Length, q.Block < 4000 && type == "quiet" ? 26 : 32)) continue;
-            if (Longest(s.Seen) > Measures.View || onA && Longest(Chain(s, a, true)) > Measures.View || onB && Longest(Chain(s, b, false)) > Measures.View) continue;
+            if (TownShape.Sees(s.Seen, View) || onA && TownShape.Sees(Chain(s, a, true), View) || onB && TownShape.Sees(Chain(s, b, false), View)) continue;
 
+            found++;
             double Thin(List<Rim> r, double area) { double l = 0; for (int k = 0; k < r.Count; k++) l += Far(r[k].P, r[(k + 1) % r.Count].P); return l * l / 16 / area; }
             double cost = Math.Abs(area1 - area2) / land.Area + .5 * s.Length / Math.Sqrt(land.Area) + .3 * Math.Max(Thin(one, area1), Thin(two, area2))
-                + q.Grid * Math.Abs(Math.IEEERemainder(Angle(To(a.P, b.P)) - q.Axis, Math.PI / 2)) / (Math.PI / 4) + From(0, .3) - ((onA ? .5 : 0) + (onB ? .5 : 0)) * q.Across;
+                + q.Grid * Math.Abs(Math.IEEERemainder(Angle(To(a.P, b.P)) - q.Axis, Math.PI / 2)) / (Math.PI / 4) + From(0, .3) - ((onA ? .6 : 0) + (onB ? .6 : 0)) * q.Across;
             if (cost < least) (least, best) = (cost, (s, a, b, [new(one, area1), new(two, area2)]));
         }
-        if (best is not { } found) return null;
-        var made = Street.Of(Name(), type, found.S.Points)!;
+        if (best is not { } cut) return null;
+        var made = Street.Of(Name(), type, cut.S.Points)!;
         made.Quarter = title;
-        Add(made, new(found.A.Street, found.A.U, 0), new(found.B.Street, found.B.U, made.Length));
-        return found.Parts.Select(p => p with { Rims = p.Rims.ConvertAll(r => r.Street == found.S ? r with { Street = made } : r) }).ToArray();
+        Add(made, new(cut.A.Street, cut.A.U, 0), new(cut.B.Street, cut.B.U, made.Length));
+        return cut.Parts.Select(p => p with { Rims = p.Rims.ConvertAll(r => r.Street == cut.S ? r with { Street = made } : r) }).ToArray();
 
         static bool Joins(Point way, Rim at, bool across) => Between(way, at.Street.WayAt(at.U)) >= (across ? 55 : 60)
             && (!across || Between(way, at.Street.Meets.First(m => Math.Abs(m.U - at.U) < 1).Way) < 16);
         // with the street that it goes on from
-        static List<Measures.Spot> Chain(Street s, Rim at, bool first)
+        static List<(double X, double Y, double Front)> Chain(Street s, Rim at, bool first)
         {
             var o = at.Street.Meets.First(m => Math.Abs(m.U - at.U) < 1).Other;
             var (its, mine) = (o.Seen, s.Seen);
@@ -388,7 +454,8 @@ sealed class Growth
             if (Math.Abs(m.U - r.U) > Net.Step / 2 + .1 || m.U < 2 || m.U > r.Street.Length - 2) return null;
             Point on = (-m.Way.X, -m.Way.Y);
             if (Dot(on, inside) < .8 || r.Street.Meets.Exists(o => o != m && Math.Abs(o.U - m.U) < gap)) return null;
-            var (x, y) = r.Street.At(m.U);
+            // at the very point of the other one, or they would cross beside it
+            var (x, y) = Far(m.Other.Points[0], r.P) < Far(m.Other.Points[^1], r.P) ? m.Other.Points[0] : m.Other.Points[^1];
             return (new(x, y, r.Street, m.U), on, true);
         }
         return r.U < gap * .8 || r.U > r.Street.Length - gap * .8 ? null : (r, inside, false);

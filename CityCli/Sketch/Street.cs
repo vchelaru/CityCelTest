@@ -27,6 +27,8 @@ sealed class Street
     public required (double X, double Y, double U)[] Line;
     public required double Radius;                              // of its tightest bend
     public required Point Start, End;                           // the way it runs there
+    /// <summary>How much it turns in all, in radians.</summary>
+    public double Turns => Points.Skip(2).Select((p, i) => Math.Abs(Math.IEEERemainder(Angle(To(Points[i + 1], p)) - Angle(To(Points[i], Points[i + 1])), 2 * Math.PI))).Sum();
     public string Quarter = "";
     public double Length => Line[^1].U;
     /// <summary>Where others meet it, and the way each of them leaves from there. No way: it goes on to both sides.</summary>
@@ -53,8 +55,9 @@ sealed class Street
             var (before, after) = (To(corners[i - 1], corners[i]), To(corners[i], corners[i + 1]));
             double turn = Math.Abs(Math.IEEERemainder(Angle(after) - Angle(before), 2 * Math.PI));
             if (turn > 1.4) return null;
-            double cut = Math.Max(1.4 * Least(type) * Math.Tan(turn / 2), 7);
-            if (cut > .45 * Math.Min(Far(corners[i - 1], corners[i]), Far(corners[i], corners[i + 1]))) return null;
+            double cut = Math.Max(1.25 * Least(type) * Math.Tan(turn / 2), 7);
+            // a piece between two corners has room for both
+            if (cut > Far(corners[i - 1], corners[i]) * (i == 1 ? .8 : .46) || cut > Far(corners[i], corners[i + 1]) * (i == corners.Count - 2 ? .8 : .46)) return null;
             if (turn < Rad(3)) p.Add(corners[i]);
             else p.AddRange([Go(corners[i], before, -cut), Go(corners[i], after, cut)]);
         }
@@ -63,7 +66,7 @@ sealed class Street
     }
 
     /// <summary>The tightest bend that traffic takes without braking.</summary>
-    static double Least(string type) => type switch { "avenue" => 90, "main" => 60, "street" => 34, _ => 22 };
+    static double Least(string type) => type switch { "avenue" => 45, "main" => 38, "street" => 34, _ => 22 };
 
     /// <summary>The place on it closest to a point.</summary>
     public (double X, double Y, double U) Near(Point p) => Line.MinBy(l => Far((l.X, l.Y), p));
@@ -77,6 +80,6 @@ sealed class Street
 
     /// <summary>m from its middle to the houses.</summary>
     public double Front => Class switch { "avenue" => 16.1, "main" => 9.4, "street" => 5.9, "lane" => 2.9, _ => 3.5 };
-    public List<Measures.Spot> Seen => Line.Select(p => new Measures.Spot(p.X, p.Y, Front)).ToList();
+    public List<(double X, double Y, double Front)> Seen => Line.Select(p => (p.X, p.Y, Front)).ToList();
     public string Text => $"road {Name,-12} {Class,-6} {string.Join(" -> ", Points.Select(p => FormattableString.Invariant($"{p.X:0},{p.Y:0}")))}";
 }
