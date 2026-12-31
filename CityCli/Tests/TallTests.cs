@@ -30,3 +30,17 @@ public class TallTests
         }
     }
 }
+
+[Collection("pictures")]
+public class TallPictureTests
+{
+    /// <summary>The shader takes the floors out, which only a picture shows.</summary>
+    [Fact]
+    public void A_lower_building_looks_as_with_a_model_of_its_own()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("tall");
+        Assert.True(code == 0, text);
+        foreach (var l in text.Split('\n').Select(l => l.Split(' '))) Assert.True(int.Parse(l[0]) < 3 && int.Parse(l[1]) > 100, text);
+    }
+}

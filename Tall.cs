@@ -13,6 +13,9 @@ sealed record Tall(string Kind, float Ground, float Floor, int Most)
 {
     static readonly Tall[] All = [new("zakkyo", 3.6f, 3, 9)];                  // see art/japan.py
 
+    /// <summary>For tests: every height is drawn with its own model.</summary>
+    internal static bool Off;
+
     /// <summary>What begins so far below the end of the walls belongs to the roof. As in Cel.fx.</summary>
     const float Rim = .06f;
     /// <summary>Where the walls end.</summary>
@@ -23,7 +26,7 @@ sealed record Tall(string Kind, float Ground, float Floor, int Most)
     {
         int x = piece.LastIndexOf('x');
         var of = Array.Find(All, t => piece.StartsWith(t.Kind + "_"));
-        return of == null || !int.TryParse(piece.AsSpan(x + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int floors) || floors < 2 || floors > of.Most ? null : (of, piece[..(x + 1)] + of.Most, of.Most - floors);
+        return Off || of == null || !int.TryParse(piece.AsSpan(x + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int floors) || floors < 2 || floors > of.Most ? null : (of, piece[..(x + 1)] + of.Most, of.Most - floors);
     }
 
     /// <summary>The model that this piece is drawn with.</summary>
