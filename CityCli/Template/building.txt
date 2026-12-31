@@ -3,6 +3,7 @@ width   8            # of the building, along the road
 depth   9            # away from the road
 beside  0.4          # free on each side
 front   0.1          # between the sidewalk and the front wall
+# eaves   4.5            # the height from which on parts stick out over the walls. Without this line 2.9: the camera stays below it
 # paving  pave_stone     # the ground of the lot: pave_sidewalk, pave_stone, pave_concrete or pave_sand
 
 # Colors that change from copy to copy. A lot line can set them too, with wall= and roof=. The names are in materials.txt.

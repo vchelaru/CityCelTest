@@ -5,15 +5,20 @@ namespace CityCelTest;
 
 public sealed partial class World
 {
-    const float Beside = .45f, Lift = 1.5f;      // m that the eye keeps from walls; m that the ground may raise it over where it wants to be
+    internal const float Beside = .45f, Rise = 1.2f;    // m that the eye keeps from walls; m that it is higher when it is close to the car
+    const float Lift = 1.5f;                     // m that the ground may raise it over where it wants to be
 
     /// <summary>
     /// The eye of the driving camera. back: the way from the car to it. It wants to be this far away and this high over the car, whose height is given. In a tunnel it slides along the walls to behind the car and stays
     /// below the ceiling, a building or a steep slope brings it closer, and the closer it is, the higher. slope: how the ground rises toward the front. Moved: how far that is from where it wants to be, in meters from above.
+    /// around, below, late: what CameraOrbit says for a car beside a building.
     /// </summary>
-    public (Vector3 Eye, float Moved) Eye(Vector2 car, float height, float heading, Vector2 back, float distance, float up, float slope)
+    public (Vector3 Eye, float Moved) Eye(Vector2 car, float height, float heading, Vector2 back, float distance, float up, float slope, float around = 0, float below = float.MaxValue, float late = 0)
     {
-        float seen = Math.Max(Sight(car, car + back * distance, Beside), .3f);
+        var wants = car + back * distance;
+        back = CameraOrbit.Turned(back, around);
+        // never in a wall, not even beside one that the car touches. Only right over the car it would have no direction
+        float seen = Math.Clamp(Sight(car, car + back * distance, Beside) + late, .05f / distance, 1);
         var eye = car + back * distance * seen;
         LandWays.Tube? tube = null;
         foreach (var area in Near(car)) tube ??= (area.Rough as LandWays)?.TubeAt((double)car.X + _origin.X, (double)car.Y + _origin.Y, height);
@@ -28,9 +33,9 @@ public sealed partial class World
         float z = Wanted(free);
         z = EyeAt(eye, z, z - up + 1.2f);                                            // never in a hill behind the car, or over a deck above it
         if (tube is { } low) z = Math.Min(z, (float)low.Ceiling((double)eye.X + _origin.X, (double)eye.Y + _origin.Y, height + 1.2, Beside) - Beside);
-        return (new(eye, z), Vector2.Distance(eye, car + back * distance));
+        return (new(eye, z), Vector2.Distance(eye, wants));
 
-        float Wanted(float m) => height + up + (1 - m / distance) * 1.2f - slope * m;
+        float Wanted(float m) => height + Math.Min(up + (1 - m / distance) * Rise, below) - slope * m;
     }
 
     /// <summary>

@@ -4,5 +4,8 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-multiplayer/three-players-bad-line.jpg"><img src="2026-12-31-multiplayer/three-players-bad-line.jpg" width="480" alt="Three copies crash into each other and into traffic over a bad line (100 ms, 3 % lost). Each column is one computer: all see the same wrecks in the same places."></a><br>
+Three copies crash into each other and into traffic over a bad line (100 ms, 3 % lost). Each column is one computer: all see the same wrecks in the same places.
+
 <a href="2026-12-31-multiplayer/lan-storm-windows.jpg"><img src="2026-12-31-multiplayer/lan-storm-windows.jpg" width="480" alt="A storm in a game that a Mac hosts, as both players on Windows see it at the same moments"></a><br>
 A storm in a game that a Mac hosts, as both players on Windows see it at the same moments
