@@ -274,7 +274,7 @@ public sealed partial class CityGame : Game, ITogether
 
         // ---- layer 3
         var day = LoadDay() ?? throw new FormatException(_problem);
-        _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
+        _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem)) { Ground = p => _leafWorld?.UnderTire(p + _effects.Origin - _leafWorld.Origin) ?? default };
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);

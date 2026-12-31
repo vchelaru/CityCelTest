@@ -63,9 +63,14 @@ sealed class LeafWorld(Around around, Palette palette) : ILeafWorld
         }
     }
 
-    public Loose LooseAt(Flat p)
+    public Loose LooseAt(Flat p) => LooseAt(p, false);
+    /// <summary>What a tire stirs up. A little darker than the ground, or it would hardly show over it.</summary>
+    public Loose UnderTire(Flat p) => LooseAt(p, true);
+
+    Loose LooseAt(Flat p, bool tire)
     {
-        var (dust, material, paper) = _ground.At(Near, p, Origin);
+        var (dust, material, paper) = _ground.At(Near, p, Origin, tire);
+        if (tire && dust > 0 && palette[material].Mid is var mid) return new(dust, mid.PackedValue, new Color(mid.ToVector3() * .78f).PackedValue, paper);
         return dust == 0 ? new(0, 0, 0, paper) : new(dust, Lit(palette, material), Shaded(palette, material), paper);
     }
 }
