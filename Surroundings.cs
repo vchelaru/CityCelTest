@@ -122,11 +122,11 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         part.Areas[i].Copies = copies.ToArray();
     }
 
-    static IEnumerable<object?> Own(Part part, int i)
+    static IEnumerable<object?> Own(Part part, int i, bool atOnce)
     {
         var area = part.Areas[i];
         var own = new List<Batch>();
-        foreach (var b in part.Scene.Own(i))
+        foreach (var b in part.Scene.Own(i, atOnce))
         {
             if (b != null) own.Add(b);
             yield return null;
@@ -206,7 +206,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             }
             var missing = part.Areas.Select((area, i) => (Index: i, Area: area, Far: Distance(Land(part.Task.Result, i, land), at)));
             var copies = missing.Where(m => m.Far <= far && m.Area.Copies == null).Select(m => (m.Index, Copies(part, m.Index))).ToArray();
-            var own = missing.Where(m => m.Far <= Math.Min(near, Complete(part.Task.Result, m.Index)) && m.Area.Own == null).Select(m => (m.Index, Own(part, m.Index))).ToArray();
+            var own = missing.Where(m => m.Far <= Math.Min(near, Complete(part.Task.Result, m.Index)) && m.Area.Own == null).Select(m => (m.Index, Own(part, m.Index, atOnce))).ToArray();
             // the squares of the land without ground of their own, and those that give it up below
             var woods = missing.Where(m => far == Far && m.Index > part.Task.Result.Region.Hubs.Count && m.Far > Complete(part.Task.Result, m.Index) && m.Far <= LandWoods.Reach && (m.Area.Woods == null || m.Area.Thin && m.Far < LandWoods.Thin))
                 .OrderBy(m => m.Far).Select(m => (m.Index, Woods(part, m.Index, m.Far > LandWoods.Thin + Keep))).ToArray();
