@@ -71,13 +71,30 @@ public class CommandTests
         Assert.Contains("bathhouse", f.Run("check").Text.Split("buildings/: ")[1]);
         f.FillModels();
         Assert.Equal(0, f.Run("check").Code);
-        foreach (var file in new[] { "bathhouse.txt", "bathhouse.py" })
+        foreach (var (file, text) in new[] { ("buildings/bathhouse.txt", "width 9\ndepth 8\nwall wall_cream\n"), ("buildings/bathhouse.py", "") })
         {
-            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(1));
+            // a new time is no change: git gives every file one, in any order
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, file), DateTime.UtcNow.AddMinutes(1));
+            Assert.Equal(0, f.Run("check").Code);
+            f.Write(file, text + "# changed\n");
+            File.SetLastWriteTimeUtc(Path.Combine(f.Root, file), DateTime.UtcNow.AddYears(-1));
             Assert.Equal(1, f.Run("check").Code);
-            File.SetLastWriteTimeUtc(Path.Combine(f.Root, "buildings", file), DateTime.UtcNow.AddMinutes(-1));
+            f.Write(file, text);
         }
         Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "bathhouse" && p.Paint[0] == "wall_mint");
+    }
+
+    /// <summary>Otherwise the first picture that somebody takes builds them again, in the folder that the user plays from.</summary>
+    [Fact]
+    public void The_models_of_our_own_buildings_are_made_from_the_files_that_are_there()
+    {
+        using var f = new Folder();
+        foreach (var file in Directory.GetFiles(Path.Combine(Folder.Real, "buildings"))) f.Write("buildings/" + Path.GetFileName(file), File.ReadAllText(file));
+        City.Open();
+        var own = Catalog.Own.SelectMany(t => t.Far ? new[] { t.Name, "far_" + t.Name } : [t.Name]).ToArray();
+        Assert.Empty(CityFiles.ToExport(own));
+        f.Write("buildings/diner.py", "changed");
+        Assert.Equal(["diner", "far_diner"], CityFiles.ToExport(own).Order());               // and the one for far away follows from the same file
     }
 
     static CityRuns.Shot At(string spot) => Spot.Read(spot, City.Build());
@@ -471,6 +488,17 @@ public class CommandTests
         Assert.Empty(Look(Folder.Plan));
         Assert.Contains(Look(string.Join('\n', Folder.Plan.Split('\n').Where(l => !l.StartsWith("freeway")))), m => m.Line == 6 && m.Message == "no road leads from Alpha to Beta");
         Assert.Contains(Look(Folder.Plan.Replace("road Side street 60,0 -> 60,80", "road Side street 60,0 -> 60,30").Replace("lot on", "# lot on")), m => m.Line == 4 && m.Message.StartsWith("Back in Alpha joins no road"));
+    }
+
+    [Fact]
+    public void Check_follows_the_lanes_of_traffic()
+    {
+        using var f = new Folder();
+        City.Open();
+        PlanCheck.Run(Folder.Plan, null, out var region);
+        var (values, handling) = City.Car();
+        for (int i = 0; i < 3; i++) region!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + 2, 50 + 58 + i, 0, 0));
+        Assert.Contains(CityChecks.Run(region!, values, handling), m => m.Line == 3 && m.Message.StartsWith("a car on Side hits something at 6") && m.Message.EndsWith("In the way: vending"));
     }
 
     /// <summary>Something in the way that the plan can't cause by itself.</summary>

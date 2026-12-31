@@ -635,7 +635,7 @@ public class EffectTests
         }
     }
 
-    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars.</summary>
+    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars. Only flames don't: they would go through the cabin.</summary>
     [Fact]
     public void Every_puff_drifts_with_the_wind_that_pushes_the_car()
     {
@@ -645,7 +645,7 @@ public class EffectTests
             var car = new Car(Kei, new Level(), World) { Wind = wind };
             car.Place(Vector2.Zero, 0);
             effects.Step(car);
-            foreach (var kind in Enum.GetValues<PuffKind>()) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
+            foreach (var kind in Enum.GetValues<PuffKind>()) if (kind != PuffKind.Flame) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
             effects.Puffs.Others!.Add(default, default, PuffKind.Smoke, 1, .3f, effects.Time);
             var copies = new PuffCopy[effects.Puffs.Capacity];
             return copies[..effects.Puffs.Write(copies, effects.Time + after, Above)].Select(c => new Vector2(c.Place.X, c.Place.Y)).ToArray();
@@ -703,5 +703,47 @@ public class EffectTests
             });
             Assert.True(seen > 9);
         }
+    }
+
+    static CarEffects Fire(int steps, float amount = 1, float smoke = 1, Vector2 wind = default)
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt"));
+        foreach (var (name, x) in new[] { ("fire_amount", amount), ("fire_smoke", smoke) }) text = System.Text.RegularExpressions.Regex.Replace(text, $@"(?m)^({name}\s+)\S+", $"${{1}}{x.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        var effects = new CarEffects(EffectSettings.Parse(text));
+        effects.Puffs.Wind = wind;
+        Vector2 due = default;
+        for (int i = 0; i < steps; i++) effects.Burn(default, new(.3f, 0, 0), new(0, .5f, 0), default, ref due);
+        return effects;
+    }
+
+    static PuffCopy[] Of(CarEffects effects, PuffKind kind, float time)
+    {
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        return copies[..effects.Puffs.Write(copies, time, Above)].Where(c => c.Info.X == (float)kind).ToArray();
+    }
+
+    [Fact]
+    public void A_wreck_burns_with_black_smoke_that_rises_and_goes_with_the_wind()
+    {
+        PuffCopy[] still = Of(Fire(120), PuffKind.Soot, 2), blown = Of(Fire(120, wind: new(5, 0)), PuffKind.Soot, 2);
+        Assert.True(still.Length > 4 && Of(Fire(120), PuffKind.Flame, .2f).Length > 15);
+        Assert.All(still, p => Assert.True(p.Place.Z > 2.5f && MathF.Abs(p.Place.X) < 1.5f, $"{p.Place}"));
+        Assert.True(blown.Average(p => p.Place.X) > still.Average(p => p.Place.X) + 3);
+        // each has its amount
+        Assert.Equal((0, still.Length), (Of(Fire(120, amount: 0), PuffKind.Flame, .2f).Length, Of(Fire(120, amount: 0), PuffKind.Soot, 2).Length));
+        Assert.Empty(Of(Fire(120, smoke: 0), PuffKind.Soot, 2));
+    }
+
+    [Fact]
+    public void Fires_never_take_the_place_of_other_puffs_and_make_no_garbage()
+    {
+        var effects = Fire(0);
+        effects.Puffs.Add(default, default, PuffKind.Exhaust, .8f, .1f, 0);
+        var due = new Vector2[8];
+        void Burn() { for (int i = 0; i < 1200; i++) for (int k = 0; k < 8; k++) effects.Burn(default, new(.3f, 0, 0), new(0, .5f, 0), default, ref due[k]); }
+        Assert.Equal(0, Allocations.Least(Burn));
+        Assert.True(effects.Puffs.Fires!.Made > effects.Puffs.Fires.Capacity);
+        Assert.Equal((1, 0), (effects.Puffs.Made, effects.Puffs.Others!.Made));
+        Assert.Single(Of(effects, PuffKind.Exhaust, .3f));
     }
 }

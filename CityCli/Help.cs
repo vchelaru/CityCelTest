@@ -17,7 +17,9 @@ static class Help
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
             around a town lifts over the ground beside them, buildings that face no sidewalk,
             roads that no car can reach, every freeway driven both ways, and models that stop a car where only low ground is
-            to be seen.
+            to be seen. It also follows every lane of the traffic, and finds roads over the land that begin lower or higher than their
+            town, lanes that something stands in, and towns where cars can't turn around to get to a parking place. And it finds what
+            stands in the edge of a road, such as a tree of a "stands" line, and names a place beside it that is free.
             For a freeway that bends too tightly it searches via points that work, and says so when it finds none.
             It writes nothing. A missing model is no mistake in the plan, but counts for the exit code: "shot" exports it.
             Without mistakes it also prints where every ordered lot begins and ends along its road, and its middle.
@@ -25,8 +27,10 @@ static class Help
               lot on <road> at <position> ...              Takes the lot that is at this position, so its middle may be some meters away.
               lot on <road> centered at <position> ...     Puts the middle of the lot at this position and moves its neighbors.
             Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
-            that has one of the same model, and the ten worst places, those with the most in the same colors first. A lot line with another type or
-            other colors changes one. This is no mistake, and doesn't count for the exit code.
+            that has one of the same model, and the ten worst places, those with the most in the same colors first. It also names the
+            houses beside one of the same kind. The word varied at the end of the hub line gets rid of both, without lot lines:
+              hub Alpha A at 0,0 varied walls=white,wood,stone roofs=roof_gray,black
+            walls and roofs are the colors that are allowed there, and can also end an area line. A lot line with another type or other colors changes one house. This is no mistake, and doesn't count for the exit code.
             With a hub and all models exported, also the most draws that a frame there will probably have, and where: it looks from every 25 m of its streets,
             both ways, and of the roads that lead there, at 14:00. Traffic counts as usual, and the mirror of a car in reverse, which adds up to 450, not
             at all. PROBABLY OVER THE DRAW LIMIT is a warning only: "drive" there counts the real ones.

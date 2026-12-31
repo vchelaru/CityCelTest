@@ -39,4 +39,13 @@ public class RepeatTests
         Assert.Matches(@"\n  Alpha\.\w+ at [\d.]+ (north|south|east|west): \w+ with \d+ more, \w+ of them in its colors", text);
         Assert.Equal(f.Run("check").Code, code);
     }
+
+    [Fact]
+    public void Houses_beside_their_like_are_named()
+    {
+        const string street = "hub Alpha A at 0,0 seed=4\nroad Main main 0,0 -> 300,0\n";
+        Assert.Empty(Repeats.Beside(CityGen.CityBuilder.Build(CityGen.Plan.Parse(street + "lot on Main at 40 north = kura"))).Where(s => s.Pieces[0].Name == "kura"));
+        var pair = CityGen.CityBuilder.Build(CityGen.Plan.Parse(street + "lot on Main centered at 40 north = kura\nlot on Main centered at 46 north = kura"));
+        Assert.Equal(46, Assert.Single(Repeats.Beside(pair), s => s.Pieces[0].Name == "kura").Order!.At);
+    }
 }

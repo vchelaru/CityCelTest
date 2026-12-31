@@ -147,7 +147,33 @@ sealed class PlainCulling
         View.GetCorners(_ends);
         _ends[3] = eye;                                                 // and the far corners come after it
         CelRenderer.Outline(_ends.AsSpan(3), _now.Light, Sides);
+        TakeAll(batches, eye, pixelsPerMeter, smallest, hills, at);
+        // shop fronts: the same copies, one kind after the other in each level and map
+        foreach (var b in batches)
+        {
+            if (b.Sources.Length == 1) continue;
+            foreach (var (starts, counts, of) in new (int[], int[], Func<Batch, (int[], int[])>)[] { (b.ViewStart, b.ViewCount, s => (s.ViewStart, s.ViewCount)), (b.ShadowStart, b.ShadowCount, s => (s.ShadowStart, s.ShadowCount)) })
+                for (int k = 0; k < starts.Length; k++)
+                {
+                    starts[k] = Count;
+                    foreach (var s in b.Sources)
+                    {
+                        var (from, count) = of(s);
+                        for (int i = 0; i < count[k]; i++) Places[Count++] = s.Shared(Places[from[k] + i]);
+                        LeftOver += count[k];
+                        count[k] = 0;
+                    }
+                    counts[k] = Count - starts[k];
+                }
+        }
+    }
 
+    /// <summary>Copies that are in the list a second time, for the model that shop fronts share.</summary>
+    public int LeftOver { get; private set; }
+
+    void TakeAll(Batch[] batches, Vector3 eye, float pixelsPerMeter, float smallest, HillMap? hills, int at)
+    {
+        LeftOver = 0;
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
         Span<int> count = stackalloc int[CelRenderer.LineBands.Length + 3];
         foreach (var b in batches)
@@ -330,7 +356,7 @@ sealed class PlainOcclusion
     [MethodImpl(Fast)]
     public void Add(CelModel.Wall[] walls, in Copy copy)
     {
-        const float least = 16;                                  // cells
+        const float least = 64;                                  // cells
         var turn = copy.Turn;
         var place = new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z);
         var from = Vector3.TransformNormal(_eye - place, Matrix.Transpose(turn));             // the eye, as the model sees it

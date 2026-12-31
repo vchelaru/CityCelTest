@@ -26,6 +26,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public bool Fixed { get; init; }
     /// <summary>A small thing that fell off a car: it makes no car move that nothing else has hit, and traffic drives over it.</summary>
     public bool Slight { get; init; }
+    /// <summary>It gets dents and is no car: hits on it are told to Broken.</summary>
+    public bool Breaks { get; init; }
     /// <summary>The car of another player, see SetGuests. The wind leaves it to that one's computer.</summary>
     public bool Guided { get; init; }
 }
@@ -34,7 +36,7 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
 public readonly record struct Placed(string Kind, Vector2 Position, float Height, float Heading, string Color = "-");
 
 /// <summary>
-/// One that stands in the world as a part of it, until something hits it: a parked car. X, Y: from 0,0, which nothing else has too. The world is
+/// One that stands in the world as a part of it, until something hits it: a parked car, or a vending machine. X, Y: from 0,0, which nothing else has too. The world is
 /// asked for those near something that moves, so no list has them all.
 /// </summary>
 public readonly record struct Standing(string Kind, double X, double Y, float Height, float Heading, string Color)
@@ -93,6 +95,7 @@ public sealed partial class Movables
         public float Knocked;                           // the speed that others took or gave in this step
         public Struck Hit;
         public Fall Fall;
+        public Jolt Jolt;
         public float Still;
         public Vector2 Rested;                          // the wind that gets it no farther
         public float Gets;                              // m/s along the wind over the last second or so, and at most 1
@@ -168,7 +171,7 @@ public sealed partial class Movables
         _fixed = Enumerable.Range(0, _placed.Length).Where(i => _bodies[i].Kind.Fixed).ToArray();
         _widestPlaced = _bodies.Take(_placed.Length).Where(b => !b.Kind.Fixed).Select(b => b.Kind.Solid.Radius).DefaultIfEmpty(0).Max();
         _widestKind = kinds.Values.Where(k => !k.Fixed).Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
-        (_lightest, _lightestStanding) = (Least(kinds.Values.Where(k => !k.Fixed)), Least(kinds.Values.Where(k => k.Wheels.Length > 0)));
+        (_lightest, _lightestStanding) = (Least(kinds.Values.Where(k => !k.Fixed)), Least(kinds.Values.Where(k => k.Wheels.Length > 0 || k.Breaks)));
         Reset();
     }
 
@@ -324,7 +327,7 @@ public sealed partial class Movables
     }
 
     /// <summary>
-    /// One that lay out of the world comes into it, or one that was used before once more: a box of this size and mass, which moves like this. At: the middle of its lower side, from an origin.
+    /// One that lay out of the world comes into it, or one that was used before once more: a box of this size and mass, which moves like this. At: the middle of its lower side, from an origin. Size 0: it keeps the size and mass of its kind.
     /// </summary>
     public readonly record struct Thrown(int Body, Vector3 Size, float Mass, Vector2 Origin, Vector3 At, Quaternion Turn, Vector3 Velocity, Vector3 Spin);
 
@@ -334,7 +337,7 @@ public sealed partial class Movables
     public void Throw(in Thrown t)
     {
         ref var b = ref _bodies[t.Body];
-        var kind = b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z), Slight = t.Size.X * t.Size.Y * t.Size.Z < .03f };
+        var kind = t.Size == default ? b.Kind : b.Kind with { Mass = t.Mass, Solid = Solid.Box(t.Size.X, t.Size.Y, t.Size.Z), Slight = t.Size.X * t.Size.Y * t.Size.Z < .03f };
         var one = Asleep(kind, t.Origin, default, 0);
         (one.Turn, one.TurnBefore, one.Axes) = (t.Turn, t.Turn, Turned.Of(t.Turn));
         one.At = one.Before = t.At + Vector3.Transform(kind.Solid.Center, t.Turn);
@@ -921,6 +924,7 @@ public sealed partial class Movables
         for (int k = 0; k < _count; k++)
         {
             ref var b = ref _bodies[_awake[k]];
+            if (b.Kind.Breaks) EndJolt(_awake[k]);
             if (b.Kind.Spring == 0) continue;
             var inertia = b.Kind.Solid.Inertia;
             if (b.Axes.Z.Z > .7f)                       // on its wheels
@@ -940,6 +944,7 @@ public sealed partial class Movables
 
         static void Take(ref Body b, Vector3 push, bool ground)
         {
+            if (b.Kind.Breaks) b.Jolt.Step += push / b.Kind.Mass;
             if (b.Kind.Spring == 0) return;
             var own = new Vector2(Vector3.Dot(push, b.Axes.X), Vector3.Dot(push, b.Axes.Y)) / b.Kind.Mass;
             if (ground) b.Held += own;

@@ -144,20 +144,27 @@ sealed class Culling
         FindBeams();
         foreach (var b in batches)
         {
-            if (b.Full > 0) continue;
+            if (b.Full > 0 || b.Joined) continue;                       // it draws nothing itself
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
-            if (b.Found.Start == b.Found.End) Array.Clear(b.ViewCount);
+            if (!Array.Exists(b.Sources, Found)) Array.Clear(b.ViewCount);
             else
             {
-                at = TakeView(b, shift, at);
+                at = TakeView(b, at);
                 if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, Smallest);
             }
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_now.Night) { Array.Clear(b.ShadowCount); continue; }
-            for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++) at = TakeShadow(b, c, shift, hills, at);
+            for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++)
+            {
+                b.ShadowStart[c] = at;
+                foreach (var s in b.Sources) at = TakeShadow(s, c, new(s.From.X - _now.Origin.X, s.From.Y - _now.Origin.Y, 0), hills, at);
+                b.ShadowCount[c] = at - b.ShadowStart[c];
+                if (b.Model.Sections.Length > 0 && b.ShadowCount[c] > 0) b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, SidesOf(c), Late(c) ? FarMaps.Moves : 0);
+            }
         }
         Count = at;
     }
+    static readonly Predicate<Batch> Found = b => b.Found.Start < b.Found.End;
 
     /// <summary>A vehicle that the eye is in, as a truck right behind the car. It isn't drawn in that view, but keeps its shadow. Back: into its own coordinates.</summary>
     readonly record struct Vehicle(Batch Batch, int Copy, Vector3 At, Matrix Back, BoundingBox Box)
@@ -217,34 +224,44 @@ sealed class Culling
 
     /// <summary>The copies of a batch that were found, level by level.</summary>
     [MethodImpl(Fast)]
-    int TakeView(Batch b, Vector3 shift, int at)
+    int TakeView(Batch b, int at)
     {
         b.FindLevels(_now.PixelsPerMeter);
         Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 3];
         next.Clear();
-        for (int n = b.Found.Start; n < b.Found.End; n++) next[_band[n]]++;
+        foreach (var s in b.Sources)
+        {
+            for (int n = s.Found.Start; n < s.Found.End; n++) next[_band[n]]++;
+            for (int k = 0; k < b.Near.Length; k++) b.Near[k] = Math.Min(b.Near[k], s.Near[k]);
+        }
         for (int k = 0; k < next.Length; k++)
         {
             (b.ViewStart[k], b.ViewCount[k]) = (at, next[k]);
             at += next[k];
             next[k] = b.ViewStart[k];
         }
+        foreach (var s in b.Sources) Take(s, next);
+        return at;
+    }
+
+    [MethodImpl(Fast)]
+    void Take(Batch b, Span<int> next)
+    {
+        var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
         for (int n = b.Found.Start; n < b.Found.End; n++)
         {
             ref var place = ref Places[next[_band[n]]++];
-            place = b.Places[_found[n]].By(shift);
+            place = b.Shared(b.Places[_found[n]].By(shift));
             if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye), b.End(_now.PixelsPerMeter, b.RadiusOf(_found[n])));
             else if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
         }
-        return at;
     }
 
     /// <summary>The copies of a batch that can throw a shadow in map c.</summary>
     [MethodImpl(Fast)]
     int TakeShadow(Batch b, int c, Vector3 shift, HillMap? hills, int at)
     {
-        b.ShadowStart[c] = at;
-        if (_now.Old?[c] == true) { b.ShadowCount[c] = 0; return at; }
+        if (_now.Old?[c] == true) return at;
         float down = b.Caster(c).Down, room = _now.Room(b);
         ref readonly var beam = ref _beams[c];
         if (b.Groups.Length == 0) at = Take(beam, 0, b.Count, false, at);
@@ -259,9 +276,6 @@ sealed class Culling
                 at = Take(beam, group.Start, group.Start + group.Count, b.Trees && beam.HoldsAll(group.Center + shift, group.Radius - b.Radius, b.Radius), at);
             }
         }
-        b.ShadowCount[c] = at - b.ShadowStart[c];
-        if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) return at;
-        b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, SidesOf(c), Late(c) ? FarMaps.Moves : 0);
         return at;
 
         int Take(in Beam beam, int from, int to, bool all, int at)
@@ -270,7 +284,7 @@ sealed class Culling
             {
                 if (!all && !beam.Holds(b.Centers[i] + shift, b.RadiusOf(i) + room)) continue;
                 ref var place = ref Places[at++];
-                place = b.Places[i].By(shift);
+                place = b.Shared(b.Places[i].By(shift));
                 if (b.Trees) place.Lean = down;
             }
             return at;

@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/sharpness-scaling.jpg"><img src="2026-12-31-maps-and-interface/sharpness-scaling.jpg" width="480" alt="Half sharpness, plain scaling and the cleaner one"></a><br>
+Half sharpness, plain scaling and the cleaner one
+
+<a href="2026-12-31-maps-and-interface/sharpness-steps.jpg"><img src="2026-12-31-maps-and-interface/sharpness-steps.jpg" width="480" alt="Sharpness in the pause menu, from 2x to 0.5x: the whole picture above, a part of it enlarged below"></a><br>
+Sharpness in the pause menu, from 2x to 0.5x: the whole picture above, a part of it enlarged below
+
 <a href="2026-12-31-maps-and-interface/gamepad.jpg"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="480" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a><br>
 With the gamepad: the hints on the road and in the shops name its buttons
 

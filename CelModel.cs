@@ -63,6 +63,8 @@ public sealed class CelModel : IDisposable
     /// <summary>The same triangles for the shadow maps, see ByPlace.</summary>
     public IndexBuffer CasterIndex => _casterIndex ?? SolidIndex;
     IndexBuffer? _casterIndex;
+    int[]? _casters;                                       // what throws the shadows, if that isn't all of it, and the sizes of that
+    float[]? _casterSizes;
     bool _shared;                                          // from a file, with many copies
     public VertexBuffer? Lines { get; private set; }
     public IndexBuffer? LineIndex { get; private set; }
@@ -126,6 +128,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         foreach (var _ in SortBySize(v, ix)) yield return null;
         _shared = true;
+        if (Fronts.Is(Name)) Source = new(v, ix, e, _solidSizes, _glassSizes);
         if (Tall.Lowers(Name) is var (tall, names))
         {
             (_tall, Lower) = (tall, new CelModel[names.Length]);
@@ -165,6 +168,17 @@ public sealed class CelModel : IDisposable
         foreach (var _ in made.Upload(null, corners.ToArray(), index.ToArray(), [])) { }
         if (NightPaint.Rooms.TryGetValue(Name, out var rooms)) NightPaint.Rooms[name] = Array.FindAll(rooms, r => _tall!.At(r.Z, less) != null);
         return made;
+    }
+
+    /// <summary>Of a shop front, for the model that all of them share.</summary>
+    internal Fronts.Source? Source { get; private set; }
+
+    /// <summary>A model made of others, whose triangles are in order already.</summary>
+    internal static IEnumerable<CelModel?> Joined(ToGraphics? graphics, string name, Fronts.Source of)
+    {
+        var made = new CelModel(name) { Triangles = of.Index.Length / 3, _solidSizes = of.Sizes, _glassSizes = of.Glass, _shared = true, _casters = of.Casters, _casterSizes = of.CasterSizes, Box = BoundingBox.CreateFromPoints(of.Corners.Select(c => c.Position)) };
+        foreach (var _ in made.Upload(graphics, of.Corners, of.Index, of.Edges)) yield return null;
+        yield return made;
     }
 
     /// <summary>Puts the triangles of large features first, so that far copies can leave out what is smaller than a pixel. A feature is
@@ -577,6 +591,31 @@ public sealed class CelModel : IDisposable
         return left.Count < 3 ? 0 : left.Select((p, i) => Side(Vector2.Zero, p, left[(i + 1) % left.Count])).Sum() / 2;
     }
 
+    /// <summary>Finds corners that are the same in everything. The ground of a town came with three for each triangle, twice as many as it has, and the card works out each of them.</summary>
+    internal sealed class Merging(int most)
+    {
+        readonly int[] _slots = new int[(int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)most * 2 + 2)];       // 1 + a corner that is kept. 0: free
+        readonly int[] _kept = new int[most];
+        int _count;
+        /// <summary>Which of the kept ones each corner is now.</summary>
+        public int[] Of { get; } = new int[most];
+
+        public void Add(SolidVertex[] v, int i)
+        {
+            var own = MemoryMarshal.Cast<SolidVertex, ulong>(v.AsSpan(i, 1));
+            for (int at = HashCode.Combine(own[0], own[1], own[2], own[3]); ; at++)
+            {
+                ref int slot = ref _slots[at & _slots.Length - 1];
+                if (slot == 0) (_kept[_count], slot) = (i, ++_count);
+                else if (!MemoryMarshal.Cast<SolidVertex, ulong>(v.AsSpan(_kept[slot - 1], 1)).SequenceEqual(own)) continue;
+                Of[i] = slot - 1;
+                return;
+            }
+        }
+
+        public SolidVertex[] Kept(SolidVertex[] v) => Array.ConvertAll(_kept[.._count], i => v[i]);
+    }
+
     /// <summary>
     /// The triangles with one corner for each place. A corner is there once for each side and color that meet in it, but a shadow has neither, and the card works out each corner
     /// that a triangle names: for a house that is two to three times as many. Only what CasterVS leaves out, reflections and decals, stays apart.
@@ -593,6 +632,18 @@ public sealed class CelModel : IDisposable
 
     IEnumerable<object?> Upload(ToGraphics? graphics, SolidVertex[] v, int[] ix, Edge[] edges)
     {
+        // who only wants the shape keeps its corners as they came, and those of trees have a middle each
+        if (graphics != null && Middles.Length == 0)
+        {
+            var merged = new Merging(v.Length);
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (i % Some == Some - 1) yield return null;
+                merged.Add(v, i);
+            }
+            (v, ix) = (merged.Kept(v), Array.ConvertAll(ix, i => merged.Of[i]));
+            yield return null;
+        }
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
         if (graphics == null) (Corners, Ink) = (v, edges);
         yield return null;
@@ -621,7 +672,7 @@ public sealed class CelModel : IDisposable
             if (_shared)
             {
                 yield return null;
-                var joined = ByPlace(v, ix);
+                var joined = ByPlace(v, _casters ?? ix);
                 graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, joined.Length, BufferUsage.WriteOnly));
                 Portions(joined.Length, 4, (from, n) => _casterIndex!.SetData(from * 4, joined, from, n));
             }
@@ -660,6 +711,8 @@ public sealed class CelModel : IDisposable
 
     /// <summary>How many triangles belong to features of at least this size, without the reflections.</summary>
     public int TrianglesFrom(float size) => _solidSizes.Length == 0 ? Reflections : First(_solidSizes, size);
+    /// <summary>The same for CasterIndex.</summary>
+    public int CastersFrom(float size) => _casterSizes == null ? TrianglesFrom(size) : First(_casterSizes, size);
     /// <summary>The same for the reflections.</summary>
     public int ReflectionsFrom(float size) => First(_glassSizes, size);
 
