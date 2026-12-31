@@ -369,7 +369,7 @@ public sealed partial class CityBuilder
 
     void CheckRoads()
     {
-        foreach (var (r, why) in _crossings.Wrong.Concat(_crossings.Short(_plan))) _mistakes.Add(new(r.Line, why));
+        foreach (var (r, why) in _crossings.Wrong.Select(w => (w.Road, w.Why)).Concat(_crossings.Short(_plan))) _mistakes.Add(new(r.Line, why));
         // two that run beside each other
         for (int i = 0; i < _plan.Roads.Count && _turned; i++)
             for (int j = 0; j < i; j++)
@@ -565,7 +565,7 @@ public sealed partial class CityBuilder
             bool GoesOn(double s) => Enumerable.Range(22, 13).Any(k => s + k > d.Line.Length || Open(s + k) < Deck.Open || Stands(One(s + k), k) || At(s + k) != null);
             double Open(double s) => d.Line.At(s) is var (x, y) ? d.At(s).Z - (_relief?.At(x, y) ?? 0) : 0;
             Pier One(double s) => d.Line.At(s) is var (x, y) ? new(x, y, _relief?.At(x, y) ?? 0, d.At(s).Z - Deck.Thick, d.Edge, d.Line.Degrees(s)) : throw new InvalidOperationException();
-            bool Stands(Pier pier, double far) => !_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(pier.Area.Grow(far < 34 ? r.Walk + .2 : .3)))) && !_walls.Exists(w => w.Overlaps(pier.Area)) && !_taken.Exists(t => t.Overlaps(pier.Area));
+            bool Stands(Pier pier, double far) => !OnAsphalt(pier.Area, r => far < 34 ? r.Walk + .2 : .3) && !_walls.Exists(w => w.Overlaps(pier.Area)) && !_taken.Exists(t => t.Overlaps(pier.Area));
             for (double s = 0; s <= d.Line.Length; s += 1)
             {
                 if (Open(s) < Deck.Open || s - last < 22) continue;
@@ -585,6 +585,16 @@ public sealed partial class CityBuilder
             }
         }
     }
+
+    /// <summary>Does this lie on a carriageway, or closer to one than so much? A deck asks thousands of times where a column can stand.</summary>
+    bool OnAsphalt(Plot area, Func<Road, double> within)
+    {
+        _asphalt ??= _plan.Roads.Select(r => (r, Carriage(r).ToArray())).Select(r => (r.r, r.Item2, r.Item2.Select(p => p.Around).Aggregate((p, q) => new(Math.Min(p.X0, q.X0), Math.Min(p.Y0, q.Y0), Math.Max(p.X1, q.X1), Math.Max(p.Y1, q.Y1))))).ToArray();
+        foreach (var (road, plots, around) in _asphalt)
+            if (area.Grow(within(road)) is var a && a.Around is var box && box.Overlaps(around) && Array.Exists(plots, p => p.Around.Overlaps(box) && p.Overlaps(a))) return true;
+        return false;
+    }
+    (Road Road, Plot[] Plots, Rect Around)[]? _asphalt;
 
     /// <summary>What stops a car within reach of the frames of a deck, except what makes room for them.</summary>
     List<(Piece, Plot)> Standing(Deck d) => _layout.Pieces.Where(p => d.Line.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < Widest + 15 && Yields(p) == 0).SelectMany(p => p.Solids().Select(q => (p, q))).ToList();
@@ -611,7 +621,7 @@ public sealed partial class CityBuilder
             {
                 var leg = pier.Leg(side * o);
                 // behind the railing at the curb
-                if (!_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(leg.Grow(.5)))) && !_walls.Exists(w => leg.Overlaps(w)) && !_taken.Exists(t => t.Overlaps(leg)) && !things.Exists(t => Catalog.Kind(t.Piece.Name) != "guardrail" && t.Solid.Overlaps(leg.Grow(.3)))) return o;
+                if (!OnAsphalt(leg, _ => .5) && !_walls.Exists(w => leg.Overlaps(w)) && !_taken.Exists(t => t.Overlaps(leg)) && !things.Exists(t => Catalog.Kind(t.Piece.Name) != "guardrail" && t.Solid.Overlaps(leg.Grow(.3)))) return o;
             }
             return 0;
         }
