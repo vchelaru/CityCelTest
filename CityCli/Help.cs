@@ -129,8 +129,8 @@ static class Help
             """,
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 ahead\" --for 60 --hour 17:45"),
         new("compare",
-            "List what an edit of city.txt changed, with before and after pictures if you name spots",
-            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
+            "List what an edit of city.txt or land.txt changed, with before and after pictures if you name spots",
+            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file> | --land <earlier land.txt>]",
             """
             The earlier plan is a copy of city.txt from before the edit, or the folder it is in. It is built with buildings/ as it is now.
             Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
@@ -141,6 +141,11 @@ static class Help
             With spots, written as for "shot": also one picture with BEFORE on the left and AFTER on the right, a row for each.
             --out <file.png>    Default: out/compare.png. An older file is replaced.
             --plan <file>       What to compare with, instead of city.txt. As for "check".
+            --land <file>       A copy of land.txt from before the edit, for the earlier plan. When city.txt is as before, name it as the earlier plan.
+                                Also lists every town whose level ground changed, every freeway and road over the land that moved or has another
+                                height, and every river and lake that moved or has another height. Of a road: where, in meters from the hub that the
+                                plan names first, as "shot" takes them. Of a river: in the coordinates of the whole land. By how much is always the
+                                most, with the place of it. The last line says that nothing else changed. The hills between them are not compared.
             """,
             "citycli compare out/before.txt \"Yunohana.Yunokami at 88 north\""),
         new("show",
