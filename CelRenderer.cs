@@ -628,7 +628,7 @@ public sealed class CelRenderer : IDisposable
         {
             if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
-            if (Tally != null) _pass = "shadow " + c;
+            if (Tally != null) _pass = (small != null ? "mirror shadow " : "shadow ") + c;
             if (some) Empty();
             _device.BlendState = BlendState.Opaque;
             _device.DepthStencilState = DepthStencilState.Default;
@@ -712,7 +712,7 @@ public sealed class CelRenderer : IDisposable
 
         void Solids(bool glass)
         {
-            if (Tally != null) _pass = glass ? "glass" : "solid";
+            if (Tally != null) _pass = (small != null ? "mirror " : "") + (glass ? "glass" : "solid");
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -775,7 +775,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
-            if (Tally != null) _pass = "fading";
+            if (Tally != null) _pass = small != null ? "mirror fading" : "fading";
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -853,7 +853,7 @@ public sealed class CelRenderer : IDisposable
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
-            if (Tally != null) _pass = contour ? "lines of cars" : "lines";
+            if (Tally != null) _pass = (small != null ? "mirror " : "") + (contour ? "lines of cars" : "lines");
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
             _outline.Apply();

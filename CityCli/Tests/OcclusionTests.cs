@@ -9,6 +9,24 @@ public class OcclusionTests
     static CelModel Load(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"), Folder.Materials);
     static Matrix View(Vector3 eye, Vector3 at) => Matrix.CreateLookAt(eye, at, Vector3.UnitZ) * Matrix.CreatePerspectiveFieldOfView(1, 16 / 9f, .3f, 5000);
 
+    /// <summary>In reverse the mirror's low picture and the main one are drawn in each frame, and each made its lists anew: 190 KB of garbage a frame.</summary>
+    [Fact]
+    public void Two_pictures_of_different_heights_in_turn_need_no_new_memory()
+    {
+        var hidden = new Occlusion();
+        var eye = new Vector3(0, -30, 2);
+        Matrix main = View(eye, Vector3.Zero), mirror = Matrix.CreateLookAt(eye, Vector3.Zero, Vector3.UnitZ) * Matrix.CreatePerspectiveFieldOfView(.4f, 3.6f, .3f, 5000);
+        hidden.Begin(main, eye, 16 / 9f);
+        hidden.Begin(mirror, eye, 3.6f);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 10; frame++)
+        {
+            hidden.Begin(mirror, eye, 3.6f);
+            hidden.Begin(main, eye, 16 / 9f);
+        }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     [Theory]
     [InlineData("office_120x10a")]
     [InlineData("zakkyo_56x5")]
