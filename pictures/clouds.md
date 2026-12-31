@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-clouds/mark73-before-after.jpg"><img src="2026-12-30-clouds/mark73-before-after.jpg" width="480" alt="Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it"></a><br>
+Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it
+
 <a href="2026-12-30-clouds/mark74-before-after.jpg"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="480" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a><br>
 Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)
 

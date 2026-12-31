@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Cars](cars.md) · [Clouds](clouds.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2026-12-30-clouds/mark73-before-after.jpg" width="360" alt="Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it"></a>
 
 ## [Rain](rain.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="360" alt="A delivery truck tipped over by a side wind of 38 m/s"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="360" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a>
 
 ## [Towns](towns.md)
 

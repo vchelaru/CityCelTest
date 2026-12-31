@@ -210,7 +210,7 @@ public sealed partial class CityGame
         }
     }
 
-    static Flat3 Gray(Flat3 c, float share)
+    internal static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
         // a plain gray looks brown beside the blue of the night
@@ -221,7 +221,7 @@ public sealed partial class CityGame
     /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = _cloudPlan.Dark(Sky.Now.Under(Falls)), dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
         if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);

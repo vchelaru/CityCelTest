@@ -387,6 +387,7 @@ public sealed class CelRenderer : IDisposable
 
     internal NightLights? Night;
     double _hour;
+    Vector3 _airNow;
     bool _night;                             // now
 
     public int DrawCalls { get; private set; }
@@ -489,12 +490,14 @@ public sealed class CelRenderer : IDisposable
         _ringInner.SetValue((Vector4)look.Inner * new Vector4(1, 1, 1, rings));
         for (int i = 0; i < _bands.Length; i++) _bands[i] = look.Sky[i];
         _skyParam.SetValue(_bands);
-        _airColor.SetValue(Clouds == null ? FarAir.Color(look, hour) : CityCelTest.Clouds.Air(look, Clouds.Plan, Clouds.Sky.Much, FarAir.Color(look, hour)));
+        _airNow = FarAir.Color(look, hour);
+        if (Clouds != null) _airNow = CityCelTest.Clouds.Air(look, Clouds.Plan, Clouds.Plan.Dark(Clouds.Sky), _airNow);
+        _airColor.SetValue(_airNow);
         _airLow.SetValue(FarAir.Low(Haze));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
         _leafInk.SetValue(Look.Apply(look.Shadow, new(14 / 255f, 72 / 255f, 56 / 255f)));
-        float gloom = Clouds == null ? 0 : Clouds.Plan.Closed(Clouds.Sky.Much) * CityCelTest.Night.Day(hour);
+        float gloom = Clouds == null ? 0 : Clouds.Plan.Closed(Clouds.Plan.Dark(Clouds.Sky)) * CityCelTest.Night.Day(hour);
         Vector4 Under(System.Numerics.Vector4 light) => gloom == 0 ? light : Clouds!.Plan.Gloomy(light, gloom);
         (_tints[0], _tints[1], _tints[2]) = (Under(look.Light), Under(look.Mid), Under(look.Shadow));
         _gold = Math.Min(look.Light.W / .55f, 1);
@@ -542,7 +545,7 @@ public sealed class CelRenderer : IDisposable
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
-        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze);
+        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze, _airNow);
 
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
