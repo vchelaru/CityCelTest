@@ -56,6 +56,7 @@ public class FlushRoadTests(ITestOutputHelper say)
         Assert.All(homes, h => Assert.InRange(h.Marks.Count(m => m.Kind == "slab"), 2, 3));
         // narrow: 3 m and nothing on it
         Assert.Empty(Paint("Hoso", "gutter", "slab", "walk", "dash"));
+        Assert.Empty(Town.Sections.Single(s => s.Title == "road Hoso").Pieces);                 // no railing before a door, and no tree in a house
         Assert.True(Ground.GroundAt(new(81.3f, 100)).Surface == Surface.Road && Ground.GroundAt(new(82f, 100)).Surface != Surface.Road);
     }
 
@@ -148,5 +149,66 @@ public class FlushRoadTests(ITestOutputHelper say)
         Assert.Empty(run.Off);
         Assert.Empty(run.Stands);
         Assert.All(people.All, p => Assert.Equal(0, p.Frights));
+    }
+
+    /// <summary>No traffic drives there, so only the player finds out whether the way in, the lane and the way out are wide enough.</summary>
+    [Fact]
+    public void The_car_gets_into_a_narrow_lane_and_out_again_without_touching_a_house()
+    {
+        foreach (var (way, touched) in Through(Region, Ground, 0, "Hoso")) Assert.True(touched == "", $"{way}: {touched}");
+    }
+
+    /// <summary>From each road that the lane meets, both ways of it, through the lane and off to both sides, on the left of the wide ones. Touched: where, or "".</summary>
+    internal static List<(string Way, string Touched)> Through(Region region, World world, int hub, string lane)
+    {
+        var (plan, all) = (region.Plan.Hubs[hub], new List<(string, string)>());
+        var road = plan.Roads.Find(r => r.Name == lane)!;
+        var ends = new Crossings(plan)[road];
+        Vector2 At(Road r, double u, double left) => r.At(u, r.Vertical ? -left : left) is var (x, y) ? new((float)(x + plan.X), (float)(y + plan.Y)) : default;
+        foreach (var (a, b) in new[] { (ends[0], ends[^1]), (ends[^1], ends[0]) })
+            foreach (int from in new[] { -1, 1 })
+                foreach (int to in new[] { -1, 1 })
+                {
+                    // a road that ends there has only one way
+                    if (a.V + from * 20 < a.Other.A || a.V + from * 20 > a.Other.B || b.V + to * 16 < b.Other.A || b.V + to * 16 > b.Other.B) continue;
+                    double In = Math.Sign(b.U - a.U);
+                    // as people do it: a wide bend, begun and ended on the outside
+                    Vector2 Beside(Meeting m, double d, double inside) { var (p, q) = (At(m.Other, m.V + d, 1.3), At(m.Other, m.V + d, -1.3)); var mid = At(road, inside, 0); return Vector2.Distance(p, mid) > Vector2.Distance(q, mid) ? p : q; }
+                    var way = new List<Vector2> { At(a.Other, a.V + from * 20, -from * 1.25), Beside(a, from * 6, a.U + In * 20), At(road, a.U + In * 7, 0), At(road, b.U - In * 6, 0), Beside(b, to * 6, b.U - In * 20), At(b.Other, b.V + to * 16, to * 1.25) };
+                    all.Add(($"{a.Other.Name} {(from < 0 ? "ahead" : "back")}, {lane}, {b.Other.Name} {(to > 0 ? "ahead" : "back")}", Follow(world, way)));
+                }
+        return all;
+    }
+
+    internal static string Follow(World world, List<Vector2> way)
+    {
+        var line = new List<Vector2>();
+        for (int i = 1; i < way.Count; i++)
+        {
+            // rounded where it bends
+            var (p, q) = (way[i - 1], way[i]);
+            Vector2 In(int k) => Vector2.Normalize(k == 0 ? way[1] - way[0] : k == way.Count - 1 ? way[k] - way[k - 1] : k % 2 == 1 ? way[k] - way[k - 1] : way[k + 1] - way[k]) * (q - p).Length();
+            for (float t = 0; t < 1; t += .25f / (q - p).Length()) line.Add(Curved(p, q, In(i - 1), In(i), t));
+        }
+        var car = new Car(CarValues.Parse(Recording.Read("cars", "kei.txt")), world, Handling.Parse(Recording.Read("handling.txt")));
+        var start = line[4] - line[0];
+        car.Place(line[0], MathF.Atan2(start.Y, start.X), world.GroundAt(line[0]).Height);
+        for (int step = 0, next = 0; step < 120 * 90; step++)
+        {
+            var s = car.Latest;
+            while (next < line.Count && Vector2.Distance(line[next], s.InWorld) < 3.2f) next++;
+            if (next == line.Count) return "";
+            var to = line[next] - s.InWorld;
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y, to.X) - s.Heading, 2 * MathF.PI);
+            car.Advance(new(Math.Clamp((2.6f - s.Speed) * .8f, -1, 1), Math.Clamp(off * 2.2f, -1, 1), true), Car.Step);
+            if (car.Scrape != null || world.PushOut(s.InWorld, .6f).Length() > .01f) return FormattableString.Invariant($"touches something at {s.InWorld.X:0.0},{s.InWorld.Y:0.0}, heading {s.Heading * 180 / MathF.PI:0}");
+        }
+        return "never arrives";
+    }
+
+    static Vector2 Curved(Vector2 p, Vector2 q, Vector2 from, Vector2 to, float t)
+    {
+        float t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * from + (3 * t2 - 2 * t3) * q + (t3 - t2) * to;
     }
 }

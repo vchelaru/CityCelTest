@@ -13,9 +13,7 @@ static class CompareCommand
         if (args.Get("land") != null && args.Get("plan") != null) throw args.Wrong("--land is an earlier land.txt of the city itself, and a plan from --plan has none");
         if (args.Get("land") is { } old && !File.Exists(old)) throw args.Wrong($"there is no file {Path.GetFullPath(old)}. The earlier land is a copy of land.txt from before the change");
         var land = args.Get("land") is { } earlier ? File.ReadAllText(earlier) : null;
-        var file = args.Positional[0];
-        if (Directory.Exists(file)) file = Path.Combine(file, "city.txt");
-        if (!File.Exists(file)) throw args.Wrong($"there is no file {Path.GetFullPath(file)}. The earlier plan is a copy of city.txt from before the change");
+        var file = Earlier(args, args.Positional[0]);
         var spots = args.Positional.Skip(1).ToArray();
         // Sakura/center: only what changed there. Every spot has more than one word, or is "map"
         string? part = spots.Length > 0 && spots[0].Contains('/') && !spots[0].Contains(' ') ? spots[0] : null;
@@ -26,13 +24,7 @@ static class CompareCommand
         var now = City.Build();
         if (land != null && now.Plan.Land == null) throw args.Wrong("--land needs a land.txt beside city.txt to compare with");
         var was = land == null ? City.Build(file) : CityFiles.Aside(() => City.Build(file, land));
-        var changes = Changes.Between(was, now);
-        if (land != null) changes.AddRange(LandChanges.Between(was, now));
-        bool all = land != null && part == null;                       // then it is about everything
-        int outside = part == null ? 0 : changes.RemoveAll(c => !In(c, was) && !In(c, now));
-        bool In(string change, Region region) => region.Plan.Hubs.Find(h => h.Name == hub)!.Roads.Exists(r => r.Section == section && change.Split(' ', ':')[0] == $"{hub}.{r.Name}");
-        var text = changes.Count == 0 ? $"no building, road or landmark is different{(all ? ", and no town, river or lake" : "")}" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}{(all ? ". Nothing else changed: no other town, building, road, river or lake" : "")}";
-        if (part != null) text += $"\noutside of the streets of {part}: {outside} {(outside == 1 ? "change" : "changes")}";
+        var text = Text(was, now, hub, section, part, land != null);
         if (spots.Length == 0) return (text, 0);
 
         var after = spots.Select(s => Spot.Read(s, now)).ToArray();
@@ -55,6 +47,26 @@ static class CompareCommand
         }
         static CityGame Take(bool aside, CityRuns runs) => aside ? CityFiles.Aside(() => CityGame.Take(runs)) : CityGame.Take(runs);
         return ($"{text}\n{(missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "")}{path}", 0);
+    }
+
+    /// <summary>The file of an earlier plan, or of the folder that it is in.</summary>
+    public static string Earlier(Arguments args, string file)
+    {
+        if (Directory.Exists(file)) file = Path.Combine(file, "city.txt");
+        return File.Exists(file) ? file : throw args.Wrong($"there is no file {Path.GetFullPath(file)}. The earlier plan is a copy of city.txt from before the change");
+    }
+
+    /// <summary>What is different. part: hub and section as they were asked for, or null. land: the land may differ too.</summary>
+    public static string Text(Region was, Region now, string? hub = null, string? section = null, string? part = null, bool land = false)
+    {
+        var changes = Changes.Between(was, now);
+        if (land) changes.AddRange(LandChanges.Between(was, now));
+        bool all = land && part == null;                       // then it is about everything
+        int outside = part == null ? 0 : changes.RemoveAll(c => !In(c, was) && !In(c, now));
+        bool In(string change, Region region) => region.Plan.Hubs.Find(h => h.Name == hub)!.Roads.Exists(r => r.Section == section && change.Split(' ', ':')[0] == $"{hub}.{r.Name}");
+        var text = changes.Count == 0 ? $"no building, road or landmark is different{(all ? ", and no town, river or lake" : "")}" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}{(all ? ". Nothing else changed: no other town, building, road, river or lake" : "")}";
+        if (part != null) text += $"\noutside of the streets of {part}: {outside} {(outside == 1 ? "change" : "changes")}";
+        return text;
     }
 
     /// <summary>Is the road of this spot where it was? Freeway spots, and hubs from above, are worked out in each plan.</summary>

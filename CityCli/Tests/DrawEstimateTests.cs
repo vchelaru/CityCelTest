@@ -30,7 +30,7 @@ public class DrawEstimateTests
         f.FillModels();
         var (region, game) = (City.Build(), CityGame.Play(City.Build()).Region);
         Assert.NotEqual(region.Hubs.Count, game.Hubs.Count);
-        Assert.NotEmpty(DrawEstimate.Report(region, 0, null));
+        Assert.NotEmpty(DrawEstimate.Report(CityGame.Play(region), 0, null));
         Assert.Equal(game.Hubs.Select(h => h.Bounds), region.Hubs.Select(h => h.Bounds));
     }
 

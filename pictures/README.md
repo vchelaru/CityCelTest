@@ -2,23 +2,23 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Playground](playground.md) · [Roads](roads.md) · [Towns](towns.md) · [Performance](performance.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Playground](playground.md) · [Towns](towns.md) · [Performance](performance.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Playground](playground.md)
 
 <a href="playground.md"><img src="2026-12-31-playground/derby-driving.jpg" width="360" alt="Derby arena mock, driving on the floor between pillars and things to push"></a>
 
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="360" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a>
-
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-31-towns/road-kinds-test-town.jpg" width="360" alt="Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet"></a>
+<a href="towns.md"><img src="2026-12-31-towns/jokamachi-stone-lanterns.jpg" width="360" alt="Stone lanterns in the walls of Jokamachi&#x27;s samurai quarter at 19:30, before and after: Ban both ways and Sakura"></a>
 
 ## [Performance](performance.md)
 
-<a href="performance.md"><img src="2026-12-31-performance/ground-before-after.jpg" width="360" alt="Sakura&#x27;s shopping street before and after its ground went from 558,000 to 93,000 triangles: the same picture"></a>
+<a href="performance.md"><img src="2026-12-31-performance/fw-ramp-band.jpg" width="360" alt="Rails along a road as one model for several pieces: before, after and the difference times 20, enlarged four times. Single points on the edges of rails differ"></a>
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="360" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a>
 
 ## [Homes](homes.md)
 

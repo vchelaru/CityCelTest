@@ -81,6 +81,69 @@ public class HomesTests
         Assert.Contains(town.Sections, s => s.Title.StartsWith("lot ") && s.Pieces.Exists(p => p.Name == "edge_plaster") && !s.Pieces.Exists(p => Catalog.IsBuilding(p.Name)));
     }
 
+    static Layout Old(string words) => CityBuilder.Build(Plan.Parse($"""
+        hub Alpha A at 0,0 seed=4 varied
+        road Main old 0,-250 -> 0,250
+        road Side old 0,0 -> 240,0
+        road Hoso narrow 0,120 -> 120,120
+        area oldtown -60,-300 -> 300,300 {words}
+        """));
+    static List<Layout.Section> Lots(Layout town) => town.Sections.Where(s => s.Title.StartsWith("lot ")).ToList();
+
+    /// <summary>Some lots of craftsmen are a yard with a shed or a gap with a car, and most vehicles there are small trucks. Others are a house.</summary>
+    [Fact]
+    public void Craftsmen_have_yards_with_sheds_and_small_trucks()
+    {
+        var lots = Lots(Old("homes=craft"));
+        double Share(string piece) => lots.Count(l => l.Pieces.Exists(p => p.Name == piece)) / (double)lots.Count;
+        Assert.True(lots.Count > 100, $"{lots.Count} lots");
+        Assert.InRange(Share("shed"), .06, .2);
+        Assert.InRange(Share("truck"), .04, .2);
+        Assert.InRange(Share("car"), .02, .15);
+        Assert.InRange(lots.Count(l => l.Pieces.Exists(p => Catalog.IsBuilding(p.Name))) / (double)lots.Count, .65, .9);
+    }
+
+    /// <summary>Behind walls and hedges, and no car anywhere.</summary>
+    [Fact]
+    public void Samurai_live_far_back_behind_a_wall_or_a_hedge_and_leave_whole_lots_as_gardens()
+    {
+        var lots = Lots(Old("homes=samurai kura=0"));
+        Assert.True(lots.Count > 80, $"{lots.Count} lots");
+        Assert.DoesNotContain(lots, l => l.Pieces.Exists(p => p.Name is "car" or "truck"));
+        Assert.All(lots, l => Assert.NotEqual("", Edge(l)));
+        var homes = lots.Where(l => l.Pieces.Exists(p => Catalog.IsBuilding(p.Name))).ToList();
+        Assert.All(homes, h => Assert.InRange(Back(h), 3, 5.3));
+        Assert.InRange(1 - homes.Count / (double)lots.Count, .1, .4);
+        Assert.Contains(lots, l => Edge(l) == "edge_hedge");
+        Assert.Contains(lots, l => Edge(l) == "edge_plaster");
+    }
+
+    /// <summary>They stand in the line of the walls, where nothing else gives light: no shops, no street lamps.</summary>
+    [Fact]
+    public void Samurai_have_a_stone_lantern_about_every_30_m()
+    {
+        // without a landmark, which could have its own
+        var town = Old("homes=samurai kura=0");
+        var all = town.Pieces.Where(p => p.Name == "lantern").ToList();
+        double Far(Piece a, Piece b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+        Assert.True(all.Count > 15, $"{all.Count} lanterns");
+        Assert.All(all, a => Assert.True(all.Where(b => b != a).Min(b => Far(a, b)) is > 17 and < 45));
+        Assert.DoesNotContain(Old("homes=craft").Pieces, p => p.Name == "lantern");
+    }
+
+    /// <summary>No lawn lies open beside a lane, except at its mouths, where cars turn.</summary>
+    [Fact]
+    public void A_wall_or_a_hedge_goes_on_where_no_house_stands_at_a_narrow_lane()
+    {
+        // the first lots lie along Main, and those of Hoso begin behind them
+        var town = Old("built=.4");
+        var edges = town.Sections.Where(s => s.Title.StartsWith("edge Hoso/")).SelectMany(s => s.Pieces).ToList();
+        Assert.True(edges.Count > 10, $"{edges.Count} pieces");
+        Assert.All(edges, e => Assert.InRange(Math.Abs(e.Y - 120), 1.8, 2.1));
+        Assert.All(edges, e => Assert.True(e.X > 6));
+        Assert.DoesNotContain(town.Sections, s => s.Title.StartsWith("edge Side/"));
+    }
+
     [Fact]
     public void An_unknown_mix_is_a_mistake() => Assert.Contains("suburb", Assert.Throws<PlanException>(() => Build("homes=villa")).Message);
 }

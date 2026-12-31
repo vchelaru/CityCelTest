@@ -50,7 +50,7 @@ public class RoadMapTests(ITestOutputHelper output)
     public void EveryRoadHasTrafficBothWays()
     {
         foreach (var hub in Hubs)
-            foreach (var road in Map.Plan(hub.Hub).Roads.Where(r => r.Class != "alley").Select(r => r.Name).Concat(Map.Plan(hub.Hub).Decks.Select(d => d.Name)))
+            foreach (var road in Map.Plan(hub.Hub).Roads.Where(r => r.Class is not ("alley" or "narrow")).Select(r => r.Name).Concat(Map.Plan(hub.Hub).Decks.Select(d => d.Name)))
             {
                 var ways = hub.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == road).Select(l => l.Way(l.Length / 2)).ToList();
                 Assert.True(ways.Exists(w => w.X + w.Y > 0) && ways.Exists(w => w.X + w.Y < 0), $"{hub.Name}.{road} has {ways.Count} lanes");

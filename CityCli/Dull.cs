@@ -174,8 +174,19 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
     /// <summary>For people: the worst of the stretches that end after a step of a drive.</summary>
     public string Report(IReadOnlyList<SessionStep> steps, int from, Region region, Func<int, string> clock)
     {
-        static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
         const int most = 5;
+        var (longest, dull) = Long(steps, from, region, clock);
+        if (longest == 0) return "";
+        if (dull.Count == 0) return Text($"something new came into view at least every {MathF.Ceiling(longest):0} s\n");
+        return Text($"nothing new came into view for {Least:0} s or more, {(dull.Count == 1 ? "once" : $"{dull.Count} times")}{(dull.Count > most ? $", the longest {most}" : "")}:\n")
+            + string.Concat(dull.Take(most).Select(d => $"  {d.Text}\n"));
+    }
+
+    static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The stretches of Least or more that end after a step of a drive, the longest first, with the place where each begins, as "shot" takes it. Longest: also of those that are shorter.</summary>
+    public (float Longest, List<(float Seconds, string Place, string Text)> Stretches) Long(IReadOnlyList<SessionStep> steps, int from, Region region, Func<int, string> clock)
+    {
         int every = (int)MathF.Round(.5f / (float)CarPhysics.Car.Step);
         var way = new List<(Place Place, SessionStep Step)>();
         float driven = 0;
@@ -186,11 +197,9 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
             if (i % every == 0 || i == steps.Count - 1) way.Add((new(driven, s.InWorld, s.Height, s.Heading), s));
         }
         var all = Find(way.ConvertAll(w => w.Place)).Where(s => way[s.To].Step.Number > from).ToList();
-        if (all.Count == 0) return "";
-        var dull = all.Where(s => s.Seconds >= Least).ToList();
-        if (dull.Count == 0) return Text($"something new came into view at least every {MathF.Ceiling(all[0].Seconds):0} s\n");
+        if (all.Count == 0) return (0, []);
         string Where(int i) => CityCli.Spot.Name(region, way[i].Step.InWorld, way[i].Step.Heading);
-        return Text($"nothing new came into view for {Least:0} s or more, {(dull.Count == 1 ? "once" : $"{dull.Count} times")}{(dull.Count > most ? $", the longest {most}" : "")}:\n")
-            + string.Concat(dull.Take(most).Select(s => Text($"  {s.Seconds:0} s, {clock(way[s.From].Step.Number)} to {clock(way[s.To].Step.Number)}: from {Where(s.From)} to {Where(s.To)}, then {(s.Then == "" ? "the drive ended" : s.Then)}\n")));
+        return (all[0].Seconds, all.Where(s => s.Seconds >= Least).Select(s => (s.Seconds, Where(s.From),
+            Text($"{s.Seconds:0} s, {clock(way[s.From].Step.Number)} to {clock(way[s.To].Step.Number)}: from {Where(s.From)} to {Where(s.To)}, then {(s.Then == "" ? "the drive ended" : s.Then)}"))).ToList());
     }
 }

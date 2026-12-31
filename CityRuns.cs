@@ -464,6 +464,13 @@ public sealed class CityRuns
             case var _ when place.Split('.', ' ') is [var town, var street, var at, "ahead" or "back"]:
                 var (t, _) = OnLand(new("", "", 0, 0, 0, In: town, Street: (street, float.Parse(at, System.Globalization.CultureInfo.InvariantCulture), place.EndsWith("back"))), region);
                 return (new(t.X, t.Y), MathHelper.ToRadians(t.Degrees));
+            // a road between towns, as in Asahi at 8560 toward Shinto: in its outer lane, meters from the town that the plan names first
+            case var _ when place.Split(' ') is [var road, "at", var m, "toward", var to] && region.Freeways.Find(f => f.Plan.Name == road) is { } f:
+                double along = double.Parse(m, System.Globalization.CultureInfo.InvariantCulture);
+                bool on = to == f.Plan.To.Hub.Name;
+                var way = f.Line.Way(along);
+                var (x, y) = f.Line.At(along, on ? f.Lane(1, along) : -f.Lane(1, along));
+                return (new((float)x, (float)y), MathF.Atan2((float)(on ? way.Y : -way.Y), (float)(on ? way.X : -way.X)));
             default: throw new FormatException($"no place is called {place}");
         }
     }
@@ -478,6 +485,11 @@ public sealed class CityRuns
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
+    /// <summary>With several sheets: on which one each picture goes, in place of Sheet.</summary>
+    public Func<int, Sheet>? On { get; init; }
+    /// <summary>Without dials, map and keys, as "plain" in a file of stage.</summary>
+    public bool Plain { get; init; }
+    internal Sheet? SheetNow => On != null && _shot >= 0 && _shot < _shots.Length ? On(_shot) : Sheet;
     /// <summary>With a sheet: also each picture as a file.</summary>
     public bool Singles { get; init; }
     readonly string[]? _only;
@@ -951,8 +963,8 @@ public sealed class CityRuns
         else if (_dir != null && _wait == (Film ? 0 : 1) && _shot < _shots.Length)
         {
             _seen?.Invoke(Capture.Pixels(device));
-            if (Sheet != null) Sheet.Add(device, Cell(_shot), Capture.Pixels(device));
-            if (Sheet != null && !Singles) { }
+            if (SheetNow is { } sheet) sheet.Add(device, Cell(_shot), Capture.Pixels(device));
+            if (SheetNow != null && !Singles) { }
             else if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
             else if (_shot == 0) Capture.Save(device, Picture!);
             if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");

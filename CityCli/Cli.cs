@@ -8,6 +8,7 @@ static class Cli
     static readonly Dictionary<string, Func<string[], (string, int)>> Commands = new()
     {
         ["check"] = CheckCommand.Run,
+        ["review"] = ReviewCommand.Run,
         ["map"] = MapCommand.Run,
         ["shot"] = ShotCommand.Run,
         ["stage"] = StageCommand.Run,
