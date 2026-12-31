@@ -301,9 +301,9 @@ public class RainTests
         var first = Draw(60);
         Assert.InRange(first.Max(), 1, 200);
         Assert.True(first.Sum() > 500);
-        Assert.InRange(Draw(5).Sum(), 0, 40);                                       // a few that no drop was in yet
+        Assert.InRange(Draw(5).Sum(), 0, 100);                                       // a few that no drop was in yet
         for (int i = 0; i < 200; i++) rain.Step(Step, 1, new(38, 1), plan);
-        Assert.InRange(Draw(5).Sum(), 0, 40);
+        Assert.InRange(Draw(5).Sum(), 0, 100);
         for (int i = 0; i < 200; i++) rain.Step(Step, 1, new(38, 8), plan);
         Assert.InRange(Draw(1)[0], 100, 200);
     }

@@ -26,7 +26,7 @@ public sealed class RainRoofs
 {
     const int Many = 128;                              // squares of half a meter, 64 m: more than the cube of the drops and the longest one at both ends
     const int Blocks = 256, Finds = 200, Asks = 120, Tops = 400;       // blocks along each side, and how many may be found out for one picture, asked for their height, and squares too. What isn't known yet is dry
-    const float Near = 8, Cell = 4;                    // m: up to where a house is looked up in the blocks, and the squares for those farther away
+    const float Cell = 4;                              // m: the squares for houses farther away than Near
     const int Cells = 32;
     /// <summary>Rain blows along the land. So a hill keeps off only what it rises more than this per meter.</summary>
     const float Hills = .5f;
@@ -36,9 +36,9 @@ public sealed class RainRoofs
     struct Block { public int X, Y; public float Ground, Roof, DeckTop, DeckBottom; public Dryness Driven, Steep; }
     /// <summary>For the way of the rain that has the number Way houses keep it dry below Dry, and bridges over From up to To. Below High, behind a hill, so much of the rain comes through as Share says. Open: nothing of that.</summary>
     struct Dryness { public int Way; public float Dry, From, To, High, Share; public bool Open; }
-    /// <summary>Way: of a kind of rain. Slants: of its way, 1 long, what is level. Cells: the heights below which houses farther away than Near keep it off.</summary>
-    sealed class Kind { public int Way = 1; public Vector2 Slants; public readonly (int X, int Y, int Way, float Dry)[] Cells = new (int, int, int, float)[RainRoofs.Cells * RainRoofs.Cells]; }
-    readonly Kind _driven = new(), _steep = new();
+    /// <summary>Near: up to how many m a house is looked up in the blocks. Steep rain in a lane needs to know exactly how wide that is. Way: of a kind of rain. Slants: of its way, 1 long, what is level. Cells: the heights below which houses farther away than Near keep it off.</summary>
+    sealed class Kind(float near) { public readonly float Near = near; public int Way = 1; public Vector2 Slants; public readonly (int X, int Y, int Way, float Dry)[] Cells = new (int, int, int, float)[RainRoofs.Cells * RainRoofs.Cells]; }
+    readonly Kind _driven = new(8), _steep = new(24);
     readonly Block[] _blocks = new Block[Blocks * Blocks];
     Block _none;
     readonly bool[] _known = new bool[Blocks * Blocks];
@@ -205,7 +205,7 @@ public sealed class RainRoofs
         {
             var back = -kind.Slants / level;
             float rises = MathF.Sqrt(1 - level * level) / level;
-            for (float s = _size; s <= Math.Max(_far, Near); s += _size)
+            for (float s = _size; s <= Math.Max(_far, kind.Near); s += _size)
             {
                 ref var o = ref At((int)Math.Floor(b.X + .5 + back.X * s / _size), (int)Math.Floor(b.Y + .5 + back.Y * s / _size));
                 if (_asks <= 0) return;                    // the rest at the next picture
@@ -239,7 +239,7 @@ public sealed class RainRoofs
             {
                 var middle = new Vector2((float)((i + .5) * Cell - _origin.X), (float)((j + .5) * Cell - _origin.Y));
                 float dry = float.MinValue, highest = _houses!.Highest;
-                for (float s = Near; highest - rises * s > Math.Max(dry, low) && s < 300; s += Cell) dry = Math.Max(dry, _houses.Far(middle + back * s, _origin) - rises * s);
+                for (float s = kind.Near; highest - rises * s > Math.Max(dry, low) && s < 300; s += Cell) dry = Math.Max(dry, _houses.Far(middle + back * s, _origin) - rises * s);
                 c = (i, j, kind.Way, dry);
             }
             return Math.Max(c.Dry, low);

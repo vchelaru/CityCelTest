@@ -82,7 +82,7 @@ public sealed class Rain
         _speed += (Goes(plan, Falls, wind) - _speed) * (1 - MathF.Exp(-seconds / Eases));
         // in the lee it stays steep in any wind
         var lee = Goes(plan, Falls, along * plan.LeeWind);
-        float level = along.Length() * plan.LeeWind, most = -lee.Z * .7f;
+        float level = along.Length() * plan.LeeWind, most = -lee.Z * .5f;
         if (level > most) lee = Goes(plan, Falls, along * plan.LeeWind * (most / level));
         _lee += (lee - _lee) * (1 - MathF.Exp(-seconds / (Eases * 2)));
         for (int i = 0; i < 3; i++) (_moved[i], _leeMoved[i]) = ((_moved[i] + _speed[i] * (double)seconds) % Cube(plan), (_leeMoved[i] + _lee[i] * (double)seconds) % Cube(plan));
@@ -174,7 +174,8 @@ public sealed class Rain
                 var p = _places[i] * cube + first;
                 p = middle + new Vector3(p.X >= half ? p.X - cube : p.X, p.Y >= half ? p.Y - cube : p.Y, p.Z >= half ? p.Z - cube : p.Z);
                 float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1) * Math.Clamp((far - 1) / 1.5f, 0, 1);           // none right before the eye, where one would be a beam
-                if (shows <= 0 || p.Z < High(p) || p.Z + up.Z < High(p + up) || car.Has(p) || car.Has(p + up)) continue;
+                // far beside the picture none is looked up, however wide the lens is
+                if (shows <= 0 || Vector3.Dot(p, ahead) < far * .6f - 2 || p.Z < High(p) || p.Z + up.Z < High(p + up) || car.Has(p) || car.Has(p + up)) continue;
                 var (driven, steep) = roofs.Reaches(eye + p, lee);
                 sheltered |= driven < 1;
                 if ((shows *= lee ? steep : driven) <= 0) continue;
