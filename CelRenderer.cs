@@ -73,7 +73,7 @@ public sealed class Batch
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
     public float Until = float.MaxValue;
     /// <summary>The same for a view: where a copy gets too small, if that is closer.</summary>
-    internal float End(float pixelsPerMeter) => Until == float.MaxValue ? Until : Math.Min(Until, Radius * (1 + pixelsPerMeter / Culling.Smallest));
+    internal float End(float pixelsPerMeter, float radius) => Until == float.MaxValue ? Until : Math.Min(Until, radius * (1 + pixelsPerMeter / Culling.Smallest));
     /// <summary>How much of a copy is a box already, 0 to 1. It changes over the last 2 * Soft of the way to the end, as trees do.</summary>
     internal static float Boxed(float distance, float end) => (distance / end - 1) / Soft / 2 + 1;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
@@ -139,6 +139,9 @@ public sealed class Batch
     public System.Numerics.Vector2 From;
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
     internal float Radius { get; private set; }
+    /// <summary>Of each copy, where they are not as high as each other, see Tall. Radius is that of the highest.</summary>
+    readonly float[]? _radii;
+    internal float RadiusOf(int copy) => _radii == null ? Radius : _radii[copy];
     internal readonly int[] LodEdges = new int[CelRenderer.LineBands.Length], LodTriangles = new int[CelRenderer.LineBands.Length], LodReflections = new int[CelRenderer.LineBands.Length];
     /// <summary>Copies that stand close together, one after the other in Places. Half: of the box around all of them.</summary>
     internal readonly record struct Group(int Start, int Count, Vector3 Center, float Radius, Vector3 Half);
@@ -207,6 +210,7 @@ public sealed class Batch
             foreach (var g in p.Groups) groups.Add(g with { Start = g.Start + all, Center = g.Center + shift });
             for (int i = 0; i < p.Places.Length; i++) (Places[all], Centers[all++]) = (p.Places[i].By(shift), p.Centers[i] + shift);
         }
+        if (Model.Lower.Length > 0) _radii = parts.SelectMany(p => p._radii!).ToArray();
         Count = count;
         (Groups, Blocks) = count > Few ? (groups.ToArray(), blocks.ToArray()) : ([], []);
     }
@@ -225,14 +229,16 @@ public sealed class Batch
         (Model, Places, CastsShadow, Count) = (model, places, castsShadow, places.Length);
         Radius = Vector3.Distance(model.Box.Min, model.Box.Max) / 2 * (trees ? 1.6f : 1);           // room for a slope and for tall ones, the same for all, because the levels of detail count from it
         Trees = trees;
+        if (model.Lower.Length > 0) _radii = Array.ConvertAll(places, p => model.Of(p).Box is var box ? Vector3.Distance(box.Min, box.Max) / 2 : 0);
         Centers = Array.ConvertAll(places, Center);
         var groups = new List<Group>();
         for (int i = 0; !moves && i < places.Length;)
         {
             int n = i;
             var box = new BoundingBox(Centers[i], Centers[i]);
-            for (; n < places.Length && Cell(places[n]) == Cell(places[i]); n++) box = BoundingBox.CreateMerged(box, new(Centers[n], Centers[n]));
-            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + Radius, (box.Max - box.Min) / 2 + new Vector3(Radius)));
+            float widest = 0;
+            for (; n < places.Length && Cell(places[n]) == Cell(places[i]); n++) (box, widest) = (BoundingBox.CreateMerged(box, new(Centers[n], Centers[n])), Math.Max(widest, RadiusOf(n)));
+            groups.Add(new(i, n - i, (box.Min + box.Max) / 2, Vector3.Distance(box.Min, box.Max) / 2 + widest, (box.Max - box.Min) / 2 + new Vector3(widest)));
             i = n;
         }
         Groups = groups.ToArray();
@@ -253,7 +259,7 @@ public sealed class Batch
         Blocks = blocks.ToArray();
     }
 
-    Vector3 Center(Copy p) => Vector3.Transform((Model.Box.Min + Model.Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
+    Vector3 Center(Copy p) => Vector3.Transform((Model.Of(p).Box.Min + Model.Of(p).Box.Max) / 2, p.Turn) + new Vector3(p.Place.X, p.Place.Y, p.Place.Z);
 
     /// <summary>Finds the runs in view. shift: from the batch's point to that of the eye. A section that would be smaller than so many pixels is left out.</summary>
     internal void FindRuns(BoundingFrustum view, Vector3 eye, Vector3 shift, float pixelsPerMeter, float smallest)
@@ -644,6 +650,7 @@ public sealed class CelRenderer : IDisposable
         _device.RasterizerState = FrontFaces;
         _device.DepthStencilState = NoCars;
         effects?.Prepare();
+        if (effects != null) effects.Night = _night;
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         bool counts = Coloring != null && small == null;

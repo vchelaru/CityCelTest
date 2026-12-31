@@ -20,11 +20,6 @@ public readonly record struct DriverInput(float Throttle, float Steer, bool Dire
     public DriverInput Or(DriverInput pad) => new(Throttle != 0 ? Throttle : pad.Throttle, Steer != 0 ? Steer : pad.Steer, Steer == 0 && pad.Direct);
 }
 
-public enum Surface { Road, Sidewalk, Grass }
-
-/// <summary>The ground at a point. Slope: meters up for each meter along x and along y.</summary>
-public readonly record struct GroundPoint(float Height, Surface Surface, Vector2 Slope = default);
-
 /// <summary>
 /// What the car drives on and bumps into. The game answers; the physics doesn't know where the answers come from. A level world without
 /// bridges needs only the first two.

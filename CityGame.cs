@@ -182,7 +182,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _sharpness = new(Web || _runs.Active || mapOnly || Hidden.Asked ? null : Sharpness.File);        // pictures and measurements don't depend on what was chosen here
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
     }
 
@@ -350,7 +350,8 @@ public sealed partial class CityGame : Game, ITogether
     Surroundings Surround(IWorldSource source, Palette palette, Movables? things)
     {
         Surroundings? next = null;
-        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
+        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); })
+            { KeptIn = _runs.Active || Web || CityFiles.OtherPlan != null || CityFiles.OtherLand != null ? null : Path.Combine(_root, "out", "ground") };
     }
 
     /// <summary>With the night, unless it is off.</summary>
@@ -434,7 +435,7 @@ public sealed partial class CityGame : Game, ITogether
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _effects.Shards.Clear();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
         if (_party != null) MakeOthers(false);
         _trains?.Dispose();
@@ -836,6 +837,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
         var s = _car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        BrushBushes();
         _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
     }
 
@@ -1059,6 +1061,7 @@ public sealed partial class CityGame : Game, ITogether
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
+        if (Night.At(_day.Hour) && _nightLights != null) _hitCars?.Shine(_nightLights.Fires, _origin, _effects);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);

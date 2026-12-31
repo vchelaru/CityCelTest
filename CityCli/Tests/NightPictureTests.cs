@@ -48,4 +48,15 @@ public class NightPictureTests
         Assert.True(code == 0, text);
         Assert.True(int.Parse(text.Split(' ')[0]) < 300, text);
     }
+
+    /// <summary>Glass and splinters of a crash stayed blue in every light.</summary>
+    [Fact]
+    public void Headlights_light_the_small_bits_on_the_road()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("glass-light");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[0] > 300 && n[1] < n[0] * .3, text);
+    }
 }

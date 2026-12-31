@@ -94,18 +94,36 @@ public sealed partial class CityMesh
     /// <summary>The ground of one square of the land. atOnce: see Sections.</summary>
     public IEnumerable<CelModel?> Tile(ToGraphics? graphics, LandTile t, bool atOnce = false)
     {
+        var sections = new List<int>();
+        foreach (var _ in Tile(t, atOnce, sections)) yield return null;
+        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
+    }
+
+    /// <summary>The same, with all that the square has, from the files of the last start.</summary>
+    internal IEnumerable<CelModel?> Tile(ToGraphics? graphics, LandTile t, LandKept kept)
+    {
+        var (corners, index, lines, parts) = kept.Of(t, () =>
+        {
+            foreach (var _ in t.Steps()) { }
+            var sections = new List<int>();
+            foreach (var _ in Tile(t, true, sections)) { }
+            return new(_v.ToArray(), _i.ToArray(), _e.ToArray(), sections.ToArray());
+        });
+        return CelModel.Steps(graphics, corners, index, lines, parts);
+    }
+
+    IEnumerable<object?> Tile(LandTile t, bool atOnce, List<int> sections)
+    {
         const int N = LandTile.N, M = LandTile.Parts + 1, Block = N / 8;
         const double step = LandTile.Step, small = step / LandTile.Parts;
         int F = LandLook.Values;
         var z = t.Corners;
         var kinds = new float[(N + 1) * (N + 1) * F];
         foreach (var _ in t.Look.Lie(t.X0, t.Y0, N + 1, N + 1, (int)(LandLook.Rough / step), kinds)) yield return null;
-        var sections = new List<int>();
         Vector3 At(int i, int j, float up) => new((float)(t.X0 + i * step), (float)(t.Y0 + j * step), up);
         var normals = new Vector3[N + 1, N + 1];
         for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++) normals[j, i] = Climbs(kinds.AsSpan((j * (N + 1) + i) * F, F));
         foreach (var _ in Sections(64, atOnce, sections, false, Ground)) yield return null;
-        foreach (var made in Take(graphics, sections.ToArray())) yield return made;
 
         IEnumerable<object?> Ground(CityMesh mesh, int block)
         {
