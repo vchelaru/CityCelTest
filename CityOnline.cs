@@ -234,6 +234,7 @@ public sealed partial class CityGame
                 _shared?.Tell(h.From);
                 break;
             case Kind.Dent: if (h.From != Me) _shared?.Take(h); break;
+            case Kind.Mends: _shared?.Mend(h); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;

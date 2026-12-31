@@ -17,6 +17,8 @@ public enum Kind : byte
     Strike,
     /// <summary>A car of the traffic was hit: its number, how often it came into the world as in Moving, and the hit, see Bump.</summary>
     Dent,
+    /// <summary>What of the traffic isn't dented: as Dent, a hit that the host doesn't believe. Without a hit: that car is not in the world any more.</summary>
+    Mends,
     /// <summary>What the host's city is made of now, as in Same.</summary>
     Files,
     Comes, Goes,
@@ -33,7 +35,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 5;
+    public const ushort Version = 6;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -110,8 +112,8 @@ public abstract class Party : IDisposable
     public void Say(Kind kind, ReadOnlySpan<byte> data)
     {
         var message = Message(Number, kind, Stamp, data);
-        if (kind is not (Kind.Car or Kind.Hit or Kind.Dent)) { if (_limits.May(kind, Now)) Tell(message); return; }
-        if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] != Kind.Dent);
+        if (kind is not (Kind.Car or Kind.Hit or Kind.Dent or Kind.Mends)) { if (_limits.May(kind, Now)) Tell(message); return; }
+        if (kind == Kind.Car) _waits.RemoveAll(m => (Kind)m[1] is not (Kind.Dent or Kind.Mends));
         if (_waits.Count < MostHits + 1) _waits.Add(message);
         SayWaiting();
     }
@@ -122,7 +124,7 @@ public abstract class Party : IDisposable
         for (int i = 0; i < _waits.Count && (own || traffic); i++)
         {
             var kind = (Kind)_waits[i][1];
-            ref bool goes = ref kind == Kind.Dent ? ref traffic : ref own;
+            ref bool goes = ref kind is Kind.Dent or Kind.Mends ? ref traffic : ref own;
             if (!goes || !(goes = _limits.May(kind, Now))) continue;
             Tell(_waits[i]);
             _waits.RemoveAt(i--);

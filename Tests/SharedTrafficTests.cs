@@ -11,7 +11,7 @@ using Player = Traffic.Player;
 /// <summary>One traffic for several players, each at a computer of their own, over a made-up network in the tiny town.</summary>
 public class SharedTrafficTests(ITestOutputHelper output)
 {
-    sealed class Computer
+    internal sealed class Computer
     {
         public readonly Party Party;
         public readonly Car Car;
@@ -69,6 +69,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             while (Party.Next(out var h))
             {
                 if (h.Kind == Kind.Dent && h.From != Party.Number) Shared.Take(h);
+                if (h.Kind == Kind.Mends) Shared.Mend(h);
                 if (h.Kind == Kind.Comes) Shared.Tell(h.From);
             }
             Car.Advance(Input, seconds);
@@ -77,7 +78,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         }
     }
 
-    static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, params (Vector2 At, float Heading)[] at)
+    internal static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, params (Vector2 At, float Heading)[] at)
     {
         var net = new OnlineTests.Net(lag, lag / 5, lost);
         var host = new Host(net.Wire(1), OnlineTests.Files, "");
@@ -87,12 +88,12 @@ public class SharedTrafficTests(ITestOutputHelper output)
         return (net, [.. all.Select((p, i) => new Computer(p, cars, at[i].At, at[i].Heading))]);
     }
 
-    static void Run(OnlineTests.Net net, Computer[] all, double seconds, Action? each = null)
+    internal static void Run(OnlineTests.Net net, Computer[] all, double seconds, Action? each = null)
     {
         for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) { foreach (var c in all) c.Frame(net.Now); each?.Invoke(); }
     }
 
-    static double Apart(TrafficCar a, TrafficCar b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+    internal static double Apart(TrafficCar a, TrafficCar b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     [Theory, InlineData(.002, 0), InlineData(.1, .03)]
     public void All_see_the_same_cars_and_they_move_evenly(double lag, double lost)
@@ -429,7 +430,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.InRange(a.Height, -.2, .4);
     }
 
-    static Link Lane(Cars cars, float x) => cars.Map.Hub(0).Links.First(l => l.Kind == LinkKind.Lane && l.Road == "Omote" && l.Way(l.Length / 2).X > .9f && l.Closest(x, 0).Far < 6 && l.X + l.At(0).X < x - 2 && l.X + l.At(l.Length).X > x + 8);
+    internal static Link Lane(Cars cars, float x) => cars.Map.Hub(0).Links.First(l => l.Kind == LinkKind.Lane && l.Road == "Omote" && l.Way(l.Length / 2).X > .9f && l.Closest(x, 0).Far < 6 && l.X + l.At(0).X < x - 2 && l.X + l.At(l.Length).X > x + 8);
 
     /// <summary>Two hit the same car, one after the other: it ends up in one place.</summary>
     [Fact]
