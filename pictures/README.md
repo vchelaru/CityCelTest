@@ -14,7 +14,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-31-towns/road-kinds-test-town.jpg" width="360" alt="Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet"></a>
+<a href="towns.md"><img src="2026-12-31-towns/jokamachi-lanes-driven.jpg" width="360" alt="From a drive at 20 km/h through the lanes Kaji, both ways, and Yagura"></a>
 
 ## [Homes](homes.md)
 
