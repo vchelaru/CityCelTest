@@ -81,6 +81,8 @@ public sealed class RegionPlan
             foreach (var (w, n) in Lines(lines)) hub.Read(w.Where(x => x != "->").ToArray(), new(n, file), mistakes);
         }
         foreach (var (w, n) in freeways) region.Read(w, n, mistakes);
+        foreach (var same in region.Hubs.SelectMany(h => h.Places).GroupBy(p => p.Name))
+            foreach (var p in same.Skip(1)) mistakes.Add(new(p.Line, $"there is another place {p.Name}, in line {same.First().Line}: quests find a place by its name, so each has its own"));
         return region;
     }
 

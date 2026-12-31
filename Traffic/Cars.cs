@@ -218,8 +218,24 @@ public sealed partial class Cars
     bool Full(Network n) => n.Load * (n.Freeway >= 0 && Each(n) > 0 ? Each(n) : 30) > n.Lanes;
 
     /// <summary>How many cars the lanes near the player hold: many in a town, few on a lonely road.</summary>
+    /// <summary>The streets are empty, but for what is parked.</summary>
+    public bool None
+    {
+        get => _none;
+        set
+        {
+            if (_none == value) return;
+            _none = value;
+            _most = Most();
+            if (value) foreach (var c in _cars) Leave(c);
+            else if (!Told) Fill();
+        }
+    }
+    bool _none;
+
     int Most()
     {
+        if (_none) return 0;
         if (_set.TownEach + _set.FreewayEach + _set.RoadEach == 0) return _cars.Length;
         float reach = _set.ComeAt + 100, most = 0;
         foreach (var n in _near)

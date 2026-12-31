@@ -46,6 +46,7 @@ public sealed partial class CityGame
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
         _lights = new TrafficLights(_scene, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
+        EmptyStreets();
     }
 
     /// <summary>See HitCars.</summary>

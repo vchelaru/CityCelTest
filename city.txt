@@ -56,6 +56,9 @@
 #   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
 # footbridge <road> at <x or y>
 # gate <road> at <x or y> <the way of those who read it> = <text>          an arch over the road with a greeting, where a town begins
+# place <name> on <road> at <x or y> <side>
+#   A name for what stands there, by which the quests in quests/ find it: drive to it, look at it, put a car in front of it. When the town changes, move the
+#   line along with the building. Example: place doctors_office on Ekimae at 802 left
 # railway <x,y> -> <x,y> [-> ...]
 #   One track in a smooth line through the points. The word station in place of a point is the track behind the hub's station:
 #   railway -340,-105 -> -45,-23 -> station -> 130,-21 -> 430,-60. Every street that it meets gets a level crossing by itself.
