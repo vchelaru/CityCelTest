@@ -69,6 +69,9 @@ public sealed class SessionLog : IDisposable
         # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
         # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
         # A replay leaves these four out, too.
+        # "gamepad": one was plugged in or found at the start: its name and id as SDL gives them, and kind: whose names the hints give its buttons, Xbox or Nintendo (PadNames.cs).
+        # "gamepad button reported": on a Nintendo pad, the first time that MonoGame said A, B, X or Y went down. If that is not the letter printed on the button that was pressed,
+        # SDL gives them by their place as on an Xbox pad, and the hints name the wrong ones. A replay leaves both out.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
         # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.

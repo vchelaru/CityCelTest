@@ -137,6 +137,8 @@ public sealed partial class CityGame : Game, ITogether
     internal MouseState Hand { get; set; }
     /// <summary>The gamepad of a hidden game.</summary>
     internal GamePadState HandPad { get; set; }
+    /// <summary>What the gamepad of a hidden game says of itself.</summary>
+    internal (string? Name, string? Id) HandPadIs { get; set; }
     /// <summary>The player used the gamepad last, and not the keys: hints name its buttons.</summary>
     internal bool ButtonsLast { get; private set; }
     const float Moved = .3f;                 // of a stick or a trigger, more than one that nobody touches
@@ -162,6 +164,7 @@ public sealed partial class CityGame : Game, ITogether
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
+            game.HandPadIs = default;
             if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
             (game._purse, game._paintJobs) = (null!, null!);
@@ -689,8 +692,10 @@ public sealed partial class CityGame : Game, ITogether
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? HandPad : Pad(out _padNow), lastPad = _pad;
         _pad = pad;
+        if (!hidden) MeetPad(_padNow);
+        else if (HandPadIs != _handPadWas) Meet((_handPadWas = HandPadIs).Name, HandPadIs.Id, "made up");
         if (keys.GetPressedKeyCount() > 0) ButtonsLast = false;
         else if (pad.Buttons != default || pad.DPad != default || Math.Max(pad.Triggers.Left, pad.Triggers.Right) > Moved || Math.Max(pad.ThumbSticks.Left.Length(), pad.ThumbSticks.Right.Length()) > Moved) ButtonsLast = true;
         ReadButtons(pad, lastPad);
@@ -775,10 +780,11 @@ public sealed partial class CityGame : Game, ITogether
         _story.Stages && !_storyView.Talks || InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
-    static GamePadState Pad()
+    static GamePadState Pad(out int at)
     {
-        for (int i = 0; i < GamePad.MaximumGamePadCount; i++)
-            if (GamePad.GetState(i, GamePadDeadZone.None) is { IsConnected: true } pad) return pad;
+        for (at = 0; at < GamePad.MaximumGamePadCount; at++)
+            if (GamePad.GetState(at, GamePadDeadZone.None) is { IsConnected: true } pad) return pad;
+        at = -1;
         return default;
     }
 
