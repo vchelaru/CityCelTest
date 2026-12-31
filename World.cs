@@ -198,6 +198,23 @@ public sealed partial class World : IWorld
 
     public bool Sees(Vector2 from, Vector2 to) => Sight(from, to, 0) == 1;
 
+    /// <summary>How far a place is from the closest building, up to most.</summary>
+    public float Clear(Vector2 p, float most)
+    {
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y, best = most;
+        var around = Rect.Of(x, y, x, y).Grow(most);
+        foreach (var area in _areas)
+        if (area.Reach.Overlaps(around))
+        foreach (var building in area.Buildings(around))
+        {
+            var (u, v) = building.FromLand(x, y);
+            var box = building.Box;
+            double du = Math.Max(Math.Max(box.X0 - u, u - box.X1), 0), dv = Math.Max(Math.Max(box.Y0 - v, v - box.Y1), 0);
+            best = Math.Min(best, Math.Sqrt(du * du + dv * dv));
+        }
+        return (float)best;
+    }
+
     /// <summary>How far one can go from a toward b before coming within margin of a building, as a share of the way.</summary>
     public float Sight(Vector2 a, Vector2 b, float margin)
     {
