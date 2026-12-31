@@ -14,6 +14,8 @@ public sealed class CloudPlan
     public CloudSky Sky;
     /// <summary>The share of the wind that blows at the ground.</summary>
     public float Ground;
+    /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and from where to where it fades out, in meters.</summary>
+    public (float Leans, float Swings, float Low, float From, float To) Sway;
     public int Seed;
     public (float From, float To) Groups, Rows;
     public float RowsCount;
@@ -28,7 +30,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "wind", "ground", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "cloudy", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -56,6 +58,10 @@ public sealed class CloudPlan
                 Sky = (Sky with { Wind = to }).Blowing(N(w[2]));
                 break;
             case "ground": Ground = N(w[1]); break;
+            case "sway":
+                Sway = (N(w[1]), N(w[2]), N(w[3]), Range(w[4]).Item1, Range(w[4]).Item2);
+                if (Sway.To > CityCelTest.Sway.Farthest || Sway.To <= Sway.From) throw new FormatException($"plants must stand still from {CityCelTest.Sway.Farthest} m on at the latest, where they change their models");
+                break;
             case "seed": Seed = (int)N(w[1]); break;
             case "groups": Groups = Range(w[1]); break;
             case "rows": (Rows, RowsCount) = (Range(w[1]), N(w[2])); break;

@@ -4,6 +4,7 @@
 sky      0.4  680        # 0 none, 0.4 a fair day, 1 a cloudy one with long banks. And meters over the sea where they begin; mountains reach 400 to 1900
 wind     1,0.4  12       # where it blows to: 1,0 east, 0,1 north. And how fast the clouds and their shadows move, in m/s
 ground   0.3             # how much of that wind there is at the ground, where it pushes the car: 0 none, 1 all of it. 12 m/s up there are a light wind of 3.6 down here
+sway     0.009 0.8 2 60-150 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And from where to where it fades out, in m from the eye: farther trees stand still
 
 # ---- models. Large balls x,y,z,radius that melt into each other over a flat foot at height 0. 1 is half the length of the cloud, which lies along x.
 #   lumps, small: how many smaller balls are put on those by chance, and on them.
