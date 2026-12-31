@@ -1,10 +1,15 @@
 using System.Collections;
 using System.Numerics;
 using System.Reflection;
+using CarPhysics;
+using CityCelTest;
+using Damage;
 using Online;
+using Traffic;
 using Xunit;
 using Xunit.Abstractions;
 using static OnlineTests;
+using Computer = SharedTrafficTests.Computer;
 
 /// <summary>Long games, storms, and players who come and go, over a made-up network and with made-up time.</summary>
 public class OnlineLongTests(ITestOutputHelper output)
@@ -107,5 +112,56 @@ public class OnlineLongTests(ITestOutputHelper output)
         output.WriteLine($"{heard} came, {latest:F2} s late at most");
         Assert.InRange(heard, 850, 900);
         Assert.InRange(latest, .05, 1);
+    }
+
+    // ------------------------------------------------------------ the traffic
+    /// <summary>As the game does it: every hit that leaves something is kept and told.</summary>
+    static void Bends(Computer c) => c.Car.Things!.Hurt = (body, b) =>
+    {
+        if (body - (c.Car.Things!.Count - c.Cars.All.Count) is >= 0 and var number && body < c.Car.Things.Count && new Hit(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides) is var hit && hit.Speed > hit.Harmless
+            && c.Shared.Hit(c.Cars.All[number], new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides))) c.Bent[number]++;
+    };
+
+    /// <summary>A storm throws the cars against each other, and every computer sees other hits. All of them end up with those of the host.</summary>
+    [Theory, InlineData(.01, 0), InlineData(.05, .02)]
+    public void All_see_the_same_dents_after_a_storm(double lag, double lost)
+    {
+        var (net, all) = SharedTrafficTests.Begin(24, lag, lost, (new(65, 50), 0), (new(110, 60), 0), (new(300, 40), 0));
+        foreach (var c in all) Bends(c);
+        SharedTrafficTests.Run(net, all, 3);
+        foreach (var c in all) c.Car.Wind = new(48, 10);
+        SharedTrafficTests.Run(net, all, 8);
+        foreach (var c in all) c.Car.Wind = default;
+        SharedTrafficTests.Run(net, all, 8);
+        var here = all[0].Cars.All.Where(c => c.Doing != Doing.Away && all.All(o => o.Cars.All[c.Number].Doing != Doing.Away)).Select(c => c.Number).ToArray();
+        output.WriteLine($"{here.Length} cars; dents {string.Join(" ", here.Select(n => string.Join("/", all.Select(c => c.Bent.GetValueOrDefault(n)))))}");
+        Assert.InRange(here.Sum(n => all[0].Bent.GetValueOrDefault(n)), 10, 100000);
+        foreach (var c in all[1..]) Assert.Equal(here.Select(n => $"{n}: {all[0].Bent.GetValueOrDefault(n)}"), here.Select(n => $"{n}: {c.Bent.GetValueOrDefault(n)}"));
+    }
+
+    /// <summary>Whoever sees a dented car, is away while others come in its place, and comes back finds a whole one, however often another one came: a packet only counts to 4.</summary>
+    [Theory, InlineData(1), InlineData(4), InlineData(8)]
+    public void Old_dents_never_come_back(int others)
+    {
+        var (net, all) = SharedTrafficTests.Begin(4, .03, .02, (new(100, 60), 0), (new(110, 60), 0));
+        var (host, guest) = (all[0], all[1]);
+        SharedTrafficTests.Run(net, all, 1);
+        Assert.True(host.Hit(0));
+        SharedTrafficTests.Run(net, all, .5);
+        Assert.Equal((1, 1), (host.Bent[0], guest.Bent[0]));
+        guest.Place(new(1300, 60), 0);
+        SharedTrafficTests.Run(net, all, 3);
+        Assert.Equal(Doing.Away, guest.Cars.All[0].Doing);
+        int came = host.Cars.All[0].Came;
+        for (int i = 0; i < 400 && (byte)(host.Cars.All[0].Came - came) < others; i++)
+        {
+            if (host.Cars.All[0].Doing != Doing.Away) host.Cars.Reset();
+            SharedTrafficTests.Run(net, all, .05);
+        }
+        Assert.Equal((byte)(came + others), host.Cars.All[0].Came);
+        guest.Place(new(110, 60), 0);
+        SharedTrafficTests.Run(net, all, 1);
+        Assert.NotEqual(Doing.Away, guest.Cars.All[0].Doing);
+        Assert.Equal((0, 0), (host.Bent[0], guest.Bent[0]));
     }
 }

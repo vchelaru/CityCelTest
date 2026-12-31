@@ -69,6 +69,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             while (Party.Next(out var h))
             {
                 if (h.Kind == Kind.Dent && h.From != Party.Number) Shared.Take(h);
+                if (h.Kind == Kind.Mends) Shared.Mend(h);
                 if (h.Kind == Kind.Comes) Shared.Tell(h.From);
             }
             Car.Advance(Input, seconds);
