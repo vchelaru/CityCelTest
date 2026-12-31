@@ -1,0 +1,101 @@
+using System.Net;
+
+namespace Online;
+
+/// <summary>What a packet begins with.</summary>
+enum Packet : byte { Ask = 1, Welcome, Refuse, Data, Bye }
+
+/// <summary>What a part of a Data packet is.</summary>
+enum Section : byte { Message = 1, Pose, Loose }
+
+/// <summary>One connection between two computers: messages that all arrive once and in their order, and beside them whatever is only good while it is new.</summary>
+sealed class Link(IWire wire, SocketAddress to, ulong token)
+{
+    /// <summary>Bytes: what every network takes in one piece.</summary>
+    public const int Packet = 1200, LongestMessage = 1000;
+    /// <summary>So many messages may wait. Who doesn't take them is gone.</summary>
+    const int Most = 8192, Ahead = 1024;
+    const double Again = .15;                                           // s until a message is sent again that nobody has confirmed
+
+    public readonly SocketAddress To = to;
+    public readonly ulong Token = token;
+    readonly List<(byte[] Bytes, double Sent)> _out = [];               // that aren't confirmed, from number _first on
+    ushort _first, _expects;
+    readonly byte[] _packet = new byte[Packet];
+    public double Heard;
+    public bool Full => _out.Count > Most;
+    /// <summary>For measurements: with the 28 bytes that UDP adds.</summary>
+    public long Sent { get; private set; }
+
+    public void Say(byte[] message) => _out.Add((message, double.NegativeInfinity));
+
+    /// <summary>loose: whole sections, see Put.</summary>
+    public void Send(double now, ReadOnlySpan<byte> loose)
+    {
+        int next = 0;
+        do                                                              // more than one packet only while there are many messages
+        {
+            var w = new Writer(_packet);
+            w.Byte((byte)Online.Packet.Data);
+            w.Long(Token);
+            w.Short(_expects);
+            w.Bytes(loose);
+            loose = default;
+            for (; next < Math.Min(_out.Count, Ahead); next++)
+            {
+                var (bytes, sent) = _out[next];
+                if (now - sent < Again) continue;
+                if (w.Left < bytes.Length + 5) break;
+                w.Byte((byte)Section.Message);
+                w.Short((ushort)(bytes.Length + 2));
+                w.Short((ushort)(_first + next));
+                w.Bytes(bytes);
+                _out[next] = (bytes, now);
+            }
+            Raw(w.Written);
+        }
+        while (next < Math.Min(_out.Count, Ahead) && next < 64);
+    }
+
+    public void Raw(ReadOnlySpan<byte> packet)
+    {
+        wire.Send(packet, To);
+        Sent += packet.Length + 28;
+    }
+
+    public void Bye()
+    {
+        var w = new Writer(_packet);
+        w.Byte((byte)Online.Packet.Bye);
+        w.Long(Token);
+        for (int i = 0; i < 3; i++) Raw(w.Written);
+    }
+
+    /// <summary>What follows the token.</summary>
+    public void Confirm(ref Reader r)
+    {
+        int confirmed = (ushort)(r.Short() - _first);
+        if (!r.Ok || confirmed > _out.Count) return;                    // of an older packet
+        _out.RemoveRange(0, confirmed);
+        _first += (ushort)confirmed;
+    }
+
+    /// <summary>The message in a section, if it is the next one.</summary>
+    public bool Next(ReadOnlySpan<byte> section, out ReadOnlySpan<byte> message)
+    {
+        message = default;
+        var r = new Reader(section);
+        if (r.Short() != _expects || !r.Ok) return false;
+        _expects++;
+        message = section[2..];
+        return true;
+    }
+
+    /// <summary>Adds a section that may get lost.</summary>
+    public static void Put(ref Writer to, Section kind, scoped ReadOnlySpan<byte> bytes)
+    {
+        to.Byte((byte)kind);
+        to.Short((ushort)bytes.Length);
+        to.Bytes(bytes);
+    }
+}

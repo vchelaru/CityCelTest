@@ -1,0 +1,123 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Online;
+
+/// <summary>Somebody who plays in the city of another. Until Joined it asks to be let in.</summary>
+public sealed class Joining : Party
+{
+    internal const int AskSize = 160, NameBytes = 64;
+    const double Asks = .25, Gives = 6;                                 // s between two questions, and until it gives up
+
+    readonly SocketAddress _host;
+    readonly ulong _nonce = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));
+    readonly byte[] _ask;
+    Link? _link;
+    double _began = double.NaN, _asked = double.NegativeInfinity;
+    long _sent;
+
+    public bool Joined => _link != null;
+    public override long Sent => _sent + (_link?.Sent ?? 0);
+
+    /// <param name="name">Empty: the host gives it one.</param>
+    public Joining(IWire wire, SocketAddress host, string code, Same same, string name) : base(wire)
+    {
+        _host = host;
+        var w = new Writer(_ask = new byte[AskSize]);
+        w.Byte((byte)Packet.Ask);
+        w.Int(Magic);
+        w.Short(Same.Version);
+        w.Long(_nonce);
+        code = code.Trim().ToUpperInvariant();
+        w.Text(code.Length <= 8 && code.All(char.IsAscii) ? code : "");
+        w.Long(same.Files);
+        w.Text(name.Trim() == "" ? "" : Clean(name, 0));
+    }
+
+    private protected override void Tell(byte[] message) => _link?.Say(message);
+
+    private protected override void Take(ReadOnlySpan<byte> packet, SocketAddress from)
+    {
+        if (!from.Equals(_host)) return;
+        var r = new Reader(packet);
+        var kind = (Packet)r.Byte();
+        ulong key = r.Long();                                           // the number that it asked with, or the token
+        if (!r.Ok) return;
+        if (_link == null)
+        {
+            if (key != _nonce) return;
+            if (kind == Packet.Refuse) Over = (Why)r.Byte() is var why and (Why.Code or Why.Version or Why.Files or Why.Full) ? why : Why.NoAnswer;
+            if (kind != Packet.Welcome) return;
+            ulong token = r.Long();
+            int number = r.Byte();
+            if (!r.Ok || number is 0 or >= Players) return;
+            (_link, Number) = (new(Wire, _host, token) { Heard = Now }, number);
+            return;
+        }
+        if (key != _link.Token) return;
+        if (kind == Packet.Bye) Over = Why.Closed;
+        if (kind != Packet.Data) return;
+        _link.Heard = Now;
+        _link.Confirm(ref r);
+        while (r.Ok && r.Left > 0)
+        {
+            var section = (Section)r.Byte();
+            var bytes = r.Bytes(r.Short());
+            if (!r.Ok) return;
+            if (section == Section.Pose) Moves(bytes);
+            else if (section == Section.Message && _link.Next(bytes, out var message)) Says(message);
+        }
+    }
+
+    void Moves(ReadOnlySpan<byte> bytes)
+    {
+        var r = new Reader(bytes);
+        int who = r.Byte();
+        uint stamp = r.Int();
+        var pose = Pose.Read(ref r);
+        if (r.Ok && who != Number) this[who]?.Car.Take(stamp, pose, Now);
+    }
+
+    void Says(ReadOnlySpan<byte> message)
+    {
+        var r = new Reader(message);
+        int who = r.Byte(), what = r.Byte();
+        uint stamp = r.Int();
+        if (!r.Ok || who >= Players) return;
+        var (kind, old) = ((Kind)(what & ~IsOld), (what & IsOld) != 0);
+        var data = message[Head..];
+        if (kind == Kind.Comes) All[who] = new(who, Clean(Encoding.UTF8.GetString(data), who));
+        else if (kind == Kind.Goes)
+        {
+            if (who != 0 || data.Length < 1 || data[0] is 0 or >= Players || data[0] == Number || All[data[0]] is not { } gone) return;
+            All[data[0]] = null;
+            if (All[0] is { } host) Did(host, kind, [data[0], .. Encoding.UTF8.GetBytes(gone.Name)], 0, true);
+            return;
+        }
+        if (All[who] is { } p && !Did(p, kind, data, stamp, old)) Over = Why.Lost;
+    }
+
+    private protected override void Send()
+    {
+        if (double.IsNaN(_began)) _began = Now;
+        if (_link != null)
+        {
+            if (Now - _link.Heard > Silence || _link.Full) Over = Why.Lost;
+            else _link.Send(Now, Poses(i => i == Number ? Own : null, -1));
+        }
+        else if (Now - _began > Gives) Over = Why.NoAnswer;
+        else if (Now - _asked >= Asks)
+        {
+            _asked = Now;
+            Wire.Send(_ask, _host);
+            _sent += _ask.Length + 28;
+        }
+    }
+
+    public override void Dispose()
+    {
+        _link?.Bye();
+        base.Dispose();
+    }
+}
