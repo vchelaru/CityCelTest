@@ -21,7 +21,7 @@ public static class CityChecks
         // none needs another, so all go at once
         Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
         var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(map)),
-            Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
+            Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => ShortRows(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
@@ -272,6 +272,42 @@ public static class CityChecks
                         : $"a car on {l.Road} hits something {where}: move it or the road. In the way: {string.Join(", ", there)}");
                 }
             }
+        }
+    }
+
+    /// <summary>Rows of trees along a part of a road, "trees &lt;road&gt; &lt;sort&gt; from= to=" in land.txt, that aren't there or have gaps, with the reason.</summary>
+    public static IEnumerable<Mistake> ShortRows(Region region)
+    {
+        const double beside = 15, gap = 30;                                     // m from the middle of the road, and between two trees of a row: they stand 13 or 22 m apart
+        if (region.Plan.Land == null || region.Plan.Land.Land.Rows.All(r => r.Value is (_, 0, 1e9))) yield break;
+        var tiles = new LandTiles(region);
+        var ground = tiles.Look.Ground;
+        foreach (var (name, (sort, from, to)) in region.Plan.Land.Land.Rows)
+        {
+            if ((from, to) is (0, 1e9) || region.Freeways.FirstOrDefault(f => f.Plan.Name == name) is not { } f) continue;
+            double end = Math.Min(to, f.Line.Length);
+            var way = Enumerable.Range(0, Math.Max((int)((end - from) / 10), 0) + 1).Select(i => f.Line.At(from + i * 10)).ToList();
+            var trees = Enumerable.Range(0, tiles.Count).Where(k => tiles.At(k).Grow(20) is var at && way.Exists(p => at.Contains(p.X, p.Y))).AsParallel().SelectMany(k => tiles[k].Trees).Where(t => t.Model.Contains(sort))
+                .Select(t => f.Line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < beside ? (S: s, Off: off) : (S: -1, Off: 0)).ToList();
+            foreach (int side in new[] { 1, -1 })
+            {
+                var row = trees.Where(t => t.Off * side > 0 && t.S >= from && t.S <= end).Select(t => t.S).Order().ToList();
+                foreach (var (a, b) in row.Prepend(from).Zip(row.Append(end)))
+                    if (b - a > gap) yield return new(new(0, "land.txt"), FormattableString.Invariant($"trees {name} {sort}: none stand on the {(side > 0 ? "left" : "right")} from {a:0} to {b:0}{Why(f, side, a, b)}. End the row there, or begin it behind that"));
+            }
+        }
+
+        // what LandTrees keeps free, as most of the places there have it
+        string Why(Freeway f, int side, double a, double b)
+        {
+            var why = Enumerable.Range(1, 9).Select(i => a + (b - a) * i / 10).Select(s =>
+            {
+                var (x, y) = f.Line.At(s, side * (f.HalfAt(s) + Landscape.Verge + 4.2));
+                var g = ground.At(x, y);
+                return f.Over!.Kind(s) is not "" and var over ? $"the road is on a {over}" : Playground.Near(x, y) ? "the ground around the playground stays free" : ground.InTown(x, y, 14) ? "that is in a town" : ground.InYard(x, y) ? "something else of land.txt stands there"
+                    : g.Beside < Landscape.Verge + 1.5 ? "another road is there" : g.Bank < 4.5 ? "there is water" : g.Land > g.High - .2 ? "the road cuts into the hill there" : "";
+            }).GroupBy(w => w).MaxBy(g => (g.Key != "", g.Count()))!.Key;
+            return why == "" ? ", in a wood or on a steep bank" : $", because {why}";
         }
     }
 

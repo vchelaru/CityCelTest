@@ -30,17 +30,16 @@ sealed class OffLanes
             var (hub, net) = (map.Plan(h), map.Hub(h));
             foreach (var r in hub.Roads.OrderBy(r => r.Half))
                 if (r.Locate(place.X - hub.X, place.Y - hub.Y, out double u, out double off) && u >= r.A && u <= r.B && Math.Abs(off) <= r.Half)
-                    return hub.Roads.Exists(o => o.Locate(place.X - hub.X, place.Y - hub.Y, out double v, out double beside) && Math.Abs(beside) <= o.Half && Laned(net, hub, o, v, true)) ? null : new(hub, net, r, u);
+                    return hub.Roads.Exists(o => o.Locate(place.X - hub.X, place.Y - hub.Y, out double v, out double beside) && Math.Abs(beside) <= o.Half && Laned(net, hub, o, v)) ? null : new(hub, net, r, u);
         }
         return null;
     }
 
-    /// <summary>crossings: the turns count, too.</summary>
-    static bool Laned(Network net, Plan hub, Road r, double u, bool crossings = false)
+    static bool Laned(Network net, Plan hub, Road r, double u)
     {
         if (u < r.A || u > r.B) return false;
         var (x, y) = r.At(u, 0);
-        return net.Links.Exists(l => (crossings && l.Kind == LinkKind.Turn || l.Kind == LinkKind.Lane && l.Road == r.Name) && l.Closest((float)(x + hub.X), (float)(y + hub.Y)) is var (s, far) && far < r.Half + 1 && s > 0 && s < l.Length);
+        return net.Links.Exists(l => l.Kind == LinkKind.Lane && l.Road == r.Name && l.Closest((float)(x + hub.X), (float)(y + hub.Y)) is var (s, far) && far < r.Half + 1 && s > 0 && s < l.Length);
     }
 
     /// <summary>

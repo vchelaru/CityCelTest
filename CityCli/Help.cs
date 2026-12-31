@@ -16,7 +16,7 @@ static class Help
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
             around a town lifts over the ground beside them, buildings that face no sidewalk, things that "stands" in land.txt puts into a town or the edge of a road, with a place that is free,
-            roads that no car can reach, bridges over nothing, roads on a bank without a reason, every freeway driven both ways, and models that stop a car where only low ground is
+            roads that no car can reach, bridges over nothing, roads on a bank without a reason, rows of trees along a part of a road that have gaps, every freeway driven both ways, and models that stop a car where only low ground is
             to be seen. It also follows every lane of the traffic, and finds roads over the land that begin lower or higher than their
             town, lanes that something stands in, and towns where cars can't turn around to get to a parking place.
             To put something beside a road over the land, write in land.txt how far along and on which side. It finds the place and faces the road:
