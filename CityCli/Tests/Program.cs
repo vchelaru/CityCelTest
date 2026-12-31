@@ -1245,7 +1245,7 @@ static string MapPad()
     // in a circle, whose talk Enter begins
     var place = game.Story.Book.Spots[0].Place;
     game.Put(new(place.X, place.Y), 0);
-    game.RunOneFrame();
+    HoldPad(game, .3);
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
