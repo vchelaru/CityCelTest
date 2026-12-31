@@ -438,7 +438,7 @@ public sealed partial class CityMesh
         {
             if (_away.TryGetValue(at + Vector3.UnitZ * side, out var known)) return known;
             var (x, y, ax, ay) = ground.Away(at.X, at.Y);
-            double steep = side > 0 ? -1.5 : 2;
+            double steep = side > 0 ? -1.5 : ground.Falls(at.X, at.Y);
             return _away[at + Vector3.UnitZ * side] = Vector3.Normalize(new((float)(x * steep - ax), (float)(y * steep - ay), 1));
         }
 

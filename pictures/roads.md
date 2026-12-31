@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/mark85-bank-light.jpg"><img src="2026-12-31-roads/mark85-bank-light.jpg" width="480" alt="Mark 85: the bank beside Furumichi, before with a sunny stripe between it and its shadow, after gentle and lit as it lies"></a><br>
+Mark 85: the bank beside Furumichi, before with a sunny stripe between it and its shadow, after gentle and lit as it lies
+
 <a href="2026-12-31-roads/mark79-gentle-bank.jpg"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="480" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a><br>
 Mark 79: a car that leaves the road now runs down a gentle bank and can drive back.
 

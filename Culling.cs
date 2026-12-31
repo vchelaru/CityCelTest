@@ -260,7 +260,6 @@ sealed class Culling
         b.ShadowCount[c] = at - b.ShadowStart[c];
         if (b.Model.Sections.Length == 0 || b.ShadowCount[c] == 0) return at;
         b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, SidesOf(c), Late(c) ? FarMaps.Moves : 0);
-        Places[at - 1] = Places[at - 1].By(-_now.Sun * Batch.SetLand);
         return at;
 
         int Take(in Beam beam, int from, int to, bool all, int at)

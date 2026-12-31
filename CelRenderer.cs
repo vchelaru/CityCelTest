@@ -105,7 +105,7 @@ public sealed class Batch
     internal static float Farthermost = float.MaxValue;
     /// <summary>What throws the shadows in map c, and how far down the beam.</summary>
     internal (CelModel Model, float Down) Caster(int c) => c < FarShadows || FullShadows || Far == null ? (Model, 0) : c == CelRenderer.CascadeCount - 1 && Farthest != null ? (Farthest, SetFarthest) : (Far, Trees ? Set : 0);
-    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade.</summary>
+    /// <summary>The same for the land. Its normals are smoother than its triangles, and those of rock are made up, so the bias doesn't fit them: it would be speckled with its own shade. Only for the sides that the sun shines on, see CasterVS in Cel.fx.</summary>
     internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
@@ -316,6 +316,8 @@ public sealed class CelRenderer : IDisposable
     internal const float DepthStart = 4;              // where depth begins at the latest
     /// <summary>The scene is drawn at so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
+    /// <summary>Of MSAA. Another number only for measurements.</summary>
+    internal int Samples = 4;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
     internal const float DepthRange = 1200;
@@ -349,7 +351,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist, _larger;
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
@@ -366,7 +368,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     internal static readonly VertexDeclaration PlaceDeclaration = new(
@@ -422,7 +424,7 @@ public sealed class CelRenderer : IDisposable
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
         Towns = new FarBoxes(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist, _larger) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"), Pass("Larger"));
         var p = fx.Parameters;
         (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
@@ -437,7 +439,7 @@ public sealed class CelRenderer : IDisposable
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
-        (_depths, _near, _riding, _super) = (p["Depths"], p["Near"], p["Riding"], p["Super"]);
+        (_depths, _near, _riding, _sunk, _super) = (p["Depths"], p["Near"], p["Riding"], p["Sunk"], p["Super"]);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
 
@@ -594,7 +596,14 @@ public sealed class CelRenderer : IDisposable
                     }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
-                    else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                    else
+                    {
+                        _sunk.SetValue(Batch.SetLand);
+                        _caster.Apply();
+                        foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
+                        _sunk.SetValue(0f);
+                        _caster.Apply();
+                    }
                 }
             _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there
@@ -607,10 +616,10 @@ public sealed class CelRenderer : IDisposable
         float super = small == null ? Super : Math.Clamp(Super, 1, 2);
         int across = (int)MathF.Round(w * super), down = (int)MathF.Round(h * super);
         ref var big = ref small == null ? ref _big : ref _bigSmall;
-        if (big == null || big.Width != across || big.Height != down)
+        if (big == null || big.Width != across || big.Height != down || big.MultiSampleCount != Samples)
         {
             big?.Dispose();
-            big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 4, RenderTargetUsage.DiscardContents);
+            big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, Samples, RenderTargetUsage.DiscardContents);
         }
         _device.SetRenderTarget(big);
         var vp = _device.Viewport;
@@ -825,9 +834,21 @@ public sealed class CelRenderer : IDisposable
 
         // ---- to the size of the window
         _device.SetRenderTarget(null);
-        _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
-        _sprites.End();
+        if (super < 1)
+        {
+            (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
+            _fx.Parameters["SmallMap"].SetValue(big);
+            _fx.Parameters["SmallSize"].SetValue(new Vector2(across, down));
+            _larger.Apply();
+            _device.SetVertexBuffer(_screen);
+            _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+        }
+        else
+        {
+            _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+            _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
+            _sprites.End();
+        }
         DrawCalls++;
     }
 

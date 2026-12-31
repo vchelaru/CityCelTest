@@ -32,7 +32,7 @@ static class FirstDraws
         new(Into.Picture, BlendState.Opaque, Puffs, "PuffInk", "PuffFill"),
         new(Into.ShadowMap, BlendState.Opaque, Puffs, "SmokeCaster"),
         new(Into.Picture, BlendState.Opaque, [EffectBuffers.MarkDeclaration], "Mark"),
-        new(Into.Picture, BlendState.Opaque, Screen, "Darken", "Sky"),
+        new(Into.Picture, BlendState.Opaque, Screen, "Darken", "Sky", "Larger"),
         new(Into.Picture, BlendState.AlphaBlend, Screen, "Streak", "CloudCover", "CloudMistLayer"),
         new(Into.Picture, BlendState.AlphaBlend, [SpotCircles.Declaration], "Spot"),
         new(Into.Picture, BlendState.Opaque, Clouds, "Cloud", "CloudLine"),
