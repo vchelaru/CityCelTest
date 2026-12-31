@@ -30,7 +30,7 @@ gust_lasts        3.5     # s         2 to 6.
 leaves_single     0.35    # 1/s       0.1 to 1.    With many trees around, in light wind (3.6 m/s): one in 3 seconds.
 leaves_gust       28      # 1/s       10 to 40.    In the middle of a gust at gusts_from.
 leaves_steady     75      # 1/s       30 to 100.   At steady_from.
-leaves_storm      270     # 1/s       100 to 300.  At storm_from, and more in faster wind. No more than 1000 are in the air.
+leaves_storm      450     # 1/s       150 to 600.  At storm_from, and more in faster wind. No more than 2500 are in the air.
 twigs_share       0.08    # 0 to 1    0 to 0.2.    Of what trees lose in a storm: twigs and small branches. None at steady_from.
 dust_amount       1.0     # x         0.5 to 2.    0: none.
 paper_amount      1.5     # 1/min     0 to 4.      Sheets of paper, in town and only from gusts_from on.

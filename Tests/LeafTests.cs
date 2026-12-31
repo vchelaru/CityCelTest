@@ -66,6 +66,34 @@ public class LeafTests
     }
 
     [Fact]
+    public void Cherries_lose_more_than_other_trees_in_a_gust()
+    {
+        int petals = Sum(Begun(new Land(default, BitKind.Petal), 15, 20), BitKind.Petal), leaves = Sum(Begun(Trees, 15, 20), BitKind.Leaf);
+        Assert.True(petals > leaves * 2.5f);
+    }
+
+    [Fact]
+    public void Nothing_looks_large_right_before_the_eye()
+    {
+        var eye = new Vector3(0, 12, 2);                 // in line with a row of the trees
+        var leaves = new Leaves(1000);
+        var copies = new BitCopy[1000];
+        int near = 0;
+        for (int i = 0; i < 900; i++)
+        {
+            leaves.Move(Trees, Settings, new(32, 0), eye, i * Leaves.Step);
+            var (n, _) = leaves.Write(copies, i * Leaves.Step, eye, new(0, 0, -5000), Vector3.One, 0);
+            foreach (var c in copies.AsSpan(0, n))
+            {
+                float far = Vector3.Distance(new(c.Place.X, c.Place.Y, c.Place.Z), eye);
+                if (far < 3.5f) near++;
+                Assert.True(c.Place.W < far * .065f);
+            }
+        }
+        Assert.True(near > 50);
+    }
+
+    [Fact]
     public void Only_a_storm_takes_twigs()
     {
         Assert.Equal(0, Sum(Begun(Trees, 19, 20), BitKind.Twig));

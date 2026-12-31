@@ -113,7 +113,7 @@ public sealed class Leaves(int capacity)
         float singles = s.LeavesSingle * Math.Min(wind / 3.6f, 2);
         // it begins over a few m/s, so that a slider that moves does not switch it on
         float begins = Share(wind, s.GustsFrom * .8f, s.GustsFrom);
-        float much = wind < s.SteadyFrom ? float.Lerp(s.LeavesGust, s.LeavesSteady, Share(wind, s.GustsFrom, s.SteadyFrom)) : float.Lerp(s.LeavesSteady, s.LeavesStorm, Share(wind, s.SteadyFrom, s.StormFrom));
+        float much = wind < s.SteadyFrom ? float.Lerp(s.LeavesGust, s.LeavesSteady, Share(wind, s.GustsFrom, s.SteadyFrom)) : float.Lerp(s.LeavesSteady, s.LeavesStorm, MathF.Pow(Share(wind, s.SteadyFrom, s.StormFrom), 2));
         return (singles, begins * much * Math.Max(wind / s.StormFrom, 1));              // faster ones are gone sooner, so it takes more of them
     }
 
@@ -160,12 +160,17 @@ public sealed class Leaves(int capacity)
         for (; _leavesDue >= 1; _leavesDue--)
         {
             uint n = _made + 1;
-            var c = Upwind(n, from, wind / speed);
+            var c = Upwind(n, from, wind / speed, storm);
             if (c.Falls == BitKind.Needle && Chance(n, 2) > .3f) { _made++; continue; }          // what a cedar loses is hardly seen
             bool twig = Chance(n, 3) < s.TwigsShare * storm;
-            float turn = Chance(n, 4) * MathF.Tau, up = Chance(n, 5) * 2 - 1, wide = c.Wide * MathF.Sqrt(1 - up * up) * .9f;
-            float size = twig ? .16f + .3f * Chance(n, 6) * Chance(n, 7) : c.Falls switch { BitKind.Petal => .065f, BitKind.Needle => .09f, _ => .1f } * (.75f + .5f * Chance(n, 6));
-            New(world, twig ? BitKind.Twig : c.Falls, c.At + new Vector3(MathF.Cos(turn) * wide, MathF.Sin(turn) * wide, up * c.High * .9f), default, size * s.LeavesSize, twig ? c.WoodLight : c.Light, twig ? c.WoodShade : c.Shade, 14);
+            float size = twig ? .16f + .3f * Chance(n, 6) * Chance(n, 7) : c.Falls switch { BitKind.Petal => .08f, BitKind.Needle => .09f, _ => .1f } * (.75f + .5f * Chance(n, 6));
+            // blossoms come off by the handful in a gust
+            for (int k = c.Falls == BitKind.Petal && !twig && speed > s.GustsFrom ? 4 : 1; k > 0; k--)
+            {
+                uint m = _made + 1;
+                float turn = Chance(m, 4) * MathF.Tau, up = Chance(m, 5) * 2 - 1, wide = c.Wide * MathF.Sqrt(1 - up * up) * .9f;
+                New(world, twig ? BitKind.Twig : c.Falls, c.At + new Vector3(MathF.Cos(turn) * wide, MathF.Sin(turn) * wide, up * c.High * .9f), default, size * s.LeavesSize, twig ? c.WoodLight : c.Light, twig ? c.WoodShade : c.Shade, 14);
+            }
         }
         // dust comes in clouds of a few puffs
         _dustDue += blows * s.DustAmount * .25f * Step;
@@ -191,14 +196,16 @@ public sealed class Leaves(int capacity)
     }
 
     /// <summary>One of the crowns, more likely one whose leaves the wind takes past the eye.</summary>
-    Crown Upwind(uint n, Vector2 from, Vector2 way)
+    Crown Upwind(uint n, Vector2 from, Vector2 way, float storm)
     {
         Crown best = default;
         float least = float.MaxValue;
-        for (uint k = 0; k < 3; k++)
+        for (uint k = 0; k < 3 + 5 * storm; k++)
         {
             var c = _crowns[(int)(Chance(n, 40 + k) * _crowns.Count)];
-            float beside = MathF.Abs((c.At.X - from.X) * way.Y - (c.At.Y - from.Y) * way.X);
+            float beside = MathF.Abs((c.At.X - from.X) * way.Y - (c.At.Y - from.Y) * way.X), along = (c.At.X - from.X) * way.X + (c.At.Y - from.Y) * way.Y;
+            // in a street most of what a storm brings from afar ends at the houses, so more comes from the trees right here
+            beside += storm * .8f * Math.Max(32 - along, 0);
             if (beside < least) (least, best) = (beside, c);
         }
         return best;
@@ -255,7 +262,7 @@ public sealed class Leaves(int capacity)
             float wavers = b.Kind == BitKind.Dust ? .03f * speed : .5f + .09f * speed;
             var goes = new Vector3(wind * (.6f + .35f * own), -sink) + new Vector3(MathF.Sin(t * 2.3f + p), MathF.Sin(t * 1.9f + q), .8f * MathF.Sin(t * 2.9f + p + q)) * wavers;
             // strong wind mixes the air from the ground up to the crowns, so each finds a height of its own
-            if (b.Kind != BitKind.Dust) goes.Z += Math.Clamp(.3f + 5.5f * Chance(b.Seed, 26) - high, -3, 3) * .09f * speed * Share(speed, 6, 16);
+            goes.Z += Math.Clamp(.3f + (b.Kind == BitKind.Dust ? 2 : 5.5f) * Chance(b.Seed, 26) - high, -3, 3) * .09f * speed * Share(speed, 6, 16);
             // the wind that runs along the ground takes up what is low
             if (speed > Lifts && b.Kind != BitKind.Dust && high < 1.5f) goes.Z += (1 - high / 1.5f) * (sink + .12f * speed);
             b.Velocity += (goes - b.Velocity) * (1 - MathF.Exp(-follows * Step));
@@ -308,6 +315,8 @@ public sealed class Leaves(int capacity)
                 else
                 {
                     at = Beside(at, car, half, sin, cos);
+                    // one right before the eye would look as large as a door
+                    size = Math.Min(size, far * (b.Kind == BitKind.Twig ? .06f : .025f));
                     float lies = Math.Min(b.Lies * 4, 1), a = Chance(b.Seed, 30) * MathF.Tau, z = Chance(b.Seed, 31) * 1.4f - .7f, w = MathF.Sqrt(1 - z * z);
                     var tumbles = Quaternion.CreateFromAxisAngle(new(w * MathF.Cos(a), w * MathF.Sin(a), z), b.Turned + (b.Lies > 0 ? 0 : ahead * 3));
                     var q = Quaternion.Slerp(tumbles, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a), lies);
