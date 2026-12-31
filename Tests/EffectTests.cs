@@ -555,6 +555,32 @@ public class EffectTests
         }
     }
 
+    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars.</summary>
+    [Fact]
+    public void Every_puff_drifts_with_the_wind_that_pushes_the_car()
+    {
+        Vector2[] At(Vector2 wind, float after)
+        {
+            var effects = new CarEffects(Settings);
+            var car = new Car(Kei, new Level(), World) { Wind = wind };
+            car.Place(Vector2.Zero, 0);
+            effects.Step(car);
+            foreach (var kind in Enum.GetValues<PuffKind>()) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
+            effects.Puffs.Others!.Add(default, default, PuffKind.Smoke, 1, .3f, effects.Time);
+            var copies = new PuffCopy[effects.Puffs.Capacity];
+            return copies[..effects.Puffs.Write(copies, effects.Time + after, Above)].Select(c => new Vector2(c.Place.X, c.Place.Y)).ToArray();
+        }
+        foreach (var wind in new Vector2[] { new(3.4f, 1.3f), new(-60, 80) })
+            foreach (var after in new[] { .1f, .6f })
+            {
+                var drift = At(wind, after).Zip(At(default, after), (blown, still) => blown - still).ToArray();
+                Assert.True(drift.Length >= 6, "all of them, and exhaust as long as it lasts");
+                // at first the air has to take it along, and it never overtakes the wind
+                Assert.All(drift, d => Assert.InRange(Vector2.Dot(d, wind) / wind.LengthSquared(), after * (after < .3f ? .1f : .5f), after));
+                Assert.All(drift, d => Assert.InRange(MathF.Abs(d.X * wind.Y - d.Y * wind.X) / wind.LengthSquared(), 0, .001f));
+            }
+    }
+
     [Fact]
     public void A_bent_pipe_blows_from_its_end_and_the_way_that_it_points()
     {
