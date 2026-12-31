@@ -1,0 +1,12 @@
+# A small factory with its shutter open. Its model is in workshop.py. Meters.
+width   11
+depth   11
+beside  0.5
+front   1.6
+paving  pave_concrete
+
+# The names of the colors are in materials.txt.
+wall    wall_blue wall_mint wall_gray wall_cream
+
+# It has a simpler model for the distance.
+far
