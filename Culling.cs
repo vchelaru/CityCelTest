@@ -167,7 +167,7 @@ sealed class Culling
             for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++)
             {
                 b.ShadowStart[c] = at;
-                foreach (var s in b.Sources) at = TakeShadow(s, c, new(s.From.X - _now.Origin.X, s.From.Y - _now.Origin.Y, 0), hills, at);
+                foreach (var s in b.Casters) at = TakeShadow(s, c, new(s.From.X - _now.Origin.X, s.From.Y - _now.Origin.Y, 0), hills, at);
                 b.ShadowCount[c] = at - b.ShadowStart[c];
                 if (b.Model.Sections.Length > 0 && b.ShadowCount[c] > 0) b.FindShadowRuns(c, shift, _now.Light, _now.Cascades, SidesOf(c), Late(c) ? FarMaps.Moves : 0);
             }
