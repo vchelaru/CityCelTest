@@ -112,6 +112,17 @@ public sealed partial class CityGame
         _car.Things.Drive(c.Body, _origin, new(to - _origin, _near.GroundAt(to - _origin, at.Z + 5).Height + high), turn, default);
     }
 
+    /// <summary>For pictures: a car of the traffic lies where it is, turned around its length. It would roll back onto its wheels, so call what this gives after every step.</summary>
+    internal Action TurnOver(TrafficCar c, float angle)
+    {
+        var (at, turn) = _car.Things!.Place(c.Body, _origin);
+        float ground = _near.GroundAt(new(at.X, at.Y), at.Z + 1).Height;
+        var (from, lies) = (_origin, turn * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, angle));
+        void Hold() => _car.Things.Drive(c.Body, from, new(at.X, at.Y, ground + c.Kind.Half * MathF.Abs(MathF.Sin(angle))), lies, default);
+        Hold();
+        return Hold;
+    }
+
     /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
     internal void Bash(TrafficCar c, Blow blow) => _car.Things!.Hurt!((Bashed = c).Body, blow);
     internal TrafficCar? Bashed { get; private set; }
