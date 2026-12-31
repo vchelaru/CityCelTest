@@ -91,6 +91,8 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 
 The game records every step of the car while you play, in `out/sessions/`. After a bug, say that you just reproduced it: `citycli session` finds the moment and drives it again exactly. The traffic is in it too. Recordings older than ten minutes are deleted when the game starts, except the last one.
 
+When the game crashes, the whole error goes into `out/crashes/`, with the version and the name of the recording.
+
 ## New pieces
 
 The app stops with a message when the layout uses a piece that has no model yet. Any `citycli shot` builds the missing ones with Blender, also while the app runs: press H after it. By hand, after a run of the app:

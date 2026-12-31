@@ -1,0 +1,13 @@
+# A merchant's house in thick plaster. Its model is in kurashop.py. Meters.
+width   8.6
+depth   8.4
+beside  0.35
+front   0.2
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    black white wall_cream wood
+roof    roof_gray black roof_blue
+
+# It has a simpler model for the distance.
+far

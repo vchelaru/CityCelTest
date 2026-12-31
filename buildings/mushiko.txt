@@ -1,0 +1,13 @@
+# A house of white plaster with slits for windows. Its model is in mushiko.py. Meters.
+width   6.4
+depth   8.0
+beside  0.3
+front   0.1
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    white wall_cream wall_gray stone
+roof    roof_gray roof_blue roof_brown black
+
+# It has a simpler model for the distance.
+far
