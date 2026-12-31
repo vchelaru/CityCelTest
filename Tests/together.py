@@ -54,9 +54,25 @@ def read(i):
         elif w[0] == "traffic": now["clock"] = float(w[3])
     return all
 
+def dents():
+    """Each car hit the end of a wall that covers only one side of its front, 1 for left. The place has to be on that side, and the same for all."""
+    all, wrong = {}, 0
+    for i in range(3):
+        name = os.path.join(folder, f"copy{i}.txt")
+        for line in open(name if os.path.exists(name) or not args.other else os.path.join(args.other, f"copy{i}.txt")):
+            m = re.match(r"dents (\S+) player (\d) (own|seen) left (\S+) right (\S+) hits (.*)", line)
+            if m: all.setdefault((int(m[1]), int(m[2])), []).append((i, m[3], float(m[4]), float(m[5]), m[6]))
+    for (side, player), seen in sorted(all.items(), reverse=True):
+        same = len(seen) == 3 and len({s[4] for s in seen}) == 1 and max(s[2] for s in seen) - min(s[2] for s in seen) < .1 and max(s[3] for s in seen) - min(s[3] for s in seen) < .1
+        places = [re.match(r"at \S+ (\S+)", s[4]) for s in seen]
+        right = not any(m is None or float(m[1]) * side <= 0 for m in places)
+        wrong += not (same and right)
+        print(f"wall on the {'left' if side > 0 else 'right'}, player {player}: {'the same for all' if same else 'NOT the same'}, {'on that side' if right else 'NOT on that side'}" + "".join(f"\n            copy {i} {how}: bent left {l} right {r}, {hits}" for i, how, l, r, hits in seen))
+    return wrong
+
 def compare():
     copies = [read(i) for i in range(3)]
-    wrong = 0
+    wrong = dents()
     for at in sorted(copies[0]):
         host = copies[0][at]
         for i, copy in enumerate(copies):
