@@ -1,12 +1,12 @@
 # The craftsmen by the water: dyers, smiths and timber.
-road Kaji     street -15,111 -> -91,53
-road Aoya     street 10,49 -> -72,10
-road Take     street -60,-19 -> -168,-44
-road Hama     street -195,55 -> -201,10 -> -190,-18 -> -168,-44
+road Kaji     narrow -15,111 -> -91,53
+road Aoya     old    10,49 -> -72,10
+road Take     old    -60,-19 -> -168,-44
+road Hama     old    -195,55 -> -199,10 -> -190,-18 -> -168,-44
 
 # nothing between the street and the water
 area park -270,-90 -> -197,60 built=0
 lot on Take centered at 82 left = bathhouse
 landmark carpark on Hama at 25 left
 
-area oldtown -230,-80 -> 20,130 built=.85 machiya=2 tsumairi=2 hiraya=2 mushiko=.7 sangai=.4 kurashop=.7 kura=.6 sakagura=.6 workshop=0 warehouse=0 house=0 townhouse=0
+area oldtown -230,-80 -> 20,130 homes=craft machiya=2 tsumairi=2 hiraya=2 mushiko=.7 sangai=.4 kurashop=.7 kura=.6 sakagura=.6 workshop=0 warehouse=0 house=0 townhouse=0

@@ -54,7 +54,7 @@ sealed class Scene : IDisposable
         Things = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind != CityCelTest.Things.Part && !things.Kind(i).Fixed).GroupBy(i => things!.Begins(i).Kind).Select(g => (g.Key, All: g.ToArray()))
             .Select(g => (Batch: new Batch(new CelModel(graphics, CityFiles.Model(CityCelTest.Things.Model(g.Key)), palette), new Copy[g.All.Length], true, moves: true) { GlintStrength = 1, ShadowMaps = g.Key == CityCelTest.Things.Can ? 2 : CelRenderer.CascadeCount }, Of: g.All)).ToArray();
         var parked = Enumerable.Range(0, things?.Count ?? 0).Where(i => things!.Begins(i).Kind is var k && CityCelTest.Things.Model(k) != k).ToArray();
-        Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * parked.Length], true, moves: true), parked);
+        Parked = (new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * parked.Length], true, moves: true) { ShadowMaps = CelRenderer.CascadeCount - 1 }, parked);
         if (things != null)
         {
             Pushed = new PushedCars(graphics, palette, Enumerable.Range(0, things.Count).Count(i => CityCelTest.Things.Model(things.Begins(i).Kind) == "truckbody"));
@@ -69,8 +69,8 @@ sealed class Scene : IDisposable
         if (Traffic(things) is > 0 and var count)
         {
             int trucks = Enumerable.Range(0, things!.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Wide && k.Model == things.Begins(i).Kind));
-            TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * (count - trucks)], true, moves: true);
-            if (trucks > 0) (TrucksFrom, TruckWheels, BareTruckWheels) = (count - trucks, new Batch(new CelModel(graphics, CityFiles.Model("wheel_boxtruck"), palette), new Copy[4 * trucks], true, moves: true),
+            TrafficWheels = new Batch(new CelModel(graphics, CityFiles.Model("wheel"), palette), new Copy[4 * (count - trucks)], true, moves: true) { ShadowMaps = CelRenderer.CascadeCount - 1 };
+            if (trucks > 0) (TrucksFrom, TruckWheels, BareTruckWheels) = (count - trucks, new Batch(new CelModel(graphics, CityFiles.Model("wheel_boxtruck"), palette), new Copy[4 * trucks], true, moves: true) { ShadowMaps = CelRenderer.CascadeCount - 1 },
                 new Batch(BentCar.BareWheel(graphics, CityFiles.Model("wheel_boxtruck"), palette), Enumerable.Repeat(SceneRegion.Below(new(Vector4.Zero)), 4 * HitCars.Most).ToArray(), true, moves: true));
             Blinkers = Blink.Models(graphics, palette).Select(m => new Batch(m, Enumerable.Repeat(Blink.Dark, count).ToArray(), false, moves: true) { Tinted = Tinted.Lamp }).ToArray();
         }
