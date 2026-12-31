@@ -520,7 +520,7 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
 
 float4 CasterPS(CasterOut i) : COLOR0
 {
-    return float4(i.Depth + Riding * 2, 0, 0, 1);
+    return float4(min(i.Depth, 1) + Riding * 2, 0, 0, 1);         // what stands beyond the end of the map is drawn too, and from 1.5 on it would count as what moves
 }
 
 // The shadow of a ball is that of a disc through its middle that faces the sun. Its depth is written below 0, so that puffs can tell it from other shadows.

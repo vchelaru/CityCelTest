@@ -194,6 +194,7 @@ public sealed class Dashboard
             dial.AddChild(new ArcRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, StartAngle = b, SweepAngle = a - b, Thickness = 9 * scale, Color = Color("red") });
         }
         int ticks = (int)MathF.Round(top / step * parts);
+        var numbers = new List<TextRuntime>();                             // after all ticks: Gum draws in this order, and each change between shapes and text costs a draw
         for (int i = 0; i <= ticks; i++)
         {
             bool major = i % parts == 0;
@@ -209,13 +210,14 @@ public sealed class Dashboard
             var number = Text(name ?? ((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
             (number.XOrigin, number.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
             (number.X, number.Y) = At(a, name == null ? middle - 43 * scale : middle - 25 * thin);
-            dial.AddChild(number);
+            numbers.Add(number);
         }
         if (names != null)
         {
             _lamp = new RectangleRuntime { Width = 34, Height = 17, CornerRadius = 5, IsFilled = true, FillColor = Color("red"), StrokeWidth = 0, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = middle, Y = middle + 62 * scale, Visible = false };
             dial.AddChild(_lamp);
         }
+        foreach (var number in numbers) dial.AddChild(number);
         var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
         (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
         dial.AddChild(label);

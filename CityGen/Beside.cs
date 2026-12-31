@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace CityGen;
 
 /// <summary>
@@ -16,7 +18,7 @@ public static class Beside
 
     public static Task<T> Do<T>(IEnumerable<T?> steps) where T : class
     {
-        if (Line is not { } line) return Task.Run(() => steps.Last()!);
+        if (Line is not { } line) return Task.Run(() => Told(typeof(T).Name, () => steps.Last()!));
         var done = new TaskCompletionSource<T>();
         var at = steps.GetEnumerator();
         line.Enqueue(() =>
@@ -31,6 +33,31 @@ public static class Beside
             return true;
         });
         return done.Task;
+    }
+
+    sealed class Work(string what) { public readonly string What = what; public long Ended = long.MaxValue; }
+    static readonly List<Work> _works = [];
+    const int Kept = 10;                                             // seconds
+
+    /// <summary>Does work of another thread, and remembers it for Since.</summary>
+    public static T Told<T>(string what, Func<T> work)
+    {
+        var one = new Work(what);
+        lock (_works)
+        {
+            long old = Stopwatch.GetTimestamp() - Kept * Stopwatch.Frequency;
+            _works.RemoveAll(w => w.Ended < old);
+            _works.Add(one);
+        }
+        try { return work(); }
+        finally { Volatile.Write(ref one.Ended, Stopwatch.GetTimestamp()); }
+    }
+
+    /// <summary>What other threads worked on at some time since then, a time of Stopwatch at most ten seconds ago: the names of what they make, as "BentLook,Region*2", or "-".</summary>
+    public static string Since(long then)
+    {
+        lock (_works)
+            return string.Join(',', _works.Where(w => Volatile.Read(ref w.Ended) >= then).GroupBy(w => w.What).Select(g => g.Count() > 1 ? $"{g.Key}*{g.Count()}" : g.Key).DefaultIfEmpty("-"));
     }
 
     /// <summary>Does one step, if this thread has any to do. All work goes on in turns, since one may wait for another.</summary>
