@@ -5,7 +5,7 @@ namespace Effects;
 
 /// <summary>
 /// A corner of a track, of a piece of a sheet of water, or of a drop. At: the point, and how much it covers, 0 to 1. Look, for a track: -1 or 1 across, 0, 0, 0. For a sheet: 0 to 1 along it, 0 at its foot to 1
-/// at its rim, 1, and the share of its height that the bright rim takes. For a drop: -1 or 1 to the right and up from At, the middle, 2, and its radius in meters.
+/// at its rim, 1 to 2 for how far the scallops of its end have moved, and the share of its height that the bright rim takes. For a drop: -1 or 1 to the right and up from At, the middle, -1, and its radius in meters.
 /// </summary>
 public struct WaterVertex
 {
@@ -14,7 +14,7 @@ public struct WaterVertex
 
 /// <summary>
 /// What the tires of the driven car do to the water on the road: each leaves a track that fades, and throws up a sheet at its outer edge. That is one shape that stays with the wheel: it rises, goes outward
-/// and back in an arch, curls over at its rim and comes down to a point. Only its rim moves, in waves that run outward, and a few drops come loose there. Only on a road under the open sky, and only while it
+/// and back in an arch, curls over at its rim and breaks up into drops at its wide end. Only its rim moves, in waves that run outward, and a few drops come loose there. Only on a road under the open sky, and only while it
 /// rains. Steps with the car, so a recorded drive has the same. No graphics.
 /// </summary>
 public sealed class TireWater
@@ -23,7 +23,7 @@ public sealed class TireWater
     const float SlideFull = 5;                      // m/s of a tire that slides to its outer side, at which that adds the most
     const float Eases = .12f;                       // seconds in which a sheet takes a new size
     const float Least = .015f;                      // a smaller one is none
-    const int Along = 24, Up = 5, Loose = 5;        // pieces of a sheet along it and up, and its drops
+    const int Along = 24, Up = 5, Loose = 9;        // pieces of a sheet along it and up, and its drops
     const float Runs = 7;                           // radians a second of the waves along the rim
     const float Roof = 1;                           // m: what is higher than this over the tire keeps the rain off the road
 
@@ -103,9 +103,9 @@ public sealed class TireWater
     static (Vector2 Foot, Vector2 Rim, float High) Rib(in Sheet s, float along)
     {
         float far = (.35f + .95f * s.Strong) * along, wide = .16f + .62f * s.Strong, wave = 1 + .10f * MathF.Sin(along * 9 - s.Phase) + .05f * MathF.Sin(along * 17 - s.Phase * 1.6f);
-        // the rim goes out in an arch, and the foot stays closer to the wheel until both meet at the end
-        float rim = wide * MathF.Sin(along * MathF.PI / 2), meets = along * along * along;
-        return (s.Back * (far * (.85f + .15f * meets)) + s.Out * (rim * (.3f + .7f * meets)), s.Back * far + s.Out * rim, (.05f + .40f * s.Strong) * MathF.Sin(MathF.PI * MathF.Pow(along, .62f)) * wave);
+        // the rim goes out in an arch, and the foot stays closer to the wheel. It rises late, so that it is behind the hubcap before it is as high, and ends in the air
+        float rim = wide * MathF.Sin(along * MathF.PI / 2);
+        return (s.Back * (far * .85f) + s.Out * (rim * .3f), s.Back * far + s.Out * rim, (.05f + .40f * s.Strong) * MathF.Sin(MathF.PI * MathF.Pow(along * .87f, 1.15f)) * wave);
     }
 
     /// <summary>A point on it. up: 0 at the foot to 1 at the rim: up first and then outward, and at last a little down again.</summary>
@@ -144,22 +144,25 @@ public sealed class TireWater
             if (now.Strong < Least) continue;
             var s = now with { At = now.At - now.Velocity * late };
             float covers = Math.Min(s.Strong * 8, 1) * .75f;
+            float ends = s.Phase * .12f % 1;
             Span<WaterVertex> last = stackalloc WaterVertex[Up + 1], next = stackalloc WaterVertex[Up + 1];
             for (int i = 0; i <= Along; i++)
             {
                 float along = i / (float)Along, bright = .30f + .07f * MathF.Sin(along * 11 - s.Phase * 1.2f);
                 var rib = Rib(s, along);
-                for (int j = 0; j <= Up; j++) next[j] = new() { At = new(Point(s, rib, j / (float)Up), covers), Look = new(along, j / (float)Up, 1, bright) };
+                for (int j = 0; j <= Up; j++) next[j] = new() { At = new(Point(s, rib, j / (float)Up), covers), Look = new(along, j / (float)Up, 1 + ends, bright) };
                 for (int j = 0; i > 0 && j < Up; j++) (to[n++], to[n++], to[n++], to[n++]) = (last[j], last[j + 1], next[j], next[j + 1]);
                 next.CopyTo(last);
             }
             for (int i = 0; i < Loose; i++)
             {
-                // each comes loose at the rim, flies on outward in an arc and gets small, and then another one does
-                float turn = s.Phase * .2f + i * .618f, age = turn % 1, along = .22f + .5f * ((MathF.Floor(turn) * .618f + i * .37f) % 1);
-                var at = Point(s, Rib(s, along), .85f) + new Vector3(s.Out * (.30f * age) + s.Back * (.35f * age), .30f * age - .55f * age * age) * MathF.Sqrt(s.Strong);
-                float radius = .042f * MathF.Sqrt(s.Strong) * MathF.Sin(MathF.PI * MathF.Sqrt(age)) * (.7f + .3f * (i % 2));
-                for (int k = 0; k < 4; k++) to[n++] = new() { At = new(at, covers), Look = new(k % 2 * 2 - 1, k / 2 * 2 - 1, 2, radius) };
+                // each comes loose at the rim, every other one where the sheet ends, flies on outward in an arc and gets small, and then another one does
+                float turn = s.Phase * .2f + i * .618f, age = turn % 1, where = (MathF.Floor(turn) * .618f + i * .37f) % 1;
+                bool end = i % 2 == 1;
+                float along = end ? .88f : .25f + .45f * where, up = end ? .25f + .65f * where : .85f;
+                var at = Point(s, Rib(s, along), up) + new Vector3(s.Out * (.30f * age) + s.Back * (.35f * age), .30f * age - .55f * age * age) * MathF.Sqrt(s.Strong);
+                float radius = .042f * MathF.Sqrt(s.Strong) * MathF.Sin(MathF.PI * MathF.Sqrt(age)) * (.7f + .3f * (i / 2 % 2));
+                for (int k = 0; k < 4; k++) to[n++] = new() { At = new(at, covers), Look = new(k % 2 * 2 - 1, k / 2 * 2 - 1, -1, radius) };
             }
         }
         return n;

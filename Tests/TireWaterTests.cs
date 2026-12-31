@@ -80,7 +80,7 @@ public class TireWaterTests
     static WaterVertex[] Sheets(CarEffects e, float late = 0)
     {
         var to = new WaterVertex[e.Water.Most];
-        return to[..e.Water.Write(to, Settings, e.Time, out _, late)].Where(v => v.Look.Z == 1).ToArray();
+        return to[..e.Water.Write(to, Settings, e.Time, out _, late)].Where(v => v.Look.Z >= 1).ToArray();
     }
 
     /// <summary>One shape for each wheel that starts at the outer edge of its tire: none in the middle of the track, and none left behind on the road.</summary>
@@ -100,6 +100,20 @@ public class TireWaterTests
             foreach (var foot in all.Where(v => v.Look.X == 0)) Assert.Contains(car.Contacts.ToArray(), w => Vector2.Distance(w.Position, new(foot.At.X, foot.At.Y)) < Kei.TireWidth);
             Assert.Equal(4, all.Where(v => v.Look is { X: 0, Y: 0 }).Select(v => v.At).Distinct().Count());
         }
+    }
+
+    [Fact]
+    public void A_sheet_rises_behind_the_hubcap_and_ends_wide()
+    {
+        var (e, car) = Drive(1, seconds: 8, gas: 1);
+        var rear = Sheets(e).Where(v => v.At.Y > car.Latest.Position.Y).OrderByDescending(v => v.At.X).ToArray();
+        var wheel = car.Contacts[2];
+        // of a wheel 60 % is the hubcap
+        float cap = Kei.WheelRadius * .6f;
+        foreach (var v in rear.Where(v => v.At.X < wheel.Position.X + .1f))
+            Assert.True(Vector2.Distance(new(v.At.X, v.At.Z), new(wheel.Position.X, wheel.Height + Kei.WheelRadius)) > cap, $"{v.At} {v.Look}");
+        var end = rear.Where(v => v.Look.X == 1).ToArray();
+        Assert.True(Vector4.Distance(end.First(v => v.Look.Y == 0).At, end.First(v => v.Look.Y == 1).At) > .35f);
     }
 
     /// <summary>The picture of the car is up to a step behind, 0.2 m at 100 km/h.</summary>
