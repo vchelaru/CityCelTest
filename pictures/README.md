@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Clouds](clouds.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Rain](rain.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Rain](rain.md)
 
@@ -12,6 +12,10 @@ Click a topic to see all its pictures, newest first.
 
 <a href="clouds.md"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="360" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a>
 
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="360" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a>
+
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-30-towns/island-bridge.jpg" width="360" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-30-roads/road-above-river.jpg" width="360" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
