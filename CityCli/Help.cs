@@ -166,7 +166,7 @@ static class Help
             "citycli talk genzo --pick 2,1 --hour 17:45"),
         new("drive",
             "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
-            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]",
+            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]\n       citycli drive --quick \"<hub>\" | \"<spot> -> <place>\" [...] [--car van] [--plan <file>] [--land <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
             Narrow roads, alleys and dead ends have no lanes: there it keeps to the middle at up to 20 km/h, and it never turns around in them.
@@ -178,6 +178,10 @@ static class Help
             ordered lot, a crossing, water within 100 m, something that "stands" in land.txt, and a building of a model that wasn't seen in the last minute. It
             counts from where it is a tenth as high as it is far away (a house from about 70 m), and not behind buildings or hills. A bend is nothing
             new, and neither are trees, fields and things far away. Each line ends with what came next.
+            --quick               Without pictures and faster than real time, for several routes at once: whether each arrives, its hits, and about the most draws and triangles
+                                  of a frame. A route is "<spot> -> <place>", or only a town for all roads into it, each from 500 m before it. All five roads into
+                                  Shinto take a minute. Exit code 1: one didn't arrive, or hit something. Each has a number for --after, too:
+                                    citycli drive --quick Shinto "Sakura.Ekimae at 20 ahead -> Sakura shrine"
             --hand <inputs>       Instead of a place: <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>], and more after a comma.
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.
