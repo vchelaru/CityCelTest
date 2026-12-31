@@ -102,6 +102,23 @@ public class StreetRoadTests
     public void A_freeway_without_a_land_needs_a_main_road() =>
         Assert.Contains(PlanCheck.Run(Towns, null, out _), m => m.Message.Contains("Home.Lane is a street"));
 
+    /// <summary>The road from Lane passes over the north end of Up. What the plan asks for there would not be in the town, or only in part.</summary>
+    [Theory]
+    [InlineData("landmark shrine on Up at {0} west", "the shrine")]
+    [InlineData("landmark radiotower on Up at {0} west", "the radiotower")]
+    [InlineData("lot on Up at {0} west = konbini", "this konbini")]
+    [InlineData("lot on Up at {0} west = yard", "this yard")]
+    [InlineData("footbridge Up at {0}", "this footbridge")]
+    public void What_the_plan_puts_on_a_road_over_the_land_is_a_mistake(string line, string what)
+    {
+        IReadOnlyList<Mistake> At(int at) => PlanCheck.Run(Towns.Replace("hub Yard", $"road Far street 100,0 -> 170,0\nroad Up street 170,0 -> 170,140\n{string.Format(line, at)}\nhub Yard"), null, out _,
+            land: new(new Land(Ground("lane=3.3").Replace("-150,-60 150,130", "-150,-60 230,190"))));
+        var wrong = Assert.Single(At(80));
+        Assert.Equal(6, wrong.Line.Line);
+        Assert.Contains(what, wrong.Message);
+        Assert.Empty(At(120));
+    }
+
     [Fact]
     public void An_empty_pad_has_only_its_asphalt()
     {

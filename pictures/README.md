@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Rain](rain.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Cars](cars.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="360" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a>
 
 ## [Rain](rain.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-30-towns/island-bridge.jpg" width="360" alt="The bridge to the shrine island bends, so the island comes into view slowly"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
