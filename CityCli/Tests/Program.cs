@@ -1692,6 +1692,7 @@ static string LightningKey(string[] folder)
         game.RunOneFrame();
         game.Hand = default;
         lines.Add($"marked: {ZMark.Read().Single().Weather}");
+        lines.Add($"under: {ZMark.Read().Single().Under}");
         for (double end = game.Lightning.Time + .1; game.Lightning.Time < end; ) game.RunOneFrame();
         game.Session!.Dispose();
         lines.Add("recorded: " + string.Join("; ", Session.Read(game.Session.Path).Events.Where(e => e.Kind is "sky" or "haze" or "strike").Select(e => e.Text)));
