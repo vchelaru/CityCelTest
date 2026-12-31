@@ -103,6 +103,13 @@ public sealed partial class CityGame : Game, ITogether
     readonly bool _night;
     internal bool BeganAtNight => _night;
 
+    /// <summary>What R does, and Restart in the window of Esc.</summary>
+    void BeginAgain()
+    {
+        Begin("R");
+        _worldMap.Open = false;
+    }
+
     void Begin(string by)
     {
         if (!_night) { Restart(_start.Position, _start.Heading, by); return; }
@@ -124,6 +131,8 @@ public sealed partial class CityGame : Game, ITogether
     static CityGame? _hidden;
     /// <summary>The mouse of a hidden game.</summary>
     internal MouseState Hand { get; set; }
+    /// <summary>The same for the gamepad.</summary>
+    internal GamePadState HandPad { get; set; }
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
@@ -314,7 +323,7 @@ public sealed partial class CityGame : Game, ITogether
         _carPictures ??= new CarPictures(GraphicsDevice, Whole);
         _paintMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
-        _pause ??= new PauseMenu(palette, Web ? null : Exit, Web ? null : this);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -644,7 +653,7 @@ public sealed partial class CityGame : Game, ITogether
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = hidden ? default : Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
         _pad = pad;
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
@@ -663,6 +672,7 @@ public sealed partial class CityGame : Game, ITogether
             return;
         }
         StepParty();
+        StepDestination();
         bool taken = GoOnJumping(seconds) || menu;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
@@ -671,9 +681,9 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.R) || Pushed(Buttons.Back)) { Begin("R"); _worldMap.Open = false; }
-            if (Pressed(Keys.M)) _worldMap.Open = !_worldMap.Open;
-            if (_worldMap.Open && mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && GraphicsDevice.Viewport.Bounds.Contains(mouse.Position)) BeginJump(mouse.Position);
+            if (Pressed(Keys.R)) BeginAgain();
+            if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
@@ -841,13 +851,24 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the game does by itself from now on; nothing means that it can be played.</summary>
     internal CityRuns Runs { set => (_runs, Done) = (value, false); }
 
-    internal void ShowMap(bool open) => _worldMap.Open = open;
+    /// <summary>wide: so many meters from left to right, or 0: as M opens it.</summary>
+    internal void ShowMap(bool open, double wide = 0)
+    {
+        _worldMap.Open = false;
+        (_worldMap.Wide, _worldMap.Open) = (wide, open);
+    }
     internal bool ShowsMap => _worldMap.Open;
+    internal MapHand MapHand => _worldMap.Hand;
+    internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
-    internal Point OnMap(Flat place) => ((Vector2)WorldMap.View(_source, _around, WindowSize).ToPicture(place.X, place.Y)).ToPoint();
+    internal Point OnMap(Flat place)
+    {
+        _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
+        return ((Vector2)_worldMap.Now.ToPicture(place.X, place.Y)).ToPoint();
+    }
 
     /// <summary>Lets time pass around the car.</summary>
     internal void Wait(float seconds)
@@ -972,11 +993,11 @@ public sealed partial class CityGame : Game, ITogether
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
         bool paused = _pause.Open;
-        _route?.Follow(Goal, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps());
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps(), Openings(), Destination, _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else DrawHud(time);
             DrawNotice();
@@ -1032,7 +1053,7 @@ public sealed partial class CityGame : Game, ITogether
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys, paused);
         if (Stage.Now != null) { }

@@ -12,8 +12,8 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | A, D | left stick | steer |
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
 | C | Y | free camera. Keys: WASD, Q/E down and up, arrow keys or the right mouse button held to look, Shift: faster. The higher above the ground, the faster. Pad: sticks, triggers down and up, right shoulder button: faster |
-| R | Back (View) | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
-| M | | map of the whole land. Click: put the car on the nearest road there; a ring shows where, and M and R wait until it is there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
+| R | Restart, in the window of Start | back to the start. Crates, boxes and parked cars that were pushed around stand where they began again, and the traffic starts anew, also after H |
+| M | Back (View) | map, which opens on the town around the car. The wheel, + and - or the right stick zoom, as far out as the whole land; dragging, W, A, S, D or the arrow keys move it. With a gamepad the left stick moves a ring, which takes the map along at the edge. Click or A: a flag as your destination, on the nearest road or at what the sign there stands for, and the line leads to it, before that of a quest. Again on the flag: no destination. It goes when you arrive. M, Back or B: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge, at the end of a road from Sakura. Yatsuda is a valley of rice fields with dirt tracks, and no road leads into it |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | Enter | | in the circle of a shop: go in. Esc leaves. The gas station and the repair shop are on Yukemuri, the main road of Yunohana: Enter fills the tank, or repairs the car |
@@ -26,7 +26,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
-| Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
+| Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
 A gamepad can be plugged in at any time, and the keys keep working.
 
