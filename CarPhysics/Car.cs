@@ -222,6 +222,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public const double Step = 1 / 120.0;
     const float Kmh = 1 / 3.6f, Degrees = MathF.PI / 180, Gravity = 9.81f;
     const float Rolling = .15f;                         // m/s2 that the tires take when nothing else holds the car
+    const float DownFront = .25f;                       // share of the downforce on the front wheels. Most is on the rear ones, as from a wing, so the tail stays behind when it brakes in a bend
     const float Parks = .5f;                            // m/s below which a car without gas parks on a hill
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
@@ -457,6 +458,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             if (_shifting <= 0) drive = Pull(_gear, speed) * throttle;
         }
         if (input.Stop) brake = h.Braking * .7f;
+        // the air presses the car onto its tires, and the brakes make use of that
+        float fast = Math.Min(MathF.Abs(speed) / (h.AirSpeed * Kmh), 1), pressed = h.Downforce * fast * fast;
+        brake *= 1 + pressed;
         // On a hill, a car that has all but stopped parks until the engine pulls more than the hill does. The brakes hold what is left of the hill,
         // and each axle brakes for the weight on it, as each holds its share
         bool weak = throttle == 0 || drive * pushed.X < 0 && MathF.Abs(drive) < MathF.Abs(pushed.X);
@@ -483,9 +487,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         _shifted += (-_pull.X * h.MassHeight / Values.Wheelbase - _shifted) * (1 - MathF.Exp(-dt / .06f));
         float rearHolds = 1.17f - .16f * h.RearSlide;
         var front = Axle(0, Gravity * h.FrontWeight + _shifted, new Vector2(speed, sideways + ToFront * _turning), _steer,
-            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, pushed, brake > 0 ? h.FrontWeight : 1, dt);
+            h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, pushed, brake > 0 ? h.FrontWeight : 1, Gravity * DownFront * pressed, dt);
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
-            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, dt);
+            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, Gravity * (1 - DownFront) * pressed, dt);
         _pull = front + rear;
         float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
         var push = _along * (_pull.X + air + uphill + wind.X) + _across * (_pull.Y + wind.Y);
@@ -516,8 +520,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     /// <summary>
     /// Force of an axle on the car, ahead and left. wheel: number of its left wheel. moving: how its middle moves over the ground.
     /// hill: what gravity does along the ground, and stops: the share of it that the brakes of this axle hold.
+    /// pressed: what the air adds to the weight on it. Only the tires feel it, the springs don't.
     /// </summary>
-    Vector2 Axle(int wheel, float weight, Vector2 moving, float angle, float drive, float brake, float balance, Vector2 hill, float stops, float dt)
+    Vector2 Axle(int wheel, float weight, Vector2 moving, float angle, float drive, float brake, float balance, Vector2 hill, float stops, float pressed, float dt)
     {
         var h = Values;
         // wheels that are light over a bump carry less than their share, and hold less
@@ -528,7 +533,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         if (carried + rests <= 0) return Vector2.Zero;
         float surface = (_loads[wheel] * _grips[wheel] + _loads[wheel + 1] * _grips[wheel + 1] + rests) / (carried + rests);
         carried += rests;
-        float budget = h.Grip * balance * surface * Math.Clamp(weight, 0, carried);
+        float budget = h.Grip * balance * surface * (Math.Clamp(weight, 0, carried) + Math.Min(pressed, carried));
 
         Vector2 along = Direction(angle), across = Left(along);
         float rolling = Vector2.Dot(moving, along), slipping = Vector2.Dot(moving, across);

@@ -374,7 +374,7 @@ public class EffectTests
     [InlineData("van", 88)]
     [InlineData("offroad", 88)]
     [InlineData("storm", 88)]
-    [InlineData("super", 88)]
+    [InlineData("super", 110)]                                         // from 88 it stands before the longer braking is over
     [InlineData("sports", 88)]
     public void Hard_braking_smokes_more_the_longer_it_lasts(string name, float kmh)
     {
