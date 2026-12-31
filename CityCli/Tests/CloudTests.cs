@@ -326,6 +326,8 @@ public class CloudPictureTests
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 2000, text);
+        // and the picture of it is opaque, though the marks leave numbers in alpha: mark 68 had a white sky at night in every viewer
+        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "mirror-clouds.png")).Min());
     }
 
     [Fact]
@@ -337,6 +339,34 @@ public class CloudPictureTests
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] > 200000 && n[1] == 0, text);             // 40 %: no layer
         Assert.True(n[2] == 0 && n[3] > 2000, text);
+    }
+
+    /// <summary>How opaque each pixel of a PNG with 8 bits for each of red, green, blue and alpha is.</summary>
+    static List<byte> Alphas(string png)
+    {
+        var file = File.ReadAllBytes(png);
+        int Number(int at) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at));
+        int wide = Number(16) * 4, high = Number(20);
+        Assert.Equal((8, 6), (file[24], file[25]));
+        var packed = new MemoryStream();
+        for (int at = 8; at < file.Length; at += Number(at) + 12)
+            if (file.AsSpan(at + 4, 4).SequenceEqual("IDAT"u8)) packed.Write(file, at + 8, Number(at));
+        packed.Position = 0;
+        using var rows = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionMode.Decompress);
+        var all = new List<byte>();
+        byte[] above = new byte[wide + 4], row = new byte[wide + 4];
+        for (int y = 0; y < high; y++, (above, row) = (row, above))
+        {
+            int filter = rows.ReadByte();
+            rows.ReadExactly(row, 4, wide);
+            for (int i = 4; i < row.Length; i++)
+            {
+                int a = row[i - 4], b = above[i], c = above[i - 4], pa = Math.Abs(b - c), pb = Math.Abs(a - c), pc = Math.Abs(a + b - 2 * c);
+                row[i] += (byte)(filter switch { 1 => a, 2 => b, 3 => (a + b) / 2, 4 => pa <= pb && pa <= pc ? a : pb <= pc ? b : c, _ => 0 });
+                if (i % 4 == 3) all.Add(row[i]);
+            }
+        }
+        return all;
     }
 
     /// <summary>The user: "the hills in the background get foggy when the rain turns on, but the clouds themselves do not".</summary>
