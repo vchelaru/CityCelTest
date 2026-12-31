@@ -42,7 +42,7 @@ static class City
     public static string Text(Mistake m, string? file = null)
     {
         string plan = file ?? _name;
-        return $"{(m.Line.File == "" ? plan : Path.Combine(Path.GetDirectoryName(plan)!, m.Line.File))}{(m.Line.Line > 0 ? $":{m.Line.Line}" : "")}: {m.Message}";
+        return $"{(m.Line.File == "" ? plan : Path.Combine(Path.GetDirectoryName(plan)!, m.Line.File).Replace('\\', '/'))}{(m.Line.Line > 0 ? $":{m.Line.Line}" : "")}: {m.Message}";
     }
 
     /// <summary>A hub, or one section of it as Sakura/center. Null when there is no such one, and why.</summary>

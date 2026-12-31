@@ -22,9 +22,9 @@ public class TreeSwitchTests
             int most = int.Parse(l[3]), all = int.Parse(l[5]), full = int.Parse(l[6]), both = int.Parse(l[7]), light = int.Parse(l[8]);
             Assert.True(full > light && light > 0 && both > light, string.Join(' ', l));                      // it did change there
             // up to 8%, and 12 to 24% at once. A crown has many small clumps in several greens: up to 28%, and 34 to 50% at once
-            // from 1000 m away a tree has no more than 100 pixels: up to 24%, and 21 to 122% at once
+            // from 1000 m away a tree has no more than 100 pixels: up to 24% on a Mac and 27.8% on Intel Arc (the mean of 16 places within a pixel), and 112% there without the fade
             bool distant = l[2] == "1000";
-            Assert.True(all > (distant ? 10 : 100) && most < all * (distant ? .26 : l[0].StartsWith("crown") ? .31 : .10), string.Join(' ', l));
+            Assert.True(all > (distant ? 10 : 100) && most < all * (distant ? .32 : l[0].StartsWith("crown") ? .31 : .10), string.Join(' ', l));
         }
     }
 
