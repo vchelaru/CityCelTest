@@ -525,9 +525,11 @@ public class CommandTests
         Assert.Contains(CityChecks.Run(region!, values, handling), m => m.Line == 3 && m.Message.StartsWith("Side in Alpha has no room for a car from 5") && m.Message.EndsWith("in the way: vending"));
         // the town by itself says the same
         Assert.Empty(PlanCheck.Town("Alpha", Folder.Plan, null, out var alone));
-        Assert.Empty(CityChecks.Town(alone!, null));
+        Assert.Empty(CityChecks.Town(alone!, null, []));
         for (int i = -3; i <= 3; i++) alone!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + i, 50 + 60, 0, 0));
-        Assert.Contains(Assert.Single(CityChecks.Town(alone!, null)), CityChecks.Run(region!, values, handling));
+        var (its, all) = (CityChecks.Town(alone!, null, []), CityChecks.Run(region!, values, handling));
+        Assert.Contains(its, m => m.Message.StartsWith("Side in Alpha has no room for a car from 5"));
+        Assert.Subset(all.ToHashSet(), its.ToHashSet());
         PlanCheck.Run(Folder.Plan, null, out region);
         var (x, y) = region!.Freeways[0].Line.At(300, 6.2);
         region.Land.Sections[0].Pieces.Add(new("vending_red", x, y, 0, 0));

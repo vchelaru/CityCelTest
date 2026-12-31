@@ -43,8 +43,11 @@ static class Help
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
-            With a hub, what concerns the town itself comes first, after 2 to 5 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, blocked
-            streets, crossings too close together, and without any of these its lots and repeats. The rest follows when the whole city is built, with all mistakes once more.
+            With a hub, what concerns the town itself comes first, after 2 to 10 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, and all that
+            makes its streets undrivable, at once: blocked streets, angles too sharp, crossings too close together, lanes that jump or lead nowhere, corners where
+            a delivery truck has no room. Where another point for the end of a street works, it names it; it tried it on the two streets alone. Without mistakes its
+            lots and repeats follow, and warnings: traffic lights less than 60 m apart on one road, and what reaches into a road on columns.
+            The rest follows when the whole city is built, with all mistakes once more.
             --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
                                 the whole check before you hand anything over. The exit code is only about the first part.
             --sees <name>       With a hub, and instead of everything above: from which of its streets a landmark of the hub, or a thing that a "stands" line of

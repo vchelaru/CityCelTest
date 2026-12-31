@@ -12,7 +12,7 @@ description: "Making and changing the scenes of the city with the citycli tool. 
 ## Working order
 
 1. Look at the closest existing hub first, in `city.txt` and with `map <hub>`.
-2. Copy `city.txt` to `out/before/city.txt`, and `towns/` beside it when there is one, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots, and `--town-only` answers in 2 to 5 s while you edit, but looks at nothing outside the town.
+2. Copy `city.txt` to `out/before/city.txt`, and `towns/` beside it when there is one, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots, and `--town-only` answers in 2 to 10 s while you edit, with all that makes the streets undrivable at once, but looks at nothing outside the town.
 3. Run `map <hub>` and look at the picture. Fix the layout here, before any screenshot.
 4. Run `shot` with all the spots you want in one call, and look at every picture: down the main road from both ends, across the road at each lot and landmark you asked for, down one side street, and the hub from above. Repeat one of them at `--hour 17:45`.
    `review <hub>` does steps 2 to 5 for a whole town in about a minute: what is wrong with the worst on top, drives in, and pictures from both ends of every street. Use `--quick` after an edit.

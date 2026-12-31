@@ -15,7 +15,7 @@ static class CheckCommand
         if (args.Get("town-only") != null)
         {
             var (its, right) = Itself(only ?? throw args.Wrong("--town-only needs a hub"), section);
-            return ($"{its}\nNOT THE WHOLE CHECK: only {args.Positional[0]} by itself, {Since()}. Not looked at: the roads that lead there and driving on them, whether a car reaches every street, the lanes of traffic, land and water around it, the models, the draws, and all other towns. \"check {args.Positional[0]}\" does", right ? 0 : 1);
+            return ($"{its}\nNOT THE WHOLE CHECK: only {args.Positional[0]} by itself, {Since()}. Not looked at: the roads that lead there and driving on them, land and water around it, the models, the draws, and all other towns. \"check {args.Positional[0]}\" does", right ? 0 : 1);
         }
         var early = Early(only, section);
         var (region, mistakes) = Mistakes();
@@ -77,14 +77,21 @@ static class CheckCommand
     }
 
     /// <summary>What is known of a town without the rest of the city: its mistakes or, without any, its lots and repeats.</summary>
-    static (string Text, bool Right) Itself(string only, string? section) => City.Town(only, out var alone) is { Count: > 0 } wrong ? (Text(wrong, only, section), false)
+    static (string Text, bool Right) Itself(string only, string? section) => City.Town(only, out var alone) is { Count: > 0 } wrong ? (string.Join("\n", (alone == null ? [] : Warnings(alone, 0, section)).Append(Text(wrong, only, section))), false)
         : (string.Join("\n", (alone == null ? [] : Facts(alone, 0, section)).Append("no mistakes in the town itself")), true);
 
     static IEnumerable<string> Lots(Region region, int hub, string? section) => region.Hubs[hub].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line)
         .Select(s => FormattableString.Invariant($"line {s.Order!.Line}: {region.Plan.Hubs[hub].Name}.{s.Order.Road.Name} {CityBuilder.SideName(s.Order.Road, s.Order.Side)}, {s.Order.Type} asked at {s.Order.At:0.#}: its lot runs from {s.Along.From:0.#} to {s.Along.To:0.#}, middle {(s.Along.From + s.Along.To) / 2:0.#}"));
 
     static IEnumerable<string> Facts(Region region, int hub, string? section) =>
-        [.. Lots(region, hub, section), .. Free(region.Hubs[hub], region.Hubs[hub].Sections.Where(s => s.Order != null).ToList(), section), .. Repeats.Report(region, hub, section)];
+        [.. Lots(region, hub, section), .. Warnings(region, hub, section), .. Free(region.Hubs[hub], region.Hubs[hub].Sections.Where(s => s.Order != null).ToList(), section), .. Repeats.Report(region, hub, section)];
+
+    /// <summary>What is allowed and still often a fault: lights close together, and what reaches into a road on columns.</summary>
+    static IEnumerable<string> Warnings(Region region, int hub, string? section)
+    {
+        var all = StreetChecks.CloseLights(region.Plan.Hubs[hub]).Concat(IntoDecks.Find(region, hub, new())).Where(m => section == null || m.Line.Section == section).Select(m => $"  {City.Text(m)}").Distinct().ToList();
+        return all.Count == 0 ? [] : all.Prepend("look at these, though they are no mistakes:");
+    }
 
     /// <summary>Only that, since it is asked again and again while the streets are laid. A model that isn't there yet counts as flat.</summary>
     static string Look(string only, string? section, string what)
