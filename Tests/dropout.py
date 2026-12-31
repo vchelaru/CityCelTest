@@ -72,7 +72,7 @@ for f in os.listdir(folder):
     if f.startswith(("copy", "out")): os.remove(os.path.join(folder, f))
 near, far = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 near.bind(("127.0.0.1", 0)); far.bind(("127.0.0.1", 0))
-threading.Thread(target=relay, args=(near, far, ("127.0.0.1", 47800)), daemon=True).start()
+threading.Thread(target=relay, args=(near, far, ("127.0.0.1", 47801)), daemon=True).start()
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 minutes = (sum(f[2] + 12 for f in Fails) + 8) / 60
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
