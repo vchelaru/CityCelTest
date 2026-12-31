@@ -202,7 +202,7 @@ public sealed partial class CityGame
     CelModel? Brakes(int type)
     {
         string file = _cars[type].File;
-        if (_brakes.TryGetValue(file, out var known) || _bends[file] is not { IsCompletedSuccessfully: true } bend) return known;
+        if (_brakes.TryGetValue(file, out var known) || _bends[(file, null)] is not { IsCompletedSuccessfully: true } bend) return known;
         return _brakes[file] = bend.Result.Brakes(work => work(GraphicsDevice), new(bend.Result.Body));
     }
 
@@ -230,7 +230,7 @@ public sealed partial class CityGame
         o.WorksOnOld = o.New.Peek().Old;
         while (hits.Count < most && o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
         var own = o.Damage;
-        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[_cars[o.Type].File], ColorsOf(PaintOf(o.Type, number)), _effects.Settings.PartsAmount);
+        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[(_cars[o.Type].File, null)], ColorsOf(PaintOf(o.Type, number)), _effects.Settings.PartsAmount);
         o.Work = Beside.Do(Steps());
 
         IEnumerable<BentLook?> Steps()

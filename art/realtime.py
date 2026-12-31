@@ -26,6 +26,7 @@ import cars
 import countryside
 import hubs
 import japan
+import loads
 from japan import Site, raised, zakkyo
 from kit import GLOW, MATERIALS, PALETTE, Mesh, camera, car, collection, look, reset, sky
 
@@ -524,6 +525,9 @@ def piece(name):
         pipe.cyl((-1.35, -.42, .23), (-1.66, -.42, .23), .045, "chrome", cap="black")
         pipe.build(name + "_pipe", "cars")
         return kit.coat("red")
+    elif kind == "load":                         # what the car you drive carries on a delivery
+        piece("_".join(["carbody", *a[:-1]]))
+        loads.build(name, a[0] if len(a) > 1 else "kei", a[-1])
     elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too
         keep, kit.wheels = kit.wheels, lambda *a: None
         if kind == "truckbody":
