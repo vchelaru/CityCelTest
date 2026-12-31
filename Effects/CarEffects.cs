@@ -247,6 +247,7 @@ public sealed class CarEffects
         var v = car.Values;
         var s = Drawn(car);
         float effort = Math.Clamp(s.Rpm / v.Redline, 0, 1) * s.Gas;
+        if (car.Tank is { Dry: true }) return;
         _exhaust += (IdleRate + (FullRate - IdleRate) * effort) * Settings.ExhaustAmount * dt;
         if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;
         _gear = s.Gear;
