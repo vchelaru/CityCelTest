@@ -118,6 +118,19 @@ public sealed class Hail
     /// <summary>How hard it hailed so many seconds ago.</summary>
     float Fell(double ago) => _fell[(int)((_time - ago) * 10) % Tenths];
 
+    /// <summary>How much of the most hail lies on the ground, 0 to 1: what fell in the seconds that a grain stays.</summary>
+    public float Lying(HailPlan plan, RainPlan rain)
+    {
+        if (!Shows(plan)) return 0;
+        int tenths = (int)(plan.Stays * 10);
+        float sum = 0;
+        for (int i = 0; i < tenths; i++) sum += rain.Shows(Fell(i * .1));
+        return sum / tenths;
+    }
+
+    /// <summary>Meters of a square of the ground on which one grain lies when it hails the hardest.</summary>
+    internal static float Room(HailPlan plan, RainPlan rain) => Cube(rain) / MathF.Sqrt(Math.Max(plan.Lies, 1));
+
     /// <summary>The ways of what falls now, for what keeps it off. The smallest grains slant the most, so none comes through a wall.</summary>
     void Shelters(RainRoofs roofs, HailPlan plan, RainPlan rain) => roofs.Falls(new(_wind, -Slowest(plan)), new(_lee, -Slowest(plan)), rain);
 

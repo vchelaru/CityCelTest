@@ -29,6 +29,7 @@ sealed class Limits
         _rates = new Rate[(int)Kind.Goes + 1];
         _rates[(int)Kind.Car] = Of(1, 4);
         _rates[(int)Kind.Hit] = Of(10, 100);
+        _rates[(int)Kind.Paint] = Of(1, 4);
         _rates[(int)Kind.Shove] = Of(10, 20);
         _rates[(int)Kind.Sky] = Of(4, 8);
         _rates[(int)Kind.Strike] = Of(3, 6);
