@@ -103,6 +103,9 @@ public sealed partial class CityGame
             At("another car", 2, .3, () => game.ChangeTo("van"));
             At("paints", 2, .35, () => Paint(k + 2));
             At("paints", 0, .7, () => Paint(k + 3));
+            At("takes a parcel", 1, .4, () => Talk("genzo"));
+            At("hands it over", 1, 1.4, () => Talk("delivered"));
+            At("takes a parcel", 0, 1.1, () => Talk("genzo"));
             At("cloudy", 0, .5, () => Sky(.9f, 8, .3f, false));
             At("storm", 0, 2.25, () => Sky(1, 45, 1, false));
             At("far", 1, 3.1, () => Jump(.35));
@@ -131,6 +134,13 @@ public sealed partial class CityGame
                 }
         }
 
+        /// <summary>All of it at once, with the first of the answers.</summary>
+        void Talk(string name)
+        {
+            game.Story.Start(name);
+            while (game.Story.Talk != null) if (game.Story.Choices.Count > 0) game.Story.Pick(0); else game.Story.Next();
+        }
+
         /// <summary>With the keys of the shop, but from where the car is.</summary>
         void Paint(int look)
         {
@@ -141,8 +151,8 @@ public sealed partial class CityGame
             game.InPaintShop(new(Keys.Escape), default);
         }
 
-        /// <summary>old: its bent model still has other colors.</summary>
-        static string Painted((string? Body, string? Roof) paint, bool old = false) => $"{paint.Body ?? "-"}/{paint.Roof ?? "-"}{(old ? "/old" : "")}";
+        /// <summary>old: its bent model still has other colors, or something else on it.</summary>
+        static string Painted((string? Body, string? Roof) paint, Stories.LoadSize? load, bool old = false) => $"{paint.Body ?? "-"}/{paint.Roof ?? "-"}/{load?.ToString() ?? "-"}{(old ? "/old" : "")}";
 
         void Sky(float much, float wind, float rain, bool hail) => game.Sky.Set((game.Sky.Now with { Much = much, Rain = rain, Hail = hail }).Blowing(game._cloudPlan!.Over(wind)));
 
@@ -221,10 +231,10 @@ public sealed partial class CityGame
                         string file = game._cars[game._driven].File;
                         int hits = game._hits.Count + (game._damage.TryGetValue(file, out var d) ? d.Events.Count(e => e.Repair == 0) : 0);
                         var at = game._car.Latest;
-                        all.AppendLine(F($"player {p.Number} {p.Name} {file} {Painted(game.OwnPaint(game._driven, game._paintJobs.On(file)))} hits {hits} at {at.InWorld.X:F2} {at.InWorld.Y:F2} speed {at.Speed:F1} own"));
+                        all.AppendLine(F($"player {p.Number} {p.Name} {file} {Painted(game.OwnPaint(game._driven, game._paintJobs.On(file)), game.Carries(game._driven))} hits {hits} at {at.InWorld.X:F2} {at.InWorld.Y:F2} speed {at.Speed:F1} own"));
                     }
                     else if (game._others.TryGetValue(p.Number, out var o) && o.Pose != null)
-                        all.AppendLine(F($"player {p.Number} {p.Name} {game._cars[o.Type].File} {Painted(game.PaintOf(p.Number, o), o.Look != null && o.Coat != game.CoatOf(p.Number, o))} hits {o.All.Count} at {o.Now.X:F2} {o.Now.Y:F2} speed {o.Now.Velocity.Length():F1} seen"));
+                        all.AppendLine(F($"player {p.Number} {p.Name} {game._cars[o.Type].File} {Painted(game.PaintOf(p.Number, o), o.Load, o.Look != null && (o.Coat != game.CoatOf(p.Number, o) || o.Look.Load != o.Load))} hits {o.All.Count} at {o.Now.X:F2} {o.Now.Y:F2} speed {o.Now.Velocity.Length():F1} seen"));
                 }
             }
             var w = game.TheWeather();

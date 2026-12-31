@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-cars/packages-in-the-game.jpg"><img src="2026-12-31-cars/packages-in-the-game.jpg" width="480" alt="In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van&#x27;s large one comes later"></a><br>
+In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van's large one comes later
+
 <a href="2026-12-31-cars/packages-from-the-driving-camera.jpg"><img src="2026-12-31-cars/packages-from-the-driving-camera.jpg" width="480" alt="Mock: packages as the driver sees them, in the main road of Sakura, and how much of the road ahead each one hides. Not in the game yet"></a><br>
 Mock: packages as the driver sees them, in the main road of Sakura, and how much of the road ahead each one hides. Not in the game yet
 
