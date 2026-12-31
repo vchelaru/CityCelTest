@@ -56,6 +56,8 @@ public sealed class SessionLog : IDisposable
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. present: until the screen took it, card: waited for the card, main: all else.
+        # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
         # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it.
@@ -66,6 +68,9 @@ public sealed class SessionLog : IDisposable
         # A replay leaves these four out, too.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
         # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
+        # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.
+        # At the host, "search answered", "search ignored", "join let in", "join refused": who asked, once each. home: whether that address is in the home network, whose "networks" the host has listed before.
+        # "join asks", "join failed", "online over": a try to join, how the game was chosen, and why it is over. A replay leaves all of these out, and there are no names in them.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 

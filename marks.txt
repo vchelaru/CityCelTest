@@ -342,12 +342,12 @@
   view: eye=2786.1055,-988.1964,8.6400 way=-0.585330,0.797110,-0.148340 wide=69.98 window=1280,720 mouse=312,643 hour=15.4071 car=2782.554,-983.360,126.290
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=885.395,354.158 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
 
-84 open
+84 fixed: woods beyond the end of the farthest shadow map counted as shade of moving cars, in a patch that turned with the camera
   under: woods_1 at 5671.89,-1818.56,30.68 turn 82, hit 5671.947,-1822.666,40.848, 754.6 m away
-  view: eye=4923.6094,-1912.4941,5.0018 way=0.973417,0.174510,-0.148341 wide=69.98 window=1280,720 mouse=694,178 hour=16.2078 car=4929.515,-1911.435,370.165
+  view: eye=4923.6094,-1912.4941,5.0018 way=0.973417,0.174510,-0.148341 wide=69.98 window=1280,720 mouse=694,178 hour=16.2078 car=4929.515,-1911.435,370.165 shades=4608,-2048
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2613.476,1045.391 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
 
-85 open
+85 fixed: the drop: the bank beside a narrow road fell 4 to 1, gentle since mark 79. The light: the land lay 1 m down the beam in the shadow maps, so the shadow of a bank began behind its foot; and a bank was lit as if it fell 2 to 1
   under: ground or rail at 3072.00,0.00,0.00 turn 0, hit 3043.633,10.852,1.245, 7.2 m away, Furumichi at 507 toward Shinto
   view: eye=3048.0391,5.6691,3.7372 way=-0.397301,0.905620,-0.148335 wide=69.98 window=1280,720 mouse=378,561 hour=14.4039 car=3045.629,11.164,113.679
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=871.654,348.662 flash=none last=never commit=dad17a69211c7758c86e3e48d1b4c8f643bd66b2

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using CityCelTest;
 using CityCli;
+using Microsoft.Xna.Framework.Graphics;
 
 // The game that all tests share, in a process of its own since graphics need the main thread. Folder.Draw starts it once.
 // Every line that comes in is a folder and a command, and the answer is what the command prints and its exit code.
@@ -11,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -283,6 +284,47 @@ static string FarShade()
             pictures[f - 1][y * 1280 + x] is var a && pictures[f][y * 1280 + x] is var b && Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60))));
     }
     return $"{cars.Length} {string.Join(' ', changes)}";
+}
+
+// What a shadow map gets from a triangle half way down the sunbeams and from one far beyond the end of the map, when they stand still and when they move.
+// As in the game, the graphics card doesn't cut off what lies beyond.
+static string CasterEnd()
+{
+    City.Open();
+    var values = new List<float>();
+    CityGame.Take(new CityRuns([new("", "", 160, 50, 0, Talk: game =>
+    {
+        var device = game.GraphicsDevice;
+        using var fx = new Effect(device, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "Cel.mgfx")));
+        using var map = new RenderTarget2D(device, 4, 4, false, SurfaceFormat.Single, DepthFormat.Depth24);
+        using var open = new RasterizerState { CullMode = CullMode.None, DepthClipEnable = false };
+        fx.Parameters["LightView"].SetValue(Microsoft.Xna.Framework.Matrix.Identity);
+        fx.Parameters["CascadeClip"].SetValue(new Microsoft.Xna.Framework.Vector4(0, 0, 1, 0));
+        fx.CurrentTechnique = fx.Techniques["Caster"];
+        // position, normal, shade, place, paint, lean
+        var form = new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0), new VertexElement(12, VertexElementFormat.Vector4, VertexElementUsage.Normal, 0),
+            new VertexElement(28, VertexElementFormat.Vector4, VertexElementUsage.Color, 2), new VertexElement(44, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
+            new VertexElement(60, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2), new VertexElement(76, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 3));
+        foreach (float moves in new[] { 0f, 1 })
+            foreach (float depth in new[] { .5f, 1.6f })
+            {
+                using var corners = new VertexBuffer(device, form, 3, BufferUsage.WriteOnly);
+                corners.SetData(new[] { (-1, -1), (3, -1), (-1, 3) }.SelectMany(c => new float[] { c.Item1, c.Item2, depth, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }).ToArray());
+                device.SetRenderTarget(map);
+                device.Clear(Microsoft.Xna.Framework.Color.White);
+                (device.BlendState, device.DepthStencilState, device.RasterizerState) = (BlendState.Opaque, DepthStencilState.Default, open);
+                device.SetVertexBuffer(corners);
+                fx.Parameters["Riding"].SetValue(moves);
+                fx.CurrentTechnique.Passes[0].Apply();
+                device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
+                device.SetRenderTarget(null);
+                var got = new float[16];
+                map.GetData(got);
+                values.Add(got[5]);
+            }
+        return true;
+    })], "out", 14, _ => { }) { City = City.Build(), Picture = Path.Combine("out", "caster_end.png") });
+    return string.Join(' ', values.Select(v => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
 }
 
 // The red car in an empty city, from behind, 50 and 200 m away: how many pixels are as dark as an outline, and how many are red.
@@ -1025,6 +1067,54 @@ static string RockLight()
     return $"{pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.R > 60 && c.R > c.B + 10)}";
 }
 
+// Ground with a bank of half a meter on it, drawn as the land is and as a house: how many pixels differ, and how many the shade of the bank covers.
+static string BankShade()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("bank", 160, 54, 0, 0));
+    var corners = new List<SolidVertex>();
+    void Side(Microsoft.Xna.Framework.Vector3 n, params (float X, float Y, float Z)[] at)
+    {
+        foreach (int k in new[] { 0, 1, 2, 0, 2, 3 })
+            corners.Add(new() { Position = new(at[k].X, at[k].Y, at[k].Z), Normal = new(new(n, 0)), Light = Microsoft.Xna.Framework.Color.White, Mid = Microsoft.Xna.Framework.Color.White, Shade = Microsoft.Xna.Framework.Color.Black });
+    }
+    Side(new(0, 0, 1), (-9, -9, 1), (9, -9, 1), (9, 9, 1), (-9, 9, 1));
+    Side(new(0, 0, 1), (-3, -3, 1.5f), (3, -3, 1.5f), (3, 3, 1.5f), (-3, 3, 1.5f));
+    foreach (var (x, y) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
+    {
+        (float, float, float) At(int side, float z) => (3 * (x - y * side), 3 * (y + x * side), z);
+        Side(new(x, y, 0), At(-1, 1), At(1, 1), At(1, 1.5f), At(-1, 1.5f));
+    }
+    // and a pond, whose corners have its current in place of a normal
+    int land0 = corners.Count;
+    Side(default, (5, -9, 1.1f), (9, -9, 1.1f), (9, 9, 1.1f), (5, 9, 1.1f));
+    for (int i = land0; i < corners.Count; i++) corners[i] = corners[i] with { Mid = GroundPaint.Marked("water", Microsoft.Xna.Framework.Color.White) };
+    var all = corners.ToArray();
+    using (var w = new BinaryWriter(File.Create(CityFiles.Model("bank"))))
+    {
+        foreach (int n in new[] { all.Length, all.Length, 0 }) w.Write(n);
+        foreach (float n in new[] { -9f, -9, 0, 9, 9, 2 }) w.Write(n);
+        foreach (var c in all) { foreach (float n in new[] { c.Position.X, c.Position.Y, c.Position.Z }) w.Write(n); w.Write(c.Normal.PackedValue); w.Write(0); }
+        for (int i = 0; i < all.Length; i++) w.Write(i);
+        var gray = "0 #C8BEAF"u8;
+        w.Write(gray.Length);
+        w.Write(gray);
+    }
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    foreach (bool land in new[] { false, true })
+    {
+        bool Become(CityGame game)
+        {
+            game.Scene.Areas.First(b => b.Model.Name == "bank").Become(CelModel.Steps(work => work(game.GraphicsDevice), all, Enumerable.Range(0, all.Length).ToArray(), [], land ? [all.Length / 3] : null).Last(m => m != null)!);
+            return true;
+        }
+        CityGame.Take(new CityRuns([new("", "", 160, 20, 0, Eye: new(160, 53, 16), Target: new(160, 54, 0), Talk: Become)], "out", 14.4, pictures.Add) { City = region, Picture = Path.Combine("out", land ? "bank-land.png" : "bank-house.png") });
+    }
+    return $"{pictures[0].Zip(pictures[1]).Count(p => Math.Abs(p.First.G - p.Second.G) > 60)} {pictures[0].Count(c => c.G < 60)}";
+}
+
 static string HillTrees()
 {
     City.Open();
@@ -1258,8 +1348,8 @@ static string MapPad()
     return string.Join('\n', lines);
 }
 
-// Changes how sharp the picture is in the window of Esc: with the keys, the gamepad and the mouse. Says how large the scene is drawn after each.
-static string Sharp()
+// Changes how sharp the picture is in the window of Esc: with the keys, the gamepad and the mouse. Says how large the scene is drawn after each. folder: for pictures of the window.
+static string Sharp(string? folder)
 {
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
@@ -1270,12 +1360,22 @@ static string Sharp()
     void Push(Microsoft.Xna.Framework.Input.Buttons button) { HoldPad(game, 0, button: button); Say(button.ToString()); }
     Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);
     lines.Add(game.Pause.Foot);
+    See("keys");
     Press(Microsoft.Xna.Framework.Input.Keys.D);
     Press(Microsoft.Xna.Framework.Input.Keys.Enter);
     Press(Microsoft.Xna.Framework.Input.Keys.Left);
     Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight);
     lines.Add(game.Pause.Foot);
+    See("gamepad");
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
+    void See(string name)
+    {
+        if (folder == null) return;
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
     try
@@ -1289,10 +1389,24 @@ static string Sharp()
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     Push(Microsoft.Xna.Framework.Input.Buttons.B);
+    var low = Picture();
+    game.Runs = new CityRuns(Array.Empty<string>()) { Super = 2 };
+    game.RunOneFrame();
+    double apart = low.Zip(Picture(), (a, b) => Math.Abs(a.G - b.G)).Average();
+    lines.Add($"beside 2x: {(apart < 4 ? "the same picture" : $"{apart:0.0} apart")}");
+    Microsoft.Xna.Framework.Color[] Picture()
+    {
+        Microsoft.Xna.Framework.Color[] seen = [];
+        var see = new Seen(game, () => seen = CityCelTest.Capture.Pixels(game.GraphicsDevice));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+        return seen;
+    }
     return string.Join('\n', lines);
 }
 
-// Joins a game with nothing but a gamepad: the address and the code from the field of letters, and B back at every level. folder: for a picture of the field.
+// Joins a game with nothing but a gamepad: the address from the field of letters, and B back at every level. folder: for a picture of the field.
 static string PausePad(string? folder)
 {
     City.Open();
@@ -1323,8 +1437,9 @@ static string PausePad(string? folder)
     Say("Host");
     Push(b);
     Say("B");
-    Push(down, down, down, a, down);
-    Say("Join, down");
+    (typed[PauseMenu.Name], typed[PauseMenu.Address]) = ("Ann", "");
+    Push(down, down, down, a, down, a);
+    Say("Type an address");
     Push(a);
     Say("A");
     Push(up);
@@ -1333,10 +1448,6 @@ static string PausePad(string? folder)
     lines.Add($"held: {(game.Pause.Letter is '1' or '0' ? "no" : "goes on")}");
     Type("127.0.0.19");
     Push(Microsoft.Xna.Framework.Input.Buttons.X);
-    Push(b);
-    Say($"address {typed[PauseMenu.Address]}, B");
-    Push(a);
-    Type("ACDE7");
     if (folder != null)
     {
         var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, "pause-letters.png")));
@@ -1345,12 +1456,13 @@ static string PausePad(string? folder)
         game.Components.Remove(see);
     }
     Push(b);
-    Say($"code {typed[PauseMenu.Code]}, B");
+    Say($"address {typed[PauseMenu.Address]}, B");
     Push(a);
-    Say($"Join, {(((ITogether)game).On ? "asks the host" : "nothing")}");
-    ((ITogether)game).Leave();
+    Say("Join, asks the host");
     Push(b);
-    Say("B");
+    Say("B cancels");
+    Push(b, b, b);
+    Say("B, B, B");
     lines.Add($"behind it: map {game.ShowsMap}, destination {(game.Destination == null ? "none" : "set")}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) is var far && far < .5f ? "stands" : $"is {far:0.00} m off")}, hint {game.Pause.Foot}");
     return string.Join('\n', lines);
 }
@@ -1370,6 +1482,7 @@ static string HostPort(string? folder)
     (game.HostPort, game.Local) = (FreePort(), true);                                                               // not the port of somebody who plays on this computer, and no question about the firewall
     var me = (ITogether)game;
     var (lines, before, recordings) = (new List<string>(), game.Session, Directory.CreateTempSubdirectory("host-port").FullName);
+    me.Typed[PauseMenu.Name] = "Ann";
     var real = Gum.Forms.FormsUtilities.Cursor;
     void Key(Microsoft.Xna.Framework.Input.Keys key) => PressKey(game, key);
     void Push(params Microsoft.Xna.Framework.Input.Buttons[] all) { foreach (var b in all) HoldPad(game, 0, button: b); }
@@ -1435,6 +1548,273 @@ static string HostPort(string? folder)
     lines.Add($"holders recorded: {File.ReadLines(log.Path).Count(l => l.Contains($"! port holder port={game.HostPort} id={Environment.ProcessId} "))}");
     Directory.Delete(recordings, true);
     return string.Join('\n', lines);
+}
+
+// Finds and joins, over the real network, the game that another program hosts at this port, for example "CityCelTest.dll --together FOLDER 0 1 ACDEFGHJ 0.0.0.0 --hidden" at 47801. No test runs it.
+static string RealJoin(int port)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(900, 560)));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (port, false);
+    var (me, recordings) = ((ITogether)game, Directory.CreateTempSubdirectory("real-join").FullName);
+    var log = game.Session = new SessionLog(recordings);
+    bool Until(Func<bool> done) { for (var since = System.Diagnostics.Stopwatch.StartNew(); !done() && since.Elapsed.TotalSeconds < 20;) game.RunOneFrame(); return done(); }
+    void Key(Microsoft.Xna.Framework.Input.Keys key) => PressKey(game, key);
+    me.Typed[PauseMenu.Name] = "Ann";
+    Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+    for (int i = 0; i < 3; i++) Key(Microsoft.Xna.Framework.Input.Keys.Down);
+    Key(Microsoft.Xna.Framework.Input.Keys.Enter);
+    var said = $"found {Until(() => me.Games.Any())}, {string.Join(", ", me.Games.Select(g => $"{NearbyGames.Title(g)} {g.Not} {g.At}"))}";
+    Key(Microsoft.Xna.Framework.Input.Keys.Down);
+    Key(Microsoft.Xna.Framework.Input.Keys.Enter);
+    said += $"\njoined {Until(() => game.Party is Online.Joining { Joined: true })}, sees the host's car {Until(() => game.Party?[0]?.Car.Any == true)}, {string.Join(' ', me.Lines)}";
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 5;) game.RunOneFrame();
+    said += $"\nstill there {me.On}";
+    me.Leave();
+    game.Session = null;
+    log.Dispose();
+    return $"{said}\n{string.Join('\n', File.ReadLines(log.Path).Where(l => l.Contains("! search") || l.Contains("! join") || l.Contains("! online")))}";
+}
+
+// The name in the box of a game that has just started, in a process of its own.
+static string FirstName()
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    return $"name '{((ITogether)game).Typed[PauseMenu.Name]}'";
+}
+
+// Joins games with the keys or with a gamepad: names itself, looks at a list with one that can be joined and two that can't, joins from the list, and then at an address whose host wants a code. Hosts at the end.
+// With "mouse" it clicks instead, on what the pages have, and only types with keys. folder: for a picture of each page, and then it also waits until nothing was found.
+static string Join(string with, string? folder, string size)
+{
+    bool pad = with == "pad";
+    City.Open();
+    var wide = Array.ConvertAll(size.Split('x'), int.Parse);
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(wide[0], wide[1])) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (FreePort(), true);                                                               // not the port of somebody who plays on this computer, and no question about the firewall
+    var me = (ITogether)game;
+    var (lines, before, recordings) = (new List<string>(), game.Session, Directory.CreateTempSubdirectory("join").FullName);
+    Array.Fill(me.Typed, "");
+    void Push(params Microsoft.Xna.Framework.Input.Buttons[] all) { foreach (var b in all) HoldPad(game, 0, button: b); }
+    void Do(Microsoft.Xna.Framework.Input.Keys key, Microsoft.Xna.Framework.Input.Buttons button) { if (pad) Push(button); else PressKey(game, key); }
+    void Ok() => Do(Microsoft.Xna.Framework.Input.Keys.Enter, Microsoft.Xna.Framework.Input.Buttons.A);
+    void Down() => Do(Microsoft.Xna.Framework.Input.Keys.Down, Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+    void Up() => Do(Microsoft.Xna.Framework.Input.Keys.Up, Microsoft.Xna.Framework.Input.Buttons.DPadUp);
+    void Back() => Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.B);
+    void Say(string what) => lines.Add($"{what}: {game.Pause.Seen}{(game.Pause.Message is { } said ? $", says {said}" : "")}");
+    bool Until(Func<bool> done, double seconds = 8)
+    {
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); !done() && since.Elapsed.TotalSeconds < seconds;) game.RunOneFrame();
+        return done();
+    }
+    // as the window tells Gum of it
+    void Letter(char c)
+    {
+        typeof(Microsoft.Xna.Framework.GameWindow).GetMethod("OnTextInput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(game.Window, [new Microsoft.Xna.Framework.TextInputEventArgs(c)]);
+        game.RunOneFrame();
+    }
+    // into the box that is marked, whatever is in it
+    void Type(string text)
+    {
+        if (!pad)
+        {
+            for (int i = 0; i < 16; i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Back);
+            foreach (char c in text) Letter(c);
+            return;
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        for (int i = 0; i < 16; i++) Push(Microsoft.Xna.Framework.Input.Buttons.X);
+        foreach (char c in text)
+        {
+            for (int row = 0; row < 4 && game.Pause.Letter != c; row++)
+            {
+                for (int i = 0; i < 13 && game.Pause.Letter != c; i++) Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight);
+                if (game.Pause.Letter != c) Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+            }
+            Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.B);
+        Up();                                                                                                        // from the row below back to the box, as after typing with keys
+    }
+    void Picture(string name)
+    {
+        if (folder == null) return;
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
+    var at = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort);
+    var same = new Online.Same(game.FilesHash());
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    using var log = game.Session = new SessionLog(recordings);
+    try
+    {
+        if (with == "mouse") { Clicks(); return string.Join('\n', lines); }
+        Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+        Down(); Down(); Down(); Ok();
+        Say("Join a game");
+        Picture("searching");
+        Down(); Ok();
+        Say("no name");
+        Picture("no-name");
+        if (folder != null) { Until(() => !me.Looking); Picture("nothing-found"); }
+        Type(pad ? "ZOEQ" : "ZOE");
+        if (pad) Picture("name");
+        using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
+        {
+            Until(() => me.Games.Count() == 3);
+            if (!pad) Letter('Q');                                        // the list has just come under the box, and this goes on behind the letters before it
+            lines.Add($"name {me.Typed[PauseMenu.Name]}, games {string.Join(", ", me.Games.Select(g => NearbyGames.Title(g) + (NearbyGames.Reason(g) is { } why ? $" ({why})" : "")).Order())}");
+            for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Ben"); i++) Down();
+            Say("full");
+            Picture("list");
+            Ok();
+            Say("chosen");
+            for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Victor"); i++) Down();
+            Ok();
+            lines.Add($"joined without a code: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
+            me.Leave();
+        }
+        using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ")))                    // knows nobody at home
+        {
+            Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+            Down(); Down(); Down(); Ok();
+            lines.Add($"again: name {me.Typed[PauseMenu.Name]}");
+            Down(); Ok();
+            Say("Type an address");
+            Type("192.168.1");
+            Down(); Ok();
+            Say("wrong address");
+            Picture("wrong-address");
+            Type("127.0.0.1");
+            Down(); Ok();
+            Until(() => game.Pause.Seen.StartsWith("Code"));
+            Say("wants a code");
+            Down(); Ok();
+            Say("none typed");
+            Picture("code");
+            Type("ACDEFGHK");
+            Down(); Ok();
+            Until(() => !me.On);
+            Say("wrong code");
+            Picture("wrong-code");
+            Type("ACDEFGHJ");
+            Down(); Ok();
+            lines.Add($"joined with the code: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
+            me.Leave();
+        }
+        Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+        Down(); Down(); Down(); Ok(); Down(); Ok(); Down(); Ok();
+        Say("asks");
+        Picture("asking");
+        Until(() => !me.On);
+        Say("nobody there");
+        Picture("nobody-there");
+        lines.Add($"still typed: {me.Typed[PauseMenu.Address]}");
+        Back(); Back();
+        Say("back twice");
+        me.Typed[PauseMenu.Name] = "";
+        if (folder != null) game.Local = false;
+        Down(); Down(); Ok(); Down(); Ok();
+        Say("hosts without a name");
+        Picture("host-no-name");
+        Type("ZOEQ");
+        Down(); Ok();
+        Until(() => me.Lines.Count > 1 && !me.Lines[1].EndsWith("..."));
+        Say("Start");
+        lines.Add(me.Lines[0]);
+        Picture("host");
+        lines.Add($"recorded: {string.Join(", ", new[] { "search port=", "search found at=127.0.0.1:", "joinable=no why=Full", "joinable=no why=Version", "join asks at=127.0.0.1:", "join failed why=wants a code", "join failed why=NoAnswer", "search ends" }.Where(w => !Recorded().Contains(w)).DefaultIfEmpty("all"))}");
+        lines.Add($"names in it: {new[] { "ZOEQ", "Victor", "Ben" }.Count(Recorded().Contains)}");
+    }
+    finally
+    {
+        me.Leave();
+        Gum.Forms.FormsUtilities.SetCursor(real);
+        if (game.Pause.Open) game.Pause.Show(false);
+        game.Session = before;
+        log.Dispose();
+    }
+    if (folder != null) File.Copy(log.Path, Path.Combine(folder, "recording.txt"), true);
+    Directory.Delete(recordings, true);
+    return string.Join('\n', lines);
+
+    void Clicks()
+    {
+        var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+        var hand = (Mouse)(object)mouse;
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        void Click(string row)
+        {
+            var (x, y) = game.Pause.Middle(row);
+            hand.At = new(x, y);
+            foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
+        }
+        void Write(string text) { foreach (char c in text) Letter(c); }
+        const string victor = "Victor's game, 1 of 3 players", ben = "Ben's game, 3 of 3 players";
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
+        {
+            Click("Join a game");
+            Until(() => me.Games.Count() == 3);
+            Click(victor);
+            Say("a game without a name");
+            Click("");
+            Write("ZOE");
+            Click(ben);
+            Say("full");
+            Click("");
+            Say("the box again");
+            Write("Q");
+            Click("Back");
+            Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
+            Click("Join a game");
+            Until(() => me.Games.Count() == 3);
+            Click(victor);
+            lines.Add($"joined: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}");
+            me.Leave();
+        }
+        using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ")))
+        {
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+            Click("Join a game");
+            Click("Type an address");
+            Click("Join");
+            Say("no address");
+            Click("Back");
+            Say("Back");
+            Click("Type an address");
+            Click("");
+            Write("127.0.0.1");
+            Click("Join");
+            Until(() => game.Pause.Seen.StartsWith("Code"));
+            Click("");
+            Write("ACDEFGHJ");
+            Click("Join");
+            lines.Add($"joined with the code: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}");
+            me.Leave();
+        }
+        me.Typed[PauseMenu.Name] = "";
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        Click("Host a game");
+        Click("Start");
+        Say("Start without a name");
+        Click("");
+        Write("ZOEQ");
+        Click("Start");
+        lines.Add($"Start: {game.Pause.Seen}, hosts {game.Party is Online.Host}");
+    }
+
+    string Recorded()
+    {
+        Thread.Sleep(600);                                                                                           // it is written four times a second
+        using var file = new StreamReader(new FileStream(log.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+        return file.ReadToEnd();
+    }
 }
 
 // In the real city: pictures of the ring of the gamepad in Yunohana and on the whole land, beside the sign of the paint shop and on it.
@@ -2658,6 +3038,58 @@ sealed class DustStrip(float from, float to) : Effects.ILeafWorld
     public bool IsSolid(System.Numerics.Vector3 p) => false;
     public Effects.Loose LooseAt(System.Numerics.Vector2 p) => p.Y > from && p.Y < to ? new(1, 0xFFFFFFFF, 0xFFFFFFFF, false) : default;
     public void Crowns(System.Numerics.Vector2 around, float reach, List<Effects.Crown> into) { }
+}
+
+/// <summary>A game that somebody else hosts, on a thread of its own.</summary>
+sealed class Hosted : IDisposable
+{
+    readonly Online.Host _host;
+    readonly Thread _runs;
+    volatile bool _ends;
+    volatile string[] _names = [];
+    /// <summary>Of all who have been there.</summary>
+    public string[] Names => _names;
+
+    public Hosted(Online.Host host)
+    {
+        _host = host;
+        _runs = new Thread(() =>
+        {
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); !_ends; Thread.Sleep(5))
+            {
+                host.Step(since.Elapsed.TotalSeconds);
+                _names = [.. _names.Union(host.There.Select(p => p.Name))];
+            }
+        });
+        _runs.Start();
+    }
+
+    public void Dispose()
+    {
+        _ends = true;
+        _runs.Join();
+        _host.Dispose();
+    }
+}
+
+/// <summary>Tells whoever looks for games also of one that is full and of one of another version.</summary>
+sealed class ThreeGames(Online.IWire wire) : Online.IWire
+{
+    public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to)
+    {
+        const int found = 7, id = 9, version = 17, players = 27, name = 30;
+        wire.Send(packet, to);
+        if (packet[0] != found) return;
+        foreach (var (called, at, value) in new[] { ("Ben", players, (byte)3), ("Christopher", version, (byte)1) })
+        {
+            byte[] other = [.. packet[..(name - 1)], (byte)called.Length, .. System.Text.Encoding.ASCII.GetBytes(called)];
+            other[id] ^= (byte)called.Length;
+            other[at] = value;
+            wire.Send(other, to);
+        }
+    }
+    public int Receive(Span<byte> packet, System.Net.SocketAddress from) => wire.Receive(packet, from);
+    public void Dispose() => wire.Dispose();
 }
 
 /// <summary>Nobody else is there.</summary>

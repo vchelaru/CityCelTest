@@ -296,6 +296,33 @@ public class LandGroundTests
         Assert.True(squares > 1);
     }
 
+    /// <summary>The bank of a road was lit as if it fell 2 to 1, so a gentle one was dark in full sun (mark 85). A road without a railing, and a freeway.</summary>
+    [Fact]
+    public void ABankIsLitAsSteepAsItIs()
+    {
+        var tiles = Tiles.Value;
+        var mesh = new CityMesh(Real.Value, Folder.Materials);
+        var seen = new List<string>();
+        foreach (var (road, from, side) in new[] { ("Furumichi", 507, -1), ("Aozora", 805, 1) })
+        {
+            var f = Real.Value.Freeways.First(f => f.Plan.Name == road);
+            var (px, py) = f.Line.At(from);
+            var angles = new List<double>();
+            foreach (var m in new CityMesh(mesh).Tile(null, tiles[Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(px, py))]))
+                for (int i = 0; i < (m?.Triangles ?? 0); i++)
+                {
+                    var c = Enumerable.Range(0, 3).Select(k => m!.Corners[m.Corner(i, k)]).ToArray();
+                    var way = Vector3.Cross(c[1].Position - c[0].Position, c[2].Position - c[0].Position);
+                    if (way.Length() < .02f || !c.All(v => f.Line.Locate(v.Position.X + m!.From.X, v.Position.Y + m.From.Y, out double s, out double off) && Math.Abs(s - from) < 20
+                        && off * side - f.HalfAt(s) - Landscape.Verge is > .2 and < 4 && tiles.Look.Ground.At(v.Position.X + m.From.X, v.Position.Y + m.From.Y) is var g && g.Low > g.Land + .1)) continue;
+                    var n = Vector3.Normalize(c.Select(v => { var u = v.Normal.ToVector4(); return new Vector3(u.X, u.Y, u.Z); }).Aggregate((a, b) => a + b));
+                    angles.Add(Math.Acos(Math.Clamp(Math.Abs(Vector3.Dot(n, Vector3.Normalize(way))), 0, 1)) * 180 / Math.PI);
+                }
+            seen.Add($"{road}: {angles.Count} triangles, {angles.DefaultIfEmpty(99).Average():0} degrees off, {angles.DefaultIfEmpty(99).Max():0} at most");
+            Assert.True(angles.Count > 20 && angles.Average() < 5, string.Join("\n", seen));
+        }
+    }
+
     /// <summary>While the game starts, all processors make the ground, and later one thread in short steps: the triangles and their order are the same.</summary>
     [Fact]
     public void TheGroundIsTheSameFromOneThreadAndFromAll()
@@ -432,6 +459,7 @@ public class LandGroundTests
     [Theory]
     [InlineData("Tatsumi", 100, -1)]
     [InlineData("Furumichi", 700, 1)]
+    [InlineData("Furumichi", 507, -1)]
     [InlineData("Kita", 2030, 1)]
     [InlineData("Nishi", 5494, -1)]
     public void ACarThatLeavesTheRoadDrivesBack(string road, double at, int side)
@@ -797,19 +825,21 @@ public class LandGroundTests
     public void ARowOfTreesAlongAPartOfARoadHasNoGapsAndEndsThere()
     {
         var tiles = Tiles.Value;
-        var (name, row) = tiles.Look.Rows.Single(r => r.Value.From > 0);
-        var line = Real.Value.Freeways.Single(f => f.Plan.Name == name).Line;
-        var near = new List<(double S, double Off)>();
-        for (int k = 0; k < tiles.Count; k++)
-            if (tiles.At(k) is var at && Enumerable.Range(0, (int)(line.Length / 20)).Any(i => line.At(i * 20) is var (x, y) && at.Grow(20).Contains(x, y)))
-                foreach (var t in tiles[k].Trees)
-                    if (t.Model.StartsWith($"crown_{row.Sort}") && line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < 15) near.Add((s, off));
-        foreach (int side in new[] { -1, 1 })
+        foreach (var (name, row) in tiles.Look.Rows.Where(r => r.Value.From > 0))
         {
-            var along = near.Where(t => t.Off * side > 0).Select(t => t.S).Order().ToArray();
-            Assert.InRange(along[0], row.From - 10, row.From + 25);
-            Assert.InRange(along[^1], row.To - 25, row.To + 10);
-            Assert.All(along.Zip(along.Skip(1)), p => Assert.True(p.Second - p.First < 30, $"no tree from {p.First:0} to {p.Second:0}"));
+            var line = Real.Value.Freeways.Single(f => f.Plan.Name == name).Line;
+            var near = new List<(double S, double Off)>();
+            for (int k = 0; k < tiles.Count; k++)
+                if (tiles.At(k) is var at && Enumerable.Range(0, (int)(line.Length / 20)).Any(i => line.At(i * 20) is var (x, y) && at.Grow(20).Contains(x, y)))
+                    foreach (var t in tiles[k].Trees)
+                        if (t.Model.StartsWith($"crown_{row.Sort}") && line.Locate(t.X, t.Y, out double s, out double off) && Math.Abs(off) < 15) near.Add((s, off));
+            foreach (int side in new[] { -1, 1 })
+            {
+                var along = near.Where(t => t.Off * side > 0).Select(t => t.S).Order().ToArray();
+                Assert.InRange(along[0], row.From - 10, row.From + 25);
+                Assert.InRange(along[^1], row.To - 25, row.To + 10);
+                Assert.All(along.Zip(along.Skip(1)), p => Assert.True(p.Second - p.First < 30, $"no tree from {p.First:0} to {p.Second:0}"));
+            }
         }
     }
 

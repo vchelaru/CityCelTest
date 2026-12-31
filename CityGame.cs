@@ -60,6 +60,8 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     readonly Sharpness _sharpness;
+    FrameQueue _queue = null!;
+    internal FrameQueue Queue => _queue;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     Mirror _mirror = null!;
@@ -186,6 +188,7 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void LoadContent()
     {
+        _queue = new();
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
@@ -654,7 +657,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
-        SlowFrames.Begin(Session);
+        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -675,6 +678,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
+        _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {
@@ -1108,6 +1112,8 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
         base.EndDraw();
         SlowFrames.Did(FramePart.Present);
+        _queue.Wait();                                                            // before the next frame reads the keys, so that steering shows soon
+        SlowFrames.Did(FramePart.Card);
     }
 
     /// <summary>Where the quest leads that shows now.</summary>
@@ -1143,7 +1149,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette), Weather).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }

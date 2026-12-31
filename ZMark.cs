@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
-public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null)
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null)
 {
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
@@ -27,9 +27,9 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
     static string Text(Vector3 v, string digits) => string.Join(',', new[] { v.X, v.Y, v.Z }.Select(x => x.ToString(digits, CultureInfo.InvariantCulture)));
 
-    // way: direction. wide: degrees from left to right. car: x, y and degrees.
+    // way: direction. wide: degrees from left to right. car: x, y and degrees. shades: see CelRenderer.ShadesAround.
     public override string ToString() => $"{Number} {State}\n  under: {Under}\n  view: " +
-        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}\n") + (Weather == null ? "" : $"  weather: {Weather}\n");
+        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}") + (Shades is { } s ? Text($" shades={s.X:0},{s.Y:0}") : "") + "\n" + (Weather == null ? "" : $"  weather: {Weather}\n");
 
     public static ZMark[] Read()
     {
@@ -49,7 +49,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 && n.All(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? Array.ConvertAll(n, x => float.Parse(x, CultureInfo.InvariantCulture)) : throw Bad(i);
             Vector3 Three(string name) => Numbers(name, 3) is var n ? new(n[0], n[1], n[2]) : default;
             Point Two(string name) => Numbers(name, 2) is var n ? new((int)n[0], (int)n[1]) : default;
-            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under);
+            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under, Shades: view.ContainsKey("shades") && Numbers("shades", 2) is var from ? new(from[0], from[1]) : null);
             // the first marks didn't say it
             if (i + 1 < lines.Length && lines[i + 1].StartsWith("  weather: "))
                 try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
@@ -81,13 +81,39 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
             var from = new Vector3(b.From.X, b.From.Y, 0);
             for (int i = 0; i < b.Count; i++)
                 if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + behind)
-                    foreach (var (corner, far) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
+                    foreach (var (corner, far, _) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - before, hit.Distance + behind))
                     {
                         float more = MathF.Round(MathF.Max(far - hit.Distance, 0) * 1000);
                         faces.Add((more, Text($"{palette.NameOf(corner.Mid)} of {b.Model.Name} +{more:F0} mm lift {corner.Normal.ToVector4().W * 50:F0} mm")));
                     }
         }
         return faces.Count == 0 ? "" : ", surfaces: " + string.Join("; ", faces.Select(f => f.Text));
+    }
+
+    /// <summary>
+    /// For light that looks wrong: how much the surface faces the sun, by its normal and by how it really lies (1: straight at it), and what stands before the sun there. Something close
+    /// by, and the picture is bright: its shadow is missing. The two numbers far apart: the normal is wrong. sun: the way to it.
+    /// </summary>
+    public static string Light(IReadOnlyCollection<Batch> batches, Vector3 eye, Vector3 way, Hit? hit, Vector3 sun)
+    {
+        const float close = .02f, back = CelRenderer.Near - close;                 // Find sees nothing that is closer than Near
+        if (hit == null) return "";
+        string faces = "";
+        foreach (var b in batches)
+        {
+            var from = new Vector3(b.From.X, b.From.Y, 0);
+            for (int i = 0; i < b.Count && faces == ""; i++)
+                if (Vector3.Distance(b.Centers[i] + from, hit.At) < b.Radius + close)
+                    foreach (var (corner, _, lies) in b.Model.Faces(b.Places[i], eye - from, way, hit.Distance - .002f, hit.Distance + .002f))
+                    {
+                        var local = Vector3.Normalize(Vector3.TransformNormal(sun, b.Places[i].Back));
+                        var n = corner.Normal.ToVector4();
+                        faces = Text($"faces the sun {Vector3.Dot(new(n.X, n.Y, n.Z), local):F2}, lies {Vector3.Dot(lies, local):F2}, ");
+                        break;
+                    }
+        }
+        var before = Find(batches.Where(b => b.CastsShadow), hit.At - sun * back, sun);
+        return $", light: {faces}before the sun: {(before == null ? "nothing" : Text($"{before.Name} after {before.Distance - back:F2} m"))}";
     }
 
     public static Hit? Find(IEnumerable<Batch> batches, Vector3 eye, Vector3 way)
