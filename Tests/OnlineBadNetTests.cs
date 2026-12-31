@@ -81,6 +81,8 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         public readonly List<Hit> Blows = [];                           // of the own car
         public readonly Dictionary<int, List<Hit>> Hits = [];           // of each player's car, as told
         public readonly Dictionary<int, List<Hit>> Bent = [];           // of each car of the traffic, as shown
+        public readonly Dictionary<int, (string Car, PaintLook? Look)> Looks = [];                      // of each player's car, as told
+        public int Painted;                                             // how often somebody told of a look
         public DriverInput Input;
         public double Clock;                                            // from the time of the network to that of this computer
         double _time;
@@ -154,8 +156,16 @@ public class OnlineBadNetTests(ITestOutputHelper output)
             else if (h.Kind == Kind.Comes) Shared?.Tell(h.From);
             else if (h.Kind == Kind.Dent) Shared?.Take(h);
             else if (h.Kind == Kind.Mends) Shared?.Mend(h);
-            else if (h.Kind == Kind.Car) Hits[h.From] = [];
+            else if (h.Kind == Kind.Car) (Hits[h.From], Looks[h.From]) = ([], (System.Text.Encoding.UTF8.GetString(h.Data), null));
+            else if (h.Kind == Kind.Paint) (Looks[h.From], Painted) = ((Looks[h.From].Car, Plan.Named(System.Text.Encoding.UTF8.GetString(h.Data))), Painted + 1);
             else if (h.Kind == Kind.Hit) (Hits.TryGetValue(h.From, out var all) ? all : Hits[h.From] = []).Add(Of(Bump.Read(h.Data)!.Value));
+        }
+
+        /// <summary>As CityGame.TellCar and TellPaint say it.</summary>
+        public void Tell(string car, string look)
+        {
+            Party.Say(Kind.Car, OnlineTests.Text(car));
+            Party.Say(Kind.Paint, OnlineTests.Text(look));
         }
 
         /// <summary>As CityGame.TellPose says it.</summary>
@@ -502,6 +512,69 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         output.WriteLine($"{line}, {speed} m/s: {off:F2} m off, jump {jump:F2}");
         Assert.InRange(jump, 0, .25f);
         Assert.InRange(off, 0, speed * .035f);                          // two frames
+    }
+
+    // ------------------------------------------------------------ paint jobs
+    static readonly PaintPlan Plan = PaintPlan.Parse("money 1\nlook Taxi: black yellow 1\nlook Cherry: pink white 1", new HashSet<string> { "black", "yellow", "pink", "white" });
+
+    /// <summary>All see each car in its look: after it is painted, also twice at once and with dents, after another car, when somebody comes later, and after a line was dead for so long that the guest had to come back.
+    /// A look that isn't known here is none. And nobody hears of a look more often than somebody chose one or came.</summary>
+    [Theory, InlineData("5 ms"), InlineData("50 ms"), InlineData("100 ms, 3 % lost"), InlineData("200 ms, 10 % lost"), InlineData("mixed up")]
+    public void All_see_the_look_that_somebody_chose(string line)
+    {
+        var world = new Road(false, false);
+        var game = new Game(line, world, 0, [(default, 0), (new(0, 20), 0)]);
+        var all = game.All;
+        void Same(int of, string car, string? look, int hits)
+        {
+            game.Run(3);
+            foreach (var c in all.Where(c => c.Party.Number != of)) Assert.Equal((car, look, hits), (c.Looks[of].Car, c.Looks[of].Look?.Name, c.Hits[of].Count));
+        }
+        Computer Comes()
+        {
+            var party = game.Join(all[0].Party, all.Count);
+            for (double end = game.Net.Now + 3; !party.Joined; ) { Assert.True(game.Net.Now < end); game.Run(.02, () => party.Step(game.Net.Now)); }
+            var c = new Computer(party, world, 0, new(0, 20 * all.Count), 0, game.Net.Now, 0);
+            all.Add(c);
+            return c;
+        }
+        var hit = new Bump(new(1, 0, .5f), -Vector3.UnitX, 9, 1, 1, default).Bytes();
+
+        all[0].Tell("van", "Taxi");
+        all[1].Tell("kei", "");
+        Same(0, "van", "Taxi", 0);
+        Same(1, "kei", null, 0);
+        for (int i = 0; i < 3; i++) all[1].Party.Say(Kind.Hit, hit);
+        all[1].Party.Say(Kind.Paint, OnlineTests.Text("Taxi"));
+        all[1].Party.Say(Kind.Paint, OnlineTests.Text("Cherry"));
+        Same(1, "kei", "Cherry", 3);
+        Assert.Equal((2, 3), (all[1].Painted + 1, all[0].Painted));
+
+        var late = Comes();
+        late.Tell("kei", "Taxi");
+        Same(0, "van", "Taxi", 0);
+        Same(1, "kei", "Cherry", 3);
+        Same(2, "kei", "Taxi", 0);
+        Assert.Equal(2, late.Painted);                                  // the last look of each
+
+        all[1].Party.Say(Kind.Paint, OnlineTests.Text("of another paint.txt"));
+        Same(1, "kei", null, 3);
+        all[1].Tell("van", "");
+        Same(1, "van", null, 0);
+        all[1].Tell("kei", "Cherry");
+        Same(1, "kei", "Cherry", 0);
+
+        game.Cut.Add(2);
+        game.Run(Party.Silence + 1);
+        Assert.Equal((Why.Lost, 2), (late.Party.Over, all[0].Party.There.Count()));
+        game.Cut.Clear();
+        all.Remove(late);
+        all[0].Party.Say(Kind.Paint, OnlineTests.Text("Cherry"));       // while it is gone
+        var back = Comes();
+        back.Tell("kei", "Taxi");
+        Same(0, "van", "Cherry", 0);
+        Same(1, "kei", "Cherry", 0);
+        Same(2, "kei", "Taxi", 0);
     }
 
     // ------------------------------------------------------------ clocks
