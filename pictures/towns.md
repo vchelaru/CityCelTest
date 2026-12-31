@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/jokamachi-before-after-2.jpg"><img src="2026-12-31-towns/jokamachi-before-after-2.jpg" width="480" alt="Jokamachi, 2 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00"></a><br>
+Jokamachi, 2 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00
+
+<a href="2026-12-31-towns/jokamachi-before-after-1.jpg"><img src="2026-12-31-towns/jokamachi-before-after-1.jpg" width="480" alt="Jokamachi, 1 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00"></a><br>
+Jokamachi, 1 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00
+
 <a href="2026-12-31-towns/jokamachi-uomachi-150-back-2100.jpg"><img src="2026-12-31-towns/jokamachi-uomachi-150-back-2100.jpg" width="480" alt="Jokamachi at night: the castle in its floodlights"></a><br>
 Jokamachi at night: the castle in its floodlights
 
