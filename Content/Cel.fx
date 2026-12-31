@@ -1582,6 +1582,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     d /= CloudFrom.z;
     float steep = c.g - tex2D(CoverSampler, at + CoverLook.zw).g, w = max(fwidth(steep), .0005), edge = CoverFrom.w - c.r, e = max(fwidth(c.r), .0002);
     float3 color = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((steep - CoverLook.y) / w + .5)), saturate((steep - CoverLook.x) / w + .5));
+    color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
     color = lerp(color, AirColor, (1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z);

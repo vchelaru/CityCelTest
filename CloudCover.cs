@@ -19,45 +19,56 @@ public sealed class CloudCover
 
     public CloudCover(CloudPlan plan, CloudField.Cloud[] clouds)
     {
+        const float bent = 200;                             // meters at the most: straight seams between lumps would look cut
         var from = clouds.Where(c => c.Reach >= 200).ToArray();
         var rnd = new Random(plan.Seed);
-        var lumps = Enumerable.Range(0, 1100).Select(_ => new Vector3(rnd.NextSingle() * CloudField.Tile, rnd.NextSingle() * CloudField.Tile, 500 + 1100 * rnd.NextSingle() * rnd.NextSingle())).ToArray();
+        Vector3[] Lumps(int count, float small, float large) => Enumerable.Range(0, count).Select(_ => new Vector3(rnd.NextSingle() * CloudField.Tile, rnd.NextSingle() * CloudField.Tile, small + (large - small) * rnd.NextSingle() * rnd.NextSingle())).ToArray();
+        Vector3[] wide = Lumps(1100, 500, 1600), small = Lumps(6000, 140, 480);
         Parallel.For(0, N, j =>
         {
             var row = Map.AsSpan(j * N, N);
+            var at = new Vector2[N];
+            for (int i = 0; i < N; i++)
+            {
+                float x = i * MathF.Tau / N, y = j * MathF.Tau / N;
+                at[i] = new Vector2(i, j) * Step + bent / 2 * new Vector2(MathF.Sin(17 * y + 5 * x) + MathF.Sin(31 * y - 14 * x + 2), MathF.Sin(19 * x - 6 * y + 1) + MathF.Sin(29 * x + 16 * y + 4));
+            }
             row.Fill(new(100, 0));
             foreach (var c in from)
-                for (var (i, end, y) = Reach(c.At.X, c.At.Y, 4200, j); i <= end; i++)
-                {
-                    ref var m = ref row[i & N - 1];
-                    m.X = Math.Min(m.X, MathF.Sqrt((i * Step - c.At.X) * (i * Step - c.At.X) + y * y) / c.Reach + c.Needs * 2.5f);
-                }
-            foreach (var b in lumps)
-                for (var (i, end, y) = Reach(b.X, b.Y, b.Z, j); i <= end; i++)
-                {
-                    ref var m = ref row[i & N - 1];
-                    m.Y = Math.Max(m.Y, (1 - ((i * Step - b.X) * (i * Step - b.X) + y * y) / (b.Z * b.Z)) * b.Z / 1000);
-                }
+                for (var (i, end) = Reach(c.At.X, c.At.Y, 4200); i <= end; i++)
+                    row[i & N - 1].X = Math.Min(row[i & N - 1].X, Away(i, c.At.X, c.At.Y) / c.Reach + c.Needs * 2.5f);
+            foreach (var b in wide)
+                for (var (i, end) = Reach(b.X, b.Y, b.Z); i <= end; i++)
+                    row[i & N - 1].Y = Math.Max(row[i & N - 1].Y, High(i, b));
+            // small ones on them, and out of the edge
+            var on = new float[N];
+            foreach (var b in small)
+                for (var (i, end) = Reach(b.X, b.Y, b.Z); i <= end; i++) on[i & N - 1] = Math.Max(on[i & N - 1], High(i, b));
+            for (int i = 0; i < N; i++) row[i] += new Vector2(-1.2f, .5f) * on[i];
+
+            float Away(int i, float x, float y) => new Vector2(CloudField.Closest(at[i & N - 1].X - x), CloudField.Closest(at[i & N - 1].Y - y)).Length();
+            float High(int i, Vector3 b) => Math.Max(1 - MathF.Pow(Away(i, b.X, b.Y) / b.Z, 2), 0) * b.Z / 1000;
+            // the points of this row that may be in a disc
+            (int From, int To) Reach(float x, float y, float r)
+            {
+                float off = Math.Max(MathF.Abs(CloudField.Closest(j * Step - y)) - bent, 0);
+                if (off >= r) return (0, -1);
+                float half = MathF.Sqrt(r * r - off * off) + bent;
+                return ((int)MathF.Ceiling((x - half) / Step), (int)MathF.Floor((x + half) / Step));
+            }
         });
 
         // each number turns into the share of the map that has smaller ones
         const int steps = 1 << 14;
-        float low = Map.Min(m => m.X), wide = Map.Max(m => m.X) - low;
+        float low = Map.Min(m => m.X), range = Map.Max(m => m.X) - low;
         var below = new float[steps + 2];
-        foreach (var m in Map) below[(int)((m.X - low) / wide * steps) + 1]++;
+        foreach (var m in Map) below[(int)((m.X - low) / range * steps) + 1]++;
         for (int i = 1; i < below.Length; i++) below[i] += below[i - 1];
         foreach (ref var m in Map.AsSpan())
         {
-            float at = (m.X - low) / wide * steps;
+            float at = (m.X - low) / range * steps;
             int k = (int)at;
             m.X = float.Lerp(below[k], below[k + 1], at - k) / Map.Length;
-        }
-
-        // the points of a row in a disc, and how far the row is from its middle
-        static (int From, int To, float Away) Reach(float x, float y, float r, int row)
-        {
-            float away = CloudField.Closest(row * Step - y), half = MathF.Sqrt(Math.Max(r * r - away * away, -1));
-            return half >= 0 ? ((int)MathF.Ceiling((x - half) / Step), (int)MathF.Floor((x + half) / Step), away) : (0, -1, 0);
         }
     }
 

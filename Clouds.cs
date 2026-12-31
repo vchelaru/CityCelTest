@@ -1,13 +1,14 @@
 using Daylight;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
 using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
 
 /// <summary>
 /// Draws the clouds of clouds.txt as solid models in three flat colors with a line around them, and their shade on everything. The shade is a picture of the whole field,
-/// seen along the sunbeams. The shaders look it up for the sun of this frame, and it is drawn again only when its shapes would change.
+/// seen along the sunbeams. A sky that closes has a layer over them, see CloudCover, which takes the place of the sky. The shaders look it up for the sun of this frame, and it is drawn again only when its shapes would change.
 /// </summary>
 public sealed class Clouds : IDisposable
 {
@@ -42,8 +43,11 @@ public sealed class Clouds : IDisposable
     static readonly BlendState Nothing = new() { ColorWriteChannels = ColorWriteChannels.None };
     readonly int[] _kinds, _counts;                                 // model and level of each place, and how many there are of each
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine;
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist;
+    readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine, _layer, _layerShade;
+    readonly CloudCover _cover;
+    readonly Texture2D _coverMap;
+    float _shadeClosed;                                             // how closed the sky was when the shade was drawn
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook;
     readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
@@ -104,6 +108,10 @@ public sealed class Clouds : IDisposable
         (_from, _way, _light, _mid, _dark, _rim, _steps, _air) = (p["CloudFrom"], p["CloudWay"], p["CloudLight"], p["CloudMid"], p["CloudDark"], p["CloudRim"], p["CloudSteps"], p["CloudAir"]);
         (_beam, _shift, _mist) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"]);
         p["CloudMap"].SetValue(_shade);
+        (_layer, _layerShade, _coverFrom, _coverLook) = (Pass("CloudCover"), Pass("CloudCoverShade"), p["CoverFrom"], p["CoverLook"]);
+        _cover = new(plan, _field);
+        (_coverMap = new(device, CloudCover.N, CloudCover.N, false, SurfaceFormat.HalfVector2)).SetData(Array.ConvertAll(_cover.Map, m => new HalfVector2(m.X, m.Y)));
+        p["CoverMap"].SetValue(_coverMap);
     }
 
     internal static CloudShape.Net[] Files(string name, Palette palette) => new[] { name, "far_" + name }.Select(CityFiles.Model).Where((f, i) => i == 0 || File.Exists(f)).Select(f =>
@@ -114,7 +122,7 @@ public sealed class Clouds : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in _corners.Concat<GraphicsResource>(_indices).Concat([_square, _two, _balls, _shade, _places])) r.Dispose();
+        foreach (var r in _corners.Concat<GraphicsResource>(_indices).Concat([_square, _two, _balls, _shade, _places, _coverMap])) r.Dispose();
     }
 
     /// <summary>Meters to the side, against the sun, for each one that something is lower. And how long the shade of a ball gets.</summary>
@@ -132,6 +140,19 @@ public sealed class Clouds : IDisposable
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
         _way.SetValue(new Vector4(way, _plan.Shadow, 0));
         Colors(look);
+        float closed = _plan.Closed(Sky.Much);
+        _coverFrom.SetValue(new Vector4(0, 0, 0, closed * CloudCover.Over));
+        if (closed == 1)
+        {
+            // all is in the shade, whatever moves
+            if (_shadeClosed == 1) return 0;
+            (_shadeClosed, _moved) = (1, true);
+            _device.SetRenderTarget(_shade);
+            _device.Clear(Color.White);
+            return 0;
+        }
+        _moved |= closed != _shadeClosed;
+        _shadeClosed = closed;
         // Some hundred meters over that height the shade is off by this much at most, until it is drawn again
         Raise(way);
         if (Vector2.Distance(way, _drawn) * 300 < .6f && !_moved) return 0;
@@ -165,8 +186,34 @@ public sealed class Clouds : IDisposable
             _map.Apply();
             _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 2, _shades);
         }
-        return 4;
+        if (closed == 0) return 4;
+        _device.SetVertexBuffer(_square);
+        _coverLook.SetValue(new Vector4(way * (_plan.Cover.High - Middle) / CloudField.Tile + new Vector2(.5f / CloudCover.N), 0, 0));
+        _layerShade.Apply();
+        _device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, 2);
+        return 5;
     }
+
+    /// <summary>The closed layer, over sky, sun and stars, where nothing stands before them. screen: a strip of two triangles over the picture. Returns the number of draw calls.</summary>
+    public int DrawCover(Flat origin, Vector3 eye, Vector3 sun, VertexBuffer screen)
+    {
+        float closed = _plan.Closed(Sky.Much);
+        if (closed == 0) return 0;
+        var at = (origin + new Flat(eye.X, eye.Y) - Drifted) / CloudField.Tile + new Flat(.5f / CloudCover.N);
+        // an eye that is as high still has it above
+        _coverFrom.SetValue(new Vector4(at.X - MathF.Floor(at.X), at.Y - MathF.Floor(at.Y), Math.Max(Sky.Foot + _plan.Cover.High - eye.Z, 250) / CloudField.Tile, closed * CloudCover.Over));
+        var side = Vector2.Normalize(new(sun.X, sun.Y)) * 80 / CloudField.Tile;
+        _coverLook.SetValue(new Vector4(_plan.Cover.Mid, _plan.Cover.Light, side.X, side.Y));
+        _device.BlendState = BlendState.NonPremultiplied;
+        _device.SetVertexBuffer(screen);
+        _layer.Apply();
+        _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+        _device.BlendState = BlendState.Opaque;
+        return 1;
+    }
+
+    /// <summary>The color of the haze far away: under a closed sky that of the light side of its clouds, so that land, clouds and sky meet in it.</summary>
+    public Vector3 Air(Look look, Vector3 open) => Vector3.Lerp(open, Colors(look, _plan, Sky.Much).Light, _plan.Closed(Sky.Much));
 
     void Colors(Look look)
     {
@@ -212,7 +259,9 @@ public sealed class Clouds : IDisposable
     /// <summary>Whether a cloud stands before the sun, for a place in the world. sun: toward the light. As UnderClouds in Cel.fx.</summary>
     public bool Shades(Flat at, float height, Vector3 sun)
     {
-        Raise(Way(sun).Way);
+        var way = Way(sun).Way;
+        if (height < 2550 && _cover.At(at - Drifted + new Flat(way.X, way.Y) * (Sky.Foot + _plan.Cover.High - height), _plan.Closed(Sky.Much))) return true;
+        Raise(way);
         return Shades(_field, _shapes, _raised, Sky, at - Drifted, height, sun);
     }
 
