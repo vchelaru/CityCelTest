@@ -67,12 +67,14 @@ public sealed partial class CityMesh
         var (light, mid, shade) = _palette[material];
         if (material == "lamplight") shade.A = NightPaint.Sign;             // it shines at night
         mid = Marked(material, mid);
+        if (_dry) mid.A = GroundPaint.Dry;
         int o = _v.Count;
         foreach (var p in new[] { a, b, c, d })
             _v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade });
         _i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
     }
 
+    bool _dry;                                                      // what is made now lies in a tunnel
     Relief? _on;                                                    // the heights that level things lie on now
 
     static IEnumerable<(double A, double B)> Between(double[] cuts, double a, double b)

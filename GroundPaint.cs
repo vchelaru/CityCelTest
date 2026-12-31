@@ -14,6 +14,8 @@ public sealed class GroundPaint
     // the numbers are those in Cel.fx
     static readonly Dictionary<string, byte> Kinds = new() { ["grass"] = 1, ["field"] = 1, ["rice"] = 2, ["wheat"] = 3, ["stubble"] = 3, ["verge"] = 4, ["sand"] = 5, ["water"] = 6, ["sea"] = 7 };
     const byte First = 100;
+    /// <summary>In the same place, for a road in a tunnel: no hail lies there.</summary>
+    public const byte Dry = 200;
     /// <summary>The corners of sand hold how far it is to the water, up to this many meters, where others say how far a decal floats.</summary>
     public const float Shore = 64;
     /// <summary>Along a river its picture repeats after so many meters.</summary>

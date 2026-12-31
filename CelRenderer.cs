@@ -346,7 +346,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist;
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
@@ -419,7 +419,7 @@ public sealed class CelRenderer : IDisposable
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
         Towns = new FarBoxes(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
         (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
@@ -628,13 +628,13 @@ public sealed class CelRenderer : IDisposable
         {
             int tinted = -1;
             float strength = -1;
-            bool own = false, ground = false, rides = false;
+            bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
             foreach (var b in batches)
             {
                 _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
-                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground || b.Moves != rides)
+                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground || b.Moves != rides || hails && b.Model.Land != lies)
                 {
                     _riding.SetValue((rides = b.Moves) ? 1f : 0);
                     if (_night) Night!.Own(own = b.Own);
@@ -646,8 +646,9 @@ public sealed class CelRenderer : IDisposable
                     _tintShade.SetValue(_tints[t + 2]);
                     // the painted reflections show the bright sky of the day
                     _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
-                    ground = b.Model.Ground;
-                    (glass ? _glass : _night && t == 0 ? ground && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : ground ? _ground : _solid).Apply();
+                    (ground, lies) = (b.Model.Ground, b.Model.Land);
+                    bool white = hails && lies;
+                    (glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid).Apply();
                 }
                 if (b.Full > 0)
                 {

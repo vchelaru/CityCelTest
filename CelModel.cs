@@ -86,6 +86,8 @@ public sealed class CelModel : IDisposable
     float[] _sizes = Array.Empty<float>();                 // feature size of each edge, largest first
     /// <summary>Some of it is ground that GroundPaint paints.</summary>
     public bool Ground { get; private set; }
+    /// <summary>It is ground, a road or what is painted on one, where hail stays.</summary>
+    public bool Land { get; private set; }
     float[] _solidSizes = Array.Empty<float>();            // the same for each triangle; empty: all are large
     float[] _glassSizes = Array.Empty<float>();            // and for those of the reflections, which come after all others
     /// <summary>Where the triangles of the reflections begin.</summary>
@@ -209,7 +211,7 @@ public sealed class CelModel : IDisposable
     /// <summary>The same in short steps, see Beside.</summary>
     public static IEnumerable<CelModel?> Steps(ToGraphics? graphics, SolidVertex[] vertices, int[] indices, Edge[] edges, int[]? sections = null)
     {
-        var made = new CelModel("ground or rail");
+        var made = new CelModel("ground or rail") { Land = true };
         foreach (var _ in made.Take(graphics, vertices, indices, edges, sections)) yield return null;
         yield return made;
     }

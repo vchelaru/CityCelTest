@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Cars](cars.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Hail ground](hail-ground.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -12,13 +12,17 @@ Click a topic to see all its pictures, newest first.
 
 <a href="flicker.md"><img src="2026-12-31-flicker/marks76-78-before-after.jpg" width="360" alt="Marks 76 to 78: cars that drive away from the sun flickered far away. Before and after, six frames in a row"></a>
 
-## [Cars](cars.md)
+## [Hail ground](hail-ground.md)
 
-<a href="cars.md"><img src="2026-12-31-cars/packages-from-the-driving-camera.jpg" width="360" alt="Mock: packages as the driver sees them, in the main road of Sakura, and how much of the road ahead each one hides. Not in the game yet"></a>
+<a href="hail-ground.md"><img src="2026-12-31-hail-ground/strip-final.jpg" width="360" alt="Hail at 100 %, driving at 100 km/h, a picture every 0.2 s, with the final amount of white: before on the left, now on the right"></a>
 
 ## [Multiplayer](multiplayer.md)
 
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/three-players-bad-line.jpg" width="360" alt="Three copies crash into each other and into traffic over a bad line (100 ms, 3 % lost). Each column is one computer: all see the same wrecks in the same places."></a>
+<a href="multiplayer.md"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="360" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-31-cars/packages-from-the-driving-camera.jpg" width="360" alt="Mock: packages as the driver sees them, in the main road of Sakura, and how much of the road ahead each one hides. Not in the game yet"></a>
 
 ## [Clouds](clouds.md)
 
