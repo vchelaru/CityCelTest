@@ -9,9 +9,9 @@ using Xunit.Abstractions;
 public partial class FourCarsTests(ITestOutputHelper output)
 {
     static CarValues Read(string name) => CarValues.Parse(Recording.Read("cars", name + ".txt"));
-    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van");
-    static readonly CarValues[] All = [Kei, Sports, Offroad, Van];
-    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van");
+    static readonly CarValues Kei = Read("kei"), Sports = Read("sports"), Offroad = Read("offroad"), Van = Read("van"), Storm = Read("storm");
+    static readonly CarValues[] All = [Kei, Sports, Offroad, Van, Storm];
+    public static TheoryData<string> Names => new("kei", "sports", "offroad", "van", "storm");
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     static readonly Playground Place = new(Vector2.Zero);
     static readonly World Ground = new(Place.AddTo(new Region { Plan = new RegionPlan(), Land = new Layout { Bounds = default } }), Place);

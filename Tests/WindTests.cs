@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 public sealed class WindTests(ITestOutputHelper output)
 {
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
-    static readonly (string Name, CarValues Values)[] Cars = Array.ConvertAll(new[] { "kei", "offroad", "sports", "van" }, n => (n, CarValues.Parse(Recording.Read("cars", n + ".txt"))));
+    static readonly (string Name, CarValues Values)[] Cars = Array.ConvertAll(new[] { "kei", "offroad", "sports", "storm", "van" }, n => (n, CarValues.Parse(Recording.Read("cars", n + ".txt"))));
     static CarValues Named(string name) => Cars.First(c => c.Name == name).Values;
     const float Light = 3.6f, Storm = 25;
 
@@ -41,15 +41,15 @@ public sealed class WindTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("van")]
+    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("storm"), InlineData("van")]
     public void Against_the_wind_a_car_is_slower_and_with_it_faster_the_more_it_blows(string name)
     {
         var runs = new[] { -Storm, -Light, 0, Light, Storm }.Select(w => (Wind: w, Is: Runs(Named(name), w))).ToArray();
         foreach (var (wind, (top, hundred)) in runs) output.WriteLine($"{name}, {wind} m/s from behind: {top:F1} km/h, 99 km/h after {hundred:F2} s");
         Assert.All(runs.Zip(runs.Skip(1)), p => Assert.True(p.First.Is.Top + .5f < p.Second.Is.Top));
         Assert.InRange(runs[1].Is.Top / runs[2].Is.Top, .88f, .995f);          // a light wind is felt, and no more
-        Assert.InRange(runs[0].Is.Top / runs[2].Is.Top, .4f, .85f);            // and a storm stops nobody
-        Assert.InRange(runs[4].Is.Top / runs[2].Is.Top, 1.02f, 1.45f);
+        Assert.InRange(runs[0].Is.Top / runs[2].Is.Top, .4f, name == "storm" ? .96f : .85f);            // and a storm stops nobody
+        Assert.InRange(runs[4].Is.Top / runs[2].Is.Top, name == "storm" ? 1.01f : 1.02f, 1.45f);
     }
 
     /// <summary>Over 100 m at 100 km/h, or as fast as it gets, without a hand on the wheel: meters to the left, and degrees that it turned.</summary>
@@ -73,6 +73,45 @@ public sealed class WindTests(ITestOutputHelper output)
         Assert.InRange(storm.Aside, light.Aside * 4, 2);
         Assert.InRange(storm.Turned, -1.5f, 1.5f);
         Assert.Equal(storm.Aside, -other.Aside, .05f);
+    }
+
+    /// <summary>Two seconds at 60 km/h in a wind from the right, from which the driver steers back by this much for each meter it is off its line, or not at all: how far off it was at most, and in the end.</summary>
+    static (float Most, float End) Holds(CarValues values, float wind, float steers)
+    {
+        var car = On(values, default);
+        while (car.Latest.Speed * 3.6f < 60) car.Advance(new(1, 0), Car.Step);
+        car.Wind = new(0, wind);
+        float most = 0, end = 0, was = car.Latest.InWorld.Y, before = was;
+        for (int i = 0; i < 120 * 2; i++)
+        {
+            float off = car.Latest.InWorld.Y - was, goes = (car.Latest.InWorld.Y - before) * 120;
+            before = car.Latest.InWorld.Y;
+            car.Advance(new(Math.Clamp((60 / 3.6f - car.Latest.Speed) * .5f, -1, 1), Math.Clamp(-steers * (off + goes * .5f), -steers, steers)), Car.Step);
+            most = Math.Max(most, MathF.Abs(end = car.Latest.InWorld.Y - was));
+        }
+        return (most, end);
+    }
+
+    /// <summary>Stands for 10 s in a wind from this side, in degrees from its nose: how far it is moved.</summary>
+    static float Shoved(CarValues values, float wind, float degrees)
+    {
+        var car = On(values, wind * new Vector2(MathF.Cos(degrees * MathF.PI / 180), MathF.Sin(degrees * MathF.PI / 180)));
+        for (int i = 0; i < 1200; i++) car.Advance(default, Car.Step);
+        return car.Latest.InWorld.Length();
+    }
+
+    [Fact]
+    public void The_storm_chaser_holds_its_lane_and_its_place_where_the_small_car_is_blown_away()
+    {
+        const float strong = 61, strongest = 90;                               // m/s where EF3 begins, and EF5
+        CarValues small = Named("kei"), storm = Named("storm");
+        foreach (var (name, values) in Cars)
+            output.WriteLine($"{name}: at 60 km/h in {strong} m/s, 2 s: {Holds(values, strong, 0).End:F2} m aside without steering, at most {Holds(values, strong, .3f).Most:F2} and in the end {Holds(values, strong, .3f).End:F2} m with a little; parked in {strongest} m/s, 10 s: {string.Join(", ", new[] { 0f, 45, 90, 180 }.Select(d => $"{Shoved(values, strongest, d):F3} m at {d} degrees"))}");
+        Assert.InRange(Holds(storm, strong, 0).Most, 0, .5f);                  // its weight alone doesn't do that
+        Assert.InRange(Holds(storm, strong, .3f).Most, 0, .15f);
+        Assert.True(Holds(small, strong, .3f).Most > 1.5f);
+        foreach (float degrees in new[] { 0f, 45, 90, 135, 180 }) Assert.InRange(Shoved(storm, strongest, degrees), 0, .02f);
+        Assert.True(Shoved(small, strongest, 90) > 20);
     }
 
     /// <summary>In 20 seconds. rise: a level road, a hill in a town, and a steep one.</summary>

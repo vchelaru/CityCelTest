@@ -1,6 +1,6 @@
 """The cars to choose from besides the small one, which is kit.car. All are made up. Nose toward +X, the middle between nose and tail at 0,
 wheels on the ground at 0. Proportions looked up in photos of cars of the late 80s and early 90s: coupes with pop-up lights, small boxy
-off-road cars with the spare wheel on the back door, and cab-over delivery vans.
+off-road cars with the spare wheel on the back door, cab-over delivery vans, and pickups.
 
 Each car is a function here that builds the piece carbody_<name>, a line in WHEELS for wheel_<name>, and a file in cars/ with the same sizes.
 """
@@ -15,6 +15,7 @@ WHEELS = {                                       # radius, width, size of the ri
     "sports": (.30, .24, .70, 5),
     "offroad": (.42, .27, .56, 6),
     "van": (.30, .18, .58, 8),
+    "storm": (.36, .26, .54, 6),
 }
 
 
@@ -30,7 +31,7 @@ def wheel(name, car):
             a = i * math.tau / spokes
             c = Vector((math.cos(a), 0, math.sin(a))) * r * rim * .66
             m.cyl(c + Vector((0, y(.012), 0)), c + Vector((0, y(.016), 0)), r * rim * (.24 if car != "van" else .13), "black", seg=8)
-    if car == "offroad":                         # blocks of the tread
+    if car in ("offroad", "storm"):              # blocks of the tread
         for i in range(14):
             a = i * math.tau / 14
             out, along = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
@@ -316,4 +317,137 @@ def van(name):
     d.build(name + "_details", "cars")
     signs.build(name + "_signs", "signs")
     pipes(name, -2.14, .24, (-.50,))
+    return {}
+
+
+STORM_DOOR = .46, .95
+
+
+def storm(name):
+    """A pickup that somebody made into a storm chaser at home: steel plates, skirts that keep the wind out from below, bars over the windows, instruments on the roof."""
+    paint, steel, W, axles, r = "indigo", "gray", .92, (-1.18, 1.32), WHEELS["storm"][0]
+    belt = 1.06
+    body = Mesh()
+    body.prism([(-2.16, .30), (2.10, .30), (2.20, .48), (2.18, .92), (1.02, belt), (-2.18, belt), (-2.20, .50)], -W, W, paint)
+    ob = body.build(name + "_body", "cars", .05, None, 3)
+    arches(ob, name, None, "black", W, axles, r, .03, .06)
+    below(name, axles, 4.0, 1.24, .26, .58, .66)
+
+    d, signs, holes, seams, panes, frames = (Mesh() for _ in range(6))
+    T, top, z0, x0, x1 = W - .13, 1.86, belt - .04, -.55, 1.05
+    cab, rear, front, sides = cabin(name, paint, corners(x0, x1, W - .02, z0), corners(-.42, .55, T, top), .06)
+    bar = lambda quad, u0, u1, v: d.solid(quad, [(u0, v), (u1, v), (u1, v + .045), (u0, v + .045)], "trim", .035)     # of the guards
+    glass(d, panes, front, rr(.07, .12, .93, .88, .04, .05), paint, "glass", .18, .82)
+    glass(d, panes, rear, rr(.12, .40, .88, .88, .04, .06), paint, "glass", .44, .82)
+    for v in (.48, .60, .72):
+        bar(rear, .08, .92, v)
+    for u in (.33, .66):
+        d.solid(front, [(u - .008, .08), (u + .008, .08), (u + .008, .92), (u - .008, .92)], "trim", .035)
+    for s in (-1, 1):
+        f, flip = ((lambda u: u), 1) if s < 0 else ((lambda u: 1 - u), -1)
+        for pane in ([(.10, .20), (.42, .20), (.42, .84), (.13, .84)], [(.50, .16), (.92, .16), (.87, .84), (.50, .84)]):
+            glass(d, panes, sides[s], [(f(u), v) for u, v in pane][::flip], paint)
+        for v in (.34, .50, .66):
+            for a, b in ((.08, .44), (.48, .925)):
+                bar(sides[s], *sorted((f(a), f(b))), v)
+        for u in STORM_DOOR:
+            pillar(frames, sides[s], s, u, paint)
+    carve(cab, name + "_cabin", None, panes, frames)
+
+    # ---- the bed, closed with a steel lid that slopes down from the cab, so that the wind presses on it. It says what the truck is for
+    lid = Mesh()
+    lid.prism([(-2.12, belt - .03), (-.50, belt - .03), (-.50, 1.31), (-2.12, 1.13)], -W + .07, W - .07, steel)
+    lid.build(name + "_lid", "cars", .02)
+    slope = [(-2.12, W - .07, 1.13), (-2.12, -W + .07, 1.13), (-.50, -W + .07, 1.31), (-.50, W - .07, 1.31)]
+    for u in (.03, .92):
+        d.solid(slope, [(u, .05), (u + .05, .05), (u + .05, .95), (u, .95)], "trim", .03)
+    letters(signs, slope, "竜巻", .5, .60, .50, "white")
+    letters(signs, slope, "観測車", .5, .22, .30, "white")
+
+    # ---- tail: tall lamps, the plate between orange stripes, a steel bumper
+    tail = [(-2.20, W, .58), (-2.20, -W, .58), (-2.18, -W, belt - .04), (-2.18, W, belt - .04)]
+    for u in (.025, .865):
+        d.solid(tail, rounded(u, .36, u + .11, .95, .01, .04), "taillamp", .026, -.05)
+        d.solid(tail, rounded(u, .05, u + .11, .34, .01, .04), "amber", .020, -.05)
+    d.solid(tail, rounded(.385, .10, .615, .58, .007, .03), "plate", .016, -.03)
+    d.solid(tail, rounded(.43, .72, .57, .84, .008, .03), "trim", .024, -.03)
+    for u in (.17, .24, .31, .64, .71, .78):
+        lean = .04 if u < .5 else -.04
+        at = u if u < .5 else u + .04
+        signs.panel(tail, [(at, .08), (at + .032, .08), (at + .032 + lean, .92), (at + lean, .92)], "orange", .008)
+    bars = Mesh()
+    bars.box((-2.21, 0, .45), (.18, 2 * W + .06, .20), "bumper")
+    bars.box((2.22, 0, .47), (.18, 2 * W + .06, .24), "bumper")
+    bars.build(name + "_bumpers", "cars", .03)
+
+    # ---- skirts, almost down to the road between the wheels, and higher at the ends, which come closest to a ramp
+    skirt = Mesh()
+    for s in (-1, 1):
+        y = s * (W + .005)
+        for a, b, z in ((-.70, .84, .22), (-2.10, -1.68, .28)):
+            skirt.box(((a + b) / 2, y, (z + .56) / 2), (b - a, .05, .56 - z), steel)
+    skirt.hexa(corners(2.02, 2.10, W - .06, .28), corners(2.02, 2.20, W - .06, .42), steel)
+    skirt.box((-2.12, 0, .34), (.06, 2 * W - .12, .12), steel)
+    skirt.build(name + "_skirts", "cars", .012)
+
+    # ---- nose: square lamps in a grille, a bar before it, plates on the hood
+    nose = [(2.20, -W, .58), (2.20, W, .58), (2.18, W, .90), (2.18, -W, .90)]
+    holes.solid(nose, rr(.04, .08, .96, .92, .015, .08), "black", .05, -.045, "black")
+    for u in (.06, .78):
+        d.solid(nose, rounded(u, .20, u + .16, .82, .012, .07), "headlamp", .010, -.05)
+    for v in (.28, .52, .76):
+        d.solid(nose, [(.25, v), (.75, v), (.75, v + .08), (.25, v + .08)], "trim", -.012, -.04)
+    for s in (-1, 1):
+        d.box((2.25, s * .36, .74), (.06, .07, .40), "bumper")
+        d.box((.92, s * (W + .11), 1.27), (.10, .20, .26), "trim")
+    d.box((2.25, 0, .91), (.06, .90, .07), "bumper")
+    hood = [(2.18, -W, .92), (2.18, W, .92), (1.02, W, belt), (1.02, -W, belt)]
+    for u in (.12, .52):
+        d.solid(hood, rounded(u, .10, u + .36, .66, .01, .02), steel, .018, -.02)
+
+    # ---- plates on the sides, with their bolts
+    for s in (-1, 1):
+        door = [x0 + (x1 - x0) * u for u in STORM_DOOR]
+        shoulder(seams, door[0], s, W, .58, belt, .05, paint)
+        shoulder(seams, door[1], s, W, .72, belt, .05, paint)
+        for a, b in ((x0 + .04, door[0] - .05), (door[0] + .05, .80)):
+            d.solid(side(s, a, b, W, .62, .90), rounded(0, 0, 1, 1, .04, .08), steel, .018)
+            for x in (a + .05, b - .05):
+                for z in (.67, .85):
+                    d.cyl((x, s * (W + .015), z), (x, s * (W + .030), z), .016, "bumper", seg=6)
+        d.solid(side(s, door[0] + .07, door[0] + .22, W, .945, .99), rounded(0, 0, 1, 1, .08, .22), "trim", .024)
+
+    # ---- roof: a light bar with yellow lamps ahead and a beacon at each end, a mast with cups and a vane, a white dome
+    for y in (-.52, .52):
+        d.box((.26, y, top + .02), (.10, .05, .10), "black")
+        d.cyl((.26, y, top + .15), (.26, y, top + .26), .075, "amber", seg=14, r1=.06)
+    d.box((.26, 0, top + .11), (.16, 1.26, .09), "black")
+    for y in (-.33, -.11, .11, .33):
+        d.cyl((.32, y, top + .11), (.38, y, top + .11), .07, "bumper", cap="yellow", seg=12)
+    x, y, high = -.26, .50, top + .78
+    d.cyl((x, y, top - .02), (x, y, high), .022, "trim", seg=8)
+    d.box((x, y, top + .02), (.16, .16, .05), "trim")
+    d.box((x, y, high - .10), (.03, .52, .03), "trim")
+    for z in (.30, .35, .40):                    # the thermometer's shade
+        d.cyl((x, y, top + z), (x, y, top + z + .03), .075, "white", seg=12)
+    at = Vector((x, y + .25, high))
+    d.cyl(at - Vector((0, 0, .10)), at + Vector((0, 0, .02)), .014, "trim", seg=6)
+    for i in range(3):
+        a = i * math.tau / 3 + .5
+        out = Vector((math.cos(a), math.sin(a), 0))
+        d.cyl(at, at + out * .10, .008, "trim", seg=5)
+        d.ball(at + out * .12, .042, "orange", rings=5, seg=8)
+    at = Vector((x, y - .25, high))
+    d.cyl(at - Vector((0, 0, .10)), at, .014, "trim", seg=6)
+    d.box(at + Vector((.02, 0, .02)), (.30, .02, .02), "trim")
+    d.box(at + Vector((-.12, 0, .05)), (.12, .014, .12), "orange")
+    d.cyl((x, -.42, top - .02), (x, -.42, top + .06), .15, "trim", seg=18)
+    d.ball((x, -.42, top + .06), .15, "white", 1.1, rings=8, seg=18)
+
+    carve(ob, name, None, holes, seams)
+    even = ob.modifiers.new("Even", "WEIGHTED_NORMAL")          # its large flat sides, or the round cut of the wheels shades them
+    even.weight = 100
+    signs.build(name + "_signs", "signs")
+    d.build(name + "_details", "cars")
+    pipes(name, -2.32, .32, (-.52,))
     return {}

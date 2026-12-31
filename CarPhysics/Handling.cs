@@ -19,7 +19,7 @@ public sealed class CarValues
     public float LeastPull, ReverseGear, FinalDrive, Idle, Redline, ShiftUp, ShiftDown, ShiftTime;
     // The first recordings have none of these. Without them a car is as all cars were then
     [Optional] public string Name = "Car";
-    [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1;
+    [Optional] public float Mass = 700, RearDrive = 0, Climb = 0, LooseGrip = 1, SmokeLate = 1, WindTaken = 1;
     [Optional] public float RoofHeight = 1.5f, RoofBack = .88f, RoofAhead = .25f, RoofWidth = .86f, SideHeight = .85f;
 
     /// <summary>The end of one of its tailpipes, on the car.</summary>
