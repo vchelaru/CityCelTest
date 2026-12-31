@@ -20,7 +20,7 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.
 10. Before anybody else looks at it, look at one picture from each end of every street by day, a drive in, and a drive at night. Ask of them: does the town's idea show in every section, does any building not belong, do rows look alike, is there an empty stretch?
 
-As soon as the roads lie on the land, before any building is ordered, run `dotnet test Tests --filter "RoadMapTests|RegionTests"`. They find dips, unreachable parking and things in the road that `check` doesn't.
+As soon as the roads lie on the land, before any building is ordered, run `citycli check`. It finds dips, unreachable parking and things in the road, and says what to change. Run `dotnet test Tests --filter "RoadMapTests|RegionTests"` once before the merge.
 
 ## Every phase improves the process
 
@@ -52,5 +52,5 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Order lots last.** Their positions go wrong as soon as a street, a mix or a `center` changes.
 - **New models need Blender.** On Windows: `winget install BlenderFoundation.Blender`. In a new worktree all models look older than their sources, so `touch` the files in `Content/Models` before the first picture.
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
-- **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m and `check` says nothing; `RoadMapTests` does. Keep the default slope there.
+- **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m, and `check` says so. Let the level ground of the `town` line reach at least 10 m past the end of the street, or keep the default slope.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.
