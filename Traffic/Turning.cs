@@ -143,7 +143,7 @@ public sealed partial class Cars
         const float step = .15f, tight = 3.3f, longest = 7;
         const int legs = 7;
         var origin = Car.Near(new((float)c.X, (float)c.Y));
-        var world = World?.From(origin);
+        var world = Ground(origin);
         _swings.Clear();
         var p = new Swing(c.X, c.Y, c.Height, c.Heading, 0, false);
         float bend = c.Kind.Wheelbase / tight, steer = MathF.Atan(bend);
@@ -176,7 +176,7 @@ public sealed partial class Cars
         if (turn.From == null) return false;
         _searches++;
         var origin = Car.Near(new((float)c.X, (float)c.Y));
-        var world = World?.From(origin);
+        var world = Ground(origin);
         _swings.Clear();
         var p = new Swing(c.X, c.Y, c.Height, c.Heading, 0, true);
         for (float gone = 0; gone < most; gone += step)
@@ -287,7 +287,7 @@ public sealed partial class Cars
         float share = c.SwingOn / length, sign = b.Back ? -c.Speed : c.Speed;
         (c.X, c.Y, c.Height, c.Heading) = (a.X + (b.X - a.X) * share, a.Y + (b.Y - a.Y) * share, a.Z + (b.Z - a.Z) * share, MathF.IEEERemainder(a.Heading + (b.Heading - a.Heading) * share, MathF.Tau));
         (c.WayX, c.WayY) = (MathF.Cos(c.Heading), MathF.Sin(c.Heading));
-        if (World?.From(Car.Near(new((float)c.X, (float)c.Y))) is { } world)
+        if (Ground(c.X, c.Y) is { } world)
         {
             var o = Car.Near(new((float)c.X, (float)c.Y));
             Vector2 at = new((float)(c.X - o.X), (float)(c.Y - o.Y)), way = new(c.WayX, c.WayY);

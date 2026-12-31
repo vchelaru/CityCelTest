@@ -49,14 +49,21 @@ public sealed partial class Cars
     /// <summary>Can it be taken away without anybody noticing? It is far away, or not close and behind buildings from wherever the camera may be around the player.</summary>
     bool Unseen(TrafficCar c)
     {
-        if (c.Keep || FromPlayer(c.X, c.Y) is var far && far < Within) return false;
+        if (c.Keep || !Unseen(c, _player)) return false;
+        foreach (var o in _others) if (!Unseen(c, o.Now)) return false;
+        return true;
+    }
+
+    bool Unseen(TrafficCar c, in Player from)
+    {
+        if (Away(from, c.X, c.Y) is var far && far < Within) return false;
         if (far > Hidden) return true;
         // one that is much higher looks over the roofs
-        if (World == null || MathF.Abs(_player.Height - c.Height) > 3 || (_step / ThinksEvery + c.Number) % 32 != 0) return false;
-        var origin = Car.Near(new((float)_player.X, (float)_player.Y));
+        if (World == null || MathF.Abs(from.Height - c.Height) > 3 || (_step / ThinksEvery + c.Number) % 32 != 0) return false;
+        var origin = Car.Near(new((float)from.X, (float)from.Y));
         var world = World.From(origin);
         const float camera = 8;                               // m from the car
-        Vector2 you = new((float)(_player.X - origin.X), (float)(_player.Y - origin.Y)), it = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(c.WayX, c.WayY);
+        Vector2 you = new((float)(from.X - origin.X), (float)(from.Y - origin.Y)), it = new((float)(c.X - origin.X), (float)(c.Y - origin.Y)), way = new(c.WayX, c.WayY);
         for (int i = 0; i < 5; i++)
             for (int k = -1; k <= 1; k++)
                 if (world.Sees(you + (i == 0 ? default : camera * new Vector2(i < 3 ? 3 - 2 * i : 0, i < 3 ? 0 : 7 - 2 * i)), it + way * (k * 2.2f))) return false;
@@ -207,7 +214,7 @@ public sealed partial class Cars
     bool Free(TrafficCar c, Link link, float length, bool road, float room = .1f)
     {
         var origin = Car.Near(new((float)link.X, (float)link.Y));
-        var world = World?.From(origin);
+        var world = Ground(origin);
         for (float s = 3; s < length && s < link.Length; s += .75f)
         {
             var p = link.At(s);
@@ -318,9 +325,8 @@ public sealed partial class Cars
     float Off(Link way, float length)
     {
         const float step = .75f;
-        if (World == null) return 0;
         var origin = Car.Near(new((float)way.X, (float)way.Y));
-        var world = World.From(origin);
+        if (Ground(origin) is not { } world) return 0;
         bool been = false;
         float off = 0;
         for (float s = 3; s < length && s < way.Length; s += step)
@@ -337,7 +343,7 @@ public sealed partial class Cars
     bool Curve(double x, double y, float z, Vector2 a, Link lane, float join)
     {
         const float tightest = 3.2f;
-        var world = World?.From(Car.Near(new((float)x, (float)y)));
+        var world = Ground(x, y);
         var origin = Car.Near(new((float)x, (float)y));
         var end = lane.At(join);
         Vector2 b = lane.Way(join), q = new((float)(lane.X - x) + end.X, (float)(lane.Y - y) + end.Y);
@@ -382,6 +388,7 @@ public sealed partial class Cars
             _shapes[_shapeCount++] = Lies(i, (double)o.X + at.X, (double)o.Y + at.Y, at.Z, turn);
         }
         LookForPushed();
+        _lying = _shapeCount;
     }
 
     /// <summary>The parked cars that were pushed away from their places, near the player, where the traffic is. The world doesn't have them any more.</summary>
@@ -390,6 +397,7 @@ public sealed partial class Cars
         for (int k = 0; k < _bodies.PushedCount; k++)
         {
             int i = _bodies.Pushed(k);
+            if (_bodies.Kind(i).Guided) continue;                     // another player, see Share
             var o = Car.Near(_bodies.Begins(i).Position);
             var (at, turn) = _bodies.Place(i, o);
             double x = (double)o.X + at.X, y = (double)o.Y + at.Y;

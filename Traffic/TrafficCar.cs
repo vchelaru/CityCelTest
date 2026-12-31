@@ -79,6 +79,10 @@ public sealed class TrafficCar(int number, int body, CarKind kind, string color)
     public Doing Doing { get; internal set; } = Doing.Away;
     /// <summary>It stays in the world however far away the player is.</summary>
     public bool Keep;
+    /// <summary>Another number each time that it comes into the world.</summary>
+    public byte Came { get; internal set; }
+    /// <summary>The player whose computer says how it moves, because that one hit it. 0: this one.</summary>
+    public int By { get; internal set; }
 
     /// <summary>The hub it is going to, and the space there once it has chosen one. Parked: where it stands.</summary>
     public int GoalHub { get; internal set; } = -1;

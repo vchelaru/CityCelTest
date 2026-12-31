@@ -78,6 +78,7 @@ public sealed class Joining : Party
             var bytes = r.Bytes(r.Short());
             if (!r.Ok) return;
             if (section == Section.Pose) Moves(bytes);
+            else if (section == Section.Traffic) OfTraffic?.Invoke(0, bytes);
             else if (section == Section.Message && _link.Next(bytes, out var message)) Says(message);
         }
     }

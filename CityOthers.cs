@@ -178,12 +178,23 @@ public sealed partial class CityGame
         }
     }
 
-    /// <summary>Where another player stands, as at the start, the own car goes beside.</summary>
+    /// <summary>Where another player stands, as at the start, the own car goes behind, with room between.</summary>
     void FromOthers()
     {
         if (_otherCars == null) return;
         _otherCars.Move();                                               // the things may have begun anew
-        if (_car.InThings() && CarSwap.Spot(_car, _car.Values) is { } spot) _car.Place(spot.Position, spot.Heading, spot.Height);
+        var players = new List<Traffic.Player>();
+        _otherCars.Players(players);
+        var (here, origin) = (_car.Latest.InWorld, _car.Latest.Origin);
+        foreach (var p in players)
+        {
+            if (Math.Abs(p.X - here.X) + Math.Abs(p.Y - here.Y) > CarApart) continue;
+            var there = new Car(_car.Values, _world, _car.Handling) { Things = _car.Things };
+            there.Place(new((float)(p.X - origin.X), (float)(p.Y - origin.Y)), p.Heading, p.Height, origin);
+            if (CarSwap.Spot(there, _car.Values, CarApart) is { } spot) _car.Place(spot.Position, spot.Heading, spot.Height);
+            return;
+        }
+        if (_car.InThings() && CarSwap.Spot(_car, _car.Values) is { } free) _car.Place(free.Position, free.Heading, free.Height);
     }
 
     /// <summary>The lamps of a whole car, once it can bend, because that knows where they are.</summary>

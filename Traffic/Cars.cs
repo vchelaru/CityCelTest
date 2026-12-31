@@ -16,7 +16,7 @@ public readonly record struct Player(double X, double Y, float Height, float Hea
 /// <summary>
 /// The traffic: a fixed number of cars around the player, each on a trip from one parking space to another. It moves in the fixed steps of the
 /// car's physics and draws all its choices from a seed, so the same drive meets the same traffic. No graphics.
-/// This file: who there is, where they come and go. Driving.cs: how they drive. Trouble.cs: what they do when something is wrong.
+/// Others may play too, see Shared.cs. This file: who there is, where they come and go. Driving.cs: how they drive. Trouble.cs: what they do when something is wrong.
 /// </summary>
 public sealed partial class Cars
 {
@@ -104,7 +104,7 @@ public sealed partial class Cars
         foreach (var c in _cars) Leave(c);
         Open(true);
         Count();
-        (_luck, _step, _nearX, _shapeCount) = (new((ulong)_set.Seed), 0, double.MaxValue, _cars.Length + 1);
+        (_luck, _step, _nearX, _shapeCount, _lying) = (new((ulong)_set.Seed), Told ? _step : 0, double.MaxValue, _cars.Length + 1, _cars.Length + 1);
     }
 
     // ------------------------------------------------------------ for others
@@ -151,29 +151,32 @@ public sealed partial class Cars
 
     // ------------------------------------------------------------ one step
     /// <summary>After every step of the car that somebody drives.</summary>
-    public void Move(in Player player)
+    public void Move(in Player player, ReadOnlySpan<Player> others = default)
     {
         _step++;
         _searches = 0;
         bool jumped = _step == 1 || Math.Abs(player.X - _player.X) + Math.Abs(player.Y - _player.Y) > 100;
         _player = player;
-        var (sin, cos) = MathF.SinCos(player.Heading);
-        _shapes[_cars.Length] = new() { X = player.X, Y = player.Y, Z = player.Height, WayX = cos, WayY = sin, Radius = player.Width / 2, Reach = (player.Length - player.Width) / 2, Vx = player.Velocity.X, Vy = player.Velocity.Y, Here = true, Corners = true };
+        _shapes[_cars.Length] = Looks(player);
+        bool shared = Join(others, jumped);
         if (Math.Abs(player.X - _nearX) + Math.Abs(player.Y - _nearY) > 100)
         {
             (_nearX, _nearY) = (player.X, player.Y);
             Map.Near(player.X, player.Y, _set.ComeAt + 100, _near);
             _most = Most();
         }
+        if (Told) return;
         if (jumped)
         {
             if (_bodies.PushedCount > 0) LookForThings();                      // around the place where it is now
-            Fill();
+            if (!shared) Fill();
         }
         if (_step % 30 == 0) LookForThings();
+        if (shared) Share();
         if (_step % 60 == 1) { Count(); Open(false); }
         foreach (var c in _cars)
         {
+            if (c.By != 0) { Kept(c); continue; }
             if (c.Doing != Doing.Hit && c.Doing != Doing.Away && _bodies.IsAwake(c.Body)) WasHit(c);
             if ((_step + c.Number) % ThinksEvery == 0) { Think(c); Signal(c); }
             if (c.Doing == Doing.Driving) Drive(c);
@@ -229,17 +232,32 @@ public sealed partial class Cars
         return Math.Min((int)MathF.Ceiling(most), _cars.Length);
     }
 
-    double FromPlayer(double x, double y) => Math.Sqrt((x - _player.X) * (x - _player.X) + (y - _player.Y) * (y - _player.Y));
+    /// <summary>From the closest of them, when there are more.</summary>
+    double FromPlayer(double x, double y)
+    {
+        double least = Away(_player, x, y);
+        foreach (var o in _others) least = Math.Min(least, Away(o.Now, x, y));
+        return least;
+    }
+
+    static Shape Looks(in Player player)
+    {
+        var (sin, cos) = MathF.SinCos(player.Heading);
+        return new() { X = player.X, Y = player.Y, Z = player.Height, WayX = cos, WayY = sin, Radius = player.Width / 2, Reach = (player.Length - player.Width) / 2, Vx = player.Velocity.X, Vy = player.Velocity.Y, Here = true, Corners = true };
+    }
+
+    static double Away(in Player p, double x, double y) => Math.Sqrt((x - p.X) * (x - p.X) + (y - p.Y) * (y - p.Y));
 
     void Think(TrafficCar c)
     {
         // one too many goes already where others appear
-        if (c.Doing != Doing.Away && !c.Keep && FromPlayer(c.X, c.Y) > (_here > _most ? _set.ComeAt : _set.GoAt)) Leave(c);
+        if (c.Doing != Doing.Away && !c.Keep && (FromPlayer(c.X, c.Y) > (_here > _most && _others.Count == 0 ? _set.ComeAt : _set.GoAt) || _others.Count > 0 && Spare(c))) Leave(c);
         switch (c.Doing)
         {
             case Doing.Away:
                 // one place is tried each time, far enough away not to be seen
-                if (_searches == 0 && _near.Count > 0 && _here < _most) Appear(c, _set.ComeAt, Math.Min(_set.GoAt, _set.ComeAt + 250), false);
+                if (_others.Count > 0) AppearForOne(c);
+                else if (_searches == 0 && _near.Count > 0 && _here < _most) Appear(c, _set.ComeAt, Math.Min(_set.GoAt, _set.ComeAt + 250), false);
                 break;
             case Doing.Parked:
                 if (_step >= c.Until && _searches == 0) SetOff(c);
@@ -259,6 +277,7 @@ public sealed partial class Cars
         Forget(c);
         if (c.Doing != Doing.Away) _here--;
         if (c.Goal != null) _taken.Remove(c.Goal);
+        c.By = 0;
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
         c.Swings.Clear();
@@ -291,22 +310,23 @@ public sealed partial class Cars
         }
     }
 
-    void Appear(TrafficCar c, float from, float to, bool parked)
+    void Appear(TrafficCar c, float from, float to, bool parked, Around? of = null)
     {
-        if (_bodies.IsAwake(c.Body) || _near.Count == 0) return;
+        var near = of?.Near ?? _near;
+        if (_bodies.IsAwake(c.Body) || near.Count == 0) return;
         for (int tries = 0; tries < 6; tries++)
         {
             float all = 0;
-            foreach (var n in _near) all += Holds(n);
+            foreach (var n in near) all += Holds(n);
             float pick = _luck.Share() * all;
-            Network net = _near[0];
-            foreach (var n in _near) { net = n; if ((pick -= Holds(n)) < 0) break; }
+            Network net = near[0];
+            foreach (var n in near) { net = n; if ((pick -= Holds(n)) < 0) break; }
             if (parked && !c.Kind.Wide)
             {
                 if (net.Spaces.Count == 0) continue;
                 var space = net.Spaces[_luck.Below(net.Spaces.Count)];
                 var p = space.In.At(space.In.Length);
-                if (_taken.Contains(space) || Filled(space) || FromPlayer(space.In.X + p.X, space.In.Y + p.Y) is var d && (d < from || d > to)) continue;
+                if (_taken.Contains(space) || Filled(space) || From(of, space.In.X + p.X, space.In.Y + p.Y) is var d && (d < from || d > to)) continue;
                 _taken.Add(space);
                 (c.GoalHub, c.Goal) = (net.Hub, space);
                 c.Route.Add(space.In);
@@ -320,7 +340,7 @@ public sealed partial class Cars
             var link = net.Links[_luck.Below(net.Links.Count)];
             float s = _luck.Share() * link.Length;
             var at = link.At(s);
-            double x = link.X + at.X, y = link.Y + at.Y, far = FromPlayer(x, y);
+            double x = link.X + at.X, y = link.Y + at.Y, far = From(of, x, y);
             if (link.Kind != LinkKind.Lane || c.Kind.Wide && !link.Wide || _luck.Share() * RoadMap.Longest > link.Length || far < from || far > to || !Room(x, y, 9 + link.Fastest * 1.2f)) continue;
             if (Full(net) || net.Freeway >= 0 && Full(Map.Hub(_router.End(net.Freeway, Forward(link))))) continue;
             c.Route.Add(link);

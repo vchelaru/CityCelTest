@@ -6,7 +6,7 @@ namespace Online;
 enum Packet : byte { Ask = 1, Welcome, Refuse, Data, Bye }
 
 /// <summary>What a part of a Data packet is.</summary>
-enum Section : byte { Message = 1, Pose, Loose }
+enum Section : byte { Message = 1, Pose, Traffic }
 
 /// <summary>One connection between two computers: messages that all arrive once and in their order, and beside them whatever is only good while it is new.</summary>
 sealed class Link(IWire wire, SocketAddress to, ulong token)

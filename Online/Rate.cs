@@ -33,6 +33,7 @@ sealed class Limits
         _rates[(int)Kind.Sky] = Of(4, 8);
         _rates[(int)Kind.Strike] = Of(3, 6);
         _rates[(int)Kind.Files] = Of(1, 4);
+        _rates[(int)Kind.Dent] = Of(10, 60);
         _rates[(int)Kind.Comes] = _rates[(int)Kind.Goes] = Of(1, 8);
     }
 
@@ -41,7 +42,7 @@ sealed class Limits
     {
         if (kind == 0 || (int)kind >= _rates.Length) return false;
         if (kind == Kind.Hit && _hits >= Party.MostHits) return false;
-        if (!(old && kind == Kind.Hit) && !_rates[(int)kind].May(now)) return false;
+        if (!(old && kind is Kind.Hit or Kind.Dent) && !_rates[(int)kind].May(now)) return false;
         if (kind == Kind.Car) _hits = 0;
         if (kind == Kind.Hit) _hits++;
         return true;

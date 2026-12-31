@@ -8,6 +8,8 @@ public sealed class Smooth
 {
     /// <summary>Seconds behind the fastest packets, and how long a car goes on without any.</summary>
     public const double Late = .1, Goes = .25;
+    /// <summary>The same as Goes, for one whose news come less often.</summary>
+    public double GoesOn = Goes;
     const double Fades = .1;                                            // s in which a wrong guess is made up for
     const int Most = 32;
 
@@ -83,7 +85,7 @@ public sealed class Smooth
         while (i >= 0 && _poses[i].At > at) i--;
         if (i < 0) return _poses[0].Pose;
         var (from, a) = _poses[i];
-        if (i == _poses.Count - 1) return a.Later((float)Math.Min(at - from, Goes));
+        if (i == _poses.Count - 1) return a.Later((float)Math.Min(at - from, GoesOn));
         var (to, b) = _poses[i + 1];
         return a.Put != b.Put ? a : Pose.Between(a, b, (float)(to - from), (float)((at - from) / (to - from)));
     }

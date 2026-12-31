@@ -1,0 +1,239 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Online;
+using Traffic;
+using Xunit;
+using Xunit.Abstractions;
+using Link = Traffic.Link;
+using Player = Traffic.Player;
+
+/// <summary>One traffic for several players, each at a computer of their own, over a made-up network in the tiny town.</summary>
+public class SharedTrafficTests(ITestOutputHelper output)
+{
+    sealed class Computer
+    {
+        public readonly Party Party;
+        public readonly Car Car;
+        public readonly Cars Cars;
+        public readonly SharedTraffic Shared;
+        public readonly List<int> Renewed = [];
+        public DriverInput Input;
+        readonly OtherCars _others;
+        double _time;
+
+        public Computer(Party party, int cars, Vector2 at, float heading)
+        {
+            var set = TinyTown.Settings(cars, 1);
+            var things = new Movables(Cars.Bodies(set), Things.Kinds);
+            Cars = new(new RoadMap(TinyTown.Region), set, things) { World = TinyTown.Ground };
+            Party = party;
+            Car = new(TinyTown.Read("kei"), TinyTown.Ground, TinyTown.Rules) { Things = things, Stepped = _ => { Shared!.Move(Cars); _others!.Move(); } };
+            Car.Place(at, heading);
+            _others = new(party, Car);
+            Shared = new(party, Car, _others) { Renewed = c => Renewed.Add(c.Number) };
+        }
+
+        public void Frame(double now)
+        {
+            _others.Begin(_time);
+            Shared.Begin(_time);
+            double seconds = now - _time;
+            _time = now;
+            Party.Step(now);
+            while (Party.Next(out _)) { }
+            Car.Advance(Input, seconds);
+            var (s, m) = (Car.State, Car.Motion);
+            Party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, 0), m.Turning, s.WheelAngle, s.WheelSpin, default, 0, false, 0));
+        }
+    }
+
+    static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, params (Vector2 At, float Heading)[] at)
+    {
+        var net = new OnlineTests.Net(lag, lag / 5, lost);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        List<Party> all = [host];
+        for (int i = 1; i < at.Length; i++) all.Add(OnlineTests.Join(net, host, 1 + i));
+        for (; net.Now < 1; net.Now += .02) foreach (var p in all) p.Step(net.Now);
+        return (net, [.. all.Select((p, i) => new Computer(p, cars, at[i].At, at[i].Heading))]);
+    }
+
+    static void Run(OnlineTests.Net net, Computer[] all, double seconds, Action? each = null)
+    {
+        for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) { foreach (var c in all) c.Frame(net.Now); each?.Invoke(); }
+    }
+
+    static double Apart(TrafficCar a, TrafficCar b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    [Theory, InlineData(.002, 0), InlineData(.1, .03)]
+    public void All_see_the_same_cars_and_they_move_evenly(double lag, double lost)
+    {
+        var (net, all) = Begin(40, lag, lost, (new(65, 50), 0), (new(60, 45), 0), (new(150, 40), 0));
+        Run(net, all, 4);
+        var before = new (double X, double Y, byte Came)[all.Length, 40];
+        double worst = 0, jump = 0, clock = 0;
+        int seen = 0;
+        long sent = all[0].Party.Sent, began = all[1].Party.Sent;
+        Run(net, all, 20, () =>
+        {
+            for (int k = 1; k < all.Length; k++)
+            {
+                clock = Math.Max(clock, Math.Abs(all[k].Cars.Seconds - all[0].Cars.Seconds));
+                foreach (var c in all[k].Cars.All)
+                {
+                    var (x, y, came) = before[k, c.Number];
+                    before[k, c.Number] = (c.X, c.Y, c.Came);
+                    var there = all[0].Cars.All[c.Number];
+                    if (c.Doing == Doing.Away || there.Doing == Doing.Away || (there.Came & 3) != (c.Came & 3) && c.Came != came) continue;
+                    if (came == c.Came && x != 0) jump = Math.Max(jump, Math.Sqrt((c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y)) - c.Speed / 60);
+                    if (Apart(c, there) > 50) continue;                  // it has just come into the world again there
+                    worst = Math.Max(worst, Apart(c, there) - there.Speed * (lag * 1.3 + .15));
+                    seen++;
+                }
+            }
+        });
+        output.WriteLine($"seen {seen}, wrong {worst:F2} m, jump {jump:F2} m, clock {clock:F3} s, host sends {(all[0].Party.Sent - sent) / 20 / 2} bytes/s to each, guest {(all[1].Party.Sent - began) / 20}");
+        // its dents have to stay on a car as long as the host has the same one
+        foreach (var c in all[1..]) Assert.InRange(c.Renewed.Count, 0, all[0].Renewed.Count);
+        foreach (var c in all) Assert.Equal(all[0].Cars.All.Count(o => o.Doing != Doing.Away), c.Cars.All.Count(o => o.Doing != Doing.Away), 2.0);
+        Assert.InRange(worst, 0, 1.5);
+        Assert.InRange(jump, 0, .25);
+        Assert.InRange(clock, 0, .1);
+    }
+
+    /// <summary>Whoever hits a car of the traffic, all see it pushed to the same place, and later it drives on.</summary>
+    [Theory, InlineData(0, .03), InlineData(1, .03), InlineData(1, .1)]
+    public void A_car_that_somebody_hits_is_pushed_for_all(int who, double lag)
+    {
+        var (net, all) = Begin(1, lag, .02, (new(100, 60), 0), (new(110, 60), 0));
+        var way = Lane(all[0].Cars, 45);
+        var at = way.At(way.Closest(45, 0).S);
+        all[0].Cars.Put(all[0].Cars.All[0], way.Closest(45, 0).S, 0, way);
+        var hits = all[who].Car;
+        hits.Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
+        Run(net, all, .3);
+        Assert.Equal(all[0].Cars.All[0].Doing, all[1].Cars.All[0].Doing);
+        hits.Shove(new(14, 0), default);
+        var (a, b) = (all[0].Cars.All[0], all[1].Cars.All[0]);
+        double from = a.X, most = 0, jump = 0, bx = b.X, by = b.Y;
+        Vector2 slowest = new(99);
+        Run(net, all, 2.5, () =>
+        {
+            most = Math.Max(most, Math.Max(a.X, b.X) - from);
+            jump = Math.Max(jump, Math.Sqrt((b.X - bx) * (b.X - bx) + (b.Y - by) * (b.Y - by)));
+            (bx, by) = (b.X, b.Y);
+            slowest = Vector2.Min(slowest, hits.Motion.Velocity);
+        });
+        output.WriteLine($"pushed {most:F1} m, hitter down to {slowest.X:F1} m/s, now {a.Doing}/{b.Doing} by {a.By}/{b.By}, apart {Apart(a, b):F2} m, turned {a.Heading:F2}/{b.Heading:F2}, jump {jump:F2}");
+        Assert.InRange(most, 1.5, 15);
+        Assert.InRange(slowest.X, -1, 9);
+        Assert.InRange(jump, 0, .3);
+        // where it comes to lie
+        var (apart, turned) = (99.0, 0f);
+        Run(net, all, 3, () => { if (Apart(a, b) is var now && now < apart) (apart, turned) = (now, MathF.Abs(MathF.IEEERemainder(a.Heading - b.Heading, MathF.Tau))); });
+        output.WriteLine($"lies {apart:F3} m apart, turned {turned:F3}");
+        Assert.InRange(apart, 0, .03);
+        Assert.InRange(turned, 0, .02f);
+        hits.Place(new(110, 45), 0);
+        Run(net, all, 25);
+        output.WriteLine($"later {a.Doing}/{b.Doing} {a.Why}, by {a.By}/{b.By}, {a.X:F1} and {b.X:F1}");
+        Assert.Equal((Doing.Driving, 0), (a.Doing, a.By));
+        Assert.InRange(Apart(a, b), 0, 8);
+    }
+
+    static Link Lane(Cars cars, float x) => cars.Map.Hub(0).Links.First(l => l.Kind == LinkKind.Lane && l.Road == "Omote" && l.Way(l.Length / 2).X > .9f && l.Closest(x, 0).Far < 6 && l.X + l.At(0).X < x - 2 && l.X + l.At(l.Length).X > x + 8);
+
+    /// <summary>Two hit the same car, one after the other: it ends up in one place.</summary>
+    [Fact]
+    public void Two_hit_the_same_car()
+    {
+        var (net, all) = Begin(1, .05, .03, (new(100, 60), 0), (new(110, 60), 0), (new(120, 60), 0));
+        var way = Lane(all[0].Cars, 45);
+        var at = way.At(way.Closest(45, 0).S);
+        var c = all[0].Cars.All[0];
+        all[0].Cars.Put(c, way.Closest(45, 0).S, 0, way);
+        Run(net, all, .5);
+        foreach (var (who, wait) in new[] { (1, .4), (2, .4), (0, .4), (2, 3) })
+        {
+            all[who].Car.Place(new((float)c.X - 8, (float)c.Y + .2f), 0, at.Z);
+            all[who].Car.Shove(new(13, 0), default);
+            Run(net, all, wait);
+            all[who].Car.Place(new(100 + who * 10, 60), 0);
+            Run(net, all, .2);
+        }
+        double apart = 99;
+        Run(net, all, 4, () => apart = Math.Min(apart, all.Max(o => Apart(o.Cars.All[0], c))));
+        output.WriteLine($"apart by {apart:F3}");
+        Assert.InRange(apart, 0, .03);
+        Assert.Equal(0, c.By);
+    }
+
+    /// <summary>Two who are far from each other share the cars out, and one who jumps finds some at once, none of them before anybody's eyes.</summary>
+    [Fact]
+    public void Everybody_has_cars_around()
+    {
+        var set = TinyTown.Settings(20, 1);
+        (set.ComeAt, set.GoAt) = (250, 330);
+        var things = new Movables(Cars.Bodies(set), Things.Kinds);
+        var cars = new Cars(new RoadMap(TinyTown.Region), set, things) { World = TinyTown.Ground };
+        Player At(double x, double y) => new(x, y, .3f, 0, 3, 1.5f, default);
+        void Go(double seconds, params Player[] others) { for (double t = 0; t < seconds; t += Car.Step) cars.Move(At(65, 50), others); }
+        int Near(double x, double y) => cars.All.Count(c => c.Doing != Doing.Away && Math.Abs(c.X - x) + Math.Abs(c.Y - y) < 300);
+        Go(5);
+        Assert.Equal(0, Near(760, 30));
+        int here = Near(65, 50);
+        Go(5, At(70, 50));                                              // beside the first one: nothing to do
+        Assert.InRange(Near(65, 50), here - 3, 20);
+        var came = cars.All.Select(c => c.Came).ToArray();
+        Go(1, At(760, 30));
+        output.WriteLine($"{here} before, then {Near(65, 50)} and {Near(760, 30)}");
+        Go(30, At(760, 30));
+        output.WriteLine($"30 s later {Near(65, 50)} and {Near(760, 30)}");
+        Assert.InRange(Near(760, 30), 5, 14);
+        Assert.InRange(Near(65, 50), 5, 14);
+        Go(60);
+        Assert.InRange(Near(65, 50), 10, 20);
+    }
+
+    [Fact]
+    public void What_others_say_about_the_traffic_may_be_anything()
+    {
+        var (net, all) = Begin(20, .01, 0, (new(65, 50), 0), (new(60, 45), 0));
+        Run(net, all, 2);
+        var luck = new Random(2);
+        foreach (var c in all)
+            for (int i = 0; i < 20000; i++)
+            {
+                var bytes = new byte[luck.Next(0, 300)];
+                luck.NextBytes(bytes);
+                c.Party.OfTraffic!(1 - c.Party.Number, bytes);
+            }
+        Run(net, all, 6);
+        foreach (var c in all) Assert.All(c.Cars.All, o => Assert.True(double.IsFinite(o.X + o.Y + o.Height + o.Heading + o.Speed)));
+        int same = all[0].Cars.All.Count(c => all[1].Cars.All[c.Number] is var o && c.Doing == o.Doing && Apart(c, o) < 5);
+        Assert.InRange(same, 17, 20);
+    }
+
+    [Fact]
+    public void A_car_arrives_as_it_was()
+    {
+        var head = new Moving.Head(123456, 789, 4000, -2000, 30);
+        foreach (var m in new[] {
+            new Moving(7, Online.Does.Drives, -1, 3, 0, 4012.345, -2600.001, 31.25f, 2, .05f, 0, default, 0, .3f),
+            new Moving(199, Online.Does.Hit, 0, 1, 2, 3999.5, -1999.25, 28, -3, .7f, 3, new(3, -4, 1), 2.5f, 0) })
+        {
+            var bytes = new byte[100];
+            var w = new Writer(bytes);
+            head.Write(ref w);
+            m.Write(ref w, head);
+            Assert.Equal(Moving.Head.Size + m.Size, w.Count);
+            var r = new Reader(w.Written);
+            Assert.Equal(head, Moving.Head.Read(ref r));
+            var n = Moving.Read(ref r, head, _ => 2);
+            Assert.True(r.Ok && r.Left == 0);
+            Assert.Equal((m.Number, m.Does, m.Signal, m.Came, m.By), (n.Number, n.Does, n.Signal, n.Came, n.By));
+            Assert.True(Math.Abs(m.X - n.X) + Math.Abs(m.Y - n.Y) < .003 && MathF.Abs(m.Height - n.Height) < .01f && MathF.Abs(m.Heading - n.Heading) < .001f && MathF.Abs(m.Pitch - n.Pitch) < .005f && MathF.Abs(m.Roll - n.Roll) < .001f);
+            Assert.True(Vector3.Distance(m.Velocity, n.Velocity) < .02f && MathF.Abs(m.Steer - n.Steer) < .01f);
+        }
+    }
+}
