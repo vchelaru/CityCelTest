@@ -168,7 +168,7 @@ public class OnlineTests
         Assert.Equal(3, host.There.Count());
         var back = Join(net, host, 4);
         Run(net, 2, null, host, b, back);
-        Assert.False(back.Joined);                                      // that may still be H, which takes as long
+        Assert.False(back.Joined);                                      // a may only have a bad line
         Run(net, 3, null, host, b, back);
         Assert.True(back.Joined);
         Assert.Equal(1, back.Number);
@@ -407,6 +407,36 @@ public class OnlineTests
         Assert.Equal("1old:Carx 1old:Paintlast 1old:Hit1", Seen(All(c)));
     }
 
+    /// <summary>What lies on a car: the last one arrives, it goes with the car, more than a byte is nothing, and who comes later hears of it once, before the hits.</summary>
+    [Fact]
+    public void All_know_what_lies_on_a_car()
+    {
+        var net = new Net(.02);
+        var host = new Host(net.Wire(1), Files, "");
+        var (a, b) = (Join(net, host, 2), Join(net, host, 3));
+        Run(net, 1, null, host, a, b);
+        All(host);
+        a.Say(Kind.Car, Text("x"));
+        a.Say(Kind.Hit, Text("1"));
+        for (int i = 0; i < 50; i++) a.Say(Kind.Load, Text($"{i % 10}"));
+        Run(net, 5, null, host, a, b);
+        var heard = All(host);
+        Assert.Equal("1:Carx 1:Hit1 1:Load0 1:Load1 1:Load2 1:Load3 1:Load9", Seen(heard));
+        Assert.Equal(Seen(heard), Seen(All(b).Where(h => h.Kind != Kind.Comes).ToList()));
+        Force(a, Kind.Load, new byte[900]);
+        Run(net, 1, null, host, a, b);
+        foreach (var p in new Party[] { host, b }) Assert.Empty(Assert.Single(All(p)).Data);
+        a.Say(Kind.Load, Text("3"));
+        host.Say(Kind.Car, Text("y"));
+        host.Say(Kind.Load, Text("2"));
+        host.Say(Kind.Car, Text("z"));
+        Run(net, 2, null, host, a, b);
+        b.Dispose();
+        var c = Join(net, host, 4);
+        Run(net, 1, null, host, a, c);
+        Assert.Equal("0old:Carz 1old:Carx 1old:Load3 1old:Hit1", Seen(All(c)));
+    }
+
     [Fact]
     public void An_address_that_is_made_up_gets_one_short_answer_and_nobody_hears_of_it()
     {
@@ -510,6 +540,39 @@ public class OnlineTests
         while (clock.Elapsed.TotalSeconds < 5 && !(host[1]?.Car.Any == true && a.There.Count() == 2)) { host.Step(clock.Elapsed.TotalSeconds); a.Step(clock.Elapsed.TotalSeconds); Thread.Sleep(1); }
         Assert.True(host[1]?.Car.Any);
         Assert.Equal(2, a.There.Count());
+    }
+
+    /// <summary>The program of one of them does nothing for longer than anybody may be silent, as while H loads the city on a slow computer. It stays, unless its program is dead or hangs for good. The clock goes four times as fast.</summary>
+    [Theory, InlineData(true, 60), InlineData(false, 60), InlineData(true, 0), InlineData(false, 0), InlineData(true, 1), InlineData(false, 1)]
+    public void Who_stands_still_for_long_stays_and_who_is_dead_or_hangs_is_gone(bool hostStands, double hangs)
+    {
+        using var hosts = new UdpWire(new(IPAddress.Loopback, 0));
+        using var host = new Host(hosts, Files, "");
+        using var a = new Joining(new UdpWire(new(IPAddress.Loopback, 0)), new IPEndPoint(IPAddress.Loopback, hosts.Port).Serialize(), host.Code, Files, "", 0);
+        Party stands = hostStands ? host : a, other = hostStands ? a : host;
+        other.KeepAlive();
+        if (hangs > 0) stands.KeepAlive(hangs);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double Now() => clock.Elapsed.TotalSeconds * 4;
+        void Go(double seconds, params Party[] all)
+        {
+            for (double end = Now() + seconds; Now() < end; Thread.Sleep(1)) foreach (var p in all) p.Step(Now());
+        }
+        Go(4, host, a);
+        Assert.Equal((2, 2), (host.There.Count(), a.There.Count()));
+        Go(Party.Silence - 2, other);
+        Assert.Equal((2, Why.None), (host.There.Count(), a.Over));
+        Go(8, other);                                                   // 14 s in all, or 3.5 of the real ones
+        if (hangs < 60)
+        {
+            Assert.Equal((hostStands ? 2 : 1, hostStands ? Why.Lost : Why.None), (host.There.Count(), a.Over));
+            return;
+        }
+        Go(2, host, a);
+        Assert.Equal((2, 2, Why.None), (host.There.Count(), a.There.Count(), a.Over));
+        stands.Say(Kind.Car, Text("kei"));
+        Go(2, host, a);
+        Assert.Contains(All(other), h => h.Kind == Kind.Car && h.From == stands.Number);
     }
 }
 

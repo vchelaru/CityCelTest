@@ -56,13 +56,11 @@ public sealed partial class CityGame
     }
 
     /// <summary>What the keys and the pad do for the screen with the cars. Whether they were for it.</summary>
-    bool ChooseCar(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad)
+    bool ChooseCar(KeyboardState keys, KeyboardState last)
     {
-        bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
-        int Way(Buttons plus, Buttons minus) => (Pushed(plus) ? 1 : 0) - (Pushed(minus) ? 1 : 0);
         bool was = _carMenu.Open;
-        if (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || Pushed(Buttons.X)) ShowCars(!was);
-        else if (was && _carMenu.Keys(keys, last, Way(Buttons.DPadRight, Buttons.DPadLeft), Way(Buttons.DPadDown, Buttons.DPadUp), Pushed(Buttons.A)))
+        if (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X || was && _push.B) ShowCars(!was);
+        else if (was && _carMenu.Keys(keys, last, _push.Right, _push.Down, _push.A))
         {
             _carMenu.Close();
             if (_carMenu.Chosen != _driven) Change(_carMenu.Chosen);

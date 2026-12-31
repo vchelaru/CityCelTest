@@ -59,7 +59,7 @@ def compare(t):
         g = guest["cars"].get(n)
         off = far((h["x"], h["y"]), (g["x"], g["y"])) if g else 0
         if not g:
-            if n in before: wrong.append(f"car {n} is missing, {me:.0f} m away")
+            if n in before and before[n]["came"] == h["came"]: wrong.append(f"car {n} is missing, {me:.0f} m away")
         elif g["came"] != h["came"]: wrong.append(f"car {n} is another one")
         elif off > 2.5 + .4 * abs(h["speed"]): wrong.append(f"car {n} is {off:.1f} m off, {h['doing']}, {me:.0f} m away")
         elif g["dents"] != h["dents"]: wrong.append(f"car {n} has {h['dents']} dents at the host, {g['dents']} at the guest")

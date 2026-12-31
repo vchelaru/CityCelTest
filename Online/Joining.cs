@@ -131,6 +131,8 @@ public sealed class Joining : Party
         }
     }
 
+    private protected override void SayAlive() => _link?.Lives();
+
     public override void Dispose()
     {
         _link?.Bye();

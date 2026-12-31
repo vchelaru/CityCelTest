@@ -106,7 +106,9 @@ public class PictureTests
             "there: destination none, line none, map False, car is elsewhere",
             "quest: destination none, line 160,50, map False, car stands",
             "A: the line leads there",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere"], text.Split('\n'));
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere",
+            "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
+            "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
 
     [Fact]

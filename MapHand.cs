@@ -13,6 +13,7 @@ public readonly record struct MapTarget(Flat At, Flat Place, string Name);
 public sealed class MapHand
 {
     const float Speed = 760, Edge = 120, Near = 26, Apart = 6;                    // pixels in a window of 1280 x 720: for each second, the ring from the edge, the ring from a target, a drag from a click
+    const float Twice = .4f;                 // s between the two clicks of a double click
 
     int _width, _height;
     float _unit = 1;
@@ -21,6 +22,8 @@ public sealed class MapHand
 
     Flat? _pressed;                          // where the mouse button went down
     bool _drags;
+    Flat? _clicked;                          // the click before, for so long that another one makes it a double click
+    float _since;
     double _wheel;                           // of the zoom that is still to come
     Flat _wheelAt;
     Flat? _ring;
@@ -31,6 +34,8 @@ public sealed class MapHand
     public Flat Ring => _ring ?? default;
     /// <summary>What the ring lies on.</summary>
     public MapTarget? On { get; private set; }
+    /// <summary>What the last step chose is a place to go to at once: the second click of a double click, or X.</summary>
+    public bool Fast { get; private set; }
     /// <summary>In the last step the map moved or zoomed, or it will go on to.</summary>
     public bool Moves { get; private set; }
 
@@ -39,7 +44,7 @@ public sealed class MapHand
     {
         (_width, _height, _unit, _whole) = (width, height, MapLabels.Unit(width, height), whole);
         View = view.Within(whole, width, height);
-        (_pressed, _drags, _wheel, _ring, On, Pad, Moves) = (null, false, 0, null, null, pad, false);
+        (_pressed, _drags, _clicked, _wheel, _ring, On, Pad, Moves, Fast) = (null, false, null, 0, null, null, pad, false, false);
     }
 
     /// <summary>The window has another size: the land in its middle stays there.</summary>
@@ -57,10 +62,12 @@ public sealed class MapHand
 
     void Zoom(Flat at, double by) => View = View.Zoom(at, Math.Clamp(View.Scale * by, _whole.Scale, Most) / View.Scale).Within(_whole, _width, _height);
 
-    /// <summary>One frame. car: where it is on the land. targets: what the ring settles on. Gives the pixel that was chosen, with a click or with A.</summary>
+    /// <summary>One frame. car: where it is on the land. targets: what the ring settles on. Gives the pixel that was chosen, with a click, A or X.</summary>
     public Flat? Step(KeyboardState keys, MouseState mouse, MouseState last, GamePadState pad, GamePadState lastPad, float deadZone, IReadOnlyList<MapTarget> targets, Flat car, float seconds)
     {
         var before = View;
+        Fast = false;
+        if ((_since += seconds) > Twice) _clicked = null;
         var chosen = Mouse(mouse, last);
         float Axis(Keys plus, Keys other, Keys minus, Keys otherMinus) => (keys.IsKeyDown(plus) || keys.IsKeyDown(other) ? 1 : 0) - (keys.IsKeyDown(minus) || keys.IsKeyDown(otherMinus) ? 1 : 0);
         var go = new Flat(Axis(Keys.D, Keys.Right, Keys.A, Keys.Left), Axis(Keys.S, Keys.Down, Keys.W, Keys.Up)) * (Speed * _unit * seconds);
@@ -94,7 +101,10 @@ public sealed class MapHand
             return null;
         }
         _pressed = null;
-        return _drags ? null : from;
+        if (_drags) { _clicked = null; return null; }
+        Fast = _clicked is { } first && Flat.Distance(first, from) <= Apart * _unit;
+        (_clicked, _since) = (Fast ? null : from, 0);
+        return from;
     }
 
     Flat? Gamepad(GamePadState pad, GamePadState last, float deadZone, IReadOnlyList<MapTarget> targets, Flat car, float seconds)
@@ -102,7 +112,7 @@ public sealed class MapHand
         Flat left = new(pad.ThumbSticks.Left.X, -pad.ThumbSticks.Left.Y);
         float push = Live(left.Length()), zoom = pad.ThumbSticks.Right.Y;
         zoom = MathF.Sign(zoom) * Live(MathF.Abs(zoom));
-        bool chooses = pad.IsButtonDown(Buttons.A) && last.IsButtonUp(Buttons.A), shown = Pad;
+        bool fast = pad.IsButtonDown(Buttons.X) && last.IsButtonUp(Buttons.X), chooses = fast || pad.IsButtonDown(Buttons.A) && last.IsButtonUp(Buttons.A), shown = Pad;
         if (push > 0 || zoom != 0 || chooses) Pad = true;
         if (!Pad) { On = null; return null; }
         var free = MapLabels.Free(_width, _height);
@@ -123,7 +133,9 @@ public sealed class MapHand
         if (zoom != 0) Zoom(ring, Math.Exp(zoom * 2 * seconds));
         _ring = ring;
         On = Closest();
-        return chooses && shown ? On?.At ?? ring : null;
+        if (!chooses || !shown) return null;
+        Fast = fast;
+        return On?.At ?? ring;
 
         float Live(float x) => Math.Clamp((x - deadZone) / (1 - deadZone), 0, 1);
         MapTarget? Closest() => Find(ring, targets, Near);

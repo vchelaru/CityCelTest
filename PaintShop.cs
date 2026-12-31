@@ -14,6 +14,7 @@ public sealed partial class CityGame
     PaintMenu _paintMenu = null!;
     PaintLook?[] _forSale = [];                                          // as the cards: the first is the look that the car came with
     int _toldDamage;                                                     // what the panel says
+    bool _toldButton;
 
     internal PaintMenu PaintMenu => _paintMenu;
 
@@ -32,12 +33,12 @@ public sealed partial class CityGame
     }
 
     /// <summary>Why the car isn't painted now, or null.</summary>
-    string? TooDamaged() => PaintJobs.Refuses(_paintPlan, _toldDamage = DamagePercent) ? $"Damage {_toldDamage} %, limit {_paintPlan.Limit} %. Repair it first (shop or F)" : null;
+    string? TooDamaged() => PaintJobs.Refuses(_paintPlan, _toldDamage = DamagePercent) ? $"Damage {_toldDamage} %, limit {_paintPlan.Limit} %. Repair it first (shop or {((_toldButton = ButtonsLast) ? "D-pad down" : "F")})" : null;
 
     /// <summary>While playing together the car can be hit here.</summary>
     void FollowDamage()
     {
-        if (_forSale.Length > 0 && _toldDamage != DamagePercent) _paintMenu.Change(Looks(), _purse.Money, TooDamaged());
+        if (_forSale.Length > 0 && (_toldDamage != DamagePercent || _toldButton != ButtonsLast)) _paintMenu.Change(Looks(), _purse.Money, TooDamaged());
     }
 
     PaintMenu.Look[] Looks() => Array.ConvertAll(_forSale, l => new PaintMenu.Look(l?.Name ?? FirstName(_driven, Me), _paintJobs.Costs(DrivenFile, l), _paintJobs.Owns(DrivenFile, l),
@@ -65,7 +66,7 @@ public sealed partial class CityGame
     bool InPaintShop(KeyboardState keys, KeyboardState last)
     {
         var before = OwnCoat(_driven);
-        var order = _paintMenu.Press(keys, last);
+        var order = _paintMenu.Press(keys, last, _push);
         if (OwnCoat(_driven) != before) Recolor();
         if (order == PaintMenu.Order.Leave) LeaveShop();
         else if (order == PaintMenu.Order.Paint && TooDamaged() == null && _paintJobs.Paint(DrivenFile, _forSale[_paintMenu.Marked]))

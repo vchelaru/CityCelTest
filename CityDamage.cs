@@ -5,6 +5,7 @@ using CityGen;
 using Damage;
 using Effects;
 using Microsoft.Xna.Framework.Graphics;
+using Stories;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace CityCelTest;
@@ -13,15 +14,17 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     readonly Dictionary<string, Task<Tuple<uint, uint>>> _paints = new();
-    readonly Dictionary<string, Task<BentCar>> _bends = new();           // by file: made ahead, because that takes a while
-    readonly Dictionary<string, Task<RainSkin>> _skins = new();          // of the whole cars
+    readonly Dictionary<(string File, LoadSize? Load), Task<BentCar>> _bends = new();         // with what the car carries: made ahead, because that takes a while
+    readonly Dictionary<(string File, LoadSize? Load), Task<RainSkin>> _skins = new();        // of the whole cars
+    readonly Dictionary<(string File, LoadSize Load), (Task<CelModel> Model, List<Action<GraphicsDevice>> Upload)> _loaded = new();      // the whole cars with what they carry
+    LoadSize? _load;                                                     // what the driven car carries, as far as it can be seen
     readonly Dictionary<string, CarDamage> _damage = new();
     readonly Dictionary<string, BentLook> _looks = new();
     readonly List<Hit> _hits = new();                                    // since the last time that the shape was worked out
     long _struck;                                                        // when the first of them was
     (BentLook Of, Task<RainSkin> Skin, long Began)? _skinning;                       // of a bent car, see Skin
     Task<BentLook>? _bending;                                                // off the thread that draws, because it takes longer than a frame
-    (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
+    (int Car, CelModel Whole, CelModel Shown)? _dressed;                     // which car of the scene looks bent or carries something now
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
     internal sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, Shatter[] Shatters)
@@ -33,6 +36,7 @@ public sealed partial class CityGame
         public volatile bool Over;
         /// <summary>For the recording, until it is shown: when the first hit was, how many there were, and the milliseconds that each part took.</summary>
         public (long Struck, int Hits, double Waited, double Prepared, double Bending, double Model)? Took;
+        public LoadSize? Load;
         /// <summary>The lamps that shine while it brakes, for a car of another player.</summary>
         public CelModel? Brakes;
     }
@@ -43,28 +47,54 @@ public sealed partial class CityGame
     /// <summary>Makes what the car needs to bend, and tries it once so that the first hit is as fast as the others.</summary>
     void PrepareDamage() => PrepareDamage(_driven);
 
-    void PrepareDamage(int which)
+    void PrepareDamage(int which, LoadSize? load = null)
     {
         var (file, values) = _cars[which];
-        if (_bends.ContainsKey(file)) return;
+        if (_bends.ContainsKey((file, load))) return;
         var palette = _scene.Palette;
-        _paints[file] = Beside.Do(Paint());
-        _bends[file] = Beside.Do(Steps());
-        var whole = _scene.Cars[which].Body.Model;
-        _skins[file] = Beside.Do(RainSkin.Of(whole));
-        if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
+        string? on = load is { } size ? CityFiles.Model(CityFiles.Load(values, size)!) : null;
+        if (load == null) _paints[file] = Beside.Do(Paint());
+        _bends[(file, load)] = Beside.Do(Steps());
+        var whole = load == null ? Task.FromResult(_scene.Cars[which].Body.Model) : LoadedModel(which, load.Value).Model;
+        _skins[(file, load)] = Beside.Do(Skin());
+        if (Beside.Alone && load == null) (_, _) = (Beside.Wait(_bends[(file, load)]), Beside.Wait(_skins[(file, load)]));                     // while the city loads
+
+        IEnumerable<RainSkin?> Skin() { foreach (var skin in RainSkin.Of(Beside.Wait(whole))) yield return skin; }
 
         // the color of its chips, long before all of it can bend
         IEnumerable<Tuple<uint, uint>> Paint() { yield return BentCar.PaintOf(CityFiles.Model(values.Body), palette).ToTuple(); }
 
         IEnumerable<BentCar?> Steps()
         {
-            var bend = new BentCar(CityFiles.Model(values.Body), values, palette);
+            var bend = new BentCar(CityFiles.Model(CityFiles.Body(values, load)), values, palette, on);
             yield return null;
             foreach (var _ in Bend(file, bend, new CarDamage(bend.Body), [new(new(values.Length / 2, 0, .5f), -Vector3.UnitX, 12)])) yield return null;
             yield return bend;
         }
     }
+
+    /// <summary>A whole car with a package on it, read beside the game when it is first needed.</summary>
+    (Task<CelModel> Model, List<Action<GraphicsDevice>> Upload) LoadedModel(int which, LoadSize load)
+    {
+        var (file, values) = _cars[which];
+        if (_loaded.TryGetValue((file, load), out var known)) return known;
+        List<Action<GraphicsDevice>> upload = [];
+        return _loaded[(file, load)] = (Beside.Do(CelModel.Steps(upload.Add, CityFiles.Model(CityFiles.Body(values, load)), _scene.Palette, CityFiles.Model(CityFiles.Load(values, load)!))), upload);
+    }
+
+    /// <summary>The same, once it can be drawn. Until then null.</summary>
+    CelModel? WithLoad(int which, LoadSize load)
+    {
+        var (model, upload) = LoadedModel(which, load);
+        if (_runs.Active) Beside.Wait(model);                            // the same pictures every time
+        if (!model.IsCompleted) return null;
+        foreach (var work in upload) work(GraphicsDevice);
+        upload.Clear();
+        return Beside.Wait(model);
+    }
+
+    /// <summary>What the car carries for the quests, unless it is out of sight in there.</summary>
+    LoadSize? Carries(int which) => _story.Carries is { } size && CityFiles.Load(_cars[which].Values, size) != null ? size : null;
 
     /// <summary>All cars that are damaged, and those that can be, get the colors that materials.txt has now.</summary>
     void Repaint(Palette palette)
@@ -72,10 +102,12 @@ public sealed partial class CityGame
         Finish();
         Undress();
         HitCars.Paint(palette);
-        foreach (var (file, bend) in _bends)
+        foreach (var (model, _) in _loaded.Values) Beside.Wait(model).Dispose();
+        _loaded.Clear();                                                 // read again, in the new colors
+        foreach (var ((file, load), bend) in _bends)
         {
             Beside.Wait(bend).Paint(palette);
-            _paints[file] = Task.FromResult(bend.Result.PaintColor().ToTuple());
+            if (load == null) _paints[file] = Task.FromResult(bend.Result.PaintColor().ToTuple());
         }
         foreach (string file in _damage.Keys) Repaint(file);
     }
@@ -83,7 +115,9 @@ public sealed partial class CityGame
     /// <summary>This damaged car gets a new model, in the colors that it has now.</summary>
     void Repaint(string file)
     {
-        var look = Bend(file, _bends[file].Result, _damage[file], [], OwnCoat(_cars.FindIndex(c => c.File == file))).Last()!;
+        var load = _looks[file].Load;
+        var look = Bend(file, _bends[(file, load)].Result, _damage[file], [], OwnCoat(_cars.FindIndex(c => c.File == file))).Last()!;
+        look.Load = load;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
         (look.Skin, _looks[file].Over) = (_looks[file].Skin, true);
@@ -139,7 +173,7 @@ public sealed partial class CityGame
     RainSkin? Skin()
     {
         string file = _cars[_driven].File;
-        var whole = _skins[file];
+        var whole = _skins[(file, _load)];
         if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
         if (Falls > 0 && Damaged is { Fits: false } bent)
         {
@@ -179,40 +213,50 @@ public sealed partial class CityGame
         look.Model.Dispose();
     }
 
-    /// <summary>Draws the car as it is bent, a frame or two after the hit.</summary>
+    /// <summary>Draws the car as it is bent, a frame or two after the hit, and with what it carries.</summary>
     void Dress()
     {
         string file = _cars[_driven].File;
         if (_bending is { IsCompleted: true }) Finish();
-        if (_bending == null && _hits.Count > 0)
+        if (Carries(_driven) is var load && load != _load)
+        {
+            _load = load;
+            TellLoad();
+        }
+        PrepareDamage(_driven, _load);
+        if (_bending == null && (_hits.Count > 0 || Damaged is { } now && now.Load != _load))
         {
             Hit[] hits = [.. _hits];
             _hits.Clear();
-            var bend = _bends[file];
+            var bend = _bends[(file, load)];
             var paint = OwnCoat(_driven);
-            long struck = _struck, began = Stopwatch.GetTimestamp();
+            long struck = hits.Length > 0 ? _struck : 0, began = Stopwatch.GetTimestamp();
             _bending = Beside.Do(Steps());
 
             IEnumerable<BentLook?> Steps()
             {
                 var bent = Beside.Wait(bend);
                 double prepared = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
-                if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
+                // with something else on it, it is another body that had the same hits
+                if (!_damage.TryGetValue(file, out var car) || car.Body != bent.Body) _damage[file] = car = new(bent.Body, car?.Events, _effects.Settings.PartsAmount);
                 car.Sheds = _effects.Settings.PartsAmount;
                 foreach (var look in Bend(file, bent, car, hits, paint))
                 {
                     if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };
+                    if (look != null) look.Load = load;
                     yield return look;
                 }
             }
             if (_runs.Active) Finish();                                  // the same pictures every time
         }
-        if (_dressed?.Look == Damaged) return;
+        var shown = Damaged?.Model ?? (_load is { } size ? WithLoad(_driven, size) : null);
+        if (_dressed?.Shown == shown) return;
         Undress();
-        if (Damaged is not { } look) return;
+        if (shown == null) return;
         var body = _scene.Cars[_driven].Body;
-        _dressed = (_driven, body.Model, look);
-        body.Become(look.Model);
+        _dressed = (_driven, body.Model, shown);
+        body.Become(shown);
+        if (Damaged is not { } look) return;
         if (look.Took is { Struck: > 0 } t) Session?.Bent(file, t.Hits, Stopwatch.GetElapsedTime(t.Struck).TotalMilliseconds, t.Waited, t.Prepared, t.Bending, t.Model);
         look.Took = null;
     }
@@ -235,12 +279,12 @@ public sealed partial class CityGame
         _looks[look.File] = look;
         Dented?.Invoke(look.Condition);
         if (old == null) return;
-        if (_dressed?.Look == old) Undress();
+        if (_dressed?.Shown == old.Model) Undress();
         old.Over = true;
         old.Model.Dispose();
     }
 
-    /// <summary>The model of a car of the scene without its dents.</summary>
+    /// <summary>The model of a car of the scene without its dents and what it carries.</summary>
     CelModel Whole(int car) => _dressed is { } d && d.Car == car ? d.Whole : _scene.Cars[car].Body.Model;
 
     void Undress()

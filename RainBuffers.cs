@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
 
 namespace CityCelTest;
 
@@ -14,8 +15,11 @@ public sealed class RainBuffers : IDisposable
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectParameter _color, _lies, _white;
+    readonly EffectParameter _color, _lies, _white, _decksAt, _deckMap;
     readonly Kind _rain, _hail;
+    readonly HailDecks _above = new();
+    Texture2D? _decks;
+    HalfVector2[] _part = [];
 
     /// <summary>How much hail lies on the ground, 0 to 1. More than 0: the ground gets white, also far away, see Hailed in Cel.fx.</summary>
     public float Lies { get; private set; }
@@ -49,6 +53,7 @@ public sealed class RainBuffers : IDisposable
         _device = device;
         (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
         (_lies, _white) = (fx.Parameters["HailLies"], fx.Parameters["HailWhite"]);
+        (_decksAt, _deckMap) = (fx.Parameters["DecksAt"], fx.Parameters["DeckMap"]);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
@@ -61,6 +66,7 @@ public sealed class RainBuffers : IDisposable
         _index.Dispose();
         _rain.Places?.Dispose();
         _hail.Places?.Dispose();
+        _decks?.Dispose();
     }
 
     /// <summary>Where a coordinate of the world is among the cells of so many meters.</summary>
@@ -91,6 +97,22 @@ public sealed class RainBuffers : IDisposable
         float room = Hail.Room(plan, rain) * .39f;
         _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
         _white.SetValue(new Vector3(plan.Large / 100, .026f, .7f));
+    }
+
+    /// <summary>After Take, while hail lies: what keeps the ground clean. world: counted from origin. of: when it is another one, the world has changed. all: at once, for a single picture.</summary>
+    public void Cover(World world, object of, Vector3 eye, System.Numerics.Vector2 origin, bool all)
+    {
+        if (Lies == 0) return;
+        _decks ??= new Texture2D(_device, HailDecks.Size, HailDecks.Size, false, SurfaceFormat.HalfVector2);
+        _above.Follow((double)eye.X + origin.X, (double)eye.Y + origin.Y, of, (x, y) => world.DeckAt(new((float)(x - origin.X), (float)(y - origin.Y))), (x, y, wide, high) =>
+        {
+            if (_part.Length < wide * high) _part = new HalfVector2[wide * high];
+            for (int j = 0; j < high; j++) for (int i = 0; i < wide; i++) _part[j * wide + i] = new(_above.Map[(y + j) * HailDecks.Size + x + i].X, _above.Map[(y + j) * HailDecks.Size + x + i].Y);
+            _decks.SetData(0, new Rectangle(x, y, wide, high), _part, 0, wide * high);
+        }, all);
+        static float Among(double at) => (float)(at / HailDecks.Size - Math.Floor(at / HailDecks.Size));
+        _decksAt.SetValue(new Vector4(Among(origin.X), Among(origin.Y), (float)(_above.Middle.X - origin.X), (float)(_above.Middle.Y - origin.Y)));
+        _deckMap.SetValue(_decks);
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>

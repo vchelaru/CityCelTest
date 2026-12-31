@@ -159,6 +159,17 @@ public sealed class Story
     /// <summary>What to do now, of an active quest.</summary>
     public Step? Active(Quest quest) => _progress.GetValueOrDefault(quest.Name) is { State: QuestState.Active } p ? quest.Steps[Math.Min(p.Step, quest.Steps.Length - 1)] : null;
 
+    /// <summary>What the car carries for the active quests, the largest if there are several.</summary>
+    public LoadSize? Carries
+    {
+        get
+        {
+            LoadSize? most = null;
+            foreach (var quest in Book.Quests) if (Active(quest)?.Carries is { } size && !(size <= most)) most = size;
+            return most;
+        }
+    }
+
     public void Follow(Quest quest)
     {
         if (Active(quest) == null) return;

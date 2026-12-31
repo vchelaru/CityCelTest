@@ -148,8 +148,8 @@ sealed class WorldMap
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
-        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     B or Back: close the map"
-            : "Click: set or remove your destination     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     X: go there at once     B or Back: close the map"
+            : "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
         var wide = font.MeasureString(keys);
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
         sprites.DrawString(font, keys, new Vector2((window.X - wide.X * size) / 2, (below + window.Y - wide.Y * size) / 2), Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);

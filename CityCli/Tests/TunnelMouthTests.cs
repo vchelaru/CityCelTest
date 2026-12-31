@@ -128,6 +128,28 @@ public class TunnelMouthTests
         Assert.True(wrong.IsEmpty, $"{wrong.Count}\n" + string.Join("\n", wrong.Order().Take(12)));
     }
 
+    /// <summary>Hail stays on the road up to the mouth, and none lies in the tunnel.</summary>
+    [Fact]
+    public void The_road_in_a_tunnel_is_dry()
+    {
+        var mouths = All;
+        int inside = 0, outside = 0;
+        foreach (var m in new CityMesh(Real.Value, Folder.Materials).Roads(null).Where(m => m is { Land: true }))
+            foreach (var c in m!.Corners)
+            {
+                var at = c.Position + new Vector3(m.From.X, m.From.Y, 0);
+                foreach (var mouth in mouths)
+                {
+                    if (Vector3.DistanceSquared(at, mouth.At(0, 0, 0)) > 40 * 40) continue;
+                    var (deep, x, z) = mouth.From(at);
+                    if (Math.Abs(x) > 3 || Math.Abs(z) > .1 || Math.Abs(deep) is < 6 or > 30) continue;
+                    Assert.True(c.Mid.A == GroundPaint.Dry == deep > 0, $"{mouth}: {deep} m in, {x} to the side");
+                    if (deep > 0) inside++; else outside++;
+                }
+            }
+        Assert.True(inside > mouths.Length && outside > mouths.Length, $"{inside} corners inside, {outside} outside");
+    }
+
     /// <summary>The lines in the rock around a mouth went on across its opening and into the tunnel, where there is no rock.</summary>
     [Fact]
     public void NoLineCrossesTheOpeningOfATunnel()

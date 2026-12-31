@@ -7,7 +7,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The open map in the game, and the destination that a click or A sets on it: on the closest road, or where a sign or a goal of a quest stands for. The line leads there as to a quest.
-/// It goes when the car arrives, or with a click on its flag. Only this computer knows of it.
+/// It goes when the car arrives, or with a click on its flag. Only this computer knows of it. A double click or X puts the car there at once.
 /// </summary>
 public sealed partial class CityGame
 {
@@ -16,6 +16,8 @@ public sealed partial class CityGame
     /// <summary>Where the player wants to go.</summary>
     internal Flat? Destination { get; private set; }
     IEnumerator<Flat?>? _toRoad;             // looks for the road closest to it
+
+    (Flat Place, Flat? Destination, IEnumerator<Flat?>? ToRoad)? _click;     // the last click, and what it replaced: a double click takes that back
 
     /// <summary>Where the line leads: the player's own destination first, and then that of the quest.</summary>
     Flat? Leads => Destination ?? Goal;
@@ -27,9 +29,22 @@ public sealed partial class CityGame
     {
         _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
         if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is not { } at) return;
+        if (_worldMap.Hand is { Fast: true, Pad: false } && _click is { } first)
+        {
+            (Destination, _toRoad, _click) = (first.Destination, first.ToRoad, null);
+            BeginJump(Jump(first.Place));
+            return;
+        }
         var sign = _worldMap.Hand.Under(at, _worldMap.Targets)?.Place;
         bool again = Destination is { } old && (sign == old || WorldMap.OnFlag(_worldMap.Now.ToPicture(old.X, old.Y), at, WindowSize));
-        (Destination, _toRoad) = (again ? null : sign ?? _worldMap.Now.ToLand(at), null);
+        var place = again ? Destination!.Value : sign ?? _worldMap.Now.ToLand(at);
+        if (_worldMap.Hand.Fast)
+        {
+            BeginJump(Jump(place));
+            return;
+        }
+        _click = (place, Destination, _toRoad);
+        (Destination, _toRoad) = (again ? null : place, null);
         if (!again && sign == null) _toRoad = Road(Destination!.Value).GetEnumerator();
     }
 
