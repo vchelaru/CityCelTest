@@ -98,7 +98,7 @@ public sealed partial class CityGame : Game, ITogether
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
 
@@ -143,6 +143,9 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
     public static CityGame Take(CityRuns runs) => Take(runs, null);
     public static CityGame Take(MapOrder map) => Take(new CityRuns(Array.Empty<string>()), map);
+
+    /// <summary>A region just built from the plan, with what else the game has on the land. From then on these places are among its hubs.</summary>
+    public static BuiltRegion Play(Region region) => new(Valley.AddTo(Ramps.AddTo(region)), Ramps, Valley);
 
     static CityGame Take(CityRuns runs, MapOrder? map)
     {

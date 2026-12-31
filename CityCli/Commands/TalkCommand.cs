@@ -34,7 +34,7 @@ static class TalkCommand
         Blender.Export(City.ToExport(region));
         int pick = 0;
         var taken = new List<string>();
-        CityGame.Take(new CityRuns(Enumerable.Range(1, Most).Select(i => new CityRuns.Shot($"{name}_{i:00}", $"{name} {i}", lane.Position.X, lane.Position.Y, lane.Heading * 180 / MathF.PI, Talk: game => Step(game, i))), folder, time, size: size));
+        CityGame.Take(new CityRuns(Enumerable.Range(1, Most).Select(i => new CityRuns.Shot($"{name}_{i:00}", $"{name} {i}", lane.Position.X, lane.Position.Y, lane.Heading * 180 / MathF.PI, Talk: game => Step(game, i))), folder, time, size: size) { Built = CityGame.Play(region) });
         return (string.Join('\n', taken), 0);
 
         // one page further, and after the end one picture of what it left

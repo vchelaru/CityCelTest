@@ -18,7 +18,7 @@ static class ShotCommand
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "shots"));
         var missing = City.ToExport(region);
         Blender.Export(missing);
-        CityGame.Take(new CityRuns(shots, folder, time));
+        CityGame.Take(new CityRuns(shots, folder, time) { Built = CityGame.Play(region) });
         return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + string.Join("\n", shots.Select(s => Path.Combine(folder, s.Name + ".png"))), 0);
     }
 
