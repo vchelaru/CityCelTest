@@ -32,7 +32,15 @@ public sealed partial class CityGame
         var s = _car.State;
         var v = _car.Values;
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
-        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), _day.Look);
+        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray));      // no evening gold on them
+    }
+
+    static Flat3 Gray(Flat3 c, float share)
+    {
+        float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
+        // a plain gray looks brown beside the blue of the night
+        var tone = Flat3.Lerp(new(.93f, .98f, 1.06f), new(.82f, .9f, 1.7f), Math.Clamp(1 - bright / .4f, 0, 1));
+        return Flat3.Lerp(c, tone * bright, share);
     }
 
     /// <summary>The colors of the day under the gray sky of the rain.</summary>
@@ -40,11 +48,7 @@ public sealed partial class CityGame
     {
         float gray = Haze.Wet * _cloudPlan!.Rain.Gray;
         if (gray == 0) return day;
-        for (int i = 0; i < _wet.Sky.Length; i++)
-        {
-            var c = day.Sky[i];
-            _wet.Sky[i] = Flat3.Lerp(c, new Flat3(.93f, .98f, 1.06f) * (c.X * .299f + c.Y * .587f + c.Z * .114f), gray);
-        }
+        for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);
         _wet.Sun = Flat3.Lerp(day.Sun, _wet.Sky[2], gray);
         (_wet.Outer, _wet.Inner) = (day.Outer with { W = day.Outer.W * (1 - gray) }, day.Inner with { W = day.Inner.W * (1 - gray) });

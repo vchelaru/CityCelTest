@@ -1412,6 +1412,41 @@ technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); Pixe
 technique Ground { pass P { VertexShader = compile vs_3_0 GroundVS(); PixelShader = compile ps_3_0 GroundPS(); } }
 technique NightGround { pass P { VertexShader = compile vs_3_0 NightGroundVS(); PixelShader = compile ps_3_0 NightGroundPS(); } }
 
+// ------------------------------------------------------------ lightning, see Bolts.cs
+float4 FlashAt;                     // where a flash is brightest, w: 1 / meters that it lights up the clouds around it
+float4 FlashLight;                  // its color, w: how bright it is now, 0 to 1. 0: there is none
+
+// c: a color of a cloud at a place of the world. Two flat steps around the flash, with waves in their edges. For everything that clouds are drawn with
+float3 Flashed(float3 c, float3 world)
+{
+    float3 d = (world - FlashAt.xyz) * FlashAt.w;
+    float far = length(d * float3(1, 1, 1.3)) + .10 * sin(d.x * 9 + d.z * 7) * sin(d.y * 8 - d.z * 5), w = max(fwidth(far), .0005);
+    float2 on = saturate((float2(1, .5) * (.5 + .5 * FlashLight.w) - far) / w + .5);
+    return lerp(c, lerp(FlashLight.rgb, 1, on.y), (on.x * .5 + on.y * .5) * saturate(FlashLight.w * 1.4));
+}
+
+struct BoltOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : TEXCOORD0;
+};
+
+// position: from the eye
+BoltOut BoltVS(float3 position : POSITION0, float4 color : COLOR0)
+{
+    BoltOut o;
+    o.Clip = ToClip(position);
+    o.Color = color;
+    return o;
+}
+
+float4 BoltPS(BoltOut i) : COLOR0
+{
+    return float4(i.Color.rgb, MarkRoom);
+}
+
+technique Bolt { pass P { VertexShader = compile vs_3_0 BoltVS(); PixelShader = compile ps_3_0 BoltPS(); } }
+
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
@@ -1454,7 +1489,7 @@ float4 CloudPS(CloudOut i) : COLOR0
     // its foot is dark, and its top a little lighter than the sun alone would make it
     float tone = dot(n, Sun) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
     float3 c = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((tone - CloudSteps.x) / w + .5)), saturate((tone - CloudSteps.y) / w + .5));
-    return float4(CloudFar(c, i.P), MarkRoom);
+    return float4(CloudFar(Flashed(c, i.P + Eye), i.P), MarkRoom);
 }
 
 // The line around it: the same model a little larger, seen from inside. It fades with the distance
