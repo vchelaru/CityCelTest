@@ -198,16 +198,10 @@ public class TrafficTests(ITestOutputHelper output) : TrafficRuns(output)
         var map = new RoadMap(TinyTown.Region);
         var cars = new Cars(map, set, things) { World = TinyTown.Ground };
         var player = new Player(65, 50, 500, 0, 3, 1.5f, default);
-        long Drive(int seconds)
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 120 * seconds; i++) cars.Move(player);
-            return GC.GetAllocatedBytesForCurrentThread() - before;
-        }
-        long first = Drive(300);
+        void Drive(int seconds) { for (int i = 0; i < 120 * seconds; i++) cars.Move(player); }
+        long first = Allocations.Of(() => Drive(300));
         int trips = cars.All.Sum(c => c.Trips);
-        // the least of three: when other tests make the runtime collect garbage, 8 kB more are counted here
-        long bytes = Enumerable.Range(0, 3).Min(_ => Drive(100));
+        long bytes = Allocations.Least(() => Drive(100));
         output.WriteLine($"{first} bytes in the first 5 minutes, {bytes} in 100 s of the next, {cars.All.Sum(c => c.Trips) - trips} trips in those");
         Assert.True(cars.All.Sum(c => c.Trips) - trips > 30);
         Assert.Equal(0, bytes);

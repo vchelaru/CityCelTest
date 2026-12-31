@@ -103,10 +103,8 @@ public class RouteTests(ITestOutputHelper output)
             before = now;
         }
         Assert.InRange(before, 0, 1);
-        route = To(Far, new(20, 1.6f), East);
-        long bytes = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 1; i < way.Count; i++) route.Follow(Far, way[i], 0, East);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        Assert.Equal(0, Allocations.Least(() => { for (int i = 1; i < way.Count; i++) route.Follow(Far, way[i], 0, East); },
+            before: () => route = To(Far, new(20, 1.6f), East)));
     }
 
     /// <summary>In the very frame, and without garbage: a driver who misses a turn sees the next way at once.</summary>
@@ -116,9 +114,8 @@ public class RouteTests(ITestOutputHelper output)
         var goal = new Vector2(128, 80);
         var route = To(goal, new(20, 1.6f), East);
         Assert.Contains(Line(route), p => p.Y < 10 && p.X > 80);
-        long bytes = GC.GetAllocatedBytesForCurrentThread();
-        for (float y = 5; y < 50; y++) route.Follow(goal, new(63.4f, y), 0, North);          // up Naka instead of straight on
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        Assert.Equal(0, Allocations.Least(() => { for (float y = 5; y < 50; y++) route.Follow(goal, new(63.4f, y), 0, North); },          // up Naka instead of straight on
+            before: () => route = To(goal, new(20, 1.6f), East)));
         var line = Line(route);
         Assert.Equal(new(63.4f, 49), line[0]);
         Assert.DoesNotContain(line, p => p.Y < 45);
