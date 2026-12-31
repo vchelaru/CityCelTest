@@ -589,8 +589,8 @@ public sealed partial class CityBuilder
     /// <summary>What stops a car within reach of the frames of a deck, except what makes room for them.</summary>
     List<(Piece, Plot)> Standing(Deck d) => _layout.Pieces.Where(p => d.Line.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < Widest + 15 && Yields(p) == 0).SelectMany(p => p.Solids().Select(q => (p, q))).ToList();
 
-    /// <summary>How high a plant is, and how far it reaches to each side. 0: not a plant.</summary>
-    static (double High, double Room) Grows(Piece p) => Yields(p) is > 0 and var room ? (room / .3, room) : Catalog.Kind(p.Name) is "shrub" or "tuft" or "flowers" or "pampas" ? (1.3, .8) : default;
+    /// <summary>How high a plant or a shed is, and how far it reaches to each side. 0: something else.</summary>
+    static (double High, double Room) Grows(Piece p) => Yields(p) is > 0 and var room ? (room / .3, room) : Catalog.Kind(p.Name) switch { "shrub" or "tuft" or "flowers" or "pampas" => (1.3, .8), "shed" => (20, 4.5), _ => default };      // a shed stops a car at any height
 
     /// <summary>How far a street tree has to stand from a column, for its leaves. One that is closer isn't planted. 0: not a tree.</summary>
     static double Yields(Piece p) => Catalog.Kind(p.Name) is "tree" or "crown" ? .3 * int.Parse(p.Name.Split('_')[^1]) : 0;
