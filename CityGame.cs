@@ -132,6 +132,8 @@ public sealed partial class CityGame : Game, ITogether
     public bool Done { get; private set; }
 
     static CityGame? _hidden;
+    /// <summary>Made by Take, for tests and pictures: from its first frame on it reads no mouse and no gamepad of the computer, only Hand, HandPad and HandPadIs.</summary>
+    bool _taken;
     /// <summary>The mouse of a hidden game.</summary>
     internal MouseState Hand { get; set; }
     /// <summary>The gamepad of a hidden game.</summary>
@@ -155,7 +157,7 @@ public sealed partial class CityGame : Game, ITogether
         if (game == null)
         {
             Hidden.Prepare();
-            game = new CityGame(runs, map != null, map);
+            game = new CityGame(runs, map != null, map) { _taken = true };
         }
         else
         {
@@ -682,7 +684,7 @@ public sealed partial class CityGame : Game, ITogether
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
-        bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
+        bool hidden = _taken || _runs.Active || Hidden.Asked;                                    // then the mouse and the gamepad of this computer are somebody else's: only what a test hands in counts
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
         GamePadState pad = hidden ? HandPad : Pad(out _padNow), lastPad = _pad;
