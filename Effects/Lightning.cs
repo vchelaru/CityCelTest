@@ -138,21 +138,21 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
         _now.Clear();
     }
 
-    /// <summary>How many there are in a minute. More rain will mean more of them: it goes in here.</summary>
-    public float PerMinute(float cloudy)
+    /// <summary>How many there are in a minute. A downpour (rain 1) has twice as many as dry clouds.</summary>
+    public float PerMinute(float cloudy, float rain)
     {
         float over = Math.Clamp((cloudy - Settings.FromCloudy) / Math.Max(1 - Settings.FromCloudy, .01f), 0, 1);
-        return Settings.PerMinute * over * over;
+        return Settings.PerMinute * over * over * (1 + rain) / 2;
     }
 
-    /// <summary>Every step of the car. A new strike has to be put somewhere at once.</summary>
-    public Strike? Step(float cloudy)
+    /// <summary>Every step of the car. rain: 0 none, 1 a downpour. A new strike has to be put somewhere at once.</summary>
+    public Strike? Step(float cloudy, float rain)
     {
         _steps++;
         if (_now.Count > 0) _now.RemoveAll(s => s.Ends <= Time);
         if (cloudy <= Settings.FromCloudy) return null;
         uint second = (uint)(_steps / Each);
-        if (_steps % Each != Mixed(second, 1) % Each || Mixed(second, 2) / (double)uint.MaxValue >= PerMinute(cloudy) / 60) return null;
+        if (_steps % Each != Mixed(second, 1) % Each || Mixed(second, 2) / (double)uint.MaxValue >= PerMinute(cloudy, rain) / 60) return null;
         return Flash((int)Mixed(second, 3), false);
     }
 

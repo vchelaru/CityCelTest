@@ -254,6 +254,7 @@ public sealed partial class CityGame : Game
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
         if (!LoadClouds()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
+        BeginRain();
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         Session?.Uses("city", texts);
@@ -745,7 +746,8 @@ public sealed partial class CityGame : Game
         Session?.Step(car);
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
         Blow();
-        Strikes(_lightning.Step(Sky.Now.Much));
+        StepRain();
+        Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
     }
 
     internal Lightning Lightning => _lightning;
@@ -948,15 +950,16 @@ public sealed partial class CityGame : Game
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
-        _renderer.Haze = Haze.Now;
+        _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
-        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now, Sky.Drifted);
+        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now.Under(_rain.Falls), Sky.Drifted);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung);
-        _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(_day.Look, _day.Hour, _origin));
-        float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
+        _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
+        float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(_story.Shown, _world, _runs.Active);
+        ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);

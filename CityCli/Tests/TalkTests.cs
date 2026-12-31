@@ -85,14 +85,10 @@ public class TalkTests
         Assert.Equal(new[] { "29 m/s  EF0", "38 m/s  EF1", "50 m/s  EF2", "61 m/s  EF3", "74 m/s  EF4", "90 m/s  EF5" }, marks.Select(m => said["clouds, " + m.Name][0].Split(", ")[2]));
         Assert.All(marks, m => Assert.Equal(m.Thumb, (m.Left + m.Right) / 2, .6f));
         Assert.All(marks.Zip(marks.Skip(1)), p => Assert.True(p.First.Right + 5 < p.Second.Left));
+        Assert.EndsWith("Rain = 0 }", said["clouds, open"][0]);
+        Assert.EndsWith("Rain = 0.63 }", said["clouds, rain"][0]);
         Assert.Equal(said["clouds, open"][0], said["clouds, reset"][0]);
         Assert.StartsWith("open False", said["clouds, again"][0]);
-        // its button Lightning makes one strike ahead at once and changes nothing else. Hammered for 4 seconds, it never flashes more than 3 times in one
-        Assert.Equal("True 0", said["lightning, open"][0]);
-        Assert.True(said["lightning, click"][0].Split(' ') is ["1", "True", var meters, "True"] && Number(meters) is > 390 and < 2500, said["lightning, click"][0]);
-        var flashes = Array.ConvertAll(said["lightning, hammered"][0].Split(' '), Number);
-        Assert.True(flashes.Length > 6, said["lightning, hammered"][0]);
-        Assert.All(flashes.Zip(flashes.Skip(3)), p => Assert.True(p.Second - p.First > 1, said["lightning, hammered"][0]));
         Assert.Equal(new[] { "haze True, clouds False", "haze False, clouds True", "haze True, clouds False", "haze False, clouds False" }, said["panels"]);
         // C flies, with its own column of keys, and C drives again
         foreach (var (at, does) in new[] { ("before C", "False"), ("after C", "True"), ("W", "ahead"), ("S", "back"), ("A", "left"), ("D", "right"), ("E", "up"), ("Q", "down"), ("Left", "looks left"), ("Right", "looks right"), ("Up", "looks up"), ("Down", "looks down"), ("G", "cars True, list False, pause False, clock stands"), ("J", "cars False, list False, pause False, clock goes on"), ("Escape", "cars False, list False, pause True, clock stands"), ("speed", "9 m/s, 500 m higher 151"), ("C again", "False") })

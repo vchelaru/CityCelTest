@@ -78,12 +78,13 @@ public sealed class SliderPanel
     /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to. strike: what the button Lightning does.</summary>
     public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading, Action strike)
     {
-        var panel = new SliderPanel(palette, "Clouds", "K", 422, () => sky.Set(plan().Sky));
+        var panel = new SliderPanel(palette, "Clouds and rain", "K", 422, () => sky.Set(plan().Sky));
         panel.Press("Lightning", Edge + 100, 110, strike);
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
         panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);
         panel.Turns("Wind direction", heading, () => sky.Now.Wind, way => sky.Set(sky.Now.Toward(way)));
         panel.Row("Height", 200, 2000, 10, () => sky.Now.Foot, Meters, x => sky.Set(sky.Now with { Foot = x }));
+        panel.Row("Rain", 0, 1, .01f, () => sky.Now.Rain, Share, x => sky.Set(sky.Now with { Rain = x }));
         return panel;
     }
 
@@ -160,7 +161,7 @@ public sealed class SliderPanel
     {
         _dial = new(_palette, Head(name), heading, now, set) { Box = { X = 170, Y = _next } };
         _all.AddChild(_dial.Box);
-        Takes(Dial.Size + 12);
+        Takes(Dial.Size - 6);
     }
 
     /// <summary>

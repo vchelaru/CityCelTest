@@ -3,7 +3,7 @@
 # name          value    unit      what it does
 
 from_cloudy     0.7      # 0 to 1  0 to 0.95.   How cloudy it must be (key K) before there is any. From there on it comes more and more often, slowly at first.
-per_minute      6        #         0 to 20.     Flashes in a minute at 100 % clouds, on average. 0: only those of the button.
+per_minute      6        #         0 to 20.     Flashes in a minute at 100 % clouds and 100 % rain, on average, and half as many when it is dry. 0: only those of the button.
 in_clouds       0.4      # 0 to 1  0 to 1.      The share of them that stay inside a cloud and only light it up.
 
 near            400      # m       200 to 1000. The closest that one comes to you.

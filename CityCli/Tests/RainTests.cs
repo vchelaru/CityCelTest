@@ -1,0 +1,202 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Xunit;
+
+namespace CityCli.Tests;
+
+public class RainTests
+{
+    static readonly CloudPlan Plan = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt")));
+    static readonly Vector2 Way = Vector2.Normalize(new(1, .4f));
+    const float Step = 1 / 120f;
+
+    /// <summary>Level ground at 0, and a roof 6 m over it from x 0 to 10.</summary>
+    sealed class Roofed : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(p.X is >= 0 and < 10 && below > 6 ? 6 : 0, Surface.Road);
+    }
+
+    sealed class Bare : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (-1000, Surface.Road);
+    }
+
+    static RainLine[] Seen(Rain rain, IWorld world, Vector3 eye, Vector3 ahead, DryBox car = default, Vector2 origin = default, RainPlan? plan = null)
+    {
+        plan ??= Plan.Rain;
+        var to = new RainLine[Rain.Most(plan)];
+        var roofs = new RainRoofs();
+        roofs.Use(world, origin, world);
+        return to[..rain.Write(to, plan, eye, ahead, origin, roofs, car)];
+    }
+
+    static Rain After(float falls, Vector2 wind, int steps = 600)
+    {
+        var rain = new Rain();
+        rain.Begin(falls, wind, Plan.Rain);
+        for (int i = 0; i < steps; i++) rain.Step(Step, falls, wind, Plan.Rain);
+        return rain;
+    }
+
+    /// <summary>Every drop leans to where the wind comes from, by as much as the wind is faster than its fall.</summary>
+    [Theory]
+    [InlineData(0, 0, 1), InlineData(3.6f, 15, 30), InlineData(38, 70, 85)]
+    public void Drops_slant_with_the_wind_and_fly_almost_flat_in_a_storm(float wind, float least, float most)
+    {
+        var drops = Seen(After(1, Way * wind), new Bare(), default, Vector3.UnitX);
+        Assert.InRange(drops.Length, 1000, Plan.Rain.Drops);
+        foreach (var d in drops)
+        {
+            Assert.True(d.Way.Z > 0);
+            Vector2 aside = new(d.Way.X, d.Way.Y);
+            Assert.InRange(MathF.Atan2(aside.Length(), d.Way.Z) * 180 / MathF.PI, least, most);
+            if (wind > 0) Assert.InRange(Vector2.Dot(Vector2.Normalize(aside), Way), -1.001f, -.999f);
+        }
+    }
+
+    [Fact]
+    public void More_rain_has_more_drops_and_none_has_none()
+    {
+        int Many(float falls) => Seen(After(falls, default), new Bare(), default, Vector3.UnitX).Length;
+        Assert.Equal(0, Many(0));
+        Assert.True(Many(.01f) > 20 && Many(.01f) < Many(.3f) && Many(.3f) < Many(1));
+    }
+
+    /// <summary>The sliders and the dial go from one end to the other: no drop goes farther in a step than the wind of that moment carries it.</summary>
+    [Fact]
+    public void Drops_do_not_jump_when_the_rain_the_wind_or_its_direction_change()
+    {
+        var plan = new RainPlan { Drops = 300, Reach = 20, Fall = (5, 9), Long = (.3f, .9f), Wide = .01f, Strength = 1, SplashTime = 1 };
+        var rain = new Rain();
+        rain.Begin(1, Way * 3.6f, plan);
+        var before = Seen(rain, new Bare(), default, Vector3.UnitX, plan: plan);
+        int followed = 0;
+        for (int i = 0; i < 480; i++)
+        {
+            var wind = (i / 60 % 4) switch { 0 => Way * 100, 1 => Way * -100, 2 => new(-30, 90), _ => default };
+            var was = rain.Speed;
+            rain.Step(Step, i < 240 ? 1 : .5f, wind, plan);
+            Assert.True((rain.Speed - was).Length() < 6, "the wind takes them bit by bit");
+            var now = Seen(rain, new Bare(), default, Vector3.UnitX, plan: plan);
+            float goes = rain.Speed.Length() * Step + .001f;
+            Assert.InRange(goes, 0, 1);
+            // the closest one of the last step is it. They come in beside the picture, or far away, where they are hardly seen
+            foreach (var d in now)
+                if (d.Strength > .1f && MathF.Abs(d.From.Y) < d.From.X * CameraAim.Lens && MathF.Abs(d.From.Z) < d.From.X * CameraAim.Lens) { Assert.Contains(before, b => Vector3.Distance(b.From, d.From) <= goes); followed++; }
+            before = now;
+        }
+        Assert.True(followed > 5000);
+    }
+
+    /// <summary>The camera moves through the rain: a drop stays where it is on the land, also 20 km from 0,0 and when all begins to count from another point.</summary>
+    [Fact]
+    public void Drops_stay_on_the_land_when_the_eye_moves_or_the_origin_changes()
+    {
+        var rain = After(1, Way * 3.6f);
+        Vector2 far = new(20480, -10240);
+        var here = Seen(rain, new Bare(), new(3, 4, 2), Vector3.UnitX, origin: far);
+        var there = Seen(rain, new Bare(), new(-509 + .5f, 4, 2), Vector3.UnitX, origin: far + new Vector2(512, 0));
+        var places = there.Where(d => d.Strength > .1f).Select(d => d.From + new Vector3(.5f, 0, 0)).ToArray();
+        Assert.True(places.Length > 500);
+        Assert.All(places, p => Assert.Contains(here, d => Vector3.Distance(d.From, p) < .005f));
+    }
+
+    [Theory]
+    [InlineData(0), InlineData(3.6f), InlineData(38)]
+    public void Nothing_falls_or_splashes_under_a_roof(float wind)
+    {
+        var rain = After(1, Way * wind);
+        var eye = new Vector3(-4, 0, 2);                                       // from the open, half under it
+        var all = Seen(rain, new Roofed(), eye, Vector3.UnitX);
+        bool Under(Vector3 p) => p.X is > .1f and < 9.9f && p.Z < 5.95f;               // a splash beside it is that wide
+        Assert.DoesNotContain(all, d => Under(d.From + eye) || Under(d.From + d.Way + eye));
+        Assert.Contains(all, d => (d.From + eye).X < 0);
+        Assert.Contains(all, d => (d.From + eye) is { X: > 1 and < 9, Z: > 6 });
+        Assert.DoesNotContain(all, d => (d.From + eye).Z < -.001f);
+    }
+
+    [Fact]
+    public void It_does_not_rain_into_the_car()
+    {
+        var rain = After(1, Way * 3.6f);
+        var car = new DryBox(new(6, 0, -1), Vector2.Normalize(new(1, 1)), new(3, 1.5f, 3));
+        int Within(DryBox box) => Seen(rain, new Bare(), default, Vector3.UnitX, box).Count(d => car.Has(d.From));
+        Assert.True(Within(default) > 3);
+        Assert.Equal(0, Within(car));
+    }
+
+    [Fact]
+    public void The_same_drive_has_the_same_rain()
+    {
+        RainLine[] Drive()
+        {
+            var rain = new Rain();
+            rain.Begin(0, default, Plan.Rain);
+            for (int i = 0; i < 900; i++) rain.Step(Step, i < 300 ? 1 : .4f, i < 500 ? Way * 38 : default, Plan.Rain);
+            return Seen(rain, new Roofed(), new(-4, 0, 2), Vector3.UnitX);
+        }
+        Assert.Equal(Drive(), Drive());
+    }
+
+    /// <summary>Thicker the more it rains, clearer afterwards, and then exactly what the player has set, which itself never changes.</summary>
+    [Theory]
+    [InlineData(0), InlineData(1), InlineData(1.6f)]
+    public void The_haze_comes_with_the_rain_and_goes_back_to_what_the_player_has_set(float level)
+    {
+        static float Hides(Haze h, float far) => (1 - MathF.Exp(Math.Min(h.Begins - far, 0) / h.Deep)) * h.Most;
+        var haze = new HazeNow();
+        haze.Set(Haze.At(level));
+        void Rains(float seconds, float rain) { for (int i = 0; i < seconds * 120; i++) haze.Weather(Step, rain, Plan.Rain); }
+        Rains(5, 0);
+        Assert.Equal(haze.Now, haze.Shown);
+        float usual = Hides(haze.Shown, 200), distant = Hides(haze.Shown, 2000);
+        Rains(30, .3f);
+        float light = Hides(haze.Shown, 200);
+        Rains(30, 1);
+        float hard = Hides(haze.Shown, 200);
+        Assert.True(usual < light && light < hard && hard > .8f, $"{usual} {light} {hard}");
+        Assert.InRange(haze.Shown.Begins, 0, Plan.Rain.Reach * .5f);              // where the drops begin to fade
+        Rains(Plan.Rain.Comes + 1, 0);
+        float washed = Hides(haze.Shown, 2000);
+        if (level > 0) Assert.True(washed < distant * .8f, $"{washed} {distant}");
+        Rains(Plan.Rain.Stays / 2, 0);
+        if (level > 0) Assert.InRange(Hides(haze.Shown, 2000), washed + .001f, distant - .001f);
+        Rains(Plan.Rain.Stays, 0);
+        Assert.Equal(Haze.At(level), haze.Shown);
+        Assert.Equal(Haze.At(level), haze.Now);
+    }
+
+    [Fact]
+    public void Rain_brings_clouds_and_leaves_the_slider_of_the_clouds_alone()
+    {
+        var sky = new CloudSky(.4f, 680, new(11, 4.5f), 1);
+        Assert.Equal(.4f, sky.Under(0).Much);
+        Assert.Equal(1, sky.Under(1).Much);
+        Assert.InRange(sky.Under(.3f).Much, .45f, .9f);
+        Assert.Equal(1, (sky with { Much = 1 }).Under(.3f).Much);
+        Assert.Equal(.4f, sky.Much);
+    }
+}
+
+[Collection("pictures")]
+public class RainPictureTests
+{
+    /// <summary>K opens the panel, the last slider sets the rain, and Reset takes it back.</summary>
+    [Fact]
+    public void The_key_K_leads_to_the_slider_of_the_rain()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("rain-key");
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Trim().Split(": ", 2)).Where(l => l[0] != "clouds, marks").ToDictionary(l => l[0], l => l[1]);
+        Assert.StartsWith("open True", said["clouds, open"]);
+        Assert.EndsWith("Rain = 0 }", said["clouds, open"]);
+        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        Assert.Equal(said["clouds, open"], said["clouds, reset"]);
+        Assert.StartsWith("open False", said["clouds, again"]);
+    }
+}

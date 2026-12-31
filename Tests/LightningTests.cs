@@ -19,18 +19,19 @@ public class LightningTests(ITestOutputHelper output)
     [Fact]
     public void There_is_none_under_few_clouds_then_a_rare_one_and_several_a_minute_when_all_is_cloudy()
     {
-        float Counts(float cloudy)
+        float Counts(float cloudy, float rain)
         {
             var all = new Lightning(Settings());
             int n = 0;
-            for (int i = 0; i < 120 * 60 * 60; i++) if (all.Step(cloudy) != null) n++;
-            output.WriteLine($"{cloudy}: {n / 60f:F2} a minute");
+            for (int i = 0; i < 120 * 60 * 60; i++) if (all.Step(cloudy, rain) != null) n++;
+            output.WriteLine($"{cloudy}, rain {rain}: {n / 60f:F2} a minute");
             return n / 60f;
         }
-        Assert.Equal(0, Counts(.6f));
-        Assert.Equal(0, Counts(.7f));
-        Assert.InRange(Counts(.8f), .2f, 1.5f);
-        Assert.InRange(Counts(1), 4, 8);
+        Assert.Equal(0, Counts(.6f, 1));
+        Assert.Equal(0, Counts(.7f, 1));
+        Assert.InRange(Counts(.8f, 1), .2f, 1.5f);
+        Assert.InRange(Counts(1, 0), 2, 4);
+        Assert.InRange(Counts(1, 1), 4, 8);
     }
 
     /// <summary>The steps in which it has become this much brighter than at its darkest since the time before.</summary>
@@ -63,7 +64,7 @@ public class LightningTests(ITestOutputHelper output)
         var run = new Shown(new(), new(), new());
         for (int i = 0; i < steps; i++)
         {
-            foreach (var s in new[] { press(i) ? all.Ask() : null, all.Step(cloudy) })
+            foreach (var s in new[] { press(i) ? all.Ask() : null, all.Step(cloudy, 1) })
                 if (s != null) { Put(s, 400 + 37 * i % 900); run.Times.AddRange(s.Flares.Select(f => f.At)); }
             run.Light.Add(all.Light(1));
             run.Bolts.Add(all.Now.Select(s => s.Width(all.Time)).DefaultIfEmpty().Max());
