@@ -29,7 +29,7 @@ public sealed class WorldArea
         return _turned.Length > 0 && !outline.Straight;
     }
     readonly Plot[] _turned = [];                                    // all solids, or none when nothing here is turned
-    /// <summary>The cars that are parked here. They are among the solids, and give way when they are hit.</summary>
+    /// <summary>The cars that are parked here, and the vending machines. They are among the solids, and give way when they are hit.</summary>
     internal readonly Standing[] Parked;
     internal int[] ParkedAs { get; private set; }                                // of the solids: the number of the car that it is, or -1
     readonly Dictionary<(int, int), int[]> _parked = new();          // by the cell that their middle is in
@@ -186,9 +186,10 @@ public sealed class WorldArea
         List<int> parkedAs = new();
         foreach (var p in layout.Pieces)
         {
-            bool car = p.Name is "car" or "taxi" or "truck";
+            // they give way
+            bool vending = Catalog.Kind(p.Name) == "vending", car = vending || p.Name is "car" or "taxi" or "truck";
             // as it is drawn: level, also on a hill
-            if (car) parked.Add(new(p.Name, p.X, p.Y, rise + ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
+            if (car) parked.Add(new(p.Name, p.X, p.Y, rise + ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), vending ? p.Name[(p.Name.IndexOf('_') + 1)..] : p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
             foreach (var r in p.Solids())
             {
                 solids.Add(r);

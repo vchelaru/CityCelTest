@@ -12,7 +12,7 @@ public class ParkedCarsTests(ITestOutputHelper output)
     static readonly World Ground = TinyTown.Ground;
     static readonly Handling Rules = TinyTown.Rules;
     static CarValues Read(string name) => TinyTown.Read(name);
-    static readonly (int Hub, Standing Car)[] Parked = TinyTown.Region.Hubs.SelectMany((_, i) => WorldArea.Of(new(TinyTown.Region), i).Parked.Select(p => (i, p))).ToArray();
+    static readonly (int Hub, Standing Car)[] Parked = TinyTown.Region.Hubs.SelectMany((_, i) => WorldArea.Of(new(TinyTown.Region), i).Parked.Where(p => p.Kind is "car" or "taxi" or "truck").Select(p => (i, p))).ToArray();
     static Movables NoThings() => new([], Things.Kinds);
     static Vector2 At(Standing s) => new((float)s.X, (float)s.Y);
     static Vector2 Way(float heading) => new(MathF.Cos(heading), MathF.Sin(heading));
