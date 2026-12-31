@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game
 {
@@ -70,6 +70,7 @@ public sealed partial class CityGame : Game
     public CloudSkyNow Sky { get; } = new();
     readonly Dictionary<string, string> _texts = new();                       // of the files that Load took
     CarEffects _effects = null!;
+    Lightning _lightning = null!;
     EffectBuffers _effectBuffers = null!;
     SpotCircles _circles = null!;
     readonly SunRays _rays = new();
@@ -248,6 +249,9 @@ public sealed partial class CityGame : Game
         // ---- layer 3
         var day = LoadDay() ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
+        _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
+        _renderer.Bolts?.Dispose();
+        _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
         if (!LoadClouds()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         BeginRain();
@@ -298,9 +302,10 @@ public sealed partial class CityGame : Game
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
+        _carPictures ??= new CarPictures(GraphicsDevice);
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, () => _free ? MathF.Atan2(_fly.Forward.Y, _fly.Forward.X) : _car.State.Heading);
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask()));
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -410,6 +415,7 @@ public sealed partial class CityGame : Game
         _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
+        foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
         Show(next.Now!);
     }
 
@@ -462,6 +468,7 @@ public sealed partial class CityGame : Game
         LoadCarsAgain();
         Session?.Uses("car", CarTexts);
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
+        _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
         if (LoadDay() is { } day)
         {
@@ -745,10 +752,25 @@ public sealed partial class CityGame : Game
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
+        Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
         if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
         var s = car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
         _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+    }
+
+    internal Lightning Lightning => _lightning;
+
+    /// <summary>Where the picture looks to, with the car's own camera where the car does.</summary>
+    float Heading() => _free ? MathF.Atan2(_fly.Forward.Y, _fly.Forward.X) : _car.State.Heading;
+
+    /// <summary>Puts a new strike around the eye. A sound of thunder would be started here, for strike.ThunderAt.</summary>
+    void Strikes(Strike? strike)
+    {
+        if (strike == null) return;
+        var (car, clouds) = (_car.Latest.InWorld, _renderer.Clouds!);
+        var eye = Eye(car);
+        Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car);
     }
 
     LeafWorld? _leafWorld;
@@ -942,7 +964,7 @@ public sealed partial class CityGame : Game
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now.Under(_rain.Falls), Sky.Drifted);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung);
-        _renderer.SetTime(_day.Hour, InRain(_day.Look));
+        _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);

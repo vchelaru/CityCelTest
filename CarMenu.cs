@@ -1,25 +1,35 @@
 using CarPhysics;
 using Gum.DataTypes;
+using Gum.Forms.Controls;
+using Gum.Forms.DefaultVisuals.V3;
 using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using static CityCelTest.Panels;
 using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
 
-/// <summary>The screen that G opens: every car with its name and four bars. Drawn with Gum, in the units and colors of the dashboard.</summary>
+/// <summary>
+/// The screen that G opens: every car with its picture, its name and four bars. Drawn with Gum, in the units and colors of the dashboard. Four cards beside each other, and with more cars more rows.
+/// From the third row on it scrolls down.
+/// </summary>
 public sealed class CarMenu
 {
-    const float Edge = 26, Between = 12, Widest = 262, High = 232;
+    const int Across = 4, Rows = 2;                                             // that are in view
+    const float Edge = 26, Between = 12, Widest = 262, High = 250, Bar = 24, Next = 38;      // Next: how much of what comes below shows, with the gap
+    const float Inside = 12, Pictured = 40, Lines = 157, Line = 22, Thick = 12, Labels = 104;      // of a card: its edge, where the picture and the lines with the bars begin, and the room for their names
     static readonly string[] Bars = ["Speed", "Acceleration", "Off-road grip", "Weight"];
 
-    sealed record Card(RectangleRuntime Mark, TextRuntime Name, TextRuntime[] Labels, RectangleRuntime[] Bars);
+    sealed record Card(ContainerRuntime Box, RectangleRuntime Mark, TextRuntime Name, TextRuntime[] Labels);
     readonly ContainerRuntime _root = Bare();
     readonly List<Card> _cards = new();
     Palette _palette = null!;
+    ScrollViewer _grid = null!;
+    (CarValues[] Cars, Handling Handling, Palette Palette, float Room)? _made;
 
     /// <summary>After the dashboard, which starts Gum.</summary>
     public CarMenu()
@@ -54,67 +64,133 @@ public sealed class CarMenu
         public (float Height, Surface Surface) GroundAt(System.Numerics.Vector2 point) => (0, Surface.Road);
     }
 
-    public void Show(IReadOnlyList<CarValues> cars, Handling handling, int driven, Palette palette)
+    /// <summary>Opens it. The cards are there already, unless the window has another shape by now or a file was loaded again.</summary>
+    public void Show(CarValues[] cars, Handling handling, int driven, Palette palette, Func<CarValues, Texture2D?> picture)
     {
-        _palette = palette;
+        _root.Visible = true;
+        if (_made is not { } m || !m.Cars.SequenceEqual(cars) || m.Handling != handling || m.Palette != palette || m.Room != _root.AbsoluteWidth) Make(cars, handling, palette, picture);
+        Choose(driven);
+    }
+
+    /// <summary>Makes the cards. It takes some ms for each car, so it is done while the city loads.</summary>
+    internal void Make(CarValues[] cars, Handling handling, Palette palette, Func<CarValues, Texture2D?> picture)
+    {
+        _made = (cars, handling, _palette = palette, _root.AbsoluteWidth);
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _cards.Clear();
-        _root.Visible = true;
-        float room = _root.AbsoluteWidth - 2 * Edge - 28, wide = Math.Min((room - Between * (cars.Count - 1)) / cars.Count, Widest);
+        int across = Math.Min(cars.Length, Across), rows = (cars.Length + Across - 1) / Across;
+        float beside = rows > Rows ? Between + Bar : 0, wide = Math.Min((_root.AbsoluteWidth - 2 * Edge - 28 - beside - Between * (across - 1)) / across, Widest);
+        float whole = across * (wide + Between) - Between, view = Math.Min(rows, Rows) * (High + Between) - Between + (rows > Rows ? Next : 0);
 
         var all = Bare();
-        (all.Width, all.Height) = (2 * Edge + cars.Count * (wide + Between) - Between, High + 88);
+        (all.Width, all.Height) = (2 * Edge + whole + beside, view + 88);
         all.Anchor(Anchor.Center);
         _root.AddChild(all);
         Panel(all, 16, palette);
         Tab(all, 22, -22, 24, palette).Text = "Choose a car";
-        var foot = Text(15, _palette["chrome"].Mid, "A, D: choose     Enter: drive it     G: close");
+        var foot = Text(15, _palette["chrome"].Mid, (rows > 1 ? "W, A, S, D: choose" : "A, D: choose") + "     Enter: drive it     G: close");
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -20;
 
+        _grid = Grid(whole + beside, view, rows > Rows);
+        all.AddChild(_grid.Visual);
         var shares = Shares(cars, handling);
-        for (int i = 0; i < cars.Count; i++) _cards.Add(Make(all, Edge + i * (wide + Between), wide, cars[i], shares[i]));
-        Choose(driven);
+        for (int i = 0; i < cars.Length; i++) _cards.Add(Make(wide, cars[i], shares[i], picture(cars[i])));
+        Choose(Math.Min(Chosen, cars.Length - 1));
+        _grid.ScrollChanged += (_, _) => Follow();
     }
 
-    Card Make(ContainerRuntime all, float x, float wide, CarValues car, float[] shares)
+    ScrollViewer Grid(float wide, float high, bool scrolls)
+    {
+        var grid = new ScrollViewer
+        {
+            X = Edge, Y = 36, Width = wide, Height = high, MouseWheelScrollSpeed = High + Between,
+            VerticalScrollBarVisibility = scrolls ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+        };
+        var look = (ScrollViewerVisual)grid.Visual;
+        look.Background.Visible = false;
+        look.ClipContainerInstance.Dock(Dock.Fill);                             // to the very edge, without its border
+        var cards = look.InnerPanelInstance;
+        (cards.ChildrenLayout, cards.WrapsChildren, cards.StackSpacing) = (ChildrenLayout.LeftToRightStack, true, Between);
+        var bar = (ScrollBarVisual)grid.VerticalScrollBar!.Visual;
+        // the parts themselves: on a scroll bar Gum's TrackBackgroundColor and ScrollArrowColor change nothing once it is made
+        bar.TrackInstance.Color = bar.UpButtonIcon.Color = bar.DownButtonIcon.Color = Ink;
+        foreach (var part in new[] { bar.ThumbInstance, bar.UpButtonInstance!, bar.DownButtonInstance! }) part.BackgroundColor = _palette["orange"].Mid;
+        return grid;
+    }
+
+    Card Make(float wide, CarValues car, float[] shares, Texture2D? picture)
     {
         var card = Bare();
-        (card.X, card.Y, card.Width, card.Height) = (x, 36, wide, High);
-        all.AddChild(card);
+        (card.Width, card.Height) = (wide, High);
+        _grid.AddChild(card);
         var mark = Fill(card, 0, 10, _palette["orange"].Mid);
-        var name = Text(23, Color.White, car.Name.Replace('_', ' '));
-        (name.X, name.Y) = (16, 13);
+        var name = Text(21, Color.White, car.Name.Replace('_', ' '));
+        (name.X, name.Y) = (Inside + 2, 9);
         card.AddChild(name);
+        if (picture != null)
+        {
+            var plate = Bare();
+            (plate.X, plate.Y, plate.Width, plate.Height) = (Inside, Pictured, wide - 2 * Inside, CarPictures.High + 8);
+            card.AddChild(plate);
+            Fill(plate, 0, 7, CarPictures.Back(_palette));
+            float size = Math.Min((plate.Width - 8) / CarPictures.Wide, 1);
+            var shown = new SpriteRuntime { Texture = picture, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = CarPictures.Wide * size, Height = CarPictures.High * size };
+            plate.AddChild(shown);
+            shown.Anchor(Anchor.Center);
+        }
         var labels = new TextRuntime[Bars.Length];
-        var bars = new RectangleRuntime[Bars.Length];
         for (int i = 0; i < Bars.Length; i++)
         {
-            float y = 54 + i * 43;
+            float y = Lines + i * Line, x = Inside + 2 + Labels, room = wide - Inside - x;
             labels[i] = Text(15, Color.White, Bars[i]);
-            (labels[i].X, labels[i].Y) = (16, y);
+            (labels[i].X, labels[i].Y) = (Inside + 2, y);
             card.AddChild(labels[i]);
-            const float thick = 14;
-            card.AddChild(new RectangleRuntime { X = 16, Y = y + 20, Width = wide - 32, Height = thick, CornerRadius = 5, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
-            bars[i] = new RectangleRuntime { X = 19, Y = y + 23, Width = Math.Max((wide - 38) * shares[i], 6), Height = thick - 6, CornerRadius = 3, IsFilled = true, FillColor = _palette["yellow"].Mid, StrokeWidth = 0 };
-            card.AddChild(bars[i]);
+            card.AddChild(new RectangleRuntime { X = x, Y = y + 3, Width = room, Height = Thick, CornerRadius = 5, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
+            card.AddChild(new RectangleRuntime { X = x + 3, Y = y + 6, Width = Math.Max((room - 6) * shares[i], 6), Height = Thick - 6, CornerRadius = 3, IsFilled = true, FillColor = _palette["yellow"].Mid, StrokeWidth = 0 });
         }
-        return new(mark, name, labels, bars);
+        return new(card, mark, name, labels);
     }
 
     public void Close() => _root.Visible = false;
 
-    /// <summary>Whether the car that is marked now shall be driven. right: one to the right, left: one to the left.</summary>
-    public bool Keys(KeyboardState keys, KeyboardState last, bool left, bool right, bool enter)
+    /// <summary>Whether the car that is marked now shall be driven. right, down: 1 for the button of the pad to that side, -1 for the one to the other.</summary>
+    public bool Keys(KeyboardState keys, KeyboardState last, int right, int down, bool enter)
     {
-        bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        int by = (right || Pressed(Key.D) || Pressed(Key.Right) ? 1 : 0) - (left || Pressed(Key.A) || Pressed(Key.Left) ? 1 : 0);
-        if (by != 0) Choose((Chosen + by + _cards.Count) % _cards.Count);
-        return enter || Pressed(Key.Enter);
+        int Pressed(params Key[] any) => any.Any(k => keys.IsKeyDown(k) && last.IsKeyUp(k)) ? 1 : 0;
+        right = Math.Sign(right + Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left));
+        down = Math.Sign(down + Pressed(Key.S, Key.Down) - Pressed(Key.W, Key.Up));
+        if (right != 0) Choose((Chosen + right + _cards.Count) % _cards.Count);
+        if (down != 0) Choose(Below(Chosen, down, _cards.Count));
+        return enter || Pressed(Key.Enter) > 0;
     }
 
+    /// <summary>The car a row down or up (-1). Above a gap in the last row down goes to the last car, and at the top and the bottom it stays.</summary>
+    static int Below(int car, int down, int count) => (car / Across + down) is var row && row >= 0 && row <= (count - 1) / Across ? Math.Min(car + down * Across, count - 1) : car;
+
     internal void Choose(int car)
+    {
+        Mark(car);
+        _grid.ScrollIntoView(_cards[car].Box);
+    }
+
+    /// <summary>When the mouse scrolls: the chosen car goes along, to a row that is all in view.</summary>
+    void Follow()
+    {
+        float from = (float)_grid.VerticalScrollBarValue, each = High + Between;
+        int first = (int)MathF.Ceiling((from - 1) / each), last = (int)MathF.Floor((from + _grid.ClipContainer.AbsoluteHeight - High + 1) / each), row = Chosen / Across;
+        int to = Math.Min(Chosen + (Math.Clamp(row, first, last) - row) * Across, _cards.Count - 1);
+        if (to != Chosen) Mark(to);
+    }
+
+    /// <summary>For tests: the card of a car, the part of the grid that is in view and the middle of what drags it.</summary>
+    internal (float Left, float Top, float Right, float Bottom) Place(int car) => Ends(_cards[car].Box);
+    internal (float Left, float Top, float Right, float Bottom) View => Ends(_grid.ClipContainer);
+    internal (float X, float Y)? Thumb => _grid.VerticalScrollBar is { IsVisible: true } bar && Ends(((ScrollBarVisual)bar.Visual).ThumbInstance) is var t ? ((t.Left + t.Right) / 2, (t.Top + t.Bottom) / 2) : null;
+    static (float Left, float Top, float Right, float Bottom) Ends(GraphicalUiElement e) => (e.AbsoluteLeft, e.AbsoluteTop, e.AbsoluteRight, e.AbsoluteBottom);
+
+    void Mark(int car)
     {
         Chosen = car;
         for (int i = 0; i < _cards.Count; i++)

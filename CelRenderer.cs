@@ -351,6 +351,8 @@ public sealed class CelRenderer : IDisposable
     public Sway Sway { get; set; }
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
+    /// <summary>Null: no lightning.</summary>
+    public Bolts? Bolts { get; set; }
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
@@ -436,6 +438,7 @@ public sealed class CelRenderer : IDisposable
         _streaks.Dispose();
         Hills.Dispose();
         Clouds?.Dispose();
+        Bolts?.Dispose();
         Towns.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
@@ -699,6 +702,7 @@ public sealed class CelRenderer : IDisposable
             DrawCalls += Night!.DrawStars();
             _device.BlendState = BlendState.Opaque;
         }
+        DrawCalls += Bolts?.Draw(origin, eye, projection.M22 * 360) ?? 0;
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
