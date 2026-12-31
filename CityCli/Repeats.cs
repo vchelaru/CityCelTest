@@ -38,6 +38,18 @@ static class Repeats
         static bool Close(House a, House b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) <= Near * Near;
     }
 
+    /// <summary>The lots whose house is of the same kind as the one before it, wall to wall.</summary>
+    public static IEnumerable<Layout.Section> Beside(Layout town)
+    {
+        static string? Kind(Layout.Section s) => s.Pieces.Find(p => Catalog.IsBuilding(p.Name)) is { } house ? Catalog.Kind(house.Name) : null;
+        foreach (var row in town.Sections.Where(s => s.Title.StartsWith("lot ") && s.On != null).GroupBy(s => s.On!.Value))
+        {
+            var lots = row.OrderBy(s => s.Along.From).ToList();
+            for (int i = 1; i < lots.Count; i++)
+                if (lots[i].Along.From - lots[i - 1].Along.To < 1.5 && Kind(lots[i]) is { } kind && kind == Kind(lots[i - 1])) yield return lots[i];
+        }
+    }
+
     /// <summary>For people. section: only its streets.</summary>
     public static IEnumerable<string> Report(Region region, int hub, string? section)
     {
@@ -54,7 +66,9 @@ static class Repeats
             }
         if (here.Count == 0) yield break;
         var (twins, alike, worst) = Count(all, here.Contains);
+        var beside = Beside(region.Hubs[hub]).Where(s => section == null || s.On!.Value.Road.Section == section).ToList();
         yield return FormattableString.Invariant($"repeated buildings, within {Near:0} m, of {here.Count}: {Math.Round(twins * 100):0} % have one of the same model and colors, {Math.Round(alike * 100):0} % one of the same model{(worst.Count > 0 ? ". Worst:" : "")}");
+        if (beside.Count > 0) yield return $"  beside one of the same kind: {string.Join(", ", beside.Take(Most).Select(s => FormattableString.Invariant($"{s.On!.Value.Road.Name} at {(s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(s.On.Value.Road, s.On.Value.Side)}")))}{(beside.Count > Most ? $" and {beside.Count - Most} more" : "")}";
         foreach (var w in worst) yield return $"  {w.At.Spot}: {w.At.Model} with {w.Alike} more, {(w.Twins == 0 ? "none" : w.Twins.ToString(CultureInfo.InvariantCulture))} of them in its colors";
     }
 }

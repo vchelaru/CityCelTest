@@ -129,7 +129,7 @@ public sealed class RegionPlan
         {
             case "hub":
                 var plan = new Plan { Line = line, Name = w.Length > 1 ? w[1] : "" };
-                if (w.Length < 5 || w[3] != "at") Bad("write it as: hub <name> <name on signs> at <x,y> [seed=n] [skyline=towers|hills] [pad=<x0,y0,x1,y1>]");
+                if (w.Length < 5 || w[3] != "at") Bad("write it as: hub <name> <name on signs> at <x,y> [seed=n] [skyline=towers|hills] [varied] [walls=color,...] [roofs=color,...] [pad=<x0,y0,x1,y1>]");
                 else
                 {
                     if (Hubs.Exists(h => h.Name == w[1])) Bad($"there are two hubs named '{w[1]}'");
@@ -139,8 +139,10 @@ public sealed class RegionPlan
                     {
                         if (o.StartsWith("seed=")) plan.Salt = o + "/";
                         else if (o is "skyline=towers" or "skyline=hills") plan.Towers = o.EndsWith("towers");
+                        else if (o == "varied") plan.Varied = true;
+                        else if (Plan.PaintOf(o) is { } paint) { if (o[0] == 'w') plan.Walls = paint; else plan.Roofs = paint; }
                         else if (o.StartsWith("pad=") && o[4..].Split(',') is { Length: 4 } p) (plan.Pad, _) = (Point($"{p[0]},{p[1]}"), Point($"{p[2]},{p[3]}")) is var (a0, b0) ? (Rect.Of(a0.X, a0.Y, b0.X, b0.Y), 0) : default;
-                        else Bad($"'{o}' is not one of: seed=n, skyline=towers, skyline=hills, pad=<x0,y0,x1,y1>");
+                        else Bad($"'{o}' is not one of: seed=n, skyline=towers, skyline=hills, varied, walls=<color,color>, roofs=<color,color>, pad=<x0,y0,x1,y1>");
                     }
                 }
                 if (!ok) _broken.Add(plan.Name);

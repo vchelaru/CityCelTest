@@ -75,7 +75,7 @@ sealed class SceneRegion
     public static Copy Below(Copy copy) => copy.By(new(0, 0, -5000));
 
     /// <summary>The models that the copies in an area need.</summary>
-    public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => p.Name).Distinct()
+    public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => Tall.Model(p.Name)).Distinct()
         .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]);
     static string[] LightsOf(string size) => ["light_red" + size, "light_blue" + size];
 
@@ -85,7 +85,7 @@ sealed class SceneRegion
         if (area >= _areas.Length) yield break;
         var layout = _areas[area];
         float rise = Rise(area);
-        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => p.Name))
+        foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => Tall.Model(p.Name)))
         {
             foreach (var _ in _models.Load(g.Key)) yield return null;
             yield return (g.Key, Of(g.Key, g, rise));
@@ -248,6 +248,6 @@ sealed class SceneRegion
         float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? _palette.Number(p.Paint[i]) + 1 : 0;
         var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
         var from = _built.Middle;
-        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + rise + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), CityFiles.IsTree(p.Name) ? Copy.Leaning(0, 0) : Countryside.Waves(p.Name) is (> 0, _) and var (bends, hangs) ? Copy.Waving(bends, hangs) : new Vector4(Paint(0), Paint(1), Paint(2), 0));
+        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + rise + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), CityFiles.IsTree(p.Name) ? Copy.Leaning(0, 0) : Countryside.Waves(p.Name) is (> 0, _) and var (bends, hangs) ? Copy.Waving(bends, hangs) : new Vector4(Paint(0), Paint(1), Tall.Lower(p.Name) is < 0 and var lower ? lower : Paint(2), 0));
     }
 }
