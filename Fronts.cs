@@ -25,12 +25,14 @@ sealed class Fronts
     const float Letter = .5f;
     static readonly HashSet<string> Crates = ["fish", "flower", "fruit"];
 
-    /// <summary>A model with everything, the pieces it is for, and what the copies of each piece tell the shader.</summary>
-    public sealed record Joined(CelModel Model, string[] Pieces, Front[] Of);
+    /// <summary>A model with everything, the pieces it is for, and what the copies of each piece tell the shader. Far: the same of their far models, for the same copies.</summary>
+    public sealed record Joined(CelModel Model, string[] Pieces, Front[] Of, CelModel? Far = null);
     /// <summary>Paint: numbers of the kind and the width in thousands, and the paints of the slots. Width: in meters.</summary>
     public readonly record struct Front(Vector4 Paint, float Width);
 
     public static bool Is(string piece) => Catalog.Kind(piece) == "shop";
+    /// <summary>The name of a piece without the far_ of its far model.</summary>
+    internal static string Near(string name) => name.StartsWith("far_") ? name[4..] : name;
 
     /// <summary>What a model was made of, in the order of its triangles.</summary>
     public sealed record Source(SolidVertex[] Corners, int[] Index, Edge[] Edges, float[] Sizes, float[] Glass)
@@ -54,14 +56,22 @@ sealed class Fronts
     /// <summary>Colors: of each piece that has it, see Making.ColorOf, or -1. First: the piece whose triangle or edge it is, and its number there. Move: see Moves.</summary>
     sealed record Shared(int[] Colors, int First, int At, int Move);
 
-    /// <summary>In short steps, see Beside.</summary>
-    public static IEnumerable<Joined?> Make(ToGraphics? graphics, Palette palette, IEnumerable<CelModel> models)
+    /// <summary>In short steps, see Beside. fars: the far model of each, where all have one.</summary>
+    public static IEnumerable<Joined?> Make(ToGraphics? graphics, Palette palette, IEnumerable<CelModel> models, Func<CelModel, CelModel?>? fars = null)
     {
         var numbers = new Dictionary<(Vector3, Vector3, Vector3), int>();
         var paints = palette.Paints;
         for (int i = 0; i < paints.Length; i += 3) numbers.TryAdd((Rgb(paints[i]), Rgb(paints[i + 1]), Rgb(paints[i + 2])), i / 3);
         foreach (var some in models.GroupBy(m => Crates.Contains(m.Name.Split('_')[1])).OrderBy(g => g.Key))
-            foreach (var step in new Making(some.OrderBy(m => m.Name, StringComparer.Ordinal).ToArray(), numbers).Steps(graphics)) yield return step;
+        {
+            var near = some.OrderBy(m => m.Name, StringComparer.Ordinal).ToArray();
+            Joined joined = null!;
+            foreach (var step in new Making(near, numbers).Steps(graphics, null)) if (step == null) yield return null; else joined = step;
+            // the far models are folded by the same numbers, and take the paints that the copies have for the near ones
+            if (fars != null && Array.ConvertAll(near, m => fars(m)) is var far && Array.TrueForAll(far, m => m != null))
+                foreach (var step in new Making(far!, numbers).Steps(graphics, joined.Of)) if (step == null) yield return null; else joined = joined with { Far = step.Model };
+            yield return joined;
+        }
 
         static Vector3 Rgb(Vector4 c) => new(c.X, c.Y, c.Z);
     }
@@ -77,7 +87,7 @@ sealed class Fronts
         public Making(CelModel[] models, Dictionary<(Vector3, Vector3, Vector3), int> numbers)
         {
             (_models, _numbers) = (models, numbers);
-            var names = Array.ConvertAll(models, m => m.Name.Split('_'));
+            var names = Array.ConvertAll(models, m => Near(m.Name).Split('_'));
             (_kinds, _widths) = (names.Select(n => n[1]).Distinct().ToArray(), names.Select(n => int.Parse(n[2]) / 10f).Distinct().Order().ToArray());
             if (_kinds.Length > Kinds || _widths.Length > Widths) throw new InvalidDataException($"shop fronts have {_kinds.Length} kinds and {_widths.Length} widths, and Cel.fx knows {Kinds} and {Widths}");
             _of = Array.ConvertAll(names, n => (Array.IndexOf(_kinds, n[1]), Array.IndexOf(_widths, int.Parse(n[2]) / 10f)));
@@ -202,7 +212,8 @@ sealed class Fronts
         /// <summary>The paint of a copy that has these colors, from 1 on, or 0.</summary>
         int Paint(int color) => _colors[color] is var (light, mid, shade) && _numbers.TryGetValue((light.ToVector3(), mid.ToVector3(), shade.ToVector3()), out int n) ? n + 1 : 0;
 
-        public IEnumerable<Joined?> Steps(ToGraphics? graphics)
+        /// <summary>given: the copies have these paints already, so only what fits them is painted by the copy.</summary>
+        public IEnumerable<Joined?> Steps(ToGraphics? graphics, Front[]? given)
         {
             var from = Array.ConvertAll(_models, m => m.Source!);
             List<Shared> faces = new(), lines = new(), solids = new();
@@ -235,6 +246,11 @@ sealed class Fronts
                 for (int w = 0; w < _widths.Length; w++)
                     if (Row(s, w) is > 0 and var row && !OneColor(row)) CollectionsMarshal.GetValueRefOrAddDefault(rows, row, out _)++;
             var slots = rows.Where(r => Enumerable.Range(0, _kinds.Length).All(k => Paint(InRow(r.Key, k)) > 0)).OrderByDescending(r => r.Value).ThenBy(r => r.Key).Take(3).Select(r => r.Key).ToArray();
+            if (given != null)
+            {
+                float Given(int slot, int kind) => given[Array.FindIndex(_of, o => o.Kind == kind)].Paint is var p ? slot == 0 ? p.X % 1000 : slot == 1 ? p.Y : p.Z : 0;
+                slots = Array.ConvertAll(new[] { 0, 1, 2 }, slot => rows.Keys.Where(r => Enumerable.Range(0, _kinds.Length).All(k => Given(slot, k) > 0 && Paint(InRow(r, k)) == (int)Given(slot, k))).DefaultIfEmpty(ulong.MaxValue).First());
+            }
             float Painted(int slot, int kind) => slot < slots.Length ? Paint(InRow(slots[slot], kind)) : 0;
             yield return null;
 
@@ -293,7 +309,7 @@ sealed class Fronts
                 }
             yield return null;
             CelModel model = null!;
-            foreach (var step in CelModel.Joined(graphics, "fronts_" + string.Join('_', _kinds), new(corners.ToArray(), index.ToArray(), edges.ToArray(), sizes[0], sizes[1]) { Casters = casters.ToArray(), CasterSizes = casterSizes.ToArray() }))
+            foreach (var step in CelModel.Joined(graphics, (given == null ? "fronts_" : "far_fronts_") + string.Join('_', _kinds), new(corners.ToArray(), index.ToArray(), edges.ToArray(), sizes[0], sizes[1]) { Casters = casters.ToArray(), CasterSizes = casterSizes.ToArray() }))
                 if (step == null) yield return null; else model = step;
             yield return new(model, Array.ConvertAll(_models, m => m.Name),
                 Array.ConvertAll(_of, o => new Front(new(1000 * (o.Kind + 1 + (Kinds + 1) * (o.Width + 1)) + Painted(0, o.Kind), Painted(1, o.Kind), Painted(2, o.Kind), 0), _widths[o.Width])));
