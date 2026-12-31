@@ -96,6 +96,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 
 | What and why | Next time | Guarded by |
 |---|---|---|
+| On a street without a sidewalk, vending machines stood where people walk and cut their way, and the first rule against it took the hedges, cars and plants of every home that stands back: what a lot puts "before the house" is counted from the house, not from the edge of the lot. Old streets also still got zebra crossings. | A new kind of road is checked for everything that counts on a sidewalk: pieces of lots, poles, people, zebras, lights, parking. Count from the edge of the lot when asking what stands on the road. Look at before and after pictures of a street that already had gardens. | `FlushRoadTests` |
 | Moving and raising the towns broke whatever had a fixed place or height: lamps, saved spots, marks and tests. | Count every position from its town, heights included. | `RegionTests.A_moved_hub_takes_its_contents_along_and_nothing_else` |
 | Cars could leave a town over open ground. | Close every gap when a town is placed. | `RegionTests.No_car_gets_out_of_a_town` |
 | A power pole stood in the lane of the freeway above Tenjin, and wires crossed it, at six places. Trees, lots and lawns ask what deck is above them; the poles never did. | Whatever is put along a street asks for decks with its own height, and so does what hangs between two of them. | `PoleTests` |

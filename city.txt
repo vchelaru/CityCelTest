@@ -14,7 +14,7 @@
 # road <name> <avenue|main|street|lane|alley|quiet|old|narrow> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
 #   Three have no raised sidewalk. quiet and old are 7 m of asphalt from house to house, and people walk on the outer meter of each side:
 #   quiet has a white line there, for streets of homes, and old a gutter with stone slabs at the doors. narrow is 3 m, only for the player.
-#   Nobody parks on them.
+#   Nobody parks on them, they have no zebra crossings, and what a lot would put on a sidewalk, such as a vending machine, is left away.
 #   Where two roads cross or touch, there is an intersection. On equal widths, the road listed first gets the corner lots.
 #   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
 #   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
