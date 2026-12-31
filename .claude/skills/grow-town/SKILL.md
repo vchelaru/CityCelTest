@@ -15,6 +15,9 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
 5. Write the streets that sections share in `city.txt` and each section in `towns/<hub>/<section>.txt`. The top of `city.txt` explains it, and Sakura is a whole town. Settle the shared streets first, since every section stands on them.
 6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next.
+7. Put it on the land. Give its `town` line in `land.txt` the box that the streets need (`check` says when one leaves it), a height near the natural ones, and a `slope=` that ends before any river. Let the main road reach the edge of that box and point where the freeway goes. Then compare road heights, rivers and the other towns with before.
+8. Search the code for the old streets: `Places` in `CityRuns.cs`, `marks.txt`, `talks/`, tests, and the examples in the help.
+9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.
 
 ## Every phase improves the process
 
@@ -26,6 +29,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
+- **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
 - **Cars turn around where a street ends in the open**, if the end is 25 m or more from its last crossing (`HubRoads.cs`). An avenue or a lane that ends in the open has no traffic there. A town where nobody can turn around gets none at all, and none over its freeways.
