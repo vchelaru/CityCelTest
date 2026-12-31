@@ -65,7 +65,7 @@ public class BurntTreesTests
 
     /// <summary>The game plays as the host, and as a guest, with one that has no picture. Over 2 s, because both talk by the real time.</summary>
     [Theory]
-    [InlineData("wildfire-host", "newcomer: 1 of True, True\nasked: 2@0, 2, at 812.34 and -1.5\nagain: , 2\nrain: 2\nasked in the rain: , 2\nR: whole, 0")]
+    [InlineData("wildfire-host", "newcomer: 1 of True, True\nasked: 2@0, 2, at 812.34 and -1.5\nby the same wreck: , 2\nagain: , 2\nrain: 2\nasked in the rain: , 2\nR: whole, 0")]
     [InlineData("wildfire-guest", "own: 1\njoined: 2, 0\nasks: 1, burns 0\ntold: 1, burnt True, all True\nR: 1\nstill burnt True\nhost's R: 0, burnt 0")]
     public void Players_see_the_fires_of_the_host(string game, string all)
     {

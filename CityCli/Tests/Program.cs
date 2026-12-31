@@ -818,6 +818,9 @@ static string BurnsAsHost() => BurnsWith((g, net, say) =>
     var asks = new Online.Blaze(-1850 * 4, -2900 * 4, 1, new(3, 1), 500, 400, [new(-1850 * 4, -2900 * 4, 1, new(.5f, -.25f, 812.34f), 9, 2, 0), new(-1850 * 4 + 12, -2900 * 4, 0, new(0, 0, -1.5f), 7, 2, 9)]);
     guest.Say(Online.Kind.Blaze, asks.Bytes());
     say($"asked: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}, at {g.Wildfires[^1].Trees![0].Fuel.At.Z} and {g.Wildfires[^1].Trees![1].Fuel.At.Z}");
+    guest.Say(Online.Kind.Blaze, (asks with { X = asks.X + 16, Trees = [asks.Trees[0] with { X = asks.X + 16 }] }).Bytes());
+    say($"by the same wreck: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}");
+    Goes(g, 35);
     guest.Say(Online.Kind.Blaze, asks.Bytes());
     say($"again: {Fires(Pump(g, guest, 1))}, {g.Wildfires.Count}");
     g.Sky.Set(g.Sky.Now with { Much = 1, Rain = 1 });
