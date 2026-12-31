@@ -48,7 +48,7 @@ public sealed partial class CityGame
         {
             if (spots == null) { yield return null; continue; }
             var road = LaneSpots.First(spots, null, _car.Values).Position;
-            while (!_surroundings!.Comes(new(road, 0))) yield return null;
+            while (!Comes(road)) yield return null;
             var (at, heading) = LaneSpots.First(spots, _world, _car.Values);
             yield return (at, heading, null);
         }
@@ -63,6 +63,22 @@ public sealed partial class CityGame
         var finds = Beside.Do(LaneSpots.Around(built.GetAwaiter().GetResult().Region, _car.Values.Length, land));
         while (!finds.IsCompleted) { Beside.Step(); yield return null; }
         yield return finds.GetAwaiter().GetResult();
+    }
+
+    /// <summary>One short turn in each frame. True: the ground there is ready, and the roads of the traffic. In a browser the first step after a jump took 0.8 s for these.</summary>
+    bool Comes(Flat at)
+    {
+        bool roads = _traffic?.HasRoads(at.X, at.Y) != false;
+        if (!_surroundings!.Comes(new(at, 0))) return false;
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (!roads && System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds < 4 && Beside.Step()) { }
+        return roads;
+    }
+
+    /// <summary>Waits for them.</summary>
+    internal void NeedRoads(Flat at)
+    {
+        while (_traffic?.HasRoads(at.X, at.Y) == false) if (!Beside.Step()) Thread.Sleep(1);
     }
 
     void Arrive((Flat Position, float Heading, float? Height) place)

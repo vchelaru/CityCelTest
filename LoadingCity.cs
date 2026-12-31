@@ -22,7 +22,7 @@ public sealed partial class CityGame
     /// <summary>Called once, when the city is on screen.</summary>
     public Action? Loaded { get; init; }
     IEnumerator<float?>? _steps;
-    IEnumerator<string>? _draws, _nightDraws;                        // see FirstDraws. Not in a browser: there everybody would wait for them
+    IEnumerator<string>? _draws, _nightDraws;                        // see FirstDraws. In a browser only a few: there everybody waits for them
 
     /// <summary>Milliseconds of loading between two frames. In a browser, where nothing goes on beside it, more.</summary>
     double Turn => _loading == null ? double.MaxValue : Web ? 30 : 10;
@@ -54,8 +54,15 @@ public sealed partial class CityGame
         StartRenderer(palette);
         _loading = new Loading(GraphicsDevice, _renderer, palette, Web ? Loading.Page : 0);
         _steps = LoadCity().GetEnumerator();
-        if (!Web) (_draws, _nightDraws) = (FirstDraws.Ahead(GraphicsDevice, _fx, false).GetEnumerator(), FirstDraws.Ahead(GraphicsDevice, _fx, true).GetEnumerator());
+        _draws = FirstDraws.Ahead(GraphicsDevice, _fx, false, Web).GetEnumerator();
+        if (!Web) _nightDraws = FirstDraws.Ahead(GraphicsDevice, _fx, true).GetEnumerator();
         Counted = 0;
+    }
+
+    /// <summary>For an automatic run about the drive: the first draws that loading does otherwise.</summary>
+    internal void DrawAhead()
+    {
+        foreach (string _ in FirstDraws.Ahead(GraphicsDevice, _fx, false, Web)) { }
     }
 
     /// <summary>In every frame until the ring is full.</summary>
