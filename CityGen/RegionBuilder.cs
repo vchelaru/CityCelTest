@@ -57,7 +57,13 @@ public sealed class RegionBuilder
         if (plan.Hubs.TrueForAll(h => !h.Incomplete && plan.Placed(h)))
         {
             var hubs = new List<Layout>();
-            foreach (var h in plan.Hubs)
+            if (!Beside.Alone)
+                foreach (var (hub, wrong) in Beside.Each(plan.Hubs.Count, i => { var its = new List<Mistake>(); return (CityBuilder.Build(plan.Hubs[i], its).Moved(plan.Hubs[i].X, plan.Hubs[i].Y), its); }))
+                {
+                    hubs.Add(hub);
+                    mistakes.AddRange(wrong);
+                }
+            else foreach (var h in plan.Hubs)
                 foreach (var step in CityBuilder.Steps(h, mistakes))
                 {
                     yield return null;
@@ -430,14 +436,14 @@ public sealed class RegionBuilder
         double At(int i) => line.Length * i / n;
         foreach (int side in new[] { -1, 1 })
         {
-            var kinds = Enumerable.Range(0, n).Select(i =>
+            var kinds = Beside.Each(n, i =>
             {
                 double s = At(i) + step / 2;
                 string kind = f.Over!.Kind(s);
                 if (kind != "" || !f.Narrow) return kind == "" ? "rail" : kind;
                 var (x, y) = line.At(s, side * (f.HalfAt(s) + 6));
                 return land.Height(x, y) < f.Z(s) - 1.6 ? "rail" : "";
-            }).ToArray();
+            });
             // no short gaps
             for (int i = 1, last = kinds[0] == "" ? -99 : 0; i < n; i++) if (kinds[i] != "") { if (i - last is > 1 and < 6) for (int k = last + 1; k < i; k++) kinds[k] = "rail"; last = i; }
             for (int i = 0; i < n;)
@@ -551,6 +557,9 @@ public sealed class RegionBuilder
                 {
                     var t = s.Strips[i];
                     if (t.Kind is "road" or "walk" or "pave_sidewalk") continue;                     // paving is cut where it is drawn
+                    // far from the mouth, as nearly all are. On a bend paint beside the line can be longer than along it, but not twice as long
+                    var (hx, hy) = t.Line.At((t.S0 + t.S1) / 2, (t.Right0 + t.Left0) / 2);
+                    if (t.S1 - t.S0 > .01 && !room.Grow(t.S1 - t.S0 + 1).Contains(hx, hy)) continue;
                     var left = Outside(v => t.Line.At(v, (t.Right0 + t.Left0) / 2), t.S0, t.S1, room).ToList();
                     if (left.Count == 1 && left[0] == (t.S0, t.S1)) continue;
                     s.Strips.RemoveAt(i);
