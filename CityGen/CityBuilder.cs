@@ -1115,7 +1115,7 @@ public sealed partial class CityBuilder
         void P(string name, double lx, double ly, double z = 0, int turn = 0, params string[] paint)
         {
             // what stands on the sidewalk before a house, such as a vending machine, has no place where the road reaches to the lot
-            if (r.Flush && ly < 0 && z == 0 && !Catalog.IsBuilding(name)) return;
+            if (r.Flush && back + set + ly < -.1 && z == 0 && !Catalog.IsBuilding(name)) return;
             Put(s, r, side, lot.At, off + back + set, name, lx, ly, z, turn, paint);
         }
         // from the left end of the lot to the right one as the road counts, and away from the road

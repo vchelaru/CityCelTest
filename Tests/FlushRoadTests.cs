@@ -19,6 +19,7 @@ public class FlushRoadTests(ITestOutputHelper say)
         road Furui old 0,80 -> 160,80
         road Hoso narrow 80,80 -> 80,120
         area oldtown -20,60 -> 180,100
+        area houses -20,22 -> 180,58 homes=suburb
         """;
     static readonly Region Region = RegionBuilder.Build(RegionPlan.Parse(Text));
     static readonly Layout Town = Region.Hubs[0];
@@ -56,6 +57,15 @@ public class FlushRoadTests(ITestOutputHelper say)
         // narrow: 3 m and nothing on it
         Assert.Empty(Paint("Hoso", "gutter", "slab", "walk", "dash"));
         Assert.True(Ground.GroundAt(new(81.3f, 100)).Surface == Surface.Road && Ground.GroundAt(new(82f, 100)).Surface != Surface.Road);
+    }
+
+    /// <summary>Only what would stand out on the road is left away, such as a vending machine before a house.</summary>
+    [Fact]
+    public void Homes_keep_their_edges_and_gardens()
+    {
+        var lots = Town.Sections.Where(s => s.Title.StartsWith("lot ") && s.On?.Road.Name == "Shizuka").ToList();
+        Assert.True(lots.Count(l => l.Pieces.Exists(p => p.Name.StartsWith("edge_"))) > lots.Count / 3, "homes without edges");
+        Assert.Contains(lots.SelectMany(l => l.Pieces), p => p.Name is "shrub" or "tuft");
     }
 
     [Fact]
