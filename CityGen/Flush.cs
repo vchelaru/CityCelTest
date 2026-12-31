@@ -58,7 +58,12 @@ public sealed partial class CityBuilder
                     var s = _layout.Add($"edge {r.Name}/{SideName(r, side)}/{Whole(from)}");
                     string piece = Roll(s.Title).Of("piece", "edge_plaster", "edge_plaster", "edge_hedge");
                     int n = (int)Math.Ceiling((u - from) / step);
-                    for (int i = 0; i <= n; i++) Put(s, r, side, from + (u - from) * i / n, r.Front + .45, piece);
+                    for (int i = 0; i <= n; i++)
+                    {
+                        double at = from + (u - from) * i / n;
+                        bool lit = i > 0 && i < n && Lit(r, side, at);
+                        Put(s, r, side, at, r.Front + (lit ? LanternBack : .45), lit ? "lantern" : piece);
+                    }
                 }
             }
     }

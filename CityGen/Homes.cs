@@ -166,10 +166,17 @@ public sealed partial class CityBuilder
     {
         double half = lot.Width / 2;
         void P(string name, double x, double y, int turn = 0, params string[] paint) => p(name, x, y, turn, paint);
-        void Wall(double y) => Edging(home.Edge == "" ? "edge_plaster" : "edge_" + home.Edge, -half + Clipped(lot, -1), half - Clipped(lot, 1), y, p);
+        void Wall(double y, double a = -99, double b = 99) => Edging(home.Edge == "" ? "edge_plaster" : "edge_" + home.Edge, Math.Max(a, -half + Clipped(lot, -1)), Math.Min(b, half - Clipped(lot, 1)), y, p);
         if (home.Instead == "garden")
         {
-            Wall(home.Edge == "hedge" ? .7 : .25);
+            double at = home.Edge == "hedge" ? .7 : .25;
+            if (Lit(lot.Road, lot.Side, lot.At))
+            {
+                P("lantern", 0, LanternBack);
+                Wall(at, b: -.55);
+                Wall(at, a: .55);
+            }
+            else Wall(at);
             P($"tree_{dice.Of("seed", 1, 2)}_7", home.Way * (half - 2.2), 3.4, 0, dice.Chance("cherry", .3) ? "blossom" : "leaf");
             for (int i = 0; i < 4; i++) P(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "shrub"), (dice.Unit($"x {i}") * 2 - 1) * (half - 1), 1.4 + 4 * dice.Unit($"y {i}"));
             return;
@@ -190,10 +197,24 @@ public sealed partial class CityBuilder
         double half = lot.Width / 2, door = lot.Width * .2, at = home.Edge == "hedge" ? .7 : .25;
         pave("pave_stone", door - .7, door + .7, -.05, home.Set + .5);
         Edging("edge_" + home.Edge, -half + Clipped(lot, -1), door - .8, at, p);
-        Edging("edge_" + home.Edge, door + .8, half - Clipped(lot, 1), at, p);
+        bool lit = Lit(lot.Road, lot.Side, lot.At);
+        if (lit) p("lantern", door + 1.3, LanternBack, 0, []);
+        Edging("edge_" + home.Edge, door + (lit ? 1.85 : .8), half - Clipped(lot, 1), at, p);
         if (half > 3) p($"tree_{dice.Of("seed", 1, 2)}_7", -half + 1.6, 1.9, 0, [dice.Chance("cherry", .3) ? "blossom" : "leaf"]);
         for (int i = 0; i < 3; i++)
             if ((dice.Unit($"x {i}") * 2 - 1) * (half - .8) is var x && Math.Abs(x - door) > 1.1) p(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "shrub"), x, 1.2 + (home.Set - 2) * dice.Unit($"y {i}"), 0, []);
+    }
+
+    readonly List<(double X, double Y)> _lanterns = new();
+    const double LanternBack = .55;                                               // m from the street to the middle of a stone lantern, which is .84 wide
+
+    /// <summary>Whether a stone lantern belongs there: samurai have no shops and no street lamps, so one stands in the line of the walls about every 25 to 30 m, on either side.</summary>
+    bool Lit(Road r, int side, double u)
+    {
+        var (x, y) = r.At(u, side * (r.Front + 1));
+        if (ZoneAt(x, y, r.Section).Homes != "samurai" || _lanterns.Exists(l => Far(l.X, l.Y, x, y) < 24)) return false;
+        _lanterns.Add((x, y));
+        return true;
     }
 
     /// <summary>m that a wall ends before the left (-1) or right end of its lot: at the mouth of a narrow lane a car needs them to get around the corner.</summary>

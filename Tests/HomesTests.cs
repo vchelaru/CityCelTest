@@ -118,6 +118,19 @@ public class HomesTests
         Assert.Contains(lots, l => Edge(l) == "edge_plaster");
     }
 
+    /// <summary>They stand in the line of the walls, where nothing else gives light: no shops, no street lamps.</summary>
+    [Fact]
+    public void Samurai_have_a_stone_lantern_about_every_30_m()
+    {
+        // without a landmark, which could have its own
+        var town = Old("homes=samurai kura=0");
+        var all = town.Pieces.Where(p => p.Name == "lantern").ToList();
+        double Far(Piece a, Piece b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+        Assert.True(all.Count > 15, $"{all.Count} lanterns");
+        Assert.All(all, a => Assert.True(all.Where(b => b != a).Min(b => Far(a, b)) is > 17 and < 45));
+        Assert.DoesNotContain(Old("homes=craft").Pieces, p => p.Name == "lantern");
+    }
+
     /// <summary>No lawn lies open beside a lane, except at its mouths, where cars turn.</summary>
     [Fact]
     public void A_wall_or_a_hedge_goes_on_where_no_house_stands_at_a_narrow_lane()

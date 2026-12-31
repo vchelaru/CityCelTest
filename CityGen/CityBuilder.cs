@@ -1202,6 +1202,7 @@ public sealed partial class CityBuilder
             double front = r.Class == "narrow" ? Math.Max(own.Front, .4) : own.Front;
             P(type, 0, front, 0, 0, walls.Length > 0 ? Option("wall") ?? dice.Alternate("wall", k, walls) : "", roofs.Length > 0 ? Option("roof") ?? dice.Alternate("roof", k, roofs) : "");
             Free();
+            if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Width * .2 - .75, front + 1);       // inside its gate
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
