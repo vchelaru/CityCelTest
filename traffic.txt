@@ -5,6 +5,7 @@ cars              70      #           0 to 200.    How many there are. They are 
 town_each         30      # m         20 to 200.   No more cars than one for so many meters of lane within 750 m of you: in towns,
 freeway_each      130     # m         50 to 500.   on freeways with a barrier in the middle,
 road_each         300     # m         50 to 500.   and on the narrow roads, so that a lonely one is quiet. 0 in any of the three: always as many as cars says.
+delivery_trucks   0.08    # 0 to 0.5  How many of them are delivery trucks with a tall box. Those keep to freeways, main roads and streets without parked cars, and never park.
 seed              1       #           any.         Another number: other trips and other places to begin.
 
 come_at           650     # m         500 to 900.  A car that is too far away to matter comes back this far from you, or a little farther, with a new trip.

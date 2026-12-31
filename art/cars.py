@@ -18,6 +18,7 @@ WHEELS = {                                       # radius, width, size of the ri
     "storm": (.36, .26, .54, 6),
     "super": (.34, .28, .80, 5),
     "oldhatch": (.28, .17, .64, 8),
+    "boxtruck": (.37, .19, .62, 6),
 }
 
 
@@ -650,3 +651,108 @@ def oldhatch(name):
     d.build(name + "_details", "cars")
     pipes(name, -2.08, .24, (-.50,), .035)
     return {}
+
+
+def boxtruck(name):
+    """A delivery truck of the traffic: an upright cab over the engine, a tall closed box that is wider than it, and two wheels at each end of the rear axle, of which the inner ones are part of this. The cab is red, for which each copy has a color of its own."""
+    paint, C, W, axles, r = "red", .98, 1.05, (1.95, -1.40), WHEELS["boxtruck"][0]
+    belt, nose = 1.12, 3.03
+    low = Mesh()
+    low.prism([(1.40, .52), (2.98, .40), (nose + .02, .52), (nose, belt), (1.40, belt)], -C, C, paint)
+    ob = low.build(name + "_body", "cars", .05, None, 3)
+    arches(ob, name, None, paint, C, axles[:1], r)
+
+    # ---- the frame, and what hangs on it
+    m = Mesh()
+    m.box((-.05, 0, .74), (5.9, .84, .34), "black")
+    m.box((axles[0], 0, .66), (.95, 1.40, .40), "black")
+    m.cyl((axles[1], -.62, r), (axles[1], .62, r), .10, "black", seg=10)
+    for s in (-1, 1):
+        m.cyl((axles[1], s * .56, r), (axles[1], s * .76, r), r, "tyre", seg=28)
+        m.box((axles[1], s * .80, .925), (1.0, .46, .05), "black")                 # the guard over them
+        m.box((-1.98, s * .80, .55), (.03, .44, .52), "black")                     # and the flap behind
+    m.box((.62, -.70, .68), (.80, .44, .40), "gray")                               # the tank
+    m.box((.75, .70, .70), (.50, .42, .34), "black")
+    m.build(name + "_frame", "cars")
+
+    d, holes, seams, sills, panes, frames = (Mesh() for _ in range(6))
+    top, T = 2.14, C - .07
+    cab, _, front, sides = cabin(name, paint, corners(1.40, nose, C - .008, belt - .05), corners(1.42, 2.72, T, top), .08)
+    glass(d, panes, front, rr(.055, .13, .945, .84, .03, .05), paint, "glass", .20, .78)
+    for a, b in ((.24, .46), (.56, .78)):                                          # wipers
+        d.solid(front, [(a, .165), (b, .215), (b, .235), (a, .19)], "black", -.012, -.038)
+    for s in (-1, 1):
+        f, flip = ((lambda u: u), 1) if s < 0 else ((lambda u: 1 - u), -1)
+        glass(d, panes, sides[s], [(f(u), v) for u, v in [(.17, .16), (.90, .16), (.865, .84), (.17, .84)]][::flip], paint)
+        for u, x in ((.10, 1.56), (.94, 2.90)):
+            pillar(frames, sides[s], s, u, paint)
+            shoulder(seams, x, s, C, .84 if u > .5 else .92, belt, .05, paint)
+        d.solid(side(s, 1.64, 1.82, C, .98, 1.03), rounded(0, 0, 1, 1, .08, .22), "trim", .024)
+        # ---- mirrors on arms
+        for z in (1.55, 1.86):
+            d.box((2.86, s * (C + .09), z), (.035, .30, .035), "trim")
+        d.box((2.88, s * (W + .14), 1.70), (.08, .20, .34), "trim")
+    carve(cab, name + "_cabin", None, panes, frames)
+
+    # ---- the box: smooth sides in a frame, a stripe in the color of the cab, two doors behind
+    x0, x1, z0, z1 = -3.08, 1.24, 1.00, 2.90
+    b = Mesh()
+    b.box(((x0 + x1) / 2, 0, (z0 + z1) / 2), (x1 - x0, 2 * W, z1 - z0), "white")
+    b.build(name + "_box", "cars", .03, None, 2)
+    for s in (-1, 1):
+        wall = side(s, x0, x1, W, z0, z1)
+        f = (lambda u: u) if s < 0 else (lambda u: 1 - u)
+        part = lambda a, b, v0, v1, mat, out: d.solid(wall, [(min(f(a), f(b)), v0), (max(f(a), f(b)), v0), (max(f(a), f(b)), v1), (min(f(a), f(b)), v1)], mat, out)
+        part(.004, .996, .0, .055, "gray", .016)
+        part(.004, .996, .955, .995, "gray", .016)
+        for a in (.004, .982):
+            part(a, a + .014, .055, .955, "gray", .016)
+        d.panel(wall, [(.018, .30), (.982, .30), (.982, .44), (.018, .44)], paint, .006)
+        d.panel(wall, [(.018, .25), (.982, .25), (.982, .275), (.018, .275)], paint, .006)
+        for a in (.03, .50, .955):
+            part(a, a + .024, .010, .042, "amber", .032)
+        # ---- rails that keep people from under it
+        for z in (.52, .74):
+            d.box((.18, s * (W - .07), z), (1.86, .04, .09), "gray")
+        for x in (-.60, .20, 1.00):
+            d.box((x, s * (W - .10), .74), (.05, .05, .56), "gray")
+    back = [(x0, W, z0), (x0, -W, z0), (x0, -W, z1), (x0, W, z1)]
+    for u0, u1, v0, v1 in ((.0, 1, 0, .05), (0, 1, .955, 1), (0, .035, .05, .955), (.965, 1, .05, .955)):
+        d.solid(back, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "gray", .016)
+    d.solid(back, [(.494, .05), (.506, .05), (.506, .955), (.494, .955)], "trim", .010)
+    for u in (.40, .60):                                                           # the bars that lock the doors, and their handles
+        d.solid(back, [(u - .009, .06), (u + .009, .06), (u + .009, .945), (u - .009, .945)], "gray", .034)
+        d.solid(back, rounded(min(u, u + (u - .5) * .9), .20, max(u, u + (u - .5) * .9), .235, .004, .008), "trim", .050)
+    for u in (.045, .925):                                                         # hinges
+        for v in (.12, .50, .86):
+            d.solid(back, [(u, v), (u + .03, v), (u + .03, v + .035), (u, v + .035)], "trim", .024)
+
+    # ---- tail: a beam with the lamps under the doors, and a bar below it
+    beam = Mesh()
+    beam.box((-3.02, 0, .82), (.14, 2 * W - .10, .24), "black")
+    beam.build(name + "_beam", "cars")
+    tail = [(-3.09, W - .05, .70), (-3.09, -W + .05, .70), (-3.09, -W + .05, .94), (-3.09, W - .05, .94)]
+    for flip in (lambda u: u, lambda u: 1 - u):
+        for a, b, mat, out in ((.030, .135, "taillamp", .026), (.142, .205, "amber", .020)):
+            d.solid(tail, rounded(min(flip(a), flip(b)), .14, max(flip(a), flip(b)), .88, .008, .06), mat, out, -.03)
+    d.solid(tail, rounded(.40, .02, .60, .98, .006, .04), "plate", .016, -.03)
+    bars = Mesh()
+    bars.box((-3.04, 0, .47), (.12, 2 * W - .12, .13), "bumper")
+    bars.box((3.03, 0, .47), (.18, 2 * C + .06, .26), "bumper")
+    bars.build(name + "_bumpers", "cars", .03)
+    for y in (-.55, .55):
+        d.box((-3.0, y, .62), (.05, .06, .26), "black")
+
+    # ---- nose: lamps low above the bumper, a grille between them
+    face = [(nose + .012, -C, .60), (nose + .012, C, .60), (nose, C, belt), (nose, -C, belt)]
+    for u, v in ((.115, .285), (.715, .885)):
+        d.solid(face, rounded(u, .10, v, .50, .010, .05), "headlamp", .024, -.05)
+    for u, v in ((.035, .105), (.895, .965)):
+        d.solid(face, rounded(u, .10, v, .50, .008, .05), "amber", .018, -.05)
+    holes.solid(face, rr(.31, .12, .69, .48, .01, .05), "black", .05, -.045, "black")
+    for v in (.20, .34):
+        d.solid(face, [(.312, v), (.688, v), (.688, v + .05), (.312, v + .05)], "trim", -.012, -.04)
+    d.solid(face, [(.10, .66), (.90, .66), (.90, .74), (.10, .74)], "trim", .010)
+    carve(ob, name, None, holes, seams, sills)
+    d.build(name + "_details", "cars")
+    return {"red": 1}
