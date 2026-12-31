@@ -352,7 +352,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -409,7 +409,7 @@ public sealed class CelRenderer : IDisposable
         Towns = new FarBoxes(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
-        (_breeze, _rhythm, _swayEnds) = (p["Breeze"], p["Rhythm"], p["SwayEnds"]);
+        (_breeze, _rhythm, _swayEnds, _wireWind) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
@@ -521,6 +521,7 @@ public sealed class CelRenderer : IDisposable
         _breeze.SetValue(Sway.Breeze);
         _rhythm.SetValue(Sway.Rhythm);
         _swayEnds.SetValue(Sway.Ends);
+        _wireWind.SetValue(Sway.Wires);
         _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);

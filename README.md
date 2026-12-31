@@ -18,7 +18,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
-| K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car and bends the trees, and their height. Reset: what `clouds.txt` says |
+| K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, and their height. Reset: what `clouds.txt` says |
 | Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
 | F | | repair the car |
 | T | | on to the next time of day |
@@ -36,7 +36,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `daylight.txt`: the length of a day and of the night, the colors at each time, and how bright lamps and headlights are. `night.txt`: the colors from dusk to dawn. Press H to see a change. `dotnet run -c Release -- --night` starts at 21:00 on a freeway, with the clock standing still.
 - `materials.txt`: the colors of every material, such as car glass, walls and leaves, in the sun, between and in the shade. Press H to see a change everywhere, without building a model. People have their colors in `art/people.py`.
 - `effects.txt`: tire marks, smoke, exhaust and steam. Press H to see a change.
-- `clouds.txt`: the clouds: models, sizes, how many, how high, colors, and the wind, with the share of it that reaches the ground and how trees and grass bend in it. Press H to see a change.
+- `clouds.txt`: the clouds: models, sizes, how many, how high, colors, and the wind, with the share of it that reaches the ground and how trees and grass bend and power lines swing in it. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.

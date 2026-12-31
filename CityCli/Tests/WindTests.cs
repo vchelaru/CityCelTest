@@ -52,6 +52,7 @@ public class SwayPictureTests(ITestOutputHelper output)
         var lines = text.Split('\n').Select(l => l.Trim().Split(' ')).ToDictionary(l => l[0], l => Array.ConvertAll(l[1..], int.Parse));
         Assert.All(lines.Values, l => Assert.InRange(l[0], 0, 20));            // the wind is never quite 0
         foreach (var name in new[] { "tree", "woods", "shadow" }) Assert.True(lines[name] is [_, > 500, var storm, > 500] && storm > lines[name][1] * 1.5, text);
+        Assert.True(lines["wires"] is [_, 0, > 1000, > 500], text);                       // they hang still in a light wind
         Assert.True(lines["far"] is [_, 0, 0, 0], text);
     }
 }

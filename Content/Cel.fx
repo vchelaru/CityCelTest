@@ -121,6 +121,18 @@ float3 Swayed(float up, float3 foot, float closer)
     return bent * (up / length(bent)) - float3(0, 0, up);             // it gets no longer
 }
 
+float4 WireWind;                    // to the east and to the north in m/s, from how much across a wire on it swings, and radians for each more
+
+// Where the wind takes a point of a wire, from where it hangs. It swings around the straight line between its two ends. across: to its left. hangs: how far below that line, in meters
+float3 Swung(float2 across, float hangs, float own, float3 at)
+{
+    float much = saturate((SwayEnds.y - distance(at, Eye)) * SwayEnds.x), blows = dot(WireWind.xy, across), more = max(abs(blows) - WireWind.z, 0) * WireWind.w;
+    float turn = sign(blows) * .9 * more / (1 + more) * much * (1 + .4 * sin(Rhythm.y + own * 6.2831853) + .2 * sin(Rhythm.x * 2 + own * 12.566371)), s, c;
+    sincos(turn, s, c);
+    float pulled = hangs * (1 + 2 * abs(turn));                       // more than a real one, which moves too little to be seen from a car
+    return float3(across * pulled * s, hangs - pulled * c);
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
     if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
@@ -505,6 +517,11 @@ LineOut LineVS(LineIn i)
     float3 grown = Grown(Part(i.A.z), i.Paint.w);                      // both ends are of the same tree
     float3 n0 = Way(i.N0.xyz, i.Place, i.Paint, i.Lean, grown), n1 = Way(i.N1.xyz, i.Place, i.Paint, i.Lean, grown);
     float3 a = Stand(i.A, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye);     // from the eye
+    if (i.N0.w > .6 && i.N0.w < .9)                                    // a wire, see Edge.Hang
+    {
+        a += Swung(i.N0.xy, i.N0.z * i.N1.z, i.N1.y, a + Eye);
+        b += Swung(i.N0.xy, i.N1.x * i.N1.z, i.N1.y, b + Eye);
+    }
     float3 v = (a + b) * -.5;
     float dist = length(v);
     float shown = max(i.N0.w > .5 && Contour < .5, dot(n0, v) * dot(n1, v) < 0);

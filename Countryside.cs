@@ -29,8 +29,8 @@ public sealed class Countryside
     /// <summary>The bridge.</summary>
     public readonly Terrain Terrain;
     public readonly List<Playground.Face> Faces = new();
-    /// <summary>Wires and ropes, drawn as lines.</summary>
-    public readonly List<(Vector3 A, Vector3 B)> Lines = new();
+    /// <summary>From pole to pole.</summary>
+    public readonly List<(Vector3 A, Vector3 B)> Wires = new();
     Layout _layout = null!;
     /// <summary>The models of everything that stands here.</summary>
     public static readonly string[] Models = { "woods_1", "woods_2", "cedars", "bamboo", "hasa", "ripe", "young", "stubs", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench",
@@ -538,11 +538,10 @@ public sealed class Countryside
         }
         for (int i = 0; i + 1 < tops.Count; i++)
         {
-            Vector3 a = tops[i], b = tops[i + 1], way = Vector3.Normalize(b - a), over = new Vector3(-way.Y, way.X, 0);
             foreach (var (side, high) in new[] { (-.55f, 7.15f), (.55f, 7.15f), (0f, 6.2f) })
             {
-                Vector3 On(float f) => Vector3.Lerp(a, b, f) + over * side * 0 + Vector3.UnitX * side + Vector3.UnitZ * (high - 4 * .5f * f * (1 - f));
-                for (int k = 0; k < 8; k++) Lines.Add((On(k / 8f), On((k + 1) / 8f)));
+                var at = new Vector3(side, 0, high);
+                Wires.Add((tops[i] + at, tops[i + 1] + at));
             }
         }
     }

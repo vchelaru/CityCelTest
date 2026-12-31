@@ -15,6 +15,8 @@ public sealed class CloudPlan
     /// <summary>The share of the wind that blows at the ground, while the clouds are no faster than Storm.From. From there it grows, to all of it at Storm.To.</summary>
     public float Ground;
     public (float From, float To) Storm;
+    /// <summary>How wires swing in it, see Sway: from how many m/s across them on, and how much for each more, in radians.</summary>
+    public (float From, float Swings) Wires;
     /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and from where to where it fades out, in meters.</summary>
     public (float Leans, float Swings, float Low, float From, float To) Sway;
     public int Seed;
@@ -66,6 +68,7 @@ public sealed class CloudPlan
                 Sway = (N(w[1]), N(w[2]), N(w[3]), Range(w[4]).Item1, Range(w[4]).Item2);
                 if (Sway.To > CityCelTest.Sway.Farthest || Sway.To <= Sway.From) throw new FormatException($"plants must stand still from {CityCelTest.Sway.Farthest} m on at the latest, where they change their models");
                 break;
+            case "wires": Wires = (N(w[1]), N(w[2])); break;
             case "seed": Seed = (int)N(w[1]); break;
             case "groups": Groups = Range(w[1]); break;
             case "rows": (Rows, RowsCount) = (Range(w[1]), N(w[2])); break;
