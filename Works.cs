@@ -37,7 +37,7 @@ public sealed class Works
     /// <summary>One for every hub that has any of it.</summary>
     public static IEnumerable<Works> In(Region region) => region.Hubs.Where(Has).Select(h => Steps(h).Last()!);
 
-    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0;
+    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0 || hub.Decks.Count > 0;
 
     /// <summary>In short steps, see Beside.</summary>
     public static IEnumerable<Works?> Steps(Layout layout)
@@ -228,6 +228,7 @@ public sealed class Works
 
     void Build(Pier p)
     {
+        if (p.Frame) { BuildFrame(p); return; }
         double beam = p.Top - 1.3;
         Box(p.Area, p.Ground - .3, beam + .1, "concrete", false);
         // the beam lies across, under the whole width of the deck, and is thinner toward its ends
@@ -251,6 +252,19 @@ public sealed class Works
             Edges.Add((c, Up(c), aside, ahead));
             Edges.Add((d, Up(d), aside, -ahead));
         }
+    }
+
+    /// <summary>A column on each side of the road below, and a beam from one to the other.</summary>
+    void BuildFrame(Pier p)
+    {
+        Vector3[] Foot(Plot area, double z) => area.Corners.Select(c => P(c.X, c.Y, z)).ToArray();
+        float[] Level(double z) => Enumerable.Repeat((float)z, 4).ToArray();
+        double beam = p.Top - Pier.Beam;
+        foreach (var leg in p.Legs) Box(Foot(leg, p.Ground - .3), Level(beam), "concrete", false);
+        var foot = Foot(p.Across, beam);
+        Box(foot, Level(p.Top), "concrete");
+        Face(foot[3], foot[2], foot[1], foot[0], "concrete");
+        for (int i = 0; i < 4; i++) Edges.Add((foot[i], foot[(i + 1) % 4], Vector3.Normalize(Vector3.Cross(foot[(i + 1) % 4] - foot[i], Vector3.UnitZ)), -Vector3.UnitZ));
     }
 
     // ------------------------------------------------------------ canals

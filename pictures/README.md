@@ -2,15 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Homes](homes.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Performance](performance.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Performance](performance.md)
+
+<a href="performance.md"><img src="2026-12-31-performance/ground-before-after.jpg" width="360" alt="Sakura&#x27;s shopping street before and after its ground went from 558,000 to 93,000 triangles: the same picture"></a>
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/elevated-frame.jpg" width="360" alt="One frame of it from the side, with its two columns behind the railing"></a>
 
 ## [Homes](homes.md)
 
 <a href="homes.md"><img src="2026-12-31-homes/honmachi-1.jpg" width="360" alt="Honmachi in Jokamachi before and after: old houses no longer in one line, and a gap with a car"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/bridges-over-nothing.jpg" width="360" alt="Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

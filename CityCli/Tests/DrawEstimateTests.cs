@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CityCelTest;
 using Xunit;
 using Flat = System.Numerics.Vector2;
 
@@ -16,6 +17,21 @@ public class DrawEstimateTests
         Assert.StartsWith("PROBABLY OVER THE DRAW LIMIT", lines[1]);
         Assert.EndsWith("Next: 640 at c, 600 at d", lines[1]);                      // a is beside b
         Assert.Single(DrawEstimate.Lines([("a", new(0, 0), 700)]));
+    }
+
+    /// <summary>
+    /// The far land that is kept in Content/Land follows from the places on it. When the estimate had others than the game, check and the game made it again in turns,
+    /// 10 s each time, and changed a committed file.
+    /// </summary>
+    [Fact]
+    public void It_counts_on_the_land_of_the_game()
+    {
+        using var f = new Folder();
+        f.FillModels();
+        var (region, game) = (City.Build(), CityGame.Play(City.Build()).Region);
+        Assert.NotEqual(region.Hubs.Count, game.Hubs.Count);
+        Assert.NotEmpty(DrawEstimate.Report(region, 0, null));
+        Assert.Equal(game.Hubs.Select(h => h.Bounds), region.Hubs.Select(h => h.Bounds));
     }
 
     /// <summary>The estimate goes through the batches by itself, so a change of how CelRenderer draws them has to come there too.</summary>
