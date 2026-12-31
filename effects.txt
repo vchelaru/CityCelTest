@@ -14,9 +14,9 @@ hit_smoke         1.0     # x         0.5 to 2.    Puffs from the tires of both 
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 
-streak_strength   0.45    # 0 to 1    0.2 to 0.8.  How much the track of a tire in the water on a wet road shows. None on a dry road, under a roof, in a tunnel or off the road.
-streak_lasts      5       # s         2 to 10.     Until the water has closed it after the rain. In a downpour half as long.
-spray_amount      1.0     # x         0.5 to 1.5.  Water that the tires throw up on a wet road: hardly any at 20 km/h, most from 100 km/h on, and more in turns and slides.
+streak_strength   0.25    # 0 to 1    0.1 to 0.5.  How much the track of a tire in the water on the road shows. Only while it rains, and none under a roof, in a tunnel or off the road.
+streak_lasts      1.5     # s         0.5 to 4.    Until it has faded, in the lightest rain. In a downpour two thirds of that.
+spray_amount      1.0     # x         0.5 to 1.5.  Water that the tires throw up while it rains: hardly any at 20 km/h, most from 100 km/h on, and more in turns and slides.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
 
