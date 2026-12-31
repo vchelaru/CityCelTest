@@ -39,7 +39,7 @@ static class DrawCount
             {
                 if (!b.CastsShadow || c >= b.ShadowMaps || b.ShadowCount[c] == 0) continue;
                 var model = b.Caster(c).Model;
-                map += model.Sections.Length > 0 ? b.ShadowRuns[c].Count : model.TrianglesFrom(now.Cascades[c].W) > 0 ? 1 : 0;
+                map += model.Sections.Length > 0 ? b.ShadowRuns[c].Count : model.CastersFrom(now.Cascades[c].W) > 0 ? 1 : 0;
             }
             if (FarMaps.Has(c)) late = Math.Max(late, map);
             else draws += map;
@@ -53,7 +53,15 @@ static class DrawCount
             // the solid parts, the glass, and the outlines, of cars twice more
             draws += Levels(b, b.LodTriangles, m => 1);
             if (b.Model.Reflections != b.Model.Triangles) draws += Levels(b, b.LodReflections, m => 1);
-            draws += Levels(b, b.LodEdges, m => m.Outlines > 0 ? b.Model.Car ? 3 : 1 : 0, false);
+            // one draw for the levels of a model whose edges CelRenderer.LinesUntil joins
+            for (int k = 0; k < levels;)
+            {
+                if (b.ViewCount[k] == 0) { k++; continue; }
+                int first = k, end = k + 1;
+                while (end < levels && b.At(end) == b.At(first)) end++;
+                k = CelRenderer.LinesUntil(b.LodEdges, b.ViewCount, first, end);
+                if (b.At(first).Outlines > 0 && b.LodEdges[first] > 0) draws += b.Model.Car ? 3 : 1;
+            }
             // what changes to a simpler model: the one that goes and the one that comes
             for (int c = 0; c < 3; c++)
                 if (b.ViewCount[levels + c] > 0) draws += c == 1 && (b.Small || !b.Trees) ? 1 : 2;
@@ -63,7 +71,7 @@ static class DrawCount
 
         static bool Found(Batch b) => b.Found.Start < b.Found.End;
 
-        static int Levels(Batch b, int[] size, Func<CelModel, int> each, bool runs = true)
+        static int Levels(Batch b, int[] size, Func<CelModel, int> each)
         {
             int draws = 0;
             for (int k = 0; k < levels;)
@@ -71,7 +79,7 @@ static class DrawCount
                 int n = 0, first = k;
                 for (; k < levels && b.At(k) == b.At(first) && size[k] == size[first]; k++) n += b.ViewCount[k];
                 if (n == 0 || size[first] == 0) continue;
-                draws += runs && b.At(first).Sections.Length > 0 ? b.Runs.Count : each(b.At(first));
+                draws += b.At(first).Sections.Length > 0 ? b.Runs.Count : each(b.At(first));
             }
             return draws;
         }
