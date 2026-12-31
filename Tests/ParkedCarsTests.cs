@@ -161,16 +161,14 @@ public class ParkedCarsTests(ITestOutputHelper output)
         var car = new Car(Read("kei"), Ground, Rules) { Things = things };
         var road = Parked.Select(p => p.Car).First(s => HasRun(s, 20));
         var left = new Vector2(-Way(road.Heading).Y, Way(road.Heading).X);
-        long Drive()
+        void Place()
         {
             car.Place(At(road) - Way(road.Heading) * 14 - left * 1.8f, road.Heading, road.Height);
             car.Advance(default, .1);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) car.Advance(new(car.Latest.Speed < 7 ? 1 : 0, 0), Car.Step);
-            return GC.GetAllocatedBytesForCurrentThread() - before;
         }
-        // the least of three: once, a single drive without things had 1056 bytes more, while all other tests ran
-        long Least() { Drive(); return Enumerable.Range(0, 3).Min(_ => Drive()); }
+        void Drive() { for (int i = 0; i < 400; i++) car.Advance(new(car.Latest.Speed < 7 ? 1 : 0, 0), Car.Step); }
+        // one drive before them, which is not counted
+        long Least() { Place(); Drive(); return Allocations.Least(Drive, before: Place); }
         long with = Least();
         car.Things = null;
         long without = Least();
