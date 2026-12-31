@@ -21,6 +21,11 @@ public sealed class RainPlan
     public float Comes, Clears, Stays;
     /// <summary>What keeps the rain off, see RainRoofs: the size of its blocks, how far behind a wall it is dry, and over how much the rain begins at the edge of that. All in meters.</summary>
     public float Block = 1, Shelter, Edge = 1;
+    /// <summary>Splashes on the driven car: the most at a time, the seconds and meters of one, and how fast rain must come at a place, in m/s, to hit it all the time.</summary>
+    public int Hits;
+    public float HitTime = 1, HitHigh, HitSpeed = 1;
+    /// <summary>How much of the car's speed the lines of the drops show: 0 none, 1 all.</summary>
+    public float Rides;
     /// <summary>How soon a light rain shows: 1 evenly, and closer to 0 the sooner.</summary>
     public float Light = 1;
 
@@ -50,10 +55,10 @@ public sealed class Rain
 {
     /// <summary>Lines of one splash.</summary>
     const int Spray = 3;
-    const float Eases = .4f, Rises = 1.2f;            // seconds in which the drops take a new wind, and in which the hardest rain begins or ends
+    const float Eases = .4f, Follows = .15f, Rises = 1.2f;            // seconds in which the drops take a new wind, in which their lines and the splashes on the car take its speed, and in which the hardest rain begins or ends
     readonly double[] _moved = new double[3];          // since the start, within the cube
     double _time;
-    Vector3 _speed;
+    Vector3 _speed, _rides;
     Vector3[] _places = [];                            // in the cube, 0 to 1
 
     /// <summary>How hard it rains now, 0 to 1. It follows the slider.</summary>
@@ -62,6 +67,9 @@ public sealed class Rain
     /// <summary>In m/s: with the wind at the ground, and down.</summary>
     public Vector3 Speed => _speed;
 
+    /// <summary>The speed of the car, in m/s, without the jerks.</summary>
+    public Vector3 Rides => _rides;
+
     static float Cube(RainPlan plan) => plan.Reach * 1.5f;
     static Vector3 Goes(RainPlan plan, float falls, Vector2 wind) => new(wind, -float.Lerp(plan.Fall.From, plan.Fall.To, falls));
 
@@ -69,26 +77,27 @@ public sealed class Rain
     public void Begin(float rain, Vector2 wind, RainPlan plan)
     {
         Array.Clear(_moved);
-        (_time, Falls, _speed) = (0, rain, Goes(plan, rain, wind));
+        (_time, Falls, _speed, _rides) = (0, rain, Goes(plan, rain, wind), default);
     }
 
-    /// <summary>Every step of the car. wind: at the ground, in m/s.</summary>
-    public void Step(float seconds, float rain, Vector2 wind, RainPlan plan)
+    /// <summary>Every step of the car. wind: at the ground, in m/s. rides: the speed of the car.</summary>
+    public void Step(float seconds, float rain, Vector2 wind, RainPlan plan, Vector3 rides = default)
     {
         Falls = rain > Falls ? Math.Min(Falls + seconds / Rises, rain) : Math.Max(Falls - seconds / Rises, rain);
         _speed += (Goes(plan, Falls, wind) - _speed) * (1 - MathF.Exp(-seconds / Eases));
+        _rides += (rides - _rides) * (1 - MathF.Exp(-seconds / Follows));
         for (int i = 0; i < 3; i++) _moved[i] = (_moved[i] + _speed[i] * (double)seconds) % Cube(plan);
         _time += seconds;
     }
 
-    /// <summary>The most lines that Write makes.</summary>
-    public static int Most(RainPlan plan) => plan.Drops + plan.Splashes * Spray;
+    /// <summary>The most lines that Write and OnCar make.</summary>
+    public static int Most(RainPlan plan) => plan.Drops + (plan.Splashes + plan.Hits) * Spray;
 
     /// <summary>
-    /// The drops and splashes to draw now. eye: from origin. ahead: where it looks to, 1 long. late: seconds that the picture is behind the last step.
+    /// The drops and splashes to draw now. eye: from origin. ahead: where it looks to, 1 long. late: seconds that the picture is behind the last step. rides: the speed of the eye.
     /// Returns how many there are.
     /// </summary>
-    public int Write(Span<RainLine> to, RainPlan plan, Vector3 eye, Vector3 ahead, Vector2 origin, RainRoofs roofs, DryBox car, float late = 0)
+    public int Write(Span<RainLine> to, RainPlan plan, Vector3 eye, Vector3 ahead, Vector2 origin, RainRoofs roofs, DryBox car, float late = 0, Vector3 rides = default)
     {
         if (Falls <= 0) return 0;
         if (_places.Length != plan.Drops)
@@ -101,7 +110,9 @@ public sealed class Rain
         float cube = Cube(plan), half = cube / 2;
         Vector3 middle = ahead * (plan.Reach * .7f), at = eye + middle;
         Vector3 first = new(First(0, (double)at.X + origin.X), First(1, (double)at.Y + origin.Y), First(2, at.Z));
-        var up = _speed * (-float.Lerp(plan.Long.From, plan.Long.To, Falls) / _speed.Length());
+        // a drop draws the way that it takes for the eye, longer the faster it is, but not as much longer
+        var comes = _speed - rides * plan.Rides;
+        var up = comes * (-float.Lerp(plan.Long.From, plan.Long.To, Falls) / _speed.Length() * MathF.Sqrt(_speed.Length() / Math.Max(comes.Length(), 1)));
         roofs.Falls(_speed, plan);
         float High(Vector3 p) => roofs.Top(eye.X + p.X, eye.Y + p.Y) - eye.Z;
         float shown = plan.Shows(Falls);
@@ -165,6 +176,42 @@ public sealed class Rain
             double x = (place - middle) / cube;
             return (float)((x - Math.Round(x)) * cube);
         }
+    }
+
+    /// <summary>
+    /// The splashes on the driven car, as those on the road. How often a place gets hit depends on how fast the rain comes at it: standing in calm air that is the roof and the hood, and
+    /// driving fast the windshield and the front. body: from the car to the eye.
+    /// </summary>
+    public int OnCar(Span<RainLine> to, RainPlan plan, Vector3 eye, RainSkin skin, Matrix4x4 body, RainRoofs roofs, float late = 0)
+    {
+        if (Falls <= 0) return 0;
+        var comes = _speed - _rides;
+        double time = (_time - late) / plan.HitTime;
+        int n = 0, hits = (int)MathF.Ceiling(plan.Hits * plan.Shows(Falls));
+        for (int i = 0; i < hits; i++)
+        {
+            double turn = time + i * .618;
+            float t = (float)(turn - Math.Floor(turn));
+            uint random = Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
+            var place = skin.Places[random % skin.Places.Length];
+            var faces = Vector3.TransformNormal(place.Faces, body);
+            float hard = -Vector3.Dot(comes, faces), shows = Math.Clamp((hard / plan.HitSpeed - (random >> 16) / 65536f) * 6, 0, 1);
+            if (shows <= 0) continue;
+            var p = Vector3.Transform(place.At, body) + faces * .01f;
+            if ((shows *= roofs.Reaches(eye + p) * (1 - t * t)) <= 0) continue;
+            // the water goes with the air along the car
+            var thrown = (comes + faces * hard) * plan.StreakLong;
+            var side = Vector3.Normalize(Vector3.Cross(faces, MathF.Abs(faces.Z) < .7f ? Vector3.UnitZ : Vector3.UnitX));
+            var other = Vector3.Cross(faces, side);
+            for (int k = 0; k < Spray; k++)
+            {
+                var (sin, cos) = MathF.SinCos((random >> 8 & 63) * .1f + k * (MathF.Tau / Spray));
+                Vector3 Flies(float s) => ((side * cos + other * sin) * s + faces * (4 * s * (1 - s))) * plan.HitHigh + thrown * s;
+                var low = Flies(t * .7f);
+                to[n++] = new(p + low, plan.Wide, Flies(t * .7f + .3f) - low, plan.Strength * shows);
+            }
+        }
+        return n;
     }
 
     static uint Mixed(uint x)

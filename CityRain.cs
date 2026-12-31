@@ -1,4 +1,5 @@
 using CarPhysics;
+using CityGen;
 using Daylight;
 using Microsoft.Xna.Framework;
 using Flat = System.Numerics.Vector2;
@@ -24,7 +25,7 @@ public sealed partial class CityGame
 
     void StepRain()
     {
-        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain);
+        _rain.Step((float)CarPhysics.Car.Step, Sky.Now.Rain, _car.Wind, _cloudPlan!.Rain, new(_car.Motion.Velocity, _car.Motion.Rising));
         Haze.Weather((float)CarPhysics.Car.Step, _rain.Falls, _cloudPlan.Rain);
         Haze.Covered += (Covered() - Haze.Covered) * (1 - MathF.Exp(-(float)CarPhysics.Car.Step / .4f));
     }
@@ -47,7 +48,12 @@ public sealed partial class CityGame
         var s = _car.State;
         var v = _car.Values;
         var car = new DryBox(new(s.Position.X - eye.X, s.Position.Y - eye.Y, s.Height - eye.Z), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading)), new(v.Length / 2, v.Width / 2, v.RoofHeight));
-        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray));      // no evening gold on them
+        var drawn = _scene.Cars[_driven].Body.Places[0];
+        var body = drawn.Turn * Matrix.CreateTranslation(drawn.Place.X - eye.X, drawn.Place.Y - eye.Y, drawn.Place.Z - eye.Z);
+        var whole = _skins[_cars[_driven].File];
+        if (_runs.Active) Beside.Wait(whole);                            // the same pictures every time
+        _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
+            _free ? default : _rain.Rides, Damaged?.Skin ?? (whole.IsCompleted ? whole.Result : null), body.ToNumerics());
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>

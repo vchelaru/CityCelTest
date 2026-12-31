@@ -481,11 +481,17 @@ static string RainLook(string[] a)
     float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     var region = City.Build();
     int n = 0;
-    CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 3 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
+    CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 5 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2]))) with { Rain = N(w[1]) });
         g.BeginRain();
-        for (int i = 0; i < 30; i++) g.Drive(default, 1 / 60f);
+        // a speed in km/h may come last
+        float way = g.Car.Heading;
+        float Straight() => Math.Clamp((way - g.Car.Heading) * 3, -1, 1);
+        float fast = w.Length is 4 or 7 ? N(w[^1]) / 3.6f : 0;
+        for (int i = 0; i < 1200 && g.Car.Speed < fast; i++) g.Drive(new(1, Straight()), 1 / 60f);
+        for (int i = 0; i < 30; i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
+        if (fast > 0) Console.Error.WriteLine(g.Status);
         return true;
     } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
     return "ok";

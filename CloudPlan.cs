@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "shelter", "hits", "rides", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "blanket", "gloom", "veil", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -87,6 +87,11 @@ public sealed class CloudPlan
                 (Rain.Block, Rain.Shelter, Rain.Edge) = (N(w[1]), N(w[2]), N(w[3]));
                 if (Rain.Block is < .5f or > 4 || Rain.Shelter is < 0 or > 40 || Rain.Edge <= 0) throw new FormatException("blocks have 0.5 to 4 m, walls shelter 0 to 40 m behind them, and the edge needs some width");
                 break;
+            case "hits":
+                (Rain.Hits, Rain.HitTime, Rain.HitHigh, Rain.HitSpeed) = ((int)N(w[1]), N(w[2]), N(w[3]), N(w[4]));
+                if (Rain.Hits is < 0 or > 2000 || Rain.HitTime <= 0 || Rain.HitSpeed <= 0) throw new FormatException("there can be 0 to 2000 splashes on the car, and their seconds and the speed must be above 0");
+                break;
+            case "rides": Rain.Rides = N(w[1]) is >= 0 and <= 1 and var rides ? rides : throw new FormatException("it is a number from 0 to 1"); break;
             case "light": Rain.Light = N(w[1]) is > 0 and <= 1 and var early ? early : throw new FormatException("it is a number above 0, up to 1"); break;
             case "dampness":
                 (Rain.Haze, Rain.Gray, Rain.Comes) = (new(N(w[1]), N(w[2]), N(w[3])), N(w[4]), N(w[5]));
