@@ -27,15 +27,15 @@ public enum Kind : byte
 /// <summary>Why somebody is not, or no longer, in a game.</summary>
 public enum Why : byte { None, Code, Version, Files, Full, NoAnswer, Lost, Closed }
 
-/// <summary>Something that a player did. Old: before this computer was there.</summary>
-public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool Old);
+/// <summary>Something that a player did. Old: before this computer was there. Order: grows with each that comes, and the host's messages come in the same order everywhere.</summary>
+public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool Old, long Order = 0);
 
 /// <summary>What both computers must have the same of.</summary>
 /// <param name="Files">A hash of everything that the city is made of.</param>
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 6;
+    public const ushort Version = 7;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -171,10 +171,12 @@ public abstract class Party : IDisposable
         return false;
     }
 
+    long _order;
+
     private protected bool Did(Player p, Kind kind, ReadOnlySpan<byte> data, uint stamp, bool old)
     {
         if (p.Did.Count >= MostToDo) return false;
-        p.Did.Enqueue((new(p.Number, kind, data.ToArray(), old), stamp, Now));
+        p.Did.Enqueue((new(p.Number, kind, data.ToArray(), old, ++_order), stamp, Now));
         return true;
     }
 

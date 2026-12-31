@@ -98,9 +98,10 @@ public class OnlineBadNetTests(ITestOutputHelper output)
             if (Cars == null) return;
             Shared = new(party, Car, Others, Dents)
             {
-                Renewed = (c, hits) => Bent[c.Number] = [.. hits.Select(h => Of(Bump.Read(h)!.Value))],
+                Renewed = (c, hits, _) => Bent[c.Number] = [.. hits.Select(h => Of(Bump.Read(h)!.Value))],
                 Bent = (c, b) => Bent[c.Number].Add(Of(b)),
             };
+            for (int i = 0; i < cars; i++) Bent[i] = [];
             int first = things.Count - cars;
             things.Hurt = (body, b) =>
             {
@@ -142,7 +143,8 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         {
             if (h.Kind == Kind.Shove) Others.Take(h.From, h.Data);
             else if (h.Kind == Kind.Comes) Shared?.Tell(h.From);
-            else if (h.Kind == Kind.Dent && h.From != Party.Number) Shared?.Take(h);
+            else if (h.Kind == Kind.Dent) Shared?.Take(h);
+            else if (h.Kind == Kind.Mends) Shared?.Mend(h);
             else if (h.Kind == Kind.Car) Hits[h.From] = [];
             else if (h.Kind == Kind.Hit) (Hits.TryGetValue(h.From, out var all) ? all : Hits[h.From] = []).Add(Of(Bump.Read(h.Data)!.Value));
         }
@@ -269,5 +271,83 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         game.Run(6, () => fast = Math.Max(fast, game.All.Max(c => c.Car.Motion.Velocity.Length())));
         output.WriteLine($"{fast:F1} m/s, {speeds.Max():F1} before");
         Assert.InRange(fast, 0, speeds.Max() + 1.5f);
+    }
+
+    // ------------------------------------------------------------ several players and one car of the traffic
+    /// <summary>Where the players are from a car that stands on the main road, m ahead of it and to its left, and how they are turned. Each drives at it.</summary>
+    static readonly Dictionary<string, (Vector2 Off, float Heading, float Speed)[]> Strikes = new()
+    {
+        ["host and guest, both ends"] = [(new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+        ["host behind, guest beside"] = [(new(-9, -.3f), 0, 14), (new(.5f, -8), MathF.PI / 2, 12)],
+        ["guest a moment later"] = [(new(-9, -.3f), 0, 14), (new(11, .3f), MathF.PI, 14)],
+        ["two guests, both ends"] = [(new(0, 40), 0, 0), (new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+        ["two guests, a moment later"] = [(new(0, 40), 0, 0), (new(-9, -.3f), 0, 14), (new(.5f, -10), MathF.PI / 2, 12)],
+        ["all three"] = [(new(.5f, -8), MathF.PI / 2, 12), (new(-9, -.3f), 0, 14), (new(9, .3f), MathF.PI, 14)],
+    };
+
+    public static TheoryData<string, string> EachStrike()
+    {
+        var all = new TheoryData<string, string>();
+        foreach (string how in Strikes.Keys) foreach (string line in Lines.Keys) all.Add(how, line);
+        return all;
+    }
+
+    [Theory, MemberData(nameof(EachStrike))]
+    public void A_car_that_several_hit_ends_up_the_same_for_all(string how, string line) => Strike(how, line);
+
+    /// <summary>The last player hits it, and nothing is heard of that one for a while, or never again. The host has it back, and all who are there see the same.</summary>
+    [Theory]
+    [InlineData("two guests, both ends", .15, 1), InlineData("two guests, both ends", .4, 3), InlineData("two guests, both ends", .3, 0)]
+    [InlineData("host and guest, both ends", .15, 1), InlineData("host and guest, both ends", .5, 3), InlineData("guest a moment later", .3, 0)]
+    [InlineData("two guests, a moment later", .25, 1.5), InlineData("two guests, a moment later", .1, 3), InlineData("all three", .4, 0)]
+    public void Who_hits_a_car_and_is_lost_leaves_it_the_same_for_all(string how, double after, double gone)
+    {
+        foreach (string line in new[] { "5 ms", "50 ms", "100 ms, 3 % lost" })
+            Strike(how, line, gone == 0
+                ? [(after, (game, last) => { last.Party.Dispose(); game.All.Remove(last); })]
+                : [(after, (game, _) => game.Cut.Add(game.All.Count - 1)), (after + gone, (game, _) => game.Cut.Clear())]);
+    }
+
+    /// <summary>then: what the last player does, that many s after the start.</summary>
+    void Strike(string how, string line, (double After, Action<Game, Computer> Does)[]? then = null)
+    {
+        var hits = Strikes[how];
+        var game = new Game(line, null, 1, [.. hits.Select((_, i) => (new Vector2(100, 60 + 4 * i), 0f))]);
+        var all = game.All;
+        var host = all[0];
+        var way = host.Cars!.Map.Hub(0).Links.Where(l => l.Kind == LinkKind.Lane && l.Road == "Omote" && l.Way(l.Length / 2).X > .9f).MinBy(l => l.Closest(45, 0).Far)!;
+        float s = way.Closest(45, 0).S;
+        var at = way.At(s);
+        host.Cars.Put(host.Cars.All[0], s, 0, way);
+        for (int i = 0; i < all.Count; i++) all[i].Place(new((float)(way.X + at.X) + hits[i].Off.X, (float)(way.Y + at.Y) + hits[i].Off.Y), hits[i].Heading, at.Z);
+        game.Run(.6 + Lines[line].Lag * 2);
+        for (int i = 0; i < all.Count; i++) all[i].Push(hits[i].Speed);
+        double began = game.Net.Now;
+        int next = 0;
+        double moved = 0;
+        var c = host.Cars.All[0];
+        var by = new List<int> { c.By };
+        game.Run(12, () =>
+        {
+            if (next < then?.Length && game.Net.Now - began >= then[next].After) then[next++].Does(game, all[^1]);
+            if (by[^1] != c.By) by.Add(c.By);
+            // the last cm to where the host has it, with a player's car in the way, take some s more
+            bool moves = c.By != 0 || host.Car.Things!.IsAwake(c.Body) || all.Any(o => o.Car.Things!.Motion(o.Cars!.All[0].Body).Velocity.Length() > .05f);
+            if (moves && c.Doing == Doing.Hit) moved = game.Net.Now - began;
+        });
+        double apart = all.Max(o => SharedTrafficTests.Apart(o.Cars!.All[0], c)) - c.Speed * Lines[line].Lag;          // later it drives on
+        var shapes = all.Select(o => new CarDamage(DamageTests.Mirrors, o.Bent[0].Select(h => new CarDamage.Event(h, 0)))).ToArray();
+        float bent = shapes.Max(d => d.Now.Zip(shapes[0].Now, (a, b) => (a - b).Length()).Max());
+        bool parts = shapes.All(d => d.Off.Order().SequenceEqual(shapes[0].Off.Order()));
+        output.WriteLine($"{how}, {line}: by {string.Join(" ", by)}, moved until {moved:F1} s, apart {apart:F2}; dents {string.Join("/", all.Select(o => o.Bent[0].Count))} shape {bent:F3} parts {parts}; now {string.Join("/", all.Select(o => $"{o.Cars!.All[0].Doing}"))}");
+        Assert.InRange(moved, .1, 9);
+        Assert.InRange(apart, -9, c.Doing == Doing.Hit ? .1 : 1);
+        Assert.Equal(0, c.By);
+        Assert.All(all, o => Assert.Equal(c.Doing, o.Cars!.All[0].Doing));
+        Assert.InRange(by.Count, 1, 7);                                 // it doesn't go from one to the other and back for ever
+        Assert.NotEmpty(host.Bent[0]);
+        foreach (var o in all) Assert.Equal(host.Bent[0], o.Bent[0]);   // in the same order, or they look different
+        Assert.InRange(bent, 0, .0001f);
+        Assert.True(parts);
     }
 }
