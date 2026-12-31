@@ -40,4 +40,4 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Changing a `center` redraws every street within its reach**, ordered lots aside. Settle it before ordering lots, and tune one place with `built=` on a small area instead.
 - **Lanes behind the first row need an area of their own with `built=` around .7**, listed before the larger area. Without it they become a closed row of shops like the street in front.
 - **A station in a grown town needs a `railway` line** (top of `city.txt`), or its rails run straight for 280 m and no street can cross them. Keep each crossing about 20 m from the next junction, and put the next point on each side 75 to 100 m from the station and close to the line of its track, or the bend there gets too tight. `check` says how tight and where.
-
+- **A new kind of building costs draws everywhere it can be seen from**, and a large town is close to the 700 of `FrameTimer.cs`. Measure with `--drive` (README, Checks) from the end of the longest straight road before and after adding one. `trees=` on the `center` line saves triangles.

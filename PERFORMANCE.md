@@ -106,6 +106,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Clouds of discs that face the camera | 0 to 0.5 ms *(rough, a prototype)* | dropped: the user chose the solid ones |
 | Clouds that the shader marches through, in a picture of their own | 0.5 to 1.2 ms *(rough, a prototype)* | dropped for the same reason |
 | Clouds climb over every mountain at their full size (`CloudLift.cs`) | costs the main thread about 0.05 ms, and 0.1 more in a frame that draws the shade again *(stopwatch around both, other programs ran)*. 4 draws then | kept |
+| Fewer trees behind the houses of a grown town (`trees=.75` on Sakura's `center` line), at the east end of Ekimae | 10.12 to 9.68 million triangles, together with 7 sign words in place of 9 | Yes |
 
 ## Where to look next
 

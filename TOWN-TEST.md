@@ -84,7 +84,6 @@ So a bend by itself doesn't make a road interesting. We judged the town from abo
 - Slopes, decks and canals need streets straight along x or y. `check` says so.
 - Two crossings on a main road about 25 m apart leave part of the town without traffic, and `check` doesn't say so (issue 13). Look at `map <hub> --lanes`.
 - Positions along a bent street shift when an earlier point of it changes.
-- Where streets meet at an angle, the houses at the corner show large blank side walls. Only right-angled corners get a corner building.
 - Cars parked on both sides of a narrow street leave a squeeze to drive through. Towns that thin out park on one side at a time.
 - Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
 
@@ -127,7 +126,6 @@ So a bend by itself doesn't make a road interesting. We judged the town from abo
 - Gaps, fields, farms, yards and the end of the sidewalk come from code (`CityGen/Density.cs`). The eight lanes with a second row are written in the sections.
 - Single missing houses looked like mistakes. A side of a street is now built or left open in lengths of about 34 m.
 - Fields in a grid looked laid out. Groups of them now lie at different angles, in uneven rows.
-- Large lawns remain inside the blocks south-west of the station and in the east. They hardly show from the car.
 - People still walk beside the road where the sidewalk has ended (issue 20).
 - Times: `check` 4.3 s of processor time, 3.6 s before; `map` 7 s, as before; a drive with 25 pictures about 25 s.
 
@@ -139,8 +137,20 @@ So a bend by itself doesn't make a road interesting. We judged the town from abo
 - Old_road ends 100 m before the river in the north. The sketch went on beyond it.
 - What pointed at the old streets: 63 places and the bench route in `CityRuns.cs`, examples in the help and the skill, four tests that knew only straight streets. The player's start, the quests and `marks.txt` had nothing there.
 - Slow: finding that the land walled off two streets, and finding why traffic crawled.
-- Dull: the first 300 m of Ekimae from Shinto, housing on both sides behind a railing, and the hamlet in the north, where many houses look alike.
+- Dull: the hamlet in the north, where many houses look alike.
 - Lanes of two sections end 4 m apart on East_loop. A car that waited there and one that crossed in front of it stopped each other for over a minute. A car now waits farther back where that happens (`Crossing.Clears`).
+
+### Arrival, heights, the south and the corners
+
+Made before the user played it, so the verdict above counts for this too.
+
+- The way in from Shinto has a gate (`gate`), a filling station, a restaurant with parking, shops and 126 m of cherry trees. Trees along the whole way hid everything else.
+- `highest 62,25 floors=9 reach=300` gathers the tall houses around the station. Offices and lit signs that were ordered there show from every road.
+- Two lanes along the rails and one through the eastern lawn, with workshops, bicycle and car parking.
+- Angled corners get a shop on the side wall, and paving, machines, a tree or a small shrine in the triangle (`CityGen/Corners.cs`).
+- The limits cost variety: to stay under 700 draws, shop signs use 6 words of 16 and shops 6 heights of 8. Every other word or height is one more model to draw, and from the end of Ekimae most of the town is in view.
+- Of 1103 buildings, 49 % have one with the same model and colors within 60 m, and 92 % one with the same model.
+- Slow: finding what goes over the limits, since only a recorded drive says it.
 
 ### Can be reused
 
