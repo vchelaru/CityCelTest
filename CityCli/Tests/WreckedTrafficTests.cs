@@ -269,6 +269,8 @@ public class WreckedTrafficTests
             }
             s.Puffs(Quaternion.Identity, default);
             Assert.Equal(name.Contains("truck") ? 0 : 1, s.Light().Count);
+            // and it begins there, not only because it is held back
+            Assert.All(s.Light(), l => Assert.True(l.X - 12 > glass.Max(g => g.X), $"{name}, hit {blow.Way}: {l}"));
         }
     }
 

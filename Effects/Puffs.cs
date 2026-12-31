@@ -106,8 +106,8 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         float behind = radius + Gap - Vector3.Dot(at - c.At, c.Ahead);
         if (behind <= 0 || c.Ahead == default) return at;
         // level, so that it keeps its height, unless the car stands on its nose or its tail
-        float steep = Math.Clamp(MathF.Abs(c.Ahead.Z) * 10 - 9, 0, 1);
-        float free = Math.Clamp((at.Z - radius - Math.Max(from + Dark, c.Top)) / .6f, 0, 1) * (1 - steep);
+        float steep = Math.Clamp(MathF.Abs(c.Ahead.Z) * 10 - 8.5f, 0, 1);
+        float free = steep > 0 ? 0 : Math.Clamp((at.Z - radius - Math.Max(from + Dark, c.Top)) / .6f, 0, 1);
         var way = c.Ahead with { Z = c.Ahead.Z * steep };
         return at + way * (behind * (1 - free) / Vector3.Dot(way, c.Ahead));
     }
