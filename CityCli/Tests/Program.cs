@@ -1242,6 +1242,18 @@ static string MapPad()
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
     Say("Restart");
     lines.Add($"car {(System.Numerics.Vector2.Distance(game.Car.InWorld, car) > 3 ? "is back" : "stays")}");
+    // in a circle, whose talk Enter begins
+    var place = game.Story.Book.Spots[0].Place;
+    game.Put(new(place.X, place.Y), 0);
+    game.RunOneFrame();
+    Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    Push(Microsoft.Xna.Framework.Input.Buttons.A);
+    lines.Add($"Enter and A on the map: talks {game.StoryView.Talks}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.A | Microsoft.Xna.Framework.Input.Buttons.B);
+    lines.Add($"A while B closes it: map {game.ShowsMap}, talks {game.StoryView.Talks}");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"Enter after it: talks {game.StoryView.Talks}");
     return string.Join('\n', lines);
 }
 
