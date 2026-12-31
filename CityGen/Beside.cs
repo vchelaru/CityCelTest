@@ -42,6 +42,15 @@ public static class Beside
         return true;
     }
 
+    /// <summary>Makes n things that don't depend on each other, on all processors where there are several.</summary>
+    public static T[] Each<T>(int n, Func<int, T> make)
+    {
+        var made = new T[n];
+        if (Alone) for (int i = 0; i < n; i++) made[i] = make(i);
+        else Parallel.For(0, n, i => made[i] = make(i));
+        return made;
+    }
+
     public static T Wait<T>(Task<T> task)
     {
         while (!task.IsCompleted && Step()) { }

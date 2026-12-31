@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -250,6 +250,39 @@ static string Oncoming(string model)
     int most = Change(pictures, 545, 735, 255, 390);
     int red = Enumerable.Range(265, 75).Sum(y => Enumerable.Range(570, 140).Count(x => pictures[^1][y * 1280 + x] is var c && c.R > c.B));
     return $"{most} {red} {off} {Change(above[..9], 532, 752, 340, 720)}";            // the last box holds the bright middle of its light, and no line of the road. In the tenth picture a lamp shines into it
+}
+
+// Every kind of car, side by side in an empty city, drives away from the sun at 14 m/s, and the eye behind them at the same speed, so that they stay where they are in the picture:
+// 105 and then 200 m away, how many of their pixels change from one frame to the next, the most in any frame.
+static string FarShade()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    var cars = Directory.GetFiles(CityFiles.Models, "*body*.mesh").Select(f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal).ToArray();
+    for (int i = 0; i < cars.Length; i++) pieces.Add(new(cars[i], 160, 60 + (i - cars.Length / 2) * 4, 0, 0));
+    var (pictures, changes) = (new List<Microsoft.Xna.Framework.Color[]>(), new List<int>());
+    foreach (int away in new[] { 105, 200 })
+    {
+        pictures.Clear();
+        CityGame.Take(new CityRuns(Enumerable.Range(0, 7).Select(i => 160 + i * .23f).Select(x => new CityRuns.Shot("", "", 160, 0, 0, Eye: new(x - away, 60, 2.5f), Target: new(x, 60, .7f), Talk: game =>
+        {
+            // as the traffic, whose batches may move
+            foreach (var b in game.Scene.Areas.Where(b => cars.Contains(b.Model.Name)))
+            {
+                b.Moves = true;
+                b.Move(0, b.Places[0].By(new(x - b.From.X - b.Places[0].Place.X, 0, 0)), b.From);
+            }
+            return true;
+        })), "out", 14, pictures.Add) { City = region, Film = true, Picture = Path.Combine("out", $"far_shade_{away}.png") });
+        // from .4 m above the road, which has the shadows of the cars, to the lowest roof
+        float meter = 640 / .7f / away;
+        int Row(float up) => (int)(360 - (up - .7f) * meter);
+        changes.Add(Enumerable.Range(2, pictures.Count - 2).Max(f => Enumerable.Range(Row(1.2f), Row(.4f) - Row(1.2f)).Sum(y => Enumerable.Range(640 - (int)(22 * meter), (int)(44 * meter)).Count(x =>
+            pictures[f - 1][y * 1280 + x] is var a && pictures[f][y * 1280 + x] is var b && Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60))));
+    }
+    return $"{cars.Length} {string.Join(' ', changes)}";
 }
 
 // The red car in an empty city, from behind, 50 and 200 m away: how many pixels are as dark as an outline, and how many are red.
@@ -1830,6 +1863,30 @@ static string PaintShop(string[] folder)
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
 
+    // a hit while the shop is open, as from another player, then another look
+    PressKey(game, enter);
+    double unhurt = game.Condition;
+    game.Struck(new(new(1.5f, -.3f, .6f), new(-1, 0, 0), 12, 9, 9));
+    PressKey(game, a);
+    Press(enter, "hit_inside");
+    PressKey(game, escape);
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == unhurt && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Frames(1);
+    lines.Add($"hit inside: {game.Condition < unhurt}");
+    See("hit_inside_left");
+    lines.Add($"first look: {string.Join(", ", new[] { 0, 1, 2 }.Select(p => game.FirstName(game.Driven, p)))}");
+    // dented before the shop was ever open
+    game.ChangeTo("sports");
+    game.Put(at, 0);
+    game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 12, 9, 9));
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == 100 && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Frames(1);
+    Frames(2);
+    PressKey(game, enter);
+    See("dented_first");
+    // where the car is in the picture of a look, and in the one from when it was whole
+    string Shape(string? body, string? roof) => Drawn(game.Values, body, roof) is var p ? string.Concat(p.Select(c => c.PackedValue == p[0].PackedValue ? ' ' : '#')) : "";
+    lines.Add($"dented pictures: {game.Condition < 100} {Shape(null, null) == Shape("teal", "white")}");
+    PressKey(game, escape);
+
     // another car, whose pictures are made after it has left tire marks, at night in thick haze and rain
     game.ChangeTo("van");
     game.Haze.Set(Haze.At(2));
@@ -1842,17 +1899,44 @@ static string PaintShop(string[] folder)
     PressKey(game, enter);
     PressKey(game, d);
     Press(enter, "van");
-    string Clear(CarPhysics.CarValues car, string body, string roof)
+    Microsoft.Xna.Framework.Color[] Drawn(CarPhysics.CarValues car, string? body, string? roof)
     {
         var picture = game.CarPictures[car, (body, roof)]!;
         var pixels = new Microsoft.Xna.Framework.Color[picture.Width * picture.Height];
         picture.GetData(pixels);
+        return pixels;
+    }
+    string Clear(CarPhysics.CarValues car, string body, string roof)
+    {
+        var pixels = Drawn(car, body, roof);
         return $"{pixels.Count(p => p.A < 255)} pixels see-through, {pixels.Count(p => p.PackedValue != pixels[0].PackedValue) > 5000}";
     }
     lines.Add("pictures: " + string.Join("; ", new[] { ("wall_cream", "wood"), ("teal", "white"), ("black", "yellow"), ("blue", "white"), ("pink", "white") }.Select(l => Clear(game.Values, l.Item1, l.Item2))));
     PressKey(game, escape);
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars_after_van");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+
+    // in the shop, alone and then as the host of a game with others: does the city go on, and is the car hit there?
+    game.Repair();
+    PressKey(game, enter);
+    foreach (string name in new[] { "alone", "together" })
+    {
+        if (name == "together") game.Begin(new Online.Host(new NoWire(), default, "Host"));
+        var (clock, whole) = (game.Day.Hour, game.Condition);
+        game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 18, 9, 9));
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 10 && (since.Elapsed.TotalSeconds < .5 || name == "together" && game.Condition == whole); Thread.Sleep(1)) Frames(1);
+        lines.Add($"in the shop {name}: open {menu.Open}, time goes on {game.Day.Hour != clock}, dented {game.Condition < whole}");
+    }
+    // another look while the shape after a hit is being worked out
+    while (menu.Marked != 2) PressKey(game, d);
+    See("before_choosing");
+    game.Struck(new(new(1.5f, -.3f, .6f), new(-1, 0, 0), 12, 9, 9));
+    Frames(1);
+    PressKey(game, d);
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < .5; Thread.Sleep(1)) Frames(1);
+    See("chosen_while_bending");
+    ((ITogether)game).Leave();
+    PressKey(game, escape);
     return string.Join('\n', lines);
 }
 
@@ -1973,4 +2057,12 @@ sealed class DustStrip(float from, float to) : Effects.ILeafWorld
     public bool IsSolid(System.Numerics.Vector3 p) => false;
     public Effects.Loose LooseAt(System.Numerics.Vector2 p) => p.Y > from && p.Y < to ? new(1, 0xFFFFFFFF, 0xFFFFFFFF, false) : default;
     public void Crowns(System.Numerics.Vector2 around, float reach, List<Effects.Crown> into) { }
+}
+
+/// <summary>Nobody else is there.</summary>
+sealed class NoWire : Online.IWire
+{
+    public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to) { }
+    public int Receive(Span<byte> packet, System.Net.SocketAddress from) => -1;
+    public void Dispose() { }
 }

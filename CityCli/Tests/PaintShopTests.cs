@@ -28,6 +28,12 @@ public class PaintShopTests
         Has("mouse_over", ">[Cherry ¥80,000]", "money 999919999");
         Has("mouse_click", ">[Cherry Owned]", "money 999839999");
         Assert.Equal(string.Join("; ", Enumerable.Repeat("0 pixels see-through, True", 5)), said["pictures"]);
+        Assert.Equal("True True", said["dented pictures"]);          // of the whole car
+        Assert.Equal("True", said["hit inside"]);
+        Has("hit_inside", ">[Pizza blue Owned]");
+        Assert.Equal("Plain red, Your color, Your color", said["first look"]);
+        Has("in the shop alone", "open True, time goes on False, dented False");
+        Has("in the shop together", "open True, time goes on True, dented True");
         // the car is where it stopped, and in the colors that it has or tries
         string At(string step) => Regex.Match(said[step], @"at \S+ \S+,").Value;
         Assert.All(new[] { "street", "left_with_another_tried", "dented_left" }, s => Assert.Equal(At("circle"), At(s)));
@@ -38,5 +44,6 @@ public class PaintShopTests
         foreach (string outside in new[] { "street", "left_with_another_tried", "dented", "dented_left" }) Less("circle", outside, "teal");
         Less("bought", "dented_tried", "black");
         Less("dented_left", "dented_tried", "black");
+        Less("before_choosing", "chosen_while_bending", "black");
     }
 }

@@ -240,6 +240,9 @@ public sealed partial class CityGame
         old.Model.Dispose();
     }
 
+    /// <summary>The model of a car of the scene without its dents.</summary>
+    CelModel Whole(int car) => _dressed is { } d && d.Car == car ? d.Whole : _scene.Cars[car].Body.Model;
+
     void Undress()
     {
         if (_dressed is not { } d) return;

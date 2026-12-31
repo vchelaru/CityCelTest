@@ -83,7 +83,7 @@ public sealed partial class CityGame
 
     void ITogether.Leave() => Over();
 
-    void Begin(Party party)
+    internal void Begin(Party party)
     {
         _party?.Dispose();
         _party = party;
