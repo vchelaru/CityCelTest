@@ -21,7 +21,7 @@ public sealed class BentCar
     readonly SolidVertex[] _colors;                                     // of each triangle of the model
     readonly string[] _materials;                                       // of each triangle, too
     readonly Line[] _lines;
-    readonly MeshFile _wheel;
+    readonly MeshFile _wheel, _bareWheel;
     (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
@@ -68,7 +68,7 @@ public sealed class BentCar
 
     BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel, string? load = null)
     {
-        _wheel = new MeshFile(CityFiles.Model(wheel), palette);
+        (_wheel, _bareWheel) = (new MeshFile(CityFiles.Model(wheel), palette), Bare(CityFiles.Model(wheel), palette));
         var file = new MeshFile(mesh, palette, load);
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
@@ -309,6 +309,12 @@ public sealed class BentCar
     /// <summary>The wheel without its cap.</summary>
     public static CelModel BareWheel(ToGraphics graphics, string mesh, Palette palette)
     {
+        var file = Bare(mesh, palette);
+        return new(graphics, file.Corners, file.Index, file.Edges);
+    }
+
+    static MeshFile Bare(string mesh, Palette palette)
+    {
         var file = new MeshFile(mesh, palette);
         for (int i = 0; i < file.Corners.Length; i++)
         {
@@ -316,7 +322,18 @@ public sealed class BentCar
             string own = file.Materials[file.Of[i]];
             if (own is "hub" or "chrome" or "trim" or "bumper") (c.Light, c.Mid, c.Shade) = palette[own == "bumper" ? "black" : "bumper"];
         }
-        return new(graphics, file.Corners, file.Index, file.Edges);
+        return file;
+    }
+
+    /// <summary>A whole wheel without its cap, as Piece.</summary>
+    public (CelModel Model, Flat3 At, Flat3 Size) Wheel(ToGraphics graphics, int wheel)
+    {
+        var f = Body.Form;
+        var box = BoundingBox.CreateFromPoints(_bareWheel.Corners.Select(c => c.Position));
+        var at = new Vector3(0, 0, box.Min.Z);
+        var corners = Array.ConvertAll(_bareWheel.Corners, c => c with { Position = c.Position - at });
+        var edges = Array.ConvertAll(_bareWheel.Edges, e => e with { A = e.A - at, B = e.B - at });
+        return (new(graphics, corners, _bareWheel.Index, edges), new(wheel < 2 ? f.FrontAxle : f.RearAxle, wheel % 2 == 0 ? f.WheelSide : -f.WheelSide, f.WheelRadius + at.Z), (box.Max - box.Min).ToNumerics());
     }
 
     /// <summary>The cap of a wheel, as Piece. It is as flat as it was made: what tears it off is the wheel that leans.</summary>

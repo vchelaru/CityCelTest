@@ -1,6 +1,7 @@
 using CarPhysics;
 using CityGen;
 using Damage;
+using Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Traffic;
@@ -26,11 +27,14 @@ sealed class HitCars
         public bool Anew;                                               // only the hits in Hits count, and until their shape is ready it looks as it did
         public readonly List<Hit> Hits = [];                            // since the last time that its shape was worked out
         public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
+        public float Left = 100;                                        // its condition after all hits so far, before their shape is ready
+        public bool Wreck;
+        public Flat Due;                                             // shares of the next flame and of the next puff of smoke
         public Task<Look>? Work;
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -42,6 +46,10 @@ sealed class HitCars
     public Action<int, Shatter[]>? Shattered;
     /// <summary>How easily small parts fall off, see CarDamage.</summary>
     public Func<float> Sheds = () => 1;
+    /// <summary>The condition from which on a car of the traffic is a wreck, and what its wheels hold, see CarDamage.</summary>
+    public Func<(float GivesUp, float Holds)> Wrecks = () => default;
+    /// <summary>Told about a car of the traffic that is a wreck now, or no longer.</summary>
+    public Action<int, bool>? Wrecked;
     readonly LostParts _parts;
     readonly ToGraphics _graphics;
     readonly Movables _things;
@@ -176,11 +184,27 @@ sealed class HitCars
         {
             if (_free.Count == 0 && !MakeRoom(body)) return;
             _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
-            car.Damage.Sheds = Sheds();
+            Limits(body, car.Damage);
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides));
+        car.Left = CarDamage.After(car.Left, car.Hits[^1]);
+        if (car.Damage.GivesUp > 0 && car.Left <= car.Damage.GivesUp) Wreck(car, true);
         if (now && Smashed != null) Smashed(body, b, PaintOf(body));
+    }
+
+    /// <summary>What the settings say now. Only a car of the traffic becomes a wreck: the parked ones have other names.</summary>
+    void Limits(int body, CarDamage damage)
+    {
+        damage.Sheds = Sheds();
+        if (Array.Exists(CarKind.All, k => k.Model == _things.Kind(body).Name)) (damage.GivesUp, damage.Holds) = Wrecks();
+    }
+
+    void Wreck(One car, bool wreck)
+    {
+        if (car.Wreck == wreck) return;
+        car.Wreck = wreck;
+        Wrecked?.Invoke(car.Body, wreck);
     }
 
     /// <summary>The hits that it is told of next are all that it has. What has fallen off doesn't fall again.</summary>
@@ -188,7 +212,8 @@ sealed class HitCars
     {
         if (!_cars.TryGetValue(body, out var car)) return;
         car.Hits.Clear();
-        car.Anew = true;
+        (car.Anew, car.Left) = (true, 100);
+        Wreck(car, false);
     }
 
     (uint, uint) PaintOf(int body)
@@ -228,7 +253,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
+        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }));
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -248,7 +273,8 @@ sealed class HitCars
                 var was = car.Damage;
                 if (car.Anew)
                 {
-                    car.Damage = new(was.Body) { Sheds = Sheds() };
+                    car.Damage = new(was.Body);
+                    Limits(car.Body, car.Damage);
                     if (car.Boxless) car.Damage.Unload();
                 }
                 car.Work = Beside.Do(Work(bent, car.Damage, hits, paint, car.Unloads, was));
@@ -285,7 +311,7 @@ sealed class HitCars
             _pushed.Empty.Move(place, copy, origin);
             return SceneRegion.Below(copy);
         }
-        _batches[car.Place].Move(0, Copy.Turned(at, turn, copy.Paint.X), origin);
+        _batches[car.Place].Move(0, Copy.Turned(at - Flat3.Transform(Flat3.UnitZ * look.Down, turn), turn, copy.Paint.X), origin);
         return SceneRegion.Below(copy);
     }
 
@@ -295,12 +321,26 @@ sealed class HitCars
         if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return Copy.Turned(at, turn * turned, 0);
         var copy = Copy.Turned(at, turn * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Leans[wheel] * (wheel % 2 == 0 ? 1 : -1)) * turned, 0);
         if (!look.Bare[wheel]) return copy;
-        (_things.Kind(body).WheelRadius > CarKind.WheelRadius ? _bareTruck : _bare).Move(car.Place * 4 + wheel, copy, origin);
+        (_things.Kind(body).WheelRadius > CarKind.WheelRadius ? _bareTruck : _bare).Move(car.Place * 4 + wheel, look.Off[wheel] ? SceneRegion.Below(copy) : copy, origin);
         return SceneRegion.Below(copy);
     }
 
     /// <summary>How far it hangs down for good: pitch and roll.</summary>
     public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
+
+    /// <summary>One step of the fire at the front of every wreck near the car, and of its smoke.</summary>
+    public void Burn(CarEffects effects)
+    {
+        const float within = 300;                                        // m from the driven car
+        foreach (var car in _cars.Values)
+        {
+            if (car.Look is not { Burns: true } || _things.FromCar(car.Body) > within) continue;
+            var f = car.Damage.Body.Form;
+            var (at, turn) = _things.Place(car.Body, effects.Origin);
+            // where the hood is, or was. A truck has none, and burns behind its nose
+            effects.Burn(at + Flat3.Transform(new(f.Length * .36f, 0, f.Belt - .24f), turn), Flat3.Transform(new(f.Length * .08f, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), _things.Motion(car.Body).Velocity, ref car.Due);
+        }
+    }
 
     /// <summary>The lamps on this side, 1 for the left one, no longer light up.</summary>
     public bool Dark(int body, int side) => _cars.TryGetValue(body, out var car) && car.Look is { } look && (side > 0 ? look.DarkLeft : look.DarkRight);
@@ -310,6 +350,7 @@ sealed class HitCars
     {
         NotEmpty(body);
         if (!_cars.Remove(body, out var car)) return;
+        Wreck(car, false);
         var batch = _batches[car.Place];
         (batch.Far, var whole) = (null, _kinds[Things.Model(_things.Kind(body).Name)].Whole);
         batch.Become(whole);

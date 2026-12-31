@@ -281,7 +281,7 @@ sealed class NightLights : IDisposable
         if (traffic != null)
             foreach (var c in traffic.All)
             {
-                if (c.Doing is Doing.Parked or Doing.Away) continue;
+                if (c.Doing is Doing.Parked or Doing.Away || c.Wrecked) continue;
                 var (sin, cos) = MathF.SinCos(c.Heading);
                 var ahead = new Vector2(cos, sin);
                 var aside = new Vector2(-sin, cos);
