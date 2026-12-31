@@ -73,6 +73,5 @@ Every town shows within ten seconds something that no other town has. [look]
 
 - A track or side road that leaves a road between towns, and a gap in its guard rail.
 - A way in for what `stands` in `land.txt`, and for the valley in `Countryside.cs`.
-- A farm track of 3 m, and a street wider than a lane without sidewalks.
 - Parking lots that traffic parks in. It uses only the curb.
 - Trips that know the hour, the size of a town, or what a building is for.

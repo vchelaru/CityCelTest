@@ -740,6 +740,19 @@ public class EffectTests
         Assert.True(Fire(5, smoke: .5f).Balls.Max(c => c.Place.Z) < still.Max(c => c.Place.Z) - .8f);
     }
 
+    /// <summary>The user saw it rise straight up first. As far as it has moved after a second, it has gone at least a third of that way after half of the height.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3.6f)]
+    [InlineData(12)]
+    public void The_wind_bends_the_smoke_from_the_fire_on(float speed)
+    {
+        // in the mean of many moments: how far the balls of each height are from where they would be in still air
+        float Moved(float from, float to) => Enumerable.Range(0, 20).SelectMany(i => Fire(4 + i * .07f, wind: new(speed, 0)).Balls).Where(c => c.Place.Z - .7f is var z && z > from && z < to).Average(c => c.Place.X);
+        float just = Moved(.45f, .85f), above = Moved(.9f, 1.5f);
+        Assert.True(just > .12f * speed && above > just + .12f * speed, $"{just:0.00} m just above the fire, {above:0.00} m higher up");
+    }
+
     /// <summary>What burns is one mass and no pile of balls: each reaches far into another one, in every moment and wind.</summary>
     [Fact]
     public void A_fire_holds_together()
