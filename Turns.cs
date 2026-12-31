@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// Way says which one is on; whoever has two ways reads it. Prints for each place the middle of the differences, for the first and the second half of the rounds: when the two agree, the number holds.
 /// --places a,b (of budget.txt or CityRuns.Standing), --rounds n, --wait for the graphics card after each frame.
 /// </summary>
-public sealed class Turns(string[] places, int rounds, bool wait)
+public sealed class Turns(string[] places, int rounds, bool wait, bool own)
 {
     /// <summary>0: the way of the game. 1: the other one, for a measurement.</summary>
     internal static int Way;
@@ -32,6 +32,7 @@ public sealed class Turns(string[] places, int rounds, bool wait)
             game.Settle();
         }
         Way = _n / Block % 2;
+        if (own) OwnDraws.On = Way == 0;               // --own-draws: against MonoGame's draws
         game.Drive(default, 1 / 60f);
         return true;
     }
