@@ -181,6 +181,7 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        if (Web) InactiveSleepTime = TimeSpan.Zero;                       // a page can't sleep: without focus it asked for the time for 20 ms in every frame
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
         Content.RootDirectory = "Content";
