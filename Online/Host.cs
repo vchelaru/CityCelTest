@@ -7,7 +7,7 @@ namespace Online;
 /// <summary>The one whose city it is. Passes on to each what the others do, and tells a newcomer what has happened to their cars.</summary>
 public sealed class Host : Party
 {
-    const string Letters = "ACDEFGHJKLMNPQRTUVWXY34679";                // none that looks like another
+    internal const string Letters = "ACDEFGHJKLMNPQRTUVWXY34679";                // none that looks like another
     internal const int CodeLetters = 8;                                 // 200 billion codes: whoever tries a million in a second needs a day for half of them
     const int Answers = 10;                                             // in a second, to those who are refused. The right code always gets in
     const double Quiet = 5;                                             // s after which a player who is silent makes room for a new one: longer than H takes
