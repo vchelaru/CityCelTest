@@ -54,6 +54,67 @@ public class CullingTests
         return hash.ToHashCode();
     }
 
+    /// <summary>A delivery truck close behind the car held the camera, and its sides hid the car and the road.</summary>
+    [Fact]
+    public void A_vehicle_that_the_eye_is_in_is_left_out_with_its_wheels_but_keeps_its_shadow()
+    {
+        CityFiles.FindRoot();
+        CelModel body = new(null, CityFiles.Model("carbody_boxtruck"), Folder.Materials), wheel = new(null, CityFiles.Model("wheel_boxtruck"), Folder.Materials);
+        Batch own = new(body, new Copy[1], true, moves: true) { Own = true }, trucks = new(body, new Copy[2], true, moves: true), wheels = new(wheel, new Copy[8], true, moves: true);
+        Batch lamps = new(body, new Copy[2], false, moves: true) { Tinted = Tinted.Lamp };
+        Batch[] batches = [own, trucks, wheels, lamps];
+        Culling culling = new();
+        culling.MakeRoom(batches.Sum(b => b.Places.Length));
+        var origin = new Flat(4096, -8192);
+        var mirror = new SmallPicture(null!, _ => { }, null, 200, []);
+        // the eye looks along the trucks, 1 m above the ground. One truck drives far ahead, and the nose of the other is so far ahead of the eye
+        void Truck(float nose)
+        {
+            for (int t = 0; t < 2; t++)
+            {
+                float x = t == 0 ? nose - body.Box.Max.X : 30;
+                trucks.Move(t, new(new Vector4(x, 0, 0, 0)), origin);
+                lamps.Move(t, trucks.Places[t], origin);
+                for (int w = 0; w < 4; w++) wheels.Move(t * 4 + w, new(new Vector4(x + (w < 2 ? 1.8f : -1.8f), w % 2 == 0 ? .8f : -.8f, .4f, 0)), origin);
+            }
+            own.Move(0, new(new Vector4(9, 0, 0, 0)), origin);
+        }
+        (int Own, int Trucks, int Wheels, int Lamps) See(SmallPicture? small = null)
+        {
+            culling.Find(batches, Look(new(0, 0, 1), Vector3.UnitX, 14, origin), null, small);
+            return (own.ViewCount.Sum(), trucks.ViewCount.Sum(), wheels.ViewCount.Sum(), lamps.ViewCount.Sum());
+        }
+        float length = body.Box.Max.X - body.Box.Min.X;
+        Truck(length + 4);                                                // all of it is ahead
+        Assert.Equal((1, 2, 8, 2), See());
+        Truck(4);
+        Assert.Equal((1, 1, 4, 1), See());
+        foreach (var b in new[] { trucks, wheels })
+            Assert.Contains(Enumerable.Range(0, b.ShadowMaps), c => culling.Places.AsSpan(b.ShadowStart[c], b.ShadowCount[c]).ToArray().Any(p => p.Place.X < 5));
+
+        // its tail creeps back and forth where it comes and goes: it changes once each way
+        string Creep(SmallPicture? small, float from, float to)
+        {
+            string seen = "";
+            for (int i = 0; i <= 60; i++)
+            {
+                Truck(length + MathHelper.Lerp(from, to, i / 60f) + (i % 2 == 0 ? .05f : -.05f));
+                char now = See(small).Trucks == 2 ? 'y' : 'n';
+                if (seen.Length == 0 || seen[^1] != now) seen += now;
+            }
+            return seen;
+        }
+        Assert.Equal("yn", Creep(null, 1, -1));
+        Assert.Equal("ny", Creep(null, -1, 1));
+
+        // the mirror shows one that is as close as when it touches the car, whatever the large picture does
+        Truck(length + .3f);
+        Assert.Equal((1, 1, 4, 1), See());
+        Assert.Equal((1, 2, 8, 2), See(mirror));
+        Assert.Equal((1, 1, 4, 1), See());
+        Assert.Equal("yn", Creep(mirror, 1, -1));
+    }
+
     [Fact]
     public void What_is_drawn_on_a_way_through_the_city_is_what_the_plain_way_finds()
     {
@@ -110,12 +171,12 @@ public class CullingTests
             frame++;
         }
 
-        for (int i = 0; i < 24; i++) Frame(avenue + new Flat(MathF.Sin(i) * 2, i * 15), 1.8f, new(MathF.Sin(i * .4f) * .5f, 1, -.05f), 14);
+        for (int i = 0; i < 24; i++) Frame(avenue + new Flat(MathF.Sin(i) * 2, i * 15), 2.5f, new(MathF.Sin(i * .4f) * .5f, 1, -.05f), 14);
         Frame(avenue + new Flat(200, 100), 90, new(-1, .3f, -.6f), 16.8);                 // the free camera, a low sun
         Frame(avenue + new Flat(200, 100), 90, new(.2f, -1, -.3f), 16.8);
         var north = Countryside.Start.Position + Countryside.InCity;                      // a jump on the map, to where other areas load
         for (int i = 0; i < 6; i++) Frame(north + new Flat(0, i * 20), 2, new(MathF.Sin(i), MathF.Cos(i), 0), 14);
-        for (int i = 0; i < 4; i++) Frame(avenue + new Flat(0, 100 + i * 7), 1.8f, new(0, i % 2 == 0 ? 1 : -1, 0), 14);
+        for (int i = 0; i < 4; i++) Frame(avenue + new Flat(0, 100 + i * 7), 2.5f, new(0, i % 2 == 0 ? 1 : -1, 0), 14);
         Assert.True(worlds >= 3, $"{worlds} worlds");
         Assert.True(hidden > 10000, $"{hidden} copies behind walls");
         Assert.True(copies > 100000 && fading > 100, $"{copies} copies, {fading} that change");

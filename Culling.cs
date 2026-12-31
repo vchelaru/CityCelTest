@@ -72,6 +72,7 @@ sealed class Culling
         _looked = false;
         Closest = CelRenderer.DepthStart;                                          // more makes no difference
         float wide = CelRenderer.Corner(viewProjection);
+        FindAround(batches, eye, small, wide);
         int all = 0;                                                    // copies found
         // Trees after everything else: most of those on hills stand behind buildings, and are passed over group by group
         for (int turn = 0; turn < 2; turn++)
@@ -88,6 +89,7 @@ sealed class Culling
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
                 if (small?.Without == b || b.AtNight && !_now.Night) continue;
+                bool vehicle = _around.Count > 0 && !b.Own && (b.Model.Car || b.Tinted == Tinted.Lamp);
                 for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
                 {
                     int from = 0, to = b.Count;
@@ -112,6 +114,7 @@ sealed class Culling
                         var center = b.Centers[i] + shift;
                         float d = Math.Max(Vector3.Distance(center, eye) - b.Radius, 0);
                         if (d > last || !whole && view.Misses(center, b.Radius + room)) continue;
+                        if (vehicle && IsAround(center)) continue;
                         if (d - room < Closest * wide) Closest = Math.Min(Closest, b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest + room) - room);
                         int k = 0;
                         float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
@@ -152,6 +155,62 @@ sealed class Culling
             for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++) at = TakeShadow(b, c, shift, hills, at);
         }
         Count = at;
+    }
+
+    /// <summary>A vehicle that the eye is in, as a truck right behind the car. It isn't drawn in that view, but keeps its shadow. Back: into its own coordinates.</summary>
+    readonly record struct Vehicle(Batch Batch, int Copy, Vector3 At, Matrix Back, BoundingBox Box)
+    {
+        public bool Holds(Vector3 p, float room)
+        {
+            p = Vector3.TransformNormal(p - At, Back);
+            return p.X > Box.Min.X - room && p.X < Box.Max.X + room && p.Y > Box.Min.Y - room && p.Y < Box.Max.Y + room && p.Z > Box.Min.Z - room && p.Z < Box.Max.Z + room;
+        }
+    }
+    /// <summary>In this picture, and what it was in the last main and in the last small one.</summary>
+    List<Vehicle> _around = new(), _aroundMain = new(), _aroundSmall = new(), _spare = new();
+
+    /// <summary>Finds the vehicles that the eye is in, or so close to that the near plane would cut them open. One that is left out comes back only a little farther away, so that it doesn't flicker while it creeps there.
+    /// In the mirror one that touches the car is as close as that and has to stay, so there only the eye itself counts.</summary>
+    void FindAround(Batch[] batches, Vector3 eye, SmallPicture? small, float wide)
+    {
+        const float more = .2f;
+        float near = small == null ? CelRenderer.Near * wide : 0;
+        var last = small == null ? _aroundMain : _aroundSmall;
+        (_around, _spare) = (_spare, last);
+        _around.Clear();
+        foreach (var b in batches)
+        {
+            if (!b.Model.Car || b.Own || small?.Without == b) continue;
+            var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
+            for (int g = 0; g < Math.Max(b.Groups.Length, 1); g++)
+            {
+                var (from, to) = (0, b.Count);
+                if (b.Groups.Length > 0)
+                {
+                    ref readonly var group = ref b.Groups[g];
+                    if (Vector3.Distance(group.Center + shift, eye) > group.Radius + near + more) continue;
+                    (from, to) = (group.Start, group.Start + group.Count);
+                }
+                for (int i = from; i < to; i++)
+                {
+                    if (Vector3.Distance(b.Centers[i] + shift, eye) > b.Radius + near + more) continue;
+                    ref readonly var place = ref b.Places[i];
+                    var vehicle = new Vehicle(b, i, new Vector3(place.Place.X, place.Place.Y, place.Place.Z) + shift, place.Back, b.Model.Box);
+                    bool was = false;
+                    foreach (var v in last) was |= v.Batch == b && v.Copy == i;
+                    if (vehicle.Holds(eye, was ? near + more : near)) _around.Add(vehicle);
+                }
+            }
+        }
+        if (small == null) _aroundMain = _around;
+        else _aroundSmall = _around;
+    }
+
+    /// <summary>Whether a copy with this middle is such a vehicle, or a wheel or a lamp of one.</summary>
+    bool IsAround(Vector3 middle)
+    {
+        foreach (var v in _around) if (v.Holds(middle, 0)) return true;
+        return false;
     }
 
     /// <summary>The copies of a batch that were found, level by level.</summary>
