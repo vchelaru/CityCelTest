@@ -1,5 +1,6 @@
 using System.Numerics;
 using CarPhysics;
+using CityGen;
 
 namespace CityCelTest;
 
@@ -23,12 +24,15 @@ public sealed class CameraOrbit
     public float Below => _low <= 0 ? float.MaxValue : _high - _low;
     /// <summary>How much farther out it still is than the walls leave free, as a share of its distance. Less than 0: closer.</summary>
     public float Late { get; private set; }
+    readonly List<(Plot Walls, float Eaves)> _buildings = new();
     float _angleSpeed, _low, _lowSpeed, _high, _lateSpeed, _free = 1, _way;
 
     /// <summary>velocity: the car's. back: the way from the car to where the eye wants to be, seconds: since the last time, or infinity after the car was put somewhere.</summary>
     public void Turn(World near, Vector2 car, Vector2 velocity, Vector2 back, CarValues values, float seconds)
     {
         float distance = values.CameraDistance;
+        // everything below asks only these, up to a hundred times
+        near.Around(car, distance + Math.Max(World.Beside * 1.5f, World.NearEaves) + velocity.Length() * Ahead, _buildings);
         (Angle, _angleSpeed) = Spring(Angle, _angleSpeed, Around(near, car, back, values), Quickness, seconds);
         float free = Free(near, car, back, distance, Angle), moved = free - _free, most = Jump / distance;
         _free = free;
@@ -48,7 +52,7 @@ public sealed class CameraOrbit
         var eye = car + Turned(back, Angle) * (distance * Math.Clamp(free + Late, 0, 1));
         // counted from the highest that the eye ever wants, so that it goes down and up again smoothly
         _high = values.CameraHeight + World.Rise;
-        (_low, _lowSpeed) = Spring(_low, _lowSpeed, Math.Max(_high - Math.Max(near.Headroom(eye), Math.Min(values.CameraHeight, values.RoofHeight + .4f)), 0), Quickness, seconds);
+        (_low, _lowSpeed) = Spring(_low, _lowSpeed, Math.Max(_high - Math.Max(near.Headroom(eye, _buildings), Math.Min(values.CameraHeight, values.RoofHeight + .4f)), 0), Quickness, seconds);
     }
 
     /// <summary>A critically damped spring, solved exactly, as in CameraSwing.</summary>
@@ -62,7 +66,7 @@ public sealed class CameraOrbit
     }
 
     /// <summary>The share of the way to the eye that buildings leave free, as World.Eye asks for it.</summary>
-    static float Free(World near, Vector2 car, Vector2 back, float distance, float angle) => near.Sight(car, car + Turned(back, angle) * distance, World.Beside);
+    float Free(World near, Vector2 car, Vector2 back, float distance, float angle) => near.Sight(car, car + Turned(back, angle) * distance, World.Beside, _buildings);
 
     float Around(World near, Vector2 car, Vector2 back, CarValues values)
     {
@@ -80,7 +84,7 @@ public sealed class CameraOrbit
             float room = Free(near, car, back, distance, angle) * distance;
             if (room >= Low * values.Length) return true;
             if (room < Least) return false;
-            float over = Math.Min(near.Headroom(car + Turned(back, angle) * room), values.CameraHeight + World.Rise * (1 - room / distance)) - values.RoofHeight;
+            float over = Math.Min(near.Headroom(car + Turned(back, angle) * room, _buildings), values.CameraHeight + World.Rise * (1 - room / distance)) - values.RoofHeight;
             return room >= Least + (Low * values.Length - Least) * Math.Clamp((High - over / values.Length) / (High - Flat), 0, 1);
         }
 

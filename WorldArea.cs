@@ -275,7 +275,29 @@ public sealed class WorldArea
     }
 
     /// <summary>The buildings that may stand in the way, some of them more than once, and from which height on they stick out over their walls.</summary>
-    internal IEnumerable<(Plot Walls, float Eaves)> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
+    internal Found Buildings(Rect way) => new(_buildings, way);
+
+    /// <summary>Goes through them without making anything, because the camera asks many times a frame.</summary>
+    internal struct Found(Dictionary<(int, int), (Plot Walls, float Eaves)[]> all, Rect way)
+    {
+        readonly int _x1 = (int)Math.Floor(way.X1 / Block), _y1 = (int)Math.Floor(way.Y1 / Block);
+        int _x = (int)Math.Floor(way.X0 / Block), _y = (int)Math.Floor(way.Y0 / Block) - 1, _i = -1;
+        (Plot Walls, float Eaves)[] _here = [];
+
+        public readonly Found GetEnumerator() => this;
+        public readonly (Plot Walls, float Eaves) Current => _here[_i];
+
+        public bool MoveNext()
+        {
+            while (++_i >= _here.Length)
+            {
+                if (++_y > _y1) (_x, _y) = (_x + 1, (int)Math.Floor(way.Y0 / Block));
+                if (_x > _x1) return false;
+                (_here, _i) = (all.GetValueOrDefault((_x, _y), []), -1);
+            }
+            return true;
+        }
+    }
 
     static IEnumerable<(int, int)> Blocks(Rect r)
     {
