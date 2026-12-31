@@ -26,6 +26,7 @@ float3 SunDisc, SunColor;           // where the disc stands
 float SunSize;                      // cosine of its radius
 float2 RingSize;                    // the same of the two rings around it, the outer one first
 float4 RingOuter, RingInner;        // a: how much of the sky they cover
+float Riding;                       // 1: what is drawn now can move, such as a car. In the shadow maps that take turns, see FarMaps.cs, its depth is written 2 higher
 float ShadowSize;                   // texels along one cascade
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
@@ -321,17 +322,19 @@ SolidOut SolidVS(SolidIn i)
 // Compares one texel with the depth the receiving surface has at that texel, so slopes don't shadow themselves.
 // plane: depth where the surface point is, then its change per texel in x and y.
 // puff: it isn't darkened by tire smoke, whose depth is below 0, see SmokeCasterVS.
-float Tap(float2 cell, float2 t, float corner, float3 plane, bool puff)
+// rides: 1 if it isn't darkened by what can move. In a map from the frame before, a car that drives away from the sun would stand in its own shadow.
+float Tap(float2 cell, float2 t, float corner, float3 plane, bool puff, float rides)
 {
     float depth = min(plane.x + dot(plane.yz, cell - t), 1);      // nothing stands beyond the end of the map
     float caster = tex2D(ShadowSampler, (cell + .5) * float2(1.0 / (CASCADES * ShadowSize), 1.0 / ShadowSize) + float2(corner, 0)).r;
+    if (caster > 1.5) caster = lerp(caster - 2, 1, rides);
     return step(depth, puff && caster < 0 ? 1 : abs(caster));
 }
 
-float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx, bool puff)
+float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx, bool puff, float rides)
 {
-    return dot(float4(Tap(b + float2(-1, y), t, corner, plane, puff), Tap(b + float2(0, y), t, corner, plane, puff),
-                      Tap(b + float2(1, y), t, corner, plane, puff), Tap(b + float2(2, y), t, corner, plane, puff)), wx);
+    return dot(float4(Tap(b + float2(-1, y), t, corner, plane, puff, rides), Tap(b + float2(0, y), t, corner, plane, puff, rides),
+                      Tap(b + float2(1, y), t, corner, plane, puff, rides), Tap(b + float2(2, y), t, corner, plane, puff, rides)), wx);
 }
 
 // Takes cascade k when the point lies inside it. Called from the widest to the sharpest.
@@ -362,12 +365,12 @@ float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
     float2 t = ((p.xy - c.xy) * c.z * float2(1, -1) + .5) * ShadowSize - .5;
     float2 b = floor(t);
     float2 f = t - b;
-    float corner = min(pick, CASCADES - 1) / CASCADES;
+    float corner = min(pick, CASCADES - 1) / CASCADES, rides = Riding * step(1.5, pick);
     float3 plane = float3(p.z - (.004 + c.w * .7) / DepthRange, tilt * float2(1, -1) * c.w / DepthRange);
     float4 wx = float4(1 - f.x, 1, 1, f.x) / 3;
     float4 wy = float4(1 - f.y, 1, 1, f.y) / 3;
-    float sum = Row(b, -1, t, corner, plane, wx, puff) * wy.x + Row(b, 0, t, corner, plane, wx, puff) * wy.y
-              + Row(b, 1, t, corner, plane, wx, puff) * wy.z + Row(b, 2, t, corner, plane, wx, puff) * wy.w;
+    float sum = Row(b, -1, t, corner, plane, wx, puff, rides) * wy.x + Row(b, 0, t, corner, plane, wx, puff, rides) * wy.y
+              + Row(b, 1, t, corner, plane, wx, puff, rides) * wy.z + Row(b, 2, t, corner, plane, wx, puff, rides) * wy.w;
     // Close to the eye the texels show: under a low sun each is many times as long on the ground, and a border that runs nearly along them has teeth.
     // There it is a filter of 7x7, but only at a border. Farther away thin things would lose their shadow in it.
     float3 across = float3(fwidth(t), 9);
@@ -377,7 +380,7 @@ float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
         across.z = (across.x + across.y) / 7;                         // no faster than this does it change from pixel to pixel. Where it begins there is a jump
         for (int y = -3; y <= 4; y++)
             for (int x = -3; x <= 4; x++)
-                sum += Tap(b + float2(x, y), t, corner, plane, puff) * (x == -3 ? 1 - f.x : x == 4 ? f.x : 1) * (y == -3 ? 1 - f.y : y == 4 ? f.y : 1);
+                sum += Tap(b + float2(x, y), t, corner, plane, puff, rides) * (x == -3 ? 1 - f.x : x == 4 ? f.x : 1) * (y == -3 ? 1 - f.y : y == 4 ? f.y : 1);
         sum /= 49;
     }
     float lit = saturate((sum - .5) / max(min(fwidth(sum), across.z), .02) + .5);
@@ -517,7 +520,7 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
 
 float4 CasterPS(CasterOut i) : COLOR0
 {
-    return float4(i.Depth, 0, 0, 1);
+    return float4(i.Depth + Riding * 2, 0, 0, 1);
 }
 
 // The shadow of a ball is that of a disc through its middle that faces the sun. Its depth is written below 0, so that puffs can tell it from other shadows.
