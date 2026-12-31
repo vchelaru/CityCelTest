@@ -6,4 +6,17 @@
     <!-- SessionLog reads the commit from the assembly it is in. In the others it only made every commit compile all of them again. -->
     <EnableSourceControlManagerQueries Condition="'$(MSBuildProjectName)' != 'CityCelTest' and '$(MSBuildProjectName)' != 'Tests' and !$(MSBuildProjectName.StartsWith('CityWeb'))">false</EnableSourceControlManagerQueries>
   </PropertyGroup>
+  <!-- Built.cs shows when the commit was made. The SDK reads the commit itself but not its time, so git is asked, in the projects that have Built.cs. A batch file of Windows needs each % twice. -->
+  <Target Name="CommitTime" BeforeTargets="GetAssemblyAttributes" Condition="'$(MSBuildProjectName)' == 'CityCelTest' or $(MSBuildProjectName.StartsWith('CityWeb'))">
+    <PropertyGroup>
+      <_Percent>%25</_Percent>
+      <_Percent Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25</_Percent>
+    </PropertyGroup>
+    <Exec Command="git log -1 --format=$(_Percent)cI" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="CommitTime" />
+    </Exec>
+    <ItemGroup>
+      <AssemblyMetadata Include="CommitTime" Value="$(CommitTime)" />
+    </ItemGroup>
+  </Target>
 </Project>
