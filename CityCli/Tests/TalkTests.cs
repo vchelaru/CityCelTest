@@ -37,6 +37,28 @@ public class TalkTests
     static readonly string Long = string.Join(' ', Enumerable.Range(1, 90).Select(i => $"word{i}"));
 
     [Fact]
+    public void A_gamepad_does_what_the_keys_do_in_a_talk_and_the_hint_names_its_button()
+    {
+        using var f = new Folder(NoFreeway);
+        f.Write("talks/test.txt", Talks.Replace("LONG", "Milk?"));
+        var told = f.Draw("pad-talk");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            keys: hint [Enter] Talk to Mika
+            pad: hint [A] Talk to Mika
+            keys again: hint [Enter] Talk to Mika
+            behind the map: hint [A] Talk to Mika
+            behind the menu: hint [A] Talk to Mika, open False
+            asked: talk Mika: Milk?; >[No, thank you.] [I'll bring the milk to Beta.]
+            chosen: talk Mika: Milk?; [No, thank you.] >[I'll bring the milk to Beta.]
+            taken: quest [Fresh milk / Bring it to Beta]
+            call: quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; >[I won't.] [Too late.]
+            call, chosen: quest [Fresh milk / Bring it to Beta]; radio Mika: Don't shake it!; [I won't.] >[Too late.]
+            call, answered: quest [Fresh milk / Bring it to Beta]
+            """, told.Text);
+    }
+
+    [Fact]
     public void The_game_shows_talks_calls_and_quests()
     {
         using var f = new Folder(NoFreeway);

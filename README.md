@@ -26,6 +26,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
+| Enter | A | in a circle on the ground: talk to whoever is there. In a talk: go on, or take the marked answer; W, S, the arrow keys or the d-pad mark another |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
 A gamepad can be plugged in at any time, and the keys keep working.
