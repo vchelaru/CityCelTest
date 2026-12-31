@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-roads/marks-70-72-before-after.jpg"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="480" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a><br>
+Before and after: the fields of a town no longer lie over the road or hang over a slope
+
 <a href="2026-12-30-roads/road-above-river.jpg"><img src="2026-12-30-roads/road-above-river.jpg" width="480" alt="Mark 51, before and after: the road Nishi no longer runs lower than the river beside it"></a><br>
 Mark 51, before and after: the road Nishi no longer runs lower than the river beside it
 

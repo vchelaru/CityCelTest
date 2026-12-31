@@ -196,6 +196,87 @@ public class LandGroundTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>
+    /// A player drove under brown and green fields that lay over the road, and saw one hang over a beach (marks 69, 70, 72): the fields around a town that thins out went on past its level ground,
+    /// at its height. What is drawn of each town lies below the roads over the land with the strips beside them, and outside of the town's box on the ground of the land.
+    /// </summary>
+    [Fact]
+    public void NoGroundOfATownLiesOverARoadOrHangsOverTheLand()
+    {
+        const double cell = 8;
+        var region = Real.Value;
+        var tiles = Tiles.Value;
+        var city = new CityMesh(region, new Palette(CityFiles.Materials));
+        var over = new List<(double High, string Where)>();
+        var hangs = new List<(double High, string Where)>();
+        int looked = 0, outside = 0;
+        var bounds = tiles.Look.Ground.Bounds;
+        int row = (int)Math.Ceiling((bounds.X1 - bounds.X0) / LandTile.Size);
+        double Land(double x, double y) => tiles[(int)((y - bounds.Y0) / LandTile.Size) * row + (int)((x - bounds.X0) / LandTile.Size)].At(x, y)?.Height ?? double.NaN;
+        foreach (var (hub, plan) in region.Hubs.Zip(region.Plan.Hubs))
+        {
+            // its triangles by the squares that they reach into
+            var at = new Dictionary<(int, int), List<(Vector3 A, Vector3 B, Vector3 C)>>();
+            foreach (var m in new CityMesh(city).Ground(null, hub).OfType<CelModel>())
+                for (int t = 0; t < m.Triangles; t++)
+                {
+                    Vector3 P(int c) => m.Corners[m.Corner(t, c)].Position + new Vector3(m.From.X, m.From.Y, (float)hub.Rise);
+                    var (a, b, c) = (P(0), P(1), P(2));
+                    for (int i = (int)Math.Floor(Math.Min(a.X, Math.Min(b.X, c.X)) / cell); i <= Math.Max(a.X, Math.Max(b.X, c.X)) / cell; i++)
+                        for (int j = (int)Math.Floor(Math.Min(a.Y, Math.Min(b.Y, c.Y)) / cell); j <= Math.Max(a.Y, Math.Max(b.Y, c.Y)) / cell; j++)
+                            if (at.TryGetValue((i, j), out var l)) l.Add((a, b, c)); else at[(i, j)] = [(a, b, c)];
+                }
+            float? Top(double x, double y)
+            {
+                float? top = null;
+                if (!at.TryGetValue(((int)Math.Floor(x / cell), (int)Math.Floor(y / cell)), out var l)) return null;
+                foreach (var (a, b, c) in l)
+                {
+                    float px = (float)(x - a.X), py = (float)(y - a.Y), bx = b.X - a.X, by = b.Y - a.Y, cx = c.X - a.X, cy = c.Y - a.Y, all = bx * cy - by * cx;
+                    if (Math.Abs(all) < 1e-6f) continue;
+                    float u = (px * cy - py * cx) / all, v = (bx * py - by * px) / all;
+                    if (u >= 0 && v >= 0 && u + v <= 1 && a.Z + (b.Z - a.Z) * u + (c.Z - a.Z) * v is var z && !(z < top)) top = z;
+                }
+                return top;
+            }
+            foreach (var f in region.Freeways)
+            {
+                double high = 0, from = -1, last = -1;
+                void End() { if (from >= 0) over.Add((high, $"{plan.Name} over {f.Plan.Name} from {from:0} to {last:0}")); (high, from) = (0, -1); }
+                for (double s = 0; s <= f.Line.Length; s += 2)
+                {
+                    double half = f.HalfAt(s), wide = half + Landscape.Verge - .05, most = -1e9;
+                    if (f.Over!.Kind(s) == "tunnel" || !hub.Bounds.Grow(300).Contains(f.Line.At(s).X, f.Line.At(s).Y)) { End(); continue; }
+                    looked++;
+                    for (int k = -8; k <= 8; k++)
+                        // in the town's box the strip beside the road is the town's own curb
+                        if (f.Line.At(s, wide * k / 8) is var (x, y) && (Math.Abs(wide * k / 8) < half - .1 || !hub.Bounds.Contains(x, y)) && Top(x, y) is { } z) most = Math.Max(most, z - f.Z(s) + Math.Max(Math.Abs(wide * k / 8) - half, 0) * .1);
+                    if (most > .02) { if (from < 0) from = s; (high, last) = (Math.Max(high, most), s); } else End();
+                }
+                End();
+            }
+            // squares of 2 m of what is drawn outside of its box, and which of its marks that is
+            var box = hub.Bounds;
+            var found = new Dictionary<string, double>();
+            foreach (var ((i, j), _) in at)
+                for (int k = 0; k < 16; k++)
+                {
+                    double x = i * cell + k % 4 * 2 + 1, y = j * cell + k / 4 * 2 + 1;
+                    if (box.Contains(x, y) || Top(x, y) is not { } z) continue;
+                    outside++;
+                    double off = z - Land(x, y);
+                    if (Math.Abs(off) < .15) continue;
+                    var m = hub.Marks.FirstOrDefault(m => m.Plot.Grow(.2).Contains(x, y));
+                    string where = $"{plan.Name} {(m == null ? $"at {x:0},{y:0}" : $"{m.Kind} at {(m.Area.X0 + m.Area.X1) / 2:0},{(m.Area.Y0 + m.Area.Y1) / 2:0}")}";
+                    if (Math.Abs(off) > Math.Abs(found.GetValueOrDefault(where))) found[where] = off;
+                }
+            hangs.AddRange(found.Select(f => (f.Value, f.Key)));
+        }
+        Assert.True(looked > 300 && outside > 1000, $"{looked} places on roads, {outside} outside of towns");
+        static string Worst(List<(double High, string Where)> l) => $"{l.Count}: " + string.Join("; ", l.OrderByDescending(o => Math.Abs(o.High)).Take(8).Select(o => $"{o.High:0.00} m, {o.Where}"));
+        Assert.True(over.Count + hangs.Count == 0, $"over a road {Worst(over)}\nnot on the land {Worst(hangs)}\n{outside} m2 / 4 outside");
+    }
+
     /// <summary>Where two squares of the land meet in a town, a thin green wall stood 14 cm high across its streets.</summary>
     [Fact]
     public void TheEdgeOfASquareOfLandDoesNotCrossATown()

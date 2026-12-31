@@ -109,7 +109,9 @@ public sealed class EffectBuffers : IDisposable
     }
 
     /// <summary>After the solids and before the sky. Returns the number of draw calls.</summary>
-    public int DrawMarks()
+    public int DrawMarks() => DrawRubber() + _water.DrawTracks(_quad);
+
+    int DrawRubber()
     {
         if (!HasMarks) return 0;
         _life.SetValue(_effects.Settings.MarkLifetime);
@@ -195,7 +197,7 @@ public sealed class EffectBuffers : IDisposable
     /// <summary>Is there anything for DrawDust?</summary>
     public bool HasDust => _leaves.HasDust || _water.Any;
 
-    /// <summary>What is see-through, after the outlines: water from the tires, and dust in the wind. Returns the number of draw calls.</summary>
+    /// <summary>What is see-through, after the outlines: water that the tires throw up, and dust in the wind. Returns the number of draw calls.</summary>
     public int DrawDust() => _water.Draw() + _leaves.DrawDust();
 
     /// <summary>A ball of radius 1.</summary>

@@ -17,12 +17,11 @@ public class TireWaterTests
         public GroundPoint GroundAt(Vector2 p, float below) => new(roof && below > 5 ? 5 : 0, surface);
     }
 
-    /// <summary>A drive of some seconds in a rain that has lasted for long, and then others.</summary>
+    /// <summary>A drive of some seconds in some rain.</summary>
     static (CarEffects Effects, Car Car) Drive(float rain, IWorld? world = null, double seconds = 2, float gas = .5f)
     {
         var effects = new CarEffects(Settings);
         effects.Water.Rain = rain;
-        effects.Water.Settle();
         var car = new Car(Kei, world ?? new Level(), Handling) { Stepped = effects.Step };
         car.Place(Vector2.Zero, 0);
         for (int i = 0; i < seconds * 60; i++) car.Advance(new(gas, 0), 1 / 60.0);
@@ -32,23 +31,26 @@ public class TireWaterTests
     static WaterVertex[] Seen(CarEffects e, float later = 0)
     {
         var to = new WaterVertex[e.Water.Most];
-        return to[..e.Water.Write(to, Settings, e.Time + later)];
+        return to[..e.Water.Write(to, Settings, e.Time + later, out _)];
     }
 
     static WaterVertex[] Tracks(CarEffects e, float later = 0) => Seen(e, later).Where(v => v.Look.W == 0 && v.At.W > .01f).ToArray();
 
     [Fact]
-    public void Rolling_on_a_wet_road_leaves_a_track_as_wide_as_the_tire_that_closes_again()
+    public void Rolling_on_a_wet_road_leaves_a_track_as_wide_as_the_tire_that_fades_in_a_second()
     {
         var (e, car) = Drive(1);
         var now = Tracks(e);
         Assert.True(now.Max(v => v.At.X) - now.Min(v => v.At.X) > 5);
         Assert.InRange(MathF.Abs(now[0].At.Y - now[1].At.Y), Kei.TireWidth * .99f, Kei.TireWidth * 1.01f);
-        float lasts = e.Water.Lasts(Settings);
-        Assert.True(Tracks(e, lasts * .9f).Max(v => v.At.W) < now.Max(v => v.At.W) * .5f);
-        Assert.Empty(Tracks(e, lasts + .01f));
-        e.Water.Rain = 0;
-        Assert.True(e.Water.Lasts(Settings) > lasts * 1.5f);
+        // evenly
+        float full = now.Max(v => v.At.W);
+        Assert.InRange(Tracks(e, .5f).Max(v => v.At.W) / full, .45f, .55f);
+        Assert.InRange(Tracks(e, .75f).Max(v => v.At.W) / full, .2f, .3f);
+        Assert.Empty(Tracks(e, 1.01f));
+        e.Water.Rain = .05f;
+        Assert.NotEmpty(Seen(e, 1.2f));
+        Assert.Empty(Tracks(e, 1.5f));
     }
 
     [Fact]
@@ -86,25 +88,24 @@ public class TireWaterTests
         Assert.True(Side(12) > Side(0) + .1f);
     }
 
+    /// <summary>The road doesn't look wet, so tracks on it would seem wrong after the rain.</summary>
     [Fact]
-    public void A_downpour_wets_the_road_in_seconds_and_it_dries_in_a_minute()
+    public void Tracks_and_splashes_end_with_the_rain()
     {
-        var (e, car) = Drive(0, seconds: .1);
-        void Pass(double seconds, float rain)
-        {
-            e.Water.Rain = rain;
-            for (int i = 0; i < seconds * 60; i++) car.Advance(default, 1 / 60.0);
-        }
-        Pass(7, 1);
-        Assert.InRange(e.Water.Wet, .3f, .7f);
-        Pass(10, 1);
-        Assert.Equal(1, e.Water.Wet);
-        Pass(30, 0);
-        Assert.InRange(e.Water.Wet, .4f, .6f);
-        Pass(32, 0);
-        Assert.Equal(0, e.Water.Wet);
-        Pass(60, .1f);
-        Assert.InRange(e.Water.Wet, .2f, .4f);
+        var (e, car) = Drive(1, seconds: 4, gas: 1);
+        float full = Tracks(e).Max(v => v.At.W);
+        e.Water.Rain = .25f;
+        Assert.InRange(Tracks(e).Max(v => v.At.W) / full, .4f, .6f);
+        e.Water.Rain = 0;
+        Assert.Empty(Tracks(e));
+        int made = e.Water.Made;
+        for (int i = 0; i < 40; i++) car.Advance(new(1, 0), 1 / 60.0);
+        Assert.Equal(made, e.Water.Made);
+        Assert.Empty(Seen(e));
+        // in the next rain nothing is left of the first
+        e.Water.Rain = 1;
+        car.Advance(new(1, 0), 1 / 60.0);
+        Assert.True(Tracks(e).Min(v => v.At.X) > car.State.Position.X - 5);
     }
 
     [Fact]

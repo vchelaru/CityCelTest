@@ -13,7 +13,7 @@ static class TinyTown
     public static readonly string Text = Recording.Read("tiny_town.txt");
     public static readonly Region Region = RegionBuilder.Build(RegionPlan.Parse(Text));
     public static readonly World Ground = new(Region);
-    public static readonly string[] Names = ["kei", "sports", "van", "offroad", "storm", "super"];
+    public static readonly string[] Names = ["kei", "sports", "van", "offroad", "storm", "super", "oldhatch"];
     public static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
     public static CarValues Read(string car) => CarValues.Parse(Recording.Read("cars", car + ".txt"));
 
