@@ -463,7 +463,7 @@ public class LandGroundTests
     [InlineData("Tatsumi", 100, -1)]
     [InlineData("Furumichi", 700, 1)]
     [InlineData("Furumichi", 507, -1)]
-    [InlineData("Kita", 2030, 1)]
+    [InlineData("Kita", 1190, -1)]                               // 2.1 m down at 6 m, as far as a bank goes without a rail. At 2030 the land lies 3 m lower, and a rail stands there now
     [InlineData("Nishi", 5494, -1)]
     public void ACarThatLeavesTheRoadDrivesBack(string road, double at, int side)
     {
