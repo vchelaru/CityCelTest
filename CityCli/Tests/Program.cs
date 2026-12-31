@@ -1538,6 +1538,8 @@ static string Sharp(string? folder)
     game.RunOneFrame();
     double apart = low.Zip(Picture(), (a, b) => Math.Abs(a.G - b.G)).Average();
     lines.Add($"beside 2x: {(apart < 4 ? "the same picture" : $"{apart:0.0} apart")}");
+    CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, _ => { }) { Traffic = false, Picture = Path.Combine("out", "next.png") });
+    lines.Add($"the next pictures: {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}");
     Microsoft.Xna.Framework.Color[] Picture()
     {
         Microsoft.Xna.Framework.Color[] seen = [];

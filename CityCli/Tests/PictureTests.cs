@@ -140,7 +140,7 @@ public class PictureTests
         Assert.Equal(["Escape, W, W: Main Sharpness: 2x, 2560 x 1440", "W, S: choose     A, D: change     Esc: resume",
             "D: Main Sharpness: 1.5x, 1920 x 1080", "Enter: Main Sharpness: 1x, 1280 x 720", "Left: Main Sharpness: 1.5x, 1920 x 1080",
             "DPadRight: Main Sharpness: 1x, 1280 x 720", "D-pad: choose, change     A: next     B: resume", "A: Main Sharpness: 0.75x, 960 x 540",
-            "click: Main Sharpness: 0.5x, 640 x 360", "B: closed, 640 x 360", "beside 2x: the same picture"], text.Split('\n'));
+            "click: Main Sharpness: 0.5x, 640 x 360", "B: closed, 640 x 360", "beside 2x: the same picture", "the next pictures: 2560 x 1440"], text.Split('\n'));
     }
 
     [Fact]
