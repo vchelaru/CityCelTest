@@ -428,7 +428,7 @@ static string Wind()
     // where the shadow of its top falls, seen from above and beside it, so that the tree is not in the picture
     var sun = Daylight.SunPath.Light(14);
     var shade = new Microsoft.Xna.Framework.Vector3(-sun.X, -sun.Y, 0) * (7 / sun.Z);
-    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -600, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
+    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("rice", "ripe", new(0, -5, 1.5f), new(0, 0, .3f)), ("grass", "susuki", new(0, -5, 1.5f), new(0, 0, .8f)), ("stubble", "stubs", new(0, -5, 1.5f), new(0, 0, .1f)), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -600, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
     {
         var (name, model, eye, target) = look;
         pieces.Clear();
@@ -440,7 +440,7 @@ static string Wind()
             g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 10000);
             g.Renderer.Clouds.Plan.Wires = (12, leans * 5);
             g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
-            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
+            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, g.Renderer.Clouds.Plan.AtGround(g.Sky.Now.Wind));
             g.Drive(default, 1 / 60f);
             return true;
         });
