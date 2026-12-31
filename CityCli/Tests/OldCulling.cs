@@ -330,7 +330,7 @@ sealed class PlainCulling
 /// <summary>Occlusion as it was.</summary>
 sealed class PlainOcclusion
 {
-    const int Wide = 320;                                        // cells across the view
+    const int Wide = 240;                                        // cells across the view
     const float Start = .1f;                                     // meters ahead: walls are cut off there
     const MethodImplOptions Fast = MethodImplOptions.AggressiveOptimization;       // at full speed from the first frame
     int _high;
@@ -356,7 +356,7 @@ sealed class PlainOcclusion
     [MethodImpl(Fast)]
     public void Add(CelModel.Wall[] walls, in Copy copy)
     {
-        const float least = 64;                                  // cells
+        const float least = 36;                                  // cells
         var turn = copy.Turn;
         var place = new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z);
         var from = Vector3.TransformNormal(_eye - place, Matrix.Transpose(turn));             // the eye, as the model sees it

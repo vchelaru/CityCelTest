@@ -7,13 +7,14 @@ namespace CityCli.Tests;
 /// <summary>The model that all shop fronts share, unfolded as OfFront in Cel.fx does it.</summary>
 public class FrontsTests
 {
-    static readonly Lazy<(Fronts.Joined[] Joined, CelModel[] Own, Vector4[] Paints)> All = new(() =>
+    static readonly Lazy<(Fronts.Joined[] Joined, CelModel[] Own, Vector4[] Paints)> All = new(() => Make());
+    static (Fronts.Joined[] Joined, CelModel[] Own, Vector4[] Paints) Make(string without = "none")
     {
         CityFiles.FindRoot();
         var palette = new Palette(CityFiles.Materials);
-        var own = Directory.GetFiles(CityFiles.Models, "shop_*.mesh").Select(f => new CelModel(null, f, palette)).ToArray();
+        var own = Directory.GetFiles(CityFiles.Models, "shop_*.mesh").Where(f => !Path.GetFileName(f).StartsWith(without)).Select(f => new CelModel(null, f, palette)).ToArray();
         return (Fronts.Make(null, palette, own).OfType<Fronts.Joined>().ToArray(), own, palette.Paints);
-    });
+    }
 
     /// <summary>Where a corner is in the front of a copy, or null when it isn't in it.</summary>
     static Vector3? Unfold(Vector3 v, Fronts.Front of)
@@ -43,10 +44,13 @@ public class FrontsTests
         Assert.True(e.Count == f.Count && wrong <= (rounded == 0 ? 0 : e.Count / rounded), $"{piece}: {wrong} differ of {e.Count} and {f.Count}, as {e.Except(f).FirstOrDefault()}");
     }
 
-    [Fact]
-    public void Each_front_has_its_own_triangles_colors_lights_and_lines_in_the_model_that_all_share()
+    /// <summary>without: a town loads only the fronts that it has. A kind that is missing at one width stopped the game.</summary>
+    [Theory]
+    [InlineData("none")]
+    [InlineData("the last")]
+    public void Each_front_has_its_own_triangles_colors_lights_and_lines_in_the_model_that_all_share(string without)
     {
-        var (joined, own, paints) = All.Value;
+        var (joined, own, paints) = without == "none" ? All.Value : Make(Path.GetFileNameWithoutExtension(Directory.GetFiles(CityFiles.Models, "shop_*.mesh").Order().Last()));
         Assert.Equal(own.Length, joined.Sum(j => j.Pieces.Length));
         Assert.Equal(2, joined.Length);
         foreach (var j in joined)

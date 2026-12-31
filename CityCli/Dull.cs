@@ -14,12 +14,18 @@ sealed record Sight(string Kind, Vector3 At, float High, float Reach, Plot? Wall
 sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float Top)> walls, Func<Vector2, float> ground, Func<Vector2, string?> water)
 {
     public const float Forgotten = 60, Least = 20;          // s after which it is new again; s from which on a stretch is told
-    const float Lens = .7f, Eye = 2.5f, Water = 100;        // half the picture's width at 1 m, as in the game; m over the road; m to water that counts
+    public const float Lens = .7f, Eye = 2.5f;              // half the picture's width at 1 m, as in the game; m over the road
+    const float Water = 100;                                // m to water that counts
     /// <summary>Something counts from where it is a tenth as high as it is far away: a house from about 70 m, a castle of 50 m from 500 m.</summary>
     public const float Times = 10;
     /// <summary>The same for half its width, but only up to Aside: a grove 100 m away at the side is nothing new.</summary>
     public const float Aside = 100;
     public const float Crossing = 60;
+
+    /// <summary>Of the sights, the landmarks of the towns and what "stands" on the land.</summary>
+    public IReadOnlyList<Sight> Landmarks { get; private init; } = [];
+    /// <summary>What the walls are, for people.</summary>
+    public IReadOnlyDictionary<Plot, string> Names { get; private init; } = new Dictionary<Plot, string>();
 
     /// <summary>A place on the way. Clock: seconds of driving, without those that the car stood.</summary>
     public readonly record struct Place(float Clock, Vector2 At, float Height, float Heading);
@@ -51,53 +57,58 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
     {
         var eye = new Vector3(p.At, p.Height + Eye);
         var ahead = new Vector2(MathF.Cos(p.Heading), MathF.Sin(p.Heading));
-        var near = walls.Where(w => Vector2.Distance(new((float)w.Walls.X, (float)w.Walls.Y), p.At) < 1000).ToArray();
+        var near = Near(p.At);
         foreach (var s in sights)
         {
             var to = new Vector2(s.At.X, s.At.Y) - p.At;
-            if (to.LengthSquared() < s.Reach * s.Reach && Ahead(to) && !Hidden(eye, s.At + new Vector3(0, 0, s.High), s.Walls)) yield return s.Kind;
+            if (to.LengthSquared() < s.Reach * s.Reach && Ahead(to, ahead) && Hides(eye, s.At + new Vector3(0, 0, s.High), s.Walls, near) == null) yield return s.Kind;
         }
         var waters = new HashSet<string>();
         for (float far = 10; far <= Water; far += 10)
             for (int k = -3; k <= 3; k++)
             {
                 var at = p.At + far * (ahead + new Vector2(-ahead.Y, ahead.X) * (Lens * .95f * k / 3));
-                if (water(at) is { } name && !waters.Contains(name) && !Hidden(eye, new(at, ground(at) + .5f), null)) waters.Add(name);
+                if (water(at) is { } name && !waters.Contains(name) && Hides(eye, new(at, ground(at) + .5f), null, near) == null) waters.Add(name);
             }
         foreach (var name in waters) yield return name;
+    }
 
-        bool Ahead(Vector2 to) => Vector2.Dot(to, ahead) is > 1 and var far && MathF.Abs(to.X * ahead.Y - to.Y * ahead.X) < Lens * far;
+    /// <summary>The buildings that can hide something from a place.</summary>
+    public (Plot Walls, float Top)[] Near(Vector2 at) => walls.Where(w => Vector2.Distance(new((float)w.Walls.X, (float)w.Walls.Y), at) < 1000).ToArray();
 
-        // behind a building or a hill. Trees hide nothing here
-        bool Hidden(Vector3 from, Vector3 top, Plot? own)
+    public static bool Ahead(Vector2 to, Vector2 ahead) => Vector2.Dot(to, ahead) is > 1 and var far && MathF.Abs(to.X * ahead.Y - to.Y * ahead.X) < Lens * far;
+
+    /// <summary>What hides a point: one of the buildings near the eye or, without Walls, a hill. Null: nothing does. Trees hide nothing here. own: what the point belongs to.</summary>
+    public (Plot? Walls, bool Hill)? Hides(Vector3 from, Vector3 top, Plot? own, (Plot Walls, float Top)[] near)
+    {
+        Vector2 a = new(from.X, from.Y), b = new(top.X, top.Y);
+        float far = Vector2.Distance(a, b);
+        foreach (var (plot, high) in near)
         {
-            Vector2 a = new(from.X, from.Y), b = new(top.X, top.Y);
-            float far = Vector2.Distance(a, b);
-            foreach (var (plot, high) in near)
-            {
-                if (plot == own || !plot.Meets((a.X, a.Y), (b.X, b.Y))) continue;
-                var (x, y) = plot.Closest(a.X, a.Y);
-                float t = Vector2.Distance(a, new((float)x, (float)y)) / far;
-                if (high > from.Z + (top.Z - from.Z) * t) return true;
-            }
-            for (float m = 5; m < far - 5; m += 5) if (ground(Vector2.Lerp(a, b, m / far)) > from.Z + (top.Z - from.Z) * m / far) return true;
-            return false;
+            if (plot == own || !plot.Meets((a.X, a.Y), (b.X, b.Y))) continue;
+            var (x, y) = plot.Closest(a.X, a.Y);
+            float t = Vector2.Distance(a, new((float)x, (float)y)) / far;
+            if (high > from.Z + (top.Z - from.Z) * t) return (plot, false);
         }
+        for (float m = 5; m < far - 5; m += 5) if (ground(Vector2.Lerp(a, b, m / far)) > from.Z + (top.Z - from.Z) * m / far) return (null, true);
+        return null;
     }
 
     /// <summary>Of a whole city. high: how high a model is.</summary>
     public static Dull Of(Region region, Func<Vector2, float> ground, Func<string, float> high)
     {
         var sights = new List<Sight>();
+        var landmarks = new List<Sight>();
         var walls = new List<(Plot, float)>();
-        void Add(string kind, Piece p, Plot? own, double half = 0)
+        var names = new Dictionary<Plot, string>();
+        void Add(string kind, Piece p, Plot? own, bool town, double half = 0)
         {
             // in front of the middle of its front wall: a house in a row shows no more
             var (dx, dy) = Piece.Rotate(0, -.5, p.Turn);
             var at = new Vector2((float)(p.X + dx), (float)(p.Y + dy));
-            sights.Add(new(kind, new(at, ground(at)), high(p.Name), Math.Max(high(p.Name) * Times, (float)Math.Min(half * Times, Aside)), own));
+            sights.Add(new(kind, new(at, town ? ground(at) : (float)(p.Base ?? ground(at))), high(p.Name), Math.Max(high(p.Name) * Times, (float)Math.Min(half * Times, Aside)), own));
         }
-        var stands = region.Plan.Land?.Land.Stands.Select(s => FormattableString.Invariant($"{s.What} at {s.At.X:0},{s.At.Y:0}")).ToHashSet() ?? [];
+        var stands = region.Stands.Select(s => FormattableString.Invariant($"{s.What} at {s.At.X:0},{s.At.Y:0}")).ToHashSet();
         for (int i = 0; i <= region.Hubs.Count; i++)
         {
             bool town = i < region.Hubs.Count;
@@ -111,14 +122,16 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
                     var plot = p.ToPlot(Catalog.Walls(p.Name));
                     if (plot.Straight) plot = new(new(plot.Box.X0 - p.X, plot.Box.Y0 - p.Y, plot.Box.X1 - p.X, plot.Box.Y1 - p.Y), p.X, p.Y, 1, 0);         // so that X, Y says where it is
                     own[p] = plot;
+                    names[plot] = s.Order is { } by ? $"the {by.Type} of line {by.Line}" : FormattableString.Invariant($"the {Catalog.Kind(p.Name)} at {p.X - (town ? region.Plan.Hubs[i].X : 0):0},{p.Y - (town ? region.Plan.Hubs[i].Y : 0):0}{(town ? $" in {region.Plan.Hubs[i].Name}" : " of the land")}");
                     walls.Add((plot, ground(new((float)p.X, (float)p.Y)) + high(p.Name)));
-                    Add(p.Name, p, plot);
-                    if (s.Order is { } o) Add(FormattableString.Invariant($"the {o.Type} ordered on {hub}{o.Road.Name} at {o.At:0.#}"), p, plot);
+                    Add(p.Name, p, plot, town);
+                    if (s.Order is { } o) Add(FormattableString.Invariant($"the {o.Type} ordered on {hub}{o.Road.Name} at {o.At:0.#}"), p, plot, town);
                 }
                 if ((s.Landmark != null || !town && stands.Contains(s.Title)) && s.Pieces.MaxBy(p => high(p.Name)) is { } main)
                 {
                     double half = Math.Max(s.Pieces.Max(p => p.X) - s.Pieces.Min(p => p.X), s.Pieces.Max(p => p.Y) - s.Pieces.Min(p => p.Y)) / 2;
-                    Add(s.Landmark is { } l ? $"{hub}{l.Type}" : s.Title, main, own.GetValueOrDefault(main), half);
+                    Add(s.Landmark is { } l ? $"{hub}{l.Type}" : s.Title, main, own.GetValueOrDefault(main), town, half);
+                    landmarks.Add(sights[^1]);
                 }
             }
             if (!town) continue;
@@ -137,7 +150,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
                     sights.Add(new($"the crossing of {hub}{r.Name} and {m.Other.Name}", new(at, ground(at)), .5f, Crossing));
                 }
         }
-        return new(sights, walls, ground, at => WaterAt(region, at));
+        return new(sights, walls, ground, at => WaterAt(region, at)) { Landmarks = landmarks, Names = names };
     }
 
     static string? WaterAt(Region region, Vector2 at)
