@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-light-and-shadow/mark84-before-after.jpg"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="480" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a><br>
+Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera
+
 ## 2026-12-30
 
 <a href="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.mp4"><img src="2026-12-30-light-and-shadow/tunnel-exit-brighter-picture.jpg" width="480" alt="Out of a tunnel into the light: today, C and D with the whole picture brighter (mock, not chosen)"></a><br>

@@ -28,6 +28,7 @@ float2 RingSize;                    // the same of the two rings around it, the 
 float4 RingOuter, RingInner;        // a: how much of the sky they cover
 float Riding;                       // 1: what is drawn now can move, such as a car. In the shadow maps that take turns, see FarMaps.cs, its depth is written 2 higher
 float ShadowSize;                   // texels along one cascade
+float Sunk;                         // so many meters down the beam the sunny side of the land lies in the shadow maps, see Batch.SetLand
 float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
 float Contour;                      // 1: only the lines around cars, 0: all others
@@ -505,11 +506,15 @@ struct CasterOut
     float Depth : TEXCOORD0;
 };
 
-CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
+CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 mid : COLOR1, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
     float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
     if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
+    // A side of the land that is in shade anyway stays, or its shadow would begin a meter behind its foot. It even comes two texels closer, as Sunlight leaves
+    // out what is closer to the ground than that. Rock (150, see NightPaint.Flat) has made-up normals, and water has its current there (see GroundKind): all of them sink
+    float sunny = saturate((dot(normal.xyz, Sun) - lerp(ShadeAt.x, ShadeAt.y, saturate(normal.z))) * 10 + 1);
+    if (Sunk > 0) p.z += lerp(-4 / (CascadeClip.z * ShadowSize), Sunk, abs(shade.a * 255 - 150) < .5 || abs(mid.a * 255 - 127.5) < 22 ? 1 : sunny) / DepthRange;
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
     // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
