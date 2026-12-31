@@ -39,7 +39,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 9;
+    public const ushort Version = 10;
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
@@ -210,9 +210,13 @@ public abstract partial class Party : IDisposable
     internal static string Clean(string name, int number)
     {
         var clean = new StringBuilder();
-        foreach (char c in name.Trim()) if (clean.Length < LongestName && c is >= ' ' and <= '~' and not ('[' or ']')) clean.Append(c);
+        foreach (char c in name.Trim()) if (clean.Length < LongestName && IsLetter(c)) clean.Append(c);
         return clean.ToString().Trim() is { Length: > 0 } some ? some : $"Player {number + 1}";
     }
+
+    /// <summary>Something of it is left when it is made clean.</summary>
+    public static bool IsName(string typed) => typed.Any(c => IsLetter(c) && c != ' ');
+    static bool IsLetter(char c) => c is >= ' ' and <= '~' and not ('[' or ']');
 
     public virtual void Dispose()
     {
