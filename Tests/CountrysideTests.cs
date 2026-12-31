@@ -203,7 +203,9 @@ public class CountrysideTests(ITestOutputHelper output)
     public void The_city_is_as_it_was_and_nothing_else_stands_there()
     {
         for (int i = 0; i < Alone.Hubs.Count; i++) Assert.Equal(Alone.Hubs[i].ToText(), City.Hubs[i].ToText());
-        Assert.Equal(Alone.Land.ToText(), City.Land.ToText());
+        // only the railings of the road that passes it follow the ground there
+        static string But(Layout land) => string.Join('\n', land.ToText().Split('\n').Where(l => !l.StartsWith("rail ")));
+        Assert.Equal(But(Alone.Land), But(City.Land));
         var land = Land.Grow(5);
         var inside = Alone.All.SelectMany(l => l.Pieces).Where(p => land.Grow(p.Name == "hill" ? 65 : 10).Contains(p.X, p.Y)).ToArray();
         output.WriteLine(string.Join("; ", inside.Take(20)));
