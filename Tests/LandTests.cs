@@ -91,6 +91,20 @@ public class LandTests
         Assert.StartsWith("Edge runs 4.9 m past the level ground of Home in the west.", found[1].Message);
     }
 
+    /// <summary>The town lies above a plain, and a river begins 90 m from its level ground.</summary>
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData(" slope=60", 0)]
+    public void ARiverThatTheSlopeOfATownLiftsIsFound(string slope, int count)
+    {
+        var plan = RegionPlan.Parse("hub Home H at 1000,1500\nroad Main main 0,0 -> 90,0");
+        plan.Land = new Landscape(new Land("coast 5000,-6600 5000,8600\nplain 3 30\nravines 3000 1500 1500\nrange Ridge x -4000,-3000,600,2500 -4000,3000,600,2500\n"
+            + "river Water x 10-20 950,1310,24,40 5000,1310,0,60\ntown Home x 1000,1500 50 -100,-100 100,100" + slope));
+        var found = CityCelTest.CityChecks.Lifted(plan).ToList();
+        Assert.Equal(count, found.Count);
+        Assert.All(found, m => Assert.Matches("^the river Water stands .* in Home: .* with slope=[0-9]+ or less in the line 'town Home' of land.txt", m.Message));
+    }
+
     [Fact]
     public void ARoadCrossesARiverOnABridge()
     {

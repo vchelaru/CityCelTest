@@ -13,7 +13,7 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -58,6 +58,30 @@ public static class CityChecks
                 var needs = road.Band(road.A, road.B, -road.Half - road.Walk, road.Half + road.Walk);
                 var (far, way) = new[] { (needs.X1 - level.X1, "east"), (level.X0 - needs.X0, "west"), (needs.Y1 - level.Y1, "north"), (level.Y0 - needs.Y0, "south") }.Max();
                 if (far > .05) yield return new(road.Line, FormattableString.Invariant($"{road.Name} runs {far:0.#} m past the level ground of {hub.Name} in the {way}. Shorten it, or make that ground larger in the line 'town {hub.Name}' of land.txt: it goes from {level.X0:0.#},{level.Y0:0.#} to {level.X1:0.#},{level.Y1:0.#}, and this street needs {needs.X0:0.#},{needs.Y0:0.#} to {needs.X1:0.#},{needs.Y1:0.#}"));
+            }
+        }
+    }
+
+    /// <summary>Rivers that the slope around a town lifts: there the ground 10 or 15 m from the water lies lower than it. A river finds its bed on the land with the towns on it.</summary>
+    public static IEnumerable<Mistake> Lifted(RegionPlan plan)
+    {
+        if (plan.Land?.Land is not { } land) yield break;
+        // also the farms, which are no town of the plan
+        foreach (var town in land.Towns)
+        {
+            double Far(Spot p) => new Spot(Math.Max(Math.Max(town.Level.X0 - p.X, p.X - town.Level.X1), 0), Math.Max(Math.Max(town.Level.Y0 - p.Y, p.Y - town.Level.Y1), 0)).Length;
+            foreach (var river in land.Streams)
+            {
+                var near = Enumerable.Range(1, Math.Max(river.Points.Length - 2, 0)).Where(i => Far(river.Points[i].At) < town.Slope).ToList();
+                if (near.Count == 0) continue;
+                double Over(int i)
+                {
+                    var (at, level, half) = river.Points[i];
+                    var way = (river.Points[i + 1].At - river.Points[i - 1].At).Unit;
+                    return new[] { -10, -15, 10, 15 }.Max(off => at + new Spot(-way.Y, way.X) * (off + Math.Sign(off) * half) is var p && land.Shaped(p.X, p.Y) is { Bank: > 5 } ground ? level - ground.Z : 0);
+                }
+                var (over, worst) = near.Select(i => (Over(i), river.Points[i].At)).MaxBy(o => o.Item1);
+                if (over > .5) yield return new(plan.Hubs.FirstOrDefault(h => h.Name == town.Name)?.Line ?? 0, FormattableString.Invariant($"the river {river.Name} stands {over:0.0} m over the ground beside it at {worst.X - town.At.X:0},{worst.Y - town.At.Y:0} in {town.Name}: the slope around the town lifts it. End the slope before the river, with slope={Math.Floor(near.Min(i => Far(river.Points[i].At) - river.Points[i].Half)):0} or less in the line 'town {town.Name}' of land.txt, or move the level ground away from it"));
             }
         }
     }
