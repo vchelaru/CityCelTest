@@ -90,6 +90,20 @@ public class TruckBoxTests
         met.AllLieOnTheRoad();
     }
 
+    /// <summary>To the physics a truck has no bed, but a slope from its cab to its tail, on which a box hung in the air.</summary>
+    [Fact]
+    public void No_box_stays_on_a_truck_that_stands_still()
+    {
+        foreach (var (x, y) in new[] { (-1.2f, -.3f), (-1.15f, .34f), (-.55f, .05f), (.02f, -.3f) })
+        {
+            var stand = new Stand();
+            var none = new Hitter();
+            stand.Things.Throw(new(0, new(.5f), 5, default, new(12 + x, y, 1.6f), Quaternion.Identity, default, default));
+            for (int i = 0; i < 600; i++) stand.Things.Step(1 / 120f, new Level(), default, ref none);
+            Assert.True(stand.Things.Place(0, default).At.Z < .55f, $"{x}, {y}: {stand.Things.Place(0, default)}");
+        }
+    }
+
     [Fact]
     public void A_box_that_has_left_is_gone_from_every_picture_of_the_truck_until_it_is_whole_again()
     {
