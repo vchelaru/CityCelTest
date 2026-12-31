@@ -1,3 +1,4 @@
+using CityGen;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Xna.Framework;
@@ -22,15 +23,9 @@ sealed class MeshFile
 
     public MeshFile(string path, Palette palette)
     {
-        if (Castle.Is(Path.GetFileNameWithoutExtension(path)))
+        if (Catalog.InCode(Path.GetFileNameWithoutExtension(path)))
         {
-            (Corners, Index, Edges, Materials, Of) = Castle.Make(palette);
-            Box = BoundingBox.CreateFromPoints(Corners.Select(c => c.Position));
-            return;
-        }
-        if (HomeShapes.Is(Path.GetFileNameWithoutExtension(path)))
-        {
-            (Corners, Index, Edges, Materials, Of) = HomeShapes.Make(Path.GetFileNameWithoutExtension(path), palette);
+            (Corners, Index, Edges, Materials, Of) = MadeHere.Make(Path.GetFileNameWithoutExtension(path), palette);
             Box = BoundingBox.CreateFromPoints(Corners.Select(c => c.Position));
             return;
         }

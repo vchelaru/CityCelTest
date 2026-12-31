@@ -55,7 +55,7 @@ public sealed class WorldArea
     /// <summary>One for each hub of the region, in their order, and one for the land. playground and country: what a car feels of these two, if they are hubs of the region.</summary>
     public static IEnumerable<WorldArea> In(Region region, Playground? playground = null, Countryside? country = null) => In(new BuiltRegion(region, playground, country));
     // the squares of a land are made when they are first needed
-    static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
+    internal static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
 
     /// <summary>One of them.</summary>
     public static WorldArea Of(BuiltRegion built, int area) => Steps(built, area).Last()!;
@@ -79,7 +79,7 @@ public sealed class WorldArea
         }
         var hub = region.Hubs[area];
         Works? works = null;
-        if (hub.Relief != null)
+        if (hub.Relief != null || hub.Decks.Count > 0)
             foreach (var step in Works.Steps(hub))
             {
                 works = step;
@@ -100,11 +100,14 @@ public sealed class WorldArea
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
         var (solids, parked, parkedAs) = Standing(region, layout, Rise);
-        foreach (var p in layout.Piers) { solids.Add(p.Area); parkedAs.Add(-1); }
+        var legs = layout.Piers.SelectMany(p => p.Legs.Select(l => (Area: l, p.Top))).ToArray();
+        foreach (var leg in legs) { solids.Add(leg.Area); parkedAs.Add(-1); }
         (Solids, Parked, ParkedAs) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray());
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         if (solids.Exists(s => !s.Straight)) _turned = solids.ToArray();
         Tops = Solids.Select(Top).ToArray();
+        // the columns of a frame stand beside the deck that they carry
+        for (int i = legs.Length; i > 0; i--) Tops[^i] = (float)legs[^i].Top;
         _buildings = Buildings(layout);
 
         var walls = new List<Wall>();

@@ -21,6 +21,7 @@ public sealed partial class CityMesh
     readonly List<(double X, double Y)[]> _beds = new();            // and of railways, where neither grass nor sidewalk lies
     readonly List<Rect> _bedBoxes = new();
     readonly ILookup<CityGen.Curve, Strip> _decks;                          // where streets run over rails
+    readonly Dictionary<CityGen.Curve, double[]> _cuts = new();              // where everything along a bent street of a town is cut, see Cuts
     List<SolidVertex> _v = new();
     List<int> _i = new();
     List<Edge> _e = new();
@@ -34,8 +35,10 @@ public sealed partial class CityMesh
                 _strips.Add(q);
                 _stripBoxes.Add(Around(q));
             }
+        foreach (var line in region.Hubs.SelectMany(h => h.Strips).GroupBy(t => t.Line))
+            _cuts[line.Key] = Cuts(line.Key, line.Max(t => Math.Max(Math.Max(Math.Abs(t.Right0), Math.Abs(t.Right1)), Math.Max(Math.Abs(t.Left0), Math.Abs(t.Left1)))));
         foreach (var t in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind is "road" or "walk" or "ballast" or "deck"))
-            foreach (var q in t.Quads())
+            foreach (var q in Pieces(t))
             {
                 (t.Kind switch { "road" => _strips, "walk" => _walks, _ => _beds }).Add(q);
                 (t.Kind switch { "road" => _stripBoxes, "walk" => _walkBoxes, _ => _bedBoxes }).Add(Around(q));
@@ -46,7 +49,7 @@ public sealed partial class CityMesh
     static Rect Around((double X, double Y)[] q) => new(q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y));
 
     /// <summary>The same city. Each can make models on a thread of its own.</summary>
-    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes, _walks, _walkBoxes, _beds, _bedBoxes, _decks) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes, other._walks, other._walkBoxes, other._beds, other._bedBoxes, other._decks);
+    public CityMesh(CityMesh other) => (_region, _ground, _palette, _strips, _stripBoxes, _walks, _walkBoxes, _beds, _bedBoxes, _decks, _cuts) = (other._region, other._ground, other._palette, other._strips, other._stripBoxes, other._walks, other._walkBoxes, other._beds, other._bedBoxes, other._decks, other._cuts);
 
     public float HeightAt(double x, double y) => (_ground.IsLow(x, y) ? 0 : Curb) + (_region.Hubs.Find(h => h.Relief != null && h.Relief.Land.Contains(x, y))?.Relief!.Drawn(x, y) ?? 0);
 
@@ -172,10 +175,32 @@ public sealed partial class CityMesh
         {
             if (!boxes[k].Overlaps(around)) continue;
             var next = new List<List<(double X, double Y)>>();
-            foreach (var p in parts) Subtract(p, holes[k], next);
+            foreach (var p in parts)
+                if (Meet(p, holes[k])) Subtract(p, holes[k], next);
+                else next.Add(p);
             parts = next;
         }
         return parts;
+    }
+
+    /// <summary>Whether two convex shapes overlap by more than a tenth of a millimeter: no side of either one has all of the other beyond it.</summary>
+    static bool Meet(IReadOnlyList<(double X, double Y)> a, IReadOnlyList<(double X, double Y)> b)
+    {
+        return !Apart(a, b) && !Apart(b, a);
+
+        static bool Apart(IReadOnlyList<(double X, double Y)> a, IReadOnlyList<(double X, double Y)> b)
+        {
+            for (int i = 0; i < a.Count; i++)
+            {
+                var (p, q) = (a[i], a[(i + 1) % a.Count]);
+                double dx = q.X - p.X, dy = q.Y - p.Y, least = 1e-4 * Math.Sqrt(dx * dx + dy * dy);
+                if (least < 1e-10) continue;
+                bool beyond = true;
+                for (int j = 0; j < b.Count && beyond; j++) beyond = dx * (b[j].Y - p.Y) - dy * (b[j].X - p.X) < least;
+                if (beyond) return true;
+            }
+            return false;
+        }
     }
 
     static IEnumerable<Rect> Split(Rect r, double most)
@@ -377,6 +402,59 @@ public sealed partial class CityMesh
         }
     }
 
+    /// <summary>
+    /// The meters along a bent street at which all that lies along it is cut, at multiples of 2 m as Strip.Quads does:
+    /// a piece is as long as its edges stay within Bow of the bend, out to reach on both sides, and at most Longest.
+    /// </summary>
+    static double[] Cuts(CityGen.Curve line, double reach)
+    {
+        const double step = 2;
+        int n = (int)Math.Ceiling(line.Length / step - 1e-6);
+        var cuts = new List<double>();
+        for (int a = 0; a < n;)
+        {
+            int b = a + 1;
+            while (b < n && (b + 1 - a) * step <= Longest && Straight(a, b + 1)) b++;
+            cuts.Add(b * step);
+            a = b;
+        }
+        return cuts.ToArray();
+
+        bool Straight(int a, int b)
+        {
+            foreach (double off in new[] { -reach, reach })
+            {
+                var (p, q) = (line.At(a * step, off), line.At(Math.Min(b * step, line.Length), off));
+                double dx = q.X - p.X, dy = q.Y - p.Y, l = Math.Sqrt(dx * dx + dy * dy);
+                if (l < 1e-9) return false;
+                for (int m = a + 1; m < b; m++)
+                    if (line.At(m * step, off) is var (x, y) && Math.Abs(dx * (y - p.Y) - dy * (x - p.X)) > Bow * l) return false;
+            }
+            return true;
+        }
+    }
+
+    const double Bow = .02, Longest = 30;
+
+    /// <summary>A strip of a town in straight pieces, cut where Cuts says: right start, right end, left end, left start.</summary>
+    IEnumerable<(double X, double Y)[]> Pieces(Strip t)
+    {
+        if (!_cuts.TryGetValue(t.Line, out var cuts))                 // of a layout that is no town of this land
+        {
+            foreach (var q in t.Quads()) yield return q;
+            yield break;
+        }
+        (double, double) At(double s, double from, double to) => t.Line.At(s, from + (to - from) * (s - t.S0) / (t.S1 - t.S0));
+        int k = 0;
+        for (double a = t.S0; a < t.S1 - 1e-6;)
+        {
+            while (k < cuts.Length && cuts[k] <= a + 1e-6) k++;
+            double b = k < cuts.Length ? Math.Min(cuts[k], t.S1) : t.S1;
+            yield return new[] { At(a, t.Right0, t.Right1), At(b, t.Right0, t.Right1), At(b, t.Left0, t.Left1), At(a, t.Left0, t.Left1) };
+            a = b;
+        }
+    }
+
     /// <summary>The curb beside a piece of road, from a to b. out: 1 when the land lies to the left of that way.</summary>
     void CurbAlong((double X, double Y) a, (double X, double Y) b, int out_)
     {
@@ -428,7 +506,7 @@ public sealed partial class CityMesh
     /// <summary>The surface, sidewalks and paint of a road that bends. roads: the straight ones.</summary>
     void Paint(Strip t, Rect[] roads)
     {
-        var quads = t.Quads().ToArray();
+        var quads = Pieces(t).ToArray();
         for (int k = 0; k < quads.Length; k++)
         {
             var q = quads[k];

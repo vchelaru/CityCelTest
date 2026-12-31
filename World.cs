@@ -39,7 +39,8 @@ public sealed partial class World : IWorld
         foreach (var area in _parking) if (area.Reach is var r && x + reach > r.X0 && x - reach < r.X1 && y + reach > r.Y0 && y - reach < r.Y1) area.Standing(x, y, reach, to);
     }
 
-    public World(Region region, Playground? playground = null, Countryside? country = null) : this(WorldArea.In(region, playground, country)) => Region = region;
+    public World(Region region, Playground? playground = null, Countryside? country = null) : this(new BuiltRegion(region, playground, country)) { }
+    public World(BuiltRegion built) : this(WorldArea.In(built)) => Region = built.Region;
 
     /// <summary>These areas and nothing else. The order counts where two of them meet: hubs first, then their land.</summary>
     public World(IEnumerable<WorldArea> areas)
@@ -59,6 +60,9 @@ public sealed partial class World : IWorld
 
     WorldArea[] Near(Vector2 p) => Near((double)p.X + _origin.X, (double)p.Y + _origin.Y);
     WorldArea[] Near(double x, double y) => _near.TryGetValue((Index(x), Index(y)), out var areas) ? areas : Array.Empty<WorldArea>();
+
+    /// <summary>Makes now, on all processors, what stands on the land around these places. Otherwise the first who asks makes it, a whole square of the land at a time.</summary>
+    public void Make(IEnumerable<Vector2> places) => Parallel.ForEach(places.SelectMany(Near).Distinct(), a => a.Near(0, 0));
 
     (Vector2 Min, Vector2 Max) Near(in Rect r) => (new WorldArea.Point(r.X0, r.Y0).From(_origin), new WorldArea.Point(r.X1, r.Y1).From(_origin));
 

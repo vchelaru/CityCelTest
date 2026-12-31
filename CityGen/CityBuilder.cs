@@ -373,13 +373,13 @@ public sealed partial class CityBuilder
             {
                 var (r, o) = (_plan.Roads[i], _plan.Roads[j]);
                 if (r.Course == null && o.Course == null || !Touch(r, o)) continue;
-                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + 6) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
+                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
                 var wide = _corridors[o].Select(p => p.Grow(r.Half + r.Walk)).Where(p => p.Around.Grow(.01).Overlaps(_around[r])).ToArray();
                 for (double u = r.A; u <= r.B && wide.Length > 0; u += 2)
                 {
                     var (x, y) = r.At(u, 0);
                     if (!Array.Exists(wide, p => p.Contains(x, y))) continue;
-                    if (Crossings.Apart(r, o) && _crossings[r].Exists(c => c.Other.Section == "" && Math.Abs(u - c.U) < c.Edge + 6)) continue;        // across a street that both sections share
+                    if (Crossings.Apart(r, o) && _crossings[r].Exists(c => c.Other.Section == "" && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5))) continue;        // across a street that both sections share
                     if (Meets(u) || _crossings.Wrong.Exists(w => w.Road == r)) continue;
                     _mistakes.Add(new(r.Line, FormattableString.Invariant($"{r.Name} runs too close beside {o.Name} near {x:0},{y:0}: move it away from there")));
                     break;
@@ -555,17 +555,66 @@ public sealed partial class CityBuilder
         foreach (var d in _layout.Decks)
         {
             double last = -100;
+            List<(Piece Piece, Plot Solid)>? things = null;
+            var frames = new Dictionary<double, Pier?>();
+            Pier? At(double s) => frames.TryGetValue(s, out var f) ? f : frames[s] = Frame(d, s, things ??= Standing(d));
+            // whether something can carry the deck close enough behind a frame, on the other side of a wide crossing for example
+            bool GoesOn(double s) => Enumerable.Range(22, 13).Any(k => s + k > d.Line.Length || Open(s + k) < Deck.Open || Stands(One(s + k), k) || At(s + k) != null);
+            double Open(double s) => d.Line.At(s) is var (x, y) ? d.At(s).Z - (_relief?.At(x, y) ?? 0) : 0;
+            Pier One(double s) => d.Line.At(s) is var (x, y) ? new(x, y, _relief?.At(x, y) ?? 0, d.At(s).Z - Deck.Thick, d.Edge, d.Line.Degrees(s)) : throw new InvalidOperationException();
+            bool Stands(Pier pier, double far) => !_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(pier.Area.Grow(far < 34 ? r.Walk + .2 : .3)))) && !_walls.Exists(w => w.Overlaps(pier.Area)) && !_taken.Exists(t => t.Overlaps(pier.Area));
             for (double s = 0; s <= d.Line.Length; s += 1)
             {
-                var (x, y) = d.Line.At(s);
-                double ground = _relief?.At(x, y) ?? 0, z = d.At(s).Z;
-                if (z - ground < Deck.Open || s - last < 22) continue;
-                var pier = new Pier(x, y, ground, z - Deck.Thick, d.Edge, d.Line.Degrees(s));
-                if (_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(pier.Area.Grow(s - last < 34 ? r.Walk + .2 : .3)))) || _walls.Exists(w => w.Overlaps(pier.Area)) || _taken.Exists(t => t.Overlaps(pier.Area))) continue;
+                if (Open(s) < Deck.Open || s - last < 22) continue;
+                var pier = One(s);
+                if (!Stands(pier, s - last))
+                {
+                    if (s - last < 34) continue;
+                    // above a road that runs along below it: a frame, as far on as it can be
+                    var can = Enumerable.Range(0, s - last > 34 ? 1 : 13).Select(back => s - back).Where(at => At(at) != null).ToList();
+                    if (can.Count == 0) continue;
+                    s = can.Exists(GoesOn) ? can.Find(GoesOn) : can[0];
+                    pier = At(s)!;
+                    foreach (var section in _layout.Sections) section.Pieces.RemoveAll(p => Math.Abs(p.X - pier.X) + Math.Abs(p.Y - pier.Y) < 60 && Yields(p) is > 0 and var room && Array.Exists(pier.Legs, l => l.Grow(room).Contains(p.X, p.Y)));
+                }
                 _layout.Piers.Add(pier);
                 last = s;
             }
         }
+    }
+
+    /// <summary>What stops a car within reach of the frames of a deck, except what makes room for them.</summary>
+    List<(Piece, Plot)> Standing(Deck d) => _layout.Pieces.Where(p => d.Line.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < Widest + 15 && Yields(p) == 0).SelectMany(p => p.Solids().Select(q => (p, q))).ToList();
+
+    /// <summary>How far a street tree has to stand from a column, for its leaves. One that is closer isn't planted. 0: not a tree.</summary>
+    static double Yields(Piece p) => Catalog.Kind(p.Name) is "tree" or "crown" ? .3 * int.Parse(p.Name.Split('_')[^1]) : 0;
+
+    const double Widest = 22.5;                                  // from the middle of a deck to the column of a frame, at the most
+
+    /// <summary>A frame with a column on each sidewalk of the road that runs below a deck, or null where none can stand.</summary>
+    Pier? Frame(Deck d, double s, List<(Piece Piece, Plot Solid)> things)
+    {
+        var (x, y) = d.Line.At(s);
+        var way = d.Line.Way(s);
+        double ground = _relief?.At(x, y) ?? 0, top = d.At(s).Z - Deck.Thick;
+        if (top - Pier.Beam - ground < Pier.Clear || !_plan.Roads.Exists(r => r.Locate(x, y, out double u, out double off) && Math.Abs(off) < r.Half && r.Way(u) is var w && Math.Abs(w.X * way.X + w.Y * way.Y) > .9)) return null;
+        var pier = new Pier(x, y, ground, top, d.Edge, d.Line.Degrees(s));
+        double Side(int side)
+        {
+            for (double o = d.Edge - Pier.Column; o < Widest; o += .25)
+            {
+                var leg = pier.Leg(side * o);
+                // behind the railing at the curb
+                if (!_plan.Roads.Exists(r => Carriage(r).Any(p => p.Overlaps(leg.Grow(.5)))) && !_walls.Exists(w => leg.Overlaps(w)) && !_taken.Exists(t => t.Overlaps(leg)) && !things.Exists(t => Catalog.Kind(t.Piece.Name) != "guardrail" && t.Solid.Overlaps(leg.Grow(.3)))) return o;
+            }
+            return 0;
+        }
+        pier = pier with { Right = Side(-1), Left = Side(1) };
+        if (pier.Right == 0 || pier.Left == 0) return null;
+        // what is as high as the beam
+        var beam = pier.Across.Grow(.8);
+        if (things.Exists(t => Catalog.Kind(t.Piece.Name) is "light" or "pole" or "arch" or "footbridge" && t.Solid.Overlaps(beam)) || _layout.Wires.Any(w => beam.Meets((w.X0, w.Y0), (w.X1, w.Y1)))) return null;
+        return pier;
     }
 
     // A hub on a hill is a large one: it uses few different models, each many times, because every model costs several draw calls.
@@ -1488,7 +1537,7 @@ public sealed partial class CityBuilder
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
-                if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
+                if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y)) || UnderDeck(x, y, 3)) continue;
                 trees.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }

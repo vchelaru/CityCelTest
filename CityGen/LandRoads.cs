@@ -82,8 +82,9 @@ public static class LandRoads
                     z[o] += s; z[o + 1] -= s;
                 }
         }
-        // over a river on a bridge, however low
-        bool River(Spot p) => land.Shore(p.X, p.Y) > 0 && (land.Ground(p.X, p.Y, true) is var (g, water) && water > g || land.ToStream(p.X, p.Y).Bank < 0);
+        // over a river on a bridge, however low. A ravine is dry: a road crosses it on a bank, and on a bridge only where it lies this deep under the road
+        const double drop = 6.2;
+        bool River(Spot p) => land.Shore(p.X, p.Y) > 0 && land.Shaped(p.X, p.Y).Bank < 0;
         var wet = at.Select(River).ToArray();
         // a river that crosses at a slant is under one side of the road before it is under the middle
         var beside = at.Select((p, i) =>
@@ -96,9 +97,11 @@ public static class LandRoads
         for (int i = wet.Length - 2; i >= 0; i--) wet[i] |= beside[i] && wet[i + 1];
         z = Over(land, at, wet, z, plan);
         z = Above(land, at, z, plan);
+        var deep = at.Select((p, i) => land.Ground(p.X, p.Y, true) is var (g, water) && water > g && land.Shore(p.X, p.Y) > 0 && z[i] - land.Shaped(p.X, p.Y).Z > drop).ToArray();
         var kinds = at.Select((p, i) =>
         {
             for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, wet.Length - 1); k++) if (wet[k] && z[i] - land.Height(p.X, p.Y) > -6) return "bridge";
+            for (int k = Math.Max(i - 1, 0); k <= Math.Min(i + 1, deep.Length - 1); k++) if (deep[k]) return "bridge";
             double off = z[i] - land.Height(p.X, p.Y);
             return off > 9 ? "bridge" : off < -17 ? "tunnel" : "";
         }).ToArray();
