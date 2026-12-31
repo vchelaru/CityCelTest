@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Cars](cars.md)
 
-<a href="cars.md"><img src="2026-12-31-cars/packages-on-all-cars.jpg" width="360" alt="Mock: a package on every car, in three sizes, strapped down with a net or ropes. The large one sticks out of the van. Not in the game yet"></a>
+<a href="cars.md"><img src="2026-12-31-cars/packages-from-the-driving-camera.jpg" width="360" alt="Mock: packages as the driver sees them, in the main road of Sakura, and how much of the road ahead each one hides. Not in the game yet"></a>
 
 ## [Multiplayer](multiplayer.md)
 
