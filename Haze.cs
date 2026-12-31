@@ -61,6 +61,11 @@ public sealed class HazeNow
     /// <summary>As after a long time with this much rain, 0 to 1.</summary>
     public void Settle(float rain, RainPlan plan) => (_damp, _washed, _rain) = (plan.Shows(rain), rain, plan);
 
+    /// <summary>How much of the rain's haze there is, and of the clear air after it, 0 to 1.</summary>
+    public (float Damp, float Washed) Air => (_damp, _washed);
+    /// <summary>As much of both as Air said then.</summary>
+    public void Settle((float Damp, float Washed) air, RainPlan plan) => (_damp, _washed, _rain) = (air.Damp, air.Washed, plan);
+
     /// <summary>Every step of the car. rain: how hard it falls, 0 to 1.</summary>
     public void Weather(float seconds, float rain, RainPlan plan)
     {

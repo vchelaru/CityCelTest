@@ -26,6 +26,31 @@ public sealed partial class CityGame
         Haze.Covered = Covered();
     }
 
+    /// <summary>What is in the picture now.</summary>
+    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning);
+
+    /// <summary>The weather of a mark again, but without its lightning.</summary>
+    internal void Restore(MarkWeather then)
+    {
+        Sky.Begin(then.Sky, then.Drifted);
+        Haze.Set(then.Haze);
+        BeginRain();
+        _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
+        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);
+    }
+
+    (SessionLog? To, CloudSky Sky, Haze Haze) _logged;
+
+    /// <summary>What the panels are set to, into the recording when it is another than in the last step.</summary>
+    void LogWeather()
+    {
+        var now = (Session, Sky.Now, Haze.Now);
+        if (now == _logged || Session == null) return;
+        if (_logged.To != Session || _logged.Sky != Sky.Now) Session.Note("sky " + MarkWeather.Text(Sky.Now));
+        if (_logged.To != Session || _logged.Haze != Haze.Now) Session.Note("haze " + MarkWeather.Text(Haze.Now));
+        _logged = now;
+    }
+
     void StepRain()
     {
         if (_rain.Falls > 0 && _wetSteps++ % 12 == 0)
