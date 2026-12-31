@@ -42,7 +42,12 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 
 Core systems and gameplay modes now, the story later. In the finished game the story comes first and introduces each mode.
 
-Right now (December 2026) the base systems are being built. Designing the real world comes after them, so systems are tried out in the existing towns.
+Where it stands, as the user sees it (31 December 2026):
+
+- **Systems:** most of them work, the core ones are fun to play, and the rest can surely be built. Performance is what is left to get under control.
+- **Conceptual design,** such as quests and how they are threaded, goes well and can go on at any time.
+- **The world is the critical path,** half design and half tech. The layout of the towns is the weakest part of the game, and quests need good places to stand in. The way there is to build towns, learn from each, and make each round faster than the last.
+- **Stories can be written before the world is final.** They belong to people and kinds of places ("the baker, on a shopping street"), never to coordinates or to one town's streets. When the world is redone, only where each person lives is set again.
 
 Prove the big, risky systems first, the ones that may not work or may run too slowly, like night lighting and visible car damage. Money, percentages and other plain logic are certain to work, so they can wait and don't count as proving anything.
 
