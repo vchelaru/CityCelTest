@@ -271,6 +271,37 @@ public class CloudTests
         Assert.True((Clouds.Colors(Look.Painted(), Plan, 1).Mid - Clouds.Air(Look.Painted(), Plan, 1, open)).Length() < 1e-5f);
     }
 
+    /// <summary>Mark 68: a pale patch at the horizon at night in the rain, brighter than the clouds over it.</summary>
+    [Fact]
+    public void The_horizon_of_a_cloudy_night_is_no_brighter_than_the_clouds()
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"))).With(Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "night.txt"))));
+        Look Under(double hour, float cloudy, float rain)
+        {
+            day.Set(hour);
+            var look = new Look();
+            look.Blend(day.Look, day.Look, 0);
+            float much = new CloudSky(cloudy, 0, default).Under(rain).Much;
+            Clouds.Dim(look, Plan, much, Clouds.Dims(Plan, much, Plan.Rain.Shows(rain), hour));
+            return look;
+        }
+        foreach (double hour in new[] { 21, 2.8 })
+            foreach (var (cloudy, rain) in new[] { (.4f, .3f), (.4f, .58f), (.4f, 1), (.75f, 0), (1, 0), (1, 1) })
+            {
+                var look = Under(hour, cloudy, rain);
+                float cloud = Bright(Clouds.Colors(look, Plan, cloudy + (1 - cloudy) * rain).Mid.ToNumerics()) + .001f;
+                Assert.All(look.Sky, band => Assert.True(Bright(band) <= cloud, $"{hour} {cloudy} {rain}: {Bright(band)} over {cloud}"));
+                Assert.True(Bright(FarAir.Color(look, hour).ToNumerics()) <= cloud);
+            }
+        // a clear night keeps it, and so does the day in any weather
+        foreach (var (hour, cloudy, rain) in new[] { (2.8, .4f, 0f), (14, 1, 1), (17.8, 1, 1) })
+        {
+            var look = Under(hour, cloudy, rain);
+            Assert.Equal(day.Look.Sky, look.Sky);
+        }
+    }
+
     [Fact]
     public void The_sun_leaves_the_clouds_little_by_little()
     {
