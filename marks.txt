@@ -221,7 +221,7 @@
   under: carbody_van at 2554.24,-1989.33,10.73 turn -572, hit 2556.329,-1989.969,11.147, 5.9 m away
   view: eye=2560.7036,-1993.3275,13.1908 way=-0.849287,0.525915,-0.046096 wide=69.98 window=1512,949 mouse=863,821 hour=20.4545 car=2554.242,-1989.326,-571.763
 
-56 open
+56 fixed: once the car had left tire marks, clouds came out see-through in the mirror, over its dark back; it takes only the colors now
   under: sky
   view: eye=2478.6614,-1811.0209,12.3001 way=0.618818,-0.775609,-0.124479 wide=69.98 window=1512,949 mouse=795,48 hour=14.7664 car=2482.778,-1816.180,668.584
 
