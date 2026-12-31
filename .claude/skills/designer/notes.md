@@ -67,6 +67,13 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Different movies need different cars, like a jeep for a dinosaur chase. Some lend the player the car and pay less. Others are only open to a player who owns the right one, even if that's a little unrealistic.
 - For movie scenes and similar jobs, the studio may fix the damage for free: "We know this will bang up your car. Don't worry, we'll fix it up." The player's own car may have to be fully repaired before the scene, so the studio isn't a free repair for old damage. The studio has an on-site shop that can do it right there, but it costs more than the player's own mechanic.
 
+## Quests in co-op
+
+- When a quest starts, the other players can choose to teleport to it, so that everyone starts together.
+- Togetherness bonus: a meter fills while the players are within a certain radius of each other and moving toward their destination. It only fills up to a certain amount, so driving around in circles over and over doesn't pay.
+- *(proposal)* The meter counts meters that bring the group closer to the destination than it has been so far. Circles then add nothing, and a full meter means they drove the whole way together. It never goes down, so nobody gets blamed for falling behind.
+- Open: what each player does in a quest, such as a delivery that one car could do alone.
+
 ## Damage and repairs
 
 - Only hitting things hard damages the car. Small scrapes cost nothing.
