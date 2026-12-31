@@ -896,6 +896,7 @@ public sealed partial class CityGame : Game, ITogether
     internal MapHand MapHand => _worldMap.Hand;
     internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
+    internal Surroundings Surroundings => _surroundings!;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>
