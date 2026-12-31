@@ -1025,7 +1025,7 @@ static string RockLight()
     return $"{pictures[0].Zip(pictures[1]).Count(p => p.First != p.Second)} {pictures[0].Count(c => c.R > 60 && c.R > c.B + 10)}";
 }
 
-// Ground with a bank of 1 m on it, drawn as the land is and as a house: how many pixels differ, and how many the shade of the bank covers.
+// Ground with a bank of half a meter on it, drawn as the land is and as a house: how many pixels differ, and how many the shade of the bank covers.
 static string BankShade()
 {
     City.Open();
@@ -1039,11 +1039,11 @@ static string BankShade()
             corners.Add(new() { Position = new(at[k].X, at[k].Y, at[k].Z), Normal = new(new(n, 0)), Light = Microsoft.Xna.Framework.Color.White, Mid = Microsoft.Xna.Framework.Color.White, Shade = Microsoft.Xna.Framework.Color.Black });
     }
     Side(new(0, 0, 1), (-9, -9, 1), (9, -9, 1), (9, 9, 1), (-9, 9, 1));
-    Side(new(0, 0, 1), (-3, -3, 2), (3, -3, 2), (3, 3, 2), (-3, 3, 2));
+    Side(new(0, 0, 1), (-3, -3, 1.5f), (3, -3, 1.5f), (3, 3, 1.5f), (-3, 3, 1.5f));
     foreach (var (x, y) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
     {
         (float, float, float) At(int side, float z) => (3 * (x - y * side), 3 * (y + x * side), z);
-        Side(new(x, y, 0), At(-1, 1), At(1, 1), At(1, 2), At(-1, 2));
+        Side(new(x, y, 0), At(-1, 1), At(1, 1), At(1, 1.5f), At(-1, 1.5f));
     }
     // and a pond, whose corners have its current in place of a normal
     int land0 = corners.Count;
