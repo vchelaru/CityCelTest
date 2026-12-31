@@ -79,7 +79,9 @@ sealed class CarPictures(GraphicsDevice device) : IDisposable
         using var sprites = new SpriteBatch(device);
         renderer.Draw(batches, view, Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(lens), aspect, CelRenderer.Near, 8000), eye, small: new(into, large =>
         {
-            sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp);
+            // without its alpha: once tire marks are on the ground it isn't 1 on a car
+            device.Clear(back);
+            sprites.Begin(SpriteSortMode.Deferred, Mirror.Colors, SamplerState.LinearClamp);
             sprites.Draw(large, into.Bounds, Color.White);
             sprites.End();
         }, null, 200, [CelRenderer.Near, 1.5f * far, 4 * far]));
