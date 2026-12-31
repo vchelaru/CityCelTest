@@ -336,3 +336,18 @@
   under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 1986.123,2788.422,11.130, 29.6 m away, Asahi at 8294 toward Shinto
   view: eye=1965.7869,2766.9983,13.5742 way=0.693511,0.705400,-0.146473 wide=69.98 window=1280,720 mouse=624,301 hour=14.1881 car=1969.993,2771.277,45.486
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=1 kind=hail falls=0 hail=1 most=0.45 begins=0 deep=550 damp=1,1 ground=3.343,1.337 drifted=401.566,160.627 flash=none last=12.25 commit=e3f644b4d0f732a7730adf2f44b78fbd912c35d1
+
+83 open
+  under: ground or rail at 3072.00,-1024.00,6.00 turn 0, hit 2781.444,-985.183,6.140, 6.1 m away, Sakura.Ekimae at 41 left
+  view: eye=2786.1055,-988.1964,8.6400 way=-0.585330,0.797110,-0.148340 wide=69.98 window=1280,720 mouse=312,643 hour=15.4071 car=2782.554,-983.360,126.290
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=885.395,354.158 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
+
+84 open
+  under: woods_1 at 5671.89,-1818.56,30.68 turn 82, hit 5671.947,-1822.666,40.848, 754.6 m away
+  view: eye=4923.6094,-1912.4941,5.0018 way=0.973417,0.174510,-0.148341 wide=69.98 window=1280,720 mouse=694,178 hour=16.2078 car=4929.515,-1911.435,370.165
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2613.476,1045.391 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
+
+85 open
+  under: ground or rail at 3072.00,0.00,0.00 turn 0, hit 3043.633,10.852,1.245, 7.2 m away, Furumichi at 507 toward Shinto
+  view: eye=3048.0391,5.6691,3.7372 way=-0.397301,0.905620,-0.148335 wide=69.98 window=1280,720 mouse=378,561 hour=14.4039 car=3045.629,11.164,113.679
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=871.654,348.662 flash=none last=never commit=dad17a69211c7758c86e3e48d1b4c8f643bd66b2
