@@ -7,6 +7,8 @@ using RenderingLibrary.Graphics;
 using Stories;
 using static CityCelTest.Panels;
 using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
+using Buttons = Microsoft.Xna.Framework.Input.Buttons;
+using GamePadState = Microsoft.Xna.Framework.Input.GamePadState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
@@ -27,7 +29,8 @@ public sealed partial class StoryView
     Spot? _hinted;
     bool _press;                                                                // the hint names the key
     Story _story = new(StoryBook.Empty);
-    int _shown = -1, _chosen;
+    int _shown = -1, _chosen, _marked = -1;
+    string _hintKey = "";
     bool _asking;                                                               // the line is read, and the choices are there
     bool _typing;
     float _read;                                                                // seconds until a radio call goes on by itself
@@ -79,17 +82,20 @@ public sealed partial class StoryView
     public bool Talks => _story.Talk is { Radio: false };
     /// <summary>After Enter began something at a spot.</summary>
     public Action<Spot>? Entered;
+    /// <summary>See CityGame.ButtonsLast.</summary>
+    public Func<bool> ButtonsLast = () => false;
     /// <summary>The list of all quests is open.</summary>
     public bool Lists => _list.All.Visible;
 
     // ------------------------------------------------------------ keys and mouse
     /// <summary>What the keys do here: Enter begins what the hint says and goes on, 1 to 4 choose, J opens the list. True: they are not for driving now.</summary>
-    public bool Keys(KeyboardState keys, KeyboardState last)
+    public bool Keys(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad)
     {
+        bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
         if (Pressed(Key.J) && !Talks) List(!Lists);
-        bool up = Pressed(Key.W) || Pressed(Key.Up), down = Pressed(Key.S) || Pressed(Key.Down);
-        bool enter = Pressed(Key.Enter);
+        bool up = Pressed(Key.W) || Pressed(Key.Up) || Pushed(Buttons.DPadUp), down = Pressed(Key.S) || Pressed(Key.Down) || Pushed(Buttons.DPadDown);
+        bool enter = Pressed(Key.Enter) || Pushed(Buttons.A);
         if (Lists)
         {
             if (up || down) ListMove(down ? 1 : -1);
@@ -102,7 +108,7 @@ public sealed partial class StoryView
             return Talks;
         }
         for (int i = 0; i < 4; i++) if (Pressed(Key.D1 + i)) { Pick(i); return Talks; }
-        if (Talks && (up || down)) Choose((_chosen + (down ? 1 : -1) + Math.Max(_story.Choices.Count, 1)) % Math.Max(_story.Choices.Count, 1));
+        if (Marks && (up || down)) Choose((_chosen + (down ? 1 : -1) + Math.Max(_story.Choices.Count, 1)) % Math.Max(_story.Choices.Count, 1));
         if (enter || Talks && Pressed(Key.Space)) Press();
         return Talks;
     }
@@ -112,7 +118,7 @@ public sealed partial class StoryView
     {
         if (_story.Talk == null) return;
         if (!_asking) Now.Dialog.Visual.CallClick();
-        else if (Talks) Pick(_chosen);
+        else if (Marks) Pick(_chosen);
     }
 
     /// <summary>For pictures: everything that is typed is there.</summary>
@@ -122,6 +128,8 @@ public sealed partial class StoryView
         if (_story.Talk != null && _typing) Press();
     }
     internal bool Asks => _asking;
+    /// <summary>One of the choices is marked. In a call that is only so for the gamepad: the keys drive on, and the numbers answer.</summary>
+    bool Marks => Talks || ButtonsLast();
 
     /// <summary>For tests: what can be read on the screen.</summary>
     internal string Seen
@@ -130,13 +138,13 @@ public sealed partial class StoryView
         {
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
-            See(_hint.All, $"hint {(_press ? "[Enter] " : "")}{_hint.Text.Text}");
+            See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{_hint.Text.Text}");
             See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
                 var text = box.Text.Text ?? "";
                 See((ContainerRuntime)box.Dialog.Visual, $"{name} {box.Name.Text}: {text[..Math.Min(box.Text.MaxLettersToShow ?? text.Length, text.Length)].Trim()}{(_typing ? "..." : "")}{(box.More.Visible ? " (more)" : "")}");
-                if (box.Answers.Visible) all.Add(string.Join(' ', box.Rows.Where(r => r.Back.Visible).Select((r, i) => (box == _talk && i == _chosen ? ">" : "") + $"[{r.Text.Text}]")));
+                if (box.Answers.Visible) all.Add(string.Join(' ', box.Rows.Where(r => r.Back.Visible).Select((r, i) => (i == _marked ? ">" : "") + $"[{r.Text.Text}]")));
             }
             if (Lists) all.Add("list " + string.Join(' ', _list.Rows.Where(r => r.Back.Visible).Select(r => $"[{r.Text.Text} / {r.Step.Text} / {r.State.Text}{(r.Shown.Visible ? " / shown" : "")}]")));
             return string.Join("; ", all).Replace('\n', ' ');
@@ -153,9 +161,15 @@ public sealed partial class StoryView
 
     void Choose(int choice)
     {
-        if (!_asking || !Talks) return;
+        if (!_asking) return;
         _chosen = choice;
-        for (int i = 0; i < _talk.Rows.Length; i++) Lit(_talk.Rows[i], i == _chosen);
+        Mark();
+    }
+
+    void Mark()
+    {
+        _marked = Marks ? _chosen : -1;
+        for (int i = 0; i < Now.Rows.Length; i++) Lit(Now.Rows[i], i == _marked);
     }
 
     // ------------------------------------------------------------ what is on screen
@@ -167,6 +181,7 @@ public sealed partial class StoryView
         if (_shown != _story.Changes) Refresh();
         if (_story.Talk is { Radio: true } && !_asking && _read > 0 && (_read -= seconds) <= 0) _radio.Dialog.Visual.CallClick();
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
+        if (_asking && _marked != (Marks ? _chosen : -1)) Mark();
         ShowHint();
         bool any = _story.Talk != null || _quest.All.Visible || _hint.All.Visible || Lists;       // Gum makes garbage for every part that it goes through
         if (_root.Visible != any) _root.Visible = any;
@@ -280,11 +295,13 @@ public sealed partial class StoryView
     {
         var spot = Lists ? null : _story.Inside;
         bool press = spot is { Asks: true } && _story.SlowEnough;
-        if (spot == _hinted && press == _press) return;
-        (_hinted, _press) = (spot, press);
+        string key = ButtonsLast() ? "A" : "Enter";
+        if (spot == _hinted && press == _press && key == _hintKey) return;
+        (_hinted, _press, _hintKey) = (spot, press, key);
         _hint.All.Visible = spot != null;
         if (spot == null) return;
         _hint.Key.Visible = press;
+        Write(_hint.Key.Children.OfType<TextRuntime>().Single(), key);
         var action = spot.Action;
         string slower = spot.Asks ? "Stop" : "Slow down";
         Write(_hint.Text, press ? action! : action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}");

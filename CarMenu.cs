@@ -30,6 +30,8 @@ public sealed class CarMenu
     Palette _palette = null!;
     bool _clicked;                                                              // on the car that is marked
     ScrollViewer _grid = null!;
+    TextRuntime _foot = null!;
+    bool _buttons;
     (CarValues[] Cars, Handling Handling, Palette Palette, float Room)? _made;
 
     /// <summary>After the dashboard, which starts Gum.</summary>
@@ -91,10 +93,10 @@ public sealed class CarMenu
         _root.AddChild(all);
         Panel(all, 16, palette);
         Tab(all, 22, -22, 24, palette).Text = "Choose a car";
-        var foot = Text(15, _palette["chrome"].Mid, (rows > 1 ? "W, A, S, D: choose" : "A, D: choose") + "     Click or Enter: drive it     G: close");
-        all.AddChild(foot);
-        foot.Anchor(Anchor.Bottom);
-        foot.Y = -20;
+        all.AddChild(_foot = Text(15, _palette["chrome"].Mid));
+        _foot.Anchor(Anchor.Bottom);
+        _foot.Y = -20;
+        SayKeys();
 
         _grid = Grid(whole + beside, view, rows > Rows);
         all.AddChild(_grid.Visual);
@@ -159,6 +161,19 @@ public sealed class CarMenu
         return new(card, mark, name, labels, shown);
     }
 
+    /// <summary>The gamepad was used last, so the words name its buttons.</summary>
+    public bool Buttons
+    {
+        set
+        {
+            if (value == _buttons) return;
+            _buttons = value;
+            if (_made != null) SayKeys();
+        }
+    }
+    void SayKeys() => _foot.Text = _buttons ? "D-pad: choose     A: drive it     B: close" : (_made!.Value.Cars.Length > Across ? "W, A, S, D: choose" : "A, D: choose") + "     Click or Enter: drive it     G: close";
+    internal string Foot => _foot.Text!;
+
     public void Close() => _root.Visible = false;
 
     /// <summary>The car was painted.</summary>
@@ -167,7 +182,7 @@ public sealed class CarMenu
         if (car < _cards.Count && _cards[car].Picture is { } shown) shown.Texture = picture;
     }
 
-    /// <summary>Whether the car that is marked now shall be driven, also because of a click since the last time. right, down: 1 for the button of the pad to that side, -1 for the one to the other.</summary>
+    /// <summary>Whether the car that is marked now shall be driven, also because of a click since the last time. right, down: what the pad says, 1 or -1.</summary>
     public bool Keys(KeyboardState keys, KeyboardState last, int right, int down, bool enter)
     {
         if (_clicked) return !(_clicked = false);

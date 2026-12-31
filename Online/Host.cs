@@ -7,7 +7,7 @@ namespace Online;
 /// <summary>The one whose city it is. Passes on to each what the others do, and tells a newcomer what has happened to their cars.</summary>
 public sealed class Host : Party
 {
-    const string Letters = "ACDEFGHJKLMNPQRTUVWXY34679";                // none that looks like another
+    public const string Letters = "ACDEFGHJKLMNPQRTUVWXY34679";                // none that looks like another
     internal const int CodeLetters = 8;                                 // 200 billion codes: whoever tries a million in a second needs a day for half of them
     const int Answers = 10;                                             // in a second, to those who are refused. The right code always gets in
     const double Quiet = 5;                                             // s after which a player who is silent makes room for a new one
@@ -80,11 +80,11 @@ public sealed class Host : Party
         var story = _story[from];
         if (kind == Kind.Car) story.Clear();
         if (kind is Kind.Sky) _latest[(int)kind] = message;
-        if (kind is not (Kind.Car or Kind.Paint or Kind.Hit)) return;
-        if (kind == Kind.Paint) story.RemoveAll(m => (Kind)(m[1] & ~IsOld) == Kind.Paint);
+        if (kind is not (Kind.Car or Kind.Paint or Kind.Load or Kind.Hit)) return;
+        if (kind is Kind.Paint or Kind.Load) story.RemoveAll(m => (Kind)(m[1] & ~IsOld) == kind);
         var old = (byte[])message.Clone();
         old[1] |= IsOld;
-        if (kind == Kind.Paint) story.Insert(Math.Min(1, story.Count), old); else story.Add(old);           // before the hits, so that a newcomer's computer bends the car once
+        if (kind is Kind.Paint or Kind.Load) story.Insert(Math.Min(1, story.Count), old); else story.Add(old);           // before the hits, so that a newcomer's computer bends the car once
     }
 
     private protected override void Take(ReadOnlySpan<byte> packet, SocketAddress from)
@@ -144,10 +144,10 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
-        if (kind == Kind.Paint && data.Length > LongestPaint) data = default;
+        if (kind == Kind.Paint && data.Length > LongestPaint || kind == Kind.Load && data.Length > 1) data = default;
         if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         var bytes = Message(n, kind, stamp, data);

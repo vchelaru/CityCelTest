@@ -17,6 +17,8 @@ public abstract class ShopPanel
     protected static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
     readonly ContainerRuntime _root = Bare();
     readonly List<GraphicalUiElement> _hidden = [];
+    readonly List<(TextRuntime Letters, string Key, string Button)> _caps = [];
+    bool _buttons;
     TextRuntime _money = null!;
     protected Palette Colors { get; private set; } = null!;
 
@@ -33,6 +35,19 @@ public abstract class ShopPanel
     public bool Open => _root.Visible;
     public void Close() => _root.Visible = false;
 
+    /// <summary>The gamepad was used last, so the caps name its buttons.</summary>
+    public bool Buttons
+    {
+        set
+        {
+            if (value == _buttons) return;
+            _buttons = value;
+            foreach (var (letters, key, button) in _caps) letters.Text = value ? button : key;
+        }
+    }
+    /// <summary>For tests: what the cap for paying says.</summary>
+    private protected string Go => _caps.First(c => c.Key == "Enter").Letters.Text!;
+
     protected static string Yen(long amount) => "¥" + amount.ToString("N0", CultureInfo.InvariantCulture);
     protected void ShowMoney(long money) => _money.Text = Yen(money);
     /// <summary>For tests.</summary>
@@ -44,6 +59,7 @@ public abstract class ShopPanel
         Colors = colors;
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _root.Visible = true;
+        _caps.Clear();
         MakeMoney();
         ShowMoney(money);
         var all = new ContainerRuntime { Width = Wide + 2 * Inside, Height = high };
@@ -98,8 +114,8 @@ public abstract class ShopPanel
         return said;
     }
 
-    /// <summary>The keys as KeyHints has them, beside each other below everything. Returns what they do.</summary>
-    protected TextRuntime[] Keys(ContainerRuntime all, params (string Key, string Text)[] keys)
+    /// <summary>The keys as KeyHints has them, or the buttons of the gamepad, beside each other below everything. Returns what they do.</summary>
+    protected TextRuntime[] Keys(ContainerRuntime all, params (string Key, string Button, string Text)[] keys)
     {
         var line = Row(all, 24, 18);
         line.Anchor(Anchor.Bottom);
@@ -112,7 +128,8 @@ public abstract class ShopPanel
             one.AddChild(cap);
             Fill(cap, -2.5f, 7, Ink);
             Fill(cap, 0, 5, Colors["chrome"].Mid);
-            var letters = Text(16, Ink, k.Key);
+            var letters = Text(16, Ink, _buttons ? k.Button : k.Key);
+            _caps.Add((letters, k.Key, k.Button));
             letters.Anchor(Anchor.Center);
             cap.AddChild(letters);
             return Say(one, 0, 2, 17, Color.White, k.Text);

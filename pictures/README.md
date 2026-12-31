@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Roads](roads.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="360" alt="Typing the code of a game with a gamepad, in the pause menu"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-31-cars/van-large.jpg" width="360" alt="In the game: the delivery van with a large package, its back doors tied open: day, night and after a crash"></a>
 
 ## [Hail ground](hail-ground.md)
 
@@ -12,13 +20,13 @@ Click a topic to see all its pictures, newest first.
 
 <a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="360" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a>
 
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-31-towns/tenjin-pole-in-lane.jpg" width="360" alt="Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it"></a>
+
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="360" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="360" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a>
 
 ## [Flicker](flicker.md)
 
@@ -35,14 +43,6 @@ Click a topic to see all its pictures, newest first.
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="360" alt="A delivery truck tipped over by a side wind of 38 m/s"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="360" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 

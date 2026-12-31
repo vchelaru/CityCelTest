@@ -95,6 +95,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | Moving and raising the towns broke whatever had a fixed place or height: lamps, saved spots, marks and tests. | Count every position from its town, heights included. | `RegionTests.A_moved_hub_takes_its_contents_along_and_nothing_else` |
 | Cars could leave a town over open ground. | Close every gap when a town is placed. | `RegionTests.No_car_gets_out_of_a_town` |
+| A power pole stood in the lane of the freeway above Tenjin, and wires crossed it, at six places. Trees, lots and lawns ask what deck is above them; the poles never did. | Whatever is put along a street asks for decks with its own height, and so does what hangs between two of them. | `PoleTests` |
 | Roads weren't level where they enter a town, and two lanes ran into one without merging. | Plan each entrance as a piece of its own, with level ground and matching lanes. | `RegionTests.Every_freeway_can_be_driven_both_ways_at_full_speed` |
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
@@ -108,6 +109,12 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Sidewalks were painted over the streets of the towns on the map (M), because each road comes with its sidewalks after it. | Paint by kind: all ground first, then all roads. | `BentStreetTests.On_the_map_no_sidewalk_lies_over_a_road` |
 | The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
 | After a car turned around on a freeway, the route line still led back along the other side, 5 m away. | Being close to the line is not enough: look for a new way when the car drives against it. | `RouteTests.After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives` |
+
+### The map on M
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| A sign or name that has room beside a town on the whole land covers something once the map can be zoomed: a temple under the name of its town, icons in the middle of a street. | Place names and signs anew for each zoom, and close by put a landmark's sign on its own building. Look at a town, a road and the whole land. | `MapTests.Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign` for the whole land; close by only pictures |
 
 ### Performance
 

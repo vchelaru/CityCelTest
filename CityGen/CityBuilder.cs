@@ -531,8 +531,22 @@ public sealed partial class CityBuilder
             }
     }
 
+    const double PoleTop = 9.7, PoleArm = 1.2;                   // m: how high japan.pole is with its curb, and how far its wires reach to a side, with some room
     bool UnderDeck(Plot r, double margin) => _layout.Decks.Exists(d => d.Over(r.Around, margin));
     bool UnderDeck(double x, double y, double margin) => UnderDeck(new Rect(x, y, x, y), margin);
+
+    /// <summary>Does something this high on the ground reach into a deck, or closer than margin to its edge? From one place to another, as the wires between two poles.</summary>
+    bool IntoDeck((double X, double Y) a, (double X, double Y) b, double top, double margin)
+    {
+        double from = _relief?.At(a.X, a.Y) ?? 0, to = _relief?.At(b.X, b.Y) ?? 0;
+        int n = (int)Math.Ceiling(Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)));
+        for (int i = 0; i <= n; i++)
+        {
+            double t = n == 0 ? 0 : (double)i / n, x = a.X + (b.X - a.X) * t, y = a.Y + (b.Y - a.Y) * t, high = from + (to - from) * t + top;
+            if (_layout.Decks.Exists(d => d.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < d.Edge + margin && d.At(s).Z - Deck.Thick < high)) return true;
+        }
+        return false;
+    }
 
     void PlacePiers()
     {
@@ -1305,9 +1319,11 @@ public sealed partial class CityBuilder
                 double v = new[] { u, u + 4, u - 4 }.FirstOrDefault(q => Clear(r, q, 1.6, side) && q >= r.A && q <= r.B, double.NaN);
                 if (double.IsNaN(v) || Old(v)) { last = null; continue; }
                 n = (int)Math.Round(u / 20);
-                Put(s, r, side, v, r.Half + .3, n % 2 == 0 ? "pole_b" : "pole_a");
                 var p = r.At(v, side * (r.Half + .3));
-                if (last is { } l) s.Wires.Add(new(l.X, l.Y, p.X, p.Y));
+                // where a deck is lower than its top, the row has a gap, and no wire goes through the deck
+                if (IntoDeck(p, p, PoleTop, PoleArm)) { last = null; continue; }
+                Put(s, r, side, v, r.Half + .3, n % 2 == 0 ? "pole_b" : "pole_a");
+                if (last is { } l && !IntoDeck(l, p, PoleTop, PoleArm)) s.Wires.Add(new(l.X, l.Y, p.X, p.Y));
                 last = p;
             }
         }

@@ -45,14 +45,14 @@ public sealed class PaintMenu : ShopPanel
         {
             Say(all, 30, 40, 22, Color.White, car);
             Say(all, 30, 72, 17, palette["chrome"].Mid, "This car can't be painted yet.");
-            Keys(all, ("Esc", "Leave"));
+            Keys(all, ("Esc", "B", "Leave"));
             return;
         }
         for (int i = 0; i < looks.Length; i++) _cards.Add(Make(all, i));
         float y = 34 + rows * (High + Between) + 2;
         (_name, _costs) = (Say(all, 30, y, 25, Color.White), Say(all, -30, y, 25, Color.White, right: true));
         (_left, _rest) = (Say(all, 30, y + 32, 15, palette["chrome"].Mid), Say(all, -30, y + 32, 15, palette["chrome"].Mid, right: true));
-        _enter = Keys(all, ("W A S D", "Choose"), ("Enter", "Buy"), ("Esc", "Leave"))[1];
+        _enter = Keys(all, ("W A S D", "D-pad", "Choose"), ("Enter", "A", "Buy"), ("Esc", "B", "Leave"))[1];
         Mark(Array.FindIndex(looks, l => l.On));
     }
 
@@ -64,25 +64,25 @@ public sealed class PaintMenu : ShopPanel
         Mark(Marked);
     }
 
-    /// <summary>What the keys do, and a click since the last time.</summary>
-    public Order Press(KeyboardState keys, KeyboardState last)
+    /// <summary>What the keys and the pad do, and a click since the last time.</summary>
+    public Order Press(KeyboardState keys, KeyboardState last, PadPress push)
     {
         int Pressed(params Key[] any) => any.Any(k => keys.IsKeyDown(k) && last.IsKeyUp(k)) ? 1 : 0;
-        if (Pressed(Key.Escape) > 0) return Order.Leave;
+        if (Pressed(Key.Escape) > 0 || push.B) return Order.Leave;
         if (_looks.Length == 0) return Order.None;
         if (_clicked)
         {
             _clicked = false;
             return Order.Paint;
         }
-        int right = Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left), down = Pressed(Key.S, Key.Down) - Pressed(Key.W, Key.Up);
+        int right = Math.Sign(push.Right + Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left)), down = Math.Sign(push.Down + Pressed(Key.S, Key.Down) - Pressed(Key.W, Key.Up));
         if (right != 0) Mark((Marked + right + _looks.Length) % _looks.Length);
         if (down != 0 && Marked + down * Across is >= 0 and var to && to < _looks.Length) Mark(to);
-        return Pressed(Key.Enter) > 0 ? Order.Paint : Order.None;
+        return Pressed(Key.Enter) > 0 || push.A ? Order.Paint : Order.None;
     }
 
     /// <summary>For tests: what can be read.</summary>
-    internal string Seen => _looks.Length == 0 ? "no looks" : $"{MoneyShown}; {string.Join(' ', _looks.Select((l, i) => $"{(i == Marked ? ">" : "")}[{l.Name} {(_cards[i].Tag.Visible ? "Owned" : _cards[i].Price.Text)}]"))}; {_name.Text} {_costs.Text}; {_left.Text} {_rest.Text}; Enter {(_enter.Parent!.Visible ? _enter.Text : "nothing")}";
+    internal string Seen => _looks.Length == 0 ? "no looks" : $"{MoneyShown}; {string.Join(' ', _looks.Select((l, i) => $"{(i == Marked ? ">" : "")}[{l.Name} {(_cards[i].Tag.Visible ? "Owned" : _cards[i].Price.Text)}]"))}; {_name.Text} {_costs.Text}; {_left.Text} {_rest.Text}; {Go} {(_enter.Parent!.Visible ? _enter.Text : "nothing")}";
     /// <summary>For tests: the middle of a card.</summary>
     internal Vector2 Middle(int look) => _cards[look].Mark is var m ? new((m.AbsoluteLeft + m.AbsoluteRight) / 2, (m.AbsoluteTop + m.AbsoluteBottom) / 2) : default;
 

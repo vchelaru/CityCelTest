@@ -90,7 +90,7 @@ public sealed partial class CityGame
     {
         if (_shop == null) return false;
         if (_shop == "paint_shop") return InPaintShop(keys, last);
-        var order = _billMenu.Press(keys, last);
+        var order = _billMenu.Press(keys, last, _push);
         if (order == BillMenu.Order.Leave) LeaveShop();
         else if (order == BillMenu.Order.Pay)
         {
