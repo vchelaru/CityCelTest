@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Effects;
 
-/// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff. Flame and Soot: of a wreck that burns.</summary>
+/// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff. Flame and Soot: of a wreck that burns. The wind takes only the soot: flames stay in front of the windshield.</summary>
 public enum PuffKind { Smoke, Exhaust, Steam, LowSteam, Wisp, Flame, Soot }
 
 /// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart. Light, Shade: its own colors as RGBA, 0 for those of its kind.</summary>
@@ -63,7 +63,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0)
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = _wind, Light = light, Shade = shade,
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = kind == PuffKind.Flame ? default : _wind, Light = light, Shade = shade,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }

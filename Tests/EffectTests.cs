@@ -635,7 +635,7 @@ public class EffectTests
         }
     }
 
-    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars.</summary>
+    /// <summary>All of them: tire smoke, exhaust, steam from the hood, and those of other cars. Only flames don't: they would go through the cabin.</summary>
     [Fact]
     public void Every_puff_drifts_with_the_wind_that_pushes_the_car()
     {
@@ -645,7 +645,7 @@ public class EffectTests
             var car = new Car(Kei, new Level(), World) { Wind = wind };
             car.Place(Vector2.Zero, 0);
             effects.Step(car);
-            foreach (var kind in Enum.GetValues<PuffKind>()) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
+            foreach (var kind in Enum.GetValues<PuffKind>()) if (kind != PuffKind.Flame) effects.Puffs.Add(default, default, kind, 1, .3f, effects.Time);
             effects.Puffs.Others!.Add(default, default, PuffKind.Smoke, 1, .3f, effects.Time);
             var copies = new PuffCopy[effects.Puffs.Capacity];
             return copies[..effects.Puffs.Write(copies, effects.Time + after, Above)].Select(c => new Vector2(c.Place.X, c.Place.Y)).ToArray();
