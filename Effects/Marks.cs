@@ -13,9 +13,10 @@ public struct MarkVertex
 /// Rubber on the ground: a thin strip behind every wheel, in pieces of four corners. The buffer is a ring, so the newest piece takes the
 /// place of the oldest.
 /// </summary>
-public sealed class Marks(int capacity, int wheels = 4)
+/// <param name="length">Length of a piece in meters.</param>
+public sealed class Marks(int capacity, int wheels = 4, float length = .25f)
 {
-    const float Piece = .25f, Tip = .25f;        // meters
+    const float Tip = .25f;                     // meters
     const float Fading = 1.4f;                  // how much strength a line may lose in a meter: a hit of one step still leaves a smooth streak
 
     struct Strip
@@ -94,12 +95,12 @@ public sealed class Marks(int capacity, int wheels = 4)
             s.Open = true;
         }
         var way = w.Position - s.At;
-        float length = way.Length();
-        way = length > .02f ? way / length : w.Rolls;
+        float far = way.Length();
+        way = far > .02f ? way / far : w.Rolls;
         s.Way = way;
         Write(s, w.Position, w.Height, s.Shown, time);
         if (strength <= 0) s.Open = false;
-        else if (length >= Piece || MathF.Abs(s.Shown - s.Strength) > .1f) Begin(ref s, w.Position, w.Height, s.Shown, time, way);
+        else if (far >= length || MathF.Abs(s.Shown - s.Strength) > .1f) Begin(ref s, w.Position, w.Height, s.Shown, time, way);
     }
 
     /// <summary>The piece from where it began to a point.</summary>

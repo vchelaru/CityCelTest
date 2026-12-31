@@ -271,6 +271,37 @@ public class CloudTests
         Assert.True((Clouds.Colors(Look.Painted(), Plan, 1).Mid - Clouds.Air(Look.Painted(), Plan, 1, open)).Length() < 1e-5f);
     }
 
+    /// <summary>Mark 68: a pale patch at the horizon at night in the rain, brighter than the clouds over it.</summary>
+    [Fact]
+    public void The_horizon_of_a_cloudy_night_is_no_brighter_than_the_clouds()
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"))).With(Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "night.txt"))));
+        Look Under(double hour, float cloudy, float rain)
+        {
+            day.Set(hour);
+            var look = new Look();
+            look.Blend(day.Look, day.Look, 0);
+            float much = new CloudSky(cloudy, 0, default).Under(rain).Much;
+            Clouds.Dim(look, Plan, much, Clouds.Dims(Plan, much, Plan.Rain.Shows(rain), hour));
+            return look;
+        }
+        foreach (double hour in new[] { 21, 2.8 })
+            foreach (var (cloudy, rain) in new[] { (.4f, .3f), (.4f, .58f), (.4f, 1), (.75f, 0), (1, 0), (1, 1) })
+            {
+                var look = Under(hour, cloudy, rain);
+                float cloud = Bright(Clouds.Colors(look, Plan, cloudy + (1 - cloudy) * rain).Mid.ToNumerics()) + .001f;
+                Assert.All(look.Sky, band => Assert.True(Bright(band) <= cloud, $"{hour} {cloudy} {rain}: {Bright(band)} over {cloud}"));
+                Assert.True(Bright(FarAir.Color(look, hour).ToNumerics()) <= cloud);
+            }
+        // a clear night keeps it, and so does the day in any weather
+        foreach (var (hour, cloudy, rain) in new[] { (2.8, .4f, 0f), (14, 1, 1), (17.8, 1, 1) })
+        {
+            var look = Under(hour, cloudy, rain);
+            Assert.Equal(day.Look.Sky, look.Sky);
+        }
+    }
+
     [Fact]
     public void The_sun_leaves_the_clouds_little_by_little()
     {
@@ -340,6 +371,8 @@ public class CloudPictureTests
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 2000, text);
+        // and the picture of it is opaque, though the marks leave numbers in alpha: mark 68 had a white sky at night in every viewer
+        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "mirror-clouds.png")).Min());
     }
 
     [Fact]
@@ -351,6 +384,34 @@ public class CloudPictureTests
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] > 200000 && n[1] == 0, text);             // 40 %: no layer
         Assert.True(n[2] == 0 && n[3] > 2000, text);
+    }
+
+    /// <summary>How opaque each pixel of a PNG with 8 bits for each of red, green, blue and alpha is.</summary>
+    static List<byte> Alphas(string png)
+    {
+        var file = File.ReadAllBytes(png);
+        int Number(int at) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at));
+        int wide = Number(16) * 4, high = Number(20);
+        Assert.Equal((8, 6), (file[24], file[25]));
+        var packed = new MemoryStream();
+        for (int at = 8; at < file.Length; at += Number(at) + 12)
+            if (file.AsSpan(at + 4, 4).SequenceEqual("IDAT"u8)) packed.Write(file, at + 8, Number(at));
+        packed.Position = 0;
+        using var rows = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionMode.Decompress);
+        var all = new List<byte>();
+        byte[] above = new byte[wide + 4], row = new byte[wide + 4];
+        for (int y = 0; y < high; y++, (above, row) = (row, above))
+        {
+            int filter = rows.ReadByte();
+            rows.ReadExactly(row, 4, wide);
+            for (int i = 4; i < row.Length; i++)
+            {
+                int a = row[i - 4], b = above[i], c = above[i - 4], pa = Math.Abs(b - c), pb = Math.Abs(a - c), pc = Math.Abs(a + b - 2 * c);
+                row[i] += (byte)(filter switch { 1 => a, 2 => b, 3 => (a + b) / 2, 4 => pa <= pb && pa <= pc ? a : pb <= pc ? b : c, _ => 0 });
+                if (i % 4 == 3) all.Add(row[i]);
+            }
+        }
+        return all;
     }
 
     /// <summary>The user: "with full clouds, it looks like clouds still get sun, but at full clouds it would be like a blanket".</summary>
