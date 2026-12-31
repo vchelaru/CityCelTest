@@ -18,7 +18,7 @@ Draft 1, not agreed yet. Rules for everyone who builds a town, a road or a scene
 
 ## Living in the city
 
-8. Every home has a place for its car. In the suburbs it is on the home's own land, open or under a simple roof. In the center and the old quarters it is a space rented by the month in a small lot within 150 m. Closed garages are rare. [check] [user]
+8. Homes differ, and nothing about them is switched on everywhere. Whether a home has a car, and where it stands, follows from who lives there and how old and dense the place is: no car at all, a rented space around the corner, a corner of the yard, a simple roof, now and then a garage. Neighbors on one street differ too. The parents of the player have no garage. [check]
 9. Nobody keeps a car at the curb. Cars there are short stops at shops. [check]
 10. Around a station: shops wall to wall, homes above and behind them, small parking lots with a keeper, and bicycles. [look]
 11. Shops with parking in front stand on the wide road at the edge of the town, not in the shopping street. This includes the filling station and the family restaurant. [check]
