@@ -46,14 +46,28 @@ public sealed class RoadMap
                 foreach (var net in freeways) more |= net.Close(g => Town(g, g.Forward), g => Town(g, !g.Forward));
                 yield return null;
             }
-            // where trucks can go: all that is wide, without what leads only to narrow ones
+            // where trucks can go: all that is wide and leads over wide links out of its network, to one where it is so too. A truck never parks,
+            // so a round of wide streets with only narrow ways out would be a trap
             foreach (var l in hubs.Concat(freeways).SelectMany(n => n.Links)) l.Wide = !l.Narrow && l.Kind is not (LinkKind.In or LinkKind.Out);
+            var leads = new HashSet<Link>();
+            var open = new Stack<Link>();
+            var before = new Dictionary<Link, List<Link>>();
             for (bool more = true; more;)
             {
                 more = false;
                 foreach (var net in hubs.Concat(freeways))
-                    for (int i = net.Links.Count - 1; i >= 0; i--)
-                        if (net.Links[i] is { Wide: true } l && !(l.Leaves is { } g ? (net.Hub >= 0 ? Freeway(g) : Town(g, g.Forward)).Enter[g].Wide : l.Next.Exists(o => o.Wide))) (l.Wide, more) = (false, true);
+                {
+                    leads.Clear();
+                    before.Clear();
+                    foreach (var l in net.Links.Where(l => l.Wide))
+                    {
+                        if (l.Leaves is { } g && (net.Hub >= 0 ? Freeway(g) : Town(g, g.Forward)).Enter[g].Wide && leads.Add(l)) open.Push(l);
+                        foreach (var o in l.Next.Where(o => o.Wide)) (before.TryGetValue(o, out var list) ? list : before[o] = new()).Add(l);
+                    }
+                    while (open.TryPop(out var l))
+                        foreach (var b in before.GetValueOrDefault(l) ?? []) if (leads.Add(b)) open.Push(b);
+                    foreach (var l in net.Links.Where(l => l.Wide && !leads.Contains(l))) (l.Wide, more) = (false, true);
+                }
                 yield return null;
             }
             yield return new(region, hubs.ToArray(), freeways.ToArray());
