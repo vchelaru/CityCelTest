@@ -159,6 +159,7 @@ public sealed partial class CityGame
     {
         const float from = 50;                                           // condition
         (_effects.Sag, _effects.Pipes) = (Damaged?.Sag ?? default, Damaged?.Pipes);
+        _effects.Water.Rain = _rain.Falls;
         _effects.Step(car);
         if (Condition < from) _effects.Fume(car, 1 - Condition / from);
     }
