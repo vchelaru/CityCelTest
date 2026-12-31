@@ -188,6 +188,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Sharpness in the pause menu, 2x to 0.5x (`Sharpness.cs`), and a cleaner scaling up below 1x (`Larger` in `Cel.fx`: Catmull-Rom that stays within its four closest pixels) | from 2x to 1x: Sakura 15.9 to 9.2, Tenjin 15.7 to 10.0. See "On a laptop with Intel Arc" | kept, 2x stays the default |
 | Shadow maps of 1024 in place of 2048 | Sakura on Intel Arc, one frame after the other: 22.3 in place of 22.7, one block each, which is noise | dropped |
 | Windows told not to slow this process down (power throttling off) | the same on the Core Ultra 9 185H, three pairs | dropped |
+| Homes that differ (`homes=` on an area, `CityGen/Homes.cs`): walls, hedges and fences are copies of pieces 1 m long, and a house is turned instead of being another model | costs, counted by `--costs` at 14:00: Nishi_ura in Sakura 230 to 286 draws at 50 m and 252 to 258 at 125 m back, Honmachi in Jokamachi 266 to 279 and 220 to 234. Triangles stay within 0.2 million. The places of `budget.txt` stay the same | new. `budget.txt` has Nishi_ura now |
 
 ### Starting the game
 

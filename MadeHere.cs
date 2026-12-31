@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics.PackedVector;
 
 namespace CityCelTest;
 
-/// <summary>Models that are made in code and have no file in Content/Models.</summary>
+/// <summary>Models that the game makes itself and that have no file in Content/Models: the castle, the mouth of a pipe, and those of HomeShapes.cs.</summary>
 static class MadeHere
 {
     /// <summary>face: four corners counterclockwise and a material. ink: a line with its width and the size of what it belongs to.</summary>
@@ -12,6 +12,7 @@ static class MadeHere
 
     public static (SolidVertex[], int[], Edge[], string[], int[]) Make(string piece, Palette palette)
     {
+        if (HomeShapes.Is(piece)) return HomeShapes.Make(piece, palette);
         (Shapes shape, float scale) = Catalog.Kind(piece) == "castle" ? ((Shapes)Castle.Shape, Castle.Scale) : (Culvert, 1);
         var (corners, index, edges, names, of) = (new List<SolidVertex>(), new List<int>(), new List<Edge>(), new List<string>(), new List<int>());
         shape((a, b, c, d, color) =>
