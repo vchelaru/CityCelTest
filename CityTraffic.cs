@@ -49,7 +49,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>See HitCars.</summary>
-    (float, float) Wrecks() => (_trafficSettings.WreckedAt, WheelHolds / Math.Max(_effects.Settings.WheelsAmount, 1e-6f));
+    (float, float) Wrecks() => (_trafficSettings.WreckedAt / 3.6f, WheelHolds / Math.Max(_effects.Settings.WheelsAmount, 1e-6f));
     const float WheelHolds = 1.3f;
 
     /// <summary>A car of the traffic never drives again, or does.</summary>

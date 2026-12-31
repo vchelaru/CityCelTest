@@ -7,6 +7,8 @@ description: "Turning a square town into one that looks grown, in phases, and im
 
 Many towns will be made this way, so each one has to be easier than the last. `TOWN-TEST.md` has the results, plans and logs of all of them. The commands are in the `citycli` skill, and lessons about the land in `MAP-LEARNINGS.md`.
 
+Before the sketch, read `WORLD.md`, the rules for how the world works, and in `WORLD-LOOK.md` the kinds of place that the town has. Every building, road and bridge follows them. The towns built before them don't, so don't copy their streets.
+
 ## Working order
 
 1. Read the ground first: level land, rivers, and the roads that already arrive. `citycli map <hub> --heights` shows them up to 500 m around the town, and `Land.Ground` in `CityGen/Land.cs` gives height and water anywhere.
@@ -20,7 +22,7 @@ Many towns will be made this way, so each one has to be easier than the last. `T
 9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.
 10. Before anybody else looks at it, look at one picture from each end of every street by day, a drive in, and a drive at night. Ask of them: does the town's idea show in every section, does any building not belong, do rows look alike, is there an empty stretch?
 
-As soon as the roads lie on the land, before any building is ordered, run `dotnet test Tests --filter "RoadMapTests|RegionTests"`. They find dips, unreachable parking and things in the road that `check` doesn't.
+As soon as the roads lie on the land, before any building is ordered, run `citycli check`. It finds dips, unreachable parking and things in the road, and says what to change. Run `dotnet test Tests --filter "RoadMapTests|RegionTests"` once before the merge.
 
 ## Every phase improves the process
 
@@ -46,11 +48,11 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Lanes behind the first row need an area of their own with `built=` around .7**, listed before the larger area. Without it they become a closed row of shops like the street in front.
 - **A station in a grown town needs a `railway` line** (top of `city.txt`), or its rails run straight for 280 m and no street can cross them. Keep each crossing about 20 m from the next junction, and put the next point on each side 75 to 100 m from the station and close to the line of its track, or the bend there gets too tight. `check` says how tight and where.
 - **A new kind of building costs draws everywhere it can be seen from**, and a large town is close to the 700 of `FrameTimer.cs`. `citycli check <hub>` estimates the most draws and where, within about 50. Measure with `--drive` (README, Checks) from the end of the longest straight road before and after adding one. `trees=` on the `center` line saves triangles. The heights of `zakkyo`, 2 to 9 floors, share one model and cost no draws (`Tall.cs`): the `highest` line of a plan never picks 6 or 8, so ask for those on the lot, `lot on <road> at <x or y> <side> = zakkyo floors=6`.
-- **A landmark on a hill shows only from streets that point at it**, within about 8 degrees, and only when it stands well above the houses. Place it first, turn the long streets of every section toward it, and take a picture from the far end of each.
-- **On a road in, things have to stand right beside it**, one every 100 m or so: `stands teahouse`, `wayside`, `farm` and the rest, 11 to 28 m from its middle. What is 100 m off doesn't count as new.
+- **A landmark on a hill shows only from streets that point at it**, within about 8 degrees, and only when it stands well above the houses. Place it first, turn the long streets of every section toward it, and ask `citycli check <hub> --sees <landmark>` from which streets it shows and what hides it. Trees count as open there, so take one picture from the best place.
+- **On a road in, things have to stand right beside it**, one every 100 m or so: `stands teahouse on <road> at <m> <left|right>` in `land.txt`, also `wayside`, `farm` and the rest. It finds the place and faces the road. What is 100 m off doesn't count as new.
 - **New colors don't hide a repeated model.** Give each street its own mix of at least five kinds of fronts (`area` lines), and write `varied` on the `hub` line: then no house stands beside its like or near its twin. `walls=` and `roofs=` there name the colors that suit the town. `citycli check <hub>` names what is left. That is mostly a kura, which has no colors, on a lot too narrow for the other kinds: add tsumairi or sangai to the mix. Don't write `lot` lines against repetition, since they go wrong with the next change of a street.
 - **Order lots last.** Their positions go wrong as soon as a street, a mix or a `center` changes.
 - **New models need Blender.** On Windows: `winget install BlenderFoundation.Blender`. In a new worktree all models look older than their sources, so `touch` the files in `Content/Models` before the first picture.
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
-- **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m and `check` says nothing; `RoadMapTests` does. Keep the default slope there.
+- **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m, and `check` says so. Let the level ground of the `town` line reach at least 10 m past the end of the street, or keep the default slope.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.

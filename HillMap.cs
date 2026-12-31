@@ -3,6 +3,7 @@ using CityGen;
 using Daylight;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
 using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
@@ -18,7 +19,7 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
     readonly Dictionary<int, Task<HillShade.Reach>> _known = new();
     readonly Texture2D[] _maps = new Texture2D[2];                   // in turns: the graphics card may still read the last one
     Texture2D? _none;
-    uint[] _both = [];
+    HalfVector4[] _both = [];
     HillShade? _hills;
     int _shown = int.MinValue;
     float _share;
@@ -55,16 +56,33 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
         _shown = n;
         foreach (int old in _known.Keys.Where(k => k < n - 1 || k > n + 2).ToArray()) _known.Remove(old);
         var (from, to) = (_now.Value.From.Top, _now.Value.To.Top);
-        if (_both.Length != from.Length) _both = new uint[from.Length];
-        var halves = MemoryMarshal.Cast<uint, Half>(_both.AsSpan());
-        for (int i = 0; i < from.Length; i++) (halves[2 * i], halves[2 * i + 1]) = (from[i], to[i]);
+        if (_both.Length != from.Length) _both = new HalfVector4[from.Length];
+        Fill(MemoryMarshal.Cast<HalfVector4, Half>(_both.AsSpan()), from, to, _hills.Nx);
         (_maps[0], _maps[1]) = (_maps[1], _maps[0]);
         if (_maps[0]?.Width != _hills.Nx || _maps[0].Height != _hills.Ny)
         {
             _maps[0]?.Dispose();
-            _maps[0] = new(device, _hills.Nx, _hills.Ny, false, SurfaceFormat.HalfVector2);
+            _maps[0] = new(device, _hills.Nx, _hills.Ny, false, SurfaceFormat.HalfVector4);
         }
         _maps[0].SetData(_both);
+    }
+
+    /// <summary>For each point its height at both times, and the highest of the nine around it at either: what is above that is in the sun, and the shader needs no more than this one point.</summary>
+    static void Fill(Span<Half> into, Half[] from, Half[] to, int nx)
+    {
+        int ny = from.Length / nx;
+        var row = new float[from.Length];                            // the highest of three beside each other
+        for (int i = 0; i < from.Length; i++)
+        {
+            int x = i % nx, a = x > 0 ? i - 1 : i, b = x < nx - 1 ? i + 1 : i;
+            row[i] = Math.Max(Math.Max(Math.Max((float)from[a], (float)to[a]), Math.Max((float)from[b], (float)to[b])), Math.Max((float)from[i], (float)to[i]));
+        }
+        for (int i = 0; i < from.Length; i++)
+        {
+            int y = i / nx;
+            float top = Math.Max(row[i], Math.Max(row[y > 0 ? i - nx : i], row[y < ny - 1 ? i + nx : i]));
+            (into[4 * i], into[4 * i + 1], into[4 * i + 2]) = (from[i], to[i], (Half)top);
+        }
     }
 
     /// <summary>For the shaders. origin: the point of the world that they count from.</summary>
@@ -72,7 +90,7 @@ sealed class HillMap(GraphicsDevice device, Effect fx) : IDisposable
     {
         if (_now == null)
         {
-            if (_none == null) (_none = new(device, 1, 1, false, SurfaceFormat.HalfVector2)).SetData([new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector2(HillShade.None, HillShade.None)]);
+            if (_none == null) (_none = new(device, 1, 1, false, SurfaceFormat.HalfVector4)).SetData([new HalfVector4(HillShade.None, HillShade.None, HillShade.None, 0)]);
             _map.SetValue(_none);
             _size.SetValue(Vector2.One);
             _step.SetValue(1f);                                      // a shader divides by it

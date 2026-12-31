@@ -34,6 +34,8 @@
 #   within=<m> before a point: no farther than that from the straight way, from here on.
 # trees <road> <zelkova|ginkgo|camphor|cherry|cedars>       rows of them along a road above this line, with gaps. from=<m> to=<m>: only there, without gaps
 # stands <farm|hamlet|teahouse|grove|shrine|wayside|tree|torii|castle> <x,y> <degrees>       one that stands alone on the land, and which way it faces: 0 is south, 90 east. Trees and bushes keep clear of it.
+# stands <what> on <road> at <m> <left|right>       the same right beside a road above this line, facing it, as close as its yard allows. The meters count from the town that city.txt
+#   names first, as for trees, and left is that of a car that comes from there. On a slope it may end up well above or below the road: look at it with citycli shot.
 #   A road that bends on open land needs a reason that the driver sees: something that stands straight ahead where the road turns away. Beside a bend nobody sees it.
 # view <name> <name on signs> <x,y> <looks to x,y>
 # peak <name> <name on signs> <x,y>       pass <name> <name on signs> <x,y>       place <name> <name on signs> <x,y>      names on the map. A peak keeps its height

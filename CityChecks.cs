@@ -13,7 +13,12 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var map = new RoadMap(region);
+        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(map))
+            .Concat(CutOff(map)).Concat(OnRoads(region)).ToList();
+        var jumps = Jumps(region, map).ToList();
+        found.AddRange(jumps.Select(j => j.What));
+        found.AddRange(Uneven(region, map, world, jumps.ConvertAll(j => j.At)));
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
@@ -121,12 +126,173 @@ public static class CityChecks
     }
 
     /// <summary>Crossings so close together that traffic has no lanes between them.</summary>
-    public static IEnumerable<Mistake> CloseCrossings(Region region)
+    public static IEnumerable<Mistake> CloseCrossings(RoadMap map)
     {
-        var map = new RoadMap(region);
         for (int h = 0; h < map.Hubs; h++)
             foreach (var (road, first, second, apart, least) in map.Hub(h).TooClose)
-                yield return new(road.Line, FormattableString.Invariant($"{first} and {second} meet {road.Name} in {region.Plan.Hubs[h].Name} {apart:0.#} m apart, and traffic has no room between them: put them {Math.Ceiling(least):0} m apart or more"));
+                yield return new(road.Line, FormattableString.Invariant($"{first} and {second} meet {road.Name} in {map.Plan(h).Name} {apart:0.#} m apart, and traffic has no room between them: put them {Math.Ceiling(least):0} m apart or more"));
+    }
+
+    /// <summary>
+    /// Roads that traffic can't get to from the rest of their town, or can't get away from, without leaving it: such a car would drive over the land and back to get across town.
+    /// One for each town. Looked at from every parking place and every road into the town, to every parking place and every road out. Of the two lanes of a freeway one is enough, since cars take the right one before they arrive.
+    /// </summary>
+    public static IEnumerable<Mistake> CutOff(RoadMap map)
+    {
+        for (int h = 0; h < map.Hubs; h++)
+        {
+            var (hub, town) = (map.Hub(h), map.Plan(h).Name);
+            var lost = new HashSet<(string From, string To)>();
+            foreach (var starts in hub.Spaces.Select(s => new[] { s.Out }).Concat(hub.Enter.GroupBy(e => e.Key.Freeway).Select(g => g.Select(e => e.Value).ToArray())))
+            {
+                var seen = new bool[hub.Links.Count];
+                var open = new Stack<Link>(starts);
+                foreach (var l in starts) seen[l.Number] = true;
+                while (open.TryPop(out var l)) foreach (var o in l.Next) if (!seen[o.Number]) { seen[o.Number] = true; open.Push(o); }
+                foreach (var s in hub.Spaces) if (!seen[s.In.Number]) lost.Add((starts[0].Road, s.In.Road));
+                foreach (var g in hub.Links.Where(l => l.Leaves != null).GroupBy(l => l.Leaves!.Value.Freeway)) if (!g.Any(l => seen[l.Number])) lost.Add((starts[0].Road, g.First().Road));
+            }
+            if (lost.Count == 0) continue;
+            // only the road that most others are cut off from: one place to turn around often mends all
+            string road = lost.SelectMany(p => new[] { p.From, p.To }.Distinct()).GroupBy(r => r).MaxBy(g => g.Count())!.Key;
+            static string Names(IEnumerable<string> all) => all.Order().ToList() is var n && n.Count > 3 ? $"{n[0]}, {n[1]} and {n.Count - 2} other roads" : n.Count == 1 ? n[0] : $"{string.Join(", ", n.SkipLast(1))} and {n[^1]}";
+            var ways = new List<string>();
+            if (lost.Where(p => p.To == road).Select(p => p.From).ToList() is { Count: > 0 } from) ways.Add($"from {Names(from)} to {road}");
+            if (lost.Where(p => p.From == road && p.To != road).Select(p => p.To).ToList() is { Count: > 0 } to) ways.Add($"from {road} to {Names(to)}");
+            yield return new(LineOf(map, hub, road), $"traffic can't get {string.Join(", nor ", ways)} without leaving {town}: lead a short street from {road} into the open, where cars turn around, or one that leads back into the town");
+        }
+    }
+
+    static IEnumerable<Network> Networks(RoadMap map) => Enumerable.Range(0, map.Hubs).Select(map.Hub).Concat(Enumerable.Range(0, map.Freeways).Select(map.Freeway));
+
+    static Written LineOf(RoadMap map, Network net, string road)
+    {
+        if (net.Freeway >= 0) return map.Way(net.Freeway).Line;
+        var hub = map.Plan(net.Hub);
+        return hub.Roads.Find(r => r.Name == road)?.Line ?? hub.Decks.Find(d => d.Name == road)?.Line ?? hub.Line;
+    }
+
+    /// <summary>A place in the numbers that the plan of its town counts in, or those of the land.</summary>
+    static string Place(RoadMap map, Network net, Vector2 at) => net.Hub < 0 ? FormattableString.Invariant($"at {at.X:0},{at.Y:0} of the land")
+        : map.Plan(net.Hub) is var hub ? FormattableString.Invariant($"at {at.X - hub.X:0},{at.Y - hub.Y:0} in {hub.Name}") : "";
+
+    /// <summary>Where a lane jumps or turns sharply on its way into the next one: a car twitches there. Most often a road over the land that begins lower or higher than its town. Each two roads are told once.</summary>
+    public static IEnumerable<(Mistake What, Vector2 At)> Jumps(Region region, RoadMap map)
+    {
+        var told = new HashSet<(Written, Written)>();
+        foreach (var l in Networks(map).SelectMany(n => n.Links))
+            foreach (var o in l.Leaves == null ? l.Next : [map.Over(l)])
+            {
+                Vector3 a = l.At(l.Length), b = o.At(0);
+                double aside = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)), step = Math.Abs(a.Z - b.Z);
+                float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
+                // a line has a point every 2 m, which is 8 degrees in a hairpin or a street that bends. Nobody drives along the line at an open end, see Link.Around
+                bool bends = l.Network.Freeway >= 0 ? region.Freeways[l.Network.Freeway].Narrow : new[] { l, o }.Any(x => x.Network.Hub >= 0 && map.Plan(x.Network.Hub).Roads.Exists(r => r.Course != null));
+                bool turns = !l.Around && !o.Around && turn > (bends ? 9 : 6);
+                if (aside + step <= .05 && !turns) continue;
+                // the road over the land is what a change of land.txt moves
+                var (road, other) = o.Network.Freeway >= 0 ? (o, l) : (l, o);
+                var (line, second) = (LineOf(map, road.Network, road.Road), LineOf(map, other.Network, other.Road));
+                if (!told.Add((line, second)) || line != second && !told.Add((second, line))) continue;
+                var at = new Vector2((float)(l.X + a.X), (float)(l.Y + a.Y));
+                string where = Place(map, other.Network, at);
+                bool begins = road.Network.Freeway >= 0 && other.Network.Hub >= 0;
+                double up = (road == l ? a.Z - b.Z : b.Z - a.Z) * 100;
+                yield return (new(line, begins && step > .05
+                    ? FormattableString.Invariant($"{road.Road} begins {Math.Abs(up):0} cm {(up < 0 ? "lower" : "higher")} than the street {other.Road}, {where}: in the line 'town {map.Plan(other.Network.Hub).Name}' of land.txt, make the level ground reach past there, or the slope around it longer with 'slope='")
+                    : FormattableString.Invariant($"the lane of {road.Road} {(turns ? $"turns by {turn:0} degrees" : $"jumps by {(aside + step) * 100:0} cm")} where it meets {(line == second ? "its next piece" : other.Road)}, {where}: let the two meet in a straighter line and at one height")), at);
+            }
+    }
+
+    /// <summary>Lanes on which a car doesn't stand on the asphalt, at the height where the player's car would, or where something solid is in its way. Trucks are the widest. Each road is told once. told: places that need no other word.</summary>
+    public static List<Mistake> Uneven(Region region, RoadMap map, World ground, IReadOnlyList<Vector2>? told = null)
+    {
+        return Networks(map).Where(n => n.Links.Count > 0).ToList().AsParallel().AsOrdered().SelectMany(Look).ToList();
+
+        IEnumerable<Mistake> Look(Network net)
+        {
+            var origin = Car.Near(new((float)net.Links[0].X, (float)net.Links[0].Y));
+            var world = ground.From(origin);
+            // nobody drives along the line at an open end, see Link.Around
+            var ends = net.Links.Where(l => l.Around).SelectMany(l => new[] { 0, l.Length }.Select(s => l.At(s) + new Vector3((float)(l.X - origin.X), (float)(l.Y - origin.Y), 0))).ToList();
+            return net.Links.GroupBy(l => l.Road).Select(road => road.SelectMany(l => Along(l)).FirstOrDefault()).OfType<Mistake>().ToList();
+
+            IEnumerable<Mistake> Along(Link l)
+            {
+                if (l.Around) yield break;
+                for (float s = 0; s <= l.Length; s += 1)
+                {
+                    var p = l.At(s);
+                    var at = new Vector2((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y);
+                    var g = world.GroundAt(at, p.Z + .5f);
+                    bool hits = world.PushOut(at, .82f, p.Z + .3f) != Vector2.Zero && !ends.Exists(e => Vector2.Distance(new(e.X, e.Y), at) < 1);
+                    bool off = g.Surface != Surface.Road, step = Math.Abs(g.Height - p.Z) > .06f;
+                    if (!off && !step && !hits) continue;
+                    var (x, y) = (l.X + p.X, l.Y + p.Y);
+                    var here = new Vector2((float)x, (float)y);
+                    if (told?.Any(t => Vector2.Distance(t, here) < 15) == true) continue;
+                    string where = Place(map, net, here);
+                    var there = region.All.SelectMany(q => q.Sections).SelectMany(q => q.Pieces.Where(i => i.Solids().Any(r => r.Grow(1).Contains(x, y))).Select(i => Catalog.Kind(i.Name) + (q.Order is { } o ? $" (line {o.Line})" : ""))).Distinct();
+                    yield return new(LineOf(map, net, l.Road), off ? $"a lane of {l.Road} runs over {g.Surface.ToString().ToLowerInvariant()} {where}: something else is laid over the road there, so move one of the two"
+                        : step ? FormattableString.Invariant($"{l.Road} is {Math.Abs(g.Height - p.Z) * 100:0} cm {(g.Height < p.Z ? "lower" : "higher")} than its lanes {where}: another road or the land is laid over it there, so move one of the two")
+                        : $"a car on {l.Road} hits something {where}: move it or the road. In the way: {string.Join(", ", there)}");
+                }
+            }
+        }
+    }
+
+    /// <summary>Things that stand in a road over the land or in its edge, and what "stands" in land.txt with a part of it in a town. The city loads with them, and a car hits them. Lamps and gantries stand on the barrier.</summary>
+    public static IEnumerable<Mistake> OnRoads(Region region)
+    {
+        var roads = new GroundMap(region.Land);
+        static IEnumerable<double> Steps(double from, double to) { for (double at = from; at < to; at++) yield return at; yield return to; }
+        foreach (var layout in region.All)
+            foreach (var s in layout.Sections)
+            {
+                var bad = new List<(string Name, Freeway? Road, double Deep, Vector2 Away)>();
+                foreach (var p in s.Pieces.Where(p => Catalog.Kind(p.Name) is not ("lamp" or "gantry")))
+                    foreach (var r in Catalog.IsBuilding(p.Name) ? [Catalog.Footprint(p.Name)] : Catalog.Solids(p.Name).Append(new Rect(-.2, -.2, .2, .2)))
+                        foreach (double x in Steps(r.X0, r.X1))
+                            foreach (double y in Steps(r.Y0, r.Y1))
+                            {
+                                var (dx, dy) = Piece.Rotate(x, y, p.Turn);
+                                if (!roads.IsRoad(p.X + dx, p.Y + dy)) continue;
+                                var (deep, aside) = (0.0, Vector2.Zero);
+                                var under = region.Freeways.Find(f =>
+                                {
+                                    if (!f.Line.Locate(p.X + dx, p.Y + dy, out double at, out double off) || Math.Abs(off) > f.HalfAt(at)) return false;
+                                    var (a, b) = (f.Line.At(at), f.Line.At(at, Math.Sign(off)));
+                                    (deep, aside) = (f.HalfAt(at) - Math.Abs(off), new((float)(b.X - a.X), (float)(b.Y - a.Y)));
+                                    return true;
+                                });
+                                bad.Add((Catalog.Kind(p.Name), under, deep, aside));
+                            }
+                var stand = layout == region.Land ? region.Stands.Find(t => s.Title == FormattableString.Invariant($"{t.What} at {t.At.X:0},{t.At.Y:0}")) : null;
+                if (stand != null)
+                {
+                    var corners = s.Pieces.SelectMany(p => p.Solids()).SelectMany(p => p.Corners).ToArray();
+                    int town = region.Hubs.FindIndex(h => corners.Any(c => h.Bounds.Contains(c.X, c.Y)));
+                    if (town >= 0)
+                    {
+                        var b = region.Hubs[town].Bounds;
+                        var (far, way) = new[] { (b.X1 - corners.Min(c => c.X), "east"), (corners.Max(c => c.X) - b.X0, "west"), (b.Y1 - corners.Min(c => c.Y), "north"), (corners.Max(c => c.Y) - b.Y0, "south") }.Min();
+                        yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} reaches into {region.Plan.Hubs[town].Name}: {(stand.Road == "" ? $"move it {Math.Ceiling(far + .3):0} m or more to the {way}" : $"choose another place along {stand.Road}, or its other side")}"));
+                        continue;
+                    }
+                }
+                if (bad.Count == 0) continue;
+                var (name, on, most, away) = bad.MaxBy(b => b.Deep);
+                string road = on?.Plan.Name ?? "a road";
+                if (stand != null && on != null)
+                {
+                    static double Out(double from, double by) => Math.Abs(by) < .1 ? from : by > 0 ? Math.Ceiling(from + by) : Math.Floor(from + by);
+                    double far = most + .3;
+                    bool beside = on.Line.Locate(stand.At.X, stand.At.Y, out double at, out double off);
+                    yield return new(new(stand.Line, "land.txt"), FormattableString.Invariant($"the {s.Title} has a {name} {most:0.0} m deep in the edge of {road}: {(stand.Road != "" ? $"choose another place along {stand.Road}, or its other side"
+                        : $"move it to {Out(stand.At.X, away.X * far)},{Out(stand.At.Y, away.Y * far)}{(beside ? $", or write 'stands {stand.What} on {road} at {at:0} {(off > 0 ? "left" : "right")}', which finds the place" : "")}")}"));
+                }
+                else yield return new(s.Order?.Line ?? s.Landmark?.Line ?? on?.Plan.Line ?? 0, FormattableString.Invariant($"{s.Title}: a {name} stands {most:0.0} m deep in the edge of {road}: move it {Math.Ceiling(most + .3):0} m or more away from the road"));
+            }
     }
 
     /// <summary>Lengths of road with no room for a car. Cars may be parked on one side.</summary>

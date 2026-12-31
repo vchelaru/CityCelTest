@@ -166,6 +166,22 @@ float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
     return bent * (v.z / length(bent)) - float3(0, 0, v.z);
 }
 
+// Shop fronts of all kinds and widths share a model, see Fronts.cs. paint.x of a copy has its kind and width in thousands, and lean the width in meters. The height of a corner tells
+// whose it is: 0 or the number of a kind + 9 * (0 or that of a width + 4 * how it moves with the width). What isn't of this copy folds into a point, and then this is false.
+// After it everything is as in a model of its own.
+#define IsFront(paint) ((paint).x > 500)
+
+bool OfFront(inout float3 v, inout float4 paint, inout float lean)
+{
+    float own = floor(paint.x / 1000), wide = floor((own + .5) / 9), part = floor((v.z + .25) / 4), rest = floor((part + .5) / 9), moves = floor((rest + .5) / 4);
+    float kind = part - rest * 9, width = rest - moves * 4;
+    bool has = (kind < .5 || abs(kind - (own - wide * 9)) < .5) && (width < .5 || abs(width - wide) < .5);
+    v = has ? float3(v.x + (moves < .5 ? 0 : moves < 1.5 ? -.2 : -.42) * lean, v.y, v.z - part * 4) : 0;
+    paint.x -= own * 1000;
+    lean = 0;
+    return has;
+}
+
 // A building that is lower than its model, see Tall.cs. Where the roof begins there, and how much lower it is, in meters
 float2 Lower(float4 paint)
 {
@@ -296,6 +312,7 @@ struct SolidOut
 SolidOut SolidVS(SolidIn i)
 {
     SolidOut o;
+    if (IsFront(i.Paint)) OfFront(i.Position, i.Paint, i.Lean);
     float3 grown = Grown(Part(i.Position.z), i.Paint.w);
     float3 n = Way(i.Normal.xyz, i.Place, i.Paint, i.Lean, grown);
     float3 turned = Stand(i.Position, i.Place, i.Paint, i.Lean, grown);
@@ -344,8 +361,8 @@ float Tap(float2 cell, float2 t, float corner, float3 plane, bool puff, float ri
 {
     float depth = min(plane.x + dot(plane.yz, cell - t), 1);      // nothing stands beyond the end of the map
     float caster = tex2D(ShadowSampler, (cell + .5) * float2(1.0 / (CASCADES * ShadowSize), 1.0 / ShadowSize) + float2(corner, 0)).r;
-    if (caster > 1.5) caster = lerp(caster - 2, 1, rides);
-    return step(depth, puff && caster < 0 ? 1 : abs(caster));
+    float moves = step(1.5, caster);                               // no branch: this runs 16 times for a pixel
+    return step(depth * (1 - moves * rides), puff && caster < 0 ? 1 : abs(caster - 2 * moves));
 }
 
 float Row(float2 b, float y, float2 t, float corner, float3 plane, float4 wx, bool puff, float rides)
@@ -367,7 +384,8 @@ void Prefer(float2 p, float4 cascade, float k, inout float pick, inout float4 c)
 // gives an edge that is hard but not stair-stepped.
 // curved: the surface is made of flat faces but shaded as if it was round. Where the sun only grazes such a face, it shadows itself in
 // stripes as wide as the texels, although its shading says light. So the point that is looked up stands out of it by two texels.
-float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
+// faces: false where the surface is dark by itself. There, and beyond all maps, nothing is looked up.
+float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff, bool faces)
 {
     float3 p = mul(float4(world, 1), LightView).xyz;
     float3 up = mul(float4(n, 0), LightView).xyz;
@@ -386,8 +404,10 @@ float Sunlight(float3 world, float3 n, float nl, bool curved, bool puff)
     float3 plane = float3(p.z - (.004 + c.w * .7) / DepthRange, tilt * float2(1, -1) * c.w / DepthRange);
     float4 wx = float4(1 - f.x, 1, 1, f.x) / 3;
     float4 wy = float4(1 - f.y, 1, 1, f.y) / 3;
-    float sum = Row(b, -1, t, corner, plane, wx, puff, rides) * wy.x + Row(b, 0, t, corner, plane, wx, puff, rides) * wy.y
-              + Row(b, 1, t, corner, plane, wx, puff, rides) * wy.z + Row(b, 2, t, corner, plane, wx, puff, rides) * wy.w;
+    float sum = 1;
+    if (faces && pick < CASCADES - .5)
+        sum = Row(b, -1, t, corner, plane, wx, puff, rides) * wy.x + Row(b, 0, t, corner, plane, wx, puff, rides) * wy.y
+            + Row(b, 1, t, corner, plane, wx, puff, rides) * wy.z + Row(b, 2, t, corner, plane, wx, puff, rides) * wy.w;
     // Close to the eye the texels show: under a low sun each is many times as long on the ground, and a border that runs nearly along them has teeth.
     // There it is a filter of 7x7, but only at a border. Farther away thin things would lose their shadow in it.
     float3 across = float3(fwidth(t), 9);
@@ -441,8 +461,13 @@ float OverMountains(float3 world)
     float2 at = (world.xy - HillAt) / HillStep, i = floor(at), t = at - i, u = 1 - t;
     float2 a = u * u / 2, d = t * t / 2, b = 1 - a - d, mid = (i + .5) * HillSize;
     float3 x = float3(a.x, b.x, d.x);
-    float2 top = HillRow(mid - float2(0, HillSize.y), x) * a.y + HillRow(mid, x) * b.y + HillRow(mid + float2(0, HillSize.y), x) * d.y;
-    float over = world.z + Aloft - lerp(top.x, top.y, HillBlend);
+    // Most places are far above all shade around them, which one lookup tells. Both ways end at the same number there, so that the change from pixel to pixel stays 0
+    float high = world.z + Aloft, clear = 2 + distance(world, Eye) * .01, over = clear;
+    if (high - tex2D(HillSampler, mid).b < clear)
+    {
+        float2 top = HillRow(mid - float2(0, HillSize.y), x) * a.y + HillRow(mid, x) * b.y + HillRow(mid + float2(0, HillSize.y), x) * d.y;
+        over = min(high - lerp(top.x, top.y, HillBlend), clear);
+    }
     return saturate(over / max(fwidth(over), .02) + .5);
 }
 
@@ -458,7 +483,7 @@ float3 Shaded(SolidOut i)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
+    float faces = Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), lit = min(faces, min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false, faces > 0), OverHills(i.World.xyz))) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light.rgb, Cut(nl, .62, bend)), lit);
     // hard diagonal sky reflections on tower glass
     float d = dot(i.World.xyz, float3(.055, .055, .04)) + GlintFrom;
@@ -525,6 +550,7 @@ struct CasterOut
 CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 mid : COLOR1, float4 shade : COLOR2, float4 place : TEXCOORD1, float4 paint : TEXCOORD2, float lean : TEXCOORD3)
 {
     CasterOut o;
+    if (IsFront(paint)) OfFront(position, paint, lean);
     float3 p = mul(float4(Stand(position, place, paint, lean, Grown(Part(position.z), paint.w)) + place.xyz, 1), LightView).xyz;
     if (IsTree(paint)) p.z += lean / DepthRange;           // a light model lies farther down the beam, so that it doesn't shade the full one that it stands for
     // A side of the land that is in shade anyway stays, or its shadow would begin a meter behind its foot. It even comes two texels closer, as Sunlight leaves
@@ -585,6 +611,13 @@ float Leaving;                      // 1: these copies are buildings that turn i
 LineOut LineVS(LineIn i)
 {
     LineOut o;
+    if (IsFront(i.Paint))
+    {
+        float4 paint = i.Paint;
+        float lean = i.Lean;
+        OfFront(i.A, paint, lean);
+        if (!OfFront(i.B, i.Paint, i.Lean)) i.Info.w = 0;              // too small to be seen
+    }
     float left = 1 - Leaving * i.Lean;
     i.Lean *= 1 - Leaving;
     float3 grown = Grown(Part(i.A.z), i.Paint.w);                      // both ends are of the same tree
@@ -723,27 +756,26 @@ struct BallOut
     float3 Normal : TEXCOORD0;
     float3 Light : TEXCOORD1;       // exhaust is a little gray
     float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows, and 2 for that of a hood, whose shaded side is pale
-    float4 Shade : TEXCOORD3;       // w: 1 for a flame, which has its own light
+    float4 Shade : TEXCOORD3;       // w: how hot a fire is there, less the higher up. Far below 0 for all else
 };
 
 float3 BallAt(float3 n, float4 place, float kind, float radius)
 {
-    // a flame is a drop that points up
-    float flame = abs(kind - 5) < .5, thin = 1 - .75 * flame * saturate(n.z);
-    return place.xyz - Eye + n * float3(thin, thin, (abs(kind - 3) < .5 ? .75 : 1) + 1.1 * flame * saturate(n.z)) * radius;
+    return place.xyz - Eye + n * float3(1, 1, abs(kind - 3) < .5 ? .75 : 1) * radius;
 }
 
-// light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
+// info: kind, and for a fire the height that it burns from. light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
 BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
 {
     BallOut o;
     o.Clip = ToClip(BallAt(n, place, info.x, place.w));
     o.Normal = n;
-    float flame = abs(info.x - 5) < .5, soot = info.x > 5.5;
-    o.Light = soot ? float3(.27, .26, .30) : abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
-    o.Shade = float4(soot ? float3(.15, .14, .18) : float3(.80, .84, .91), flame);
+    bool fire = info.x > 4.5;       // and its smoke
+    o.Light = fire ? float3(.27, .26, .30) : abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
+    o.Shade = float4(fire ? float3(.15, .14, .18) : float3(.80, .84, .91), -9);
     if (light.a > .5) { o.Light = light.rgb; o.Shade.rgb = shade.rgb; }
     o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (abs(info.x - 4) < .5));
+    if (fire) o.Shade.w = .9 - .75 * (o.World.z - info.y);
     return o;
 }
 
@@ -761,13 +793,14 @@ float4 BallPS(BallOut i) : COLOR0
 {
     float3 n = normalize(i.Normal);
     float nl = dot(n, Sun);
-    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
+    float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
     if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
     float3 color = lerp(Tint(i.Shade.rgb, TintShade), Tint(i.Light, TintLight), lit);
-    // yellow where one looks into it, and red at its rim
-    float into = dot(n, normalize(Eye - i.World.xyz));
-    float3 fire = into > .86 ? float3(1, .90, .42) : into > .55 ? float3(1, .62, .14) : float3(.95, .30, .10);
-    return float4(Aired(lerp(color, fire, i.Shade.w), i.World.xyz), 1);
+    // a fire shines on the underside of each of its balls, in a crescent whose hollow side is up
+    float heat = i.Shade.w - .43 * n.z - .24 * dot(n, normalize(Eye - i.World.xyz));
+    float3 bands = saturate((heat - float3(.16, .33, .62)) / max(fwidth(heat), .001) + .5);
+    color = lerp(lerp(lerp(color, float3(.43, .14, .16), bands.x), float3(.78, .26, .12), bands.y), float3(.94, .54, .16), bands.z);
+    return float4(Aired(color, i.World.xyz), 1);
 }
 
 float4 BallInkPS(float air : TEXCOORD0) : COLOR0
@@ -812,7 +845,7 @@ float4 BitPS(BitOut i) : COLOR0
     n *= dot(n, Eye - i.World) < 0 ? -1 : 1;
     float nl = dot(n, Sun);
     // light comes through a leaf, so only a side that is turned far away is dark
-    float lit = (nl > -.25) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
+    float lit = (nl > -.25) * Sunlight(i.World, Sun, 1, false, true, true) * OverHills(i.World) * SunStrength;
     float3 color = lerp(Tint(i.Shade, TintShade), Tint(i.Light, TintLight), lit);
     // the line around it, where it is large enough to read
     float line_ = LineScale * 2, edge = (1 - abs(i.At.y)) * i.At.z;
@@ -848,7 +881,7 @@ float3 ShardColor(ShardOut i, out float3 n)
 {
     n = normalize(cross(ddx(i.World), ddy(i.World)) + float3(0, 0, 1e-9));
     n *= dot(n, Eye - i.World) < 0 ? -1 : 1;
-    float lit = (dot(n, Sun) > .1) * Sunlight(i.World, Sun, 1, false, true) * OverHills(i.World) * SunStrength;
+    float lit = (dot(n, Sun) > .1) * Sunlight(i.World, Sun, 1, false, true, true) * OverHills(i.World) * SunStrength;
     return lerp(Tint(i.Shade, TintShade), Tint(i.Light.rgb, TintLight), lit);
 }
 
@@ -1035,6 +1068,8 @@ float Whole(float x)
 NightOut NightVS(SolidIn i)
 {
     NightOut o;
+    bool front = IsFront(i.Paint);
+    if (front) OfFront(i.Position, i.Paint, i.Lean);
     SolidOut d = SolidVS(i);
     o.Clip = d.Clip;
     o.World = d.World;
@@ -1052,7 +1087,7 @@ NightOut NightVS(SolidIn i)
         float teal = saturate((min(o.Painted.g, o.Painted.b) - o.Painted.r) * 3);
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(1.20, 1.13, 1.08), teal);
         // grass and leaves are pale and dry in it
-        float green = paint > .5 ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
+        float green = paint > .5 && !front ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
@@ -1141,7 +1176,7 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
     float nl = dot(n, Sun);
     float3 bends = fwidth(n);
     float bend = bends.x + bends.y + bends.z;
-    float lit = min(Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false), OverHills(i.World.xyz))) * SunStrength;
+    float faces = Cut(nl, lerp(ShadeAt.x, ShadeAt.y, saturate(n.z)), bend), lit = min(faces, min(Sunlight(i.World.xyz, n, nl, bend >= .0001, false, faces > 0), OverHills(i.World.xyz))) * SunStrength;
     float3 color = lerp(i.Shade, lerp(i.Mid, i.Light, Cut(nl, .62, bend)), lit) * Ambient;
     float3 lamp, grey = float3(.299, .587, .114);
     color = UnderLamps(i.World.xyz, n, i.Painted.rgb, color, i.Cell.w, pools, beam, lamp);

@@ -2,10 +2,10 @@ using System.Numerics;
 
 namespace Effects;
 
-/// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff. Flame and Soot: of a wreck that burns.</summary>
-public enum PuffKind { Smoke, Exhaust, Steam, LowSteam, Wisp, Flame, Soot }
+/// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff. Fire: of a wreck that burns, and higher up its black smoke.</summary>
+public enum PuffKind { Smoke, Exhaust, Steam, LowSteam, Wisp, Fire }
 
-/// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart. Light, Shade: its own colors as RGBA, 0 for those of its kind.</summary>
+/// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart, or for a fire the height that it burns from. Light, Shade: its own colors as RGBA, 0 for those of its kind.</summary>
 public struct PuffCopy
 {
     public Vector4 Place;
@@ -16,7 +16,8 @@ public struct PuffCopy
 /// <summary>Puffs that slow down where they were made, drift with the wind, swell and shrink to nothing. A ring: a new one takes the place of the oldest.</summary>
 /// <param name="others">Room for those of other cars. They have a ring of their own, so that they never take the place of the driven car's.</param>
 /// <param name="fires">And for fires, which go on for long and would take the places of all others.</param>
-public sealed class Puffs(int capacity, int others = 0, int fires = 0)
+/// <param name="wrecks">How many can burn, each with two balls that stay, see Stay.</param>
+public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wrecks = 0)
 {
     struct Puff
     {
@@ -25,15 +26,31 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0)
         public float Born, Life, Radius;
         public Vector2 Wind;
         public uint Light, Shade;
+        public float From;
+        public int Wreck;
+    }
+
+    /// <summary>What a fire stays in front of: the foot of the windshield, and the top of the car.</summary>
+    struct Cabin
+    {
+        public Vector3 At, Ahead;
+        public float Top;
     }
 
     const float Drag = 3;                       // 1/s
+    const float Calm = .8f;                     // s that a ball of a fire burns, and then the wind takes it: it blows on smoke and not on flames
     readonly Puff[] _all = new Puff[capacity];
     int _made;
+    const float Dark = 1.7f;                    // m above where it burns from: a ball whose lower side is up here is all smoke, see BallPS
+    const float Gap = .05f;                     // m between fire and windshield, for the outline
+    readonly Cabin[] _cabins = new Cabin[wrecks];
+    readonly (Vector4 Place, float From, int Wreck)[] _still = new (Vector4, float, int)[wrecks * 2];
+    int _stills;
+    float _stilled = float.NegativeInfinity;    // when those were told
 
     public readonly Puffs? Others = others > 0 ? new(others) : null;
-    public readonly Puffs? Fires = fires > 0 ? new(fires) : null;
-    public int Capacity => _all.Length + (Others?.Capacity ?? 0) + (Fires?.Capacity ?? 0);
+    public readonly Puffs? Fires = fires > 0 ? new(fires, wrecks: wrecks) : null;
+    public int Capacity => _all.Length + _still.Length + (Others?.Capacity ?? 0) + (Fires?.Capacity ?? 0);
     /// <summary>How many there have been so far.</summary>
     public int Made => _made;
 
@@ -44,7 +61,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0)
     public void Clear()
     {
         Array.Clear(_all);
-        _made = 0;
+        _made = _stills = 0;
         Others?.Clear();
         Fires?.Clear();
     }
@@ -53,23 +70,58 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0)
     public void MoveOrigin(Vector2 by)
     {
         foreach (ref var p in _all.AsSpan()) p.At -= new Vector3(by, 0);
+        foreach (ref var s in _still.AsSpan(0, _stills)) s.Place -= new Vector4(by, 0, 0);
+        foreach (ref var c in _cabins.AsSpan()) c.At -= new Vector3(by, 0);
         Others?.MoveOrigin(by);
         Fires?.MoveOrigin(by);
     }
 
     /// <summary>radius: in meters, when it is biggest. No two puffs in a row come out the same.</summary>
-    public void Add(Vector3 at, Vector3 velocity, PuffKind kind, float life, float radius, float time, uint light = 0, uint shade = 0)
+    /// <param name="from">The height that a fire burns from: the further from there, the darker.</param>
+    public void Add(Vector3 at, Vector3 velocity, PuffKind kind, float life, float radius, float time, uint light = 0, uint shade = 0, float from = 0, int wreck = 0)
     {
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = _wind, Light = light, Shade = shade,
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * (kind == PuffKind.Fire ? .2f : .35f), Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + (kind == PuffKind.Fire ? .2f : .35f) * a), Wind = _wind, Light = light, Shade = shade, From = from, Wreck = wreck,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }
 
+    /// <summary>A ball of a fire that stays: to be told again in every step, and gone soon after the last one.</summary>
+    public void Stay(Vector3 at, float radius, float from, int wreck, float time)
+    {
+        if (time != _stilled) (_stills, _stilled) = (0, time);
+        if (_stills < _still.Length) _still[_stills++] = (new(at, radius), from, wreck);
+    }
+
+    /// <summary>Where the cabin of a wreck begins now. No fire of it gets behind there, also none that burns already: people sit there. Only smoke goes over the roof.</summary>
+    /// <param name="ahead">Of length 1.</param>
+    /// <param name="top">The height of the highest part of the car.</param>
+    public void Guard(int wreck, Vector3 at, Vector3 ahead, float top) => _cabins[wreck] = new() { At = at, Ahead = ahead, Top = top };
+
+    Vector3 InFront(Vector3 at, float radius, float from, int wreck)
+    {
+        ref readonly var c = ref _cabins[wreck];
+        float behind = radius + Gap - Vector3.Dot(at - c.At, c.Ahead);
+        if (behind <= 0 || c.Ahead == default) return at;
+        // level, so that it keeps its height, unless the car stands on its nose or its tail
+        float steep = Math.Clamp(MathF.Abs(c.Ahead.Z) * 10 - 8.5f, 0, 1);
+        float free = steep > 0 ? 0 : Math.Clamp((at.Z - radius - Math.Max(from + Dark, c.Top)) / .6f, 0, 1);
+        var way = c.Ahead with { Z = c.Ahead.Z * steep };
+        return at + way * (behind * (1 - free) / Vector3.Dot(way, c.Ahead));
+    }
+
     /// <summary>In m/s: how fast the heat of a fire takes a puff up.</summary>
-    static float Climb(PuffKind kind) => kind switch { PuffKind.Flame => 1f, PuffKind.Soot => 1.7f, _ => 0 };
+    static float Climb(PuffKind kind) => kind switch { PuffKind.Fire => 1.35f, _ => 0 };
+
+    /// <summary>As Steam.Bulk. One of a fire comes out of the others, and grows until it is thin smoke.</summary>
+    static float Bulk(PuffKind kind, float age)
+    {
+        if (kind != PuffKind.Fire) return Steam.Bulk(age);
+        float grown = Math.Min(.35f + age * 9, 1), gone = Math.Max(age - .72f, 0) / .28f;
+        return grown * (.52f + .48f * MathF.Pow(age, .8f)) * (1 - gone * gone);
+    }
 
     /// <summary>Writes every puff that shows at a time, oldest first, and returns how many. Those right in front of the eye are smaller.</summary>
     /// <param name="smoke">Only tire smoke, or all but that.</param>
@@ -84,13 +136,27 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0)
             if (age is < 0 or >= 1) continue;
             // the air stops it, and takes it along where it blows
             float own = (1 - MathF.Exp(-Drag * t)) / Drag;
-            var at = p.At + p.Velocity * own + new Vector3(p.Wind * (t - own), Climb(p.Kind) * t);
-            float radius = p.Radius * Steam.Bulk(age);
+            float smokes = Math.Max(t - Calm, 0);
+            var blown = p.Wind * (p.Kind == PuffKind.Fire ? smokes * smokes / (smokes + 1) : t - own);
+            var at = p.At + p.Velocity * own + new Vector3(blown, Climb(p.Kind) * t);
+            float radius = p.Radius * Bulk(p.Kind, age);
             if (p.Kind == PuffKind.Smoke) at.Z += radius * .7f;             // it sits on the ground
             radius *= Steam.NearEye(at, eye, p.Radius);
             if (radius < .005f) continue;
-            copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, i % 97), Light = p.Light, Shade = p.Shade };
+            float tell = i % 97;
+            if (p.Kind == PuffKind.Fire)
+            {
+                var front = InFront(at, radius, p.From, p.Wreck);
+                (tell, at) = (p.From - blown.Length() + front.Z - at.Z, front);         // it stays as dark as it was
+            }
+            copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, tell), Light = p.Light, Shade = p.Shade };
         }
+        if (smoke != true && time - _stilled < .1f)
+            foreach (var (place, from, wreck) in _still.AsSpan(0, _stills))
+            {
+                float radius = place.W * Steam.NearEye(new(place.X, place.Y, place.Z), eye, place.W);
+                if (radius >= .005f) copies[n++] = new() { Place = new(InFront(new(place.X, place.Y, place.Z), radius, from, wreck), radius), Info = new((float)PuffKind.Fire, from) };
+            }
         n += Others?.Write(copies[n..], time, eye, smoke) ?? 0;
         return n + (Fires?.Write(copies[n..], time, eye, smoke) ?? 0);
     }
