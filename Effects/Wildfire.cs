@@ -51,6 +51,9 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
     /// <summary>As its host tells it now.</summary>
     public void Follow(FireStart told) => Start = told;
 
+    /// <summary>What it takes, as its host tells it.</summary>
+    public void Take(Burning[] trees) => Trees = trees;
+
     /// <summary>fuels: all that can burn within Reach, in any order.</summary>
     public void Spread(IReadOnlyList<Fuel> fuels, EffectSettings s) => Trees = Spread(Start, fuels, s);
 

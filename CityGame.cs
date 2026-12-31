@@ -187,7 +187,11 @@ public sealed partial class CityGame : Game, ITogether
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
-        if (!_runs.Active && !mapOnly && !Beside.Alone) _begun = Task.Run(BeginCity);
+        if (!_runs.Active && !mapOnly && !Beside.Alone)
+        {
+            _begun = Task.Run(BeginCity);
+            Task.Run(() => SameWorld.Code.Value);
+        }
     }
 
     protected override void LoadContent()
@@ -286,7 +290,7 @@ public sealed partial class CityGame : Game, ITogether
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
-        Session?.Uses("city", texts);
+        MadeFrom(texts, region);
         TakeTank();
         Blow();
         LoadPeople();
@@ -303,6 +307,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 40;
         if (_night) _day.Set(21);
         Begin("start");
+        TellFiles();
         BeginRain();                                                         // it asks what is over the car
         yield return 10;
     }
@@ -587,7 +592,7 @@ public sealed partial class CityGame : Game, ITogether
             LoadPeople();
             var (things, palette) = (NewThings(source), ReadPalette());
             Finish(Show(source, things, _car.State.InWorld, palette, Surround(source, palette, things)));
-            Session?.Uses("city", texts);
+            MadeFrom(texts, region);
             NewTraffic();
             NewPeople();
             if (old.Length > 0) Problem($"changed, but shown with the model from before: {string.Join(", ", old)}. Take a picture with citycli, which builds it, and press H again");
@@ -891,6 +896,7 @@ public sealed partial class CityGame : Game, ITogether
     internal MapHand MapHand => _worldMap.Hand;
     internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
+    internal Surroundings Surroundings => _surroundings!;
     Point WindowSize => new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
 
     /// <summary>The pixel of the open map that shows this place.</summary>

@@ -37,6 +37,16 @@ public class TalkTests
     static readonly string Long = string.Join(' ', Enumerable.Range(1, 90).Select(i => $"word{i}"));
 
     [Fact]
+    public void A_talk_hides_the_kept_picture_of_dials_and_hints_and_they_come_back_after_it()
+    {
+        using var f = new Folder(NoFreeway);
+        f.Write("talks/test.txt", Talks.Replace("LONG", "Milk?"));
+        var told = f.Draw("kept-talk");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal(["before: talks False, hints True, faces True", "in the talk: talks True, hints False, faces False", "after: talks False, hints True, faces True"], told.Text.Split('\n'));
+    }
+
+    [Fact]
     public void A_gamepad_does_what_the_keys_do_in_a_talk_and_the_hint_names_its_button()
     {
         using var f = new Folder(NoFreeway);
