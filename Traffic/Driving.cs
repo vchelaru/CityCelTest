@@ -230,9 +230,9 @@ public sealed partial class Cars
             {
                 float reach = c.Kind.Half + u.Kind.Length / 2;
                 for (int i = u.SwingAt; i < u.Swings.Count; i += 4)
-                    if (Meets(way, new((float)(u.Swings[i].X - c.X), (float)(u.Swings[i].Y - c.Y), u.Swings[i].Z), reach, step) is var d) Keep(d - reach);
+                    if (Meets(way, new((float)(u.Swings[i].X - c.X), (float)(u.Swings[i].Y - c.Y), u.Swings[i].Z), reach, step) is >= 0 and var d) Keep(d - reach);
                 for (float s = 0; s < 9 && u.S + s < u.Route[u.At].Length; s += 1)
-                    if (Meets(way, Point(u, s, c.X, c.Y), wide, step) is var d) Keep(d - wide);
+                    if (Meets(way, Point(u, s, c.X, c.Y), wide, step) is >= 0 and var d) Keep(d - wide);
                 // one that stands there already waits, too: the turn was planned past it
                 void Keep(float d) { if (d > -reach + .01f && (d > 1 || c.Speed < .5f && !c.Turned) && d < c.Gap) (c.Gap, c.Blocker) = (Math.Max(d, 0), j); }
             }

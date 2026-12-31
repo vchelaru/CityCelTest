@@ -238,9 +238,8 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly List<(Road Road, string First, string Second, double Apart, double Least)> TooClose = new();
     /// <summary>Meters of all its lanes.</summary>
     public float Lanes { get; private set; }
-    /// <summary>Cars that are in it or on their way to it. More than one for each 30 m of its lanes would fill its streets up.</summary>
+    /// <summary>Cars that are in it or on their way to it.</summary>
     internal int Load;
-    internal bool Full => Load * 30 > Lanes;
 
     /// <summary>Takes away the lanes that lead over a gate where nothing goes on, and those that nobody comes to over one. to, from: the network that a gate leads to, and the one that cars come from. False when there are none.</summary>
     internal bool Close(Func<Gate, Network> to, Func<Gate, Network> from)

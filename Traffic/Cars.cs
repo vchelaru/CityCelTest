@@ -58,6 +58,7 @@ public sealed partial class Cars
     Luck _luck;
     Player _player;
     long _step;
+    int _here, _most = int.MaxValue;                       // cars in the world, and how many may be, by the lanes near the player
     int _searches;                                         // in this step
     /// <summary>The world, counted from 0,0. Without one, a car that was hit takes the ground beside its lane as free.</summary>
     public IWorld? World;
@@ -139,6 +140,7 @@ public sealed partial class Cars
         c.Route.AddRange(way);
         var net = way[^1].Network;
         c.GoalHub = net.Hub >= 0 ? net.Hub : _router.End(net.Freeway, Forward(way[^1]));
+        _here++;
         (c.At, c.S, c.Speed, c.Gas, c.Doing, c.Keep) = (0, s, speed, 0, Doing.Driving, true);
         Pose(c, true);
         (c.Still, c.StillX, c.StillY, c.Took, c.Needs, c.Stands) = (_step, c.X, c.Y, 0, 0, 0);
@@ -160,6 +162,7 @@ public sealed partial class Cars
         {
             (_nearX, _nearY) = (player.X, player.Y);
             Map.Near(player.X, player.Y, _set.ComeAt + 100, _near);
+            _most = Most();
         }
         if (jumped)
         {
@@ -201,16 +204,41 @@ public sealed partial class Cars
         }
     }
 
+    /// <summary>Meters of lane of a network for one car. 0: no limit.</summary>
+    float Each(Network n) => n.Hub >= 0 ? _set.TownEach : n.Divided ? _set.FreewayEach : _set.RoadEach;
+
+    /// <summary>More cars than one for each 30 m of its lanes would fill the streets of a town up. A road between towns is to be as quiet as its settings say.</summary>
+    bool Full(Network n) => n.Load * (n.Freeway >= 0 && Each(n) > 0 ? Each(n) : 30) > n.Lanes;
+
+    /// <summary>How many cars the lanes near the player hold: many in a town, few on a lonely road.</summary>
+    int Most()
+    {
+        if (_set.TownEach + _set.FreewayEach + _set.RoadEach == 0) return _cars.Length;
+        float reach = _set.ComeAt + 100, most = 0;
+        foreach (var n in _near)
+        {
+            if (Each(n) == 0) return _cars.Length;
+            foreach (var l in n.Links)
+            {
+                if (l.Kind != LinkKind.Lane) continue;
+                var p = l.At(l.Length / 2);
+                if (FromPlayer(l.X + p.X, l.Y + p.Y) < reach) most += l.Length / Each(n);
+            }
+        }
+        return Math.Min((int)MathF.Ceiling(most), _cars.Length);
+    }
+
     double FromPlayer(double x, double y) => Math.Sqrt((x - _player.X) * (x - _player.X) + (y - _player.Y) * (y - _player.Y));
 
     void Think(TrafficCar c)
     {
-        if (c.Doing != Doing.Away && !c.Keep && FromPlayer(c.X, c.Y) > _set.GoAt) Leave(c);
+        // one too many goes already where others appear
+        if (c.Doing != Doing.Away && !c.Keep && FromPlayer(c.X, c.Y) > (_here > _most ? _set.ComeAt : _set.GoAt)) Leave(c);
         switch (c.Doing)
         {
             case Doing.Away:
                 // one place is tried each time, far enough away not to be seen
-                if (_searches == 0 && _near.Count > 0) Appear(c, _set.ComeAt, Math.Min(_set.GoAt, _set.ComeAt + 250), false);
+                if (_searches == 0 && _near.Count > 0 && _here < _most) Appear(c, _set.ComeAt, Math.Min(_set.GoAt, _set.ComeAt + 250), false);
                 break;
             case Doing.Parked:
                 if (_step >= c.Until && _searches == 0) SetOff(c);
@@ -228,6 +256,7 @@ public sealed partial class Cars
     void Leave(TrafficCar c)
     {
         Forget(c);
+        if (c.Doing != Doing.Away) _here--;
         if (c.Goal != null) _taken.Remove(c.Goal);
         (c.Doing, c.Goal, c.GoalHub, c.Speed, c.Around, c.Why) = (Doing.Away, null, -1, 0, false, "not in the world");
         c.Route.Clear();
@@ -250,8 +279,11 @@ public sealed partial class Cars
     /// <summary>All cars around a player who has just come here.</summary>
     void Fill()
     {
-        foreach (var c in _cars)
+        int most = Math.Min(_most, _cars.Length);
+        if (most < _cars.Length) foreach (var c in _cars) if (!c.Keep) Leave(c);
+        for (int i = 0; i < most; i++)
         {
+            var c = _cars[i * _cars.Length / most];         // some of every kind
             if (c.Keep && c.Doing != Doing.Away) continue;
             Leave(c);
             for (int k = 0; k < 6 && c.Doing == Doing.Away; k++) Appear(c, Close, _set.ComeAt + 100, _luck.Share() < .25f);
@@ -264,10 +296,10 @@ public sealed partial class Cars
         for (int tries = 0; tries < 6; tries++)
         {
             float all = 0;
-            foreach (var n in _near) all += n.Lanes;
+            foreach (var n in _near) all += Holds(n);
             float pick = _luck.Share() * all;
             Network net = _near[0];
-            foreach (var n in _near) { net = n; if ((pick -= n.Lanes) < 0) break; }
+            foreach (var n in _near) { net = n; if ((pick -= Holds(n)) < 0) break; }
             if (parked)
             {
                 if (net.Spaces.Count == 0) continue;
@@ -280,6 +312,7 @@ public sealed partial class Cars
                 (c.At, c.S) = (0, space.In.Length);
                 Pose(c, true);
                 Park(c);
+                _here++;
                 return;
             }
             if (net.Links.Count == 0) continue;                                // a town without roads
@@ -288,12 +321,13 @@ public sealed partial class Cars
             var at = link.At(s);
             double x = link.X + at.X, y = link.Y + at.Y, far = FromPlayer(x, y);
             if (link.Kind != LinkKind.Lane || _luck.Share() * RoadMap.Longest > link.Length || far < from || far > to || !Room(x, y, 9 + link.Fastest * 1.2f)) continue;
-            if (net.Full || net.Freeway >= 0 && Map.Hub(_router.End(net.Freeway, Forward(link))).Full) continue;
+            if (Full(net) || net.Freeway >= 0 && Full(Map.Hub(_router.End(net.Freeway, Forward(link))))) continue;
             c.Route.Add(link);
             (c.At, c.S) = (0, s);
             if (!NewTrip(c)) { Leave(c); return; }
             (c.Took, c.Needs, c.Stands) = (0, 0, 0);
             c.Doing = Doing.Driving;
+            _here++;
             // slow enough for the crossing ahead
             c.Speed = Math.Min(link.Fastest * _set.Speed, MathF.Sqrt(2 * Brake * Math.Max(link.Length - s - c.Kind.Nose - 1, 0)));
             (c.Gas, c.Still, c.StillX, c.StillY) = (0, _step, x, y);
@@ -301,6 +335,8 @@ public sealed partial class Cars
             return;
         }
     }
+
+    float Holds(Network n) => Each(n) > 0 ? n.Lanes / Each(n) : n.Lanes;
 
     bool Room(double x, double y, float room)
     {
@@ -380,8 +416,8 @@ public sealed partial class Cars
                     var on = Map.From(goal);
                     if (on.Length > 0) goal = on[_luck.Below(on.Length)].To;
                 }
-            // nobody sets off to a town that is full
-            if (goal != here && (Map.Hub(goal).Full || _router.Toward(here, goal, out var first) && Map.Hub(_router.End(first.Freeway, first.Forward)).Full)) continue;
+            // nobody sets off to a town that is full, or over a road that is
+            if (goal != here && (Full(Map.Hub(goal)) || _router.Toward(here, goal, out var first) && (Full(Map.Hub(_router.End(first.Freeway, first.Forward))) || Each(Map.Freeway(first.Freeway)) > 0 && Full(Map.Freeway(first.Freeway))))) continue;
             if (c.Goal != null) _taken.Remove(c.Goal);
             (c.GoalHub, c.Goal) = (goal, null);
             if (Extend(c, not)) return true;
