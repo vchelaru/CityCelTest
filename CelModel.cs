@@ -665,7 +665,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None));
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None) { Name = Name });
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
@@ -693,7 +693,7 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly));
+        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly) { Name = Name });
         Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
         graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
         Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));

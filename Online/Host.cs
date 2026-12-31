@@ -153,12 +153,13 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent or Kind.Blaze) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
         if (kind == Kind.Paint && data.Length > LongestPaint || kind == Kind.Load && data.Length > 1) data = default;
         if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
+        if (kind == Kind.Blaze) return true;                             // asked of the host alone, who tells all if there is one
         var bytes = Message(n, kind, stamp, data);
         Remember(n, bytes);
         for (int i = 0; i < Players; i++) if (i != n || kind == Kind.Dent) _guests[i]?.Link.Say(bytes);                // a dent to whoever saw it too, who learns its place among the others from that
@@ -208,7 +209,7 @@ public sealed class Host : Party
         if (!home && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
         if ((Array.Find(_guests, Asked) ?? _asking.Find(Asked)) is not { } guest)
         {
-            if (files != _same.Files) { Refuse(Why.Files, nonce, from); return; }
+            if (files != _same.Files) { Refuse(Why.Files, nonce, from, new(files)); return; }
             _asking.RemoveAll(g => g.Who == who || Now - g.Link.Heard > Quiet);
             // who comes back gets the old place. Then one that is free, and one of somebody who is silent
             int n = Array.FindIndex(_guests, g => g?.Who == who);
@@ -234,7 +235,7 @@ public sealed class Host : Party
     /// <summary>A code as it is compared: typed in small letters, with or without the dash.</summary>
     internal static string Plain(string code) => new([.. code.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
 
-    void Refuse(Why why, ulong nonce, SocketAddress to)
+    void Refuse(Why why, ulong nonce, SocketAddress to, Same has = default)
     {
         if (Math.Floor(Now) != _second) (_second, _refused) = (Math.Floor(Now), 0);
         if (_refused++ >= Answers) return;
@@ -242,8 +243,9 @@ public sealed class Host : Party
         w.Byte((byte)Packet.Refuse);
         w.Long(nonce);
         w.Byte((byte)why);
+        if (why == Why.Files) w.Long(_same.Files);                      // older games don't read on
         Wire.Send(w.Written, to);
-        Note("join refused", to, $"why={why}");
+        Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}");
     }
 
     /// <summary>It has answered the Welcome, so it is where it says.</summary>

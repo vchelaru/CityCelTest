@@ -34,7 +34,7 @@ public class LandKeptTests
         Assert.Contains("Region.Hubs", made.Read.Keys);
     }
 
-    const string Towns = """
+    internal const string Towns = """
         hub Kaede x at 0,0
         road Omote main 0,0 -> 60,8 -> 115,40 -> 150,95
         road Ura street 40,4 -> 25,60 -> 50,105 -> 95,112 -> 137.3,68.4
@@ -45,7 +45,7 @@ public class LandKeptTests
         freeway Hidari x Momiji.Naname ahead -> Kaede.Omote back
 
         """;
-    const string Lands = """
+    internal const string Lands = """
         coast 3000,-3000 3000,4000
         plain 3 30
         ravines 3000 1500 1500
@@ -56,7 +56,7 @@ public class LandKeptTests
         road Hidari x country 6 0,900 within=300 -350,450 -> 0,0
         """;
 
-    static Region Read(string towns, string land)
+    internal static Region Read(string towns, string land)
     {
         var plan = RegionPlan.Parse(towns);
         plan.Land = CityFiles.Aside(() => new Landscape(new Land(land)));
