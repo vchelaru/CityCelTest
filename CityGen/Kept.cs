@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -16,19 +17,38 @@ public static class Kept
     public static string? Only { get; set; }
     /// <summary>The files that were not there or not up to date in this run.</summary>
     public static readonly List<string> Made = new();
+    static readonly ConcurrentDictionary<string, byte[]> _used = new();
+    /// <summary>A hash of what Folder gave the last time under this name, read or made. Null when nobody asked for it. The file may be another one by now.</summary>
+    public static byte[]? Used(string name) => _used.GetValueOrDefault(name);
 
     /// <summary>What a file holds. from: everything that it follows from.</summary>
-    public static byte[] Get(string name, IEnumerable<string> from, Func<byte[]> make) =>
-        Folder is not { } folder || Only is { } only && !from.Any(f => f.Contains(only)) ? make() : Get(folder, name, from, make);
+    public static byte[] Get(string name, IEnumerable<string> from, Func<byte[]> make)
+    {
+        if (Folder is not { } folder || Only is { } only && !from.Any(f => f.Contains(only))) return make();
+        var what = Get(folder, name, from, make);
+        _used[name] = SHA256.HashData(what);
+        return what;
+    }
 
     /// <summary>The same in this folder. Several threads and programs may read and write one file at once: each sees a whole one, the old or the new.</summary>
     public static byte[] Get(string folder, string name, IEnumerable<string> from, Func<byte[]> make)
     {
-        var path = Path.Combine(folder, name + ".bin");
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', from).Replace("\r", "")));
-        if (Read(path) is { } known && known.AsSpan().StartsWith(hash)) return known[hash.Length..];
+        var hash = Hash(from);
+        if (Known(folder, name, hash) is { } known) return known;
         var made = make();
         lock (Made) Made.Add(name);
+        Put(folder, name, hash, made);
+        return made;
+    }
+
+    public static byte[] Hash(IEnumerable<string> from) => SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', from).Replace("\r", "")));
+
+    /// <summary>What the file holds, if it was made from what this hash is of. Null otherwise.</summary>
+    public static byte[]? Known(string folder, string name, byte[] hash) => Read(Path.Combine(folder, name + ".bin")) is { } known && known.AsSpan().StartsWith(hash) ? known[hash.Length..] : null;
+
+    public static void Put(string folder, string name, byte[] hash, byte[] made)
+    {
+        var path = Path.Combine(folder, name + ".bin");
         var fresh = Path.Combine(folder, $"{name}.{Guid.NewGuid():N}.tmp");
         try
         {
@@ -40,7 +60,6 @@ public static class Kept
         {
             try { File.Delete(fresh); } catch (Exception f) when (f is UnauthorizedAccessException or IOException) { }
         }
-        return made;
     }
 
     /// <summary>Lets others put a new file in the place of this one meanwhile, which Windows would refuse them.</summary>

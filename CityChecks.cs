@@ -10,10 +10,11 @@ public static class CityChecks
 {
     const float Fast = 110 / 3.6f;
 
-    public static List<Mistake> Run(Region region, CarValues values, Handling handling)
+    public static List<Mistake> Run(Region region, CarValues values, Handling handling, IDriven? driven = null)
     {
         var world = new World(region);
         var map = new RoadMap(region);
+        var roads = Task.Run(() => Open(region, driven));                        // needs no ground, so it begins at once
         var networks = Task.Run(() => Networks(map).Count());                    // makes them, before several checks ask for them at once
         world.Make(Middles(region));
         networks.Wait();
@@ -21,7 +22,7 @@ public static class CityChecks
         Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
         var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(map)),
             Ask(() => CutOff(map)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
-        Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling));
+        Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(unreachable.GetAwaiter().GetResult());
@@ -437,13 +438,26 @@ public static class CityChecks
         }
     }
 
-    /// <summary>Drives every freeway both ways in both lanes, faster than the car can go.</summary>
-    public static IEnumerable<Mistake> Drive(Region region, World world, CarValues values, Handling handling)
+    /// <summary>Which roads were driven without trouble, by this car, as they and all beside them are now.</summary>
+    public interface IDriven
+    {
+        bool Has(Freeway road);
+        void Keep(Freeway road);
+    }
+
+    /// <summary>Drives every freeway both ways in both lanes, faster than the car can go. driven: it leaves those out, and learns which others had no trouble.</summary>
+    public static IEnumerable<Mistake> Drive(Region region, World world, CarValues values, Handling handling, IDriven? driven = null) => Drive(region, world, values, handling, driven, Open(region, driven));
+
+    static List<Freeway> Open(Region region, IDriven? driven) => region.Freeways.Where(f => driven?.Has(f) != true).ToList();
+
+    static IEnumerable<Mistake> Drive(Region region, World world, CarValues values, Handling handling, IDriven? driven, List<Freeway> roads)
     {
         // the inner lane is the only one of some roads
-        return region.Freeways.SelectMany(f => new[] { true, false }.SelectMany(forward => (f.Lanes == 1 ? new[] { 0 } : new[] { 1, 0 }).Select(lane => (Freeway: f, Forward: forward, Lane: lane)))).AsParallel().AsOrdered()
+        var troubles = roads.SelectMany(f => new[] { true, false }.SelectMany(forward => (f.Lanes == 1 ? new[] { 0 } : new[] { 1, 0 }).Select(lane => (Freeway: f, Forward: forward, Lane: lane)))).AsParallel().AsOrdered()
             .Select(d => (d.Freeway, Trouble: Drive(region, world, values, handling, d.Freeway, d.Forward, d.Lane))).Where(d => d.Trouble != null).ToList()
-            .DistinctBy(d => d.Freeway).Select(d => new Mistake(d.Freeway.Plan.Line, d.Trouble!));
+            .DistinctBy(d => d.Freeway).ToList();
+        if (driven != null) foreach (var f in roads.Except(troubles.Select(t => t.Freeway))) driven.Keep(f);
+        return troubles.Select(d => new Mistake(d.Freeway.Plan.Line, d.Trouble!));
     }
 
     static string? Drive(Region region, World world, CarValues values, Handling handling, Freeway f, bool forward, int lane)

@@ -198,6 +198,18 @@ public class PictureTests
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
+    /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the list: the command "same-world" with a folder, see Program.cs.</summary>
+    [Fact]
+    public void A_game_says_what_its_world_is_made_of_and_joins_no_other()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("same-world");
+        Assert.True(code == 0, text);
+        const string says = "The host's city is not the same as yours. Get the newest version of the game on both computers, without changes in its files, and start both again.";
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (another version of the city)", $"chosen: {says}", $"at the address: {says}",
+            "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
+    }
+
     /// <summary>For a picture of each page: the command "join" with "keys" or "pad" and a folder, see Program.cs. Two of its waits take their time: a host that doesn't answer is asked for 6 s.</summary>
     [Theory, InlineData("keys"), InlineData("pad")]
     public void Joins_from_the_list_and_at_an_address_with_a_code_and_hosts(string with)

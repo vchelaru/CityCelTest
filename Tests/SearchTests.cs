@@ -82,7 +82,7 @@ public class SearchTests
         old[17]--;
         wire.In.Enqueue((old, At("192.168.1.33")));
         search.Step(.1);
-        Assert.Equal(["Victor's game, 1 of 3 players: ", "Ben's game, 1 of 3 players: other city files", "Cleo's game, 3 of 3 players: full", "Dora's game, 1 of 3 players: another version of the game"],
+        Assert.Equal(["Victor's game, 1 of 3 players: ", "Ben's game, 1 of 3 players: another version of the city", "Cleo's game, 3 of 3 players: full", "Dora's game, 1 of 3 players: another version of the game"],
             search.Games.Select(g => $"{NearbyGames.Title(g)}: {NearbyGames.Reason(g)}"));
         Assert.Equal(At("192.168.1.30", 47800), search.Games.First().At);
         search.Step(20);                                                 // they are silent
