@@ -131,6 +131,16 @@ public class PictureTests
         Assert.Equal(["BatchKeyGroupedOrderer", .. new[] { "driving", "clouds", "haze", "car", "pause", "flying", "map" }.Select(s => $"{s}: 0 pixels differ of many, fewer draws")], text.Split('\n'));
     }
 
+    /// <summary>OwnDraws switches itself off when OpenGL or MonoGame isn't as it expects: then this says so, instead of the fast way being gone unseen.</summary>
+    [Fact]
+    public void Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlot on Main at 40 north = office\nlot on Main at 80 south = konbini", here: false);
+        var (text, code) = f.Draw("own-draws");
+        Assert.True(code == 0, text);
+        Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+    }
+
     [Fact]
     public void The_kept_picture_of_dial_faces_and_key_hints_is_what_Gum_would_draw()
     {

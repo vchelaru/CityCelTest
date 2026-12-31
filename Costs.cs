@@ -66,8 +66,8 @@ public sealed class Costs
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer)
     {
         _bytes += GC.GetAllocatedBytesForCurrentThread() - _before;
-        _draws += device.Metrics.DrawCount;
-        _triangles += device.Metrics.PrimitiveCount;
+        _draws += device.Metrics.DrawCount + renderer.Own.Draws;
+        _triangles += device.Metrics.PrimitiveCount + renderer.Own.Triangles;
         if (CelRenderer.Tally != null) _tally.Frame();
         if (_n != Warm + Counted - 1) return;
         renderer.Coloring = null;
