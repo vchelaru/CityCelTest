@@ -78,6 +78,19 @@ public class CloudTests
         Assert.Equal(100, before);
     }
 
+    [Fact]
+    public void Clouds_drift_on_from_where_they_are_when_the_wind_turns()
+    {
+        var sky = new CloudSkyNow();
+        sky.Begin(Plan.Sky);
+        for (int i = 0; i < 1200; i++) sky.Step(1 / 120f);
+        var before = sky.Drifted;
+        sky.Set(sky.Now.Toward(new(0, -3)));
+        Assert.Equal(before, sky.Drifted);
+        for (int i = 0; i < 120; i++) sky.Step(1 / 120f);
+        Assert.True(Vector2.Distance(before + new Vector2(0, -12), sky.Drifted) < .01f, $"from {before} to {sky.Drifted}");
+    }
+
     /// <summary>A line "model shrub mesh": it can be drawn, and there are balls in it that throw its shade. A shrub is no cloud, but as lumpy as one.</summary>
     [Fact]
     public void A_model_from_Blender_can_be_a_cloud()
@@ -238,8 +251,8 @@ public class CloudTests
     }
 
     [Theory]
-    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line 15: 'lumps' is missing")]
-    [InlineData("models rag shred", "models rug shred", "clouds.txt line 33: no model line above has the name 'rug'")]
+    [InlineData("model pile     lumps", "model pile     lump", "clouds.txt line 16: 'lumps' is missing")]
+    [InlineData("models rag shred", "models rug shred", "clouds.txt line 34: no model line above has the name 'rug'")]
     [InlineData("\nseed ", "\n# ", "clouds.txt has no seed")]
     public void A_mistake_is_told_with_its_line(string from, string to, string told) =>
         Assert.StartsWith(told, Assert.Throws<FormatException>(() => CloudPlan.Parse(Text.Replace(from, to))).Message);
