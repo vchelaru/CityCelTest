@@ -20,7 +20,7 @@ Before the sketch, read `WORLD.md`, the rules for how the world works, and in `W
 7. Put it on the land. Give its `town` line in `land.txt` the box that the streets need (`check` says when one leaves it), a height near the natural ones, and a `slope=` that ends before any river. `map <hub> --heights` shows all three. Let the main road reach the edge of that box and point where the freeway goes. Then `citycli compare <earlier plan> --land <earlier land.txt>` says which roads, rivers and other towns changed with it.
 8. Search the code for the old streets: `Places` in `CityRuns.cs`, `marks.txt`, `talks/`, tests, and the examples in the help.
 9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.
-10. Before anybody else looks at it, look at one picture from each end of every street by day, a drive in, and a drive at night. Ask of them: does the town's idea show in every section, does any building not belong, do rows look alike, is there an empty stretch?
+10. Before anybody else looks at it, run `citycli review <hub> --before <earlier plan>` and look at its sheets: one picture from each end of every street, and drives in with their dull stretches. Also drive once at night. Ask of them: does the town's idea show in every section, does any building not belong, do rows look alike, is there an empty stretch?
 
 As soon as the roads lie on the land, before any building is ordered, run `citycli check`. It finds dips, unreachable parking and things in the road, and says what to change. Run `dotnet test Tests --filter "RoadMapTests|RegionTests"` once before the merge.
 

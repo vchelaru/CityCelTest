@@ -54,6 +54,13 @@ static class City
         return $"{(m.Line.File == "" ? plan : Path.Combine(Path.GetDirectoryName(plan)!, m.Line.File).Replace('\\', '/'))}{(m.Line.Line > 0 ? $":{m.Line.Line}" : "")}: {m.Message}";
     }
 
+    /// <summary>The line of the road that a spot begins with, such as "Minami at 40 toward Sakura" or "Sakura.Ekimae at 10 ahead". That of nothing for a place on the land.</summary>
+    public static Written LineOf(Region region, string spot)
+    {
+        var name = spot.Split(' ')[0].Split('.');
+        return region.Plan.Freeways.Find(f => f.Name == name[0])?.Line ?? (name.Length == 2 ? region.Plan.Hubs.Find(h => h.Name == name[0])?.Roads.Find(r => r.Name == name[1])?.Line : null) ?? 0;
+    }
+
     /// <summary>A hub, or one section of it as Sakura/center. Null when there is no such one, and why.</summary>
     public static (string? Hub, string? Section, string? Wrong) Part(string? asked)
     {

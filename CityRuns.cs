@@ -475,6 +475,11 @@ public sealed class CityRuns
     /// <summary>Takes the pictures instead of files. Cell: where each goes.</summary>
     public Sheet? Sheet { get; init; }
     public Func<int, int> Cell { get; init; } = i => i;
+    /// <summary>With several sheets: on which one each picture goes, in place of Sheet.</summary>
+    public Func<int, Sheet>? On { get; init; }
+    /// <summary>Without dials, map and keys, as "plain" in a file of stage.</summary>
+    public bool Plain { get; init; }
+    internal Sheet? SheetNow => On != null && _shot >= 0 && _shot < _shots.Length ? On(_shot) : Sheet;
     /// <summary>With a sheet: also each picture as a file.</summary>
     public bool Singles { get; init; }
     readonly string[]? _only;
@@ -944,8 +949,8 @@ public sealed class CityRuns
         else if (_dir != null && _wait == (Film ? 0 : 1) && _shot < _shots.Length)
         {
             _seen?.Invoke(Capture.Pixels(device));
-            if (Sheet != null) Sheet.Add(device, Cell(_shot), Capture.Pixels(device));
-            if (Sheet != null && !Singles) { }
+            if (SheetNow is { } sheet) sheet.Add(device, Cell(_shot), Capture.Pixels(device));
+            if (SheetNow != null && !Singles) { }
             else if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
             else if (_shot == 0) Capture.Save(device, Picture!);
             if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");
