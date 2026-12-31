@@ -1,6 +1,7 @@
 using CarPhysics;
 using CityGen;
 using Effects;
+using Online;
 using Flat = System.Numerics.Vector2;
 using Flat3 = System.Numerics.Vector3;
 
@@ -19,11 +20,24 @@ sealed partial class CityGame
     {
         var s = _effects.Settings;
         if (Every(LookForTrees) && s.WildfireFrom > 0 && Falls == 0) _hitCars?.Light(LookForTrees, s.WildfireAfter, _setsOnFire ??= SetsOnFire);
-        if (_effects.Wildfires.Count == 0 || !Every(LookAtFires)) return;
+        if (_effects.Wildfires.Count + _asked.Count == 0 || !Every(LookAtFires)) return;
+        for (int i = _asked.Count - 1; i >= 0; i--)
+        {
+            Spread(_asked[i]);
+            if (_asked[i].Trees == null) continue;
+            _party?.Say(Kind.Blaze, Told(_asked[i]));
+            _asked.RemoveAt(i);
+        }
         foreach (var fire in _effects.Wildfires)
         {
-            fire.Pass(LookAtFires, Falls > 0);
-            if (fire.Trees == null) Spread(fire);
+            bool dry = fire.Start.Rain > fire.Start.Age;
+            fire.Pass(LookAtFires, OwnSky && Falls > 0);
+            if (fire.Trees == null)
+            {
+                Spread(fire);
+                if (fire.Trees != null) { _burnt.Add(fire); Tell(fire); }
+            }
+            else if (dry && fire.Start.Rain <= fire.Start.Age) Tell(fire);
             if (fire.Trees != null) foreach (ref readonly var b in fire.Trees.AsSpan()) _burnt.Burn(b.Fuel, fire.Level(b, s));
         }
 
@@ -48,7 +62,7 @@ sealed partial class CityGame
     internal void Burn(FireStart start)
     {
         Session?.Note(FormattableString.Invariant($"wildfire at={start.X / 4f:F1},{start.Y / 4f:F1} tree={start.Trunk} wind={start.Wind.X:F1},{start.Wind.Y:F1}"));
-        _effects.Wildfires.Add(new(start, CarPhysics.Car.Near(new(start.X / 4f, start.Y / 4f))));
+        (OwnSky ? _effects.Wildfires : _asked).Add(At(start));
     }
 
     /// <summary>Where it stands in the world, for pictures.</summary>
@@ -64,7 +78,6 @@ sealed partial class CityGame
         foreach (var other in _effects.Wildfires)
             if (other.Trees is { } taken) trees.RemoveAll(t => Array.Exists(taken, b => (b.Fuel.X, b.Fuel.Y, b.Fuel.Trunk) == (t.X, t.Y, t.Trunk)));
         fire.Spread(trees, _effects.Settings);
-        _burnt.Add(fire);
         Session?.Note($"wildfire takes {fire.Trees!.Length} trees");
     }
 
@@ -120,10 +133,68 @@ sealed partial class CityGame
         foreach (var f in _shines) lights.Fires.Add(f);
     }
 
-    /// <summary>All trees are whole again.</summary>
+    /// <summary>R and H make all trees whole. With others that is for the host to do.</summary>
     void PutOut()
     {
+        if (!OwnSky) return;
+        AllWhole();
+        if (_party is Host host) host.Say(Kind.Blaze, []);
+    }
+
+    void AllWhole()
+    {
+        _asked.Clear();
         _effects.Wildfires.Clear();
         _burnt.Clear();
+    }
+
+    // ------------------------------------------------------------ with others: the host's fires burn for all
+    readonly List<Wildfire> _asked = [];                                // that a wreck here began, until the host is told
+
+    static Wildfire At(FireStart start) => new(start, CarPhysics.Car.Near(new(start.X / 4f, start.Y / 4f)));
+
+    static byte[] Told(Wildfire fire)
+    {
+        var s = fire.Start;
+        return new Blaze(s.X, s.Y, s.Trunk, s.Wind, s.Age, s.Rain, [.. fire.Trees!.Select(b => new Blaze.Tree(b.Fuel.X, b.Fuel.Y, b.Fuel.Trunk,
+            b.Fuel.At + new Flat3(fire.Origin.X - b.Fuel.X / 4f, fire.Origin.Y - b.Fuel.Y / 4f, 0), b.Fuel.High, b.Fuel.Wide, b.At))]).Bytes();
+    }
+
+    void Tell(Wildfire fire)
+    {
+        if (_party is Host host && fire.Trees!.Length > 0) host.Say(Kind.Blaze, Told(fire));
+    }
+
+    /// <summary>All that burns and has burnt, for one who has just come.</summary>
+    void TellFires(int player)
+    {
+        if (_party is not Host host) return;
+        foreach (var fire in _effects.Wildfires) if (fire.Trees is { Length: > 0 }) host.SayTo(player, Kind.Blaze, Told(fire));
+    }
+
+    /// <summary>The host tells of a fire, or somebody asks the host for one.</summary>
+    void Burns(in Happening h)
+    {
+        if (!OwnSky && h.Data.Length == 0) { AllWhole(); return; }
+        if (Blaze.Read(h.Data) is not { } b || b.X / 4.0 is var x && b.Y / 4.0 is var y && _party!.Land is var land && (x < land.X0 || x > land.X1 || y < land.Y0 || y > land.Y1)) return;
+        var start = new FireStart(b.X, b.Y, b.Trunk, b.Wind, b.Age, b.Rain);
+        var fires = _effects.Wildfires;
+        if (!OwnSky && fires.Find(f => (f.Start.X, f.Start.Y, f.Start.Trunk) == (b.X, b.Y, b.Trunk)) is { } same) { same.Follow(start); return; }
+        if (OwnSky)
+        {
+            // the same wreck may have lit one here too
+            var s = _effects.Settings;
+            if (Falls > 0 || b.Trees.Length > s.WildfireLargest || fires.Exists(f => f.Start.Age < 30 && Flat.Distance(new((f.Start.X - b.X) / 4f, (f.Start.Y - b.Y) / 4f), default) < 2 * s.WildfireFrom)) return;
+            start = start with { Age = 0, Rain = float.PositiveInfinity };
+        }
+        var fire = At(start);
+        var trees = b.Trees.Where(t => !OwnSky || !fires.Exists(f => f.Trees is { } taken && Array.Exists(taken, o => (o.Fuel.X, o.Fuel.Y, o.Fuel.Trunk) == (t.X, t.Y, t.Trunk))))
+            .Select(t => new Wildfire.Burning(new(t.X, t.Y, t.Trunk, t.Foot + new Flat3(t.X / 4f - fire.Origin.X, t.Y / 4f - fire.Origin.Y, 0), t.High, t.Wide), t.At, 0)).ToArray();
+        if (trees.Length == 0 || (trees[0].Fuel.X, trees[0].Fuel.Y, trees[0].Fuel.Trunk) != (b.X, b.Y, b.Trunk)) return;
+        fire.Take(trees);
+        fires.Add(fire);
+        _burnt.Add(fire);
+        Session?.Note($"wildfire of player {h.From + 1} takes {trees.Length} trees");
+        Tell(fire);
     }
 }

@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />
-    <EmbeddedResource Include="Template/*" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Template/*;DrivesKept.cs" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../CityCelTest.csproj" />
     <InternalsVisibleTo Include="CityCli.Tests" />
   </ItemGroup>

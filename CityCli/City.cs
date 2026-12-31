@@ -62,8 +62,15 @@ static class City
     /// <summary>The car that the game drives.</summary>
     public static (CarValues Values, Handling Handling) Car()
     {
+        var texts = CarTexts();
+        return (CarValues.Parse(texts[1]), Handling.Parse(texts[0]));
+    }
+
+    /// <summary>handling.txt and the file of that car.</summary>
+    public static string[] CarTexts()
+    {
         string Read(params string[] file) => File.ReadAllText(Path.Combine(file.Prepend(CityFiles.Root).ToArray()));
-        var handling = Handling.Parse(Read("handling.txt"));
-        return (CarValues.Parse(Read("cars", handling.Car + ".txt")), handling);
+        var handling = Read("handling.txt");
+        return [handling, Read("cars", Handling.Parse(handling).Car + ".txt")];
     }
 }

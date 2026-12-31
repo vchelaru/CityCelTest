@@ -290,6 +290,7 @@ public sealed partial class CityGame
             _hostHas = Made();                                           // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
             ShareTraffic();
+            AllWhole();
             _pause.Show(false);
             Session?.Note("joined");
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -332,6 +333,7 @@ public sealed partial class CityGame
                 if (h.Old || h.From == Me) break;
                 Notify($"{name} is here", $"player {h.From + 1} is here");
                 _shared?.Tell(h.From);
+                TellFires(h.From);
                 break;
             case Kind.Dent: _shared?.Take(h); break;
             case Kind.Mends: _shared?.Mend(h); break;
@@ -339,6 +341,7 @@ public sealed partial class CityGame
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
+            case Kind.Blaze: Burns(h); break;
             case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same; CompareFiles(); } break;
             case Kind.Car or Kind.Hit or Kind.Paint or Kind.Load when h.From != Me: OtherDid(h); break;
         }

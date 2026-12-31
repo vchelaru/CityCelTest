@@ -4,4 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Part of the hash of what citycli knows of its test drives, see DrivesKept -->
+    <EmbeddedResource Include="*.cs" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
