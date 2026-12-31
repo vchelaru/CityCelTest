@@ -376,3 +376,23 @@
   under: ground or rail at -2048.00,2048.00,0.00 turn 0, hit -1424.838,2716.000,137.592, 138.6 m away, Aozora at 2720 toward Tenjin, surfaces: leaf_dark of ground or rail +0 mm lift 0 mm, light: faces the sun 0.91, lies 0.63, before the sun: ground or rail after 3.44 m
   view: eye=-1290.5118,2683.1436,128.6472 way=-0.978484,0.193664,-0.071158 wide=69.98 window=1280,720 mouse=681,235 hour=12.7351 car=-1296.986,2684.425,888.805 shades=-1024,2560
   weather: cloudy=0 foot=680 wind=0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=0,0 drifted=604.08,10072.03 flash=none last=1363.67 commit=fc39b47bb3531725b9a22bdb5c6eb757830700c8
+
+91 fixed: the smoke of a truck began at a fixed place beside the undamaged truck, .35 m from it and .7 m from a crushed one. It comes out of the bent front corner now
+  under: ground or rail at -4096.00,-1024.00,341.00 turn 0, hit -4509.446,-1299.959,341.140, 12.4 m away, Yunohana.Yukemuri at 141 south, surfaces: concrete of ground or rail +0 mm lift 17 mm; grass of ground or rail +0 mm lift 0 mm, light: faces the sun 0.65, lies 0.65, before the sun: nothing
+  view: eye=-4497.7495,-1296.5487,343.3698 way=-0.992403,0.030681,-0.119143 wide=69.98 window=1512,949 mouse=410,551 hour=14.3844 car=-4504.646,-1296.335,1258.228 shades=-4608,-1024
+  weather: cloudy=0 foot=680 wind=0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=0,0 drifted=13101.43,15070.97 flash=none last=2559.59 commit=fc39b47bb3531725b9a22bdb5c6eb757830700c8
+
+92 open
+  under: tsumairi at 1856.29,-2124.23,14.04 turn 112, hit 1857.261,-2125.095,14.642, 10.4 m away, Jokamachi.Honmachi at 95 right, surfaces: leaf of tsumairi +0 mm lift 0 mm; wood of tsumairi +11 mm lift 0 mm, light: faces the sun -0.50, lies -0.26, before the sun: tsumairi after 0.69 m
+  view: eye=1858.7284,-2114.9563,16.4000 way=0.368728,-0.917624,-0.148340 wide=69.98 window=1280,720 mouse=1161,403 hour=20.4635 car=1860.966,-2120.524,-68.108 shades=2048,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=703.414,281.366 flash=none last=never commit=f0dc5de3bf8d7be805bb3f54693fc705409ede74
+
+93 open
+  under: machiya_64 at 1859.30,-2130.79,14.05 turn 112, hit 1860.215,-2131.497,14.334, 16.7 m away, Jokamachi.Honmachi at 102 right, surfaces: wood of machiya_64 +0 mm lift 0 mm, light: faces the sun 0.67, lies 0.67, before the sun: machiya_64 after 0.08 m
+  view: eye=1858.7284,-2114.9563,16.4000 way=0.368727,-0.917625,-0.148340 wide=69.98 window=1280,720 mouse=913,342 hour=20.4769 car=1860.966,-2120.524,-68.108 shades=2048,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=719.291,287.716 flash=none last=never commit=f0dc5de3bf8d7be805bb3f54693fc705409ede74
+
+94 open: the arch glows whole at night, as a lit sign does (NightPaint.Roadside)
+  under: arch_45_城下町 at 1909.47,-2023.15,13.90 turn 122, hit 1911.611,-2026.351,19.484, 29.4 m away, Jokamachi.Ote at 48 left, surfaces: vermilion of arch_45_城下町 +0 mm lift 0 mm, light: faces the sun -0.64, lies -0.64, before the sun: arch_45_城下町 after 0.37 m
+  view: eye=1929.0667,-2002.8468,16.4350 way=-0.383946,-0.911362,-0.148343 wide=69.98 window=1280,720 mouse=870,121 hour=20.1879 car=1926.737,-2008.376,-112.845 shades=2048,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=344.743,137.897 flash=none last=never commit=f0dc5de3bf8d7be805bb3f54693fc705409ede74

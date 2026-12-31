@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-smoke-and-steam/mark91-before-after.jpg"><img src="2026-12-31-smoke-and-steam/mark91-before-after.jpg" width="480" alt="Mark 91: the smoke of a crushed truck comes out of its bent front corner. Before (left) and after (right), also on its side"></a><br>
+Mark 91: the smoke of a crushed truck comes out of its bent front corner. Before (left) and after (right), also on its side
+
 ## 2026-12-29
 
 <a href="2026-12-29-smoke-and-steam/head-on-before-after.jpg"><img src="2026-12-29-smoke-and-steam/head-on-before-after.jpg" width="480" alt="Tire smoke in a head-on hit: before and after"></a><br>

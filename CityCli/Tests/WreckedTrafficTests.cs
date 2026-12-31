@@ -208,14 +208,17 @@ public class WreckedTrafficTests
         var kind = Traffic.CarKind.All.First(k => k.Model == name);
         var bent = new BentCar(CityFiles.Model(kind.Model), kind, Colors);
         var f = bent.Body.Form;
-        Blow front = new(new(kind.Nose, 0, .5f), new(-1, 0, 0), 18, 1.4f, .75f), side = new(new(kind.Front, -kind.Half, .5f), new(0, 1, 0), 18, 1.4f, .75f), rear = new(new(kind.Tail, 0, .5f), new(1, 0, 0), 18, 1.4f, .75f);
+        Blow front = new(new(kind.Nose, 0, .5f), new(-1, 0, 0), 18, 1.4f, .75f), side = new(new(kind.Front, -kind.Half, .5f), new(0, 1, 0), 18, 1.4f, .75f), rear = new(new(kind.Tail, 0, .5f), new(1, 0, 0), 18, 1.4f, .75f),
+            corner = new(new(kind.Nose, -kind.Half, .5f), Flat3.Normalize(new(-1, 1, 0)), 18, 1.4f, .75f);
         Quaternion Around(Flat3 axis, float degrees) => Quaternion.CreateFromAxisAngle(axis, degrees * MathF.PI / 180);
         Quaternion[] turns = [Quaternion.Identity, Around(Flat3.UnitX, 90), Around(Flat3.UnitX, -90), Around(Flat3.UnitX, 180), Around(Flat3.UnitX, 20), Around(Flat3.UnitY, 12), Around(Flat3.UnitY, 90), Around(Flat3.UnitY, -90)];
         Flat[] winds = [default, new(-12, 0), new(12, 0), new(0, 12), new(0, -12), new(-9, 9), new(-9, -9)];
-        foreach (var blow in new[] { front, side, rear })
+        if (name.Contains("truck")) winds = [.. winds, new(9, 9), new(9, -9), .. Enumerable.Range(0, 8).Select(k => 3 * new Flat(MathF.Cos(k * MathF.PI / 4), MathF.Sin(k * MathF.PI / 4)))];
+        float wreckedAt = Traffic.TrafficSettings.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "traffic.txt"))).WreckedAt / 3.6f;
+        foreach (var blow in new[] { front, side, side with { At = new(kind.Front, kind.Half, .5f), Way = new(0, -1, 0) }, corner, rear })
         {
             var s = new Stand(name);
-            var car = new CarDamage(bent.Body);
+            var car = new CarDamage(bent.Body) { GivesUp = wreckedAt, Holds = 1.3f };
             for (int i = 0; i < 7; i++)
             {
                 s.Things.Hurt!(s.Car, blow);
@@ -226,12 +229,25 @@ public class WreckedTrafficTests
             // the panes in front, whole and as they are now: the cabin is behind them
             var glass = Enumerable.Range(0, bent.Body.Corners.Length).Where(c => bent.Body.StuffOf[c / 3] == Stuff.Glass).Select(c => bent.Body.Corners[c]).Distinct().SelectMany(c => new[] { bent.Body.Rest[c], car.Now[c] }).ToArray();
             bool InCabin(Flat3 p) => MathF.Abs(p.Y) < f.Width / 2 && p.Z > .3f && p.Z < f.Roof && p.X > -.3f && glass.Any(g => g.Z >= p.Z && g.X > p.X);
+            // the smoke of a truck comes out of the bent bodywork below the cab. A plane has to be between every whole ball and all of the cab as it is now: its panes, and the bodywork from their lower edge up
+            var drawn = Enumerable.Range(0, bent.Body.Triangles).Where(t => !car.Gone(t)).ToArray();
+            int[] Of(int t) => bent.Body.Corners[(t * 3)..(t * 3 + 3)];
+            float sill = drawn.Where(t => bent.Body.StuffOf[t] == Stuff.Glass).SelectMany(Of).Min(i => car.Now[i].Z);
+            var cab = drawn.SelectMany(Of).Distinct().Where(i => bent.Body.PartOf[i] == Part.Body && car.Now[i].Z >= sill).Select(i => car.Now[i]).ToArray();
+            var reach = Array.ConvertAll(Ways, w => cab.Max(p => Flat3.Dot(p, w)));
+            bool Clear(Flat3 at, float radius)
+            {
+                at.Z += car.Lies.Down;                                       // the body is drawn so much lower
+                for (int i = 0; i < Ways.Length; i++) if (Flat3.Dot(at, Ways[i]) - radius >= reach[i]) return true;
+                return false;
+            }
             // every ball, how far it reaches back and to the sides counted, also when it is smoke by now
             void Outside(List<(PuffKind Kind, bool Burns, Flat3 At, float Radius)> puffs, string where)
             {
                 foreach (var p in puffs)
                 {
                     if (p.Kind != PuffKind.Fire) continue;
+                    if (name.Contains("truck")) { Assert.True(Clear(p.At, p.Radius), $"{where}: {p}"); continue; }
                     foreach (var to in new Flat3[] { default, -Flat3.UnitX, Flat3.UnitY, -Flat3.UnitY, -Flat3.UnitZ, Flat3.UnitZ, new(-.7f, 0, -.7f), new(-.7f, 0, .7f) })
                         Assert.False(InCabin(p.At + to * p.Radius), $"{where}: {p}");
                     // smoke may be above the roof, but fire stays ahead of all panes
@@ -272,6 +288,74 @@ public class WreckedTrafficTests
             // and it begins there, not only because it is held back
             Assert.All(s.Light(), l => Assert.True(l.X - 12 > glass.Max(g => g.X), $"{name}, hit {blow.Way}: {l}"));
         }
+    }
+
+    /// <summary>All around in steps of 15 degrees, and up and down in steps of 3.</summary>
+    static readonly Flat3[] Ways = [.. from up in Enumerable.Range(-30, 61) from around in Enumerable.Range(0, 24) let a = up * MathF.PI / 60 let b = around * MathF.PI / 12 select new Flat3(MathF.Cos(a) * MathF.Cos(b), MathF.Cos(a) * MathF.Sin(b), MathF.Sin(a))];
+
+    /// <summary>Mark 91: the smoke of a crushed truck stood on the ground beside it. However a car is bent and lies, each new ball touches its bodywork as it is drawn, ahead of the middle.</summary>
+    [Theory, MemberData(nameof(Kinds))]
+    public void Smoke_and_fire_come_out_of_the_bent_bodywork(string name)
+    {
+        const float apart = .05f;                                            // m
+        var kind = Traffic.CarKind.All.First(k => k.Model == name);
+        var bent = new BentCar(CityFiles.Model(kind.Model), kind, Colors);
+        var settings = Traffic.TrafficSettings.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "traffic.txt")));
+        Blow At(float x, float y, Flat3 way, float speed) => new(new(x, y, .5f), Flat3.Normalize(way), speed, 1.4f, .75f);
+        (string, Blow, int)[] hits =
+        [
+            ("front, hard", At(kind.Nose, 0, new(-1, 0, 0), 60), 1), ("front", At(kind.Nose, 0, new(-1, 0, 0), 16), 7), ("front, light", At(kind.Nose, 0, new(-1, 0, 0), 8), 40),
+            ("right corner", At(kind.Nose, -.5f, new(-1, 0, 0), 16), 7), ("across the right corner", At(kind.Nose, -kind.Half, new(-1, 1, 0), 16), 7), ("across the left corner", At(kind.Nose, kind.Half, new(-1, -1, 0), 16), 7),
+            ("right side", At(kind.Front, -kind.Half, new(0, 1, 0), 16), 7), ("left side", At(kind.Front, kind.Half, new(0, -1, 0), 16), 7), ("rear", At(kind.Tail, 0, new(1, 0, 0), 16), 7),
+        ];
+        Quaternion Around(Flat3 axis, float degrees) => Quaternion.CreateFromAxisAngle(axis, degrees * MathF.PI / 180);
+        Quaternion[] turns = [Quaternion.Identity, Around(Flat3.UnitZ, 130), Around(Flat3.UnitX, 90), Around(Flat3.UnitX, -90), Around(Flat3.UnitX, 180), Around(Flat3.UnitY, 90), Around(Flat3.UnitY, -90)];
+        foreach (var (what, blow, times) in hits)
+        {
+            var s = new Stand(name);
+            var car = new CarDamage(bent.Body) { GivesUp = settings.WreckedAt / 3.6f, Holds = 1.3f };
+            for (int i = 0; i < times; i++)
+            {
+                s.Things.Hurt!(s.Car, blow);
+                car.Take(new(blow.At, blow.Way, blow.Speed, blow.Wide, blow.High));
+            }
+            s.Hit.Follow(true);
+            Assert.True(s.Told is [true], $"{name}, {what}");
+            foreach (var turn in turns)
+                foreach (var wind in new Flat[] { new(0, 3), new(0, -3) })
+                {
+                    s.Things.Drive(s.Car, default, new(12, 0, 2), turn, default);
+                    s.Effects.Puffs.Clear();
+                    s.Effects.Puffs.Wind = wind;
+                    for (int i = 0; i < 120; i++) s.Hit.Burn(s.Effects);
+                    var seen = new List<(PuffKind Kind, bool Burns, Flat3 At, float Radius)>();
+                    s.See(seen);
+                    Assert.True(seen.Count >= 3);
+                    foreach (var p in seen)
+                    {
+                        var at = p.At + new Flat3(0, 0, car.Lies.Down);           // the body is drawn so much lower
+                        float gap = Near(car, at) - p.Radius;
+                        Assert.True(gap < apart && at.X > 0, $"{name}, {what}, turned {turn}, wind {wind}: {gap:0.00} m from the bodywork, {p}");
+                    }
+                }
+        }
+    }
+
+    /// <summary>From a place to the closest bodywork that is still there.</summary>
+    static float Near(CarDamage car, Flat3 p)
+    {
+        float best = float.MaxValue;
+        for (int t = 0; t < car.Body.Triangles; t++)
+        {
+            if (car.Gone(t)) continue;
+            Flat3 a = car.Now[car.Body.Corners[t * 3]], b = car.Now[car.Body.Corners[t * 3 + 1]], c = car.Now[car.Body.Corners[t * 3 + 2]], n = Flat3.Cross(b - a, c - a);
+            var on = p - n * (Flat3.Dot(p - a, n) / Math.Max(n.LengthSquared(), 1e-12f));
+            bool inside = n.LengthSquared() > 1e-12f && Left(a, b) && Left(b, c) && Left(c, a);
+            best = MathF.Min(best, inside ? Flat3.Distance(p, on) : MathF.Min(Side(a, b), MathF.Min(Side(b, c), Side(c, a))));
+            bool Left(Flat3 u, Flat3 v) => Flat3.Dot(Flat3.Cross(v - u, on - u), n) >= 0;
+            float Side(Flat3 u, Flat3 v) => Flat3.Distance(p, u + (v - u) * Math.Clamp(Flat3.Dot(p - u, v - u) / MathF.Max((v - u).LengthSquared(), 1e-12f), 0, 1));
+        }
+        return best;
     }
 
     [Fact]

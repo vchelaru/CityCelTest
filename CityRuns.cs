@@ -195,6 +195,13 @@ public sealed class CityRuns
         new("smoke_side", "wreck, wind 3.6 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 3.6f, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
         new("smoke_side_strong", "wreck, wind 12 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 12, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
         new("smoke_calm", "wreck, wind 1 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 1, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
+        new("smoke_truck", "a small truck that is a wreck, from its left", 0, 0, 0, Beside: new(6.6f, 4.6f, 2.3f), Talk: g => Ruined(g, "truckbody", true) && Smokes(g, 3, -90) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_truck_side", "the same, from its right", 0, 0, 0, Talk: g => Smokes(g, .3f, -90), Stays: true, Beside: new(1.6f, -6.4f, 1.8f), Hits: true),
+        new("smoke_truck_front", "the same, from ahead", 0, 0, 0, Talk: g => Smokes(g, .3f, -90), Stays: true, Beside: new(6, -2.6f, 2), Hits: true),
+        new("smoke_truck_down", "the same, on its left side", 0, 0, 0, Talk: g => Lies(g, -90), Stays: true, Beside: new(5.5f, -5, 2.6f), Hits: true),
+        new("smoke_boxtruck", "a delivery truck that is a wreck", 0, 0, 0, Beside: new(8.6f, -5.6f, 2.6f), Talk: g => Ruined(g, "carbody_boxtruck", false) && Smokes(g, 3, -90) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_hood", "a car with a hood that is a wreck", 0, 0, 0, Beside: new(5.2f, -4.2f, 2), Talk: g => Ruined(g, "carbody", true) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
+        new("smoke_hood_down", "the same, on its left side", 0, 0, 0, Talk: g => Lies(g, -90), Stays: true, Beside: new(5.5f, -5, 2.6f), Hits: true),
         new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Wild(g, 0, -4029.5f, 973.25f, 3)),
         new("wild_1", "10 s", 0, 0, 0, Talk: g => Wild(g, 10), Stays: true),
         new("wild_2", "25 s", 0, 0, 0, Talk: g => Wild(g, 15), Stays: true),
@@ -373,6 +380,14 @@ public sealed class CityRuns
         var (sin, cos) = MathF.SinCos(game.Bashed!.Heading + degrees * MathF.PI / 180);
         game.Blow(new Flat(cos, sin) * speed);
         for (int i = 0; i < 300; i++) game.Drive(default, 1 / 60f);
+        return true;
+    }
+
+    /// <summary>The last one that was hit is turned over, so many degrees to its right, and smokes for 5 s.</summary>
+    static bool Lies(CityGame game, float degrees)
+    {
+        var hold = game.TurnOver(game.Bashed!, degrees * MathF.PI / 180);
+        for (int i = 0; i < 300; i++) { game.Drive(default, 1 / 60f); hold(); }
         return true;
     }
 

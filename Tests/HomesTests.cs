@@ -118,6 +118,32 @@ public class HomesTests
         Assert.Contains(lots, l => Edge(l) == "edge_plaster");
     }
 
+    /// <summary>Slabs over the gutter and the stone step lie where the model has its door.</summary>
+    [Fact]
+    public void Slabs_and_steps_lie_before_the_door()
+    {
+        int slabs = 0, steps = 0;
+        foreach (var s in Old("homes=craft").Sections.Where(s => s.Title.StartsWith("lot ")))
+        {
+            if (s.Pieces.Find(p => Catalog.IsBuilding(p.Name) && Catalog.Door(p.Name) != 0) is not { Name: not null } house) continue;
+            double door = Catalog.Door(house.Name);
+            bool north = s.On!.Value.Road.Name == "Main";
+            bool Before(double x, double y) => Math.Abs(Math.Abs(north ? y - house.Y : x - house.X) - door) < .1;
+            var over = s.Marks.Where(m => m.Kind == "slab").ToList();
+            if (over.Count > 0)
+            {
+                slabs++;
+                Assert.True(Before(over.Average(m => (m.Area.X0 + m.Area.X1) / 2), over.Average(m => (m.Area.Y0 + m.Area.Y1) / 2)), $"{s.Title}: slabs beside the door of {house.Name}");
+            }
+            foreach (var p in s.Pieces.Where(p => p.Name == "step"))
+            {
+                steps++;
+                Assert.True(Before(p.X, p.Y), $"{s.Title}: the step beside the door of {house.Name}");
+            }
+        }
+        Assert.True(slabs > 5 && steps > 2, $"{slabs} with slabs, {steps} steps");
+    }
+
     /// <summary>They stand in the line of the walls, where nothing else gives light: no shops, no street lamps.</summary>
     [Fact]
     public void Samurai_have_a_stone_lantern_about_every_30_m()

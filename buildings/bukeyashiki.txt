@@ -3,6 +3,7 @@ width   15
 depth   12.5
 beside  0.3
 front   0.3
+door    3
 paving  pave_stone
 
 # The names of the colors are in materials.txt. wall: of the wall along the street.

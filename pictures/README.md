@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Performance](performance.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Playground](playground.md) · [Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Playground](playground.md)
+
+<a href="playground.md"><img src="2026-12-31-playground/derby-driving.jpg" width="360" alt="Derby arena mock, driving on the floor between pillars and things to push"></a>
 
 ## [Towns](towns.md)
 
@@ -11,6 +15,10 @@ Click a topic to see all its pictures, newest first.
 ## [Performance](performance.md)
 
 <a href="performance.md"><img src="2026-12-31-performance/fw-ramp-band.jpg" width="360" alt="Rails along a road as one model for several pieces: before, after and the difference times 20, enlarged four times. Single points on the edges of rails differ"></a>
+
+## [Smoke and steam](smoke-and-steam.md)
+
+<a href="smoke-and-steam.md"><img src="2026-12-31-smoke-and-steam/mark91-before-after.jpg" width="360" alt="Mark 91: the smoke of a crushed truck comes out of its bent front corner. Before (left) and after (right), also on its side"></a>
 
 ## [Roads](roads.md)
 
@@ -80,10 +88,6 @@ Click a topic to see all its pictures, newest first.
 
 <a href="people.md"><img src="2026-12-29-people/sakura-at-night.jpg" width="360" alt="People in a quiet street at night (switched off for now)"></a>
 
-## [Smoke and steam](smoke-and-steam.md)
-
-<a href="smoke-and-steam.md"><img src="2026-12-29-smoke-and-steam/head-on-before-after.jpg" width="360" alt="Tire smoke in a head-on hit: before and after"></a>
-
 ## [Web version](web-version.md)
 
 <a href="web-version.md"><img src="2026-12-29-web-version/japanese-text.jpg" width="360" alt="Japanese words in a talk, in a browser"></a>
@@ -95,7 +99,3 @@ Click a topic to see all its pictures, newest first.
 ## [Countryside](countryside.md)
 
 <a href="countryside.md"><img src="2026-12-28-countryside/yatsuda-straight-from-above.jpg" width="360" alt="All of Yatsuda straight from above"></a>
-
-## [Playground](playground.md)
-
-<a href="playground.md"><img src="2026-12-28-playground/barrels.jpg" width="360" alt="Into the barrels"></a>

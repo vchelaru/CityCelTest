@@ -30,10 +30,10 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         public int Wreck;
     }
 
-    /// <summary>What a fire stays in front of: the foot of the windshield, and the top of the car.</summary>
+    /// <summary>What a fire stays in front of: the foot of the windshield, and the top of the car. Foot, Under: see Guard.</summary>
     struct Cabin
     {
-        public Vector3 At, Ahead;
+        public Vector3 At, Ahead, Foot, Under;
         public float Top;
     }
 
@@ -72,7 +72,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     {
         foreach (ref var p in _all.AsSpan()) p.At -= new Vector3(by, 0);
         foreach (ref var s in _still.AsSpan(0, _stills)) s.Place -= new Vector4(by, 0, 0);
-        foreach (ref var c in _cabins.AsSpan()) c.At -= new Vector3(by, 0);
+        foreach (ref var c in _cabins.AsSpan()) (c.At, c.Foot) = (c.At - new Vector3(by, 0), c.Foot - new Vector3(by, 0));
         Others?.MoveOrigin(by);
         Fires?.MoveOrigin(by);
     }
@@ -99,7 +99,9 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     /// <summary>Where the cabin of a wreck begins now. No fire of it gets behind there, also none that burns already: people sit there. Only smoke goes over the roof.</summary>
     /// <param name="ahead">Of length 1.</param>
     /// <param name="top">The height of the highest part of the car.</param>
-    public void Guard(int wreck, Vector3 at, Vector3 ahead, float top) => _cabins[wreck] = new() { At = at, Ahead = ahead, Top = top };
+    /// <param name="foot">A point of a second plane that the cabin is behind too, if there is one: what is in front of either is outside.</param>
+    /// <param name="under">Where that one faces, of length 1: ahead and down, so that smoke can come from below what hangs over.</param>
+    public void Guard(int wreck, Vector3 at, Vector3 ahead, float top, Vector3 foot = default, Vector3 under = default) => _cabins[wreck] = new() { At = at, Ahead = ahead, Top = top, Foot = foot, Under = under };
 
     /// <param name="wind">Against the windshield it takes a ball up, and over the roof once that is all smoke.</param>
     Vector3 InFront(Vector3 at, float radius, float from, int wreck, Vector2 wind = default)
@@ -109,6 +111,10 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         if (behind <= 0 || c.Ahead == default) return at;
         // level, so that it keeps its height, unless the car stands on its nose or its tail
         float steep = Math.Clamp(MathF.Abs(c.Ahead.Z) * 10 - 8.5f, 0, 1);
+        var way = c.Ahead with { Z = c.Ahead.Z * steep };
+        // how far it has to go for the second plane
+        float under = c.Under == default ? float.MaxValue : Math.Max(radius + Gap - Vector3.Dot(at - c.Foot, c.Under), 0) / Math.Max(Vector3.Dot(way, c.Under), .01f);
+        var below = at + way * under;
         float dark = at.Z - radius - from - Dark, back = Math.Max(-Vector2.Dot(wind, new(c.Ahead.X, c.Ahead.Y)), 1);
         if (steep == 0)
         {
@@ -118,8 +124,8 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         }
         // up there it goes on from where it was held, as fast as the wind, so that the smoke has no gap
         float free = steep > 0 ? 0 : Math.Max(Math.Min(dark, at.Z - radius - c.Top), 0) * back / (Climb(PuffKind.Fire) + Up * back);
-        var way = c.Ahead with { Z = c.Ahead.Z * steep };
-        return at + way * (Math.Max(behind - free, 0) / Vector3.Dot(way, c.Ahead));
+        float held = Math.Max(behind - free, 0) / Vector3.Dot(way, c.Ahead);
+        return under < held ? below : at + way * held;
     }
 
     /// <summary>In m/s: how fast the heat of a fire takes a puff up.</summary>

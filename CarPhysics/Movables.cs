@@ -770,6 +770,7 @@ public sealed partial class Movables
         // ---- the ground
         for (int k = 0; k < b.Kind.Wheels.Length; k++) Below(i, 300 + k, b.Kind.Wheels[k] - solid.Center, true, wall, close, dt);
         for (int k = 0; k < solid.Corners.Length; k++) Below(i, k, solid.Corners[k], false, wall, close, dt);
+        Within(i, wall, close, dt);
     }
 
     void Beside(int i, int part, Vector3 at, float radius, float z, float close, float over)
@@ -780,6 +781,20 @@ public sealed partial class Movables
         if (length < 1e-6f) return;
         var normal = new Vector3(push / length, 0);
         Add(i, Ground, Key(i, 1 << 30 | part), new(at - normal * radius, normal, close - length), default, b.Kind.Grip * .6f);
+    }
+
+    /// <summary>
+    /// The crest of a bank or a ridge touches no corner of what lies across it, and came in up to the middle and further. So a ball around the
+    /// middle touches the ground too. It has half the size of the largest one that fits, so that on even ground the corners alone carry the thing.
+    /// </summary>
+    void Within(int i, bool wall, float close, float dt)
+    {
+        ref var b = ref _bodies[i];
+        float radius = b.Kind.Solid.Inner * .5f, inside = b.At.Z - radius + .05f + b.Velocity.Length() * dt;
+        var g = _world.GroundAt(new Vector2(b.At.X, b.At.Y), wall ? inside : b.At.Z);
+        var up = Vector3.Normalize(new Vector3(-g.Slope.X, -g.Slope.Y, 1));
+        float apart = (b.At.Z - g.Height) * up.Z - radius;
+        if (apart <= close) Add(i, Ground, Key(i, 1 << 30 | 400), new(-up * radius, up, apart), default, b.Kind.Grip);
     }
 
     void Below(int i, int part, Vector3 own, bool wheel, bool wall, float close, float dt)
