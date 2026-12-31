@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "edge", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle", "culvert" };
+        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle", "culvert" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };
@@ -25,7 +25,7 @@ public static class Catalog
     public static bool IsBuilding(string name) => BuildingKinds.Contains(Kind(name)) || _own.ContainsKey(name);
 
     /// <summary>What HomeShapes.cs makes, without a file.</summary>
-    public static bool IsHomeShape(string name) => Kind(name) is "home" or "rowhome" or "edge" or "carport";
+    public static bool IsHomeShape(string name) => Kind(name) is "home" or "rowhome" or "edge" or "step" or "carport";
 
     /// <summary>Width from a name like zakkyo_56x5 or house_74 (tenths of a meter).</summary>
     public static double Width(string name) => Kind(name) switch
@@ -34,6 +34,9 @@ public static class Catalog
         _ when OwnType(name) is { } own => own.Width,
         _ => int.Parse(name.Split('_')[1].Split('x')[0]) / 10.0,
     };
+
+    /// <summary>m from the middle of a building to its door, to the right as seen from the street.</summary>
+    public static double Door(string name) => OwnType(name)?.Door ?? Kind(name) switch { "machiya" => Width(name) * .26, "house" => 2.2, "townhouse" => 1.65, _ => 0 };
 
     /// <summary>What hides the view: the footprint without the low garden wall.</summary>
     public static Rect Walls(string name) => Kind(name) == "house" ? new(-Width(name) / 2, 0, Width(name) / 2, 7) : Footprint(name);
