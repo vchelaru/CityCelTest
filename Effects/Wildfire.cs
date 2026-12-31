@@ -142,7 +142,7 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
         if (Trees == null || Over(s)) return 0;
         int n = 0;
         var shift = new Vector3(Origin - origin, 0);
-        var leans = wind / (wind.Length() + 8);                 // the wind bends the column
+        var leans = wind / (wind.Length() + 4);                 // the wind bends the column, from the fire on
         foreach (ref readonly var b in Trees.AsSpan())
         {
             if (b.At > Start.Age) break;
@@ -173,7 +173,7 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
                 // left and right in turns, and turned a little each time
                 int turn = (int)MathF.Floor(round) * Rising + (Rising - i);
                 var (y, x) = MathF.SinCos(turn * MathF.PI + turn % 7 * .4f);
-                var at = foot0 + new Vector3(new Vector2(x, y) * (r * .3f) + leans * (up * MathF.Pow(age, 1.5f)), up * age);
+                var at = foot0 + new Vector3(new Vector2(x, y) * (r * .3f) + leans * (up * age), up * age);
                 Put(copies, ref n, cars, at, r * Math.Min(.6f + age * 3, 1) * (.8f + .4f * age) * (1 - gone * gone), scale, from, eye);
             }
         }

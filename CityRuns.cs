@@ -188,6 +188,13 @@ public sealed class CityRuns
         new("fire_burnt", "burnt", 0, 0, 0, Talk: g => Wild(g, 100), Stays: true, Fire: new(24, .5f, 4)),
         new("fire_wreck", "a wreck that burns close to a tree, 8 s", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 1477.5f, 440), Beside: new(-9, -9, 4), Hits: true),
         new("fire_wreck2", "and 20 s later", 0, 0, 0, Talk: g => Wild(g, 20), Stays: true, Beside: new(-9, -9, 4), Hits: true),
+        new("smoke_ahead", "wreck, wind 3.6 m/s from ahead", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 1477.5f, 440, 30) && Smokes(g, 3.6f, 180), Beside: new(-2, -10, 3), Hits: true),
+        new("smoke_ahead_strong", "wreck, wind 12 m/s from ahead", 0, 0, 0, Talk: g => Smokes(g, 12, 180), Stays: true, Beside: new(-2, -10, 3), Hits: true),
+        new("smoke_behind", "wreck, wind 3.6 m/s from behind", 0, 0, 0, Talk: g => Smokes(g, 3.6f, 0), Stays: true, Beside: new(3, -10, 3), Hits: true),
+        new("smoke_behind_strong", "wreck, wind 12 m/s from behind", 0, 0, 0, Talk: g => Smokes(g, 12, 0), Stays: true, Beside: new(3, -10, 3), Hits: true),
+        new("smoke_side", "wreck, wind 3.6 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 3.6f, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
+        new("smoke_side_strong", "wreck, wind 12 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 12, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
+        new("smoke_calm", "wreck, wind 1 m/s from its right", 0, 0, 0, Talk: g => Smokes(g, 1, 90), Stays: true, Beside: new(10, 2, 3), Hits: true),
         new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Wild(g, 0, -4029.5f, 973.25f, 3)),
         new("wild_1", "10 s", 0, 0, 0, Talk: g => Wild(g, 10), Stays: true),
         new("wild_2", "25 s", 0, 0, 0, Talk: g => Wild(g, 15), Stays: true),
@@ -360,8 +367,17 @@ public sealed class CityRuns
         return game.Wildfires.Count > 0;
     }
 
-    /// <summary>A car of the traffic becomes a wreck and is put beside a tree, 4 m from it, and burns there for 8 s.</summary>
-    static bool BurnsAtTree(CityGame game, float x, float y)
+    /// <summary>The wind blows this way for 5 s, in degrees from where the wreck looks.</summary>
+    static bool Smokes(CityGame game, float speed, float degrees)
+    {
+        var (sin, cos) = MathF.SinCos(game.Bashed!.Heading + degrees * MathF.PI / 180);
+        game.Blow(new Flat(cos, sin) * speed);
+        for (int i = 0; i < 300; i++) game.Drive(default, 1 / 60f);
+        return true;
+    }
+
+    /// <summary>A car of the traffic becomes a wreck and is put beside a tree, 4 m from it or so many, and burns there for 8 s.</summary>
+    static bool BurnsAtTree(CityGame game, float x, float y, float far = 4)
     {
         game.Put(game.Car.InWorld, game.Car.Heading, "shot");
         for (int i = 0; i < 1200; i++)
@@ -370,7 +386,7 @@ public sealed class CityRuns
             if (game.Cars!.Nearest(x, y, o => o.Kind.Model == "carbody" && o.Doing != Doing.Parked) is not { } c || Flat.Distance(new(x, y), new((float)c.X, (float)c.Y)) > 60) continue;
             for (int k = 0; k < 6; k++) game.Bash(c, new(new(c.Kind.Nose, 0, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
             for (int k = 0; k < 120; k++) game.Drive(default, 1 / 60f);
-            game.Push(c, new(x + 4, y));                                 // now it moves by itself
+            game.Push(c, new(x + far, y));                                 // now it moves by itself
             for (float t = 0; t < 8; t += 1 / 60f) game.Drive(default, 1 / 60f);
             return game.Wildfires.Count == 0;
         }

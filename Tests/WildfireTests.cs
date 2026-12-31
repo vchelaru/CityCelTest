@@ -116,6 +116,22 @@ public class WildfireTests
         }
     }
 
+    [Fact]
+    public void The_wind_bends_the_column_of_a_tree_from_the_fire_on()
+    {
+        var s = Settings();
+        List<(float Up, float Along)> balls = [];
+        for (float t = 14; t < 30; t += .4f)
+        {
+            var fire = Fire([new(1, 2, 0, default, 10, 4)], default, s);
+            fire.Pass(t, false);
+            foreach (var c in Copies.AsSpan(0, fire.Write(Copies, default, new(3.6f, 0), Eye, s, [], (_, _) => true))) balls.Add((c.Place.Z - 4.2f, c.Place.X));
+        }
+        float Leans(float from, float to) => balls.Where(b => b.Up > from && b.Up < to) is var some ? some.Average(b => b.Along) / some.Average(b => b.Up) : 0;
+        float low = Leans(1, 4), high = Leans(8, 14);
+        Assert.True(high > .3f && low > .85f * high, $"{low:0.00} below, {high:0.00} above");
+    }
+
     /// <summary>Nothing may look as if somebody were hurt. A wreck stands against the trunk below the crown, or in a bush that is as high as its windows.</summary>
     [Fact]
     public void No_ball_of_a_burning_tree_or_bush_touches_a_car()
