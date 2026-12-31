@@ -38,11 +38,12 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
     public IEnumerable<Fronts.Joined[]?> Fronts()
     {
         CelModel[] all;
-        lock (_models) all = _models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray();
+        Dictionary<CelModel, CelModel?> fars;
+        lock (_models) (all, fars) = (_models.Where(m => CityCelTest.Fronts.Is(m.Key)).Select(m => m.Value.Model).ToArray(), _models.Where(m => CityCelTest.Fronts.Is(m.Key)).ToDictionary(m => m.Value.Model, m => m.Value.Far));
         if (all.Length != _joined)
         {
             _now.Clear();
-            foreach (var step in CityCelTest.Fronts.Make(graphics, palette, all)) if (step == null) yield return null; else _now.Add(step);
+            foreach (var step in CityCelTest.Fronts.Make(graphics, palette, all, m => fars[m])) if (step == null) yield return null; else _now.Add(step);
             _fronts.AddRange(_now);                              // the ones before may still be drawn
             _joined = all.Length;
         }
@@ -52,7 +53,11 @@ sealed class PieceModels(ToGraphics? graphics, Palette palette) : IDisposable
 
     public void Dispose()
     {
-        foreach (var f in _fronts) f.Model.Dispose();
+        foreach (var f in _fronts)
+        {
+            f.Model.Dispose();
+            f.Far?.Dispose();
+        }
         foreach (var (model, far, farthest, distant) in _models.Values)
         {
             model.Dispose();
