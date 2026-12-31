@@ -172,10 +172,32 @@ public sealed partial class CityMesh
         {
             if (!boxes[k].Overlaps(around)) continue;
             var next = new List<List<(double X, double Y)>>();
-            foreach (var p in parts) Subtract(p, holes[k], next);
+            foreach (var p in parts)
+                if (Meet(p, holes[k])) Subtract(p, holes[k], next);
+                else next.Add(p);
             parts = next;
         }
         return parts;
+    }
+
+    /// <summary>Whether two convex shapes overlap by more than a tenth of a millimeter: no side of either one has all of the other beyond it.</summary>
+    static bool Meet(IReadOnlyList<(double X, double Y)> a, IReadOnlyList<(double X, double Y)> b)
+    {
+        return !Apart(a, b) && !Apart(b, a);
+
+        static bool Apart(IReadOnlyList<(double X, double Y)> a, IReadOnlyList<(double X, double Y)> b)
+        {
+            for (int i = 0; i < a.Count; i++)
+            {
+                var (p, q) = (a[i], a[(i + 1) % a.Count]);
+                double dx = q.X - p.X, dy = q.Y - p.Y, least = 1e-4 * Math.Sqrt(dx * dx + dy * dy);
+                if (least < 1e-10) continue;
+                bool beyond = true;
+                for (int j = 0; j < b.Count && beyond; j++) beyond = dx * (b[j].Y - p.Y) - dy * (b[j].X - p.X) < least;
+                if (beyond) return true;
+            }
+            return false;
+        }
     }
 
     static IEnumerable<Rect> Split(Rect r, double most)
