@@ -178,6 +178,8 @@ public sealed class CityRuns
         new("night_far1", "Shinto, 3 km away, from above Teramachi", 0, 0, 0, Eye: new(-1900, -2700, 190), Target: new(100, 0, 20), In: "Shinto"),
         new("night_far3", "Sakura, 5 km away, over the plain", 0, 0, 0, Eye: new(-4900, 100, 260), Target: new(0, 0, 0), In: "Sakura"),
         new("night_far4", "Shinto, 4.7 km away: only boxes and points", -2.6f, 0, 60, Eye: new(3500, -3100, 230), Target: new(0, 0, 0), In: "Shinto"),
+        new("dust_sand", "dust on the beach", 2030, -780, 90, 5f, 1),
+        new("dust_sand_side", "dust on the beach, from the side", 2030, -780, 90, 5f, 1, Beside: new(-5, 9, 2.8f)),
         new("over_all", "Sakura from the southwest", 0, 0, 0, Eye: new(-230, -260, 150), Target: new(40, 70, 0)),
     };
 
@@ -240,6 +242,9 @@ public sealed class CityRuns
         new("valley_bridge", "on the plank bridge", -7, -40.2f, 6, 2.1f, .5f, Beside: new(4.5f, -6, 1.8f)),
         new("valley_jump", "off the natural jump", -104, 118, 25, 2.35f, 1, Beside: new(1, -8, 1.2f)),
         new("valley_rise", "above the terraces, from the driver", -123.6f, 77, 87, 2.0f, .5f),
+        new("dust", "dust on a dirt track", 47.6f, -12, 86, 4.8f, 1),
+        new("dust_side", "dust on a dirt track, from the side", 47.6f, -12, 86, 4.8f, 1, Beside: new(-5, 9, 2.8f)),
+        new("dust_spin", "dust on a dirt track, sliding in a turn", 47.6f, -12, 86, 2.6f, 1, Seconds2: .7f, Throttle2: 1, Steer2: 1, Beside: new(-5, -6, 2.6f)),
     };
 
     /// <summary>Its first talk is over, so that a quest shows.</summary>
@@ -771,7 +776,7 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
-        if (_costs != null) { _costs.AfterDraw(device); return; }
+        if (_costs != null) { _costs.AfterDraw(device, renderer); return; }
         if (_driveFile != null)
         {
             double cpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

@@ -286,6 +286,80 @@ public class EffectTests
         Assert.Equal(0, Crash(65, heading, amount: 0).Own);
     }
 
+    /// <summary>A car on loose ground, which gives dust of colors 1 and 2 (with alpha), at full gas for some seconds. Only puffs of dust are made.</summary>
+    static (CarEffects Effects, Car Car, long Bytes) Dusts(float seconds, float dust = 1, Surface surface = Surface.Sidewalk, float rain = 0, float amount = 1, float gas = 1)
+    {
+        var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+        (settings.ExhaustAmount, settings.SmokeAmount, settings.WheelDust) = (0, 0, amount);
+        var car = new Car(Kei, new Level { Surface = surface }, World);
+        car.Place(Vector2.Zero, 0);
+        var effects = new CarEffects(settings) { Ground = _ => new(dust, 0xFF000001, 0xFF000002, false) };
+        effects.Water.Rain = rain;
+        car.Stepped = effects.Step;
+        long bytes = Allocations.Of(() => { for (int i = 0; i < seconds * 60; i++) car.Advance(new(gas, 0), 1 / 60.0); });
+        return (effects, car, bytes);
+    }
+
+    [Fact]
+    public void Wheels_throw_up_dust_behind_the_car_on_dry_dirt_only_and_more_with_speed()
+    {
+        int soon = Dusts(2).Effects.Puffs.Made, later = Dusts(4).Effects.Puffs.Made - soon;
+        Assert.True(soon > 5 && later > soon * 1.5f, $"{soon}, {later}");
+        Assert.Equal(0, Dusts(4, surface: Surface.Road).Effects.Puffs.Made);
+        Assert.Equal(0, Dusts(4, dust: 0).Effects.Puffs.Made);
+        Assert.Equal(0, Dusts(4, rain: .1f).Effects.Puffs.Made);
+        Assert.Equal(0, Dusts(4, amount: 0).Effects.Puffs.Made);
+        Assert.Equal(0, Dusts(4, gas: 0).Effects.Puffs.Made);                  // it stands
+        var (effects, car, _) = Dusts(6);
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        int n = effects.Puffs.Write(copies, effects.Time, Above);
+        Assert.True(n > 20);
+        Assert.All(copies.Take(n), p => Assert.Equal((0xFF000001u, 0xFF000002u), (p.Light, p.Shade)));
+        Assert.All(copies.Take(n), p => Assert.True(p.Place.X < car.Latest.Position.X, "ahead of the middle of the car"));
+        // no garbage: only what the car makes without it
+        Assert.Equal(Allocations.Least(() => Dusts(4, amount: 0).Bytes), Allocations.Least(() => Dusts(4).Bytes));
+    }
+
+    [Fact]
+    public void A_tire_that_slides_or_spins_throws_up_dust_at_any_speed()
+    {
+        static WheelContact Tire(float sideways, float lengthwise, Surface surface = Surface.Grass, float load = 1) => new(default, 0, surface, Vector2.UnitX, load, sideways, lengthwise);
+        Assert.Equal(0, CarEffects.DustStrength(Tire(0, 0), 0));
+        Assert.True(CarEffects.DustStrength(Tire(6, 0), 0) > .3f && CarEffects.DustStrength(Tire(0, 6), 0) > .3f);
+        Assert.Equal(0, CarEffects.DustStrength(Tire(6, 0, Surface.Road), 20));
+        Assert.Equal(0, CarEffects.DustStrength(Tire(6, 0, load: 0), 20));      // in the air
+    }
+
+    [Fact]
+    public void A_car_that_is_hit_on_dirt_and_one_of_another_player_throw_up_dust_too()
+    {
+        var things = new Movables([new("carbody", new(40, 0), 0, MathF.PI / 2)], CityCelTest.Things.Kinds);
+        var car = new Car(Kei, new Level { Surface = Surface.Sidewalk }, World) { Things = things };
+        car.Place(Vector2.Zero, 0);
+        var settings = EffectSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "effects.txt")));
+        settings.SmokeAmount = 0;
+        var effects = new CarEffects(settings) { Ground = _ => new(1, 0xFF000001, 0xFF000002, false) };
+        car.Stepped = effects.Step;
+        for (int i = 0; i < 960; i++) car.Advance(new(things.Awake == 0 && i < 600 ? 1 : 0, 0), Car.Step);
+        Assert.True(effects.Puffs.Others!.Made > 3, $"{effects.Puffs.Others.Made} of the one that was hit");
+
+        // another player drives past, faster and slower than what stirs up dust, and through the air
+        things.SetGuests(Movables.Guest(Kei));
+        int Passes(float speed, float height)
+        {
+            effects.Clear();
+            for (int i = 0; i < 240; i++)
+            {
+                things.Settle(things.GuestAt(0));
+                things.Drive(things.GuestAt(0), default, new(car.Latest.Position.X + i * speed * (float)Car.Step, 20, height), Quaternion.Identity, new(speed, 0, 0));
+                effects.Step(car);
+            }
+            return effects.Puffs.Others.Made;
+        }
+        Assert.True(Passes(15, 0) > 20);
+        Assert.Equal((0, 0), (Passes(2, 0), Passes(15, 2)));
+    }
+
     /// <summary>EffectBuffers writes the tire smoke first, which is what casts a shadow, and then the rest.</summary>
     [Fact]
     public void Smoke_of_the_driven_car_and_of_shoved_ones_is_written_once_and_apart_from_the_exhaust()

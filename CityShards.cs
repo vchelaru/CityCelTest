@@ -75,7 +75,7 @@ public sealed partial class CityGame
                     var on = to - _car.Latest.InWorld;
                     Drive(new(1, Vector2.Dot(on, way) < 2 ? 0 : Math.Clamp(3 * MathF.IEEERemainder(MathF.Atan2(on.Y, on.X) - _car.Latest.Heading, MathF.Tau), -1, 1)), 1 / 60f);
                 }
-                Console.WriteLine($"into {falls?.ToString() ?? "a bush"} at {to}, {speed * 3.6f:0} km/h, {_effects.Leaves.All.Count(b => b.Kind == (falls ?? BitKind.Leaf) && Vector2.Distance(new(b.At.X, b.At.Y), trunk) < 7)} within 7 m");
+                Console.WriteLine($"into {falls?.ToString() ?? "a bush"} at {to}, {speed * 3.6f:0} km/h, {_effects.Leaves.All.Count(b => b.Kind == (falls ?? BitKind.Leaf) && Vector2.Distance(new Vector2(b.At.X, b.At.Y) + _origin, to) < 7)} within 7 m");
                 for (float t = 0; t < seconds; t += 1 / 60f) Drive(default, 1 / 60f);
                 return true;
             }
