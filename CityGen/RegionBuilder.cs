@@ -116,7 +116,13 @@ public sealed class RegionBuilder
         if (_plan.Land != null)
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }
-            foreach (var s in _plan.Land.Land.Stands) { Stand(s.What, s.At, s.Turn); yield return null; }
+            foreach (var s in _plan.Land.Land.Stands)
+            {
+                if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
+                _region.Stands.Add(placed);
+                Stand(placed.What, placed.At, placed.Turn);
+                yield return null;
+            }
         }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
@@ -195,6 +201,25 @@ public sealed class RegionBuilder
                 }
             return true;
         }
+    }
+
+    /// <summary>
+    /// Beside its road, as close as its yard allows, and facing it. Inside a bend, or where another road comes near, it moves away until its yard is clear of all of them.
+    /// Null when the road isn't there or ends before: "citycli check" tells.
+    /// </summary>
+    Land.Stand? AtRoad(Land.Stand s)
+    {
+        const double most = 40;
+        Written line = new(s.Line, "land.txt");
+        if (_region.Freeways.Find(f => f.Plan.Name == s.Road) is not { } road) { _region.Dropped.Add(new(line, $"the {s.What} can't stand on {s.Road}: no freeway line of the plan has that road")); return null; }
+        if (s.S > road.Line.Length) { _region.Dropped.Add(new(line, FormattableString.Invariant($"the {s.What} can't stand on {s.Road} at {s.S:0.#}: that road is {Math.Floor(road.Line.Length)} m long"))); return null; }
+        double room = Landscape.Verge + s.Yard, near = Math.Max(road.HalfAt(s.S), road.Half) + room;
+        Spot Aside(double off) => road.Line.At(s.S, s.Side * off) is var (x, y) ? new(x, y) : default;
+        double off = near;
+        while (off < near + most && _region.Freeways.Exists(f => Aside(off) is var p && f.Line.Distance(p.X, p.Y, f.Half + room) < f.Half + room - .05)) off += .5;
+        if (off >= near + most) off = near;                                              // no room on that side. Check tells when a part of it is on a road
+        var way = road.Line.Way(s.S);
+        return s with { At = Aside(off), Turn = ((int)Math.Round(Math.Atan2(-way.X * s.Side, way.Y * s.Side) * 180 / Math.PI) + 90 + 360) % 360 };
     }
 
     /// <summary>What stands by itself on the land, see "stands" in land.txt. Its front faces as a piece does: turn 0 to the south.</summary>
