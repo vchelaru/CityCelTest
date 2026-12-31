@@ -25,6 +25,7 @@ public sealed class Joining : Party
     /// <summary>A number for this program, by which the host knows it again after it was gone. Made up anew each time that it starts.</summary>
     public static readonly ulong This = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));
 
+    /// <param name="code">Empty: to hear whether the host wants one.</param>
     /// <param name="name">Empty: the host gives it one.</param>
     /// <param name="who">See This.</param>
     public Joining(IWire wire, SocketAddress host, string code, Same same, string name, ulong who) : base(wire)
