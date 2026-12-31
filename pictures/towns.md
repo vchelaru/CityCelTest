@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-towns/tenjin-pole-in-lane.jpg"><img src="2026-12-31-towns/tenjin-pole-in-lane.jpg" width="480" alt="Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it"></a><br>
+Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it
+
 ## 2026-12-30
 
 <a href="2026-12-30-towns/shinto-tower-before-after.jpg"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="480" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a><br>
