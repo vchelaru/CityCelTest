@@ -38,6 +38,59 @@ public class LandGroundTests
         }
     }
 
+    /// <summary>The edge of a narrow river was torn: between corners 4 m apart its water was drawn too narrow, and in places not at all.</summary>
+    [Fact]
+    public void NarrowRiversAreDrawnAsWideAsTheyAre()
+    {
+        var land = Real.Value.Plan.Land!.Land;
+        var tiles = Tiles.Value;
+        var on = new System.Collections.Concurrent.ConcurrentDictionary<int, LandTile>();
+        // meters to the water, as the triangles have it
+        float Drawn(Spot p)
+        {
+            var t = on.GetOrAdd(Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(p.X, p.Y)), i => tiles[i]);
+            double u = (p.X - t.X0) / LandTile.Step, v = (p.Y - t.Y0) / LandTile.Step;
+            var (z, row) = (t.Corners, LandTile.N + 1);
+            if (t.Fine.TryGetValue((int)v * LandTile.N + (int)u, out var h)) (z, row, u, v) = (h, LandTile.Parts + 1, u % 1 * LandTile.Parts, v % 1 * LandTile.Parts);
+            int k = (int)v * row + (int)u;
+            float a = z[k].Bank, b = z[k + 1].Bank, c = z[k + row + 1].Bank, d = z[k + row].Bank, s = (float)(u % 1), r = (float)(v % 1);
+            return s > r ? a + (b - a) * s + (c - b) * r : a + (c - d) * s + (d - a) * r;
+        }
+        var torn = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int seen = 0;
+        Parallel.ForEach(land.Streams.SelectMany(s => s.Points.Select(p => (s.Name, p.At, p.Half))).Where(p => p.Half < 5 && land.Bounds.Grow(-20).Contains(p.At.X, p.At.Y)), p =>
+        {
+            // not where a road or a town changes the ground, or two rivers meet
+            if (Math.Abs(tiles.Look.Ground.At(p.At.X, p.At.Y).Bank + p.Half) > .3) return;
+            Interlocked.Increment(ref seen);
+            if (Drawn(p.At) > -.6 * p.Half) torn.Add($"{p.Name} at {p.At}: {-Drawn(p.At):0.0} of {p.Half:0.0} m");
+        });
+        Assert.True(seen > 1500, $"{seen} places");
+        Assert.True(torn.IsEmpty, $"{torn.Count} of {seen}: " + string.Join("\n", torn.Take(6)));
+    }
+
+    /// <summary>Smaller squares that lie side by side have the same corners along the edge between them, also where a river leaves those of a road.</summary>
+    [Fact]
+    public void SmallSquaresMeetAtTheirEdges()
+    {
+        const int N = LandTile.N, m = LandTile.Parts + 1;
+        var tiles = Tiles.Value;
+        var apart = new System.Collections.Concurrent.ConcurrentBag<string>();
+        static bool Gap(LandTile.Corner a, LandTile.Corner b) => Math.Abs(a.Z - b.Z) > .02 || Math.Min(a.Bank, b.Bank) < 0 && (Math.Abs(a.Bank - b.Bank) > .02 || Math.Abs(a.Water - b.Water) > .02);
+        Parallel.For(0, tiles.Count, k =>
+        {
+            var t = tiles[k];
+            _ = t.Corners;
+            foreach (var (q, h) in t.Fine)
+                for (int e = 0; e < m; e++)
+                {
+                    if (q % N < N - 1 && t.Fine.TryGetValue(q + 1, out var right) && Gap(h[e * m + m - 1], right[e * m])) apart.Add($"{t.X0 + (q % N + 1) * LandTile.Step},{t.Y0 + q / N * LandTile.Step + e}");
+                    if (t.Fine.TryGetValue(q + N, out var above) && Gap(h[(m - 1) * m + e], above[e])) apart.Add($"{t.X0 + q % N * LandTile.Step + e},{t.Y0 + (q / N + 1) * LandTile.Step}");
+                }
+        });
+        Assert.True(apart.IsEmpty, $"{apart.Count}: " + string.Join(" ", apart.Take(8)));
+    }
+
     /// <summary>At 12 of 17 bridges a river ended at the road with a straight edge, because the road was too low over it.</summary>
     [Fact]
     public void EveryRiverPassesUnderEveryRoad()
