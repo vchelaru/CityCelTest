@@ -1532,7 +1532,16 @@ static string KeptSizes()
     {
         (graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight) = (wide, high);
         graphics.ApplyChanges();
-        for (int i = 0; i < 6; i++) game.RunOneFrame();
+        // Gum hears of the new size from the window, some frames after the back buffer has it
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); MathF.Abs(Gum.GumService.Default.SystemManagers.Renderer.Camera.Zoom - high / 720f) > 1e-4f && waited.Elapsed.TotalSeconds < 30; ) game.RunOneFrame();
+        // and makes the letters for it a quarter of a second after that, by the clock
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); waited.Elapsed.TotalSeconds < .5; ) game.RunOneFrame();
+        // a frame can take longer than that on a busy computer: then Gum would make the letters only when it draws the texts at once below. So it draws them once before, and the next frame keeps them
+        var prime = new Seen(game, () => game.Dashboard.ShowKept(true, true, true));
+        game.Components.Add(prime);
+        game.RunOneFrame();
+        game.Components.Remove(prime);
+        for (int i = 0; i < 2; i++) game.RunOneFrame();
         var see = new Seen(game, () =>
         {
             Microsoft.Xna.Framework.Color[] Drawn(bool live)
