@@ -12,6 +12,8 @@ brake_smoke       1.0     # x         0.5 to 1.4.  Puffs from hard braking, befo
 corner_smoke      1.0     # x         0.5 to 1.4.  The same for full steering at speed, from 55 km/h on and most from 75 km/h. Half steering makes none.
 hit_smoke         1.0     # x         0.5 to 2.    Puffs from the tires of both cars in a crash, or of yours at a wall. More with the speed that the hit takes or gives: none below 19 km/h head-on into a parked car, most from 65 km/h.
 
+wheel_dust        1.0     # x         0.5 to 2.    Dust behind the wheels on dirt tracks, dry fields and sand, in the color of the ground. More with speed and from sliding or spinning tires, from 11 km/h on and most from 80. None in rain. 0: none.
+
 glass_amount      1.0     # x         0.5 to 2.    Cubes of glass from the lamps and panes that break in a crash. They stay on the road until about five more crashes need their places, or the car is 100 m away.
 chips_amount      1.0     # x         0.5 to 2.    Chips of the car's paint and splinters of dark plastic, at the place of a hit. They stay as glass does. From 9 km/h that the hit takes on, most from 60.
 sparks_amount     1.0     # x         0.5 to 2.    Sparks, while a car scrapes along a wall or slides on its roof. From 22 km/h on, most from 72.
@@ -45,6 +47,8 @@ twigs_share       0.08    # 0 to 1    0 to 0.2.    Of what trees lose in a storm
 dust_amount       1.0     # x         0.5 to 2.    0: none.
 paper_amount      1.5     # 1/min     0 to 4.      Sheets of paper, in town and only from gusts_from on.
 ground_leaves     7       # 1/tree    0 to 10.     What lies around a tree already, mostly on the road. Cherries have half as many again. Fewer for each tree in woods, and in strong wind. A change shows at trees that you drive to. 0: none.
+hit_leaves        240     # 1/hit     80 to 400.   What a car shakes out of a tree by hitting it at 65 km/h. Less in a softer hit, none below 7. Cherries lose half as many again, and cedars twice as many of their thin needles.
+bush_leaves       22      # 1/m       5 to 40.     What a car throws up behind itself for each meter that it drives through a bush at 50 km/h. Less when slower.
 slide_from        3       # m/s       2 to 6.      From this wind on leaves on the ground run along it, each a bit sooner or later. A gust has up to 1.2 times the wind, and the quiet between gusts half of it.
 slide_speed       0.35    # x         0.2 to 0.6.  Of the wind: how fast they run.
 lift_from         14      # m/s       10 to 20.    From this wind on they are lifted off the ground, and fly.

@@ -26,19 +26,31 @@ public static class Kept
     {
         var path = Path.Combine(folder, name + ".bin");
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', from).Replace("\r", "")));
-        if (File.Exists(path) && Read(path) is var known && known.AsSpan().StartsWith(hash)) return known[hash.Length..];
+        if (Read(path) is { } known && known.AsSpan().StartsWith(hash)) return known[hash.Length..];
         var made = make();
         lock (Made) Made.Add(name);
-        Directory.CreateDirectory(folder);
         var fresh = Path.Combine(folder, $"{name}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllBytes(fresh, [.. hash, .. made]);
-        try { File.Move(fresh, path, true); }
-        catch (UnauthorizedAccessException) { File.Delete(fresh); }              // Windows, while another one has it open or puts its own there: that one's stays
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(fresh, [.. hash, .. made]);
+            File.Move(fresh, path, true);
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)            // Windows, while another one has it open or puts its own there: that one's stays. Or the disk is full
+        {
+            try { File.Delete(fresh); } catch (Exception f) when (f is UnauthorizedAccessException or IOException) { }
+        }
         return made;
     }
 
     /// <summary>Lets others put a new file in the place of this one meanwhile, which Windows would refuse them.</summary>
-    static byte[] Read(string path)
+    static byte[]? Read(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try { return ReadAll(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }              // it went in this moment
+    }
+    static byte[] ReadAll(string path)
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         var all = new byte[file.Length];
