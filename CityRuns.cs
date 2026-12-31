@@ -29,11 +29,12 @@ public sealed class CityRuns
     /// Street: a road of that town instead, the meters along it, and whether it drives toward smaller ones. Then X is how far left of its lane's middle, and Degrees counts from the way of the road.
     /// Wide: with the map, so many meters from left to right. 0: as M opens it.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
+    /// Hits: Beside is from the car of the traffic that was hit last.
     /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
 
     static readonly Shot[] Places =
     {
@@ -154,6 +155,24 @@ public sealed class CityRuns
         new("wreck", "after six hard hits", 0, 0, 0, 1.2f, 1, Talk: Wrecked, Street: ("Shotengai", 13.5, false)),
         new("wreck_front", "after six hard hits, from the front", 0, 0, 0, 1.2f, 1, Beside: new(4.2f, 3, 1.8f), Talk: Wrecked, Street: ("Ekimae", 100, false)),
         new("wreck_parts", "parts that fell off", 0, 0, 0, 1.2f, 1, Beside: new(10, .6f, 2.4f), Talk: Shed, Street: ("Shotengai", 13.5, false)),
+        new("vending_before", "a vending machine, before the hit", 0, 0, 0, Beside: new(8.5f, -5.5f, 2.8f), Talk: g => g.DriveIntoMachine(35, 5, 0), Street: ("Shotengai", 13.5, false)),
+        new("vending_after", "a vending machine, 3 s after a hit", 0, 0, 0, Beside: new(8.5f, -5.5f, 2.8f), Talk: g => g.DriveIntoMachine(35, 0, 3), Street: ("Shotengai", 13.5, false)),
+        new("vending_push", "a vending machine, 3 s after a slow hit", 0, 0, 0, Beside: new(8.5f, -5.5f, 2.8f), Talk: g => g.DriveIntoMachine(12, 0, 3), Street: ("Shotengai", 13.5, false)),
+        new("vending_0", "a vending machine, before a hard hit", 0, 0, 0, To: "sports", Talk: g => g.DriveIntoMachine(60, 3.5f, 0), Street: ("Shotengai", 13.5, false)),
+        new("vending_1", "0.1 s after the hit", 0, 0, 0, To: "sports", Talk: g => g.DriveIntoMachine(60, 0, .1f), Street: ("Shotengai", 13.5, false)),
+        new("vending_2", "0.3 s after the hit", 0, 0, 0, Talk: g => g.After(.2f), Stays: true),
+        new("vending_3", "0.6 s after the hit", 0, 0, 0, Talk: g => g.After(.3f), Stays: true),
+        new("vending_4", "1.0 s after the hit", 0, 0, 0, Talk: g => g.After(.4f), Stays: true),
+        new("vending_5", "3.0 s after the hit", 0, 0, 0, Talk: g => g.After(2f), Stays: true),
+        new("traffic_front", "a car of the traffic, after seven hard hits in front", 0, 0, 0, Beside: new(5.2f, -4.2f, 2.0f), Talk: g => Ruined(g, "carbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("traffic_side", "a car of the traffic, after hard hits on its right side", 0, 0, 0, Beside: new(2.2f, -5.2f, 1.7f), Talk: g => Ruined(g, "carbody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("traffic_far", "a car of the traffic, after seven hard hits in front, from the road", 0, 0, 0, Beside: new(-12, -4.5f, 3.2f), Talk: g => Ruined(g, "carbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("taxi_front", "a taxi that is a wreck, hit in front", 0, 0, 0, Beside: new(5.8f, -4.4f, 2.1f), Talk: g => Ruined(g, "taxibody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("taxi_side", "a taxi that is a wreck, hit on its right side", 0, 0, 0, Beside: new(2.2f, -5.8f, 1.8f), Talk: g => Ruined(g, "taxibody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("truck_front", "a small truck that is a wreck, hit in front", 0, 0, 0, Beside: new(5.4f, -4.2f, 2.1f), Talk: g => Ruined(g, "truckbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("truck_side", "a small truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(2.2f, -5.4f, 1.8f), Talk: g => Ruined(g, "truckbody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("boxtruck_front", "a delivery truck that is a wreck, hit in front", 0, 0, 0, Beside: new(8.6f, -5.6f, 2.6f), Talk: g => Ruined(g, "carbody_boxtruck", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("boxtruck_side", "a delivery truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(3.2f, -8.6f, 2.4f), Talk: g => Ruined(g, "carbody_boxtruck", true), Hits: true, Street: ("Ekimae", 740, true)),
         new("mirror", "reversing", 0, 0, 0, 1.6f, -1, Street: ("Naka", 60, false)),
         new("mirror_quest", "quest", 0, 0, 0, 1.6f, -1, Talk: WithQuest, Street: ("Naka", 60, false)),
         new("mirror_off", "forward again", 0, 0, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1, Street: ("Naka", 60, false)),
@@ -162,6 +181,7 @@ public sealed class CityRuns
         new("quest_goal", "close to where a quest leads", 5.3f, -150, 270, .5f, .5f, Talk: WithQuest, In: "Tenjin"),
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("night_avenue", "Tenjin, avenue", -5.3f, -190f, 90, 1.2f, .7f, In: "Tenjin"),
+        new("night_fires", "Tenjin, avenue, six wrecks that burn", -5.3f, -190f, 90, Talk: SixBurn, In: "Tenjin"),
         new("night_avenue2", "Tenjin, avenue, further up", -5.3f, -70f, 90, 1.2f, .7f, In: "Tenjin"),
         new("night_avenue3", "Tenjin, avenue, down the hill", 5.3f, 190f, 270, 1.2f, .7f, In: "Tenjin"),
         new("night_shops", "Tenjin, side street", 148.2f, -80f, 90, 1.2f, .7f, In: "Tenjin"),
@@ -292,6 +312,45 @@ public sealed class CityRuns
         for (int i = 0; i < 5; i++) game.Struck(new(new(1.5f, i % 2 == 0 ? .5f : -.5f, .5f), new(-1, 0, 0), 13, 1.4f, .75f));
         for (int i = 0; i < 150; i++) game.Drive(new(game.Car.Speed > .5f ? -1 : 0, 0), 1 / 60f);
         return true;
+    }
+
+    /// <summary>Stands in the way of a car of the traffic, backs into it, and hits it harder than that from the front or from its right. Then the car drives out of the picture.</summary>
+    static bool Ruined(CityGame game, string kind, bool side)
+    {
+        for (int i = 0; i < 120; i++) game.Drive(default, 1 / 60f);
+        var at = game.Car.InWorld;
+        var c = game.Cars!.Nearest(at.X, at.Y, o => o.Doing == Doing.Driving && o.Kind.Model == kind && o.Speed > 5 && o.On is { Kind: LinkKind.Lane } on && on.Length - o.Along > 30);
+        if (c == null) return false;
+        c.Keep = true;                                                   // when the car jumps to it
+        Flat way = new(MathF.Cos(c.Heading), MathF.Sin(c.Heading));
+        game.Put(new Flat((float)c.X, (float)c.Y) + way * 18, c.Heading, "shot");
+        for (int i = 0; i < 600 && c.Speed > .05f; i++) game.Drive(default, 1 / 60f);
+        for (int i = 0; i < 300 && c.Doing != Doing.Hit; i++) game.Drive(new(-1, 0), 1 / 60f);
+        for (int i = 0; i < 7; i++)
+        {
+            float off = i % 2 == 0 ? .35f : -.35f;
+            game.Bash(c, side && i > 0 ? new(new(c.Kind.Front - (i % 2 == 0 ? .1f : .5f), -c.Kind.Half, .5f), new(0, 1, 0), 16, 1.4f, .75f) : new(new(c.Kind.Nose, off, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
+            for (int k = 0; k < 6; k++) game.Drive(new(1, 0), 1 / 60f);
+        }
+        for (int i = 0; i < 270; i++) game.Drive(new(1, 0), 1 / 60f);
+        return true;
+    }
+
+    /// <summary>The first six cars of the traffic that come close before the car burn.</summary>
+    static bool SixBurn(CityGame game)
+    {
+        var at = game.Car.InWorld;
+        var ahead = at + 28 * new Flat(MathF.Cos(game.Car.Heading), MathF.Sin(game.Car.Heading));
+        int burn = 0;
+        for (int n = 0; n < 60 * 120 && burn < 6; n++)
+        {
+            game.Drive(default, 1 / 60f);
+            if (game.Cars!.Nearest(ahead.X, ahead.Y, o => !o.Wrecked && o.Doing != Doing.Parked) is not { } c || Flat.Distance(ahead, new((float)c.X, (float)c.Y)) > 20) continue;
+            for (int i = 0; i < 6; i++) game.Bash(c, new(new(c.Kind.Nose, 0, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
+            burn++;
+        }
+        for (int i = 0; i < 180; i++) game.Drive(default, 1 / 60f);
+        return burn == 6;
     }
 
     /// <summary>Counted from the 0,0 of the whole land.</summary>
@@ -500,11 +559,11 @@ public sealed class CityRuns
     // ---- --night-bench: day and night in turns at the same places, and the night without one of its parts. The car stands still
     readonly bool _nightBench;
     string[] NightPlaces => _only ?? AllNightPlaces;
-    static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4" };
-    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon" };
+    static readonly string[] AllNightPlaces = { "night_avenue", "night_avenue3", "night_cross", "night_dark", "night_freeway", "night_far1", "night_far4", "night_fires" };
+    static readonly string[] Ways = { "day 14:00", "night 21:00", "without windows", "without lamp light", "without headlights", "without far towns", "only the moon", "without light of fires" };
     const int Turns = 8, InTurn = 14, Skipped = 4;
-    readonly List<double>[] _nightMs = Enumerable.Range(0, 7 * 2).Select(_ => new List<double>()).ToArray();
-    readonly int[] _nightDraws = new int[7];
+    readonly List<double>[] _nightMs = Enumerable.Range(0, 8 * 2).Select(_ => new List<double>()).ToArray();
+    readonly int[] _nightDraws = new int[8];
     int _nightAt = -1;
 
     bool NextOfNight(CityGame game)
@@ -525,11 +584,12 @@ public sealed class CityRuns
             }
             else if (s.X != 0) game.Put(new(s.X, s.Y), MathHelper.ToRadians(s.Degrees));
             game.Drive(default, .02f);
+            s.Talk?.Invoke(game);
             game.Look(s.Eye, s.Target);
         }
         int way = i / InTurn % Ways.Length;
         game.At(way == 0 ? 14 : 21);
-        (Night.Windows, Night.Pools, Night.Beam, Night.Far) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6));
+        (Night.Windows, Night.Pools, Night.Beam, Night.Far, Night.Fires) = (way is not (2 or 6), way is not (3 or 6), way is not (4 or 6), way is not (5 or 6), way != 7);
         return true;
     }
 
@@ -752,9 +812,11 @@ public sealed class CityRuns
         if (s.Beside is { } b)
         {
             var car = game.Car;
-            var (sin, cos) = MathF.SinCos(car.Heading);
-            target = new(car.InWorld.X, car.InWorld.Y, car.Height + .45f);
-            eye = new(car.InWorld.X + b.X * cos - b.Y * sin, car.InWorld.Y + b.X * sin + b.Y * cos, car.Height + b.Z);
+            var (at, heading) = (new Vector3(car.InWorld.X, car.InWorld.Y, car.Height), car.Heading);
+            if (s.Hits && game.Bashed is { } hit) (at, heading) = (new((float)hit.X, (float)hit.Y, hit.Height), hit.Heading);
+            var (sin, cos) = MathF.SinCos(heading);
+            target = at + new Vector3(0, 0, .45f);
+            eye = at + new Vector3(b.X * cos - b.Y * sin, b.X * sin + b.Y * cos, b.Z);
         }
         game.Look(eye, target);
         _wait = Film ? 0 : 2;

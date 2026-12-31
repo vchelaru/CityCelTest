@@ -704,6 +704,105 @@ def vending(name, place, body="red", label="つめたい"):
     s.done()
 
 
+# How a hit vending machine looks, by its state: dents (where, how wide, how far they go in), how it leans to the side and back for each meter of height, and how much lower a corner of its top is.
+WRECKS = {"dented": ([((-.42, 0, .62), .62, (.05, .17, 0)), ((.525, .2, 1.25), .45, (-.10, .02, 0))], (.02, 0), .03),
+          "battered": ([((-.35, 0, .55), .72, (.08, .27, 0)), ((.525, .3, 1.2), .6, (-.21, .04, 0)), ((.1, .72, .9), .6, (0, -.15, 0))], (.07, .03), .12),
+          "wrecked": ([((-.2, 0, .6), .85, (.06, .37, 0)), ((.525, .35, 1.1), .7, (-.29, .05, 0)), ((-.525, .4, 1.35), .6, (.23, 0, 0)), ((.1, .72, .8), .7, (0, -.22, 0))], (.14, .06), .30)}
+
+
+def vending_wreck(name, state):
+    """A vending machine that was hit, see WRECKS. Its body is an object of its own, which the game paints."""
+    dents, lean, crushed = WRECKS[state]
+
+    def bend(p):
+        x, y, z = p
+        for (cx, cy, cz), wide, way in dents:
+            f = max(1 - ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / wide ** 2, 0) ** 1.5
+            x, y, z = (a + b * f for a, b in zip((x, y, z), way))
+        z -= crushed * max(x / .525 * .5 + .5, 0) * max(z / 1.88, 0) ** 2
+        return x + lean[0] * z, y + lean[1] * z, max(z, 0)
+
+    body, nx, ny, nz = Mesh(), 8, 5, 14
+    at = lambda i, j, k: bend((-.525 + 1.05 * i / nx, .72 * j / ny, .02 + 1.86 * k / nz))
+    corners = {}
+
+    def corner(*ijk):
+        if ijk not in corners:
+            corners[ijk] = len(body.v)
+            body.v.append(at(*ijk))
+        return corners[ijk]
+
+    def side(n, m, spot):
+        for a in range(n):
+            for b in range(m):
+                q = [corner(*spot(*c)) for c in ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))]
+                body._f((q[0], q[1], q[2]), "red")
+                body._f((q[0], q[2], q[3]), "red")
+    side(nx, nz, lambda a, b: (a, 0, b))
+    side(nx, nz, lambda a, b: (nx - a, ny, b))
+    side(ny, nz, lambda a, b: (nx, a, b))
+    side(ny, nz, lambda a, b: (0, ny - a, b))
+    side(nx, ny, lambda a, b: (a, b, nz))
+    side(nx, ny, lambda a, b: (a, ny - b, 0))
+    body.build(name + "_body", "props")
+
+    s = Site(name, (0, 0, 0), "props")
+    F = (Vector((0, 0, 0)), Vector((0, -1, 0)))
+
+    def sheet(u, z, w, h, out, mat, n=6, m=5):
+        """A part of the front, in pieces so that it follows the dents."""
+        for a in range(n):
+            for b in range(m):
+                q = [(u - w / 2 + w * (a + c) / n, z - h / 2 + h * (b + d) / m) for c, d in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                p = [Vector(bend((x, 0, y))) + Vector((0, -out, 0)) for x, y in q]
+                s.m.face((p[0], p[1], p[2]), mat)
+                s.m.face((p[0], p[2], p[3]), mat)
+
+    def shard(points, mat, out):
+        s.m.face([Vector(bend((x, 0, z))) + Vector((0, -out, 0)) for x, z in points], mat)
+
+    broken = state != "dented"
+    sheet(0, 1.28, .88, .86, .028, "black" if broken else "glass")
+    if broken:                                  # what is left of the pane, along its edges
+        for q in ([(-.44, .85), (-.12, .85), (-.30, 1.02), (-.36, 1.30), (-.44, 1.38)], [(.44, 1.71), (.05, 1.71), (.20, 1.58), (.33, 1.50), (.36, 1.22), (.44, 1.12)], *([[(-.44, 1.71), (-.44, 1.55), (-.30, 1.60), (-.15, 1.71)]] if state == "battered" else [])):
+            shard(q[::-1] if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) < 0 else q, "glass", .062)
+    else:                                       # cracks, from where it was hit
+        for q in ([(-.22, .92), (-.06, 1.20)], [(-.06, 1.20), (.16, 1.34)], [(-.06, 1.20), (-.14, 1.56)], [(-.22, .92), (.18, .98)], [(-.22, .92), (-.42, 1.22)]):
+            (x0, z0), (x1, z1) = q
+            n = Vector((z0 - z1, x1 - x0)).normalized() * .008
+            shard([(x0 + n.x * -1, z0 - n.y), (x1 - n.x, z1 - n.y), (x1 + n.x, z1 + n.y), (x0 + n.x, z0 + n.y)], "white", .062)
+    gone = {"dented": (), "battered": (1, 2, 6, 9), "wrecked": (0, 1, 2, 4, 6, 7, 8, 9, 11)}[state]
+    for row, z in enumerate((1.10, 1.45)):
+        sheet(0, z - .13, .84, .03, .042, "bumper", 6, 1)
+        for i in range(6):
+            if row * 6 + i in gone:
+                continue
+            tilt = 0 if not broken else (.05 if (i + row) % 2 else -.035)
+            x = -.35 + i * .14
+            shard([(x - .045 - tilt, z - .1), (x + .045 - tilt, z - .1), (x + .045 + tilt, z + .1), (x - .045 + tilt, z + .1)], ("red", "blue", "green", "yellow", "orange", "white")[(i + int(z * 7)) % 6], .050)
+    sheet(.28, .66, .26, .20, .026, "white", 2, 2)
+    sheet(-.06, .28, .72, .22, .026, "black", 5, 2)
+    if state != "wrecked":
+        sheet(-.14, .66, .48, .20, .026, "blue", 4, 2)
+        s.text(F, "つめたい", -.14, .66, .46, .18, "white", 0)
+        s.t.v = [tuple(Vector(bend((x, 0, z))) + Vector((0, -.045, 0))) for x, y, z in s.t.v]
+    else:                                       # the slot for the cans hangs open, and what is behind the sign shows
+        sheet(-.14, .66, .48, .20, .026, "ink", 4, 2)
+        p = [Vector(bend((x, 0, .4))) for x in (-.42, .30)]
+        s.m.face([p[0] + Vector((0, -.22, -.13)), p[1] + Vector((0, -.27, -.03)), p[1] + Vector((0, -.012, 0)), p[0] + Vector((0, -.012, 0))], "bumper")
+    s.done()
+
+
+def can(name):
+    """What vending machines sell, as large as in their windows. Lies in the game more than it stands."""
+    m = Mesh()
+    m.cyl((0, 0, .008), (0, 0, .162), .045, "red", seg=12)
+    m.cyl((0, 0, .055), (0, 0, .115), .0465, "white", seg=12)
+    m.cyl((0, 0, 0), (0, 0, .008), .038, "chrome", seg=12)
+    m.cyl((0, 0, .162), (0, 0, .17), .038, "chrome", seg=12)
+    m.build(name, "props")
+
+
 def person(name, x, y, turn, shirt="red", legs="indigo", hair="wood_dark", skirt=False, bag=None):
     """Toy pedestrian about 1.6 m tall, facing -Y before turning."""
     s = Site(name, (x, y, turn), "props")

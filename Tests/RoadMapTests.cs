@@ -43,18 +43,7 @@ public class RoadMapTests(ITestOutputHelper output)
     /// lanes one is enough, since cars take the right one before they arrive.
     /// </summary>
     [Fact]
-    public void EveryHubIsJoinedInItself()
-    {
-        foreach (var hub in Hubs)
-            foreach (var starts in hub.Spaces.Select(s => new[] { s.Out }).Concat(hub.Enter.GroupBy(e => e.Key.Freeway).Select(g => g.Select(e => e.Value).ToArray())))
-            {
-                var seen = starts.ToHashSet();
-                var open = new Stack<Link>(seen);
-                while (open.TryPop(out var l)) foreach (var o in l.Next) if (seen.Add(o)) open.Push(o);
-                foreach (var s in hub.Spaces) Assert.True(seen.Contains(s.In), $"from {Name(starts[0])} no way to {Name(s.In)}");
-                foreach (var g in hub.Links.Where(l => l.Leaves != null).GroupBy(l => l.Leaves!.Value.Freeway)) Assert.True(g.Any(seen.Contains), $"from {Name(starts[0])} no way to {Name(g.First())}");
-            }
-    }
+    public void EveryHubIsJoinedInItself() => Assert.Empty(CityChecks.CutOff(Map));
 
     /// <summary>Every road that two cars can use has its lanes: one that is left out would stand empty.</summary>
     [Fact]
@@ -70,21 +59,7 @@ public class RoadMapTests(ITestOutputHelper output)
 
     /// <summary>A jump or a kink between two links would show as a car that twitches.</summary>
     [Fact]
-    public void LinksJoinSmoothly()
-    {
-        var bad = new List<string>();
-        foreach (var l in All.SelectMany(n => n.Links))
-            foreach (var o in On(l))
-            {
-                Vector3 a = l.At(l.Length), b = o.At(0);
-                double gap = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)) + Math.Abs(a.Z - b.Z);
-                float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
-                // a line has a point every 2 m, which is 8 degrees in a hairpin or a street that bends. Nobody drives along the line at an open end, see Link.Around
-                bool bends = l.Network.Freeway >= 0 ? City.Freeways[l.Network.Freeway].Narrow : new[] { l, o }.Any(x => x.Network.Hub >= 0 && Map.Plan(x.Network.Hub).Roads.Exists(r => r.Course != null));
-                if (gap > .05 || !l.Around && !o.Around && turn > (bends ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
-            }
-        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
-    }
+    public void LinksJoinSmoothly() => Assert.Empty(CityChecks.Jumps(City, Map).Select(j => j.What));
 
     /// <summary>A lane keeps away from parked cars and comes back between them. With a corner in it traffic braked to 14 km/h for each, on a road that is free.</summary>
     [Fact]
@@ -97,27 +72,7 @@ public class RoadMapTests(ITestOutputHelper output)
 
     /// <summary>A car on its lane stands on the asphalt, at the height where the player's car would, with nothing solid in its way. Trucks are the widest.</summary>
     [Fact]
-    public void LanesAreFreeAndOnTheRoad()
-    {
-        var bad = new List<string>();
-        foreach (var n in All)
-        {
-            var origin = Car.Near(new((float)n.Links[0].X, (float)n.Links[0].Y));
-            var world = Ground.From(origin);
-            foreach (var l in n.Links)
-                for (float s = 0; s <= l.Length; s += 1)
-                {
-                    var p = l.At(s);
-                    var at = new Vector2((float)(l.X - origin.X) + p.X, (float)(l.Y - origin.Y) + p.Y);
-                    var g = world.GroundAt(at, p.Z + .5f);
-                    if (g.Surface != Surface.Road || Math.Abs(g.Height - p.Z) > .06f) bad.Add($"{Name(l)} at {s:0}: {g.Surface} at {g.Height:0.00}, not {p.Z:0.00}");
-                    else if (world.PushOut(at, .82f, p.Z + .3f) is var push && push != Vector2.Zero) bad.Add($"{Name(l)} at {s:0}: {push.Length():0.00} m {push.X:0.00},{push.Y:0.00} into {string.Join(" ", City.All.SelectMany(q => q.Pieces).Where(q => q.Solids().Any(r => r.Grow(1).Contains(l.X + p.X, l.Y + p.Y))).Select(q => q.Name))} at {l.X + p.X:0.0},{l.Y + p.Y:0.0}");
-                    else continue;
-                    break;
-                }
-        }
-        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(30)));
-    }
+    public void LanesAreFreeAndOnTheRoad() => Assert.Empty(CityChecks.Uneven(City, Map, Ground));
 
     /// <summary>On its roads a delivery truck keeps its wheels on the asphalt, and touches neither parked cars nor anything at a corner, nor anything above. And it gets from most towns to the next ones.</summary>
     [Fact]
@@ -226,7 +181,7 @@ public class RoadMapTests(ITestOutputHelper output)
             Assert.True(net.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == r.Name).Select(l => l.Way(l.Length / 2) is var w && w.X + w.Y > 0).Distinct().Count() == 2, $"{r.Name} has no lanes both ways");
         Assert.DoesNotContain(net.Links, l => l.Around);
         Assert.Equal(["Far", "Top"], net.Links.Where(l => l.Kind == LinkKind.Turn && l.Next[0].Road != l.Road && l.Road is "Far" or "Top" && l.Next[0].Road is "Far" or "Top").Select(l => l.Road).Order());
-        Assert.Empty(CityChecks.CloseCrossings(region));
+        Assert.Empty(CityChecks.CloseCrossings(new(region)));
     }
 
     /// <summary>17.8 m is what two streets need on a main road: 3.5 m to the edge of each, 4.9 m for each zebra crossing, and 1 m of lane.</summary>
@@ -237,9 +192,32 @@ public class RoadMapTests(ITestOutputHelper output)
     public void Check_names_crossings_with_no_room_for_lanes_between_them(int east, int found)
     {
         var region = RegionBuilder.Build(RegionPlan.Parse(Close.Replace("85,", $"{east},")));
-        var all = CityChecks.CloseCrossings(region).ToList();
+        var all = CityChecks.CloseCrossings(new(region)).ToList();
         Assert.Equal(found, all.Count);
         if (found > 0) Assert.Equal((2, $"West and East meet Main in A {east - 60} m apart, and traffic has no room between them: put them 18 m apart or more"), (all[0].Line, all[0].Message));
+    }
+
+    /// <summary>From one side of the streets nobody can turn around to the other, except by way of Beta, until a street leads into the open.</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("road Open street 60,-150 -> 100,-150\n", false)]
+    public void Check_names_streets_that_cars_only_get_to_by_leaving_the_town(string more, bool found)
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse($"""
+            hub Alpha A at 100,500
+            road Main main 0,0 -> 120,0
+            road Side street 120,0 -> 120,90
+            road Loop street 0,90 -> 120,90
+            road Close street 0,0 -> 0,90
+            road Out main 60,-200 -> 60,0
+            {more}hub Beta B at 160,-900
+            road Gate main 0,0 -> 0,120
+            road Cross street -60,60 -> 60,60
+            freeway Link L Alpha.Out south -> Beta.Gate north
+            """));
+        var all = CityChecks.CutOff(new(region)).ToList();
+        Assert.Equal(found, all.Count > 0);
+        if (found) Assert.Equal("city.txt:3: traffic can't get from Close, Loop and Side to Side, nor from Side to Close and Loop without leaving Alpha: lead a short street from Side into the open, where cars turn around, or one that leads back into the town", $"{Assert.Single(all)}");
     }
 
     /// <summary>Beta's only road is too short to turn around, so no lane leads there, over the freeway or to it. Cars drove on into lanes that had been taken away.</summary>

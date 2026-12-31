@@ -91,25 +91,7 @@ public class RegionTests(ITestOutputHelper output)
     {
         var freeways = new GroundMap(Region.Land);
         Assert.True(Region.Freeways.TrueForAll(f => f.Line.At(300) is var (x, y) && freeways.IsRoad(x, y)));
-        int count = 0;
-        foreach (var p in Region.All.SelectMany(l => l.Pieces))
-        {
-            if (Catalog.Kind(p.Name) is "lamp" or "gantry") continue;                       // these stand on the barrier
-            count++;
-            var parts = Catalog.IsBuilding(p.Name) ? new[] { Catalog.Footprint(p.Name) } : Catalog.Solids(p.Name).Append(new Rect(-.2, -.2, .2, .2)).ToArray();
-            foreach (var r in parts)
-                for (double x = r.X0; ; x = Math.Min(x + 1, r.X1))
-                {
-                    for (double y = r.Y0; ; y = Math.Min(y + 1, r.Y1))
-                    {
-                        var (dx, dy) = Piece.Rotate(x, y, p.Turn);
-                        Assert.False(freeways.IsRoad(p.X + dx, p.Y + dy), $"{p} stands on a freeway");
-                        if (y >= r.Y1) break;
-                    }
-                    if (x >= r.X1) break;
-                }
-        }
-        Assert.True(count > 5000);
+        Assert.Empty(CityChecks.OnRoads(Region));
         foreach (var p in Region.Land.Pieces.Where(p => Catalog.Kind(p.Name) is "lamp" or "gantry"))
             foreach (var r in p.Solids().Select(s => s.Around).DefaultIfEmpty(new Rect(p.X, p.Y, p.X, p.Y)))
                 Assert.True(Region.Freeways.Any(f => f.Line.Locate((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2, out _, out double off) && Math.Abs(off) < .28), $"{p} does not stand on the barrier");

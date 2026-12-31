@@ -12,7 +12,7 @@ namespace CityCelTest;
 static class Night
 {
     public static readonly bool On = Environment.GetEnvironmentVariable("NIGHT") != "off";
-    public static bool Windows = true, Pools = true, Beam = true, Far = true, Moon = true;
+    public static bool Windows = true, Pools = true, Beam = true, Far = true, Moon = true, Fires = true;
 
     /// <summary>The night shaders draw between these hours.</summary>
     public static bool At(double hour) => On && (hour > 17.4 || hour < 6);
@@ -47,7 +47,9 @@ sealed class NightLights : IDisposable
     const int Size = 1024, Parts = 3;        // of the picture of the light on the ground: as wide as it says below, a quarter and a sixteenth of that, side by side
     const float Wide = 512;                  // meters
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
-    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Ahead = new(238, 255, 186);
+    static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Fire = new(255, 150, 62), Ahead = new(238, 255, 186);
+
+    const float FireReach = 7.5f;            // m
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _nearView, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
@@ -69,6 +71,8 @@ sealed class NightLights : IDisposable
     Flat _from;                              // what _pools and _points count from
     readonly List<LightVertex> _poolList = new(), _pointList = new(), _beamList = new(), _lampList = new();       // the last two: of cars, filled again for every picture
     LightVertex[] _movingNow = new LightVertex[16384];
+    /// <summary>Those that burn now: the ground below each, and how bright it is, about 1. Filled again for every picture.</summary>
+    public readonly List<Vector4> Fires = new();
     int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
     readonly Vector4[] _glows = new Vector4[4];
     readonly List<(Layout Hub, Flat Middle, float Size, VertexBuffer Windows, int Count, float Reach)> _towns = new();
@@ -142,6 +146,7 @@ sealed class NightLights : IDisposable
         _from = from;
         _poolList.Clear();
         _pointList.Clear();
+        _machines.Clear();
         foreach (var b in batches)
         {
             string kind = b.Model.Name.Split('_')[0];
@@ -163,7 +168,10 @@ sealed class NightLights : IDisposable
                         Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         break;
                     case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
-                    case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
+                    case "vending":
+                        _machines.Add(((double)b.From.X + c.Place.X, (double)b.From.Y + c.Place.Y, _poolList.Count));
+                        Front(c, .55f, 2.4f, Cool, 1.1f);
+                        break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
                     case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
@@ -196,6 +204,16 @@ sealed class NightLights : IDisposable
         Room(Math.Max(_poolList.Count, _pointList.Count) / 4);
         Fill(ref _pools, _poolList);
         Fill(ref _points, _pointList);
+    }
+
+    readonly List<(double X, double Y, int Pool)> _machines = new();
+    readonly LightVertex[] _none = new LightVertex[Corners.Length];
+
+    /// <summary>The vending machine that stood here is somewhere else, until the next Show.</summary>
+    public void Off(double x, double y)
+    {
+        foreach (var m in _machines)
+            if (Math.Abs(m.X - x) + Math.Abs(m.Y - y) < .02) _pools?.SetData(m.Pool * LightVertex.Declaration.VertexStride, _none, 0, _none.Length, LightVertex.Declaration.VertexStride);
     }
 
     /// <summary>The number of a building, as in NightVS.</summary>
@@ -281,7 +299,7 @@ sealed class NightLights : IDisposable
         if (traffic != null)
             foreach (var c in traffic.All)
             {
-                if (c.Doing is Doing.Parked or Doing.Away) continue;
+                if (c.Doing is Doing.Parked or Doing.Away || c.Wrecked) continue;
                 var (sin, cos) = MathF.SinCos(c.Heading);
                 var ahead = new Vector2(cos, sin);
                 var aside = new Vector2(-sin, cos);
@@ -328,6 +346,8 @@ sealed class NightLights : IDisposable
             _columns.SetData(_columnsNow, 0, _columnsNow.Length, SetDataOptions.Discard);
             _shaded = true;
         }
+        if (Night.Fires)
+            foreach (var f in Fires) Pool(beams, new(f.X, f.Y, f.Z), new(FireReach, 0), new(0, FireReach), Fire, 0, 1.5f * f.W);
         (_beams, _tails) = (beams.Count, lamps.Count);
         int n = Math.Min(beams.Count + lamps.Count, _movingNow.Length), first = Math.Min(beams.Count, n);
         beams.CopyTo(0, _movingNow, 0, first);

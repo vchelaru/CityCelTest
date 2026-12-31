@@ -331,4 +331,47 @@ public sealed class DamageTests
         car.Repair(1);
         Assert.Empty(car.Off);
     }
+
+    /// <summary>A side hit beside a wheel: 1 on the left.</summary>
+    static Hit AtWheel(int side, float x, float speed = 14) => new(new(x, side * .74f, .5f), new(0, -side, 0), speed, 1.4f, .75f);
+
+    static CarDamage Traffic(params Hit[] hits)
+    {
+        var car = new CarDamage(Box) { GivesUp = 28, Holds = 1.3f };
+        foreach (var h in hits) car.Take(h);
+        return car;
+    }
+
+    [Fact]
+    public void A_car_of_the_traffic_is_a_wreck_after_enough_hits_and_the_driven_one_never()
+    {
+        var car = Traffic();
+        int hits = 0;
+        for (; !car.Wreck && hits < 50; hits++) car.Take(Post(.3f));
+        Assert.InRange(hits, 2, 8);
+        Assert.True(Traffic(Post(.3f, 30)).Wreck, "one very hard hit does it too");
+        Assert.False(Traffic(Post(.3f)).Wreck);
+        var driven = After([.. Enumerable.Repeat(AtWheel(1, .89f, 20), 12)]);
+        Assert.Equal((0, false), (driven.Condition, driven.Wreck));
+        Assert.DoesNotContain(driven.Off, p => p >= CarDamage.Wheel);
+        car.Repair(1);
+        Assert.False(car.Wreck);
+    }
+
+    [Theory, InlineData(1), InlineData(-1)]
+    public void A_wreck_loses_the_wheels_on_the_side_of_the_hits_and_hangs_down_there(int side)
+    {
+        int wheel = side == 1 ? 0 : 1;
+        int[] Lost(CarDamage c) => [.. c.Off.Where(p => p >= CarDamage.Wheel).Select(p => p - CarDamage.Wheel)];
+        var car = Traffic([.. Enumerable.Repeat(AtWheel(side, .89f), 5)]);
+        Assert.Equal([wheel], Lost(car));
+        Assert.True(car.Lies.Sag.X * side < 0 && car.Lies.Sag.Y > 0 && car.Lies.Down > 0, $"{car.Lies}");
+        for (int i = 0; i < 5; i++) car.Take(AtWheel(side, -.95f));
+        Assert.Equal([wheel, wheel + 2], Lost(car));
+        // as long as it can drive it has all of them, whatever they took
+        var drives = new CarDamage(Box) { GivesUp = 1000, Holds = 0 };
+        drives.Take(AtWheel(side, .89f, 5));
+        Assert.Empty(Lost(drives));
+        Assert.Equal((default, 0), drives.Lies);
+    }
 }

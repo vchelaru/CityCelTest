@@ -75,7 +75,7 @@ static class NightPaint
             else if (board) { if (MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || onBoard[of[i]])) c.Shade.A = Sign; }
             else if (Roadside.Contains(kind) && c.Position.Z > 4.6f && MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || signs[of[i]] || material == "white")) c.Shade.A = Sign;
             else if (kind == "castle") { if (material == "white") c.Shade.A = Sign; }      // floodlights
-            else if (kind == "vending") { if (n.Y < -.9f) c.Shade.A = Sign; }
+            else if (kind == "vending") { if (n.Y < -.9f && name != "vending_battered" && name != "vending_wrecked") c.Shade.A = Sign; }
             else if (kind == "light" && material is "sig_blue" or "sig_red") c.Shade.A = Sign;
             else if (shop && n.Y < -.9f && c.Position.Z > 1.8f && signs[of[i]]) c.Shade.A = Sign;
         }
