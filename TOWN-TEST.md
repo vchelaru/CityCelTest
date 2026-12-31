@@ -70,6 +70,13 @@ Not good enough, and probably nowhere near final. Sakura stays as it is for now,
 
 So a bend by itself doesn't make a road interesting. We judged the town from above and by single pictures, which hide how long nothing new happens. The next version has to solve these three before it grows.
 
+Why buildings repeat, counted in the finished town of 1103 buildings:
+
+- Few models: 299 houses share 2, 165 townhouses share 1, 162 old wooden houses share 3. In all, 43 models, or 184 with their colors.
+- Half of the buildings have a twin of the same model and color within 60 m, and 92 % have one of the same model.
+- Each lot is drawn at random by itself. Nothing looks at the other side of the street or at what is in view (`Fill` and `Mixed` in `CityGen/CityBuilder.cs`).
+- Every model in view costs a draw of its own, and the town is already at the limit of 700. So more variety first needs a cheaper way to draw it.
+
 ## Log
 
 ### What works
