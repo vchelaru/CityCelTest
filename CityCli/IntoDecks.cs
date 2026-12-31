@@ -13,7 +13,7 @@ static class IntoDecks
         var (plan, town) = (region.Plan.Hubs[hub], region.Hubs[hub]);
         foreach (var deck in town.Decks)
         {
-            var line = plan.Decks.Find(d => d.Name == deck.Name)!.Line;
+            var line = plan.Decks.Find(d => d.Name == deck.Name)?.Line ?? plan.Ramps.Find(r => r.Name == deck.Name)!.Line;
             var found = new List<(string Kind, Written Line, double X, double Y, double Deep, double At)>();
             foreach (var s in town.Sections)
                 foreach (var p in s.Pieces)

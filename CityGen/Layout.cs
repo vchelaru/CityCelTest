@@ -128,6 +128,8 @@ public sealed class Layout
     // ---- only for a hub that isn't level
     public Relief? Relief { get; init; }
     public List<Deck> Decks { get; init; } = new();
+    /// <summary>The ramps among the decks.</summary>
+    public List<Ramp> Ramps { get; init; } = new();
     public List<Pier> Piers { get; init; } = new();
     public List<Canal> Canals { get; init; } = new();
     public List<Fence> Fences { get; init; } = new();
@@ -155,6 +157,7 @@ public sealed class Layout
             Piers = Piers.Select(p => p with { X = p.X + dx, Y = p.Y + dy }).ToList(), Canals = Canals.Select(c => c with { Area = Shift(c.Area) }).ToList(),
             Fences = Fences.Select(f => f with { X0 = f.X0 + dx, Y0 = f.Y0 + dy, X1 = f.X1 + dx, Y1 = f.Y1 + dy }).ToList(),
         };
+        moved.Ramps.AddRange(Ramps.Select(r => r with { Deck = moved.Decks[Decks.IndexOf(r.Deck)] }));
         var lines = new Dictionary<Curve, Curve>();
         Curve Line(Curve c) => lines.TryGetValue(c, out var line) ? line : lines[c] = Road.Moved(c, dx, dy);
         foreach (var s in Sections)
