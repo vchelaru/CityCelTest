@@ -143,6 +143,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | The camera beside buildings (`CameraOrbit.cs`) looks up the buildings around the car once a frame instead of for each of its up to a hundred questions, and `World.Sight` goes through them without LINQ | main thread, median: 0.23 to 0.03 ms for a car pinned at a wall, 0.040 to 0.028 in the open; 64 KB a frame to 1 KB at the wall | kept. It costs 0.03 ms more at a wall than the camera without it, and nothing in the open. The 1 to 3 KB a frame that are left come from asking for the ground's height |
 | A budget for each place (`budget.txt`, `Costs.cs`): `CostTests` counts draws, triangles and allocated bytes of a frame at four places, two of them also at 17:42, and fails when one is over its number | nothing: a guard | kept. 15 to 19 s beside the other tests: 8 for loading the city, 7 for the land around four places, the rest for 12 pictures at each. Three runs counted the same to the byte, so the room above today's numbers is small. It sees nothing that only makes a shader or the main thread slower |
 | The lights of cars fill the same two lists for every picture (`NightLights.Cars` in `Night.cs`), and the lookup of the ground on a road between towns has no lambda (`LandWays.At` in `LandTile.cs`) | memory on the main thread for a frame: 103 to 4 KB in Tenjin and 53 to 4 KB at Yatsuda north, both at 17:42, and 12 to 2 KB in Sakura and on the freeway. ms not measured | kept, the same picture. Both were there on 30 December already |
+| The dials add all ticks first and then all numbers (`Dashboard.Dial`), as Gum changes between shapes and text for each | 23 draws of 62 that the interface takes. ms not measured | kept, the same picture to the pixel |
 
 ### Starting the game
 
@@ -175,7 +176,6 @@ In this order. Each saving is for the place named.
 | # | Change | Saving | Look | Work |
 |---|---|---|---|---|
 | 1 | Picture at 1.5x instead of 2x | 0.35 to 0.45 ms, 0.8 ms full screen, measured | stills look the same; check thin far lines in motion first | small |
-| 2 | The dials add all ticks first and then all numbers. Gum draws them in the order they were added, and changes between shapes and text 25 times in a frame | part of the 0.4 ms of the main thread that drawing the dashboard takes; how much is not known | none, if nothing lies over something else in another way | small |
 
 Near land in the shadow maps without the cuts for colors was on this list: 0.2 to 0.5 million triangles fewer. That is under 0.05 ms, see the shadow maps above.
 

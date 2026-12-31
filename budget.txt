@@ -2,9 +2,9 @@
 # A change that needs more: first look for a cheaper way (README.md, Speed). Then raise the number here in the same commit, and say in PERFORMANCE.md what it buys.
 # Something got cheaper: lower it, so that the gain isn't lost again unseen.
 # place,        time,  draws, M triangles, bytes the main thread allocates
-Sakura,         14:00,    550,      3.70,    3000
-Tenjin,         14:00,    645,      5.85,    3000
-Tenjin,         17:42,    670,      5.75,    5000
-freeway,        14:00,    300,      2.97,    3000
-Yatsuda north,  14:00,    495,      7.15,    3000
-Yatsuda north,  17:42,    540,      9.80,    5000
+Sakura,         14:00,    527,      3.70,    3000
+Tenjin,         14:00,    625,      5.85,    3000
+Tenjin,         17:42,    645,      5.75,    5000
+freeway,        14:00,    278,      2.97,    3000
+Yatsuda north,  14:00,    473,      7.15,    3000
+Yatsuda north,  17:42,    516,      9.80,    5000
