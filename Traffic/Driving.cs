@@ -216,6 +216,7 @@ public sealed partial class Cars
             {
                 var (x, y, r) = o.Circle(e);
                 float d = Meets(way, new(dx + x, dy + y, o.Z), wide - o.Radius + r, step);
+                if (d < 0 && j == _cars.Length) d = MeetsSoon(c, way, new(dx + x, dy + y, o.Z), new(o.Vx, o.Vy, 0), wide - o.Radius + r, step);
                 if (d < 0) continue;
                 d -= c.Kind.Half + r;
                 if (d < c.Gap) (c.Gap, c.Blocker) = (d, j < _cars.Length ? j : j == _cars.Length ? TrafficCar.Player : TrafficCar.Thing - (j - _cars.Length - 1));
@@ -248,6 +249,17 @@ public sealed partial class Cars
                     if (d > 4 && d - 3 < c.Gap) (c.Gap, c.Blocker) = (d - 3, j);
                 }
         }
+    }
+
+    /// <summary>How far along a turn, or its way around something, it meets a part of the player where that will be within two seconds, or -1.</summary>
+    float MeetsSoon(TrafficCar c, ReadOnlySpan<Vector3> way, Vector3 p, Vector3 v, float wide, float step)
+    {
+        float d = -1;
+        for (float t = .5f; t <= 2 && d < 0; t += .5f) d = Meets(way, p + v * t, wide, step);
+        if (d < 0) return d;
+        int i = c.At;
+        for (float s = c.S + c.Kind.Nose - c.Kind.Half + d; s > c.Route[i].Length && i + 1 < c.Route.Count; i++) s -= c.Route[i].Length;
+        return c.Route[i].Kind == LinkKind.Turn || c.Around && i == c.At ? d : -1;
     }
 
     /// <summary>Does it wait behind this car, or behind others that do?</summary>
