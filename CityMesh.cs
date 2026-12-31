@@ -354,7 +354,7 @@ public sealed partial class CityMesh
             }
         foreach (var step in Take(graphics, sections.ToArray())) yield return step;
         foreach (var f in country.Faces) Face(f.A, f.B, f.C, f.D, Vector3.Normalize(Vector3.Cross(f.C - f.A, f.D - f.B)), f.Color, f.Lift);
-        foreach (var (a, b) in country.Lines) _e.Add(new(a, b, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
+        foreach (var (a, b) in country.Wires) Edge.Hang(_e, a, b, .5f, Own(a));
         foreach (var step in Take(graphics)) yield return step;
     }
 
@@ -676,7 +676,9 @@ public sealed partial class CityMesh
         foreach (var p in Without(new() { shape.ToList() }, Around(shape), _strips, _stripBoxes)) Level(p, Curb, material, .02f);
     }
 
-    /// <summary>Wires are outline edges without a surface: always drawn, never thicker than ink.</summary>
+    /// <summary>When a wire swings: one beside another nearly as that, and those of the next pole at another time.</summary>
+    static float Own(Vector3 from) => MathF.Abs(from.X * .173f + from.Y * .119f + from.Z * .05f) % 1;
+
     public static CelModel Wires(ToGraphics? graphics, Layout layout)
     {
         float Foot(double x, double y) => Curb + (layout.Relief?.Drawn(x, y) ?? 0);
@@ -692,17 +694,7 @@ public sealed partial class CityMesh
             Span(Vector3.UnitZ * 5.9f);
             Span(Vector3.UnitZ * 5.6f);
 
-            void Span(Vector3 at)
-            {
-                var last = p + at;
-                for (int i = 1; i <= 8; i++)
-                {
-                    float f = i / 8f;
-                    var next = Vector3.Lerp(p, q, f) + at - Vector3.UnitZ * .45f * 4 * f * (1 - f);
-                    edges.Add(new(last, next, Vector3.UnitZ, Vector3.UnitZ, 1, .9f, 10, 0));
-                    last = next;
-                }
-            }
+            void Span(Vector3 at) => Edge.Hang(edges, p + at, q + at, .45f, CityMesh.Own(p + at));
         }
         return new CelModel(graphics, Array.Empty<SolidVertex>(), Array.Empty<int>(), edges.ToArray());
     }
