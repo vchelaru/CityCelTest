@@ -297,11 +297,11 @@ public sealed class Batch
         Runs.Clear();
         NearRun = float.MaxValue;
         var at = eye - shift + new Vector3(From.X, From.Y, 0);          // in the world
-        int looked = -1, looks = 2;
+        int looked = -1, looks = 2, gap = 0;
         shift += new Vector3(Places[0].Place.X, Places[0].Place.Y, Places[0].Place.Z);
         for (int i = 0; i < Model.Sections.Length; i++)
         {
-            if (Hidden?[i] == true) continue;
+            if (Hidden?[i] == true) { gap = 0; continue; }
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
             if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
@@ -315,15 +315,19 @@ public sealed class Batch
                 }
                 if (sights[i].HidesGround(at)) continue;
             }
-            Add(Runs, p);
+            Add(Runs, p, gap);
+            gap = GapTriangles;
             NearRun = Math.Min(NearRun, Math.Max(Vector3.Distance(center, eye) - p.Radius, 0));
         }
         _look = looks == 0 ? looked + 1 : 0;
     }
 
-    static void Add(List<(int First, int Count)> runs, in CelModel.Section p)
+    /// <summary>Two runs with so many triangles between them become one draw, which costs more than those triangles do. Never across a hidden section: there something finer stands.</summary>
+    internal const int GapTriangles = 16000;
+
+    static void Add(List<(int First, int Count)> runs, in CelModel.Section p, int gap = 0)
     {
-        if (runs.Count > 0 && runs[^1] is var (first, count) && first + count == p.First) runs[^1] = (first, count + p.Count);
+        if (runs.Count > 0 && runs[^1] is var (first, count) && p.First >= first + count && p.First - first - count <= gap) runs[^1] = (first, p.First + p.Count - first);
         else runs.Add((p.First, p.Count));
     }
 
@@ -860,8 +864,10 @@ public sealed class CelRenderer : IDisposable
             foreach (var b in batches)
                 for (int k = 0; k < LineBands.Length && b.Full == 0 && (b.Model.Car || !contour);)
                 {
-                    int n = 0, first = k;
-                    for (; k < LineBands.Length && b.At(k) == b.At(first) && b.LodEdges[k] == b.LodEdges[first]; k++) n += b.ViewCount[k];
+                    if (b.ViewCount[k] == 0) { k++; continue; }
+                    int n = 0, first = k, end = k + 1;
+                    while (end < LineBands.Length && b.At(end) == b.At(first)) end++;
+                    for (end = LinesUntil(b.LodEdges, b.ViewCount, first, end); k < end; k++) n += b.ViewCount[k];
                     if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
                 }
         }
@@ -962,6 +968,18 @@ public sealed class CelRenderer : IDisposable
         }
         Array.Sort(_order, 0, n);
         return n;
+    }
+
+    /// <summary>A draw of outlines may carry so many edges more than its copies need, in all.</summary>
+    internal const int ExtraEdges = 3000;
+
+    /// <summary>Outlines: the level after the last one that goes into the draw of level first, with the edges of that one. Each level in a draw of its own costs more than a few edges that the shader has faded out.
+    /// A level without edges has no draw, so it never comes along. end: where another model begins.</summary>
+    internal static int LinesUntil(ReadOnlySpan<int> edges, ReadOnlySpan<int> copies, int first, int end)
+    {
+        int k = first + 1;
+        for (long extra = 0; k < end && edges[k] > 0 && edges[k] <= edges[first] && (extra += (long)(edges[first] - edges[k]) * copies[k]) <= ExtraEdges; k++) ;
+        return k;
     }
 
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
