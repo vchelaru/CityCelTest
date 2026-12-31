@@ -303,8 +303,10 @@ public sealed class Leaves(int capacity)
         if (b.Going == 0)
         {
             float lifts = s.LiftFrom * (.85f + .3f * b.Own), starts = s.SlideFrom * (.8f + .6f * b.Own);
+            // with the square, so that they rest between gusts and most of them run in one
+            float over = Math.Max(felt - starts, 0);
             bool lifted = Chance(now, 50) < (felt - lifts) * .3f * Step;
-            if (lifted || b.Runs <= 0 && Chance(now, 51) < Math.Min((felt - starts) * .25f, 2.5f) * Step)
+            if (lifted || b.Runs <= 0 && Chance(now, 51) < Math.Min(over * over * .15f, 3) * Step)
             {
                 (b.Runs, b.Pace, b.Heads) = (.3f + 1.2f * Chance(now, 52), .6f + .8f * Chance(now, 53), Chance(now, 54) - .5f);
                 // now and then it only turns on the spot

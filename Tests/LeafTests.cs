@@ -262,6 +262,23 @@ public class LeafTests
         Assert.True(strong.Lie < medium.Lie / 2);
     }
 
+    [Theory, InlineData(6), InlineData(8), InlineData(15)]
+    public void In_one_gust_at_least_half_of_those_close_by_run(float wind)
+    {
+        var leaves = new Leaves(2500);
+        var (near, ran) = (new HashSet<uint>(), new HashSet<uint>());
+        for (int i = 0; i < 120; i++)
+        {
+            leaves.Move(new Street(BitKind.Leaf), Ground, new(wind, 0), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All.Where(b => Lies(b) && Vector3.Distance(b.At, Eye) < 25))
+            {
+                if (i == 5) near.Add(b.Number);
+                if (b.Velocity.Length() > .3f) ran.Add(b.Number);
+            }
+        }
+        Assert.True(near.Count > 20 && near.Count(ran.Contains) >= near.Count / 2);
+    }
+
     [Fact]
     public void Strong_wind_lifts_what_lies_there()
     {
