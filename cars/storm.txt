@@ -28,6 +28,7 @@ wheel_radius      0.36    # m
 tire_width        0.23    # m         width of its marks on the road
 mass              2600    # kg        how hard it pushes the things it hits, and how little the wind pushes it. How it drives doesn't depend on it otherwise
 wind_taken        0.5     # x         how much of the wind it takes, compared with a car of its mass without skirts and plates. Without this line it is 1
+wind_rise         0.4     # x         how much more than that it takes in the strongest wind. It begins at 61 m/s (EF3) and is all there from 90 m/s (EF5). Without this line it is 0
 roof_height       1.9     # m         what is solid when the car tips over or hits things: the roof,
 roof_back         0.18    # 0 to 1    from here behind the middle, in half lengths of the car,
 roof_ahead        0.24    # 0 to 1    to here ahead of it,
