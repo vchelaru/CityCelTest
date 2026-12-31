@@ -89,6 +89,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Browser: NativeAOT build (`9f86963`) | starts three times as fast | kept |
 | Browser: plain loops in place of LINQ and generic calls over structs where the land is made (`b41bb81`) | loading 27 s became 15 s | kept |
 | Browser: the countryside looks its ditch and ford up once instead of for every point (`54f5838`) | 20 s of the start | kept |
+| Browser: a camera high up completes no more land than one at 100 m (`HigherInBrowser` in `Surroundings.cs`). The heap ends at 2 GB there | heap, in the Mono build: 500 m over Yatsuda 1.99 to 1.41 GB; 800 m over Tenjin stopped the game, now 1.1 to 1.2. The start takes 1.2, Tenjin's avenue 1.1. The NativeAOT build was not measured | kept. From above, land far away has its rough ground and simple trees sooner. On a computer nothing changes |
 | At night: how far the headlights reach, written into a texture from the main thread in every frame | it waited 2 ms for the card | dropped: it is drawn into the texture instead (`Night.cs`) |
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |

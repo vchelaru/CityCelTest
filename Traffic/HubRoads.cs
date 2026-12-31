@@ -279,8 +279,14 @@ static class HubRoads
         {
             double off = w.Lanes[lane];
             if (w.Curb.Count == 0) return dir * off;
-            double near = w.Curb.Where(c => c.Side == dir).Select(c => Math.Abs(c.U - u)).DefaultIfEmpty(99).Min();
-            return dir * (Shy + (off - Shy) * Smooth((near - Swing) / 8));
+            double before = 999, after = 999;                       // m to the parked car on each side
+            foreach (var c in w.Curb)
+                if (c.Side != dir) continue;
+                else if (c.U <= u) before = Math.Min(before, u - c.U);
+                else after = Math.Min(after, c.U - u);
+            // between two that are close it goes back only as far as it can without a sharp corner, for which traffic would brake
+            double room = Math.Clamp((before + after) / 2 - Swing, .1, 8);
+            return dir * (Shy + (off - Shy) * Math.Pow(room / 8, 3) * Smooth((Math.Min(before, after) - Swing) / room));
         }
         Vector3 Point(double u, double off)
         {

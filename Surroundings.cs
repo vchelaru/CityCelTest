@@ -86,8 +86,11 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     /// <summary>Up to where an area is complete. The squares of a land end sooner: beyond them the whole land is there roughly.</summary>
     static float Complete(BuiltRegion built, int area) => area > built.Region.Hubs.Count ? Tile : Near;
 
+    /// <summary>How much farther a camera high up can see complete areas, in m: as from a height of 100 m. The memory of a browser ends at 2 GB, and from 800 m up it was full.</summary>
+    const float HigherInBrowser = 480;
+
     /// <summary>From the car or the camera. A camera high up sees farther.</summary>
-    static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - 6 * Math.Max(at.Eye.Z - 20, 0));
+    static float Distance(Rect r, (Flat3 Car, Flat3 Eye) at) => Math.Min(Distance(r, new Flat(at.Car.X, at.Car.Y)), Distance(r, new Flat(at.Eye.X, at.Eye.Y)) - Math.Min(6 * Math.Max(at.Eye.Z - 20, 0), Beside.Alone ? HigherInBrowser : float.MaxValue));
 
     // ------------------------------------------------------------ preparing, on any thread. Every step is short; true: it waits for the source
     /// <summary>moving: where things still move, which need their ground. jumps: how many there were before it began.</summary>

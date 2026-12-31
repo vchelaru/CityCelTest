@@ -390,7 +390,7 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
     {
         string? thing = how switch { "a crate in a lane" => "crate", "a car in a lane" => "car", _ => null };
         var runs = new TrafficRun[8];
-        var met = new bool[8];
+        var (met, past) = (new bool[8], new bool[8]);
         Parallel.For(0, runs.Length, k =>
         {
             var run = runs[k] = TinyTown.Run(24, 1 + k, thing == null ? null : TinyTown.Far(thing));
@@ -415,7 +415,7 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
                 run.Player = t => t is > 20 and < 110 ? stands : gone;
             }
             int step = 0;
-            run.Run(210, _ => { if (run.Player != null && !met[k] && step++ % 60 == 0) foreach (var c in run.Cars.All) met[k] |= c.Why.Contains("you"); });
+            run.Run(210, _ => { if (thing != null && !past[k]) foreach (var c in run.Cars.All) past[k] |= c.Why == "drives around something"; if (run.Player != null && !met[k] && step++ % 60 == 0) foreach (var c in run.Cars.All) met[k] |= c.Why.Contains("you"); });
         });
         Report(how, runs);
         Whole(runs);
@@ -423,8 +423,9 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
         if (runs[0].Player != null) Assert.True(runs.Sum(r => r.Stands.Count(s => s.At > 200)) < 2);
         if (runs[0].Player != null) Assert.True(met.Count(m => m) > 4, "hardly anybody met the player");
         if (how == "reckless") Assert.True(runs.Sum(r => r.Hits) > 10, "nobody was hit");
-        // what lies in a street costs those behind it a turn, and doesn't hold up the whole street
-        if (thing != null) Assert.True(runs.Sum(r => r.Stands.Count) < 10 && runs.Sum(r => r.TurnedAround) > 0);
+        // what lies in a street doesn't hold up the whole street: those behind it drive around it, or turn around where it leaves no room
+        if (thing != null) Assert.True(runs.Sum(r => r.Stands.Count) < 10 && runs.Sum(r => r.TurnedAround) + past.Count(p => p) > 0, $"{runs.Sum(r => r.TurnedAround)} turned around, in {past.Count(p => p)} runs somebody drove past");
+        if (thing != null) output.WriteLine($"in {past.Count(p => p)} of 8 runs somebody drove past it");
         Assert.True(runs.Sum(r => r.Trips) > 120);
     }
 

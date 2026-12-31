@@ -84,6 +84,15 @@ public class RoadMapTests(ITestOutputHelper output)
         Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
     }
 
+    /// <summary>A lane keeps away from parked cars and comes back between them. With a corner in it traffic braked to 14 km/h for each, on a road that is free.</summary>
+    [Fact]
+    public void Traffic_need_not_brake_for_the_lane_between_parking_places()
+    {
+        var slow = Hubs.SelectMany(n => n.Links).Where(l => l.Kind == LinkKind.Lane && Map.Plan(l.Network.Hub).Roads.Exists(r => r.Name == l.Road && r.Class == "street") && l.Fastest < .8f * 30 / 3.6f)
+            .Select(l => $"{Name(l)}: {l.Fastest * 3.6f:0} km/h").ToList();
+        Assert.True(slow.Count == 0, $"{slow.Count}\n" + string.Join("\n", slow.Take(20)));
+    }
+
     /// <summary>A car on its lane stands on the asphalt, at the height where the player's car would, with nothing solid in its way. Trucks are the widest.</summary>
     [Fact]
     public void LanesAreFreeAndOnTheRoad()
