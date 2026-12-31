@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-hail-ground/on-freeway.jpg"><img src="2026-12-31-hail-ground/on-freeway.jpg" width="480" alt="The road on top of the freeway stays white (left before, right after)"></a><br>
+The road on top of the freeway stays white (left before, right after)
+
+<a href="2026-12-31-hail-ground/under-freeway.jpg"><img src="2026-12-31-hail-ground/under-freeway.jpg" width="480" alt="The road under the freeway in Tenjin stays clean while it hails (left before, right after)"></a><br>
+The road under the freeway in Tenjin stays clean while it hails (left before, right after)
+
 <a href="2026-12-31-hail-ground/strip-final.jpg"><img src="2026-12-31-hail-ground/strip-final.jpg" width="480" alt="Hail at 100 %, driving at 100 km/h, a picture every 0.2 s, with the final amount of white: before on the left, now on the right"></a><br>
 Hail at 100 %, driving at 100 km/h, a picture every 0.2 s, with the final amount of white: before on the left, now on the right
 
