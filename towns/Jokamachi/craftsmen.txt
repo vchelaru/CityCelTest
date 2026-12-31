@@ -1,8 +1,8 @@
 # The craftsmen by the water: dyers, smiths and timber.
-road Kaji     street -15,111 -> -91,53
-road Aoya     street 10,49 -> -72,10
-road Take     street -60,-19 -> -168,-44
-road Hama     street -195,55 -> -201,10 -> -190,-18 -> -168,-44
+road Kaji     narrow -15,111 -> -91,53
+road Aoya     old    10,49 -> -72,10
+road Take     old    -60,-19 -> -168,-44
+road Hama     old    -195,55 -> -199,10 -> -190,-18 -> -168,-44
 
 # nothing between the street and the water
 area park -270,-90 -> -197,60 built=0

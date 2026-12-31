@@ -1411,7 +1411,7 @@ public sealed partial class CityBuilder
                 last = p;
             }
         }
-        else
+        else if (r.Class != "narrow")                               // there the houses stand at the asphalt
             foreach (int side in new[] { -1, 1 })
             {
                 // where a deck begins there is a way through

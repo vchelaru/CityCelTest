@@ -14,6 +14,7 @@
 # road <name> <avenue|main|street|lane|alley|quiet|old|narrow> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
 #   Three have no raised sidewalk. quiet and old are 7 m of asphalt from house to house, and people walk on the outer meter of each side:
 #   quiet has a white line there, for streets of homes, and old a gutter with stone slabs at the doors. narrow is 3 m, only for the player.
+#   No car gets around a corner of two narrow ones: let one bend into the other, as Yagura and Ban do in Jokamachi.
 #   Nobody parks on them, they have no zebra crossings, and what a lot would put on a sidewalk, such as a vending machine, is left away.
 #   Where two roads cross or touch, there is an intersection. On equal widths, the road listed first gets the corner lots.
 #   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
@@ -294,9 +295,9 @@ hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills varied walls=wall_cr
 center -50,85 dense=150 reach=330 trees=.8
 
 # these are the streets that the sections share. No street goes on straight over a crossing: each ends at a house of another one
-road Uomachi  street -41,195 -> -30,141 -> -5,91 -> 19,20          # merchants | samurai | craftsmen
-road Suji     street -131,168 -> -118,127 -> -90,53 -> -60,-19          # samurai | craftsmen
-road Bizen    street -104,89 -> -195,55          # samurai | craftsmen
+road Uomachi  old    -41,195 -> -30,141 -> -5,91 -> 19,20          # merchants | samurai | craftsmen
+road Suji     old    -131,168 -> -118,127 -> -90,53 -> -60,-19          # samurai | craftsmen
+road Bizen    old    -104,89 -> -195,55          # samurai | craftsmen
 
 # ================================================================ the playground: its ramps are in Playground.cs. The road from Sakura comes in over its east edge, between the hill and the banked curve
 hub Playground 練習場 at 2450,-1850 pad=-78,-253,188,228
