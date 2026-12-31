@@ -36,6 +36,13 @@ public sealed class Dashboard
     readonly ContainerRuntime _kept = new();
     readonly List<ContainerRuntime> _faces = new();
     RenderTarget2D? _picture;
+    (int, int, float, float, float) _made;
+    long _changed;                                                             // when it last had to be drawn again for another reason than its letters
+    int _looks;
+    int _letters;                                                              // which fonts the texts in it had when it was drawn
+    readonly List<TextRuntime> _keptTexts = new();
+    readonly GraphicalUiElement[] _keptRoots;
+    bool _showsKeys = true;
     bool _stale = true;
     Rectangle _hintsAt, _facesAt;
     GumBatch? _batch;
@@ -72,6 +79,7 @@ public sealed class Dashboard
         _root.HasEvents = false;
         _kept.Dock(Dock.Fill);
         _kept.HasEvents = false;
+        _keptRoots = [_kept];
         _sprites = new SpriteBatch(_device);
     }
 
@@ -85,6 +93,7 @@ public sealed class Dashboard
         for (int i = _kept.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_kept.Children[i]).Parent = null;
         _low.Clear();
         _faces.Clear();
+        _keptTexts.Clear();
         _stale = true;
         _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
@@ -266,7 +275,7 @@ public sealed class Dashboard
     }
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
-    internal bool ShowsKeys => _keys.All.Visible;
+    internal bool ShowsKeys => _showsKeys;
     internal string Hints => _keys.Seen;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
@@ -281,17 +290,28 @@ public sealed class Dashboard
     public void Keep()
     {
         var size = _device.PresentationParameters;
-        if (!_stale && _picture != null && _picture.Width == size.BackBufferWidth && _picture.Height == size.BackBufferHeight || _faces.Count == 0) return;
+        var renderer = GumService.Default.SystemManagers.Renderer;
+        // Gum follows a new size of the window a little later than the back buffer does, so its own numbers count too
+        var made = (size.BackBufferWidth, size.BackBufferHeight, renderer.Camera.Zoom, GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
+        if (_faces.Count == 0) return;
+        // Gum makes sharper letters for a new size of the window a quarter of a second after it stopped changing, and only for texts that it is shown. So for two seconds after a change,
+        // and three frames at least, it looks at these in every frame, and the picture is drawn again when their letters are others. All the time, that would take 0.2 ms a frame
+        if (_stale || made != _made) (_changed, _looks) = (System.Diagnostics.Stopwatch.GetTimestamp(), 3);
+        bool looks = _looks > 0 || System.Diagnostics.Stopwatch.GetElapsedTime(_changed).TotalSeconds < 2;
+        if (looks)
+        {
+            _looks = Math.Max(_looks - 1, 0);
+            renderer.PreRenderRoots(_keptRoots);
+        }
+        if (!_stale && made == _made && (!looks || Letters() == _letters)) return;
+        _made = made;
         if (_picture == null || _picture.Width != size.BackBufferWidth || _picture.Height != size.BackBufferHeight)
         {
             _picture?.Dispose();
             _picture = new RenderTarget2D(_device, size.BackBufferWidth, size.BackBufferHeight, false, SurfaceFormat.Color, DepthFormat.None);
         }
         _batch ??= new GumBatch();
-        bool keys = _keys.All.Visible;
-        _keys.All.Visible = true;
         _kept.UpdateLayout();
-        var renderer = GumService.Default.SystemManagers.Renderer;
         _device.SetRenderTarget(_picture);
         _device.Clear(Microsoft.Xna.Framework.Color.Transparent);
         renderer.IsDrawingToTransparentTarget = true;                       // so that what lies over each other adds up, and the picture is laid over the scene with AlphaBlend
@@ -300,7 +320,7 @@ public sealed class Dashboard
         _batch.End();
         renderer.IsDrawingToTransparentTarget = false;
         _device.SetRenderTarget(null);
-        _keys.All.Visible = keys;
+        _letters = Letters();
         // in pixels, with room for what is drawn beyond a box: the rims of the caps and the outlines of the words
         float unit = size.BackBufferHeight / 720f;
         Rectangle Around(IEnumerable<GraphicalUiElement> all)
@@ -311,17 +331,34 @@ public sealed class Dashboard
         (_hintsAt, _facesAt, _stale) = (Around([_keys.All]), Around(_faces), false);
     }
 
+    int Letters()
+    {
+        if (_keptTexts.Count == 0) Find(_kept);
+        var all = new HashCode();
+        foreach (var t in _keptTexts) all.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(t.BitmapFont));
+        return all.ToHashCode();
+
+        void Find(GraphicalUiElement e)
+        {
+            if (e is TextRuntime t) _keptTexts.Add(t);
+            foreach (var c in e.Children) if (c is GraphicalUiElement g) Find(g);
+        }
+    }
+
+    /// <summary>For tests: which parts of the picture the last frame showed.</summary>
+    internal (bool Hints, bool Faces) KeptShown { get; private set; }
+
     /// <summary>The picture of what stands still. live: for tests, Gum draws it now instead, as it would without the picture.</summary>
     internal void ShowKept(bool hints, bool faces, bool live = false)
     {
         if (live)
         {
-            _keys.All.Visible = true;
             _batch!.Begin();
             _batch.Draw(_kept);
             _batch.End();
             return;
         }
+        KeptShown = (hints && _picture != null && !_stale, faces && _picture != null && !_stale);
         if (_picture == null || _stale) return;
         _sprites.Begin(SpriteSortMode.Deferred, Microsoft.Xna.Framework.Graphics.BlendState.AlphaBlend, SamplerState.PointClamp);
         if (hints) _sprites.Draw(_picture, _hintsAt, _hintsAt, Microsoft.Xna.Framework.Color.White);
@@ -340,7 +377,7 @@ public sealed class Dashboard
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
         if (_low[0].Visible == talking) foreach (var part in _low) part.Visible = !talking;
-        if (_keys.All.Visible != keys) _keys.All.Visible = keys;
+        _showsKeys = keys;
         if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
         if (goal is { } g)
         {

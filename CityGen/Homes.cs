@@ -116,7 +116,8 @@ public sealed partial class CityBuilder
             if (before) Open(car, CarWide);
             double thick = home.Edge == "hedge" ? .36 : .2;
             foreach (var (a, b) in free) Run(edge, a, b, thick, false);
-            if (set > 1.4) Run(edge, .3, set + 1.6, -half + thick, true);            // to the neighbor on one side, who does the same on the other
+            // to the neighbor on one side, who does the same on the other. A car stands open to the street: the edge goes to the side without it
+            if (set > 1.4) Run(edge, .3, set + 1.6, (before && car < 0 ? 1 : -1) * (half - thick), true);
         }
         if (open) return;
         for (int i = 0; i < 3 + (int)set; i++)

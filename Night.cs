@@ -347,7 +347,11 @@ sealed class NightLights : IDisposable
             _shaded = true;
         }
         if (Night.Fires)
-            foreach (var f in Fires) Pool(beams, new(f.X, f.Y, f.Z), new(FireReach, 0), new(0, FireReach), Fire, 0, 1.5f * f.W);
+            foreach (var f in Fires)
+            {
+                float far = FireReach * Math.Max(f.W / 1.12f, 1);                 // a tree burns harder than a wreck ever does, and higher
+                Pool(beams, new(f.X, f.Y, f.Z), new(far, 0), new(0, far), Fire, 0, 1.5f * f.W);
+            }
         (_beams, _tails) = (beams.Count, lamps.Count);
         int n = Math.Min(beams.Count + lamps.Count, _movingNow.Length), first = Math.Min(beams.Count, n);
         beams.CopyTo(0, _movingNow, 0, first);
@@ -494,7 +498,7 @@ static class FarWindows
         foreach (var p in hub.Pieces.Where(p => p.Name.StartsWith("blade_") || p.Name.StartsWith("board_")))
             if (luck.NextDouble() < .55)
                 Point(new((float)p.X, (float)p.Y, (float)((p.Base ?? hub.Relief?.At(p.X, p.Y) ?? 0) + p.Z)), neon[luck.Next(neon.Length)], p.Name[1] == 'o' ? 3 : 1.5f, (float)luck.NextDouble() * .6f);
-        foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street"))
+        foreach (var r in plan.Roads.Where(r => r.Class is "avenue" or "main" or "street" or "old"))
             for (double u = r.A + 8; u < r.B; u += r.Class == "avenue" ? 14 : 22)
                 foreach (int side in new[] { -1, 1 })
                 {

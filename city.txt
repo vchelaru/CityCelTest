@@ -11,7 +11,10 @@
 #   takes others of the list when it has none left. An area line can end with a list of its own.
 #   pad=<x0,y0,x1,y1> at its end: a place that is no town, open asphalt from one corner to the other. The game puts on it what stands there
 #   (Playground.cs), and its roads only say where cars drive.
-# road <name> <avenue|main|street|lane|alley> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
+# road <name> <avenue|main|street|lane|alley|quiet|old|narrow> <x,y> -> <x,y> [-> <x,y> ...]     (21, 12, 7, 4.8 and 2.8 m wide, without the sidewalks)
+#   Three have no raised sidewalk. quiet and old are 7 m of asphalt from house to house, and people walk on the outer meter of each side:
+#   quiet has a white line there, for streets of homes, and old a gutter with stone slabs at the doors. narrow is 3 m, only for the player.
+#   Nobody parks on them, they have no zebra crossings, and what a lot would put on a sidewalk, such as a vending machine, is left away.
 #   Where two roads cross or touch, there is an intersection. On equal widths, the road listed first gets the corner lots.
 #   With more than two points it bends: a smooth line runs through all of them. With two points it is straight, at any angle.
 #   On a road that bends or runs at an angle, a position is the meters along it from its first point (map shows them), and the sides
@@ -43,7 +46,7 @@
 #   A hub on slopes: the ground at every crossing of these lines, with smooth slopes between them. Every road needs a line of its own
 #   where it runs across a slope. Two lines less than .5 m apart make a retaining wall, with a railing on top.
 # deck <name> <width> [walk=<m>] <x,y,height> -> <x,y,height> ...
-#   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks.
+#   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks. Along an avenue it needs a height of 7.2 or more: its columns stand on the two sidewalks, with a beam across.
 # canal <x,y> -> <x,y> <height of the water>          roads across it become bridges
 # railing <x,y> -> <x,y>          the gaps where a car could leave a town with a freeway get theirs by themselves
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]

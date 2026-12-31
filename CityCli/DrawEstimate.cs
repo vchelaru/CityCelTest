@@ -35,7 +35,7 @@ sealed class DrawEstimate(IWorldSource source, Palette palette, CarValues car) :
     const int Moving = 65, Off = 50;
     const float Step = 25, Outside = 500;                   // m between two places; m beside the town from where a road to it counts
 
-    /// <summary>For people: the most draws in a town, on all its streets and on the roads that lead there. section: only its streets.</summary>
+    /// <summary>For people: the most draws in a town, on all its streets and on the roads that lead there. section: only its streets. Afterwards the region is the one that the game has, see CityGame.Play.</summary>
     public static IEnumerable<string> Report(Region region, int hub, string? section)
     {
         var (plan, box) = (region.Plan.Hubs[hub], region.Hubs[hub].Bounds);
@@ -58,7 +58,7 @@ sealed class DrawEstimate(IWorldSource source, Palette palette, CarValues car) :
                 Add((x, y), (wx * side, wy * side), f.Lane(1, s), FormattableString.Invariant($"{f.Plan.Name} at {s:0} toward {plan.Name}"));
             }
         if (places.Count == 0) yield break;
-        using var estimate = new DrawEstimate(new CitySource(region), new Palette(CityFiles.Materials), City.Car().Values);
+        using var estimate = new DrawEstimate(new CitySource(CityGame.Play(region)), new Palette(CityFiles.Materials), City.Car().Values);
         estimate.Load(new((float)(box.X0 + box.X1) / 2, (float)(box.Y0 + box.Y1) / 2));
         foreach (var line in Lines(places.ConvertAll(p => (p.Name, p.At, estimate.At(p.At, p.Way) + Moving)))) yield return line;
     }

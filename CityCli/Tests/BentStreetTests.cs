@@ -39,4 +39,12 @@ public class BentStreetTests
 
     [Fact]
     public void The_list_of_changes_shows_every_point_of_a_bent_street() => Assert.Equal("street 50,0 -> 52,45 -> 80,95 -> 135,120 -> 150,170 -> 145,215", Changes.Text(Region.Plan.Hubs[0].Roads.Find(r => r.Name == "Magari")!));
+
+    /// <summary>The ground of Sakura had 558,000 triangles: each 2 m of a bent street cut all the grass of its square of 30 m, also the parts that it did not touch, and a street that hardly bends was cut every 2 m too.</summary>
+    [Fact]
+    public void The_ground_of_a_bent_town_has_few_triangles()
+    {
+        int triangles = new CityMesh(Region, Folder.Materials).Ground(null, Region.Hubs[0]).OfType<CelModel>().Sum(m => m.Triangles);
+        Assert.True(triangles < 9500, $"{triangles} triangles");
+    }
 }

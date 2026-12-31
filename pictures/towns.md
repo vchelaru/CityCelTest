@@ -4,6 +4,18 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/road-kinds-test-town.jpg"><img src="2026-12-31-towns/road-kinds-test-town.jpg" width="480" alt="Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet"></a><br>
+Issue 49, step 2: the three new kinds of road in a test town. Hoso is narrow (3 m), Furui old, Shizuka quiet. No town uses narrow yet
+
+<a href="2026-12-31-towns/hedges-rounded.jpg"><img src="2026-12-31-towns/hedges-rounded.jpg" width="480" alt="Issue 49, before and after: hedges with a rounded back in place of green boxes, and the hedge no longer stands before the car of an open corner"></a><br>
+Issue 49, before and after: hedges with a rounded back in place of green boxes, and the hedge no longer stands before the car of an open corner
+
+<a href="2026-12-31-towns/nishi-ura-quiet-street.jpg"><img src="2026-12-31-towns/nishi-ura-quiet-street.jpg" width="480" alt="Issue 49, step 2, before and after: Nishi_ura in Sakura as a quiet street of homes, 7 m of asphalt with a white line a meter from each edge, and walls in more colors"></a><br>
+Issue 49, step 2, before and after: Nishi_ura in Sakura as a quiet street of homes, 7 m of asphalt with a white line a meter from each edge, and walls in more colors
+
+<a href="2026-12-31-towns/honmachi-old-street.jpg"><img src="2026-12-31-towns/honmachi-old-street.jpg" width="480" alt="Issue 49, step 2, before and after: Honmachi in Jokamachi as an old street. No raised sidewalk, a gutter with stone slabs at the doors, no white lines and no zebra crossing"></a><br>
+Issue 49, step 2, before and after: Honmachi in Jokamachi as an old street. No raised sidewalk, a gutter with stone slabs at the doors, no white lines and no zebra crossing
+
 <a href="2026-12-31-towns/jokamachi-before-after-2.jpg"><img src="2026-12-31-towns/jokamachi-before-after-2.jpg" width="480" alt="Jokamachi, 2 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00"></a><br>
 Jokamachi, 2 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00
 

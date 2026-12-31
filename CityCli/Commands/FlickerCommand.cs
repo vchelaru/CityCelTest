@@ -31,7 +31,7 @@ static class FlickerCommand
             lines.Add($"{count} pixels flicker - {args.Positional[lines.Count]}");
             frames.Clear();
         }
-        CityGame.Take(new CityRuns(spots.SelectMany(Shots), Path.Combine(CityFiles.Root, "out"), time, Seen, size) { Picture = Path.Combine(CityFiles.Root, "out", "flicker.png") });
+        CityGame.Take(new CityRuns(spots.SelectMany(Shots), Path.Combine(CityFiles.Root, "out"), time, Seen, size) { Picture = Path.Combine(CityFiles.Root, "out", "flicker.png"), Built = CityGame.Play(region) });
         return (string.Join("\n", lines), 0);
     }
 

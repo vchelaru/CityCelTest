@@ -19,6 +19,8 @@ public sealed class Joining : Party
     double _began = double.NaN, _asked = double.NegativeInfinity;
     long _sent;
 
+    /// <summary>What the host said that it has, when it refused because of that.</summary>
+    public Same? HostHas { get; private set; }
     public bool Joined => _link != null;
     public override long Sent => _sent + (_link?.Sent ?? 0);
 
@@ -58,6 +60,7 @@ public sealed class Joining : Party
             if (kind == Packet.Refuse)
             {
                 var why = (Why)r.Byte();
+                if (why == Why.Files && r.Left >= sizeof(ulong)) HostHas = new(r.Long());
                 if (why == Why.Full) _refused = why;                    // maybe somebody there is gone, and the host only doesn't know it yet: it asks again
                 else Over = why is Why.Code or Why.Version or Why.Files ? why : Why.NoAnswer;
             }

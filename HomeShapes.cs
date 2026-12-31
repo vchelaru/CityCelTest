@@ -69,15 +69,8 @@ static class HomeShapes
                 foreach (float z in new[] { .4f, .76f }) foreach (int s in new[] { -1, 1 }) Line(new(-.5f, s * .092f, z), new(.5f, s * .092f, z), .5f);
                 break;
             case "edge_hedge":
-                // cut by hand: no two meters are as high
-                Box(-.5f, -.3f, 0, .5f, .3f, 1.12f, "leaf", 0, false);
-                Box(-.42f, -.34f, .3f, .02f, .34f, 1.22f, "leaf", 0, false);
-                Box(.06f, -.33f, .16f, .47f, .33f, 1.17f, "leaf", 0, false);
-                foreach (int s in new[] { -1, 1 })
-                {
-                    Line(new(-.42f, s * .34f, 1.22f), new(.02f, s * .34f, 1.22f), 1);
-                    Line(new(.06f, s * .33f, 1.17f), new(.47f, s * .33f, 1.17f), 1);
-                }
+                // a rounded back with two bumps, as the bushes have them. Both ends are alike, so that the next meter goes on from it
+                Hedge([(-.5f, 1.08f, .3f, 0), (-.2f, 1.21f, .36f, .02f), (.17f, 1.0f, .31f, -.03f), (.5f, 1.08f, .3f, 0)]);
                 break;
             case "edge_fence":
                 foreach (float x in new[] { -.375f, -.125f, .125f, .375f }) Box(x - .1f, -.03f, .08f, x + .1f, .03f, 1.1f, "wood", 1);
@@ -126,6 +119,26 @@ static class HomeShapes
             for (int y = 0; y < 2; y++) Line(P(0, y, 1), P(1, y, 1), 1);
             if (piece == "carport" || x1 - x0 < .5f) foreach (int x in new[] { 0, 1 }) for (int y = 0; y < 2; y++) Line(P(x, y, 0), P(x, y, 1), .7f);
             if (piece == "carport") foreach (int x in new[] { 0, 1 }) Line(P(x, 0, 1), P(x, 1, 1), 1);
+        }
+
+        // rings: where along it, how high, half as wide, and how far its middle lies to one side. No flat faces: the light goes around it
+        void Hedge((float X, float High, float Half, float Aside)[] rings)
+        {
+            names.Add("leaf");
+            var (light, mid, shade) = palette["leaf"];
+            (float Y, float Z)[] ring = [(-.8f, 0), (-1, .42f), (-.7f, .85f), (0, 1), (.7f, .85f), (1, .42f), (.8f, 0)];
+            Vector3 At(int i, int k) => new(rings[i].X, rings[i].Aside + ring[k].Y * rings[i].Half, ring[k].Z * rings[i].High);
+            Vector3 Out(int k) => Vector3.Normalize(new(0, ring[k].Y, MathF.Max(ring[k].Z - .42f, -.06f) * 1.6f));
+            for (int i = 0; i < rings.Length; i++)
+                for (int k = 0; k < ring.Length; k++) { corners.Add(new() { Position = At(i, k), Normal = new(new Vector4(Out(k), 0)), Light = light, Mid = mid, Shade = shade }); of.Add(0); }
+            for (int i = 0; i + 1 < rings.Length; i++)
+                for (int k = 0; k + 1 < ring.Length; k++)
+                {
+                    int o = i * ring.Length + k;
+                    index.AddRange([o, o + ring.Length + 1, o + 1, o, o + ring.Length, o + ring.Length + 1]);
+                    // ink only where it is seen against something else
+                    if (k > 0) edges.Add(new(At(i, k), At(i + 1, k), Vector3.Normalize(Out(k - 1) + Out(k)), Vector3.Normalize(Out(k) + Out(k + 1)), 0, 1, 1, 0));
+                }
         }
 
         void Roof(float z, float half, float high, string color)

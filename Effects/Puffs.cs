@@ -38,10 +38,11 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     }
 
     const float Drag = 3;                       // 1/s
-    const float Calm = .8f;                     // s that a ball of a fire burns, and then the wind takes it: it blows on smoke and not on flames
     readonly Puff[] _all = new Puff[capacity];
     int _made;
     const float Dark = 1.7f;                    // m above where it burns from: a ball whose lower side is up here is all smoke, see BallPS
+    const float Cools = .7f;                    // how much of the way that the wind takes a ball counts as height: it gets as dark there
+    const float Up = .35f;                      // m that a ball goes up for each that the windshield holds it back
     const float Gap = .05f;                     // m between fire and windshield, for the outline
     readonly Cabin[] _cabins = new Cabin[wrecks];
     readonly (Vector4 Place, float From, int Wreck)[] _still = new (Vector4, float, int)[wrecks * 2];
@@ -100,16 +101,25 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     /// <param name="top">The height of the highest part of the car.</param>
     public void Guard(int wreck, Vector3 at, Vector3 ahead, float top) => _cabins[wreck] = new() { At = at, Ahead = ahead, Top = top };
 
-    Vector3 InFront(Vector3 at, float radius, float from, int wreck)
+    /// <param name="wind">Against the windshield it takes a ball up, and over the roof once that is all smoke.</param>
+    Vector3 InFront(Vector3 at, float radius, float from, int wreck, Vector2 wind = default)
     {
         ref readonly var c = ref _cabins[wreck];
         float behind = radius + Gap - Vector3.Dot(at - c.At, c.Ahead);
         if (behind <= 0 || c.Ahead == default) return at;
         // level, so that it keeps its height, unless the car stands on its nose or its tail
         float steep = Math.Clamp(MathF.Abs(c.Ahead.Z) * 10 - 8.5f, 0, 1);
-        float free = steep > 0 ? 0 : Math.Clamp((at.Z - radius - Math.Max(from + Dark, c.Top)) / .6f, 0, 1);
+        float dark = at.Z - radius - from - Dark, back = Math.Max(-Vector2.Dot(wind, new(c.Ahead.X, c.Ahead.Y)), 1);
+        if (steep == 0)
+        {
+            float up = Up * behind * (1 - 1 / back);
+            at.Z += up;
+            behind -= up * c.Ahead.Z;
+        }
+        // up there it goes on from where it was held, as fast as the wind, so that the smoke has no gap
+        float free = steep > 0 ? 0 : Math.Max(Math.Min(dark, at.Z - radius - c.Top), 0) * back / (Climb(PuffKind.Fire) + Up * back);
         var way = c.Ahead with { Z = c.Ahead.Z * steep };
-        return at + way * (behind * (1 - free) / Vector3.Dot(way, c.Ahead));
+        return at + way * (Math.Max(behind - free, 0) / Vector3.Dot(way, c.Ahead));
     }
 
     /// <summary>In m/s: how fast the heat of a fire takes a puff up.</summary>
@@ -136,8 +146,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
             if (age is < 0 or >= 1) continue;
             // the air stops it, and takes it along where it blows
             float own = (1 - MathF.Exp(-Drag * t)) / Drag;
-            float smokes = Math.Max(t - Calm, 0);
-            var blown = p.Wind * (p.Kind == PuffKind.Fire ? smokes * smokes / (smokes + 1) : t - own);
+            var blown = p.Wind * (t - own);
             var at = p.At + p.Velocity * own + new Vector3(blown, Climb(p.Kind) * t);
             float radius = p.Radius * Bulk(p.Kind, age);
             if (p.Kind == PuffKind.Smoke) at.Z += radius * .7f;             // it sits on the ground
@@ -146,8 +155,9 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
             float tell = i % 97;
             if (p.Kind == PuffKind.Fire)
             {
-                var front = InFront(at, radius, p.From, p.Wreck);
-                (tell, at) = (p.From - blown.Length() + front.Z - at.Z, front);         // it stays as dark as it was
+                float from = p.From - Cools * blown.Length();
+                var front = InFront(at, radius, from, p.Wreck, p.Wind);
+                (tell, at) = (from + front.Z - at.Z, front);            // it stays as dark as it was
             }
             copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, tell), Light = p.Light, Shade = p.Shade };
         }
