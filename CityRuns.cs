@@ -164,9 +164,15 @@ public sealed class CityRuns
         new("vending_3", "0.6 s after the hit", 0, 0, 0, Talk: g => g.After(.3f), Stays: true),
         new("vending_4", "1.0 s after the hit", 0, 0, 0, Talk: g => g.After(.4f), Stays: true),
         new("vending_5", "3.0 s after the hit", 0, 0, 0, Talk: g => g.After(2f), Stays: true),
-        new("traffic_front", "a car of the traffic, after seven hard hits in front", 0, 0, 0, Beside: new(5.2f, -4.2f, 2.0f), Talk: g => Ruined(g, false), Hits: true, Street: ("Ekimae", 740, true)),
-        new("traffic_side", "a car of the traffic, after hard hits on its right side", 0, 0, 0, Beside: new(2.2f, -5.2f, 1.7f), Talk: g => Ruined(g, true), Hits: true, Street: ("Ekimae", 740, true)),
-        new("traffic_far", "a car of the traffic, after seven hard hits in front, from the road", 0, 0, 0, Beside: new(-12, -4.5f, 3.2f), Talk: g => Ruined(g, false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("traffic_front", "a car of the traffic, after seven hard hits in front", 0, 0, 0, Beside: new(5.2f, -4.2f, 2.0f), Talk: g => Ruined(g, "carbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("traffic_side", "a car of the traffic, after hard hits on its right side", 0, 0, 0, Beside: new(2.2f, -5.2f, 1.7f), Talk: g => Ruined(g, "carbody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("traffic_far", "a car of the traffic, after seven hard hits in front, from the road", 0, 0, 0, Beside: new(-12, -4.5f, 3.2f), Talk: g => Ruined(g, "carbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("taxi_front", "a taxi that is a wreck, hit in front", 0, 0, 0, Beside: new(5.8f, -4.4f, 2.1f), Talk: g => Ruined(g, "taxibody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("taxi_side", "a taxi that is a wreck, hit on its right side", 0, 0, 0, Beside: new(2.2f, -5.8f, 1.8f), Talk: g => Ruined(g, "taxibody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("truck_front", "a small truck that is a wreck, hit in front", 0, 0, 0, Beside: new(5.4f, -4.2f, 2.1f), Talk: g => Ruined(g, "truckbody", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("truck_side", "a small truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(2.2f, -5.4f, 1.8f), Talk: g => Ruined(g, "truckbody", true), Hits: true, Street: ("Ekimae", 740, true)),
+        new("boxtruck_front", "a delivery truck that is a wreck, hit in front", 0, 0, 0, Beside: new(8.6f, -5.6f, 2.6f), Talk: g => Ruined(g, "carbody_boxtruck", false), Hits: true, Street: ("Ekimae", 740, true)),
+        new("boxtruck_side", "a delivery truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(3.2f, -8.6f, 2.4f), Talk: g => Ruined(g, "carbody_boxtruck", true), Hits: true, Street: ("Ekimae", 740, true)),
         new("mirror", "reversing", 0, 0, 0, 1.6f, -1, Street: ("Naka", 60, false)),
         new("mirror_quest", "quest", 0, 0, 0, 1.6f, -1, Talk: WithQuest, Street: ("Naka", 60, false)),
         new("mirror_off", "forward again", 0, 0, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1, Street: ("Naka", 60, false)),
@@ -309,11 +315,11 @@ public sealed class CityRuns
     }
 
     /// <summary>Stands in the way of a car of the traffic, backs into it, and hits it harder than that from the front or from its right. Then the car drives out of the picture.</summary>
-    static bool Ruined(CityGame game, bool side)
+    static bool Ruined(CityGame game, string kind, bool side)
     {
         for (int i = 0; i < 120; i++) game.Drive(default, 1 / 60f);
         var at = game.Car.InWorld;
-        var c = game.Cars!.Nearest(at.X, at.Y, o => o.Doing == Doing.Driving && !o.Kind.Wide && o.Kind.Model == "carbody" && o.Speed > 5 && o.On is { Kind: LinkKind.Lane } on && on.Length - o.Along > 30);
+        var c = game.Cars!.Nearest(at.X, at.Y, o => o.Doing == Doing.Driving && o.Kind.Model == kind && o.Speed > 5 && o.On is { Kind: LinkKind.Lane } on && on.Length - o.Along > 30);
         if (c == null) return false;
         c.Keep = true;                                                   // when the car jumps to it
         Flat way = new(MathF.Cos(c.Heading), MathF.Sin(c.Heading));
@@ -323,7 +329,7 @@ public sealed class CityRuns
         for (int i = 0; i < 7; i++)
         {
             float off = i % 2 == 0 ? .35f : -.35f;
-            game.Bash(c, side && i > 0 ? new(new(i % 2 == 0 ? .9f : .5f, -.73f, .5f), new(0, 1, 0), 12, 1.4f, .75f) : new(new(1.5f, off, .5f), new(-1, 0, 0), 12, 1.4f, .75f));
+            game.Bash(c, side && i > 0 ? new(new(c.Kind.Front - (i % 2 == 0 ? .1f : .5f), -c.Kind.Half, .5f), new(0, 1, 0), 16, 1.4f, .75f) : new(new(c.Kind.Nose, off, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
             for (int k = 0; k < 6; k++) game.Drive(new(1, 0), 1 / 60f);
         }
         for (int i = 0; i < 270; i++) game.Drive(new(1, 0), 1 / 60f);
@@ -340,7 +346,7 @@ public sealed class CityRuns
         {
             game.Drive(default, 1 / 60f);
             if (game.Cars!.Nearest(ahead.X, ahead.Y, o => !o.Wrecked && o.Doing != Doing.Parked) is not { } c || Flat.Distance(ahead, new((float)c.X, (float)c.Y)) > 20) continue;
-            for (int i = 0; i < 6; i++) game.Bash(c, new(new(1.5f, 0, .5f), new(-1, 0, 0), 12, 1.4f, .75f));
+            for (int i = 0; i < 6; i++) game.Bash(c, new(new(c.Kind.Nose, 0, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
             burn++;
         }
         for (int i = 0; i < 180; i++) game.Drive(default, 1 / 60f);

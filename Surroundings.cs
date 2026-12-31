@@ -218,7 +218,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             {
                 // nobody drives yet, so all processors can work on it
                 IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
-                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
+                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Append(_models.Fronts()).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
                 _jobs += models.Length + 20 * (rest.Length - woods.Length) + 2 * woods.Length;
                 foreach (var jobs in new[] { models, rest })
                     if (!Beside.Alone) AtOnce(jobs);
@@ -257,6 +257,13 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => (a.Copies ?? []).Concat(a.Trees)).GroupBy(c => c.Item1, c => c.Item2))
         {
             batches.Add(new Batch(model.ToArray(), from));
+            yield return false;
+        }
+        foreach (var step in _models.Fronts())
+        {
+            foreach (var f in step ?? [])
+                if (batches.Where(b => Array.IndexOf(f.Pieces, b.Model.Name) >= 0).ToArray() is { Length: > 0 } own)
+                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])));
             yield return false;
         }
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();

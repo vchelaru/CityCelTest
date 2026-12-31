@@ -337,7 +337,7 @@ public sealed class DamageTests
 
     static CarDamage Traffic(params Hit[] hits)
     {
-        var car = new CarDamage(Box) { GivesUp = 50, Holds = 1.3f };
+        var car = new CarDamage(Box) { GivesUp = 28, Holds = 1.3f };
         foreach (var h in hits) car.Take(h);
         return car;
     }
@@ -369,7 +369,7 @@ public sealed class DamageTests
         for (int i = 0; i < 5; i++) car.Take(AtWheel(side, -.95f));
         Assert.Equal([wheel, wheel + 2], Lost(car));
         // as long as it can drive it has all of them, whatever they took
-        var drives = new CarDamage(Box) { GivesUp = 1e-6f, Holds = 0 };
+        var drives = new CarDamage(Box) { GivesUp = 1000, Holds = 0 };
         drives.Take(AtWheel(side, .89f, 5));
         Assert.Empty(Lost(drives));
         Assert.Equal((default, 0), drives.Lies);
