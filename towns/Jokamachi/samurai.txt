@@ -1,0 +1,25 @@
+# The old samurai quarter below the castle: houses behind walls, with gardens between them.
+road Sakura   street -36,156 -> -118,127
+road Yagura   street -131,168 -> -188,148
+road Ban      street -188,148 -> -166,66
+
+landmark shrine on Yagura at 32 right
+trees Sakura cherry
+
+area houses -230,40 -> -20,270 built=.8 bukeyashiki=4 house=0 machiya=.5 mushiko=.4 hiraya=.4 kura=.6 apartment=0 townhouse=0
+
+# no house beside its like, and no two of the same colors within 60 m: by a script
+lot on Ban at 5 right = bukeyashiki wall=black roof=roof_blue
+lot on Ban at 57 right = tsumairi
+lot on Sakura at 51 left = sangai
+lot on Sakura at 57 left = tsumairi
+lot on Sakura at 69 left = machiya wall=wall_cream roof=black
+lot on Sakura at 17 right = tsumairi
+lot on Sakura at 46 right = bukeyashiki wall=black roof=roof_brown
+lot on Sakura at 57 right = tsumairi
+lot on Sakura at 64 right = machiya wall=wall_cream roof=roof_brown
+lot on Yagura at 35 left = tsumairi
+lot on Yagura at -2 right = sangai
+lot on Yagura at 11 right = sangai
+lot on Yagura at 48 right = sangai
+lot on Yagura at 60 right = machiya wall=white roof=roof_gray

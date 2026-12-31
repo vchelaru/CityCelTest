@@ -5,6 +5,7 @@ place=(x, y, turn): turn 0 faces the camera side (-Y), 90 faces +X (left side of
 Scale: a floor is 3 m, a door 2 m.
 """
 import math
+import os
 import random
 
 import bpy
@@ -12,7 +13,7 @@ from mathutils import Vector
 
 from kit import Mesh, collection, material, slash, tree
 
-FONT = "/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc"
+FONT = next((f for f in ("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc", "C:\\Windows\\Fonts\\YuGothB.ttc") if os.path.exists(f)), "")      # on a Mac, and on Windows, where the letters are a little thinner
 UP = Vector((0, 0, 1))
 _glyphs = {}
 raised = []                                  # (x0, y0, x1, y1, z) of the scene's raised ground, filled by scenes.slabs

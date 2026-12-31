@@ -1,3 +1,30 @@
+# Grown towns: results, plans and logs
+
+| Town | Planned | First drive | Finished | Buildings | Twins: same model and colors within 60 m | Same model within 60 m | Most draws | The user's verdict |
+|---|---|---|---|---|---|---|---|---|
+| Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
+| Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 291 | 0 % | 89 % | 494, and 635 where its second road meets Sakura | |
+
+# Jokamachi, the castle town
+
+Three sections in `towns/Jokamachi/`, on streets of 50 to 200 m that end at a house of another street. The castle (`Castle.cs`, `stands castle` in `land.txt`) stands 800 m north, and the long streets run toward it.
+
+| Section | Purpose | Recognizable place, with room to stop | Sends out | Needs |
+|---|---|---|---|---|
+| Merchants | Shops and inns | The old bank where Ote ends, with the car park on Ote | Rice, kimono | Sake, dyed cloth |
+| Samurai | Houses with gardens, the shrine | The shrine on Yagura | Tea, letters | Rice, offerings |
+| Craftsmen | Smiths, dyers, brewers by the lake | The lake shore on Hama, with its car park | Sake, dyed cloth, tools | Rice |
+
+First deliveries: rice from Kome to a brewery on Bizen, sake from there to the inn on Naka, dyed cloth from Aoya to Gofuku, offerings from Honmachi to the shrine.
+
+## Log
+
+- `check` 10 to 14 s, `map` 10 s, 9 pictures 60 s, a drive of 2:30 about 2 minutes, a new building type 1 to 2 minutes with its pictures.
+- The first plan took 25 minutes. Turning the streets to the castle, new fronts and three versions of the road in took the rest.
+- The castle was in none of the first 11 pictures through town. It shows now because it stands where the streets point and is twice the real size.
+- Four plain new fronts did more against repetition than colors: with 0 % twins, a row of one model in many colors still looked alike.
+- A script gave each lot its kind and colors: another kind when its neighbor has the same one, other colors when a house within 60 m has them. Its lines are at the end of each section's file.
+
 # Sakura as a grown town: plan and log
 
 A test on one town. The other towns stay exactly as they are. Each phase ends with something the user looks at, and what we learn goes into the log below. Rules that hold for every map go to `MAP-LEARNINGS.md`.

@@ -1,0 +1,16 @@
+# A brewery with its chimney of bricks. Its model is in sakagura.py. Meters.
+width   16
+depth   11
+beside  0.4
+front   0.5
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    white wall_cream black wood
+roof    roof_gray roof_brown roof_blue
+
+# Steam: x to the right and y back from the middle of the front wall, z up, and how strong it is
+steam   5.6 8.6 15.2  .6
+
+# It has a simpler model for the distance.
+far

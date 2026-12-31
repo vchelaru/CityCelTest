@@ -67,7 +67,7 @@ sealed class NightLights : IDisposable
     int _most;
     VertexBuffer? _pools, _points;
     Flat _from;                              // what _pools and _points count from
-    readonly List<LightVertex> _poolList = new(), _pointList = new();
+    readonly List<LightVertex> _poolList = new(), _pointList = new(), _beamList = new(), _lampList = new();       // the last two: of cars, filled again for every picture
     LightVertex[] _movingNow = new LightVertex[16384];
     int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
     readonly Vector4[] _glows = new Vector4[4];
@@ -165,7 +165,7 @@ sealed class NightLights : IDisposable
                     case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
                     case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
-                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "station": Front(c, 0, 2.9f, Warm, 1); break;
+                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }
                 void Front(in Copy c, float half, float reach, Color color, float strength)
@@ -244,9 +244,9 @@ sealed class NightLights : IDisposable
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
     public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, IReadOnlyList<(Vector3 At, float Heading, CarPhysics.CarValues Car)>? others = null)
     {
-        int n = 0;
-        var beams = new List<LightVertex>();
-        var lamps = new List<LightVertex>();
+        var (beams, lamps) = (_beamList, _lampList);
+        beams.Clear();
+        lamps.Clear();
         // the light before a car of the traffic. It ends at the first car or wall in its way
         void Shine(List<LightVertex> to, Traffic.TrafficCar? c, int player, Vector3 p, float turned, float before, Vector2 ahead, Vector2 aside)
         {
@@ -329,7 +329,9 @@ sealed class NightLights : IDisposable
             _shaded = true;
         }
         (_beams, _tails) = (beams.Count, lamps.Count);
-        foreach (var v in beams.Concat(lamps)) if (n < _movingNow.Length) _movingNow[n++] = v;
+        int n = Math.Min(beams.Count + lamps.Count, _movingNow.Length), first = Math.Min(beams.Count, n);
+        beams.CopyTo(0, _movingNow, 0, first);
+        lamps.CopyTo(0, _movingNow, first, n - first);
         if (n > 0) _moving.SetData(_movingNow, 0, n, SetDataOptions.Discard);
         var (s, k) = MathF.SinCos(heading);
         _beamAt.SetValue(at + new Vector3(k * nose, s * nose, .66f));

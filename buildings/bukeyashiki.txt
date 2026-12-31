@@ -1,0 +1,21 @@
+# A samurai's house behind its wall, with a roofed gate and a pine. Its model is in bukeyashiki.py. Meters.
+width   15
+depth   12.5
+beside  0.3
+front   0.3
+paving  pave_stone
+
+# The names of the colors are in materials.txt. wall: of the wall along the street.
+wall    black white wood_dark stone
+roof    roof_gray roof_brown roof_blue
+
+# It has a simpler model for the distance.
+far
+
+# What stops a car: the wall with its gate posts, and the house.
+solid   -7.5 0  1.7 .5
+solid   4.3 0  7.5 .5
+solid   -7.5 0  -7.2 12.5
+solid   7.2 0  7.5 12.5
+solid   -6.2 5.4  5 12  tall
+solid   -5.7 2.4  -5.0 3.1

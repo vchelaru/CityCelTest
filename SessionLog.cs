@@ -58,7 +58,12 @@ public sealed class SessionLog : IDisposable
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
-        # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it. A replay leaves these three out, too.
+        # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it.
+        # "slow": the steps right before it were in a frame of over 30 ms, and twice as long as usual. ms: of it, usual: of the frames before. parts: ms of each part of 1 or more, the longest
+        # first; "present" also waits for the graphics card and the screen, and "between" is the time until the next frame. The first draw of a kind of thing, as of "shards", waits for the driver
+        # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
+        # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
+        # A replay leaves these four out, too.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
         # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.
