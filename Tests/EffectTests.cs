@@ -497,4 +497,47 @@ public class EffectTests
         public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
         public (float, Surface) GroundAt(Vector2 p) => p.X is > 30 and < 36 ? (.14f, Surface.Sidewalk) : (0, Surface.Road);
     }
+
+    /// <summary>A plane that rises to the north.</summary>
+    sealed class Bank(float degrees) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => Vector2.Zero;
+        public (float, Surface) GroundAt(Vector2 p) => (p.Y * MathF.Tan(degrees * MathF.PI / 180), Surface.Road);
+    }
+
+    /// <summary>Let go across a slope the car leans, and falls on its side. The pipe stays as far from each wheel as on level ground.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(28, 0)]                         // falls to the right
+    [InlineData(28, 180)]                       // to the left
+    [InlineData(20, 90)]                        // uphill
+    [InlineData(28, 45)]
+    public void The_exhaust_comes_out_of_the_pipe_however_the_car_leans(float slope, float heading)
+    {
+        var car = new Car(Kei, new Bank(slope), World);
+        car.Place(Vector2.Zero, heading * MathF.PI / 180);
+        var effects = new CarEffects(Settings);
+        var copies = new PuffCopy[effects.Puffs.Capacity];
+        int puffs = 0, seen = 0;
+        car.Stepped = c =>
+        {
+            effects.Step(c);
+            int n = effects.Puffs.Write(copies, effects.Time + .01f, Above, false);
+            if (n > puffs)
+            {
+                var puff = copies[n - 1].Place;
+                for (int i = 0; i < 4; i++)
+                {
+                    var onCar = new Vector3((i < 2 ? Kei.Wheelbase : -Kei.Wheelbase) / 2 + Kei.AxlesAhead, (i % 2 == 0 ? Kei.Track : -Kei.Track) / 2, Kei.WheelRadius);
+                    float usual = Vector3.Distance(onCar, new(-Kei.ExhaustBack, -Kei.ExhaustRight, Kei.ExhaustHeight));
+                    float now = Vector3.Distance(c.Latest.Wheel(i, Kei).Center, new(puff.X, puff.Y, puff.Z));
+                    Assert.True(MathF.Abs(now - usual) < .1f, $"{now:F2} m from wheel {i} and not {usual:F2}, roll {c.Latest.Roll:F2}, pitch {c.Latest.Pitch:F2}");
+                }
+                seen++;
+            }
+            puffs = n;
+        };
+        for (int i = 0; i < 120; i++) car.Advance(new(0, 0), 1 / 60.0);
+        Assert.True(seen > 5);
+    }
 }
