@@ -5,6 +5,7 @@ using CityGen;
 using Damage;
 using Effects;
 using Microsoft.Xna.Framework.Graphics;
+using Color = Microsoft.Xna.Framework.Color;
 
 namespace CityCelTest;
 
@@ -32,20 +33,24 @@ public sealed partial class CityGame
         public volatile bool Over;
         /// <summary>For the recording, until it is shown: when the first hit was, how many there were, and the milliseconds that each part took.</summary>
         public (long Struck, int Hits, double Waited, double Prepared, double Bending, double Model)? Took;
+        /// <summary>The lamps that shine while it brakes, for a car of another player.</summary>
+        public CelModel? Brakes;
     }
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
 
     /// <summary>Makes what the car needs to bend, and tries it once so that the first hit is as fast as the others.</summary>
-    void PrepareDamage()
+    void PrepareDamage() => PrepareDamage(_driven);
+
+    void PrepareDamage(int which)
     {
-        var (file, values) = _cars[_driven];
+        var (file, values) = _cars[which];
         if (_bends.ContainsKey(file)) return;
         var palette = _scene.Palette;
         _paints[file] = Beside.Do(Paint());
         _bends[file] = Beside.Do(Steps());
-        var whole = _scene.Cars[_driven].Body.Model;
+        var whole = _scene.Cars[which].Body.Model;
         _skins[file] = Beside.Do(RainSkin.Of(whole));
         if (Beside.Alone) (_, _) = (Beside.Wait(_bends[file]), Beside.Wait(_skins[file]));                     // while the city loads
 
@@ -74,7 +79,7 @@ public sealed partial class CityGame
         }
         foreach (var (file, car) in _damage)
         {
-            var look = Bend(file, _bends[file].Result, car, []).Last()!;
+            var look = Bend(file, _bends[file].Result, car, [], OwnPaint).Last()!;
             foreach (var work in look.Upload) work(GraphicsDevice);
             look.Upload.Clear();
             (look.Skin, _looks[file].Over) = (_looks[file].Skin, true);
@@ -95,13 +100,14 @@ public sealed partial class CityGame
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         Session?.Hit(_cars[_driven].File, hit);
         if (hit.Speed <= hit.Harmless) return;
+        TellHit(hit);
         if (_hits.Count == 0) _struck = Stopwatch.GetTimestamp();
         _hits.Add(hit);
         Smash(b);
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
+    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits, (Color, Color, Color)? paint = null, bool brakes = false)
     {
         long began = Stopwatch.GetTimestamp();
         HashSet<int> before = [.. car.Off], broken = car.Broken;
@@ -113,13 +119,14 @@ public sealed partial class CityGame
         long bent = Stopwatch.GetTimestamp();
         List<Action<GraphicsDevice>> upload = [];
         CelModel? model = null;
-        foreach (var m in bend.ModelSteps(upload.Add, car))
+        foreach (var m in bend.ModelSteps(upload.Add, car, paint))
         {
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken))
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, paint), car.Shatters(broken))
         {
+            Brakes = brakes ? bend.Brakes(upload.Add, car) : null,
             Took = (0, hits.Length, 0, 0, Stopwatch.GetElapsedTime(began, bent).TotalMilliseconds, Stopwatch.GetElapsedTime(bent).TotalMilliseconds)
         };
     }
@@ -159,6 +166,7 @@ public sealed partial class CityGame
 
     internal void Repair()
     {
+        _party?.Say(Online.Kind.Mended, default);
         Finish();
         Undress();
         _hits.Clear();
@@ -178,6 +186,7 @@ public sealed partial class CityGame
             Hit[] hits = [.. _hits];
             _hits.Clear();
             var bend = _bends[file];
+            var paint = OwnPaint;
             long struck = _struck, began = Stopwatch.GetTimestamp();
             _bending = Beside.Do(Steps());
 
@@ -187,7 +196,7 @@ public sealed partial class CityGame
                 double prepared = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                 if (!_damage.TryGetValue(file, out var car)) _damage[file] = car = new(bent.Body);
                 car.Sheds = _effects.Settings.PartsAmount;
-                foreach (var look in Bend(file, bent, car, hits))
+                foreach (var look in Bend(file, bent, car, hits, paint))
                 {
                     if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };
                     yield return look;

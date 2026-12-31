@@ -24,9 +24,22 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
-| Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume |
+| Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
 A gamepad can be plugged in at any time, and the keys keep working.
+
+## Playing together
+
+Up to three players drive in one city, each on their own computer. It belongs to the one who hosts; the others come and leave whenever they want.
+
+1. The host presses Esc, chooses Host a game and Start, then tells the others the code and the address that the window shows (Show my address).
+2. The others press Esc, choose Join a game and type both in. All need the same version of the game and the same text files.
+
+Windows asks the host once whether the game may use the network: allow private networks. It works within one house. Over the internet the host's router has to pass on UDP port 47800.
+
+To try it on one computer, start the game two or three times with `dotnet run -c Release -- --local --size 900x560` and join `127.0.0.1`. With `--local` the host can only be reached from the same computer, and Windows asks nothing.
+
+Crates and other loose things, people, quests and traffic are each player's own for now.
 
 ## Files to edit
 
@@ -58,6 +71,7 @@ A gamepad can be plugged in at any time, and the keys keep working.
 - `CarPhysics`: driver input and time in, car state out. Two axles with a shared grip budget each, on four springs. A hit swings the body on them, by how much of the speed it takes. No graphics; the game tells it what is solid and how high the ground is through `IWorld`.
 - `Daylight`: the path of the sun and the colors of the day. No graphics.
 - `Damage`: how a car bends, from the list of hits it took: dents, scratches, cracks, loose and lost parts, and repairs. The same list always gives the same car. No graphics; `Car.Struck` reports the hits, `BentCar.cs` makes the model, `CityDamage.cs` swaps it in. The other cars bend on a coarser grid (`HitCars.cs`), and what falls off lies on the road (`LostParts.cs`). `--damage DIR [car]` saves pictures of damaged cars.
+- `Online`: playing together over UDP: messages, joining, what arrives in order, and how the cars of the others move smoothly although packets come late or not at all. No graphics, no packages. Each computer drives its own car and says where it is; the host passes everything on. `CityOnline.cs` and `CityOthers.cs` are the game's side.
 - `Effects`: marks, smoke and exhaust, made only from what each tire and the engine report, and the steam of buildings, made only from the time and the wind. No graphics.
 - `Traffic`: the roads as lanes and crossings, made from the layout one region at a time, and the cars that drive on them from one parking space to another. No graphics. The same seed and the same drive give the same traffic, so a recording holds only the seed.
 - `Stories`: reads `talks/` and runs talks and quests. No graphics. Other code calls `Story.Start` to begin a talk, `Story.Ask` for a question with 2 to 4 answers, and `Story.State` for how a quest stands. `StoryView.cs` shows it, and `StoryLook.cs` holds everything about its look, with the parts in `Panels.cs` that the screen with the cars has too.

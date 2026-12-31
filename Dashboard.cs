@@ -33,6 +33,7 @@ public sealed class Dashboard
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     ContainerRuntime _keys = null!;
     CircleRuntime _goal = null!;
+    readonly CircleRuntime[] _others = new CircleRuntime[Online.Party.Players - 1];
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
     readonly Texture2D _arrow;
@@ -133,6 +134,8 @@ public sealed class Dashboard
         _north.AddChild(n);
         n.Anchor(Anchor.Center);
         North(_shownNorth);
+        for (int i = 0; i < _others.Length; i++)
+            frame.AddChild(_others[i] = new CircleRuntime { Width = 16, Height = 16, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, StrokeColor = Ink, StrokeWidth = 3, Visible = false });
         frame.AddChild(_goal);                                              // over the N, when it lies in the north
 
         void Ring(float r, float width, Color color) => frame.AddChild(new CircleRuntime { X = Size / 2 - r, Y = Size / 2 - r, Width = r * 2, Height = r * 2, IsFilled = false, StrokeColor = color, StrokeWidth = width });
@@ -211,7 +214,7 @@ public sealed class Dashboard
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
     /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false)
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -227,6 +230,15 @@ public sealed class Dashboard
             var at = map.ToDial(car, g);
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
+        }
+        for (int i = 0; i < _others.Length; i++)
+        {
+            bool there = i < (others?.Count ?? 0);
+            if (_others[i].Visible != there) _others[i].Visible = there;
+            if (!there) continue;
+            var at = map.ToDial(car, others![i].Place);
+            at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
+            (_others[i].X, _others[i].Y, _others[i].FillColor) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color);
         }
         if (!talking)
         {
