@@ -97,6 +97,45 @@ public sealed class WindTests(ITestOutputHelper output)
             }
     }
 
+    /// <summary>The end of the wind's slider, stronger than where EF5 begins. For 10 seconds, on a car that stands and on one at full throttle, from all around.</summary>
+    [Fact]
+    public void The_strongest_wind_shoves_a_car_away_and_it_drives_on_afterwards()
+    {
+        foreach (var (name, values) in Cars)
+            foreach (float gas in new[] { 0f, 1 })
+                for (int k = 0; k < 8; k++)
+                {
+                    var car = On(values, new(100, 0), 0, k * MathF.PI / 4);
+                    float low = 0, high = 0, fast = 0, last = 0, turns = 0;
+                    void Go(float seconds, DriverInput input)
+                    {
+                        for (int i = 0; i < seconds * 120; i++)
+                        {
+                            var before = car.Latest;
+                            car.Advance(input, Car.Step);
+                            var now = car.Latest;
+                            Assert.True(float.IsFinite(now.InWorld.X + now.InWorld.Y + now.Heading + now.Height + now.Pitch + now.Roll), $"{name}: {now}");
+                            (low, high) = (Math.Min(low, now.Height), Math.Max(high, now.Height));
+                            fast = Math.Max(fast, last = Vector2.Distance(now.InWorld, before.InWorld) * 120);
+                            turns = Math.Max(turns, MathF.Abs(now.Heading - before.Heading) * 120);
+                        }
+                    }
+                    Go(10, new(gas, 0));
+                    float shoved = car.Latest.InWorld.X;
+                    car.Wind = default;
+                    Go(40, new(0, 0, true));
+                    float left = last;
+                    Go(5, new(1, 0));
+                    output.WriteLine($"{name}, gas {gas}, heading {k * 45}: shoved {shoved:F0} m, at most {fast:F0} m/s and {turns:F1} rad/s, height {low:F2} to {high:F2} m; then {left:F2} m/s, and {car.Latest.Speed:F1} m/s with gas");
+                    if (gas == 0 && name == "kei") Assert.True(shoved > 20, $"{shoved} m");         // heavier ones may hold on with their brakes
+                    Assert.InRange(fast, 0, 100);
+                    Assert.InRange(low, -.3f, 0);
+                    Assert.InRange(high, 0, .3f);
+                    Assert.InRange(left, 0, .1f);
+                    Assert.InRange(car.Latest.Speed, 5, 100);
+                }
+    }
+
     [Fact]
     public void A_recorded_drive_in_a_wind_that_changes_repeats_exactly()
     {

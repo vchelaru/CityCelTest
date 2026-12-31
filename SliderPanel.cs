@@ -1,10 +1,12 @@
 using Gum;
+using Gum.Converters;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.Forms.DefaultVisuals.V3;
 using Gum.GueDeriving;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
+using RenderingLibrary.Graphics;
 using static CityCelTest.Panels;
 
 namespace CityCelTest;
@@ -12,17 +14,21 @@ namespace CityCelTest;
 /// <summary>A window with sliders that a key opens, to try other values while driving. Below the clock, beside what a talk on the radio and the dials cover.</summary>
 public sealed class SliderPanel
 {
-    const float Edge = 24, Each = 50;
+    const float Edge = 24, Each = 50, Narrow = 316;
+    /// <summary>From where on each level of the EF scale is, in m/s at the ground: 65, 86, 111, 136, 166 and 201 mph.</summary>
+    static readonly (float At, string Name)[] Tornados = [(29, "EF0"), (38, "EF1"), (50, "EF2"), (61, "EF3"), (74, "EF4"), (90, "EF5")];
 
     readonly ContainerRuntime _all = Bare();
     readonly List<(Slider Slider, TextRuntime Number, Func<float> Now, Func<float, string> Text)> _rows = new();
+    readonly List<(Slider Slider, float At, TextRuntime Name)> _marks = new();
     readonly List<GraphicalUiElement> _hidden = new();
     readonly Palette _palette;
     readonly List<float> _shown = new();
     bool _following;
+    float _next = 24;                                                           // where the next row begins
 
     /// <summary>After the dashboard, which starts Gum.</summary>
-    SliderPanel(Palette palette, string title, string key, int rows, Action usual)
+    SliderPanel(Palette palette, string title, string key, float width, Action usual)
     {
         _palette = palette;
         Panel(_all, 14, palette);
@@ -40,7 +46,7 @@ public sealed class SliderPanel
         foot.Anchor(Anchor.BottomRight);
         (foot.X, foot.Y) = (-Edge, -25);
         _all.AddChild(foot);
-        (_all.Width, _all.Height) = (316, 26 + rows * Each + 52);
+        _all.Width = width;
         _all.Anchor(Anchor.TopRight);
         (_all.X, _all.Y) = (-14, 152);
         _all.HasEvents = true;                                                  // the mouse on it is for nothing behind it
@@ -51,7 +57,7 @@ public sealed class SliderPanel
     /// <summary>V.</summary>
     public static SliderPanel Of(Palette palette, HazeNow haze)
     {
-        var panel = new SliderPanel(palette, "Haze", "V", 4, () => haze.Set(Haze.Default));
+        var panel = new SliderPanel(palette, "Haze", "V", Narrow, () => haze.Set(Haze.Default));
         panel.Row("Haze", 0, 2, .01f, () => haze.Now.Level, Share, x => haze.Set(Haze.At(x)));
         panel.Row("Begins at", 0, 2000, 10, () => haze.Now.Begins, Meters, x => haze.Set(haze.Now with { Begins = x }));
         panel.Row("Builds up over", 100, 6000, 50, () => haze.Now.Deep, Meters, x => haze.Set(haze.Now with { Deep = x }));
@@ -59,28 +65,45 @@ public sealed class SliderPanel
         return panel;
     }
 
-    /// <summary>K. usual: what clouds.txt says.</summary>
-    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudSky> usual)
+    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it.</summary>
+    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan)
     {
-        var panel = new SliderPanel(palette, "Clouds", "K", 3, () => sky.Set(usual()));
+        var panel = new SliderPanel(palette, "Clouds", "K", 422, () => sky.Set(plan().Sky));
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
-        panel.Row("Wind", 0, 100, 1, () => sky.Now.Wind.Length(), x => $"{x:0} m/s", x => sky.Set(sky.Now.Blowing(x)));
+        panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);
         panel.Row("Height", 200, 2000, 10, () => sky.Now.Foot, Meters, x => sky.Set(sky.Now with { Foot = x }));
         return panel;
     }
 
     static string Share(float x) => $"{x * 100:0} %";
     static string Meters(float x) => $"{x:0} m";
+    static string Wind(float x)
+    {
+        int level = Array.FindLastIndex(Tornados, t => x > t.At - .05f);        // what the slider sets comes back a hair off
+        return $"{x:0.#} m/s{(level < 0 ? "" : "  " + Tornados[level].Name)}";
+    }
 
     public bool Open { get; set; }
 
     /// <summary>For tests: as if the thumb was dragged there.</summary>
     internal void Move(int row, float to) => _rows[row].Slider.Value = to;
+    /// <summary>For tests: each mark, the left and right end of its label and its top, and where the middle of the thumb is with that value.</summary>
+    internal (string Name, float Left, float Right, float Top, float Thumb)[] Marks() => [.. _marks.Select(m =>
+    {
+        double before = m.Slider.Value;
+        var thumb = ((SliderVisual)m.Slider.Visual).ThumbInstance!;
+        _following = true;
+        m.Slider.Value = m.At;
+        float middle = thumb.AbsoluteLeft + thumb.GetAbsoluteWidth() / 2;
+        m.Slider.Value = before;
+        _following = false;
+        return (m.Name.Text!, m.Name.AbsoluteLeft, m.Name.AbsoluteLeft + m.Name.GetAbsoluteWidth(), m.Name.AbsoluteTop, middle);
+    })];
     internal string Numbers => string.Join(", ", _rows.Select(r => r.Number.Text));
 
-    void Row(string name, float least, float most, float step, Func<float> now, Func<float, string> text, Action<float> set)
+    void Row(string name, float least, float most, float step, Func<float> now, Func<float, string> text, Action<float> set, (float At, string Name)[]? marks = null)
     {
-        float y = 24 + _rows.Count * Each;
+        float y = _next;
         var label = Text(15, Color.White, name);
         (label.X, label.Y) = (Edge, y);
         _all.AddChild(label);
@@ -88,12 +111,27 @@ public sealed class SliderPanel
         number.Anchor(Anchor.TopRight);
         (number.X, number.Y) = (-Edge, y);
         _all.AddChild(number);
-        var slider = new Slider { Minimum = least, Maximum = most, TicksFrequency = step, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, X = Edge - 4, Y = y + 20, Width = 316 - 2 * Edge + 8, Height = 22 };
+        var slider = new Slider { Minimum = least, Maximum = most, TicksFrequency = step, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, X = Edge - 4, Y = y + 20, Width = _all.Width - 2 * Edge + 8, Height = 22 };
         var look = (SliderVisual)slider.Visual;
         look.TrackBackgroundColor = Ink;
         look.ThumbInstance!.BackgroundColor = _palette["orange"].Mid;
         slider.ValueChanged += (_, _) => { if (!_following) set((float)slider.Value); };
         _all.AddChild(slider.Visual);
+        foreach (var (at, says) in marks ?? [])
+        {
+            // on the track, which is as long as the way of the thumb's middle, and placed in % as the thumb is
+            var line = new RectangleRuntime { IsFilled = true, FillColor = _palette["chrome"].Mid, StrokeWidth = 0, Width = 2, Height = 5, Y = 24 };
+            var under = Text(13, _palette["chrome"].Mid, says);
+            under.Y = 29;
+            foreach (var e in new GraphicalUiElement[] { line, under })
+            {
+                (e.XUnits, e.X, e.XOrigin) = (GeneralUnitType.Percentage, 100 * (at - least) / (most - least), HorizontalAlignment.Center);
+                look.TrackInstance.AddChild(e);
+            }
+            _marks.Add((slider, at, under));
+        }
+        _next += marks == null ? Each : Each + 20;
+        _all.Height = _next + 54;
         _rows.Add((slider, number, now, text));
         _shown.Add(float.NaN);
     }

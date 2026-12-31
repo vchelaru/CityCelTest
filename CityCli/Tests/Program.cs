@@ -949,8 +949,8 @@ static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, doub
     game.RunOneFrame();
 }
 
-// A panel with sliders: its key, its first thumb dragged to the end, a click on Reset, and the key again.
-static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, float reset)
+// A panel with sliders: its key, its first thumb dragged to the end, a click on the track over each mark, one on Reset, and the key again.
+static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, System.Numerics.Vector2 reset, Action<string> picture)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
@@ -959,7 +959,7 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         ((Mouse)(object)mouse).At = new(x, y);
         foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
     }
-    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); }
+    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); picture($"{of} {name}"); }
     PressKey(game, key);
     try
     {
@@ -969,7 +969,13 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
-        At(1019, reset, "", "PrimaryPush", "PrimaryClick", "");
+        foreach (var m in panel.Marks())
+        {
+            lines.Add(FormattableString.Invariant($"{of}, marks: {m.Name} {m.Left:0.0} {m.Right:0.0} {m.Thumb:0.0}"));
+            At((m.Left + m.Right) / 2, m.Top - 18, "", "PrimaryPush", "PrimaryClick", "");
+            See(m.Name);
+        }
+        At(reset.X, reset.Y, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
@@ -1067,6 +1073,10 @@ static string Story(string[] folder)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
         lines.Add($"keys at {name}: {game.ShowsKeys}");
+        Picture(name);
+    }
+    void Picture(string name)
+    {
         if (folder.Length == 0) return;
         game.RunOneFrame();                                                     // the picture is that of the frame before
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
@@ -1076,8 +1086,8 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
-    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, 396);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, 346);
+    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");
