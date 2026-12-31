@@ -53,6 +53,7 @@ public class LightningKeyTests
         Assert.Equal(said["marked"].Split(" drifted=")[0], said["again"].Split(" drifted=")[0]);
         // it hails a little: both say so, and a mark has as much of it again
         Assert.Matches(@" kind=hail falls=0 hail=0\.[0-4]\d* ", said["marked"]);
+        Assert.Matches(@", surfaces: \w+ of .+ \+0 mm lift \d+ mm", said["under"]);                // read back from the graphics card
         Assert.Contains(" kind=hail", said["recorded"]);
         var flashes = Array.ConvertAll(said["hammered"].Split(' '), Number);
         Assert.True(flashes.Length > 6, said["hammered"]);

@@ -3,7 +3,7 @@
 | Town | Planned | First drive | Finished | Buildings | Twins: same model and colors within 60 m | Same model within 60 m | Most draws | The user's verdict |
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
-| Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | @END@ | 291 | 0 % | 89 % | @DRAWS@ | |
+| Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 291 | 0 % | 89 % | 494, and 635 where its second road meets Sakura | |
 
 # Jokamachi, the castle town
 

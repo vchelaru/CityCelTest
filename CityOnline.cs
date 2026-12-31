@@ -23,7 +23,7 @@ public sealed partial class CityGame
     SharedTraffic? _shared;                                              // null until it has joined
     TimeSpan _sleeps;                                                    // of a window without focus, while nobody else is there
     /// <summary>Only for this computer, as when two games on it play together: Windows doesn't ask about its firewall then.</summary>
-    readonly bool _local = Environment.GetCommandLineArgs().Contains("--local");
+    internal bool Local { get; set; } = Environment.GetCommandLineArgs().Contains("--local");
     double _partyTime;                                                   // that the cars go by: the real one, because MonoGame's gives a frame half a second at most, and the others would see this car elsewhere after a longer one
     static readonly long Began = System.Diagnostics.Stopwatch.GetTimestamp();
     ulong _hostHas;                                                      // files, by its last word. 0: the same as here
@@ -33,10 +33,13 @@ public sealed partial class CityGame
     int _portTo;
     string? _address;                                                    // of this computer, once somebody wants to see it
     readonly List<string> _why = [];                                     // why a game is over or didn't begin
+    PortBlocked? _blocked;                                               // the last try to host
     (string Text, double Until)? _notice;
     double _drawnFor;
 
     internal Party? Party => _party;
+    /// <summary>Where this game hosts, and joins when the address names no port. Games that play by themselves have another one, so that they are never in the way of somebody who plays.</summary>
+    internal int HostPort { get; set; } = Party.Port;
     /// <summary>The number of the player at this computer. 0 when nobody else is there.</summary>
     int Me => _party is Joining { Joined: false } ? 0 : _party?.Number ?? 0;
 
@@ -52,7 +55,7 @@ public sealed partial class CityGame
     {
         get
         {
-            if (_party is not { } party) return _looksUp != null ? ["Looking for the host..."] : _why;
+            if (_party is not { } party) return _looksUp != null ? ["Looking for the host..."] : _blocked != null ? [_blocked.Says] : _why;
             if (party is Joining { Joined: false }) return ["Asking the host..."];
             List<string> lines = [];
             if (party is Host host) lines.Add($"Code: {host.Code}" + (_address != null ? $"     Address: {_address}" : ""));
@@ -61,21 +64,39 @@ public sealed partial class CityGame
         }
     }
 
+    bool ITogether.CanHost()
+    {
+        using var wire = Opens("chosen");
+        return wire != null;
+    }
+
     void ITogether.Host()
     {
-        try
+        if (Opens("start") is not { } wire) return;
+        Begin(new Host(_robot != null ? new HomeWire(wire) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code));
+        _address = Local ? "127.0.0.1" : null;
+    }
+
+    /// <summary>The port for others to join at. Null when it doesn't open, and then the window of Esc and the recording say why.</summary>
+    UdpWire? Opens(string when)
+    {
+        var at = new IPEndPoint(Local ? IPAddress.Loopback : IPAddress.Any, HostPort);
+        (_blocked, UdpWire? wire) = (null, null);
+        _why.Clear();
+        try { wire = new(at); }
+        catch (SocketException e)
         {
-            var wire = new UdpWire(new(_local ? IPAddress.Loopback : IPAddress.Any, Party.Port));
-            Begin(new Host(_robot != null ? new HomeWire(wire) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code));
-            _address = _local ? "127.0.0.1" : null;
+            Over();
+            _blocked = new(at, e, when, Session);
         }
-        catch (SocketException) { Over("This computer cannot host now. Maybe another game on it does already."); }
+        return wire;
     }
 
     void ITogether.Join()
     {
         _why.Clear();
-        var (text, port) = Typed(PauseMenu.Address).Trim().Split(':') is [var name, var number] && ushort.TryParse(number, out ushort p) ? (name, p) : (Typed(PauseMenu.Address).Trim(), Party.Port);
+        _blocked = null;
+        var (text, port) = Typed(PauseMenu.Address).Trim().Split(':') is [var name, var number] && ushort.TryParse(number, out ushort p) ? (name, p) : (Typed(PauseMenu.Address).Trim(), HostPort);
         if (text == "" || Uri.CheckHostName(text) is not (UriHostNameType.IPv4 or UriHostNameType.Dns)) { Over("That is no address. It looks like 192.168.1.20."); return; }
         _portTo = port;
         _looksUp = IPAddress.TryParse(text, out var at) ? Task.FromResult(new[] { at }) : Dns.GetHostAddressesAsync(text, AddressFamily.InterNetwork);
@@ -174,7 +195,7 @@ public sealed partial class CityGame
             _looksUp = null;
             if (!found.IsCompletedSuccessfully || found.Result.Length == 0) { Over("There is no computer with that name."); return; }
             var to = found.Result[0];
-            if (_local && !IPAddress.IsLoopback(to)) { Over("This game was started with --local, so it only joins 127.0.0.1."); return; }
+            if (Local && !IPAddress.IsLoopback(to)) { Over("This game was started with --local, so it only joins 127.0.0.1."); return; }
             // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
             Begin(new Joining(new UdpWire(new(IPAddress.IsLoopback(to) ? IPAddress.Loopback : IPAddress.Any, 0)), new IPEndPoint(to, _portTo).Serialize(), Typed(PauseMenu.Code), new(FilesHash()), Typed(PauseMenu.Name), Joining.This));
         }

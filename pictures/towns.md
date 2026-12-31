@@ -16,6 +16,9 @@ Jokamachi: Suji, where every house beside another is of another kind
 <a href="2026-12-31-towns/jokamachi-honmachi-100-back.jpg"><img src="2026-12-31-towns/jokamachi-honmachi-100-back.jpg" width="480" alt="Jokamachi: Honmachi, with the castle at its end"></a><br>
 Jokamachi: Honmachi, with the castle at its end
 
+<a href="2026-12-31-towns/mark83-before-after.jpg"><img src="2026-12-31-towns/mark83-before-after.jpg" width="480" alt="Paving beside a bend no longer shows through the sidewalk (mark 83): before and after"></a><br>
+Paving beside a bend no longer shows through the sidewalk (mark 83): before and after
+
 <a href="2026-12-31-towns/tenjin-pole-in-lane.jpg"><img src="2026-12-31-towns/tenjin-pole-in-lane.jpg" width="480" alt="Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it"></a><br>
 Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it
 
