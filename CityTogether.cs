@@ -11,24 +11,28 @@ using Flat = System.Numerics.Vector2;
 namespace CityCelTest;
 
 /// <summary>
-/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES, where copy 0 hosts and 1 and 2 join on this computer. All real: the windows, the sockets, the
+/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. All real: the sockets, the
 /// physics. Every 30 s each copy writes what it needs and what it sees, all at the same moment, so that the three can be compared. --storm: they stand beside each other in changing
-/// storms instead, and take pictures at the same moments.
+/// storms instead, and take pictures at the same moments. They begin by the clock of the traffic, which is the host's for all.
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, bool storm)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm)
     {
         const double Each = 30;                                          // s from one line to the next
         static readonly string[] Names = ["Host", "Ann", "Bob"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
         const double Asks = 105;                                         // when the host asks for lightning
+        const double Starts = 20, Turns = 8;                             // s of the traffic's clock: they begin at a multiple of this, and for so long before it the host turns its wheels
+        static readonly string Computer = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "Mac" : "Linux";
 
         readonly StreamWriter _out = new(Path.Combine(folder, $"copy{copy}.txt"), false) { AutoFlush = true };
         readonly List<double> _frames = new(40000);
         readonly HashSet<int> _bolts = [];
         readonly HashSet<string> _done = [];
         DateTime? _start;
+        double? _begins;                                                 // by the traffic's clock
+        bool _goes;
         double _written, _stuck, _back, _sinceHere, _joins;
         long _last, _sent;
         Flat _was;
@@ -36,6 +40,7 @@ public sealed partial class CityGame
         Region? _toured;
         string? _picture;
 
+        public string Code => code;
         string At(string name) => Path.Combine(folder, name);
         double Now => _start is { } start ? (DateTime.UtcNow - start).TotalSeconds : -1;
         static string F(FormattableString s) => FormattableString.Invariant(s);
@@ -49,8 +54,8 @@ public sealed partial class CityGame
             if (_last != 0) _frames.Add(Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds);
             _last = now;
             Meet(seconds);
-            if (_start == null || Now < 0) return new(0, 0, Stop: true);
-            if (Now > minutes * 60 + 3) { _out.WriteLine("end"); _out.Dispose(); game.Exit(); return default; }
+            if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
+            if (Now > minutes * 60 + 3) { _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             Happens();
@@ -63,18 +68,22 @@ public sealed partial class CityGame
             me.Typed[PauseMenu.Name] = Names[copy];
             if (copy == 0)
             {
-                if (game._party == null && _done.Add("hosts")) { me.Host(); File.WriteAllText(At("code.txt"), ((Host)game._party!).Code); }
-                if (_start == null && game._party!.There.Count(p => p.Car.Any) == 2 && !File.Exists(At("start.txt")))
-                    File.WriteAllText(At("start.txt"), DateTime.UtcNow.AddSeconds(8).ToString("O"));
+                if (game._party == null && _done.Add("hosts")) me.Host();
+                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == 2) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
             }
-            else if (!game.Together && (_joins -= seconds) <= 0 && File.Exists(At("code.txt")))
+            else if (!game.Together && (_joins -= seconds) <= 0)
             {
                 _joins = 3;
-                (me.Typed[PauseMenu.Address], me.Typed[PauseMenu.Code]) = ("127.0.0.1", File.ReadAllText(At("code.txt")));
+                (me.Typed[PauseMenu.Address], me.Typed[PauseMenu.Code]) = (address, code);
                 me.Join();
                 _out.WriteLine(F($"joins {Now:F1} {string.Join(' ', game._why)}"));
             }
-            if (_start == null && File.Exists(At("start.txt")) && DateTime.TryParse(File.ReadAllText(At("start.txt")), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var start)) _start = start;
+            else if (_begins == null && game._traffic is { } traffic && game._party?[0]?.Car is { Any: true } host && host.Newest.WheelAngle > .2f) _begins = Math.Ceiling(traffic.Seconds / Starts) * Starts;
+            if (_goes || _begins is not { } begins || game._traffic is not { } clock) return;
+            _start = DateTime.UtcNow.AddSeconds(begins - clock.Seconds);         // again in every frame until then: the clock may still have to become right
+            if (Now < 0) return;
+            _goes = true;
+            _out.WriteLine(F($"start {_start:O} {Computer}"));
         }
 
         // ------------------------------------------------------------ what happens, in every 10 minutes
@@ -167,7 +176,7 @@ public sealed partial class CityGame
             double Share(double s) => _frames.Count == 0 ? 0 : _frames[(int)(s * (_frames.Count - 1))];
             long sent = party?.Sent ?? 0;
             var all = new StringBuilder();
-            all.AppendLine(F($"at {_written * Each} here {Now:F3} working {Environment.WorkingSet / 1048576} managed {GC.GetTotalMemory(false) / 1048576} gc {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} frames {_frames.Count} median {Share(.5):F2} p99 {Share(.99):F2} worst {Share(1):F1} sent {(sent >= _sent ? sent - _sent : sent)} late {game._late.Count}"));
+            all.AppendLine(F($"at {_written * Each} here {Now:F3} working {Environment.WorkingSet / 1048576} managed {GC.GetTotalMemory(false) / 1048576} gc {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} frames {_frames.Count} median {Share(.5):F2} p99 {Share(.99):F2} worst {Share(1):F1} sent {(sent >= _sent ? sent - _sent : sent)} late {game._late.Count} delay {(party?.There.Select(p => p.Car.Delay).DefaultIfEmpty().Max() ?? 0) * 1000:F1}"));
             _frames.Clear();
             _sent = sent;
             if (party != null)
@@ -204,7 +213,7 @@ public sealed partial class CityGame
             if (_picture is not { } name) return;
             _picture = null;
             var w = game.TheWeather();
-            game.Label(F($"{Names[copy]}, {name} s: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
+            game.Label(F($"{Names[copy]} on {Computer}, {name} s: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
             _out.WriteLine(F($"picture {name} {Now:F3}"));
         }
@@ -212,5 +221,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args.Contains("--storm")) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm")) : null;
 }

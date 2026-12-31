@@ -40,7 +40,7 @@ public sealed class Host : Party
     long _sent;
 
     /// <summary>What a player types who wants to join.</summary>
-    public string Code { get; } = RandomNumberGenerator.GetString(Letters, CodeLetters).Insert(CodeLetters / 2, "-");
+    public string Code { get; }
 
     /// <summary>What a newcomer must have the same of. Those who are there hear of a change.</summary>
     public Same Same
@@ -56,8 +56,10 @@ public sealed class Host : Party
     Same _same;
     public override long Sent => _sent + _guests.Sum(g => g?.Link.Sent ?? 0);
 
-    public Host(IWire wire, Same same, string name) : base(wire)
+    /// <param name="code">Only for tests between computers. Null: a random one.</param>
+    public Host(IWire wire, Same same, string name, string? code = null) : base(wire)
     {
+        Code = code ?? RandomNumberGenerator.GetString(Letters, CodeLetters).Insert(CodeLetters / 2, "-");
         _same = same;
         All[0] = new(0, Clean(name, 0));
     }

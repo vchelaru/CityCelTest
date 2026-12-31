@@ -93,6 +93,26 @@ public interface IWire : IDisposable
     int Receive(Span<byte> packet, SocketAddress from);
 }
 
+/// <summary>Hears only computers in the same house, for a game whose code can be guessed.</summary>
+public sealed class HomeWire(IWire wire) : IWire
+{
+    public void Send(ReadOnlySpan<byte> packet, SocketAddress to) => wire.Send(packet, to);
+
+    public int Receive(Span<byte> packet, SocketAddress from)
+    {
+        int n = wire.Receive(packet, from);
+        return n <= 0 || IsHome(from) ? n : 0;                          // as an empty one, which nobody takes
+    }
+
+    static bool IsHome(SocketAddress from)
+    {
+        var a = from.Buffer.Span.Slice(4, 4);                           // after the family and the port
+        return a[0] is 127 or 10 || a[0] == 172 && a[1] is >= 16 and < 32 || a[0] == 192 && a[1] == 168;
+    }
+
+    public void Dispose() => wire.Dispose();
+}
+
 /// <summary>A UDP socket.</summary>
 public sealed class UdpWire : IWire
 {

@@ -21,6 +21,24 @@ public sealed class SessionTests : IDisposable
         public Vector2 PushOut(Vector3 point) => Ramps.Terrain.PushOut(point);
     }
 
+    /// <summary>As when several copies are started together.</summary>
+    [Fact]
+    public void Games_that_begin_in_the_same_millisecond_record_into_files_of_their_own()
+    {
+        using var together = new Barrier(8);
+        var logs = new SessionLog[8];
+        var all = Enumerable.Range(0, 8).Select(i => new Thread(() =>
+        {
+            together.SignalAndWait();
+            try { logs[i] = new(_folder); } catch (IOException) { }
+        })).ToArray();
+        foreach (var t in all) t.Start();
+        foreach (var t in all) t.Join();
+        foreach (var l in logs) l?.Dispose();
+        Assert.DoesNotContain(null, logs);
+        Assert.Equal(8, logs.Select(l => l.Path).Distinct().Count());
+    }
+
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
     List<SessionStep> Drive(out Session read)
     {

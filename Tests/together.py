@@ -1,29 +1,49 @@
-"""Three real copies of the game on this computer play together by themselves, only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
-Windows open. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
---storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments."""
-import math, os, re, subprocess, sys
+"""Three real copies of the game play together by themselves, on this computer only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
+Windows open, but not on a Mac. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
+--storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
+On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
+Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
+import argparse, hashlib, math, os, re, subprocess, sys, time
 
-folder, minutes = os.path.abspath(sys.argv[1]), sys.argv[2]
+args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+args.add_argument("folder", type=os.path.abspath)
+args.add_argument("minutes", nargs="?")
+args.add_argument("--storm", action="store_true")
+args.add_argument("--copies", type=lambda s: [int(c) for c in s.split(",")], default=[0, 1, 2])
+args.add_argument("--host", default="127.0.0.1")
+args.add_argument("--compare", action="store_true")
+args.add_argument("--with", dest="other", type=os.path.abspath)
+args = args.parse_args()
+folder, minutes = args.folder, args.minutes
+if not args.compare and not minutes: sys.exit("how many minutes?")
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def code():
+    """Both computers work it out from the commit, so that nobody has to pass it on. It can be guessed: the host hears only computers in the same house then"""
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root)
+    return "".join("ACDEFGHJKLMNPQRTUVWXY34679"[b % 26] for b in hashlib.sha256(sha.strip()).digest()[:8])
 
 def play():
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
     dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-    copies = [subprocess.Popen(["dotnet", dll, "--local", "--size", "900x560", "--together", folder, str(i), minutes] + sys.argv[3:], cwd=root,
-                               stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in range(3)]
+    more = ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform == "darwin")
+    copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more, cwd=root,
+                               stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
     try:
-        for c in copies: c.wait(float(minutes) * 60 + 180)
+        end = time.time() + float(minutes) * 60 + (180 if len(args.copies) == 3 else 900)            # until the other computer is there
+        while None in (now := [c.poll() for c in copies]) and not any(now) and time.time() < end: time.sleep(.5)
     finally:
         for c in copies:
             if c.poll() is None: c.kill()
-    print("ended with", [c.returncode for c in copies])
+    print("ended with", [c.wait() for c in copies])
 
 def read(i):
     """at -> what copy i had then"""
     all, now = {}, None
-    for line in open(os.path.join(folder, f"copy{i}.txt")):
+    name = os.path.join(folder, f"copy{i}.txt")
+    for line in open(name if os.path.exists(name) or not args.other else os.path.join(args.other, f"copy{i}.txt")):
         w = line.split()
         if w[0] == "at": now = all[int(w[1])] = dict(players={}, cars={}, about=dict(zip(w[2::2], w[3::2])), working=int(w[5]))
         elif w[0] == "player":
@@ -42,7 +62,7 @@ def compare():
         for i, copy in enumerate(copies):
             if at not in copy: print(f"{at:5} s copy {i}: nothing"); continue
             a = copy[at]["about"]
-            print(f"{at:5} s copy {i}: working {a['working']} MB, managed {a['managed']} MB, frame {a['median']} / p99 {a['p99']} / worst {a['worst']} ms, sent {int(a['sent']) / 30:.0f} bytes/s, {len(copy[at]['cars'])} cars")
+            print(f"{at:5} s copy {i}: working {a['working']} MB, managed {a['managed']} MB, frame {a['median']} / p99 {a['p99']} / worst {a['worst']} ms, sent {int(a['sent']) / 30:.0f} bytes/s, delay {a['delay']} ms, {len(copy[at]['cars'])} cars")
         for i in (1, 2):
             guest = copies[i].get(at)
             if not guest: continue
@@ -77,5 +97,5 @@ def compare():
             wrong += len(says)
     print("differences:", wrong)
 
-if "--compare" not in sys.argv: play()
-compare()
+if not args.compare: play()
+if args.compare or len(args.copies) == 3: compare()
