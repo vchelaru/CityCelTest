@@ -260,3 +260,7 @@
 65 fixed: dust in the wind is drawn after the outlines
   under: crown_camphor_1_8 at 4756.80,5357.31,45.51 turn 213, hit 4754.826,5354.350,51.770, 35.6 m away, Asahi at 4032 toward Shinto
   view: eye=4723.8477,5336.9941,54.0694 way=0.688810,0.689288,-0.224550 wide=69.98 window=1512,949 mouse=1064,301 hour=15.8582 car=4729.361,5342.511,44.972
+
+66 open
+  under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 6023.620,4248.724,5.000, 36.2 m away, Asahi at 1382 toward Shinto
+  view: eye=6055.4253,4265.8789,7.5018 way=-0.893799,-0.423223,-0.148340 wide=69.98 window=1920,1129 mouse=888,455 hour=14.2592 car=6050.002,4263.311,205.338
