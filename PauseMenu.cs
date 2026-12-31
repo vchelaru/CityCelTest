@@ -262,6 +262,8 @@ public sealed class PauseMenu
         Choose(0);
     }
 
+    /// <summary>For tests: what A types now.</summary>
+    internal char? Letter => _letters?.Letter;
     /// <summary>For tests: what is on the window, and what is marked.</summary>
     internal string Seen => !Open ? "closed" : _letters != null ? $"{_page} types {_typing}" : $"{_page} {(_rows[_chosen].Text?.Text ?? $"box {_chosen}")}";
 
