@@ -131,6 +131,31 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.InRange(clock, 0, .1);
     }
 
+    sealed class Mountain : IWorld
+    {
+        public Vector2 PushOut(Vector2 center, float radius) => default;
+        public (float, Surface) GroundAt(Vector2 point) => (341, Surface.Road);
+    }
+
+    /// <summary>The host's car stands on a mountain and the guest drives in the valley, as in mark 88: every car hung 5.6 m over the road there, because the news of it reach only 327 m up and down.</summary>
+    [Fact]
+    public void Cars_stand_on_the_road_however_high_the_host_is()
+    {
+        var (net, all) = Begin(20, .03, 0, (new(65, 50), 0), (new(60, 45), 0));
+        all[0].Car.World = new Mountain();
+        all[0].Place(new(65, 50), 0, 341);
+        int seen = 0;
+        float worst = 0;
+        Run(net, all, 3, () =>
+        {
+            foreach (var c in all[1].Cars.All) if (c.Doing != Doing.Away) (seen, worst) = (seen + 1, Math.Max(worst, MathF.Abs(c.Height - TinyTown.Ground.GroundAt(new((float)c.X, (float)c.Y), c.Height + .5f).Height)));
+        });
+        output.WriteLine($"seen {seen}, at most {worst:F3} m from the road");
+        Assert.Equal(341, all[0].Car.Latest.Height, .1f);
+        Assert.True(seen > 500, $"seen {seen}");
+        Assert.InRange(worst, 0, .05f);
+    }
+
     /// <summary>Whoever hits a car of the traffic, all see it pushed to the same place, and later it drives on.</summary>
     [Theory, InlineData(0, .03), InlineData(1, .03), InlineData(1, .1)]
     public void A_car_that_somebody_hits_is_pushed_for_all(int who, double lag)

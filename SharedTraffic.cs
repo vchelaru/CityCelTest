@@ -326,8 +326,9 @@ sealed class SharedTraffic
     {
         if (_traffic is not { } traffic || _car.Things is not { } things) return default;
         double x, y;
-        if (!Tells) (x, y) = (_car.Latest.InWorld.X, _car.Latest.InWorld.Y);
-        else if (_party[to]?.Car is { Any: true } there) (x, y) = (there.Newest.X, there.Newest.Y);
+        float height;                                    // of the one around whom the cars are: what is told counts from there, and reaches only 327 m up and down
+        if (!Tells) (x, y, height) = (_car.Latest.InWorld.X, _car.Latest.InWorld.Y, _car.Latest.Height);
+        else if (_party[to]?.Car is { Any: true } there) (x, y, height) = (there.Newest.X, there.Newest.Y, there.Newest.Height);
         else return default;
         _due.Clear();
         foreach (var c in traffic.All)
@@ -345,7 +346,7 @@ sealed class SharedTraffic
         if (_due.Count == 0) return default;
         _due.Sort((a, b) => b.Late.CompareTo(a.Late));
         var w = new Writer(_out.AsSpan(0, most));
-        var head = new Moving.Head((uint)(long)(_time * 1000), (uint)traffic.Steps, (int)x, (int)y, (int)_car.Latest.Height);
+        var head = new Moving.Head((uint)(long)(_time * 1000), (uint)traffic.Steps, (int)x, (int)y, (int)height);
         head.Write(ref w);
         foreach (var (_, n) in _due)
         {
