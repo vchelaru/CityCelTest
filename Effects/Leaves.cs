@@ -199,6 +199,7 @@ public sealed class Leaves(int capacity)
             {
                 uint n = _made + 1;
                 var beside = way * (k - 2) * 1.1f + new Vector2(-way.Y, way.X) * (Chance(n, 13) - .5f) * 2;
+                if (world.LooseAt(at + beside).Dust == 0) { _made++; continue; }              // the cloud reaches over the edge of a road
                 New(world, BitKind.Dust, new(at + beside, g.Height + .1f + .3f * Chance(n, 14)), new(wind * .5f, 0), .5f + .7f * Chance(n, 15), loose.Light, loose.Shade, 1.3f + .9f * Chance(n, 16));
             }
         }

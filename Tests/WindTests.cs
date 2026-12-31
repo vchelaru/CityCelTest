@@ -1,6 +1,7 @@
 using System.Numerics;
 using CarPhysics;
 using CityCelTest;
+using Traffic;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -266,6 +267,105 @@ public sealed class WindTests(ITestOutputHelper output)
         }
     }
 
+    const float Seen = 400;                                                    // m, from which on the traffic takes cars away because nobody sees it
+
+    /// <summary>A road without end along x, with cars parked every so many m on both sides, turned in all ways, and houses 12 m behind them, with something that sticks out every 40 m.</summary>
+    sealed class Street(float from, float to, float each) : IWorld
+    {
+        public readonly Standing[] All = Enumerable.Range(0, (int)((to - from) / each)).Select(i => new Standing(i % 3 == 0 ? "truck" : i % 3 == 1 ? "car" : "taxi", from + i * each, i % 2 * 12 - 6, 0, i * .7f, "")).ToArray();
+        public HashSet<(double, double)> Gone = [];
+        static float Wall(float x) => MathF.Abs(MathF.IEEERemainder(x, 40)) < 1 ? 9 : 18;
+        public Vector2 PushOut(Vector2 c, float r) => new(0, Math.Max(Wall(c.X) - r, 0) is var y ? Math.Clamp(c.Y, -y, y) - c.Y : 0);
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+        public void Standing(Vector2 at, float reach, List<Standing> into) => into.AddRange(All.Where(s => !Gone.Contains(s.Key) && Vector2.Distance(new((float)s.X, (float)s.Y), at) < reach));
+    }
+
+    /// <summary>One step, with the car that is driven at x.</summary>
+    static void Beside(Movables t, IWorld world, float x)
+    {
+        var car = new Hitter { Solid = Things.Kinds["car"].Solid, At = new(x, 0, 50), Turn = Quaternion.Identity, Mass = 700, Inertia = 1 };
+        t.Step((float)Car.Step, world, default, ref car);
+    }
+
+    [Theory]
+    [InlineData("car", 44), InlineData("truck", 44), InlineData("taxi", 44), InlineData("car", 65), InlineData("truck", 65), InlineData("car", 30), InlineData("truck", 30)]
+    public void The_wind_does_the_same_to_a_car_at_300_m_as_at_30_and_nothing_more_when_somebody_comes(string kind, float wind)
+    {
+        (Vector3, Quaternion) After(float far, bool comes)
+        {
+            var t = Loose(new Placed(kind, default, 0, .5f));
+            t.Wind = new(wind, 0);
+            for (int i = 0; i < 120 * 15; i++) Beside(t, new Yard(), -far);
+            var rests = t.Place(0, default);
+            for (int i = 0; comes && i < 120 * 10; i++) Beside(t, new Yard(), -far + (far - 30) * i / 1200);
+            if (comes) Assert.InRange(Vector3.Distance(rests.At, t.Place(0, default).At), 0, .3f);
+            return rests;
+        }
+        var near = After(30, false);
+        output.WriteLine($"{kind} at {wind} m/s: {near.Item1}");
+        Assert.Equal(wind > 35, near.Item1.Length() > 5);
+        Assert.Equal(near, After(300, true));
+    }
+
+    /// <summary>At 100 km/h in EF3. The wind has just begun, so the first ones may still be on their way.</summary>
+    [Theory]
+    [InlineData(20, 62), InlineData(62, 20), InlineData(-60, -25)]
+    public void Whoever_drives_fast_along_a_street_full_of_parked_cars_finds_none_that_still_waits_for_the_wind(float along, float across)
+    {
+        var street = new Street(300, 2000, 16);
+        var t = new Movables([], Things.Kinds) { Air = Rules.WindThings, Wind = new(along, across) };
+        street.Gone = t.Gone;
+        float closest = float.MaxValue, moves = float.MaxValue;
+        int most = 0;
+        for (int i = 0; i < 120 * 40; i++)
+        {
+            float x = 100 / 3.6f * i / 120;
+            Beside(t, street, x);
+            most = Math.Max(most, t.Awake);
+            if (i % 12 != 0 || i < 120 * 5) continue;
+            foreach (var s in street.All) if (!t.Gone.Contains(s.Key)) closest = Math.Min(closest, MathF.Abs((float)s.X - x));
+            for (int k = 0; k < t.Awake; k++) moves = Math.Min(moves, t.FromCar(t.AwakeOne(k)));
+        }
+        output.WriteLine($"{t.PushedCount} of {street.All.Length} taken, {most} at once; the closest that still stood was {closest:F0} m away, the closest that moved {moves:F0} m");
+        Assert.InRange(most, 5, 70);
+        Assert.True(closest > 150);
+    }
+
+    [Fact]
+    public void Traffic_drives_slower_in_a_strong_wind_and_stands_or_lies_in_one_that_carries_cars_off_however_far_away_you_are()
+    {
+        TrafficRun In(float wind, float far)
+        {
+            var run = TinyTown.Run(12);
+            run.Things.Air = Rules.WindThings;
+            run.Player = _ => new(65 - far, 50, 0, 0, 3, 1.5f, default);
+            run.Run(10);
+            run.Things.Wind = wind * Vector2.Normalize(new(1, .4f));
+            run.Run(20);
+            return run;
+        }
+        float Fastest(TrafficRun run, float seconds)
+        {
+            float most = 0;
+            run.Run(seconds, _ => most = Math.Max(most, run.Cars.All.Max(c => c.Doing == Doing.Driving && Math.Abs(c.X - 65) < Seen - 100 ? c.Speed : 0)));
+            return most;
+        }
+        float still = Fastest(In(0, 300), 10), light = Fastest(In(Light, 300), 10), strong = Fastest(In(28, 300), 10);
+        output.WriteLine($"fastest: {still:F1} m/s in still air, {light:F1} in a light wind, {strong:F1} at 28 m/s");
+        Assert.Equal(still, light);
+        Assert.InRange(strong, .5f, still * .8f);
+        foreach (float far in new[] { 30f, 300 })
+        {
+            var run = In(48, far);
+            float drives = Fastest(run, 40);
+            output.WriteLine($"48 m/s, {far} m away: {string.Join(", ", run.Cars.All.GroupBy(c => $"{c.Doing}: {c.Why}").Select(g => $"{g.Count()} {g.Key}"))}, fastest {drives:F2} m/s, {run.Things.Awake} awake");
+            Assert.InRange(drives, 0, .01f);
+            Assert.All(run.Cars.All, c => Assert.False(c.Doing != Doing.Away && run.Things.IsAwake(c.Body) && Math.Abs(c.X - 65 + far) < Seen, c.Why));
+            run.Things.Wind = default;
+            Assert.True(Fastest(run, 60) > 3, "and they go on when it is over");
+        }
+    }
+
     /// <summary>The end of the wind's slider, stronger than where EF5 begins. For 10 seconds, on a car that stands and on one at full throttle, from all around.</summary>
     [Fact]
     public void The_strongest_wind_shoves_a_car_away_and_it_drives_on_afterwards()
@@ -316,7 +416,7 @@ public sealed class WindTests(ITestOutputHelper output)
         {
             path = log.Path;
             var car = On(Named("kei"), default);
-            var things = new Placed[] { new("crate", new(24, 1), 0, 0), new("cone", new(25, 2), 0, 0), new("barrel", new(26, 3), 0, 0) };
+            var things = new Placed[] { new("crate", new(24, 1), 0, 0), new("cone", new(25, 2), 0, 0), new("barrel", new(26, 3), 0, 0), new("car", new(300, 9), 0, .4f) };
             car.Things = new(things, Things.Kinds);
             car.Stepped = c => { log.Step(c); steps.Add(SessionStep.Of(steps.Count + 1, log.Input, c)); };
             log.Uses("car", [("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))]);
@@ -330,6 +430,7 @@ public sealed class WindTests(ITestOutputHelper output)
                 for (int i = 0; i < 200; i++) car.Advance(log.Input, Car.Step);
             }
             Assert.True(car.Things.Place(0, default).At.X < 20, "the storm brought the crate");
+            Assert.True(car.Things.Place(3, default).At.X < 299, "and moved a car that is far away");
             blown = Places(car.Things);
         }
         var read = Session.Read(path);

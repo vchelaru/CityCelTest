@@ -119,19 +119,49 @@ public class LeafTests
     public void What_falls_has_the_kind_and_the_color_of_its_tree(string piece, BitKind falls, string material) => Assert.Equal((falls, material), LeafSorts.Of(piece));
 
     [Fact]
-    public void Dust_comes_from_dry_fields_sand_and_roads_but_not_from_rice_or_woods()
+    public void Dust_comes_from_dry_fields_and_sand_but_not_from_rice_or_woods()
     {
-        float Dust(int kind, string crop = "", bool road = false)
+        float Dust(int kind, string crop = "")
         {
             var kinds = new float[LandLook.Values];
             Array.Fill(kinds, -1);
             if (kind >= 0) kinds[kind] = 1;
-            return LeafSorts.OnLand(kinds, crop, road).Dust;
+            return LeafSorts.OnLand(kinds, crop).Dust;
         }
         Assert.Equal(1, Dust(LandLook.Farm, "wheat"));
         Assert.Equal(1, Dust(1));
-        Assert.InRange(Dust(-1, road: true), .1f, .6f);
         foreach (float none in new[] { Dust(LandLook.Farm, "rice"), Dust(LandLook.Woods), Dust(LandLook.Rock), Dust(-1) }) Assert.Equal(0, none);
+    }
+
+    /// <summary>Loose ground up to a line, and a road beyond it.</summary>
+    sealed class Verge : ILeafWorld
+    {
+        public GroundPoint GroundAt(Vector2 p, float below) => new(0, p.Y < 3 ? Surface.Grass : Surface.Road);
+        public bool IsSolid(Vector3 p) => false;
+        public Loose LooseAt(Vector2 p) => p.Y < 3 ? new(1, 1, 2, false) : default;
+        public void Crowns(Vector2 around, float reach, List<Crown> into) { }
+    }
+
+    [Fact]
+    public void No_puff_of_a_cloud_starts_on_the_road_beside_loose_ground()
+    {
+        var leaves = new Leaves(2500);
+        var seen = new HashSet<uint>();
+        for (int i = 0; i < 900; i++)
+        {
+            leaves.Move(new Verge(), Settings, new(0, 25), Eye, i * Leaves.Step);
+            foreach (var b in leaves.All) if (seen.Add(b.Number)) Assert.True(b.At.Y < 3 + 25 * Leaves.Step, $"{b.At}");
+        }
+        Assert.True(seen.Count > 200);
+    }
+
+    [Fact]
+    public void Nothing_loose_lies_on_a_paved_road_or_a_rock_face()
+    {
+        Assert.False(LeafSorts.Holds(new(0, Surface.Road)));
+        Assert.False(LeafSorts.Holds(new(0, Surface.Grass, new(.5f, -.6f))));
+        Assert.True(LeafSorts.Holds(new(0, Surface.Grass, new(.1f, .2f))));
+        Assert.True(LeafSorts.Holds(new(0, Surface.Sidewalk)));                     // a dirt track
     }
 
     /// <summary>However the wind changes, nothing moves farther in a step than the faster of the winds takes it, and its speed changes little by little.</summary>

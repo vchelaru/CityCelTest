@@ -14,6 +14,37 @@ public class LandGroundTests
     });
     static readonly Lazy<LandTiles> Tiles = new(() => new(Real.Value));
 
+    /// <summary>A player saw clouds of dust come out of the asphalt of the coast road (mark 66). One place of each kind of paved surface, and loose ground so that it does not only say no.</summary>
+    [Fact]
+    public void NoDustStartsOnAnyPavedSurface()
+    {
+        var (playground, country) = (new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        var built = new BuiltRegion(Real.Value, playground, country);
+        var ground = new LooseGround([built]);
+        var world = new World(Real.Value, playground, country);
+        (float Dust, string, bool) At(double x, double y)
+        {
+            var origin = new System.Numerics.Vector2(MathF.Round((float)x), MathF.Round((float)y));
+            return ground.At(world.From(origin), new((float)(x - origin.X), (float)(y - origin.Y)), origin);
+        }
+        var places = new List<(string, Spot)> { ("coast road", new(6023.62, 4248.724)) };
+        foreach (string kind in new[] { "", "bridge" })
+        {
+            var road = Real.Value.Freeways.First(f => Enumerable.Range(1, (int)f.Line.Length / 10 - 1).Any(i => f.Over!.Kind(i * 10) == kind));
+            double s = Enumerable.Range(1, (int)road.Line.Length / 10 - 1).First(i => road.Over!.Kind(i * 10) == kind) * 10;
+            var (x, y) = road.Line.At(s);
+            places.Add((kind == "" ? "freeway" : kind, new(x, y)));
+        }
+        Spot Middle(string mark) => Real.Value.Hubs.SelectMany(h => h.Marks).First(m => m.Kind == mark).Area is var a ? new((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2) : default;
+        places.Add(("street", Middle("road")));
+        places.Add(("parking lot", Middle("pave_concrete")));
+        Assert.Equal(places.Select(p => (p.Item1, 0f)), places.Select(p => (p.Item1, At(p.Item2.X, p.Item2.Y).Dust)));
+        Assert.True(At(Middle("pave_sand").X, Middle("pave_sand").Y).Dust > 0);
+        // around the mark: what gives dust there is neither the road nor the cliff
+        for (int x = -60; x <= 60; x += 4) for (int y = -60; y <= 60; y += 4)
+            if (At(6023 + x, 4248 + y).Dust > 0 && world.GroundAt(new(6023 + x, 4248 + y), float.MaxValue) is var g) Assert.True(g.Surface != CarPhysics.Surface.Road && g.Slope.Length() < .45f);
+    }
+
     /// <summary>A player saw a torn patch of water in the middle of a hill.</summary>
     [Fact]
     public void EveryRiverRunsDownToSomething()

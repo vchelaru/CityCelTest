@@ -360,6 +360,7 @@ public sealed partial class Cars
     void SetOff(TrafficCar c)
     {
         var here = c.Goal!;
+        if (Storms(c)) return;
         if (Comes(c, here.Out, 4)) { c.Why = "waits for a gap to leave its parking space"; return; }
         c.Route.Clear();
         c.Route.Add(here.In);
