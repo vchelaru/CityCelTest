@@ -83,8 +83,9 @@ public sealed partial class Land
     }
 
     /// <summary>
-    /// Leads a river lower where a bridge leaves it no room. least: the highest that its water can be at a place on it. It falls sooner before there, a bit steeper than it did,
-    /// and goes on level after it until its bed is as low, so it still only runs down. The rest of it stays as it was.
+    /// Leads a river lower where a bridge leaves it no room, and where the ground on one side of it is lower than its water, as on the side of a mountain. least: the highest that its water can be
+    /// under a bridge. It falls sooner before there, a bit steeper than it did, and goes on level after it until its bed is as low, so it still only runs down. The rest of it stays as it was.
+    /// The roads are laid before this, so none of them moves for it.
     /// </summary>
     public void Lower(Func<Spot, double> least)
     {
@@ -93,7 +94,12 @@ public sealed partial class Land
         for (int r = 0; r < Streams.Count; r++)
         {
             var points = Streams[r].Points;
-            var level = points.Select(p => Math.Min(p.Level, least(p.At))).ToArray();
+            // it still ends at the level of the river that it runs into, which may be lower now
+            var last = points[^1];
+            double end = last.Level;
+            for (int o = 0; o < r; o++) if (Streams[o].Points.MinBy(p => (p.At - last.At).Length) is var to && (to.At - last.At).Length < to.Half + 30) end = Math.Min(end, to.Level);
+            var level = points.Select((p, i) => Math.Min(Math.Min(p.Level, least(p.At)), Math.Max(LowSide(points, i), end))).ToArray();
+            level[^1] = Math.Min(level[^1], end);
             if (level.Zip(points, (l, p) => l < p.Level).All(l => !l)) continue;
             for (int i = 1; i < level.Length; i++) level[i] = Math.Min(level[i], level[i - 1]);
             for (int i = level.Length - 2; i >= 0; i--) level[i] = Math.Min(level[i], points[i].Level - (points[i + 1].Level - level[i + 1]) + steeper * (points[i + 1].At - points[i].At).Length);
@@ -101,6 +107,19 @@ public sealed partial class Land
             lower = true;
         }
         if (lower) Reaches();
+    }
+
+    /// <summary>How high the ground beside a river is on its lower side, 10 and 15 m from the water. Ground under the sea or a lake does not count.</summary>
+    double LowSide((Spot At, double Level, double Half)[] points, int i)
+    {
+        var way = (points[Math.Min(i + 1, points.Length - 1)].At - points[Math.Max(i - 1, 0)].At).Unit;
+        double low = 1e9;
+        foreach (double off in new[] { -15, -10, 10, 15 })
+        {
+            var p = points[i].At + new Spot(-way.Y, way.X) * (off + Math.Sign(off) * points[i].Half);
+            if (Dry(p.X, p.Y, true) is var g && g.Water < -1e8) low = Math.Min(low, g.Z);
+        }
+        return low;
     }
 
     static List<Spot> Even(List<Spot> line, double step)

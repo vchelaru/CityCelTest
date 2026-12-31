@@ -121,6 +121,10 @@ public class RegionTests(ITestOutputHelper output)
     [Fact]
     public void No_town_lifts_a_river_over_the_ground_beside_it() => Assert.Empty(CityChecks.Lifted(Region.Plan));
 
+    /// <summary>12 rivers did, along 4.5 km in all: on the sides of mountains, and where their level was evened over a dip.</summary>
+    [Fact]
+    public void No_river_stands_over_the_ground_beside_it() => Assert.Empty(CityChecks.Raised(Region.Plan));
+
     [Fact]
     public void Every_street_of_every_hub_has_room_to_pass() => Assert.Empty(CityChecks.Blocked(Region, World));
 

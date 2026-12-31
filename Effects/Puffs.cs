@@ -12,7 +12,7 @@ public struct PuffCopy
     public Vector2 Info;
 }
 
-/// <summary>Puffs that hang in the air where they were made, slow down, swell and shrink to nothing. A ring: a new one takes the place of the oldest.</summary>
+/// <summary>Puffs that slow down where they were made, drift with the wind, swell and shrink to nothing. A ring: a new one takes the place of the oldest.</summary>
 /// <param name="others">Room for those of other cars. They have a ring of their own, so that they never take the place of the driven car's.</param>
 public sealed class Puffs(int capacity, int others = 0)
 {
@@ -21,6 +21,7 @@ public sealed class Puffs(int capacity, int others = 0)
         public Vector3 At, Velocity;
         public PuffKind Kind;
         public float Born, Life, Radius;
+        public Vector2 Wind;
     }
 
     const float Drag = 3;                       // 1/s
@@ -31,6 +32,10 @@ public sealed class Puffs(int capacity, int others = 0)
     public int Capacity => _all.Length + (Others?.Capacity ?? 0);
     /// <summary>How many there have been so far.</summary>
     public int Made => _made;
+
+    /// <summary>What blows on the puffs from now on, in m/s: Car.Wind. One keeps the wind that it was made in, since it lives for a second or so.</summary>
+    public Vector2 Wind { get => _wind; set { _wind = value; if (Others != null) Others.Wind = value; } }
+    Vector2 _wind;
 
     public void Clear()
     {
@@ -52,7 +57,7 @@ public sealed class Puffs(int capacity, int others = 0)
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a),
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = _wind,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }
@@ -68,7 +73,9 @@ public sealed class Puffs(int capacity, int others = 0)
             if (smoke is { } only && only != (p.Kind == PuffKind.Smoke)) continue;
             float t = time - p.Born, age = t / p.Life;
             if (age is < 0 or >= 1) continue;
-            var at = p.At + p.Velocity * ((1 - MathF.Exp(-Drag * t)) / Drag);
+            // the air stops it, and takes it along where it blows
+            float own = (1 - MathF.Exp(-Drag * t)) / Drag;
+            var at = p.At + p.Velocity * own + new Vector3(p.Wind * (t - own), 0);
             float radius = p.Radius * Steam.Bulk(age);
             if (p.Kind == PuffKind.Smoke) at.Z += radius * .7f;             // it sits on the ground
             radius *= Steam.NearEye(at, eye, p.Radius);

@@ -12,8 +12,9 @@ public sealed class CloudPlan
     public sealed record Size(string Name, int Count, (float From, float To) Half, (float From, float To) Foot, float Room, float Apart, float Quiet, float In, (float From, float To) From, float Beside, int[] Models);
 
     public CloudSky Sky;
-    /// <summary>The share of the wind that blows at the ground.</summary>
+    /// <summary>The share of the wind that blows at the ground, while the clouds are no faster than Storm.From. From there it grows, to all of it at Storm.To.</summary>
     public float Ground;
+    public (float From, float To) Storm;
     /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and from where to where it fades out, in meters.</summary>
     public (float Leans, float Swings, float Low, float From, float To) Sway;
     public int Seed;
@@ -57,7 +58,10 @@ public sealed class CloudPlan
                 if (to == Vector2.Zero) throw new FormatException("the wind needs a way that isn't 0,0");
                 Sky = (Sky with { Wind = to }).Blowing(N(w[2]));
                 break;
-            case "ground": Ground = N(w[1]); break;
+            case "ground":
+                (Ground, Storm) = (N(w[1]), Range(w[2]));
+                if (Storm.To <= Storm.From) throw new FormatException($"'{w[2]}' is no way up such as 12-90");
+                break;
             case "sway":
                 Sway = (N(w[1]), N(w[2]), N(w[3]), Range(w[4]).Item1, Range(w[4]).Item2);
                 if (Sway.To > CityCelTest.Sway.Farthest || Sway.To <= Sway.From) throw new FormatException($"plants must stand still from {CityCelTest.Sway.Farthest} m on at the latest, where they change their models");
@@ -86,6 +90,24 @@ public sealed class CloudPlan
         string Word(string name) => Array.IndexOf(w, name) is > 0 and var i ? w[i + 1] : throw new FormatException($"'{name}' is missing");
         float Of(string name, float? without = null) => without is { } o && !w.Contains(name) ? o : N(Word(name));
     }
+
+    /// <summary>The wind at the ground under clouds that move like this: never more than theirs, and always more when they are faster.</summary>
+    public Vector2 AtGround(Vector2 clouds) => clouds * Share(clouds.Length());
+
+    /// <summary>How fast the clouds are over such a wind at the ground, in m/s.</summary>
+    public float Over(float ground)
+    {
+        if (ground >= Storm.To) return ground;
+        float low = 0, high = Storm.To;
+        for (int i = 0; i < 40; i++)
+        {
+            float middle = (low + high) / 2;
+            if (middle * Share(middle) < ground) low = middle; else high = middle;
+        }
+        return high;
+    }
+
+    float Share(float speed) => float.Lerp(Ground, 1, Math.Clamp((speed - Storm.From) / (Storm.To - Storm.From), 0, 1));
 
     static CloudShape.Ball Ball(string s) => s.Split(',') is [var x, var y, var z, var r] ? new(new(N(x), N(y), N(z)), N(r)) : throw new FormatException($"'{s}' is no ball: x,y,z,radius");
 

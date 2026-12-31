@@ -105,6 +105,20 @@ public class LandTests
         Assert.All(found, m => Assert.Matches("^the river Water stands .* in Home: .* with slope=[0-9]+ or less in the line 'town Home' of land.txt", m.Message));
     }
 
+    /// <summary>Rivers along the side of a mountain stood up to 4 m over the ground on their lower side, held by a bank.</summary>
+    [Fact]
+    public void ARiverAlongASlopeLiesLowerThanBothSides()
+    {
+        var plan = RegionPlan.Parse("hub Home H at 1000,1500\nroad Main main 0,0 -> 90,0");
+        plan.Land = new Landscape(new Land("coast 5000,-6600 5000,8600\nplain 3 30\nravines 3000 1500 1500\nrange Ridge x -4000,-3000,900,2500 -4000,3000,900,2500\n"
+            + "river Water x 10-20 -3000,-1500,420,10 -2900,0,380,10 -2800,1500,340,10 5000,1500,0,60"));
+        Assert.NotEmpty(CityCelTest.CityChecks.Raised(plan));
+        plan.Land.Pass([]);
+        Assert.Empty(CityCelTest.CityChecks.Raised(plan));
+        var levels = plan.Land.Land.Streams.Single().Points.Select(p => p.Level).ToArray();
+        Assert.All(levels.Zip(levels.Skip(1)), l => Assert.True(l.Second <= l.First + 1e-6));
+    }
+
     [Fact]
     public void ARoadCrossesARiverOnABridge()
     {

@@ -35,12 +35,12 @@ public sealed class CloudSkyNow
     /// <summary>From what shows now, also in the middle of another glide.</summary>
     public void Glide(CloudSky sky, float seconds) => (_from, _to, _passed, _seconds) = (Now, sky, 0, seconds);
 
-    /// <summary>Every step of the car.</summary>
-    public void Step(float seconds)
+    /// <summary>Every step of the car. ground: the wind there, in m/s, for what swings in it.</summary>
+    public void Step(float seconds, float ground = 0)
     {
         _east = (_east + Now.Wind.X * seconds) % CloudField.Tile;
         _north = (_north + Now.Wind.Y * seconds) % CloudField.Tile;
-        double rate = 1.1 + .025 * Now.Wind.Length();
+        double rate = 1.1 + 3 * ground / (ground + 30);
         for (int i = 0; i < 3; i++) _swung[i] = (_swung[i] + rate * (i == 0 ? 1 : i == 1 ? 1.62 : .37) * seconds) % Math.Tau;
         if (Now == _to) return;
         _passed += seconds;

@@ -75,8 +75,13 @@ public class TalkTests
         Assert.Equal(said["haze, open"][0], said["haze, reset"][0]);
         Assert.StartsWith("open False", said["haze, again"][0]);
         // and K those of the clouds. One of the two is open at most
-        Assert.StartsWith("open True, 0 %, 12 m/s, 0 m", said["clouds, open"][0]);
-        Assert.StartsWith("open True, 100 %, 12 m/s, 0 m | CloudSky { Much = 1,", said["clouds, dragged"][0]);
+        Assert.StartsWith("open True, 0 %, 3.6 m/s, 0 m", said["clouds, open"][0]);
+        Assert.StartsWith("open True, 100 %, 3.6 m/s, 0 m | CloudSky { Much = 1,", said["clouds, dragged"][0]);
+        // the marks of the EF scale: a click on the track over each sets its wind, which is where the thumb is then, and no label touches the next
+        var marks = said["clouds, marks"].Select(m => m.Split(' ')).Select(m => (Name: m[0], Left: Number(m[1]), Right: Number(m[2]), Thumb: Number(m[3]))).ToArray();
+        Assert.Equal(new[] { "29 m/s  EF0", "38 m/s  EF1", "50 m/s  EF2", "61 m/s  EF3", "74 m/s  EF4", "90 m/s  EF5" }, marks.Select(m => said["clouds, " + m.Name][0].Split(", ")[2]));
+        Assert.All(marks, m => Assert.Equal(m.Thumb, (m.Left + m.Right) / 2, .6f));
+        Assert.All(marks.Zip(marks.Skip(1)), p => Assert.True(p.First.Right + 5 < p.Second.Left));
         Assert.Equal(said["clouds, open"][0], said["clouds, reset"][0]);
         Assert.StartsWith("open False", said["clouds, again"][0]);
         Assert.Equal(new[] { "haze True, clouds False", "haze False, clouds True", "haze True, clouds False", "haze False, clouds False" }, said["panels"]);
@@ -85,6 +90,8 @@ public class TalkTests
             Assert.True(said["fly, " + at][0] == does, $"{at}: {said["fly, " + at][0]}");
         Assert.Equal("0", said["bytes of 200 frames"][0]);
     }
+
+    static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     [Fact]
     public void Talk_checks_the_files_and_takes_a_picture_of_every_line()

@@ -29,7 +29,7 @@ public class SwayTests
         {
             var was = sky.Swung;
             if (i % 700 == 0) sky.Set(sky.Now.Blowing(i % 1400 == 0 ? 100 : 0));
-            sky.Step(1 / 120f);
+            sky.Step(1 / 120f, sky.Now.Wind.Length());
             var on = sky.Swung - was;
             foreach (float a in new[] { on.X, on.Y, on.Z }) Assert.InRange(MathF.IEEERemainder(a, MathF.Tau), .001f, .06f);
         }

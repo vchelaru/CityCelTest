@@ -428,13 +428,13 @@ static string Wind()
         CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
         {
             g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 60, 150);
-            g.Sky.Begin(g.Sky.Now.Blowing(wind));
-            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f);
+            g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
+            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
             g.Drive(default, 1 / 60f);
             return true;
         });
         var pictures = new List<Microsoft.Xna.Framework.Color[]>();
-        CityGame.Take(new CityRuns([Of(0, 80, 0), Of(0, 80, 0), Of(.02f, 0, 0), Of(.02f, 12, 0), Of(.02f, 80, 0), Of(.02f, 80, 60)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "wind.png") });
+        CityGame.Take(new CityRuns([Of(0, 25, 0), Of(0, 25, 0), Of(.02f, 0, 0), Of(.02f, 3.6f, 0), Of(.02f, 25, 0), Of(.02f, 25, 60)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "wind.png") });
         // the first picture after a load can differ in a pixel, so it doesn't count
         int Differ(int a, int b) => pictures[a + 1].Zip(pictures[b + 1]).Count(p => Math.Abs(p.First.R - p.Second.R) + Math.Abs(p.First.G - p.Second.G) + Math.Abs(p.First.B - p.Second.B) > 12);
         return $"{name} {Differ(0, 1)} {Differ(0, 2)} {Differ(0, 3)} {Differ(3, 4)}";
@@ -448,8 +448,8 @@ static string WindLook(string[] a)
     var at = a[1].Split(',').Select(N).ToArray();
     CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at[2], In: a[0], Talk: g =>
     {
-        g.Sky.Begin(g.Sky.Now.Blowing(wind));
-        for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f);
+        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
+        for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f, wind);
         g.Drive(default, 1 / 60f);
         return true;
     });
@@ -1001,8 +1001,8 @@ static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, doub
     game.RunOneFrame();
 }
 
-// A panel with sliders: its key, its first thumb dragged to the end, a click on Reset, and the key again.
-static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, float reset)
+// A panel with sliders: its key, its first thumb dragged to the end, a click on the track over each mark, one on Reset, and the key again.
+static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, System.Numerics.Vector2 reset, Action<string> picture)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
@@ -1011,7 +1011,7 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         ((Mouse)(object)mouse).At = new(x, y);
         foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
     }
-    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); }
+    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); picture($"{of} {name}"); }
     PressKey(game, key);
     try
     {
@@ -1021,7 +1021,13 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
-        At(1019, reset, "", "PrimaryPush", "PrimaryClick", "");
+        foreach (var m in panel.Marks())
+        {
+            lines.Add(FormattableString.Invariant($"{of}, marks: {m.Name} {m.Left:0.0} {m.Right:0.0} {m.Thumb:0.0}"));
+            At((m.Left + m.Right) / 2, m.Top - 18, "", "PrimaryPush", "PrimaryClick", "");
+            See(m.Name);
+        }
+        At(reset.X, reset.Y, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
@@ -1119,6 +1125,10 @@ static string Story(string[] folder)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
         lines.Add($"keys at {name}: {game.ShowsKeys}");
+        Picture(name);
+    }
+    void Picture(string name)
+    {
         if (folder.Length == 0) return;
         game.RunOneFrame();                                                     // the picture is that of the frame before
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
@@ -1128,8 +1138,8 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
-    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, 396);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, 346);
+    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");
