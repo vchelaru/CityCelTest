@@ -86,6 +86,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Trees visibly changed as the car came closer. Far models had other shapes and shading, and all switched at one distance. | Match shape, color and shade. Let each tree fade at a distance of its own. | `TreeSwitchTests` |
 | Trees floated on slopes, because a 12 m piece stood at one height. | Tilt a piece with the ground, or use a single tree where the ground is uneven. | `LandGroundTests.NoTrunkEndsInTheAir` |
 | New trees stood where cars leave the playground. | Keep 100 m around such places free of anything solid. Every new kind of object follows the same rule. | `LandGroundTests.NothingStopsACarAroundThePlaygroundOrRightBesideARoad` |
+| The playground grew 130 m west for the derby, and its free ground took most of two rows of trees that land.txt orders along Shiromi and Minami. | Whoever makes a place larger that keeps its surroundings free looks at what the plan orders within reach, and moves it. | `LandGroundTests.ARowOfTreesAlongAPartOfARoadHasNoGapsAndEndsThere` |
 | After a jump the simple far trees filled tunnels for a moment, because they still faded out while the real land was there. | Fade only what the player saw before. Whatever stands in for far land has to be gone at once after a jump. | `LargeWorldTests.Far_trees_fade_on_a_drive_and_are_gone_after_a_jump` |
 
 ### Ground

@@ -139,8 +139,8 @@ road Kojima   小島道   country  6   lane=3.3 4130,-1670 4200,-1720 within=60 
 road Furumichi 古道    country  7   lane=3.3 3300,-345 3271,-281 within=120 3075,-60 3012,90 2990,330 3118,620 3165,960 3215,1230 3130,1345 2960,1365 2890,1480 2930,1600 2720,1720 2400,1735 2230,1650 2130,1660 2050,1770 1940,1840 1800,1845 -> 1630,1825
 road Shiromi  城見街道 country  6   lane=3.3 2740,-1335 2560,-1348 2430,-1365 2310,-1465 2215,-1590 2110,-1680 2000,-1770 1958,-1870 -> 1937,-1988
 road Minami   南街道   country  6   lane=3.3 2957,-1690 2940,-1860 2860,-1960 2830,-2090 2700,-2180 2540,-2200 2400,-2250 2270,-2200 -> 2029,-2190
-trees Shiromi cherry from=470 to=640
-trees Minami ginkgo from=1010 to=1150
+trees Shiromi cherry from=405 to=528
+trees Minami ginkgo from=840 to=980
 trees Furumichi cherry from=2440 to=2860
 trees Wangan camphor
 trees Asahi camphor

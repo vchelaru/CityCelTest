@@ -296,7 +296,11 @@ public class CityTrafficTests(ITestOutputHelper output) : TrafficRuns(output)
         Whole(runs);
         Assert.Empty(runs.SelectMany(r => r.Off));
         Assert.Empty(runs.SelectMany(r => r.Touched));
-        Assert.All(runs.Where((_, k) => city.Plan.Hubs[city.Hubs.IndexOf(towns[k])].Roads.Count > 4), r => Assert.True(r.Trips > 5));      // Midori has 7 to 12, by the seed; the island is too small for so many
+        // Midori has 7 to 12, by the seed; the island is too small for so many. A trip ends in a space at the curb, and Jokamachi has none: nobody parks
+        // on its old streets, where people walk at the edge, nor between a road over the land and the first crossing. There cars only drive through
+        bool Parks(int k) => runs[k].Cars.Map.Hub(city.Hubs.IndexOf(towns[k])).Spaces.Count > 0;
+        Assert.All(runs.Where((_, k) => city.Plan.Hubs[city.Hubs.IndexOf(towns[k])].Roads.Count > 4 && Parks(k)), r => Assert.True(r.Trips > 5));
+        Assert.All(runs.Where((_, k) => !Parks(k)), r => Assert.True(r.Cars.All.Count(c => c.Doing == Doing.Driving) > 5));
         Assert.True(runs.Sum(r => r.Stands.Count) <= 3 && runs.Sum(r => r.Gone.Count) <= 1 && runs.Sum(r => r.Late.Count) <= 2);
     }
 

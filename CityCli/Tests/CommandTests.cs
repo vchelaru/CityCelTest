@@ -936,12 +936,15 @@ public class CommandTests
         using var f = new Folder();
         f.Write("land.txt", "no land");                          // a mistake, if it read this one
         f.Write("try/city.txt", Folder.Plan);
-        f.Write("try/land.txt", OnHills);
+        // Beta lies on its plain here. At 32 m it stands 15 m above it, and check names the bank that the road climbs to it on
+        f.Write("try/land.txt", OnHills.Replace("900,50 32", "900,50 17"));
         Assert.Contains("try/city.txt has no mistakes", f.Run("check", "--plan", "try/city.txt", "--land", "try/land.txt").Text);
         Assert.Equal(20, CityFiles.Land(CityFiles.CityTexts())!.Town("Alpha")!.Z);
         Assert.Contains("city.txt has no mistakes", f.Run("check", "--land", "try/land.txt").Text);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "Content", "Land")));
         Assert.Contains("there is no file", f.Refuses("map", "--land", "try/nothing.txt"));
+        f.Write("try/high.txt", OnHills);
+        Assert.Contains("Link stands on a bank", f.Run("check", "--plan", "try/city.txt", "--land", "try/high.txt").Text);
     }
 
     /// <summary>The ground is as if the town weren't there, and the water as it is with the town.</summary>

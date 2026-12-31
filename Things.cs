@@ -21,6 +21,9 @@ public static class Things
         // heavier below than above, but high and thin: a push tips it over, and a hard one turns it in the air
         new("vending_red", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
         new("vending_blue", 200, Machine) { Grip = 1, Bounce = .25f, Lift = .5f, Breaks = true },
+        // what stands loose before old houses, see Loose in CityGen/Catalog.cs. The box is full of earth, and the bush gives way around its middle
+        new("planter", 80, Solid.Profile([new(-.65f, 0), new(.65f, 0), new(.65f, .6f), new(.3f, 1.2f), new(-.3f, 1.2f), new(-.65f, .6f)], .4f, new(0, 0, .36f))) { Grip = .6f, Bounce = .15f, Lift = .4f, Stands = true },
+        new("shopbench", 18, Solid.Box(1.4f, .4f, .4f, new(0, 0, .27f))) { Grip = .5f, Bounce = .25f, Lift = .4f, Stands = true },
         // as large as those in the window of a machine, and empty: the wind takes them long before anything else
         new(Can, .1f, Solid.Barrel(.046f, .17f, 8)) { Grip = .3f, Bounce = .4f, Lift = .4f, Drag = .3f, Slight = true },
         // what fell off a car. Its size is that of what fell off, and at most this

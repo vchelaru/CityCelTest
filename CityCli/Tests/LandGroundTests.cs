@@ -463,7 +463,7 @@ public class LandGroundTests
     [InlineData("Tatsumi", 100, -1)]
     [InlineData("Furumichi", 700, 1)]
     [InlineData("Furumichi", 507, -1)]
-    [InlineData("Kita", 2030, 1)]
+    [InlineData("Kita", 1190, -1)]                               // 2.1 m down at 6 m, as far as a bank goes without a rail. At 2030 the land lies 3 m lower, and a rail stands there now
     [InlineData("Nishi", 5494, -1)]
     public void ACarThatLeavesTheRoadDrivesBack(string road, double at, int side)
     {
@@ -813,7 +813,8 @@ public class LandGroundTests
                     if (crops[a, b] != crop) continue;
                     crops[a, b] = "";
                     size += step * step;
-                    foreach (var (c, d) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) open.Push((a + c, b + d));
+                    // across corners too: along a slanted border a field has places that touch the rest of it only there, every 4 m
+                    for (int c = -1; c <= 1; c++) for (int d = -1; d <= 1; d++) if (c != 0 || d != 0) open.Push((a + c, b + d));
                 }
                 if (!whole) continue;
                 fields++;
