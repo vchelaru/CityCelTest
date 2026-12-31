@@ -215,7 +215,7 @@ public sealed class Clouds : IDisposable
     }
 
     /// <summary>The color of the haze far away: under a closed sky the middle one of its clouds, so that land, clouds and sky meet in it.</summary>
-    public Vector3 Air(Look look, Vector3 open) => Vector3.Lerp(open, Colors(look, _plan, Sky.Much).Mid, _plan.Closed(Sky.Much));
+    public static Vector3 Air(Look look, CloudPlan plan, float much, Vector3 open) => Vector3.Lerp(open, Colors(look, plan, much).Mid, plan.Closed(much));
 
     void Colors(Look look)
     {

@@ -17,8 +17,8 @@ public sealed class CloudPlan
     public (float From, float To) Storm;
     /// <summary>How wires swing in it, see Sway: from how many m/s across them on, and how much for each more, in radians.</summary>
     public (float From, float Swings) Wires;
-    /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and from where to where it fades out, in meters.</summary>
-    public (float Leans, float Swings, float Low, float From, float To) Sway;
+    /// <summary>How plants bend in it, see Sway: for each m/s at the ground, how much of that they swing, how much more low ones bend, and how many meters from the eye it ends for a lean of 1.</summary>
+    public (float Leans, float Swings, float Low, float Seen) Sway;
     public readonly RainPlan Rain = new();
     public int Seed;
     public (float From, float To) Groups, Rows;
@@ -35,7 +35,7 @@ public sealed class CloudPlan
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
-        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "cover", "mist", "land", "shadow", "model", "size" };
+        var missing = new List<string> { "sky", "rain", "drops", "splashes", "streaks", "light", "dampness", "washed", "wind", "ground", "sway", "seed", "groups", "rows", "colors", "steps", "storm", "gloom", "cover", "mist", "land", "shadow", "model", "size" };
         int number = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -67,8 +67,7 @@ public sealed class CloudPlan
                 if (Storm.To <= Storm.From) throw new FormatException($"'{w[2]}' is no way up such as 12-90");
                 break;
             case "sway":
-                Sway = (N(w[1]), N(w[2]), N(w[3]), Range(w[4]).Item1, Range(w[4]).Item2);
-                if (Sway.To > CityCelTest.Sway.Farthest || Sway.To <= Sway.From) throw new FormatException($"plants must stand still from {CityCelTest.Sway.Farthest} m on at the latest, where they change their models");
+                Sway = (N(w[1]), N(w[2]), N(w[3]), N(w[4]));
                 break;
             case "wires": Wires = (N(w[1]), N(w[2])); break;
             case "rain": Sky = Sky with { Rain = Math.Clamp(N(w[1]), 0, 1) }; break;
@@ -102,6 +101,7 @@ public sealed class CloudPlan
                 StormFrom = N(w[1]);
                 for (int i = 0; i < 4; i++) StormColors[i] = Hex(w[i + 2]);
                 break;
+            case "gloom": Gloom = (N(w[1]), N(w[2])); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -127,6 +127,19 @@ public sealed class CloudPlan
 
     /// <summary>How far such a sky is closed: 0 up to a fair day, 1 without a gap.</summary>
     public float Closed(float much) => Math.Clamp((much - Cover.From) / (1 - Cover.From), 0, 1);
+
+    /// <summary>The light on the land under a closed sky: how much is left, and how gray it is.</summary>
+    public (float Left, float Gray) Gloom;
+
+    /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
+    public Vector4 Gloomy(Vector4 turn, float share)
+    {
+        float left = float.Lerp(1, Gloom.Left, share), gray = Gloom.Gray * share, own = 1 - turn.W;
+        var light = new Vector3(turn.X, turn.Y, turn.Z);
+        // the gray is that of the rain's sky
+        light = light * (1 - gray) + new Vector3(.93f, .98f, 1.06f) * gray * (own + light.X * .299f + light.Y * .587f + light.Z * .114f);
+        return new(light * left, 1 - own * left * (1 - gray));
+    }
 
     /// <summary>One of Colors, as it is when the sky is so cloudy.</summary>
     public Vector3 Color(int i, float much) => Vector3.Lerp(Colors[i], StormColors[i], Math.Clamp((much - StormFrom) / (1 - StormFrom), 0, 1));

@@ -251,6 +251,26 @@ public class CloudTests
         Assert.True(field.Except(fair).Average(c => c.Size.X) > 700);
     }
 
+    /// <summary>The user: "the darkness of the mountain doesn't match the clouds above". Under a closed sky the land gets darker and grayer, and what is far away fades into the color of the clouds. Neither on a fair day, and the night is dark enough.</summary>
+    [Fact]
+    public void Land_and_haze_are_as_dark_as_the_clouds()
+    {
+        static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
+        var red = new Vector3(.9f, .2f, .2f);
+        var fair = Look.Turn(new(1, .6f, .3f), .7f);
+        Vector3 before = Look.Apply(fair, red), after = Look.Apply(Plan.Gloomy(fair, 1), red);
+        Assert.InRange(Bright(after), Bright(before) * .6f, Bright(before) * .85f);
+        Assert.True((after.X - after.Z) / Bright(after) < (before.X - before.Z) / Bright(before) * .9f);
+        Assert.True(Vector4.Distance(fair, Plan.Gloomy(fair, 0)) < 1e-5f);
+        Assert.Equal(0, Night.Day(21));
+        Assert.Equal(0, Night.Day(3));
+        foreach (double hour in new[] { 6.5, 12, 17.5 }) Assert.Equal(1, Night.Day(hour), 1e-5f);
+
+        var open = new Microsoft.Xna.Framework.Vector3(.4f, .7f, 1);
+        Assert.Equal(open, Clouds.Air(Look.Painted(), Plan, .5f, open));
+        Assert.Equal(Clouds.Colors(Look.Painted(), Plan, 1).Mid, Clouds.Air(Look.Painted(), Plan, 1, open));
+    }
+
     /// <summary>The user wants clouds without a gap at the end of the slider, and a fair day as it was. In between the layer covers more and more, and never opens again.</summary>
     [Fact]
     public void The_sky_closes_step_by_step()
