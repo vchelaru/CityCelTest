@@ -247,7 +247,7 @@ public sealed class Clouds : IDisposable
         if (wet == 0) return 1;
         float veil = wet * plan.Veil, sky = MathHelper.Lerp(look.Sky.Min(c => Bright(c)), Bright(air), onSky * plan.SkyVeil * Rains(stormy)), most = (sky - Bright(air) * veil) / (1 - veil);
         // under a closed sky there is none of it to see
-        float share = Rains(stormy) * MathHelper.SmoothStep(1, 0, MathHelper.Clamp((closed - .4f) / .5f, 0, 1));
+        float share = Rains(stormy) * MathHelper.SmoothStep(1, 0, MathHelper.Clamp((closed - .5f) / .5f, 0, 1));
         return MathHelper.Lerp(1, Math.Min(most / Bright(light), 1), share);
     }
 

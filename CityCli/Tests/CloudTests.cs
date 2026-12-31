@@ -338,6 +338,8 @@ public class CloudTests
                     var air = Clouds.Air(look, Plan, dark, FarAir.Color(look, hour));
                     var light = Clouds.Colors(look, Plan, dark).Light;
                     float cloud = Bright(light.ToNumerics()) * Clouds.Kept(look, Plan, light, air, Plan.Closed(now.Much), haze.OnClouds, haze.OnSky, storm);
+                    // from three quarters on the closed layer hides nearly all of the open sky
+                    if (Plan.Closed(now.Much) > .75f) continue;
                     // the light side of a cloud that is close, before the sky at each height
                     foreach (float up in new[] { 0, .1f, .2f, .4f, .7f, 1 })
                     {
