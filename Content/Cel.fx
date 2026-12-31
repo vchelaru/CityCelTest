@@ -889,6 +889,12 @@ float Chance(float2 p)
     return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
 }
 
+// A whole number that is the same in all corners of a face. Some graphics cards give each pixel a slightly different one, and Chance makes speckles of that
+float Whole(float x)
+{
+    return floor(x + .5);
+}
+
 NightOut NightVS(SolidIn i)
 {
     NightOut o;
@@ -925,6 +931,7 @@ float Hard(float x, float at)
 // What is seen through the glass of a shop: a room 1.4 m deep, painted on its back wall in flat colors, which moves behind the glass as the eye does
 float3 Inside(NightOut i, float3 n)
 {
+    i.Cell.z = Whole(i.Cell.z);
     float3 d = i.World.xyz - Eye;
     float deep = 1.4 / max(-dot(d, n), .5 * length(d) * .3);
     float x = i.Cell.x + dot(d.xy, float2(-n.y, n.x)) * deep, z = i.Cell.y + d.z * deep;
@@ -1007,6 +1014,8 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
         float kind = i.Normal.w;
         if (kind > 0)
         {
+            i.Painted.w = Whole(i.Painted.w);
+            i.Cell.z = Whole(i.Cell.z);
             // 240: a window. 236: one as wide as several rooms. 232: a wall of glass. 224: a shop's. 216: it shines in its own color. 208: tail lamps. 200: head lamps
             float2 room = kind > 238 ? 0 : float2(floor(i.Cell.x / 2.4 + 100), kind > 234 ? 0 : floor(i.Cell.y / 3.6));
             float a = Chance(float2(i.Painted.w + room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, i.Painted.w * 3 + room.x + 5));
@@ -1393,6 +1402,7 @@ technique Boxes { pass P { VertexShader = compile vs_3_0 BoxVS(); PixelShader = 
 // Lit windows, as many as the walls have glass: the color, and w: 1 where one is
 float4 LitWindow(NightOut i, float size)
 {
+    i.Cell.z = Whole(i.Cell.z);
     float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * size) + 100);
     float a = Chance(float2(room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, room.x + 5));
     return float4(b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46), step(a, i.Painted.w / 255 * LitShare));
