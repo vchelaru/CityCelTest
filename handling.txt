@@ -11,6 +11,7 @@ wall_bounce       0.15    # 0 to 1    how much of the speed into a wall comes ba
 
 wind_push         0.8     # kg/m      how hard the wind pushes a car: this times the square of the speed through the air, divided by its mass. How strong it blows is in clouds.txt. 0: not at all
 wind_side         2.5     # x         how much harder from the side, where a car is larger
+wind_things       0.6     # kg/m      the same for loose things and for other cars, for each square meter that the wind blows against. It moves them only where that beats their grip: a carton or a cone from about 12 m/s on, a crate from 15, a barrel from 18, a parked car from 40. 0: not at all
 
 dead_zone         0.08    # 0 to 1    gamepad: how far a stick or trigger moves before anything happens
 stick_curve       1.7     # power     gamepad: 1 steers in step with the stick; higher makes small moves gentler

@@ -1005,7 +1005,7 @@ static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, doub
     game.RunOneFrame();
 }
 
-// A panel with sliders: its key, its first thumb dragged to the end, a click on the track over each mark, one on Reset, and the key again.
+// A panel with sliders: its key, its first thumb dragged to the end, its dial turned, a click on the track over each mark, one on Reset, and the key again.
 static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, System.Numerics.Vector2 reset, Action<string> picture)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
@@ -1025,6 +1025,29 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
+        if (panel.Direction is { } dial)
+        {
+            // the N of the round map, then around it and off the dial with the button down. Then without a wind, which blows that way when it comes back
+            var middle = new System.Numerics.Vector2(dial.Box.AbsoluteLeft, dial.Box.AbsoluteTop) + new System.Numerics.Vector2(SliderPanel.Dial.Size / 2);
+            var north = MiniMapView.North(game.Car.Heading) * 30;
+            var east = new System.Numerics.Vector2(-north.Y, north.X);
+            void Turned(string name) { See(name); lines.Add($"{of}, {name} says: {dial.Says}"); }
+            float track = panel.Marks()[0].Top - 18;
+            void To(System.Numerics.Vector2 at, params string[] buttons) => At(middle.X + at.X, middle.Y + at.Y, buttons);
+            To(north, "", "PrimaryPush");
+            Turned("to N");
+            To(east * 4, "PrimaryDown");
+            Turned("to E");
+            To(east * 4, "PrimaryClick", "");
+            To(north, "");
+            Turned("let go");
+            At(893, track, "", "PrimaryPush");                                  // the thumb, to the left end
+            At(870, track, "PrimaryDown", "PrimaryClick", "");
+            To(-north, "", "PrimaryPush", "PrimaryClick", "");
+            Turned("to S without wind");
+            At(panel.Marks()[3].Thumb, track, "", "PrimaryPush", "PrimaryClick", "");
+            Turned("to S again");
+        }
         foreach (var m in panel.Marks())
         {
             lines.Add(FormattableString.Invariant($"{of}, marks: {m.Name} {m.Left:0.0} {m.Right:0.0} {m.Thumb:0.0}"));
@@ -1143,7 +1166,7 @@ static string Story(string[] folder)
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
     Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 96), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");

@@ -78,6 +78,19 @@ public class CloudTests
         Assert.Equal(100, before);
     }
 
+    [Fact]
+    public void Clouds_drift_on_from_where_they_are_when_the_wind_turns()
+    {
+        var sky = new CloudSkyNow();
+        sky.Begin(Plan.Sky);
+        for (int i = 0; i < 1200; i++) sky.Step(1 / 120f);
+        var before = sky.Drifted;
+        sky.Set(sky.Now.Toward(new(0, -3)));
+        Assert.Equal(before, sky.Drifted);
+        for (int i = 0; i < 120; i++) sky.Step(1 / 120f);
+        Assert.True(Vector2.Distance(before + new Vector2(0, -12), sky.Drifted) < .01f, $"from {before} to {sky.Drifted}");
+    }
+
     /// <summary>A line "model shrub mesh": it can be drawn, and there are balls in it that throw its shade. A shrub is no cloud, but as lumpy as one.</summary>
     [Fact]
     public void A_model_from_Blender_can_be_a_cloud()

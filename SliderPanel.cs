@@ -8,6 +8,7 @@ using Gum.Wireframe;
 using Microsoft.Xna.Framework;
 using RenderingLibrary.Graphics;
 using static CityCelTest.Panels;
+using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
 
@@ -18,11 +19,14 @@ public sealed class SliderPanel
     /// <summary>From where on each level of the EF scale is, in m/s at the ground: 65, 86, 111, 136, 166 and 201 mph.</summary>
     static readonly (float At, string Name)[] Tornados = [(29, "EF0"), (38, "EF1"), (50, "EF2"), (61, "EF3"), (74, "EF4"), (90, "EF5")];
 
+    static readonly string[] Compass = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
     readonly ContainerRuntime _all = Bare();
     readonly List<(Slider Slider, TextRuntime Number, Func<float> Now, Func<float, string> Text)> _rows = new();
     readonly List<(Slider Slider, float At, TextRuntime Name)> _marks = new();
     readonly List<GraphicalUiElement> _hidden = new();
     readonly Palette _palette;
+    Dial? _dial;
     readonly List<float> _shown = new();
     bool _following;
     float _next = 24;                                                           // where the next row begins
@@ -65,12 +69,13 @@ public sealed class SliderPanel
         return panel;
     }
 
-    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it.</summary>
-    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan)
+    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to.</summary>
+    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading)
     {
         var panel = new SliderPanel(palette, "Clouds", "K", 422, () => sky.Set(plan().Sky));
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
         panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);
+        panel.Turns("Wind direction", heading, () => sky.Now.Wind, way => sky.Set(sky.Now.Toward(way)));
         panel.Row("Height", 200, 2000, 10, () => sky.Now.Foot, Meters, x => sky.Set(sky.Now with { Foot = x }));
         return panel;
     }
@@ -104,13 +109,7 @@ public sealed class SliderPanel
     void Row(string name, float least, float most, float step, Func<float> now, Func<float, string> text, Action<float> set, (float At, string Name)[]? marks = null)
     {
         float y = _next;
-        var label = Text(15, Color.White, name);
-        (label.X, label.Y) = (Edge, y);
-        _all.AddChild(label);
-        var number = Text(16, _palette["yellow"].Mid);
-        number.Anchor(Anchor.TopRight);
-        (number.X, number.Y) = (-Edge, y);
-        _all.AddChild(number);
+        var number = Head(name);
         var slider = new Slider { Minimum = least, Maximum = most, TicksFrequency = step, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, X = Edge - 4, Y = y + 20, Width = _all.Width - 2 * Edge + 8, Height = 22 };
         var look = (SliderVisual)slider.Visual;
         look.TrackBackgroundColor = Ink;
@@ -130,17 +129,106 @@ public sealed class SliderPanel
             }
             _marks.Add((slider, at, under));
         }
-        _next += marks == null ? Each : Each + 20;
-        _all.Height = _next + 54;
+        Takes(marks == null ? Each : Each + 20);
         _rows.Add((slider, number, now, text));
         _shown.Add(float.NaN);
     }
+
+    /// <summary>The name of a row, and room for what it is set to.</summary>
+    TextRuntime Head(string name)
+    {
+        var label = Text(15, Color.White, name);
+        (label.X, label.Y) = (Edge, _next);
+        _all.AddChild(label);
+        var number = Text(16, _palette["yellow"].Mid);
+        number.Anchor(Anchor.TopRight);
+        (number.X, number.Y) = (-Edge, _next);
+        _all.AddChild(number);
+        return number;
+    }
+
+    void Takes(float height) => _all.Height = (_next += height) + 54;
+
+    void Turns(string name, Func<float> heading, Func<Flat> now, Action<Flat> set)
+    {
+        _dial = new(_palette, Head(name), heading, now, set) { Box = { X = 170, Y = _next } };
+        _all.AddChild(_dial.Box);
+        Takes(Dial.Size + 12);
+    }
+
+    /// <summary>
+    /// A disc with an arrow that the mouse turns: to where something blows. It lies as the round map does, with ahead at the top, so that its N is at the same place of the rim
+    /// and the arrow points the way things fly in the picture. Gum has no control like it.
+    /// </summary>
+    internal sealed class Dial
+    {
+        public const float Size = 84;
+        const float Middle = Size / 2, Rim = 32;
+        public readonly ContainerRuntime Box = new() { Width = Size, Height = Size };
+        readonly ContainerRuntime _north = new() { HasEvents = false, Width = 20, Height = 20, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center };
+        readonly PolygonRuntime _arrow;
+        readonly TextRuntime _says;
+        readonly Func<float> _heading;
+        readonly Func<Flat> _now;
+        (Flat Wind, float Heading) _shown = (default, float.NaN);
+
+        public Dial(Palette palette, TextRuntime says, Func<float> heading, Func<Flat> now, Action<Flat> set)
+        {
+            (_says, _heading, _now) = (says, heading, now);
+            void Disc(ContainerRuntime on, float r, Color color) => on.AddChild(new CircleRuntime { X = on.Width / 2 - r, Y = on.Height / 2 - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
+            Disc(Box, Rim + 4, Ink);
+            Disc(Box, Rim + 1, palette["chrome"].Mid);
+            Disc(Box, Rim - 3, Ink);
+            _arrow = new() { X = Middle, Y = Middle, IsFilled = true, FillColor = palette["orange"].Mid, Color = palette["orange"].Mid };
+            Box.AddChild(_arrow);
+            Disc(_north, 10, Ink);
+            Disc(_north, 8, palette["chrome"].Mid);
+            var n = Text(12, palette["red"].Mid, "N");
+            _north.AddChild(n);
+            n.Anchor(Anchor.Center);
+            Box.AddChild(_north);
+            void Turn(object? _, EventArgs e)
+            {
+                var mouse = (ICursor)((InputEventArgs)e).InputDevice!;
+                var to = new Flat(mouse.XRespectingGumZoomAndBounds() - Box.AbsoluteLeft - Middle, mouse.YRespectingGumZoomAndBounds() - Box.AbsoluteTop - Middle);
+                if (to.Length() > 2) set(Round.ToLand(to + Low));                   // its very middle is no way
+            }
+            Box.Push += Turn;
+            Box.Dragging += Turn;                                               // also beside it, while the button is down
+        }
+
+        // the round map, as large as 1 m, with the car in its middle
+        static readonly Flat Low = new(0, MiniMapView.Low);
+        MiniMapView Round => new(default, _heading(), 1 + MiniMapView.Low);
+
+        public string Says => _says.Text!;
+
+        public void Follow()
+        {
+            var now = (_now(), _heading());
+            if (now == _shown) return;
+            _shown = now;
+            var (wind, heading) = now;
+            var to = Flat.Normalize(Round.ToDial(Flat.Normalize(wind)) - Low);
+            var aside = new Flat(-to.Y, to.X);
+            Flat At(float along, float across) => to * along + aside * across;
+            _arrow.SetPoints([At(24, 0), At(6, 12), At(6, 4), At(-20, 4), At(-20, -4), At(6, -4), At(6, -12), At(24, 0)]);
+            var north = MiniMapView.North(heading) * Rim;
+            (_north.X, _north.Y) = (Middle + north.X, Middle + north.Y);
+            float degrees = MathF.Round(MathF.Atan2(wind.X, wind.Y) * 180 / MathF.PI + 360) % 360;
+            _says.Text = $"blows to {Compass[(int)MathF.Round(degrees / 22.5f) % 16]}  {degrees:0}°";
+        }
+    }
+
+    /// <summary>For tests.</summary>
+    internal Dial? Direction => _dial;
 
     /// <summary>Every frame, before Gum draws. The sliders show what is there now, also when something else changed it.</summary>
     public void Follow(bool room)
     {
         if (_all.Visible != (Open && room)) _all.Visible = Open && room;
         if (!_all.Visible) return;
+        _dial?.Follow();
         _following = true;
         for (int i = 0; i < _rows.Count; i++)
         {

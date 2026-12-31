@@ -86,7 +86,9 @@ public sealed partial class Movables
         public Struck Hit;
         public Fall Fall;
         public float Still;
-        public bool Awake, Fresh, Touched;
+        public Vector2 Rested;                          // the wind that gets it no farther
+        public float Gets;                              // m/s along the wind over the last second or so, and at most 1
+        public bool Awake, Fresh, Touched, Blown;
         public long Cell;
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
@@ -148,6 +150,7 @@ public sealed partial class Movables
         _fixed = Enumerable.Range(0, _placed.Length).Where(i => _bodies[i].Kind.Fixed).ToArray();
         _widestPlaced = _bodies.Take(_placed.Length).Where(b => !b.Kind.Fixed).Select(b => b.Kind.Solid.Radius).DefaultIfEmpty(0).Max();
         _widestKind = kinds.Values.Where(k => !k.Fixed).Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
+        (_lightest, _lightestStanding) = (Least(kinds.Values.Where(k => !k.Fixed)), Least(kinds.Values.Where(k => k.Wheels.Length > 0)));
         Reset();
     }
 
@@ -167,7 +170,7 @@ public sealed partial class Movables
     /// <summary>Everything back to where it began, asleep.</summary>
     public void Reset()
     {
-        (_count, _found, _was, _all, _widest) = (0, 0, 0, Count + 1, _widestPlaced);
+        (_count, _found, _was, _all, _widest, _steps, _next) = (0, 0, 0, Count + 1, _widestPlaced, 0, 0);
         _hit.Clear();
         _gone.Clear();
         _first.Clear();
@@ -285,7 +288,7 @@ public sealed partial class Movables
         ref var b = ref _bodies[i];
         (b.Before, b.TurnBefore, b.LeanBefore) = (b.At + new Vector3(b.Origin - origin, 0), b.Turn, b.Lean);
         b.Lean = b.Lean.LengthSquared() < 1e-8f ? default : b.Lean * .97f;                  // what was left of it on a slope
-        (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true);
+        (b.Origin, b.At, b.Turn, b.Axes, b.Velocity, b.Fresh, b.Rested) = (origin, at + Vector3.Transform(b.Kind.Solid.Center, turn), turn, Turned.Of(turn), velocity, true, default);
         if (b.Kind.Fixed || Key(Index(b.Origin.X, b.At.X), Index(b.Origin.Y, b.At.Y)) == b.Cell) return;
         Unlink(i);
         Link(i);
@@ -373,7 +376,7 @@ public sealed partial class Movables
     void Wake(int i, float dt)
     {
         ref var b = ref _bodies[i];
-        (b.Awake, b.Still, b.Order) = (true, 0, _count);
+        (b.Awake, b.Still, b.Order, b.Gets) = (true, 0, _count, 1);
         b.At += new Vector3(b.Origin - _origin, 0);
         (b.Origin, b.Before, b.TurnBefore) = (_origin, b.At, b.Turn);
         _awake[_count++] = i;
@@ -385,7 +388,7 @@ public sealed partial class Movables
         b.Velocity.Z -= Gravity * dt;
         b.Velocity *= 1 - b.Kind.Drag * dt;
         b.Spin *= 1 - (b.Kind.Drag + .2f) * dt;
-        (b.Out, b.SpinOut, b.Touched) = (default, default, false);
+        (b.Out, b.SpinOut, b.Touched, b.Blown) = (default, default, false, false);
     }
 
     void MoveOrigin(Vector2 origin)
@@ -421,11 +424,14 @@ public sealed partial class Movables
             Array.Resize(ref _awake, _bodies.Length);
         }
         (_old, _contacts, _was, _found) = (_contacts, _old, _found, 0);
+        bool blows = Air * Wind.LengthSquared() > _lightest;
+        if (blows) Lift(car.At);
         for (int k = 0; k < _count; k++)
         {
             ref var b = ref _bodies[_awake[k]];
             (b.Before, b.TurnBefore, b.LeanBefore) = (b.At, b.Turn, b.Lean);
             Begin(ref b, dt);
+            if (blows) Blow(ref b, car.At, dt);
         }
         foreach (int i in _fixed)
         {
@@ -937,6 +943,7 @@ public sealed partial class Movables
             }
             (b.Awake, b.Fresh, b.Velocity, b.Spin, b.Before, b.TurnBefore) = (false, true, default, default, b.At, b.Turn);
             (b.LeanBefore, b.LeanSpeed) = (b.Lean, default);
+            if (b.Blown) b.Rested = Wind;
         }
         _count = left;
 

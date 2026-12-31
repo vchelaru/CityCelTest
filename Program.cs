@@ -1,5 +1,9 @@
+using System.Runtime.InteropServices;
 using CityCelTest;
 using Microsoft.Xna.Framework;
+
+// a laptop with two graphics cards gives a program the slow one, unless it has loaded NVIDIA's driver before its first window
+if (OperatingSystem.IsWindows()) NativeLibrary.TryLoad("nvapi64.dll", out _);
 
 if (args.Contains("--land"))
 {
