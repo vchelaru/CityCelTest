@@ -180,7 +180,7 @@ Nothing about the groups is fixed. One table in the code says which work is in w
 
 | Work | Turns? | How late it may be | Why |
 |---|---|---|---|
-| The two far shadow maps, 42 to 420 m | built | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. What stands still looks the same. Both are drawn at once after a jump, a fast turn, a step of the sun, or when the city around changes |
+| The two far shadow maps, 42 to 420 m | built | 1 frame, 17 ms | only shadows of moving things beyond 42 m are late. So such things don't shade themselves or each other there (`Batch.Moves`): a car that drove away from the sun was dark in every second frame. What stands still looks the same. Both are drawn at once after a jump, a fast turn, a step of the sun, or when the city around changes |
 | Dashboard and round map | no | 0 | working it out takes under 0.04 ms, and drawing it is needed in every frame |
 | Sun on the car, for the streaks of light | yes, but it is cheap since `8dfe39d` | 3 frames, 50 ms | the streaks fade in and out anyway |
 | The shade of clouds, where mountains lift them | built, but by distance and not in a group: again when a climb could have moved it by half a meter | 0.5 m of drift under a high sun, 42 ms at 12 m/s, less under a low one | drifting itself only shifts where the shade is read. A cloud climbs up to about 1 m for each on its way, and a low sun throws its shade farther |

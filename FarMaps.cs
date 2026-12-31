@@ -4,7 +4,8 @@ namespace CityCelTest;
 
 /// <summary>
 /// The far shadow maps take turns: each frame draws one of them and reads the others as they were drawn, see "Taking turns" in PERFORMANCE.md. No graphics.
-/// What stands still looks the same, as a map lies still in the world and moves in whole texels. The shadow of what moves there is late by a frame.
+/// What stands still looks the same, as a map lies still in the world and moves in whole texels. The shadow of what moves there is late by a frame. So it falls only on what stands still, see Batch.Moves:
+/// a car that drives away from the sun would be in its own shadow in every second frame.
 /// A map is drawn for a view that is a little wider than the picture. When the picture leaves that, or the light or the city changes, it is drawn at once.
 /// </summary>
 sealed class FarMaps

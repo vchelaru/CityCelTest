@@ -302,17 +302,17 @@
   view: eye=2461.6094,-773.1464,9.2669 way=0.645543,-0.749906,-0.144622 wide=69.98 window=1920,1129 mouse=586,354 hour=22.8133 car=2465.524,-777.694,-49.262
   weather: cloudy=0.61 foot=680 wind=0.001,0 rain=1 kind=rain falls=1 hail=0 most=0.45 begins=0 deep=550 damp=1,1 ground=0,0 drifted=3004.04,1201.616 flash=none last=9.81 commit=1bd000d93bc9d9a3abb2ec118ea4205c3f83daf7
 
-76 open
+76 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
   under: carbody at -4468.66,-1285.60,341.00 turn -0, hit -4470.163,-1285.817,341.685, 104.9 m away, Yunohana.Kajika at 4 east
   view: eye=-4575.0747,-1287.0847,343.5017 way=0.988888,0.009802,-0.148341 wide=69.98 window=1280,720 mouse=638,239 hour=14.2097 car=-4569.075,-1287.025,360.568
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=451.147,180.459 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
 
-77 open
+77 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
   under: carbody at -4435.21,-1288.71,341.00 turn -20, hit -4436.075,-1289.074,342.424, 110.8 m away, Nishi at 6250 toward Yunohana
   view: eye=-4546.7939,-1286.0220,343.5003 way=0.983932,0.099362,-0.148341 wide=69.98 window=1280,720 mouse=759,232 hour=14.3404 car=-4540.825,-1285.419,365.766
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=731.454,292.582 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
 
-78 open
+78 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
   under: truckbody at -4455.26,-1288.28,341.00 turn 1, hit -4456.110,-1288.334,342.329, 90.7 m away, Nishi at 6269 toward Yunohana
   view: eye=-4546.7939,-1286.0220,343.5001 way=0.983932,0.099359,-0.148341 wide=69.98 window=1280,720 mouse=757,235 hour=14.3910 car=-4540.825,-1285.419,365.766
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=840.272,336.109 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
