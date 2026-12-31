@@ -164,13 +164,13 @@ sealed class SceneRegion
     }
 
     /// <summary>What only this area has: its ground, wires, rails, ramps and walls. In short steps, with null for those that have no result.</summary>
-    public IEnumerable<Batch?> Own(int area)
+    public IEnumerable<Batch?> Own(int area, bool atOnce = false)
     {
         if (area >= _areas.Length)
         {
             var tile = _built.Tiles![area - _areas.Length];
             foreach (var _ in tile.Steps()) yield return null;
-            foreach (var m in new CityMesh(_city).Tile(_graphics, tile)) yield return Fixed(m, true, 0);
+            foreach (var m in new CityMesh(_city).Tile(_graphics, tile, atOnce)) yield return Fixed(m, true, 0);
             yield break;
         }
         var layout = _areas[area];
@@ -179,15 +179,27 @@ sealed class SceneRegion
         float rise = Rise(area);
         if (layout == region.Land && _built.Tiles is { } tiles)
         {
-            foreach (var m in city.Whole(_graphics, tiles)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
-            Whole!.Sights = Enumerable.Range(0, tiles.Count).Select(i => new LandWoods.Sight(tiles.Rough, tiles.At(i).X0, tiles.At(i).Y0)).ToArray();
-            Hills = city.Hills;
-            var towns = new List<FarTown>();
-            foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);
-            Towns = towns.ToArray();
-            foreach (var m in city.Roads(_graphics)) yield return Fixed(m, false, rise);
-            foreach (var m in city.Alongside(_graphics)) yield return Fixed(m, true, rise);
+            // they don't need each other: beside each other where the game waits for them
+            IEnumerable<Batch?>[] parts = [Ground(), Far(), Lines(m => m.Roads(_graphics), false), Lines(m => m.Alongside(_graphics), true)];
+            if (atOnce && !Beside.Alone) parts = Beside.Each(parts.Length, i => parts[i].ToArray());
+            foreach (var b in parts.SelectMany(p => p)) yield return b;
             yield break;
+
+            IEnumerable<Batch?> Ground()
+            {
+                foreach (var m in city.Whole(_graphics, tiles, atOnce)) if (m == null) yield return null; else yield return Whole = Fixed(m, false, 0);
+                Whole!.Sights = Enumerable.Range(0, tiles.Count).Select(i => new LandWoods.Sight(tiles.Rough, tiles.At(i).X0, tiles.At(i).Y0)).ToArray();
+                Hills = city.Hills;
+            }
+
+            IEnumerable<Batch?> Far()
+            {
+                var towns = new List<FarTown>();
+                foreach (var t in FarTowns.Of(region, _palette, _built.Middle, (hub, p) => ToCopy(p, Step(p), (float)hub.Rise).Place)) if (t == null) yield return null; else towns.Add(t);
+                Towns = towns.ToArray();
+            }
+
+            IEnumerable<Batch?> Lines(Func<CityMesh, IEnumerable<CelModel?>> make, bool castsShadow) => make(new CityMesh(city)).Select(m => Fixed(m, castsShadow, rise));
         }
         if (layout == region.Land)
         {
