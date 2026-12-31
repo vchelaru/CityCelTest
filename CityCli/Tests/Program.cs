@@ -1692,6 +1692,7 @@ static string LightningKey(string[] folder)
         game.RunOneFrame();
         game.Hand = default;
         lines.Add($"marked: {ZMark.Read().Single().Weather}");
+        lines.Add($"under: {ZMark.Read().Single().Under}");
         for (double end = game.Lightning.Time + .1; game.Lightning.Time < end; ) game.RunOneFrame();
         game.Session!.Dispose();
         lines.Add("recorded: " + string.Join("; ", Session.Read(game.Session.Path).Events.Where(e => e.Kind is "sky" or "haze" or "strike").Select(e => e.Text)));
@@ -2073,6 +2074,19 @@ static string Pad(string[] folder)
         Push("paint_stick_left", x: -.8f);
         Push("paint_bought", a);
         Push("paint_left", b);
+
+        float whole = game.Condition;
+        game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 20, 9, 9));
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == whole && since.Elapsed.TotalSeconds < 60; Thread.Sleep(1)) Frames(1);
+        Push("damaged", a);
+        Push("refused", right);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.LeftShift);
+        See("refused_keys");
+        Push("refused_left", b);
+        game.TakeGas(0);
+        Frames(2);
+        lines.Add($"dry: {game.GasShown}, {game.DryKey}");
+        Push("mended", down);
 
         Push("cars", x);
         Push("cars_stick", x: 1);
