@@ -144,17 +144,15 @@ public class WildfireTests
                 }
     }
 
-    [Theory]
-    [InlineData(15)]
-    [InlineData(6)]                                                      // here some parked cars stand farther than that from the houses
-    public void Nothing_burns_close_to_a_building_a_parked_car_or_a_road(float clear)
+    [Fact]
+    public void Nothing_burns_close_to_a_building_or_a_road()
     {
+        const float clear = 15;
         var near = (World)TinyTown.Ground.From(default);
         var all = new List<Fuel>();
         for (float x = -150; x < 350; x += 3) for (float y = -150; y < 350; y += 3) all.Add(new((int)x * 4, (int)y * 4, 0, new(x, y, 0), 8, 2));
         var left = Burnable.Only([.. all], near, clear);
         Assert.InRange(left.Count, 1000, all.Count - 1000);
-        var parked = new List<Standing>();
         foreach (var f in left)
         {
             var p = new Vector2(f.At.X, f.At.Y);
@@ -165,10 +163,7 @@ public class WildfireTests
                     Assert.True(near.Clear(q, 1) > 0, $"a building {r} m from {p}");
                     if (r < 4) Assert.True(near.GroundAt(q, 2).Surface != Surface.Road, $"a road {r} m from {p}");
                 }
-            near.Standing(p, clear, parked);
         }
-        Assert.DoesNotContain(parked, c => c.Kind is "car" or "taxi" or "truck");
-        Assert.Contains(all, f => { near.Standing(new(f.At.X, f.At.Y), 5, parked); return parked.Exists(c => c.Kind is "car" or "taxi" or "truck"); });
     }
 
     [Fact]

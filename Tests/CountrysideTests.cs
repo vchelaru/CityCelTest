@@ -29,6 +29,21 @@ public class CountrysideTests(ITestOutputHelper output)
         foreach (string color in new[] { "grass", "rice", "water", "litter", "bank" }) Assert.True(Share(color) < .1f, $"{color}: {Share(color)}");
     }
 
+    /// <summary>The small truck at the farm stands where no road is, and only its house is close.</summary>
+    [Fact]
+    public void No_tree_burns_beside_a_parked_truck()
+    {
+        var all = new List<Standing>();
+        Ground.Standing(Place.At + new Vector2(56.5f, 1.5f), 3, all);
+        var truck = all.Single(s => s.Kind == "truck");
+        var near = (World)Ground.From(Place.At);
+        var trees = Enumerable.Range(0, 360).Select(i => (Far: 2 + i / 24, Way: i * MathF.Tau / 24)).Select(t => new Effects.Fuel(t.Far, 0, 0,
+            new((float)truck.X - Place.At.X + t.Far * MathF.Cos(t.Way), (float)truck.Y - Place.At.Y + t.Far * MathF.Sin(t.Way), truck.Height), 8, 2)).ToList();
+        var left = Burnable.Only(trees, near, 5);
+        Assert.NotEmpty(left);
+        Assert.All(left, f => Assert.True(f.X > 5, $"one {f.X} m from it"));
+    }
+
     /// <summary>What a drive was like. Kick: the hardest push up, in g. Gap: the most that a wheel in the air was above the ground.</summary>
     sealed record Trip(bool Arrived, float Seconds, float Roll, float Off, float Kick, float Air, string Where);
 
