@@ -18,6 +18,7 @@ glass_amount      1.0     # x         0.5 to 2.    Cubes of glass from the lamps
 chips_amount      1.0     # x         0.5 to 2.    Chips of the car's paint and splinters of dark plastic, at the place of a hit. They stay as glass does. From 9 km/h that the hit takes on, most from 60.
 sparks_amount     1.0     # x         0.5 to 2.    Sparks, while a car scrapes along a wall or slides on its roof. From 22 km/h on, most from 72.
 parts_amount      1.0     # x         0.5 to 1.5.  How easily plates, side strips, grille bars, the lips of the wheel arches, a spoiler and the caps of the wheels fall off a car. Read at the first hit on each car.
+cans_amount       24      # cans      0 to 60.     How many a vending machine spits out until it is wrecked. A soft hit gives a few, one hard hit most of them.
 crash_dust        1.0     # x         0.5 to 2.    Puffs of dust at the place of a hit, from 14 km/h that it takes on.
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.

@@ -142,6 +142,7 @@ sealed class NightLights : IDisposable
         _from = from;
         _poolList.Clear();
         _pointList.Clear();
+        _machines.Clear();
         foreach (var b in batches)
         {
             string kind = b.Model.Name.Split('_')[0];
@@ -163,7 +164,10 @@ sealed class NightLights : IDisposable
                         Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         break;
                     case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
-                    case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
+                    case "vending":
+                        _machines.Add(((double)b.From.X + c.Place.X, (double)b.From.Y + c.Place.Y, _poolList.Count));
+                        Front(c, .55f, 2.4f, Cool, 1.1f);
+                        break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
                     case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
@@ -196,6 +200,16 @@ sealed class NightLights : IDisposable
         Room(Math.Max(_poolList.Count, _pointList.Count) / 4);
         Fill(ref _pools, _poolList);
         Fill(ref _points, _pointList);
+    }
+
+    readonly List<(double X, double Y, int Pool)> _machines = new();
+    readonly LightVertex[] _none = new LightVertex[Corners.Length];
+
+    /// <summary>The vending machine that stood here is somewhere else, until the next Show.</summary>
+    public void Off(double x, double y)
+    {
+        foreach (var m in _machines)
+            if (Math.Abs(m.X - x) + Math.Abs(m.Y - y) < .02) _pools?.SetData(m.Pool * LightVertex.Declaration.VertexStride, _none, 0, _none.Length, LightVertex.Declaration.VertexStride);
     }
 
     /// <summary>The number of a building, as in NightVS.</summary>

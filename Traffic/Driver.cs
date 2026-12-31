@@ -276,6 +276,7 @@ public sealed class Driver
     {
         _parked.Clear();
         car.World.Standing(s.InWorld, seen, _parked);
+        _parked.RemoveAll(static p => p.Kind.StartsWith("vending", StringComparison.Ordinal));                    // they stand beside the road
         foreach (var c in _traffic!.All) if (c.Doing == Doing.Parked && Vector2.Distance(new((float)(c.X - s.Origin.X), (float)(c.Y - s.Origin.Y)), s.Position) < seen) _parked.Add(new("", c.X, c.Y, c.Height, c.Heading, ""));
     }
 

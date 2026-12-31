@@ -87,6 +87,15 @@ public sealed partial class CityGame
         foreach (var s in broken) _effects.Shards.Break(at + Vector3.Transform(s.At, turn), s.Half, turn, velocity, s.Many, _effects.Settings);
     }
 
+    /// <summary>Of a vending machine.</summary>
+    void ShatterPane(int body)
+    {
+        var things = _car.Things!;
+        if (things.FromCar(body) > ShardsWithin) return;
+        var (at, turn) = things.Place(body, _effects.Origin);
+        _effects.Shards.Break(at + Vector3.Transform(new(0, -.05f, 1.28f), turn), new(.44f, .02f, .43f), turn, things.Motion(body).Velocity, 60, _effects.Settings);
+    }
+
     /// <summary>Where the driven car is, how it is turned, and how it moves.</summary>
     (Vector3 At, Quaternion Turn, Vector3 Velocity) Pose()
     {
