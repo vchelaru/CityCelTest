@@ -56,6 +56,9 @@ public class FlushRoadTests(ITestOutputHelper say)
         Assert.All(homes, h => Assert.InRange(h.Marks.Count(m => m.Kind == "slab"), 2, 3));
         // narrow: 3 m and nothing on it
         Assert.Empty(Paint("Hoso", "gutter", "slab", "walk", "dash"));
+        // its line to stop at lies before all the asphalt of the old road, not on the meter where people walk
+        var stop = Assert.Single(Paint("Hoso", "line"), m => m.Area.Y0 < 90);
+        Assert.InRange(stop.Area.Y0, 83.5, 84.2);
         Assert.Empty(Town.Sections.Single(s => s.Title == "road Hoso").Pieces);                 // no railing before a door, and no tree in a house
         Assert.True(Ground.GroundAt(new(81.3f, 100)).Surface == Surface.Road && Ground.GroundAt(new(82f, 100)).Surface != Surface.Road);
     }

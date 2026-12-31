@@ -194,7 +194,7 @@ public sealed partial class CityBuilder
     /// <summary>What stands before a house that is set back behind a wall or a hedge: that, with a way in at the door, and a few plants.</summary>
     void PlaceFront(Lot lot, Home home, Dice dice, Action<string, double, double, int, string[]> p, Action<string, double, double, double, double> pave)
     {
-        double half = lot.Width / 2, door = lot.Width * .2, at = home.Edge == "hedge" ? .7 : .25;
+        double half = lot.Width / 2, door = Catalog.Door(lot.Use.Type), at = home.Edge == "hedge" ? .7 : .25;
         pave("pave_stone", door - .7, door + .7, -.05, home.Set + .5);
         Edging("edge_" + home.Edge, -half + Clipped(lot, -1), door - .8, at, p);
         bool lit = Lit(lot.Road, lot.Side, lot.At);
