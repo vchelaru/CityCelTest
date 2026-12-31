@@ -26,12 +26,13 @@ public sealed class CityRuns
     /// In: the place on the land that X, Y, Eye and Target count from. Null: from its 0,0.
     /// Talk: what happens in the story just before the picture. False: there is nothing to show, and no picture.
     /// Street: a road of that town instead, the meters along it, and whether it drives toward smaller ones. Then X is how far left of its lane's middle, and Degrees counts from the way of the road.
+    /// Wide: with the map, so many meters from left to right. 0: as M opens it.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
     /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0);
 
     static readonly Shot[] Places =
     {
@@ -519,7 +520,7 @@ public sealed class CityRuns
         {
             Told(game);
             long before = Stopwatch.GetTimestamp();
-            game.ClickMap(game.OnMap(new(9200 - 600, 10000 + 150)));
+            game.JumpTo(new(9200 - 600, 10000 + 150));
             Console.WriteLine($"a jump to {game.Car.InWorld}: {Stopwatch.GetElapsedTime(before).TotalMilliseconds:F0} ms");
             return false;
         }
@@ -622,10 +623,10 @@ public sealed class CityRuns
         if (_shot >= _shots.Length) return false;
         var (s, rise) = OnLand(_shots[_shot], game.Region);
         Stage.Now?.Take(s.Name);
-        game.ShowMap(s.Map || s.Click != null);
+        game.ShowMap(s.Map || s.Click != null, s.Wide);
         game.ShowCars(s.Cars);
         game.Pause.Show(s.Paused);
-        if (s.Click is { } click) game.ClickMap(game.OnMap(click));
+        if (s.Click is { } click) game.JumpTo(click);
         else if (s.Map || s.Stays) { }
         else if (s.On is { } on)
         {

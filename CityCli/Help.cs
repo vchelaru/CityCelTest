@@ -72,7 +72,8 @@ static class Help
               <hub> eye <x,y,height> to <x,y,height>       From any place to any other, in the hub's coordinates. The heights count from the sea.
               land <x,y> <degrees>                         From behind the car, anywhere on the land, in its coordinates. 0 looks east, 90 north.
               map                                          The map that M opens in the game, with the car where the spot before left it.
-              map click <x,y>                              Where the car lands after a click on that map, in the coordinates of the whole land.
+              map wide <meters>                            The same map with so many meters from left to right. 40000 shows the whole land.
+              map click <x,y>                              From behind the car, on the road closest to this place, in the coordinates of the whole land.
             Direction is north, south, east or west. The position is x on a road that runs east-west and y on one that runs
             north-south, as on "map <hub>". On a road that bends or runs at an angle, the direction is ahead, back, left or right, as its
             points are written in city.txt, and the position is the meters from the first point. Each picture has its spot and the hour written on it.

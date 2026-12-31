@@ -97,6 +97,29 @@ public class MapTests
     }
 
     [Fact]
+    public void The_map_opens_on_the_town_of_the_car_and_elsewhere_with_the_closest_town_in_view()
+    {
+        var towns = Whole.Hubs.Zip(Whole.Plan.Hubs, MapSights.Around).ToArray();
+        foreach (var (width, height) in Windows)
+        {
+            var (whole, free) = (View(width, height), MapLabels.Free(width, height));
+            foreach (var t in towns)
+            {
+                var view = MapLabels.Opening(towns, whole, new((float)t.X0 + 5, (float)t.Y1 - 5), width, height);
+                Assert.True(free.Holds(view.ToPicture(t.X0, t.Y1)) && free.Holds(view.ToPicture(t.X1, t.Y0)), $"{t} in {width} x {height}");
+                Assert.True(view.Scale > whole.Scale * 4);
+            }
+            foreach (var f in Whole.Freeways)
+            {
+                var (x, y) = f.Line.At(f.Line.Length / 2);
+                var view = MapLabels.Opening(towns, whole, new((float)x, (float)y), width, height);
+                Assert.True(free.Holds(view.ToPicture(x, y)), $"the car on {f.Plan.Name} in {width} x {height}");
+                Assert.Contains(towns, t => free.Holds(view.ToPicture((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2)));
+            }
+        }
+    }
+
+    [Fact]
     public void Tunnels_are_marked_from_mouth_to_mouth()
     {
         int tunnels = 0;
@@ -116,7 +139,7 @@ public class MapTests
     {
         string[] own = Catalog.Own.Select(t => t.Name).ToArray(), known = Plan.LandmarkTypes.Except(own).ToArray();
         Assert.All(known, k => Assert.True(MapSigns.Has(k), k));
-        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
+        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
         for (int i = 0; i < signs.Length; i++)
         {
             Assert.True(signs[i].Count(p => p.W > .9f) > 150);
