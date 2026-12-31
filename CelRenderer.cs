@@ -63,6 +63,10 @@ public sealed class Batch
     public readonly bool Trees;
     /// <summary>m from the eye to the middle of a copy. Farther away it is a box, see FarTowns.</summary>
     public float Until = float.MaxValue;
+    /// <summary>The same for a view: where a copy gets too small, if that is closer.</summary>
+    internal float End(float pixelsPerMeter) => Until == float.MaxValue ? Until : Math.Min(Until, Radius * (1 + pixelsPerMeter / Culling.Smallest));
+    /// <summary>How much of a copy is a box already, 0 to 1. It changes over the last 2 * Soft of the way to the end, as trees do.</summary>
+    internal static float Boxed(float distance, float end) => (distance / end - 1) / Soft / 2 + 1;
     /// <summary>Small things among the trees: after Far they are gone, as softly as a tree changes.</summary>
     public bool Small;
     /// <summary>For the woods far away, see LandWoods: the share of all trees that its copies are. They are one group, and those that are drawn first come first. 0: another batch.</summary>
@@ -166,7 +170,7 @@ public sealed class Batch
     (float, CelModel, CelModel?, CelModel?) _levels;
     /// <summary>While culling: which entries of the list of copies in view are its own.</summary>
     internal (int Start, int End) Found;
-    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest
+    internal readonly int[] ViewStart = new int[CelRenderer.LineBands.Length + 2], ViewCount = new int[CelRenderer.LineBands.Length + 2];       // the last two: trees that change from Model to Far, and from Far to Farthest, or buildings from Far to a box
     internal readonly int[] ShadowStart = new int[CelRenderer.CascadeCount], ShadowCount = new int[CelRenderer.CascadeCount];
 
     public Batch(CelModel model, Vector4[] places, bool castsShadow) : this(model, Array.ConvertAll(places, p => new Copy(p)), castsShadow) { }
@@ -325,7 +329,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _contour, _behind, _keep, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -382,7 +386,7 @@ public sealed class CelRenderer : IDisposable
         Towns = new FarBoxes(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
-        (_keep, _contour, _behind) = (p["Keep"], p["Contour"], p["Behind"]);
+        (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
 
@@ -519,7 +523,7 @@ public sealed class CelRenderer : IDisposable
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
                     var model = b.Caster(c).Model;
-                    if (model.Sections.Length == 0) Instanced(model.Solid, model.SolidIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                     else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
                 }
             // the last one shows places so far away that smoke is hardly seen there
@@ -619,7 +623,7 @@ public sealed class CelRenderer : IDisposable
             Triangles += Towns.Triangles;
         }
 
-        // trees that change their model: first the one that goes, then the one that comes
+        // trees that change their model, and buildings that become a box: first the one that goes, then the one that comes. The boxes are drawn already
         void Fading()
         {
             _device.DepthStencilState = NoCars;
@@ -638,7 +642,7 @@ public sealed class CelRenderer : IDisposable
                     for (int c = 0; c < 2; c++)
                     {
                         int level = FarBand + c - (keep > 0 ? 1 : 0);
-                        if (c == 1 && keep < 0 && b.Small) continue;                         // nothing comes
+                        if (c == 1 && keep < 0 && (b.Small || !b.Trees)) continue;                         // nothing comes
                         if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n);
                     }
             }
@@ -681,6 +685,12 @@ public sealed class CelRenderer : IDisposable
         Outlines(true, OverCars, CarLength);
         _contour.SetValue(0f);
         Outlines(false, DepthStencilState.DepthRead, 0);
+        // buildings that turn into boxes
+        _leaving.SetValue(1f);
+        _outline.Apply();
+        foreach (var b in batches)
+            if (!b.Trees && b.ViewCount[^1] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^1], b.ViewCount[^1]);
+        _leaving.SetValue(0f);
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {

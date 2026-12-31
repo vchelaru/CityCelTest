@@ -635,7 +635,10 @@ public sealed partial class CityMesh
     void Deck(Freeway f, int i, double s0, double s1)
     {
         double e0 = f.HalfAt(s0) + Landscape.Aside, e1 = f.HalfAt(s1) + Landscape.Aside;
-        const float low = -1.8f, high = .95f;
+        const float low = -1.8f;
+        // on a slow road one looks out over the water: a curb with an open railing in place of the wall
+        bool open = f.Speed != null;
+        float high = open ? .25f : .95f;
         foreach (int s in new[] { -1, 1 })
         {
             Vector3 P(bool end, double inside, float z) => On(f, end ? s1 : s0, s * ((end ? e1 : e0) - inside), z);
@@ -644,6 +647,10 @@ public sealed partial class CityMesh
             Both(P(false, inner, 0), P(true, inner, 0), P(true, inner, high), P(false, inner, high), "wall_gray");
             Both(P(false, inner, high), P(true, inner, high), P(true, 0, high), P(false, 0, high), "concrete");
             Ink(P(false, inner, high), P(true, inner, high)); Ink(P(false, 0, high), P(true, 0, high)); Ink(P(false, 0, low), P(true, 0, low));
+            if (!open) continue;
+            var along = P(true, 0, 0) - P(false, 0, 0);
+            foreach (double u in new[] { 0, .5 }) Box(Vector3.Lerp(P(false, inner / 2, high), P(true, inner / 2, high), (float)u), along, .05f, .05f, .72f, "white");
+            foreach (float z in new[] { .6f, .95f }) Bar(P(false, inner / 2, z), P(true, inner / 2, z), .045f, "white");
         }
         Quad(On(f, s0, e0, low), On(f, s1, e1, low), On(f, s1, -e1, low), On(f, s0, -e0, low), "concrete");
         double ground = _region.Plan.Land!.Land.Height(f.Line.At(s0).X, f.Line.At(s0).Y);

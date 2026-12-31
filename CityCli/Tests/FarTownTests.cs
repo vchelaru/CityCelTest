@@ -42,7 +42,7 @@ public class FarTownTests
 public class FarTownPictureTests
 {
     [Fact]
-    public void A_building_is_drawn_either_as_its_model_or_as_its_box()
+    public void A_building_turns_into_its_box_in_small_steps()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("far-town");
@@ -51,6 +51,8 @@ public class FarTownPictureTests
         {
             Assert.True(l[0] == 0 && l[1] > 5, text);                    // before: the model without its box
             Assert.True(l[2] == 0 && l[3] > 5, text);                    // after: the box without its model
+            // a tower at night changed 64 of its 102 pixels at once, by its lit windows and its outline
+            Assert.True(l[7] <= Math.Max(l[1] * .35, 3), text);
             // the box covers what the model does. By day: at night a lit house changes the whole picture
             if (i % 2 == 0) Assert.True(l[6] > l[4] * .8 && l[6] > l[5] * .8, text);
         }
