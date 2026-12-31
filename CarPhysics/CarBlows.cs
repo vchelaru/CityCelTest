@@ -53,7 +53,8 @@ public sealed partial class Car
 {
     internal const float Presses = .3f;                          // m/s in one step from which on something hits, and doesn't only lean against it
     internal const int Longest = 8;                              // steps that a hit goes on at most: a wall that is pushed all the time gives a new one after that
-    internal const float Endless = 9, Bumper = .75f;             // m that a wall is wide and high, and how high the front of another car is
+    public const float Endless = 9;                              // m that a wall is wide and high
+    internal const float Bumper = .75f;                          // m: how high the front of another car is
 
     /// <summary>Called when a hit is over, a few steps after it began.</summary>
     public Action<Blow>? Struck;

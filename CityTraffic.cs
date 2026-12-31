@@ -48,6 +48,18 @@ public sealed partial class CityGame
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
     }
 
+    /// <summary>See HitCars.</summary>
+    (float, float) Wrecks() => (_trafficSettings.WreckedAt, WheelHolds / Math.Max(_effects.Settings.WheelsAmount, 1e-6f));
+    const float WheelHolds = 1.3f;
+
+    /// <summary>A car of the traffic never drives again, or does.</summary>
+    void Wrecked(int body, bool wreck)
+    {
+        if (_traffic is not { } traffic || body - (_car.Things!.Count - traffic.All.Count) is not (>= 0 and var number)) return;
+        traffic.All[number].Wrecked = wreck;
+        Session?.Note($"wreck car={number} is={(wreck ? 1 : 0)}");
+    }
+
     /// <summary>The wheels, where the bodies are drawn, and the lights near the car.</summary>
     void DrawTraffic()
     {
@@ -81,6 +93,10 @@ public sealed partial class CityGame
         float left = (wind.Y * MathF.Cos(c.Heading) - wind.X * MathF.Sin(c.Heading)) / wind.Length();
         return new(0, -left * most * Math.Min(_car.Things.Strain(c.Body), 1));
     }
+
+    /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
+    internal void Bash(TrafficCar c, Blow blow) => _car.Things!.Hurt!((Bashed = c).Body, blow);
+    internal TrafficCar? Bashed { get; private set; }
 
     /// <summary>For pictures: the traffic drives on for some seconds around a car of its own, and the camera is behind that one.</summary>
     internal void FollowTraffic(TrafficCar c, float seconds)

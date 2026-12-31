@@ -11,8 +11,8 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept -->
-    <EmbeddedResource Include="LandFar.cs;LandLook.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- Part of the hash of what they make, see Kept and LandKept -->
+    <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Online/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
@@ -42,6 +42,18 @@
   <!-- Gum's generator lists the elements that "gumcli pack" of a Gum project keeps. This game has no Gum project, and looking through all of its code took 6 of the compiler's 9 seconds, after each changed line. -->
   <Target Name="WithoutGumGenerator" BeforeTargets="CoreCompile">
     <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Gum.Analyzers'" /></ItemGroup>
+  </Target>
+  <!-- The one font of Content.mgcb. MonoGame's own target starts mgcb at every build, 1 s, also when nothing changed. Whatever else goes into Content.mgcb belongs here too, in both lines. -->
+  <PropertyGroup>
+    <EnableMGCBItems>false</EnableMGCBItems>
+    <HudFont>Content/bin/DesktopGL/Content/Hud.xnb</HudFont>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(HudFont)" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildHudFont" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="Content/Content.mgcb;Content/Hud.spritefont;dotnet-tools.json" Outputs="$(HudFont)">
+    <Exec Command="dotnet mgcb /quiet /rebuild /@:Content/Content.mgcb /workingDir:Content /platform:DesktopGL /outputDir:bin/DesktopGL/Content /intermediateDir:obj/DesktopGL/$(TargetFramework)/Content" />
+    <Touch Files="$(HudFont)" />
   </Target>
   <!-- The shader is compiled by ShadowDusk (dotnet-tools.json), so it builds on a Mac. -->
   <Target Name="CompileShader" BeforeTargets="BeforeBuild" Inputs="Content/Cel.fx" Outputs="Content/Cel.mgfx">

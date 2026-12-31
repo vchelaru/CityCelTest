@@ -24,6 +24,14 @@ static class Help
             With a hub: the lots of that hub only, and the lengths along each of its roads that no lot line has taken.
               lot on <road> at <position> ...              Takes the lot that is at this position, so its middle may be some meters away.
               lot on <road> centered at <position> ...     Puts the middle of the lot at this position and moves its neighbors.
+            Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
+            that has one of the same model, and the ten worst places, those with the most in the same colors first. It also names the
+            houses beside one of the same kind. The word varied at the end of the hub line gets rid of both, without lot lines:
+              hub Alpha A at 0,0 varied walls=white,wood,stone roofs=roof_gray,black
+            walls and roofs are the colors that are allowed there, and can also end an area line. A lot line with another type or other colors changes one house. This is no mistake, and doesn't count for the exit code.
+            With a hub and all models exported, also the most draws that a frame there will probably have, and where: it looks from every 25 m of its streets,
+            both ways, and of the roads that lead there, at 14:00. Traffic counts as usual, and the mirror of a car in reverse, which adds up to 450, not
+            at all. PROBABLY OVER THE DRAW LIMIT is a warning only: "drive" there counts the real ones.
             An area line can end with types and how often they come up. 0 leaves a type out, and types it doesn't name stay as they are:
               area oldtown 0,0 -> 90,60 ryokan=2 kura=0
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
@@ -117,6 +125,10 @@ static class Help
             It prints a sheet of pictures from the driving camera, each with the time of the drive, the place and the speed on it, and in words: how far,
             how fast, how much the car leaned, dipped and bounced, what it waited for, hits, and where it is now. It also says where the most draws and
             the most triangles were, counted every 2 seconds of the drive, and warns when a frame has more of them than it may. "shot" takes the places as they are written there.
+            It lists the longest stretches of 20 s and more where nothing new came into view, without the time that the car stood. New is a landmark, an
+            ordered lot, a crossing, water within 100 m, something that "stands" in land.txt, and a building of a model that wasn't seen in the last minute. It
+            counts from where it is a tenth as high as it is far away (a house from about 70 m), and not behind buildings or hills. A bend is nothing
+            new, and neither are trees, fields and things far away. Each line ends with what came next.
             --hand <inputs>       Instead of a place: <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>], and more after a comma.
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.

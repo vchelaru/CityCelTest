@@ -10,7 +10,8 @@ public sealed class EffectBuffers : IDisposable
     internal static readonly VertexDeclaration MarkDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
         new VertexElement(12, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 0));
     internal static readonly VertexDeclaration PuffDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1),
-        new VertexElement(16, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 2));
+        new VertexElement(16, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 2),
+        new VertexElement(24, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(28, VertexElementFormat.Color, VertexElementUsage.Color, 1));
     // Marks first take their strength off the picture's alpha, which stops at 0: that is the cap. Then the picture is darkened by what is left.
     static readonly BlendState Collect = new()
     {
@@ -207,6 +208,9 @@ public sealed class EffectBuffers : IDisposable
 
     /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>
     public System.Numerics.Vector3 WaterColor { set => _water.Color = value; }
+
+    /// <summary>Is it night? Then the small bits of a crash have another shader.</summary>
+    public bool Night { set => _shards.Night = value; }
 
     /// <summary>As WaterBuffers.Late.</summary>
     public float WaterLate { set => _water.Late = value; }
