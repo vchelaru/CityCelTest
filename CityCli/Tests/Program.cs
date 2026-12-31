@@ -417,7 +417,7 @@ static string TreeSwitch()
     return string.Join('\n', lines);
 }
 
-// For a tree and woods close by, the shadow of a tree alone, the wires between two poles, and a tree far away: how many pixels a wind that is switched off for them, no wind, a light one, and a storm change, and how many the storm changes in the next half a second.
+// For a tree and woods close by, the shadow of a tree alone, the wires between two poles, and a tree 600 m away: how many pixels a wind that is switched off for them, no wind, a light one, and a storm change, and how many the storm changes in the next half a second.
 static string Wind()
 {
     City.Open();
@@ -428,7 +428,7 @@ static string Wind()
     // where the shadow of its top falls, seen from above and beside it, so that the tree is not in the picture
     var sun = Daylight.SunPath.Light(14);
     var shade = new Microsoft.Xna.Framework.Vector3(-sun.X, -sun.Y, 0) * (7 / sun.Z);
-    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -175, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
+    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -600, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
     {
         var (name, model, eye, target) = look;
         pieces.Clear();
@@ -437,7 +437,7 @@ static string Wind()
         if (model == "") region.All.SelectMany(l => l.Sections).First().Wires.Add(new(160, 75, 160, 105));
         CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
         {
-            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 60, 150);
+            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 10000);
             g.Renderer.Clouds.Plan.Wires = (12, leans * 5);
             g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
             for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
