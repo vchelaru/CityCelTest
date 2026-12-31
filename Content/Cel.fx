@@ -723,6 +723,7 @@ struct BallOut
     float3 Normal : TEXCOORD0;
     float3 Light : TEXCOORD1;       // exhaust is a little gray
     float4 World : TEXCOORD2;       // w: 1 for steam, which is above the shadows, and 2 for that of a hood, whose shaded side is pale
+    float3 Shade : TEXCOORD3;
 };
 
 float3 BallAt(float3 n, float4 place, float kind, float radius)
@@ -730,12 +731,15 @@ float3 BallAt(float3 n, float4 place, float kind, float radius)
     return place.xyz - Eye + n * float3(1, 1, abs(kind - 3) < .5 ? .75 : 1) * radius;
 }
 
-BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2)
+// light, shade: of dust, which has the colors of its ground. Without alpha: those of the kind
+BallOut BallVS(float3 n : POSITION0, float4 place : TEXCOORD1, float2 info : TEXCOORD2, float4 light : COLOR0, float4 shade : COLOR1)
 {
     BallOut o;
     o.Clip = ToClip(BallAt(n, place, info.x, place.w));
     o.Normal = n;
     o.Light = abs(info.x - 1) < .5 ? float3(.88, .90, .93) : float3(1, 1, .99);
+    o.Shade = float3(.80, .84, .91);
+    if (light.a > .5) { o.Light = light.rgb; o.Shade = shade.rgb; }
     o.World = float4(BallAt(n, place, info.x, place.w) + Eye, (info.x > 1.5) + (info.x > 3.5));
     return o;
 }
@@ -756,7 +760,7 @@ float4 BallPS(BallOut i) : COLOR0
     float nl = dot(n, Sun);
     float lit = min(saturate((nl - .3) / max(fwidth(nl), .001) + .5), max(Sunlight(i.World.xyz, n, nl, true, true), min(i.World.w, 1))) * OverHills(i.World.xyz) * SunStrength;
     if (i.World.w > 1.5) lit = lerp(lit, 1, .6);
-    return float4(Aired(lerp(Tint(float3(.80, .84, .91), TintShade), Tint(i.Light, TintLight), lit), i.World.xyz), 1);
+    return float4(Aired(lerp(Tint(i.Shade, TintShade), Tint(i.Light, TintLight), lit), i.World.xyz), 1);
 }
 
 float4 BallInkPS(float air : TEXCOORD0) : COLOR0

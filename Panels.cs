@@ -19,6 +19,8 @@ static class Panels
         if (GumService.Default.IsInitialized) return;
         TextRuntime.UseFontOversampling = true;                                 // sharp numbers when the window is enlarged
         GumService.Default.Initialize(game);
+        // shapes and text come in turns in the dials and the key hints, and each change is a draw: Gum puts what doesn't overlap together, for the same pixels
+        RenderingLibrary.Graphics.Renderer.SiblingOrdering = RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance;
         RenderingLibrary.Graphics.Renderer.TextureFilter = Microsoft.Xna.Framework.Graphics.TextureFilter.Linear;          // the pictures of the cars are drawn smaller than they are
         GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
     }

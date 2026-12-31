@@ -7,7 +7,7 @@ namespace Effects;
 public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
-    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
+    public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, WheelDust, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
     public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
@@ -35,6 +35,11 @@ public sealed class CarEffects
     const float Slow = 2, Fast = 8;                         // m/s between which braking begins to smoke
     const float Town = 15, Open = 21;                       // and turning
 
+    const float DustRate = 34;                              // per second: puffs of a tire that stirs up the most
+    const float DustFrom = 3, DustFull = 22;                // m/s of a car from which its tires stir up dust, and at which they do most
+    const float DustSlide = 2, DustSpin = 9;                // and of a tire that slides or spins
+    const float DustFar = 100;                              // m from the driven car within which others do
+
     const float HitFrom = 3, HitFull = 10;                 // m/s that a hit takes or gives, from which it smokes and at which it smokes most. Head-on into a parked car: 19 and 65 km/h
     const float HitLasts = .9f;                             // seconds until the smoke of the hardest hit has ended
 
@@ -53,6 +58,8 @@ public sealed class CarEffects
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
     readonly float[] _hit = new float[1 + Most];            // what is left of a hit, 0 to 1, of the driven car and then of those others
+    readonly float[] _dust = new float[4 + 4 * Most];       // as _smoke, of dust
+    float[] _guestDust = [];                                // and of the cars of other players, 4 for each
     float _exhaust, _fumes;
     int _pipe, _cloud;                                      // whose turn it is, and puffs of the hood so far
     int _gear;
@@ -65,6 +72,9 @@ public sealed class CarEffects
     public Outlet[]? Pipes;
 
     public CarEffects(EffectSettings settings) => Settings = settings;
+
+    /// <summary>What a tire stirs up at a point, counted from Origin.</summary>
+    public Func<Vector2, Loose>? Ground;
 
     /// <summary>What everything here counts from.</summary>
     public Vector2 Origin => _origin;
@@ -117,6 +127,8 @@ public sealed class CarEffects
         Water.Clear();
         Shards.Clear();
         Array.Clear(_smoke);
+        Array.Clear(_dust);
+        Array.Clear(_guestDust);
         Array.Clear(_heat);
         Array.Clear(_shoved);
         Array.Clear(_hit);
@@ -165,6 +177,52 @@ public sealed class CarEffects
             puffs.Add(new(w.Position, w.Height), new(slide * .22f, .5f), PuffKind.Smoke, .45f + .35f * heat, (.08f + .27f * heat) * big, Time);
     }
 
+    /// <summary>0 to 1: how much dust a tire stirs up. speed: of the car over the ground, if this is one of its last wheels, which throw it up behind the car.</summary>
+    public static float DustStrength(in WheelContact w, float speed) =>
+        !w.Touches || w.Surface == Surface.Road ? 0 : Math.Max(Share(speed, DustFrom, DustFull), Share(w.Slide, DustSlide, DustSpin));
+
+    /// <summary>One step of the dust of a tire. The ground is looked up only when a puff is due.</summary>
+    void Dust(Puffs puffs, ref float due, in WheelContact w, float speed)
+    {
+        float much = Water.Rain > 0 ? 0 : DustStrength(w, speed);
+        due = much == 0 ? 0 : due + DustRate * Settings.WheelDust * much * (float)Car.Step;
+        if (due < 1 || Ground == null) return;
+        due = 0;
+        var loose = Ground(w.Position);
+        if (Leaves.Chance((uint)puffs.Made, 12) >= loose.Dust) return;
+        // what slides or spins throws it, and the car drags it along a little
+        var way = (w.Rolls * -w.Lengthwise + new Vector2(-w.Rolls.Y, w.Rolls.X) * w.Sideways) * .2f + w.Rolls * (speed * .15f);
+        puffs.Add(new(w.Position, w.Height), new(way, .5f + .5f * much), PuffKind.Smoke, .7f + .6f * much, .22f + .26f * much, Time, loose.Light, loose.Shade);
+    }
+
+    /// <summary>Dust of the cars of other players. While nothing hits them they only show where they are, so what their tires do is worked out from that.</summary>
+    void GuestDust(Car car, Movables things)
+    {
+        if (_guestDust.Length != things.Guests * 4) _guestDust = new float[things.Guests * 4];
+        for (int g = 0; g < things.Guests; g++)
+        {
+            int body = things.GuestAt(g);
+            var velocity = things.Motion(body).Velocity;
+            float speed = new Vector2(velocity.X, velocity.Y).Length();
+            if (things.IsAwake(body) || speed < DustFrom) continue;
+            var (at, turn) = things.Place(body, _origin);
+            if (Vector3.Distance(at, new(car.Latest.Position, car.Latest.Height)) > DustFar) continue;
+            var ahead = Vector3.Transform(Vector3.UnitX, turn);
+            var rolls = Vector2.Normalize(new(ahead.X, ahead.Y));
+            float along = velocity.X * rolls.X + velocity.Y * rolls.Y, aside = velocity.Y * rolls.X - velocity.X * rolls.Y;
+            var wheels = things.Kind(body).Wheels;
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                var p = at + Vector3.Transform(wheels[i], turn);
+                var ground = car.World.GroundAt(_origin + new Vector2(p.X, p.Y), p.Z + .5f);
+                Dust(Puffs.Others!, ref _guestDust[g * 4 + i], new(new(p.X, p.Y), ground.Height, ground.Surface, rolls, p.Z - ground.Height < .3f ? 1 : 0, aside, 0), Trails(i, along));
+            }
+        }
+    }
+
+    /// <summary>The speed of a car for the wheels that come last, and 0 for the others.</summary>
+    static float Trails(int wheel, float along) => wheel < 2 == along < 0 ? MathF.Abs(along) : 0;
+
     /// <summary>Marks and smoke of the cars that were hit, parked ones and those of the traffic: right after a hard hit, and while they slide sideways.</summary>
     void Shove(Movables things)
     {
@@ -185,7 +243,7 @@ public sealed class CarEffects
         for (int i = 4 + place * 4; i < 8 + place * 4; i++)
         {
             Marks.Add(i, default, UsualTire, 0, Time);
-            _smoke[i] = _heat[i] = 0;
+            _smoke[i] = _heat[i] = _dust[i] = 0;
         }
     }
 
@@ -208,6 +266,7 @@ public sealed class CarEffects
             int wheel = 4 + place * 4 + i;
             bool rubs = w.Slide >= Shoved;
             Marks.Add(wheel, w, UsualTire, rubs ? MarkStrength(w, Settings.MarkSensitivity) : 0, Time);
+            Dust(Puffs.Others!, ref _dust[wheel], w, 0);
             float smokes = rubs ? SmokeStrength(w, Settings.SmokeFrom * ShovedSmoke) : 0;
             ref float heat = ref _heat[wheel];
             if (heat == 0 && smokes > 0) _smoke[wheel] = 1;
@@ -238,11 +297,13 @@ public sealed class CarEffects
             float speed = car.Latest.Speed;
             Smoke(i, w, late, big, Math.Max(BrakeStrength(w, speed, late) * Settings.BrakeSmoke, CornerStrength(w, speed, late) * Settings.CornerSmoke), hit);
         }
+        for (int i = 0; i < wheels.Length; i++) Dust(Puffs, ref _dust[i], wheels[i], Trails(i, car.Latest.Speed));
         Water.Step(car, Settings, Time);
         if (car.Scrape is var (at, slides, off)) Shards.Scrape(at, slides, off, Settings);
         Shards.Step(car.World, _origin, car.Latest.Position);
         if (car.Things is { Awake: > 0 } things) Shove(things);
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
+        if (car.Things is { Guests: > 0 } others) GuestDust(car, others);
 
         var v = car.Values;
         var s = Drawn(car);

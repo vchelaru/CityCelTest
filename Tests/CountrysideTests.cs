@@ -18,6 +18,17 @@ public class CountrysideTests(ITestOutputHelper output)
     static Rect Land => City.Hubs[^1].Bounds;
     static Vector2 At(CarState s) => s.InWorld - Place.At;
 
+    /// <summary>Tires stir up dust where the ground is drawn as dirt or a dry field, and nowhere else. Its grid is coarser than the shapes, so their edges may differ.</summary>
+    [Fact]
+    public void Only_tracks_and_dry_fields_are_dusty()
+    {
+        var drawn = Enumerable.Range(0, Countryside.Tiles * Countryside.Tiles).SelectMany(k => Place.Tile(k % Countryside.Tiles, k / Countryside.Tiles))
+            .Select(s => (s.Color, At: s.Shape.Aggregate(Vector3.Zero, (sum, c) => sum + c.At) / s.Shape.Length)).ToLookup(s => s.Color, s => Place.Dusty(new(s.At.X, s.At.Y)));
+        float Share(string color) => drawn[color].Average(dusty => dusty ? 1f : 0);
+        foreach (string color in new[] { "dirt", "wheat", "stubble" }) Assert.True(Share(color) > .9f, $"{color}: {Share(color)}");
+        foreach (string color in new[] { "grass", "rice", "water", "litter", "bank" }) Assert.True(Share(color) < .1f, $"{color}: {Share(color)}");
+    }
+
     /// <summary>What a drive was like. Kick: the hardest push up, in g. Gap: the most that a wheel in the air was above the ground.</summary>
     sealed record Trip(bool Arrived, float Seconds, float Roll, float Off, float Kick, float Air, string Where);
 
