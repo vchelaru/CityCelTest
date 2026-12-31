@@ -9,5 +9,8 @@ paving  pave_stone
 wall    white wall_cream wood stone black
 roof    roof_gray roof_blue roof_brown black
 
+# What stands before its front wall and gives way.
+put     planter  -1.4 -0.4
+
 # It has a simpler model for the distance.
 far
