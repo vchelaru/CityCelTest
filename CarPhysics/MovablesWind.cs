@@ -27,7 +27,7 @@ public sealed partial class Movables
     /// <summary>Is that wind so strong that it takes the load off a truck, too?</summary>
     public bool Unloaded(int i) => Unloads > 0 && Wind.LengthSquared() >= Unloads * Unloads && Carried(i);
 
-    readonly float _lightest, _lightestStanding;        // the push for each square meter that moves nothing of any kind, and no parked car
+    readonly float _lightest, _lightestStanding;        // the push for each square meter that moves nothing of any kind, and nothing that stands in the world
     long _steps;
     readonly List<(float Far, int One)> _lifts = new(256);               // One: a body, or below 0 one of those that stand
     readonly List<Standing> _windy = new(256);          // that stand around the car, and where it was when they were asked for
