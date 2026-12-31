@@ -166,10 +166,26 @@ float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
     return bent * (v.z / length(bent)) - float3(0, 0, v.z);
 }
 
+// A building that is lower than its model, see Tall.cs. Where the roof begins there, and how much lower it is, in meters
+float2 Lower(float4 paint)
+{
+    float both = IsTree(paint) ? 0 : max(-paint.z, 0), top = floor(both / 1000);
+    return float2(top * .1 - .06, (both - top * 1000) * .1);
+}
+
+// The roof comes down, and the floors above it shrink to a point
+float3 Lowered(float3 v, float4 paint)
+{
+    float2 low = Lower(paint);
+    if (low.y <= 0 || v.z <= low.x - low.y) return v;
+    return v.z > low.x ? v - float3(0, 0, low.y) : 0;
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
     if (!IsTree(paint))
     {
+        v = Lowered(v, paint);
         float3 on = Turn(v, place.w, paint.w, lean);
         return paint.y < -.5 ? on + Waved(v, on, place, -paint.y, paint.z) : on;
     }
@@ -584,6 +600,8 @@ LineOut LineVS(LineIn i)
     float shown = max(i.N0.w > .5 && Contour < .5, dot(n0, v) * dot(n1, v) < 0);
 
     float ppm = PixelsPerMeter / dist;
+    float2 low = Lower(i.Paint);
+    if (low.y > 0 && i.Info.w * i.Info.w > low.x * 8) i.Info.w *= sqrt(1 - low.y / low.x);       // the edges of its walls count as shorter, too
     // Lines grow close up and thin out far away, but slower than the objects do.
     float width = (i.Info.z == 0 ? lerp(CarInside, CarContour, Contour) : abs(i.Info.z)) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * (Contour > .5 ? min(57 / dist, 1) : 1);      // the .35 begins at 57 m. From there the line around a car shrinks as the car does
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
@@ -604,7 +622,7 @@ LineOut LineVS(LineIn i)
     float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * (i.Info.x * 2 - 1) * width * .35;
     float4 c = i.Info.x < .5 ? da : db;
     c.xy += px / HalfViewport * c.w;
-    float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade);
+    float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade) * (dot(abs(a - b), 1) > 0);       // the last: not on a floor that is left out
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
     o.Edge = float4(i.Info.y * half0, width * .5, fade, i.Info.z < 0);
     o.Air = Thick(dist, Eye.z - v.z);
