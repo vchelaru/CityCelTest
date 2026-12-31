@@ -965,7 +965,7 @@ public sealed partial class CityGame : Game
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
-        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(_rain.Falls), Sky.Drifted, Haze.Wet);
+        (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(_rain.Falls), Sky.Drifted, Haze.OnClouds);
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
