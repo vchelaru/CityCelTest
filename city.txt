@@ -283,7 +283,7 @@ area houses -90,-60 -> 80,80 built=.6 apartment=0 townhouse=0 kura=1
 landmark shrine on Sando at 5 north
 
 # ================================================================ the castle town: short streets that never lead straight through, below the castle on its hill. Its sections are in towns/Jokamachi
-hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills
+hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills varied walls=wall_cream,white,wood,stone,black,wood_dark roofs=roof_gray,roof_blue,roof_brown,black
 
 center -50,85 dense=150 reach=330 trees=.8
 

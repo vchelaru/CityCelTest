@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Towns](towns.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Towns](towns.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Wrecks and damage](wrecks-and-damage.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-31-towns/jokamachi-before-after-2.jpg" width="360" alt="Jokamachi, 2 of 2: its houses chosen by a script (left, before) and by the word varied in the plan (right, after), 14:00"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Wrecks and damage](wrecks-and-damage.md)
 
 <a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="360" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-31-towns/jokamachi-uomachi-150-back-2100.jpg" width="360" alt="Jokamachi at night: the castle in its floodlights"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
