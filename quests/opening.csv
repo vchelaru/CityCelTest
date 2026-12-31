@@ -17,6 +17,8 @@ next_door,neighbors_house,look,,
 drive,neighbors_house,car,,oldhatch
 ,,traffic,,normal
 ,,fade,,in 1
+,,fail,Dad (worried),hit over 5: Be sure to drive safely!
+,,fail,Mom (worried),off the way over 100: Let's get there quickly!
 ,doctors_office,drive,,Drive to the doctor's office
 arrive,,wait,,0.5
 ,,look,,

@@ -304,7 +304,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();

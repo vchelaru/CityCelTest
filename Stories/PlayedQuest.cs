@@ -28,6 +28,15 @@ public abstract class QuestAction
     public virtual bool Drives => false;
 }
 
+/// <summary>What makes the player drive a part of the quest again. It holds from its row on, as long as the player drives.</summary>
+public abstract class QuestWatch : QuestAction
+{
+    /// <summary>Every frame of driving. True: it has happened.</summary>
+    public abstract bool Failed(Story story, float seconds);
+    /// <summary>What happens then, before the point of this row begins again.</summary>
+    public abstract QuestAction[] Then { get; }
+}
+
 /// <summary>A file of quests/: its rows, one after the other.</summary>
 public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
 {
