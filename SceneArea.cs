@@ -65,6 +65,8 @@ sealed class SceneRegion
     }
 
     public int Count => _built.Areas;
+    /// <summary>The ground of the squares from the last start, while the game starts.</summary>
+    public LandKept? Kept { get; set; }
     float Rise(int area) => area < _areas.Length ? (float)_areas[area].Rise : 0;
 
     public SteamOutlet[] Steam(int area) => area < _built.Region.Hubs.Count ? SteamOutlets.Of(_built.Region.Plan.Hubs[area].Name, _areas[area], (x, y) => _city.HeightAt(x, y) + (float)_areas[area].Rise).ToArray() : [];
@@ -169,6 +171,11 @@ sealed class SceneRegion
         if (area >= _areas.Length)
         {
             var tile = _built.Tiles![area - _areas.Length];
+            if (Kept is { } kept)
+            {
+                foreach (var m in new CityMesh(_city).Tile(_graphics, tile, kept)) yield return Fixed(m, true, 0);
+                yield break;
+            }
             foreach (var _ in tile.Steps()) yield return null;
             foreach (var m in new CityMesh(_city).Tile(_graphics, tile, atOnce)) yield return Fixed(m, true, 0);
             yield break;
