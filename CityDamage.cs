@@ -17,10 +17,8 @@ public sealed partial class CityGame
     Task<BentLook>? _bending;                                                // off the thread that draws, because it takes longer than a frame
     (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
 
-    float _fumes;
-
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, LostParts.Part[] Lost);
+    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost);
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -89,7 +87,7 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, LostParts.Of(bend, car, before, null));
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null));
     }
 
     internal void Repair()
@@ -156,26 +154,12 @@ public sealed partial class CityGame
         _dressed = null;
     }
 
-    /// <summary>Steam from the hood of a car in a bad state: clouds of a few puffs each, that swell while they rise and then get thin.</summary>
-    void Fume(Car car)
+    /// <summary>Exhaust from the pipes as they are drawn, and steam from the hood of a car in a bad state.</summary>
+    void Smoke(Car car)
     {
         const float from = 50;                                           // condition
-        if (Damaged is not { } d || d.Condition >= from) return;
-        float bad = 1 - d.Condition / from;
-        _fumes += (5 + 3 * bad + MathF.Abs(car.Latest.Speed)) * (float)CarPhysics.Car.Step;             // closer together the faster it goes, so that they stay one cloud
-        if (_fumes < 1) return;
-        _fumes = 0;
-        var s = car.Latest.Drawn(car.Values);
-        var (sin, cos) = MathF.SinCos(s.Heading);
-        float ahead = car.Values.Length * .40f, left = car.Values.Width * .3f;       // to one side, so that the road ahead stays in view
-        // it leaves with the car, and the air stops it
-        Vector3 at = new(s.Position.X + ahead * cos - left * sin, s.Position.Y + ahead * sin + left * cos, s.Height + car.Values.SideHeight), way = new(cos * s.Speed * .9f, sin * s.Speed * .9f, 1.5f + .6f * bad);
-        for (int k = 0; k < 3; k++)
-        {
-            var (y, x) = MathF.SinCos(_cloud++ * 2.4f);
-            _effects.Puffs.Add(at + new Vector3(x, y, .6f * k / 3) * .11f, way + new Vector3(x, y, 0) * .25f, PuffKind.Wisp, .9f + .5f * bad, (.10f + .10f * bad) * (1 - .15f * k), _effects.Time);
-        }
+        (_effects.Sag, _effects.Pipes) = (Damaged?.Sag ?? default, Damaged?.Pipes);
+        _effects.Step(car);
+        if (Condition < from) _effects.Fume(car, 1 - Condition / from);
     }
-
-    int _cloud;                                                          // puffs of the hood so far
 }

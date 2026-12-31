@@ -12,6 +12,9 @@ public sealed class EffectSettings
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
 
+/// <summary>The end of a tailpipe on the car, and the way that it points.</summary>
+public readonly record struct Outlet(Vector3 At, Vector3 Way);
+
 /// <summary>
 /// Tire marks, tire smoke and exhaust of one car, and marks and smoke of the cars that it shoves. They come only from what the tires and the engine report after each step of the
 /// physics, so anything that makes a tire slide or presses it down shows, whatever the cause. No graphics.
@@ -45,10 +48,16 @@ public sealed class CarEffects
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
     readonly float[] _hit = new float[1 + Most];            // what is left of a hit, 0 to 1, of the driven car and then of those others
-    float _exhaust;
+    float _exhaust, _fumes;
+    int _pipe, _cloud;                                      // whose turn it is, and puffs of the hood so far
     int _gear;
     long _steps;
     Vector2 _origin;                                        // the car's, which everything here counts from too
+
+    /// <summary>How the body hangs on bent springs, added to its roll and pitch.</summary>
+    public Vector2 Sag;
+    /// <summary>The ends of the pipes of a car that was hit. Null: where its file has them.</summary>
+    public Outlet[]? Pipes;
 
     public CarEffects(EffectSettings settings) => Settings = settings;
 
@@ -218,17 +227,46 @@ public sealed class CarEffects
         else for (int i = 0; i < Most; i++) if (_shoved[i] > 0) End(i);
 
         var v = car.Values;
-        var s = car.Latest.Drawn(v);
+        var s = Drawn(car);
         float effort = Math.Clamp(s.Rpm / v.Redline, 0, 1) * s.Gas;
         _exhaust += (IdleRate + (FullRate - IdleRate) * effort) * Settings.ExhaustAmount * dt;
         if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;
         _gear = s.Gear;
         if (_exhaust < 1) return;
-        var body = Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading);       // as the body is drawn, however far it leans
-        var at = new Vector3(s.Position, s.Height) + Vector3.Transform(new(-v.ExhaustBack, -v.ExhaustRight, v.ExhaustHeight), body);
-        var ahead = Vector3.Transform(Vector3.UnitX, body);
+        var body = Body(s);
+        var along = Vector3.TransformNormal(Vector3.UnitX, body) * (s.Speed * .35f) + new Vector3(0, 0, .22f);
         for (; _exhaust >= 1; _exhaust--)
-            Puffs.Add(at, ahead * (s.Speed * .35f - .5f - 1.3f * effort) + new Vector3(0, 0, .22f), PuffKind.Exhaust,
-                .45f + .15f * effort, .06f + .05f * effort, Time);
+        {
+            // the pipes take turns, so that a car with two doesn't smoke twice as much
+            _pipe = (_pipe + 1) % (Pipes?.Length ?? v.ExhaustRight.Length);
+            var pipe = Pipes?[_pipe] ?? new(v.Exhaust(_pipe), -Vector3.UnitX);
+            Puffs.Add(Vector3.Transform(pipe.At, body), along + Vector3.TransformNormal(pipe.Way, body) * (.5f + 1.3f * effort), PuffKind.Exhaust, .45f + .15f * effort, .06f + .05f * effort, Time);
+        }
+    }
+
+    CarState Drawn(Car car) => (car.Latest with { Pitch = car.Latest.Pitch + Sag.Y, Roll = car.Latest.Roll + Sag.X }).Drawn(car.Values);
+
+    /// <summary>From the car to the world, as the body is drawn, however far it leans.</summary>
+    static Matrix4x4 Body(in CarState s) => Matrix4x4.CreateRotationX(s.Roll) * Matrix4x4.CreateRotationY(s.Pitch) * Matrix4x4.CreateRotationZ(s.Heading) * Matrix4x4.CreateTranslation(new(s.Position, s.Height));
+
+    /// <summary>One step of the steam from the hood: clouds of a few puffs each, that swell while they rise and then get thin.</summary>
+    /// <param name="bad">0 to 1.</param>
+    public void Fume(Car car, float bad)
+    {
+        _fumes += (5 + 3 * bad + MathF.Abs(car.Latest.Speed)) * (float)Car.Step;             // closer together the faster it goes, so that they stay one cloud
+        if (_fumes < 1) return;
+        _fumes = 0;
+        var v = car.Values;
+        var s = Drawn(car);
+        var body = Body(s);
+        // to one side, so that the road ahead stays in view
+        var at = Vector3.Transform(new(v.Length * .40f, v.Width * .3f, v.SideHeight), body);
+        // it leaves with the car, and the air stops it
+        var way = Vector3.TransformNormal(Vector3.UnitX, body) * (s.Speed * .9f) + new Vector3(0, 0, 1.5f + .6f * bad);
+        for (int k = 0; k < 3; k++)
+        {
+            var (y, x) = MathF.SinCos(_cloud++ * 2.4f);
+            Puffs.Add(at + new Vector3(x, y, .6f * k / 3) * .11f, way + new Vector3(x, y, 0) * .25f, PuffKind.Wisp, .9f + .5f * bad, (.10f + .10f * bad) * (1 - .15f * k), Time);
+        }
     }
 }

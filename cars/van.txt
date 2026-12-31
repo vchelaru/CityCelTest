@@ -33,7 +33,7 @@ roof_ahead        0.68    # 0 to 1    to here ahead of it,
 roof_width        0.88    # 0 to 1    in half widths,
 side_height       1.05    # m         and the sides, as long and wide as the car, up to the windows
 exhaust_back      2.14    # m         end of the tailpipe: behind the middle of the model,
-exhaust_right     0.5     # m         to the right,
+exhaust_right     0.5     # m         to the right, one number for each pipe,
 exhaust_height    0.24    # m         and above the ground
 camera_distance   7.6     # m         how far behind the car the camera follows
 camera_height     3.3     # m
