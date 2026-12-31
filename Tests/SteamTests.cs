@@ -8,11 +8,12 @@ public class SteamTests
 {
     static readonly SteamOutlet Chimney = new(new(10, 20, 17), 1, Vector2.Zero, 0, 7), Pool = new(new(0, 0, 1), 1, new(30, 10), MathF.PI / 2, 8);
     static readonly Vector3 Eye = new(-20, 0, 2);
+    static readonly Vector2 Light = 3.6f * Vector2.Normalize(new(1, .4f));
 
-    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true)
+    static PuffCopy[] At(float time, SteamOutlet outlet, float amount = 1, Vector3? eye = null, bool seen = true, Vector2? wind = null)
     {
         var copies = new PuffCopy[2048];
-        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, eye ?? Eye, (_, _) => seen)];
+        return copies[..Steam.Write(new[] { outlet }, copies, time, amount, wind ?? Light, eye ?? Eye, (_, _) => seen)];
     }
 
     /// <summary>One puff followed through its life: its number stays the same.</summary>
@@ -95,11 +96,21 @@ public class SteamTests
     public void All_puffs_stay_inside_the_ball_that_is_checked_against_the_view()
     {
         foreach (var o in new[] { Chimney, Pool, Chimney with { Strength = .35f } })
+            foreach (var wind in new[] { default, Light, Light * 28 })
             for (float t = 0; t < 20; t += .37f)
             {
-                var (center, radius) = Steam.Around(o);
-                Assert.All(At(t, o), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
+                var (center, radius) = Steam.Around(o, wind);
+                Assert.All(At(t, o, wind: wind), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
             }
+    }
+
+    [Fact]
+    public void Steam_goes_straight_up_in_still_air_and_leans_the_way_the_wind_blows()
+    {
+        Vector2 Top(Vector2 wind) => At(33, Chimney, wind: wind).OrderByDescending(p => p.Place.Z).Take(12).Aggregate(Vector2.Zero, (sum, p) => sum + new Vector2(p.Place.X - 10, p.Place.Y - 20) / 12);
+        Assert.InRange(Top(default).Length(), 0, 1);
+        Assert.InRange(Top(new(0, -3.6f)).Y, -6, -3);
+        Assert.InRange(Top(new(-100, 0)).X, -32, -15);
     }
 
     [Fact]

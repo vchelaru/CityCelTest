@@ -19,7 +19,9 @@ public struct Copy(Vector4 place, Vector4 paint = default, float lean = 0)
     public static Vector4 Leaning(float east, float north, int sizes = 0, float far = 1) => new(-far, east, north, sizes);
     /// <summary>In place of east: it floats, and moves with the water, see Afloat in Cel.fx.</summary>
     public const float Floats = 16;
-    readonly bool Leans => Paint.X < -.5f && Paint.Y != Floats && (Paint.Y != 0 || Paint.Z != 0);
+    /// <summary>The same for what no wind bends, such as rocks.</summary>
+    public const float Stiff = 32;
+    readonly bool Leans => Paint.X < -.5f && Paint.Y < Floats && (Paint.Y != 0 || Paint.Z != 0);
 
     /// <summary>The same copy, counted from another point.</summary>
     public readonly Copy By(Vector3 shift) => new(Place + new Vector4(shift, 0), Paint, Lean);
@@ -108,7 +110,7 @@ public sealed class Batch
     internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
     {
         if (_wide == 0) (_box, _wide) = (Box, Model.Wide > 0 ? Math.Max(Model.Wide, Math.Max(Far?.Wide ?? 0, Farthest?.Wide ?? 0)) : new Vector2(Math.Max(Box.Max.X, -Box.Min.X), Math.Max(Box.Max.Y, -Box.Min.Y)).Length());
-        float slope = Model.Wide > 0 ? 5 * (MathF.Abs(tree.Paint.Y) + MathF.Abs(tree.Paint.Z)) : 0;           // its trunks stand up to 5 m from the middle
+        float slope = Model.Wide > 0 && tree.Paint.Y < Copy.Floats ? 5 * (MathF.Abs(tree.Paint.Y) + MathF.Abs(tree.Paint.Z)) : 0;           // its trunks stand up to 5 m from the middle
         float high = _box.Max.Z * (Model.Wide > 0 ? (float)LandTrees.Highest : 1) + slope, low = _box.Min.Z - slope;
         return (new(0, 0, (high + low) / 2), new(_wide, _wide, (high - low) / 2));
     }
@@ -345,10 +347,12 @@ public sealed class CelRenderer : IDisposable
     internal readonly FarBoxes Towns;
     /// <summary>What they turn to with the distance, and w: how far, 0 to 1.</summary>
     public Vector4 TownColor { get; set; }
+    /// <summary>How the wind moves the plants in the next pictures.</summary>
+    public Sway Sway { get; set; }
     /// <summary>Null: a sky without clouds.</summary>
     public Clouds? Clouds { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -405,6 +409,7 @@ public sealed class CelRenderer : IDisposable
         Towns = new FarBoxes(device, fx);
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
+        (_breeze, _rhythm, _swayEnds) = (p["Breeze"], p["Rhythm"], p["SwayEnds"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
@@ -511,8 +516,12 @@ public sealed class CelRenderer : IDisposable
         FitCascades(view, projection);
         Array.Clear(_old);
         if (small == null) _far.Choose(new(_lightView, _origin, batches, Hills.Shown, _night), _culling.Ends(viewProjection, eye), _cascades, _old);
-        _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves
-        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old), Hills, small);
+        _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves, and what grows bends close to the eye
+        _eye.SetValue(eye);
+        _breeze.SetValue(Sway.Breeze);
+        _rhythm.SetValue(Sway.Rhythm);
+        _swayEnds.SetValue(Sway.Ends);
+        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
@@ -567,7 +576,6 @@ public sealed class CelRenderer : IDisposable
         _near.SetValue(start);
         _depths.SetValue(Depths(start, projection.M43 / (projection.M33 + 1)));
         _cascadeParam.SetValue(_cascades);
-        _eye.SetValue(eye);
         _ppm.SetValue(projection.M22 * vp.Height / 2);
         _half.SetValue(new Vector2(vp.Width, vp.Height) / 2);
         _scale.SetValue(small == null ? vp.Height / 720f * (Stage.Now?.Lines ?? 1) : Super * .8f * _device.PresentationParameters.BackBufferHeight / 720f);      // lines nearly as wide as in the main picture

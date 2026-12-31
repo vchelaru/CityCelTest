@@ -101,6 +101,26 @@ float3 Afloat(float3 v, float turn)
     return float3(v.xy + lean * v.z, v.z - dot(v.xy, lean) + .07 * sin(Tides.w * 2 + turn * 7));
 }
 
+// The wind in what grows, see Sway.cs. xy: how far a tree leans, for each meter that it is high, z: how much of that it swings, w: how much more low plants bend
+float4 Breeze;
+float3 Rhythm;                      // angles that only grow: two of the swinging, and the gusts
+float2 SwayEnds;                    // 1 / meters over which it fades out, and the meters from the eye where all is still
+
+// up: how high above the foot of its own trunk a point is, which stands at foot. How far the wind moves it. closer: it counts as so many times farther away, see Copy.Leaning.
+float3 Swayed(float up, float3 foot, float closer)
+{
+    float much = saturate((SwayEnds.y - distance(foot, Eye) * max(closer, 1)) * SwayEnds.x);
+    if (much <= 0 || up <= 0) return 0;
+    // Each has times of its own, from where it stands. Whole numbers over 1024 m, so that they stay when the origin moves, see Car.Near
+    float2 own = frac(float2(dot(foot.xy, float2(137, 211)), dot(foot.xy, float2(-157, 89))) / 1024) * 6.2831853;
+    float gust = 1 + .35 * sin(Rhythm.z - dot(foot.xy, float2(11, 7)) * 6.2831853 / 1024);                      // they run over the land
+    // a trunk is stiff at its foot, and grass bends all along
+    float low = closer > 1.05, bends = up * up / (up + lerp(2, .2, low)) * lerp(1, Breeze.w, low) * gust * much;
+    float2 aside = Breeze.xy * (1 + Breeze.z * (.65 * sin(Rhythm.x + own.x) + .35 * sin(Rhythm.y + own.y))) + float2(-Breeze.y, Breeze.x) * (Breeze.z * .4 * sin(Rhythm.y + own.x));
+    float3 bent = float3(aside * bends, up);
+    return bent * (up / length(bent)) - float3(0, 0, up);             // it gets no longer
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
     if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
@@ -114,8 +134,10 @@ float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
     else if (grown.y < .1) v.z = 0;
     sincos(place.w, s, c);
     float3 turned = float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
-    if (paint.y > 15) return Afloat(turned, place.w);
-    turned.z += dot(float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c), paint.yz);
+    if (paint.y > 15) return paint.y > 31 ? turned : Afloat(turned, place.w);
+    middle = float2(middle.x * c - middle.y * s, middle.x * s + middle.y * c);
+    turned += Swayed(v.z, place.xyz + float3(middle, 0), -paint.x);
+    turned.z += dot(middle, paint.yz);
     return turned;
 }
 

@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -407,6 +407,58 @@ static string TreeSwitch()
     }
     FarMaps.AllAtOnce = false;
     return string.Join('\n', lines);
+}
+
+// For a tree, woods and grass close by, the shadow of a tree alone, a rock, and a tree far away: how many pixels a wind that is switched off for plants, no wind, a light one, and a storm change, and how many the storm changes in the next half a second.
+static string Wind()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pieces = region.All.SelectMany(l => l.Sections).First().Pieces;
+    var middle = new Microsoft.Xna.Framework.Vector3(160, 90, 0);
+    // where the shadow of its top falls, seen from above and beside it, so that the tree is not in the picture
+    var sun = Daylight.SunPath.Light(14);
+    var shade = new Microsoft.Xna.Framework.Vector3(-sun.X, -sun.Y, 0) * (7 / sun.Z);
+    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -175, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
+    {
+        var (name, model, eye, target) = look;
+        pieces.Clear();
+        pieces.Add(new(model, 160, 90, 0, 20));
+        CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
+        {
+            g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 60, 150);
+            g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
+            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
+            g.Drive(default, 1 / 60f);
+            return true;
+        });
+        var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+        CityGame.Take(new CityRuns([Of(0, 25, 0), Of(0, 25, 0), Of(.02f, 0, 0), Of(.02f, 3.6f, 0), Of(.02f, 25, 0), Of(.02f, 25, 60)], "out", 14, p => pictures.Add(p)) { City = region, Picture = Path.Combine("out", "wind.png") });
+        // the first picture after a load can differ in a pixel, so it doesn't count
+        int Differ(int a, int b) => pictures[a + 1].Zip(pictures[b + 1]).Count(p => Math.Abs(p.First.R - p.Second.R) + Math.Abs(p.First.G - p.Second.G) + Math.Abs(p.First.B - p.Second.B) > 12);
+        return $"{name} {Differ(0, 1)} {Differ(0, 2)} {Differ(0, 3)} {Differ(3, 4)}";
+    }));
+}
+
+static string WindLook(string[] a)
+{
+    City.Open();
+    float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+    var at = a[1].Split(',').Select(N).ToArray();
+    CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at[2], In: a[0], Talk: g =>
+    {
+        g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
+        for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f, wind);
+        g.Drive(default, 1 / 60f);
+        return true;
+    });
+    int n = 0;
+    CityGame.Take(new CityRuns(a[3..].Select(w => w.Split(':')).Select(w => Of(N(w[0]), N(w[1]))).ToArray(), "out", 14, p =>
+    {
+        File.WriteAllBytes(a[2] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray());
+    }) { Picture = Path.Combine("out", "wind.png") });
+    return "ok";
 }
 
 // Woods of one sort from their shaded side, from 330, 900 and 1400 m away: how bright they are on average with the light models that are drawn there, and with the full ones, in hundredths.
@@ -949,8 +1001,8 @@ static void PressKey(CityGame game, Microsoft.Xna.Framework.Input.Keys key, doub
     game.RunOneFrame();
 }
 
-// A panel with sliders: its key, its first thumb dragged to the end, a click on Reset, and the key again.
-static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, float reset)
+// A panel with sliders: its key, its first thumb dragged to the end, a click on the track over each mark, one on Reset, and the key again.
+static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.Framework.Input.Keys key, SliderPanel panel, Func<object> now, System.Numerics.Vector2 reset, Action<string> picture)
 {
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
@@ -959,7 +1011,7 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         ((Mouse)(object)mouse).At = new(x, y);
         foreach (var button in buttons) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); }
     }
-    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); }
+    void See(string name) { game.RunOneFrame(); lines.Add($"{of}, {name}: open {panel.Open}, {panel.Numbers} | {now()}"); picture($"{of} {name}"); }
     PressKey(game, key);
     try
     {
@@ -969,7 +1021,13 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
-        At(1019, reset, "", "PrimaryPush", "PrimaryClick", "");
+        foreach (var m in panel.Marks())
+        {
+            lines.Add(FormattableString.Invariant($"{of}, marks: {m.Name} {m.Left:0.0} {m.Right:0.0} {m.Thumb:0.0}"));
+            At((m.Left + m.Right) / 2, m.Top - 18, "", "PrimaryPush", "PrimaryClick", "");
+            See(m.Name);
+        }
+        At(reset.X, reset.Y, "", "PrimaryPush", "PrimaryClick", "");
         See("reset");
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
@@ -1067,6 +1125,10 @@ static string Story(string[] folder)
     {
         lines.Add($"{name}: {game.StoryView.Seen}");
         lines.Add($"keys at {name}: {game.ShowsKeys}");
+        Picture(name);
+    }
+    void Picture(string name)
+    {
         if (folder.Length == 0) return;
         game.RunOneFrame();                                                     // the picture is that of the frame before
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png"));
@@ -1076,8 +1138,8 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
-    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, 396);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, 346);
+    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");

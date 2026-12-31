@@ -299,7 +299,7 @@ public sealed partial class CityGame : Game
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!.Sky);
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!);
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -738,7 +738,7 @@ public sealed partial class CityGame : Game
         MovePeople(Traffic.Player.Of(car));
         Smoke(car);
         Session?.Step(car);
-        Sky.Step((float)CarPhysics.Car.Step);                                              // with the car, so that a recorded drive has the same clouds
+        Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
         Blow();
     }
 
@@ -931,6 +931,7 @@ public sealed partial class CityGame : Game
         _renderer.Haze = Haze.Now;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted) = (Sky.Now, Sky.Drifted);
+        _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung);
         _renderer.SetTime(_day.Hour, _day.Look);
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour);
         if (Stage.Now != null) rays = 0;

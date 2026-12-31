@@ -157,7 +157,7 @@ sealed class SceneRegion
             for (int i = 0; i < copies.Length; i++)
             {
                 var t = things[numbers[name][i]];
-                copies[i] = new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(LandThings.Floating(name) ? Copy.Floats : 0, 0, t.Sizes, farther));
+                copies[i] = new(new Vector4((float)(t.X - from.X), (float)(t.Y - from.Y), (float)t.Z, (float)(t.Turn * Math.PI / 180)), Copy.Leaning(LandThings.Floating(name) ? Copy.Floats : LandThings.Stops(name) ? Copy.Stiff : 0, 0, t.Sizes, farther));
             }
             yield return (name, new Batch(model, copies, true, part: true, cell: 50, trees: true) { From = from, Far = far, FarShadows = CelRenderer.CascadeCount, ShadowMaps = 2, Small = true });
         }

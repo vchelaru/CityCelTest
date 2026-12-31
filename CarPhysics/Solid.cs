@@ -10,6 +10,10 @@ public sealed class Solid
     public readonly Vector3[] Corners;
     internal readonly int[][] Faces;                 // corners, counterclockwise from outside
     internal readonly Vector3[] Normals;
+    readonly float[] _areas;
+    /// <summary>In square meters: it never looks larger than this, from anywhere.</summary>
+    public readonly float Largest;
+    readonly Vector3[] _middles;                      // of each face
     internal readonly (int A, int B)[] Edges;
     internal readonly Vector3[] Ways;                // directions of the edges, each once
     /// <summary>Resistance to turning around x, y and z, for each kilogram.</summary>
@@ -43,6 +47,9 @@ public sealed class Solid
 
         Corners = Array.ConvertAll(corners, c => c - Center);
         Normals = Array.ConvertAll(Faces, f => Normal(Corners, f));
+        _areas = Array.ConvertAll(Faces, f => Enumerable.Range(1, f.Length - 2).Sum(i => Vector3.Cross(Corners[f[i]] - Corners[f[0]], Corners[f[i + 1]] - Corners[f[0]]).Length() / 2));
+        Largest = _areas.Sum() / 2;
+        _middles = Array.ConvertAll(Faces, f => f.Aggregate(Vector3.Zero, (sum, c) => sum + Corners[c]) / f.Length);
         Radius = Corners.Max(c => c.Length());
         (Long, Wide) = (Corners.Max(c => MathF.Abs(c.X)), Corners.Max(c => MathF.Abs(c.Y)));
         Inner = Faces.Select((f, i) => Vector3.Dot(Normals[i], Corners[f[0]])).Min();
@@ -54,6 +61,20 @@ public sealed class Solid
             if (!ways.Any(w => MathF.Abs(Vector3.Dot(w, way)) > .9999f)) ways.Add(way);
         }
         Ways = ways.ToArray();
+    }
+
+    /// <summary>How large it is in square meters, seen along this way, and the middle of that, from its center of mass. way: in its own directions, 1 long.</summary>
+    public (float Area, Vector3 Middle) Seen(Vector3 way)
+    {
+        float area = 0;
+        Vector3 middle = default;
+        for (int i = 0; i < Faces.Length; i++)
+        {
+            float shows = _areas[i] * MathF.Abs(Vector3.Dot(Normals[i], way)) / 2;      // each spot is on one face in front and one behind
+            area += shows;
+            middle += _middles[i] * shows;
+        }
+        return (area, middle / area);
     }
 
     static Vector3 Normal(Vector3[] c, int[] f) => Vector3.Normalize(Vector3.Cross(c[f[1]] - c[f[0]], c[f[2]] - c[f[0]]));
