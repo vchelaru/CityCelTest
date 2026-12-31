@@ -35,8 +35,8 @@ public sealed class RainBuffers : IDisposable
         _places?.Dispose();
     }
 
-    /// <summary>For the next picture. As Rain.Write. color: of the drops in the light of now.</summary>
-    public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color)
+    /// <summary>For the next picture. As Rain.Write, and Rain.OnCar with skin and body. color: of the drops in the light of now.</summary>
+    public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color, System.Numerics.Vector3 rides, RainSkin? skin, System.Numerics.Matrix4x4 body)
     {
         if (_lines.Length != Rain.Most(plan))
         {
@@ -44,7 +44,8 @@ public sealed class RainBuffers : IDisposable
             _lines = new RainLine[Rain.Most(plan)];
             _places = _lines.Length == 0 ? null : new DynamicVertexBuffer(_device, LineLook, _lines.Length, BufferUsage.WriteOnly);
         }
-        _count = rain.Write(_lines, plan, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late);
+        _count = rain.Write(_lines, plan, eye.ToNumerics(), ahead.ToNumerics(), origin, roofs, car, late, rides);
+        if (skin != null) _count += rain.OnCar(_lines.AsSpan(_count), plan, eye.ToNumerics(), skin, body, roofs, late);
         if (_count == 0) return;
         _places!.SetData(_lines, 0, _count, SetDataOptions.Discard);
         _color.SetValue(new Vector4(color, 1));

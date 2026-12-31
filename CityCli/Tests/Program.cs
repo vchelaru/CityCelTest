@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "map-click" ? (MapClick(order[2..]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -483,11 +483,18 @@ static string RainLook(string[] a)
     float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     var region = City.Build();
     int n = 0;
-    CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 3 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
+    CityGame.Take(new CityRuns(a[2..].Select(w => w.Split('|')).Select(w => Spot.Read(w[0], region) with { Beside = w.Length > 5 ? new(N(w[3]), N(w[4]), N(w[5])) : null, Talk = g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(N(w[2]))) with { Rain = N(w[1]) });
         g.BeginRain();
-        for (int i = 0; i < 30; i++) g.Drive(default, 1 / 60f);
+        // a speed in km/h may come last
+        float way = g.Car.Heading;
+        float Straight() => Math.Clamp((way - g.Car.Heading) * 3, -1, 1);
+        float fast = w.Length is 4 or 7 ? N(w[^1]) / 3.6f : 0;
+        if (fast > 0) g.ChangeTo("sports");
+        for (int i = 0; i < 1200 && g.Car.Speed < fast; i++) g.Drive(new(1, Straight()), 1 / 60f);
+        for (int i = 0; i < 30; i++) g.Drive(fast > 0 ? new(g.Car.Speed < fast ? 1 : 0, Straight()) : default, 1 / 60f);
+        if (fast > 0) Console.Error.WriteLine(g.Status);
         return true;
     } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
     return "ok";
@@ -502,6 +509,7 @@ static string RainCost(string[] a)
     CityGame.Take(new CityRuns([Spot.Read(a[0], region) with { Talk = g =>
     {
         lines.AddRange(g.RainCosts([.. a[1..].Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture))]));
+        lines.AddRange(g.HitCosts());
         return true;
     } }], "out", 14, _ => { }) { Picture = Path.Combine("out", "rain.png") });
     return string.Join('\n', lines);
@@ -606,6 +614,35 @@ static string Smoke()
     var shot = new CityRuns.Shot("", "", 104, 48, 0, 4.6f, 1, Seconds2: 1, Throttle2: -1, Beside: new(-6, 4.5f, 2.4f));
     CityGame.Take(new CityRuns(new[] { shot }, "out", 14, pixels => picture = pixels) { City = region, Picture = Path.Combine("out", "smoke.png") });
     return Enumerable.Range(430, 130).Sum(y => Enumerable.Range(780, 220).Count(x => picture[y * 1280 + x] is var c && c.R < 45 && c.G is > 90 and < 125 && c.B is > 100 and < 140)).ToString();
+}
+
+// Two tracks of tires in the water that cross on a road, from above: how much the most changed pixel changes, in percent of the usual one. And how many change.
+static string TireWaterCross()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    CityRuns.Shot With(float strength) => new("", "", 104, 48, 0, Eye: new(112, 45, 8), Target: new(112, 48, 0), Talk: g =>
+    {
+        (g.Renderer.Clouds!.Plan.Rain.Drops, g.Renderer.Clouds.Plan.Rain.Splashes, g.CarEffects.Settings.StreakStrength) = (0, 0, strength);
+        g.Sky.Begin(g.Sky.Now with { Rain = 1 });
+        g.BeginRain();
+        var (water, from) = (g.CarEffects.Water, g.Car.InWorld - g.Car.Position);
+        water.Clear();
+        water.Rain = 1;
+        void Roll(int wheel, System.Numerics.Vector2 at, System.Numerics.Vector2 way)
+        {
+            for (float s = -2; s <= 2; s += .25f) water.Tracks.Add(wheel, new(at + way * s - from, 0, CarPhysics.Surface.Road, way, 1, 0, 0), .6f, 1, g.CarEffects.Time);
+        }
+        Roll(0, new(112, 48), new(1, 0));
+        Roll(1, new(112, 48), new(0, 1));
+        return true;
+    });
+    CityGame.Take(new CityRuns([With(0), With(0), With(.4f)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "water.png") });
+    // the first picture after a load can differ in a pixel, so it doesn't count
+    var changes = pictures[1].Zip(pictures[2], (a, b) => b.R + b.G + b.B - a.R - a.G - a.B).Where(d => d > 20).Order().ToArray();
+    return changes.Length == 0 ? "0 0" : $"{changes[^20] * 100 / changes[changes.Length / 2]} {changes.Length}";
 }
 
 // A shop, and the car before it with a strip of white dust between them. By how many percent the dust veils the lines of the shop, its walls right beside those lines, and the line around the roof of the car.

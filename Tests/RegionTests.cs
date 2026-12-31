@@ -36,8 +36,9 @@ public class RegionTests(ITestOutputHelper output)
 
     static Landscape OnFiles()
     {
+        Kept.Only = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "land.txt"));        // other tests make small lands at the same time
         Kept.Folder = Path.Combine(AppContext.BaseDirectory, "Content", "Land");
-        return new(new Land(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "land.txt"))));
+        return new(new Land(Kept.Only));
     }
 
     [Fact]
