@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,7 +11,7 @@ using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
 
-/// <summary>Playing with others: the city belongs to whoever hosts, and up to two more join with that computer's address and the code it shows. No socket is there before somebody chooses Host or Join.</summary>
+/// <summary>Playing with others: the city belongs to whoever hosts, and up to two more join from the list of the games at home, or with that computer's address and, from outside, the code it shows. No socket is there before somebody chooses Host or Join.</summary>
 public sealed partial class CityGame
 {
     const string Basic = "cars/kei.txt";                                 // what somebody drives who joins
@@ -31,7 +30,12 @@ public sealed partial class CityGame
     bool _arrives;                                                       // it has joined, and is not beside the host yet
     Task<IPAddress[]>? _looksUp;
     int _portTo;
-    string? _address;                                                    // of this computer, once somebody wants to see it
+    Search? _search;                                                     // while the list of games is open
+    Task<Home>? _reads;                                                  // the networks, at the host
+    double _readsAt;
+    string _networks = "";                                               // as they were recorded last
+    (SocketAddress To, string By, bool Code)? _asks;                     // the last try to join: where, how it was chosen, and whether it sent a code
+    bool _wantsCode;
     readonly List<string> _why = [];                                     // why a game is over or didn't begin
     PortBlocked? _blocked;                                               // the last try to host
     (string Text, double Until)? _notice;
@@ -49,7 +53,6 @@ public sealed partial class CityGame
     bool ITogether.On => Together;
     string[] ITogether.Typed { get; } = ["", "", ""];
     string Typed(int what) => ((ITogether)this).Typed[what];
-    Action? ITogether.ShowAddress => _party is Host && _address == null ? () => _address = Addresses() : null;
 
     IReadOnlyList<string> ITogether.Lines
     {
@@ -57,11 +60,29 @@ public sealed partial class CityGame
         {
             if (_party is not { } party) return _looksUp != null ? ["Looking for the host..."] : _blocked != null ? [_blocked.Says] : _why;
             if (party is Joining { Joined: false }) return ["Asking the host..."];
-            List<string> lines = [];
-            if (party is Host host) lines.Add($"Code: {host.Code}" + (_address != null ? $"     Address: {_address}" : ""));
-            lines.Add(string.Join(", ", party.There.Select(p => p.Number == Me ? $"{p.Name} (you)" : p.Name)));
+            List<string> lines = [$"Players: {string.Join(", ", party.There.Select(p => p.Number == Me ? $"{p.Name} (you)" : p.Name))}"];
+            if (party is Host host) lines.Add($"Address at home: {(Local ? "127.0.0.1" : AddressIn(host.Home))}");
             return lines;
         }
+    }
+
+    IReadOnlyList<string> ITogether.Internet => _party is Host host && !Local ? [$"Code: {host.Code}", $"Friends need the internet address of this home, and your router has to pass on UDP port {HostPort} to this computer."] : [];
+    IEnumerable<FoundGame> ITogether.Games => _search?.Games ?? [];
+    bool ITogether.Looking => _search?.Looking == true;
+    bool ITogether.WantsCode => _wantsCode;
+
+    void ITogether.Search(bool on)
+    {
+        if (on == (_search != null)) return;
+        _search?.Dispose();
+        var log = Session;
+        _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t)), new(FilesHash()), t => log?.Note(t)) : null;
+    }
+
+    void ITogether.Forget()
+    {
+        _why.Clear();
+        (_blocked, _wantsCode) = (null, false);
     }
 
     bool ITogether.CanHost()
@@ -73,8 +94,8 @@ public sealed partial class CityGame
     void ITogether.Host()
     {
         if (Opens("start") is not { } wire) return;
-        Begin(new Host(_robot != null ? new HomeWire(wire) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code));
-        _address = Local ? "127.0.0.1" : null;
+        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, new(FilesHash()), Typed(PauseMenu.Name), _robot?.Code) { Log = t => Session?.Note(t) });
+        (_reads, _readsAt, _networks) = (null, 0, "");
     }
 
     /// <summary>The port for others to join at. Null when it doesn't open, and then the window of Esc and the recording say why.</summary>
@@ -94,12 +115,37 @@ public sealed partial class CityGame
 
     void ITogether.Join()
     {
-        _why.Clear();
-        _blocked = null;
-        var (text, port) = Typed(PauseMenu.Address).Trim().Split(':') is [var name, var number] && ushort.TryParse(number, out ushort p) ? (name, p) : (Typed(PauseMenu.Address).Trim(), HostPort);
-        if (text == "" || Uri.CheckHostName(text) is not (UriHostNameType.IPv4 or UriHostNameType.Dns)) { Over("That is no address. It looks like 192.168.1.20."); return; }
+        ((ITogether)this).Forget();
+        if (HostAddress.Read(Typed(PauseMenu.Address), HostPort) is not var (name, at, port))
+        {
+            _why.Add($"That is no address. It looks like 192.168.1.20 or 192.168.1.20:{Party.Port}.");
+            Session?.Note("join not tried why=no address");
+            return;
+        }
         _portTo = port;
-        _looksUp = IPAddress.TryParse(text, out var at) ? Task.FromResult(new[] { at }) : Dns.GetHostAddressesAsync(text, AddressFamily.InterNetwork);
+        _looksUp = at != null ? Task.FromResult(new[] { at }) : Dns.GetHostAddressesAsync(name, AddressFamily.InterNetwork);
+    }
+
+    void ITogether.Join(FoundGame game)
+    {
+        ((ITogether)this).Forget();
+        if (game.Not == Why.None) Ask(game.At, "list");
+        else _why.Add(Say(game.Not));
+    }
+
+    void ITogether.JoinWithCode()
+    {
+        if (_asks is var (to, _, _)) Ask(to, "code", Typed(PauseMenu.Code));
+    }
+
+    /// <summary>The first time without a code, because only the host knows whether it wants one.</summary>
+    void Ask(SocketAddress to, string by, string code = "")
+    {
+        ((ITogether)this).Forget();
+        _asks = (to, by, code != "");
+        Session?.Note($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
+        // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
+        Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, new(FilesHash()), Typed(PauseMenu.Name), Joining.This));
     }
 
     void ITogether.Leave() => Over();
@@ -128,7 +174,7 @@ public sealed partial class CityGame
         _party?.Dispose();
         if (_party is Joining && _shared != null) WholeAgain();
         _shared?.End();
-        (_shared, _party, _otherCars, _looksUp, _arrives, _address) = (null, null, null, null, false, null);
+        (_shared, _party, _otherCars, _looksUp, _arrives) = (null, null, null, null, false);
         _car.Things?.SetGuests();
         _why.Clear();
         _why.AddRange(why);
@@ -142,13 +188,13 @@ public sealed partial class CityGame
         Why.Version => "The host has another version of the game. Get the newest one on both computers, then try again.",
         Why.Files => "The host's city is another one. Get the newest version on both computers, without changes in the text files, then try again.",
         Why.Full => $"{Party.Players} play there already.",
-        Why.NoAnswer => "Nobody answers there. Is the address right, and does the host's firewall let the game through?",
+        Why.NoAnswer => "Nobody answers there. Is the address right, does somebody host, and does that computer's firewall let the game through?",
         Why.Closed => "The host has ended the game.",
         _ => "The connection to the host is lost.",
     };
 
     /// <summary>Of everything that the city, the cars and the weather are made of. Ends of lines don't count: git gives them to every system in its own way.</summary>
-    ulong FilesHash()
+    internal ulong FilesHash()
     {
         var all = _texts.Select(t => (t.Key, t.Value)).Concat(CityFiles.CityTexts().Select(t => (t.Name, t.Text))).Select(t => $"{t.Item1}\n{t.Item2.Replace("\r", "")}\n").Order(StringComparer.Ordinal);
         return BitConverter.ToUInt64(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(all))));
@@ -176,11 +222,26 @@ public sealed partial class CityGame
     }
 
     /// <summary>Of this computer in its networks.</summary>
-    static string Addresses()
+    static string AddressIn(Home home)
     {
-        var all = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).Select(n => n.GetIPProperties())
-            .Where(p => p.GatewayAddresses.Count > 0).SelectMany(p => p.UnicastAddresses).Select(a => a.Address).Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToArray();
-        return all.Length > 0 ? string.Join(" or ", all.Take(3)) : "no network";
+        var all = home.Nets.Where(n => n.Routed).Select(n => n.Own).ToArray();
+        return home == Home.Nobody ? "..." : all.Length > 0 ? string.Join(" or ", all.Take(3)) : "no network";
+    }
+
+    /// <summary>Reads the networks of this computer again now and then, because it may come into another Wi-Fi.</summary>
+    void StepHome(Host host)
+    {
+        const double each = 10;                                          // s
+        if (_reads is { IsCompleted: true } read)
+        {
+            _reads = null;
+            if (read.IsCompletedSuccessfully) host.Home = read.Result;
+            var now = read.IsCompletedSuccessfully ? $"host {read.Result}" : $"host networks=unknown error={read.Exception?.InnerException?.Message}";
+            if (now != _networks) Session?.Note(_networks = now);
+        }
+        if (_reads != null || _partyTime < _readsAt) return;
+        _readsAt = _partyTime + each;
+        _reads = Task.Run(Home.Read);
     }
 
     // ------------------------------------------------------------ in every frame
@@ -193,19 +254,27 @@ public sealed partial class CityGame
         if (_looksUp is { IsCompleted: true } found)
         {
             _looksUp = null;
-            if (!found.IsCompletedSuccessfully || found.Result.Length == 0) { Over("There is no computer with that name."); return; }
+            if (!found.IsCompletedSuccessfully || found.Result.Length == 0)
+            {
+                Session?.Note($"join failed by=address why=no computer with that name error={found.Exception?.InnerException?.Message.ReplaceLineEndings(" ")}");
+                Over("There is no computer with that name.");
+                return;
+            }
             var to = found.Result[0];
             if (Local && !IPAddress.IsLoopback(to)) { Over("This game was started with --local, so it only joins 127.0.0.1."); return; }
-            // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
-            Begin(new Joining(new UdpWire(new(IPAddress.IsLoopback(to) ? IPAddress.Loopback : IPAddress.Any, 0)), new IPEndPoint(to, _portTo).Serialize(), Typed(PauseMenu.Code), new(FilesHash()), Typed(PauseMenu.Name), Joining.This));
+            Ask(new IPEndPoint(to, _portTo).Serialize(), "address");
         }
         if (_party is not { } party) return;
+        if (party is Host hosts) StepHome(hosts);
         bool joined = party is Joining { Joined: true };
         party.Step(_partyTime);
         if (party.Over != Why.None)
         {
+            bool wants = party.Over == Why.Code && _asks is { Code: false };
+            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}");
             if (!_pause.Open) Notify(Say(party.Over));                   // that window says it too
-            Over(Say(party.Over));
+            Over(wants ? [] : [!joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? "That game doesn't answer any more." : Say(party.Over)]);
+            _wantsCode = wants;
             return;
         }
         if (!joined && party is Joining { Joined: true })
@@ -254,12 +323,12 @@ public sealed partial class CityGame
         {
             case Kind.Comes:
                 if (h.Old || h.From == Me) break;
-                Notify($"{name} is here");
+                Notify($"{name} is here", $"player {h.From + 1} is here");
                 _shared?.Tell(h.From);
                 break;
             case Kind.Dent: _shared?.Take(h); break;
             case Kind.Mends: _shared?.Mend(h); break;
-            case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
+            case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left", $"player {h.Data[0] + 1} has left"); break;
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
@@ -383,10 +452,11 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ words on the screen
-    void Notify(string text)
+    /// <summary>records: for the recording, which gets no names.</summary>
+    void Notify(string text, string? records = null)
     {
         _notice = (text, _drawnFor + 5);
-        Session?.Note($"online: {text}");
+        Session?.Note($"online: {records ?? text}");
     }
 
     /// <summary>Who came, who left, and why it is over: at the top, for some seconds.</summary>

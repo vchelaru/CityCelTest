@@ -306,8 +306,9 @@ public class CommandTests
         Assert.Equal(1, Example.Add().Number);
         // an agent sets the state, and leaves the rest
         f.Write("marks.txt", File.ReadAllText(ZMark.List).Replace("1 open", "1 fixed: two faces in one plane"));
-        Assert.Equal(2, Example.Add().Number);
+        Assert.Equal(2, (Example with { Shades = new(3584, -2048) }).Add().Number);
         var marks = ZMark.Read();
+        Assert.Equal(new System.Numerics.Vector2?[] { null, new(3584, -2048) }, marks.Select(m => m.Shades));          // the first marks didn't say it
         Assert.Equal(new[] { "fixed: two faces in one plane", "open" }, marks.Select(m => m.State));
         Assert.Equal((Example.Size, Example.Mouse, Example.Hour, Example.Car, Example.Under), (marks[1].Size, marks[1].Mouse, marks[1].Hour, marks[1].Car, marks[1].Under));
         var shots = CityCli.Commands.MarkCommand.Shots(marks[1]);

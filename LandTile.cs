@@ -296,8 +296,15 @@ public sealed partial class LandWays : IRough
         }
         if (best == null)
             foreach (var (r, z) in _mouths)
-                if (r.Contains(x, y) || r.Grow(Landscape.Verge).Contains(x, y) && !Array.Exists(_towns, t => t.Contains(x, y))) return new((float)z, r.Contains(x, y) ? Surface.Road : Surface.Grass);
+                if (r.Contains(x, y) || r.Grow(Landscape.Verge).Contains(x, y) && !InTown(x, y)) return new((float)z, r.Contains(x, y) ? Surface.Road : Surface.Grass);
         return best;
+    }
+
+    /// <summary>No lambda in At: it would take memory at each of the many times that somebody asks for the ground.</summary>
+    bool InTown(double x, double y)
+    {
+        foreach (var t in _towns) if (t.Contains(x, y)) return true;
+        return false;
     }
 
     /// <summary>The height of the road there, whether it runs on the ground, on a bridge or in a tunnel.</summary>
