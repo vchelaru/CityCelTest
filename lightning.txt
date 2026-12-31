@@ -1,0 +1,17 @@
+# Lightning. Edit, save, and press H in the running app to load it again. No rebuild.
+# It never flashes more than 3 times in a second, whatever stands here: faster flashing harms some people. A strike that would is left out.
+# name          value    unit      what it does
+
+from_cloudy     0.7      # 0 to 1  0 to 0.95.   How cloudy it must be (key K) before there is any. From there on it comes more and more often, slowly at first.
+per_minute      6        #         0 to 20.     Flashes in a minute at 100 % clouds and 100 % rain, on average, and half as many when it is dry. 0: only those of the button.
+in_clouds       0.4      # 0 to 1  0 to 1.      The share of them that stay inside a cloud and only light it up.
+
+near            400      # m       200 to 1000. The closest that one comes to you.
+far             4500     # m       1500 to 8000. And the farthest.
+
+lasts           0.45     # s       0.2 to 1.    From the flash until the bolt and its light are gone.
+again           0.5      # 0 to 1  0 to 1.      How often a bolt flares up a second time.
+bolt_width      7        # m       2 to 15.     Of the trunk. Its branches are thinner. Far away it is never thinner than a line.
+
+bright_day      0.45     # 0 to 1  0 to 1.      How much a close one lights up everything by day.
+bright_night    1.0      # 0 to 1  0 to 1.      And at night. 0: only the bolt shows.
