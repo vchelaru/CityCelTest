@@ -117,7 +117,7 @@ lot on Kaigan at 60 west = konbini
 # ================================================================ the big city: two long avenues, one of them below a road on columns that leads to the radio tower. Its sections are in towns/Shinto
 hub Shinto 新都心 at 900,2150 seed=3 varied
 
-center 100,0 dense=450 reach=780 trees=.3
+center 100,0 dense=450 reach=780 trees=.15
 highest 60,-20 floors=9 reach=2200
 
 # the two avenues, and the wide streets that take the traffic around the lanes. Four roads arrive at the ends of Nishi, Higashi and Minami_guchi
@@ -133,13 +133,17 @@ road Minami_guchi main 90,-370 -> 90,-280
 deck Kosoku 8.4 -324,2,0 -> -255,2,4 -> -185,-2,7.3 -> -65,-37,8.6 -> 60,-20,11.5 -> 240,30,9.5 -> 400,78,7.8 -> 520,68,7.2 -> 590,62,3.9 -> 654,60,0
 
 # fronts of 8 floors and more along both avenues, with a few old low ones between them
-area downtown 40,-280 -> 155,345     office=5 pencil=6 zakkyo=.6 terraces=.8 oldbank=.2 slittower=.4
-area downtown -345,-75 -> 690,-5     office=5 pencil=6 zakkyo=.6 terraces=.8 oldbank=.2 slittower=.4
-area downtown 150,-5 -> 690,140      office=4 pencil=6 zakkyo=.8 terraces=.8 adhouse=.2
-area downtown -345,270 -> 690,360    office=3 pencil=4 zakkyo=4 terraces=.5 oldbank=.2
+area shopping 641,-400 -> 720,420    zakkyo=1 pencil=0
+area downtown 40,-400 -> 155,345     office=3 pencil=7 zakkyo=1.5 terraces=0 slittower=.8
+area downtown -345,-75 -> 100,-5      office=4 pencil=6 zakkyo=1 slittower=.8 oldbank=.2
+area downtown 100,-75 -> 690,140      office=0 pencil=5 zakkyo=4 slittower=.3
+area downtown -345,270 -> 690,360    office=0 pencil=4 zakkyo=5 slittower=.3
 
 landmark station on Ekimae at 458 left
 landmark radiotower on Higashi_dori at 100 east
+# what stands ahead where the avenue bends, seen from the south below the road overhead
+lot on Chuo_dori centered at 190 left = slittower
+lot on Chuo_dori centered at 221 left = gridhotel
 lot on Ekimae at 415 right = depato
 lot on Ekimae at 505 right = depato
 footbridge Showa_dori at 470

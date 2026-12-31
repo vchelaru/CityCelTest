@@ -9,8 +9,8 @@ road Tonya    street 420,85 -> 425,-60 -> 430,-205
 road Tonya_ura street 430,-205 -> 430,-325
 road Suda     street 246,-100 -> 330,-75 -> 425,-90
 
-area harbor   100,-440 -> 700,-130   warehouse=6 workshop=5 yard=2 kura=1 kurashop=1.5
-area shopping 160,-130 -> 700,20     zakkyo=5 pencil=2 apartment=1 workshop=.5
+area harbor   128,-440 -> 640,-130   warehouse=6 workshop=5 yard=2 kurashop=1.5
+area shopping 160,-130 -> 640,20     zakkyo=5 pencil=2 apartment=1
 
 landmark carpark on Uogashi at 206 north
 landmark carpark on Uogashi at 455 south

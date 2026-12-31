@@ -6,4 +6,4 @@ road Roji_kita lane 240,178 -> 426.4,225.1
 road Roji_ura  lane 265,240 -> 439.7,260.2
 road Roji_eki  lane 104,204 -> 250,200
 
-area shopping 150,100 -> 690,320     zakkyo=6 pencil=3 adhouse=.5 ramen=.7
+area shopping 150,100 -> 640,320     zakkyo=6 pencil=3 ramen=.7
