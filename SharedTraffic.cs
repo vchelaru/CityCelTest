@@ -20,6 +20,12 @@ sealed class SharedTraffic
     const double Gone = 2.5, Lost = .6;                  // s without news until a car isn't there any more, and until the host takes one back
     const double Asks = .6;                              // s in which the host has to agree that a car is moved here
     const float Least = .05f, Slow = .5f;                // m and m/s: below both, a car that is touched here isn't moved
+    const float Touches = 9;                             // m between the middles of two that hit each other, a truck too
+    const float Fastest = 60;                            // m/s that somebody moves a car
+    const int Most = 12, MostInStorm = 40;               // cars that one player moves at once
+    const float Storm = 25, Blows = 70;                  // m/s, from which the wind moves cars too, and how far around a player
+    const float Highest = 60;                            // m above the ground
+    const double Later = 10;                             // s after somebody moved a car in which its hits still come
     const double Fresh = .3;                             // s after a hit in which nobody else gets the car
 
     sealed class One
@@ -40,6 +46,8 @@ sealed class SharedTraffic
         public double Since, Lies = double.NaN;
         // at the host: when it was hit here, and when each of the others last told about it, for the how manieth time
         public double Hit = double.NegativeInfinity;
+        public Rate Goes;                                // m that the one who moves it may move it
+        public readonly double[] Moved = [.. Enumerable.Repeat(double.NegativeInfinity, Party.Players)];                     // when each of the others last did
         public readonly double[] Told = [.. Enumerable.Repeat(double.NegativeInfinity, Party.Players)];
         public readonly int[] Claims = new int[Party.Players];
         public readonly uint?[] Stamps = new uint?[Party.Players];                          // of the last that each of them said
@@ -136,7 +144,8 @@ sealed class SharedTraffic
     bool Allows(int from, Kind kind, byte[] data)
     {
         if (kind != Kind.Dent) return true;
-        return data.Length > 2 && _traffic is { } traffic && data[0] < traffic.All.Count && traffic.All[data[0]] is { Doing: not Doing.Away } c && data[1] == (c.Came & 3) && Bump.Read(data.AsSpan(2)) != null;
+        return data.Length > 2 && _traffic is { } traffic && data[0] < traffic.All.Count && traffic.All[data[0]] is { Doing: not Doing.Away } c && data[1] == (c.Came & 3) && Bump.Read(data.AsSpan(2)) != null
+            && (_time - _all[c.Number].Moved[from] < Later || Reaches(from, c.X, c.Y, c.Height, c.Speed, 2 * News(from)));                 // its hits may wait for a while, see Party.Say
     }
 
     /// <summary>What another player saw. The host lets only what fits through.</summary>
@@ -347,21 +356,59 @@ sealed class SharedTraffic
         }
     }
 
-    /// <summary>Does the host let another one move this car? Whoever hits it last does, when that one is near.</summary>
+    /// <summary>s from what somebody does to here, and how old what they saw of the traffic was: no more than a player with a bad line has.</summary>
+    double News(int of) => .3 + 2 * Math.Min(_party[of]?.Car.Delay ?? 0, .3);
+
+    /// <summary>Can that player have hit something there, in the time that the news of it take? speed: how fast it is. The car itself, or one that it pushes, or a storm around it.</summary>
+    bool Reaches(int from, double x, double y, float height, float speed, double time)
+    {
+        if (_party[from]?.Car is not { Any: true } there) return false;
+        var p = there.Newest;
+        float blows = _car.Things!.Wind.Length() > Storm ? Blows : 0;
+        if (Near(p.X, p.Y, p.Height, p.Velocity.Length(), blows)) return true;
+        foreach (var c in _traffic!.All) if (c.By == from && _all[c.Number].Net is { Any: true } net && net.Newest is var q && Near(q.X, q.Y, q.Height, q.Velocity.Length(), 0)) return true;
+        return false;
+
+        bool Near(double nx, double ny, float nh, float fast, float more) =>
+            Math.Sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y) + (nh - height) * (nh - height)) < Touches + more + (Math.Min(fast, Fastest) + Math.Min(speed, Fastest)) * time;
+    }
+
+    bool OnGround(in Moving m)
+    {
+        var origin = Car.Near(new((float)m.X, (float)m.Y));
+        if (_traffic!.Ground(m.X, m.Y) is not { } world) return true;    // far from here the host has none
+        float ground = world.GroundAt(new((float)(m.X - origin.X), (float)(m.Y - origin.Y)), m.Height + 2).Height;
+        return m.Height - ground is > -3 and < Highest;
+    }
+
+    /// <summary>Does the host let another one move this car? Whoever hits it last does, when that one can have.</summary>
     bool Gives(Movables things, TrafficCar c, One o, int to, in Moving m)
     {
-        const float reach = 300, off = 40;                               // m from the player's car, and from where the car is here
+        const float near = 300;                                          // m from the player's car: it drove on, or was put elsewhere
         if (m.Does is not (Does.Hit or Does.Lies) || m.By != to || c.Doing == Doing.Away || m.Came != (c.Came & 3)) return false;
-        if (_party[to]?.Car is not { Any: true } there || Math.Abs(there.Newest.X - m.X) + Math.Abs(there.Newest.Y - m.Y) > reach || Math.Abs(c.X - m.X) + Math.Abs(c.Y - m.Y) > off) return false;
+        if (_party[to]?.Car is not { Any: true } there || Math.Abs(there.Newest.X - m.X) + Math.Abs(there.Newest.Y - m.Y) > near || !OnGround(m)) return false;
         // another hit than the one that it was refused or taken away for
         bool fresh = _time - o.Told[to] > .5 || m.Signal != o.Claims[to];
         o.Claims[to] = m.Signal;
         o.Told[to] = m.Does == Does.Lies ? double.NegativeInfinity : _time;
-        if (c.By == to) return true;
+        var last = c.By == to && o.Net is { Any: true } net ? net.Newest : default;
+        if (c.By == to)
+        {
+            double far = Math.Sqrt((last.X - m.X) * (last.X - m.X) + (last.Y - m.Y) * (last.Y - m.Y) + (last.Height - m.Height) * (last.Height - m.Height));
+            if (!o.Goes.May(_time, far)) return false;
+            o.Moved[to] = _time;
+            return true;
+        }
         if (!fresh || m.Does == Does.Lies || _time - o.Hit < Fresh) return false;
-        (o.Net, o.Hit) = (null, _time);
+        double time = News(to);
+        float speed = m.Velocity.Length();
+        if (!Reaches(to, m.X, m.Y, m.Height, speed, time) || Math.Abs(c.X - m.X) + Math.Abs(c.Y - m.Y) + Math.Abs(c.Height - m.Height) > Touches + (Math.Min(speed, Fastest) + c.Speed) * time) return false;
+        int has = 0;
+        foreach (var other in _traffic!.All) if (other.By == to) has++;
+        if (has >= (things.Wind.Length() > Storm ? MostInStorm : Most)) return false;
+        (o.Net, o.Hit, o.Moved[to], o.Goes) = (null, _time, _time, new(Fastest, Fastest / 2));
         things.Settle(c.Body);
-        _traffic!.Hold(c, to, m.X, m.Y, m.Height, TurnOf(m.Pose), m.Velocity);
+        _traffic.Hold(c, to, m.X, m.Y, m.Height, TurnOf(m.Pose), m.Velocity);
         return true;
     }
 }

@@ -101,6 +101,9 @@ public class BumpOnlineTests(ITestOutputHelper output)
     public void Into_a_standing_car(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 15, default), (new(15, 0), 0, 0, default));
 
     [Theory, MemberData(nameof(Nets))]
+    public void Into_a_standing_car_at_120(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 33, default), (new(30, 0), 0, 0, default));
+
+    [Theory, MemberData(nameof(Nets))]
     public void Head_on(double lag, double jitter, double lost) => Run(lag, jitter, lost, (default, 0, 15, default), (new(30, 0), MathF.PI, 15, default));
 
     [Theory, MemberData(nameof(Nets))]
@@ -171,17 +174,24 @@ public class BumpOnlineTests(ITestOutputHelper output)
         var host = new Host(net.Wire(1), OnlineTests.Files, "");
         var joining = OnlineTests.Join(net, host, 2);
         for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
-        var (a, b) = (new Computer(host, default, 0, 0), new Computer(joining, new(6, 0), 0, 0));
+        var (a, b) = (new Computer(host, new(-7, 3), 0, 0), new Computer(joining, new(6, 0), 0, 0));
         void Run(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) { a.Frame(net.Now); b.Frame(net.Now); } }
+        Run(1);
+        a.Car.Shove(new(9, 0), default);                                                       // past the other one
         Run(1);
         for (int i = 0; i < 3; i++) host.Say(Kind.Shove, new Shove(1, new(5, 0), new(-1.6f, 0)).Bytes());
         host.Say(Kind.Shove, new Shove(2, new(0, 30), default).Bytes());                       // for somebody else
         Run(.2);
         Assert.InRange(b.Car.Motion.Velocity.X, 3.5f, 5);
         Assert.InRange(Assert.Single(b.Blows).Speed, 4.5f, 5.5f);
-        // one after the other, as a changed game could: it is thrown no faster than one hard hit does
+        // made up, while both stand
+        a.Car.Place(new(6, 3), 0);
+        b.Car.Place(new(6, 0), 0);
+        Run(1.5);
+        b.Blows.Clear();
         for (int i = 0; i < 30; i++) { host.Say(Kind.Shove, new Shove(1, new(0, 40), default).Bytes()); Run(.15); b.Car.Place(new(6, 0), 0); }
-        Assert.InRange(b.Blows.Sum(x => x.Speed), 30, 40 + 5 + 10 * 5.5f);
+        Assert.NotEmpty(b.Blows);
+        Assert.All(b.Blows, x => Assert.InRange(x.Speed, 0, 5));
         Assert.Null(Shove.Read([1, 0, 0, 0, 0, 0, 0, 0, 0]));
         Assert.Null(Shove.Read(new byte[8]));
     }

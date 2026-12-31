@@ -12,6 +12,8 @@ public sealed class Host : Party
     const int Answers = 10;                                             // in a second, to those who are refused. The right code always gets in
     const double Quiet = 5;                                             // s after which a player who is silent makes room for a new one: longer than H takes
     const int MostAsking = 8;
+    const double Fastest = 70;                                          // m/s that a car goes in the long run, also one that a storm carries
+    const double Stuck = 3;                                             // s after which one that goes on elsewhere without a word is believed
     const double PacketsPerSecond = 150, MessagesPerSecond = 200, Burst = 500;
 
     /// <summary>nonce: of the question. who: of the program there, which it keeps.</summary>
@@ -24,6 +26,8 @@ public sealed class Host : Party
         public (uint Stamp, Pose Pose)? Pose;
         public Rate Packets = new(PacketsPerSecond, PacketsPerSecond), Messages = new(MessagesPerSecond, Burst);
         public readonly Limits May = new(1.5);
+        public Rate Drives = new(Fastest, Fastest * 6), Jumps = new(1, 2);                   // m, and times that it was put elsewhere
+        public double Moved = double.NegativeInfinity;
     }
 
     readonly Guest?[] _guests = new Guest?[Players];
@@ -111,10 +115,22 @@ public sealed class Host : Party
         r.Byte();                                                       // who: only itself
         uint stamp = r.Int();
         var pose = Pose.Read(ref r);
-        if (!r.Ok || !OnLand(pose)) return;
+        if (!r.Ok || !OnLand(pose) || !Gets(guest, pose)) return;
         if (guest.Pose is not { } last || (int)(stamp - last.Stamp) > 0 || (int)(last.Stamp - stamp) > 10000) guest.Pose = (stamp, pose);
         All[n]!.Car.Delay = guest.Link.Delay;
         All[n]!.Car.Take(stamp, pose, Now);
+    }
+
+    /// <summary>Can its car be there now? A jump is one only when it was put somewhere, and not all the time: the traffic has to be made anew there.</summary>
+    bool Gets(Guest guest, in Pose pose)
+    {
+        if (guest.Pose is { Pose: var last })
+        {
+            double far = Math.Sqrt((pose.X - last.X) * (pose.X - last.X) + (pose.Y - last.Y) * (pose.Y - last.Y));
+            if (!guest.Drives.May(Now, far) && !((pose.Put != last.Put || Now - guest.Moved > Stuck) && guest.Jumps.May(Now))) return false;
+        }
+        guest.Moved = Now;
+        return true;
     }
 
     /// <summary>False when it says what only the host can.</summary>

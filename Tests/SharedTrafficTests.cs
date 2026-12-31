@@ -36,6 +36,13 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Shared = new(party, Car, _others, Dents) { Renewed = (c, hits) => { Renewed.Add(c.Number); Bent[c.Number] = hits.Count; }, Bent = (c, _) => Bent[c.Number]++ };
         }
 
+        byte _put;
+        public void Place(Vector2 at, float heading, float height = 0)
+        {
+            _put++;
+            if (height == 0) Car.Place(at, heading); else Car.Place(at, heading, height);
+        }
+
         public bool Hit(int number)
         {
             bool may = Shared.Hit(Cars.All[number], new(new(1, 0, .5f), new(-1, 0, 0), 5, 1, 1, null));
@@ -66,7 +73,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             }
             Car.Advance(Input, seconds);
             var (s, m) = (Car.State, Car.Motion);
-            Party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, 0), m.Turning, s.WheelAngle, s.WheelSpin, default, 0, false, 0));
+            Party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, 0), m.Turning, s.WheelAngle, s.WheelSpin, default, 0, false, _put));
         }
     }
 
@@ -132,7 +139,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         var at = way.At(way.Closest(45, 0).S);
         all[0].Cars.Put(all[0].Cars.All[0], way.Closest(45, 0).S, 0, way);
         var hits = all[who].Car;
-        hits.Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
+        all[who].Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
         Run(net, all, .3);
         Assert.Equal(all[0].Cars.All[0].Doing, all[1].Cars.All[0].Doing);
         hits.Shove(new(14, 0), default);
@@ -156,7 +163,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         output.WriteLine($"lies {apart:F3} m apart, turned {turned:F3}");
         Assert.InRange(apart, 0, .03);
         Assert.InRange(turned, 0, .02f);
-        hits.Place(new(110, 45), 0);
+        all[who].Place(new(110, 45), 0);
         Run(net, all, 25);
         output.WriteLine($"later {a.Doing}/{b.Doing} {a.Why}, by {a.By}/{b.By}, {a.X:F1} and {b.X:F1}");
         Assert.Equal((Doing.Driving, 0), (a.Doing, a.By));
@@ -170,7 +177,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         float s = way.Closest(45, 0).S;
         var at = way.At(s);
         all[0].Cars.Put(all[0].Cars.All[0], s, 0, way);
-        all[who].Car.Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
+        all[who].Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
         Run(net, all, .3);
         all[who].Car.Shove(new(speed, 0), default);
         return (all[0].Cars.All[0], all[1].Cars.All[0]);
@@ -190,10 +197,10 @@ public class SharedTrafficTests(ITestOutputHelper output)
         if (before == "away")
             for (int i = 0; i < 2; i++)
             {
-                guest.Car.Place(new(1300, 60), 0);
+                guest.Place(new(1300, 60), 0);
                 Run(net, all, 4);
                 Assert.Equal(Doing.Away, guest.Cars.All[0].Doing);
-                guest.Car.Place(new(110, 60), 0);
+                guest.Place(new(110, 60), 0);
                 Run(net, all, .5);
             }
         var (a, b) = Ram(net, all, 1);
@@ -224,24 +231,26 @@ public class SharedTrafficTests(ITestOutputHelper output)
             return;
         }
         Run(net, all, 1);
+        guest.Place(new((float)host.Cars.All[0].X, (float)host.Cars.All[0].Y - 4), 0);
+        Run(net, all, .3);
         for (int i = 0; i < 2; i++) { Assert.True(host.Hit(0)); Assert.True(guest.Hit(0)); }
         Run(net, all, .5);
         Assert.Equal((4, 4), (host.Bent[0], guest.Bent[0]));
         int should = 4;
         if (then == "many")                                              // faster than anybody may say, and more than one car takes
         {
-            for (int i = 0; i < 160; i++) guest.Hit(i < 80 ? 1 : 0);
+            for (int i = 0; i < 160; i++) host.Hit(i < 80 ? 1 : 0);
             should = 60;
             Run(net, all, 8);
-            Assert.Equal(60, host.Bent[1]);
-            Assert.False(host.Hit(0));
+            Assert.Equal(60, guest.Bent[1]);
+            Assert.False(guest.Hit(0));
         }
         if (then == "away")
         {
-            guest.Car.Place(new(1300, 60), 0);
+            guest.Place(new(1300, 60), 0);
             Run(net, all, 4);
             Assert.Equal(Doing.Away, guest.Cars.All[0].Doing);
-            guest.Car.Place(new(110, 60), 0);
+            guest.Place(new(110, 60), 0);
         }
         if (then == "H there") guest.Again(1);
         if (then == "R there") { guest.Car.Things!.Reset(); guest.Cars.Reset(); guest.Bent.Clear(); }
@@ -250,6 +259,89 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Run(net, all, 1);
         Assert.Equal((should, should), (host.Bent[0], guest.Bent[0]));
         Assert.Equal(should, host.Dents.Of(0, host.Cars.All[0].Came).Count);
+    }
+
+    /// <summary>What a changed game could say: the host gives nobody a car that they can't have hit, or moves it as no car moves.</summary>
+    [Theory, InlineData("near"), InlineData("far"), InlineData("high"), InlineData("elsewhere"), InlineData("fast"), InlineData("many"), InlineData("dent")]
+    public void The_host_gives_only_what_somebody_can_have_hit(string what)
+    {
+        var (net, all) = Begin(what == "many" ? 16 : 1, .01, 0, (new(100, 60), 0), (new(110, 60), 0));
+        var (host, cars) = (all[0], all[0].Cars.All);
+        Run(net, all, 1);
+        void Beside(TrafficCar c, float off) => all[1].Place(new((float)c.X, (float)c.Y - off), 0, c.Height);
+        uint stamp = 1000000;
+        void Says(TrafficCar c, double x, double y, float height)
+        {
+            var bytes = new byte[100];
+            var w = new Writer(bytes);
+            var head = new Moving.Head(stamp += 20, 0, (int)x, (int)y, (int)height);
+            head.Write(ref w);
+            new Moving(c.Number, Online.Does.Hit, 1, c.Came & 3, 1, x, y, height, 0, 0, 0, default, 0, 0).Write(ref w, head);
+            host.Party.OfTraffic!(1, w.Written.ToArray());
+        }
+        all[1].Party.AboutTraffic = null;                                // it says only this
+        var c = cars[0];
+        Beside(c, what is "far" or "dent" ? 60 : 4);
+        if (what == "elsewhere") all[1].Place(new((float)c.X + 40, (float)c.Y - 4), 0, c.Height);                  // beside the place, and not the car
+        Run(net, all, .3);
+        if (what == "dent")
+        {
+            all[1].Hit(0);
+            Run(net, all, .3);
+            Assert.Empty(host.Dents.Of(0, c.Came));
+            return;
+        }
+        if (what == "many")
+        {
+            var way = Lane(host.Cars, 45);
+            float s = way.Closest(45, 0).S;
+            for (int i = 0; i < 16; i++) host.Cars.Put(cars[i], s - 20 + i * 2.5f, 0, way);
+            Beside(cars[0], 4);
+            Run(net, all, .1);
+            for (int i = 0; i < 16; i++) Says(cars[i], cars[i].X, cars[i].Y, cars[i].Height);
+            Assert.Equal(12, cars.Count(o => o.By == 1));
+            return;
+        }
+        Says(c, c.X + (what == "elsewhere" ? 40 : 0), c.Y, c.Height);
+        Assert.Equal(what is "far" or "elsewhere" ? 0 : 1, c.By);
+        double x = c.X, y = c.Y;
+        if (what == "high")
+        {
+            float ground = c.Height, most = 0;
+            for (int i = 1; i <= 180; i++) { Says(c, x, y, ground + i * .7f); Run(net, all, 1 / 60.0); most = Math.Max(most, c.Height - ground); }
+            Assert.InRange(most, 20, 75);                                // 126 without a limit
+        }
+        if (what != "fast") return;
+        for (int i = 1; i <= 60; i++) { Says(c, x + i * 4, y, c.Height); Run(net, all, 1 / 60.0); }                            // 240 m/s
+        Assert.InRange(c.X - x, 0, 100);
+    }
+
+    /// <summary>What a real player does is never refused: at 120 km/h into the first of five that stand in a row, with a bad line. All of them end up in the same places.</summary>
+    [Theory, InlineData(.01, 0), InlineData(.1, .03)]
+    public void A_guest_rams_a_row_at_120(double lag, double lost)
+    {
+        var (net, all) = Begin(5, lag, lost, (new(100, 60), 0), (new(110, 60), 0));
+        var way = Lane(all[0].Cars, 45);
+        float s = way.Closest(45, 0).S;
+        for (int i = 0; i < 5; i++) all[0].Cars.Put(all[0].Cars.All[i], s + i * 5.5f - 11, 0, way);
+        var at = way.At(s - 11);
+        all[1].Place(new((float)(way.X + at.X) - 12, (float)(way.Y + at.Y) - .3f), 0, at.Z);
+        Run(net, all, .3 + 2 * lag);
+        all[1].Car.Shove(new(33, 0), default);
+        var (given, hit, wrong) = (new bool[5], new bool[5], 0.0);
+        Run(net, all, 6, () =>
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                var (a, b) = (all[0].Cars.All[i], all[1].Cars.All[i]);
+                given[i] |= a.By == 1;
+                hit[i] |= all[1].Car.Things!.IsAwake(b.Body);
+                if (a.Doing != Doing.Away && b.Doing != Doing.Away) wrong = Math.Max(wrong, Apart(a, b));
+            }
+        });
+        output.WriteLine($"hit {string.Join(" ", hit)}, given {string.Join(" ", given)}, at most {wrong:F1} m apart; now {string.Join(" ", Enumerable.Range(0, 5).Select(i => $"{all[0].Cars.All[i].X:F1}/{all[1].Cars.All[i].X:F1}"))}");
+        Assert.True(hit.Count(h => h) >= 3);
+        Assert.Equal(hit, given);
     }
 
     /// <summary>A packet that comes twice or too late changes nothing.</summary>
@@ -278,7 +370,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         for (int i = 0; i < 100 && a.By != 1; i++) Run(net, all, .015);
         Assert.Equal(1, a.By);
         // from the side
-        all[0].Car.Place(new((float)a.X + 1, (float)a.Y - 4), MathF.PI / 2, a.Height);
+        all[0].Place(new((float)a.X + 1, (float)a.Y - 4), MathF.PI / 2, a.Height);
         all[0].Car.Shove(new(0, 12), default);
         double y = a.Y;
         int owner = 1;
@@ -299,7 +391,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
         var (net, all) = Begin(1, .01, 0, (new(100, 60), 0), (new(110, 60), 0));
         var (a, b) = Ram(net, all, 1, 9);
         Run(net, all, .8);
-        all[0].Car.Place(new((float)a.X + 5, (float)a.Y + .4f), MathF.PI + (float)turned, a.Height);
+        all[0].Place(new((float)a.X + 5, (float)a.Y + .4f), MathF.PI + (float)turned, a.Height);
         all[0].Car.Shove(new(-6, 0), default);
         all[1].Input = new(.5f, 0);
         Run(net, all, 2);
@@ -351,10 +443,10 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Run(net, all, .5);
         foreach (var (who, wait) in new[] { (1, .4), (2, .4), (0, .4), (2, 3) })
         {
-            all[who].Car.Place(new((float)c.X - 8, (float)c.Y + .2f), 0, at.Z);
+            all[who].Place(new((float)c.X - 8, (float)c.Y + .2f), 0, at.Z);
             all[who].Car.Shove(new(13, 0), default);
             Run(net, all, wait);
-            all[who].Car.Place(new(100 + who * 10, 60), 0);
+            all[who].Place(new(100 + who * 10, 60), 0);
             Run(net, all, .2);
         }
         double apart = 99;

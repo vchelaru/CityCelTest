@@ -36,7 +36,8 @@ public sealed partial class Cars
 
     bool IsPlayer(int shape) => shape == _cars.Length || shape >= _lying && _others.Count > 0;
 
-    IWorld? Ground(double x, double y) => Ground(Car.Near(new((float)x, (float)y)));
+    /// <summary>Counted from Car.Near of that place. Null where this computer has none.</summary>
+    public IWorld? Ground(double x, double y) => Ground(Car.Near(new((float)x, (float)y)));
     /// <summary>Null also where another player is, far from here.</summary>
     IWorld? Ground(Vector2 origin) => World == null || _others.Count > 0 && Away(_player, origin.X, origin.Y) > Known ? null : World.From(origin);
 

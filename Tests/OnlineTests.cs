@@ -50,6 +50,36 @@ public class OnlineTests
         }
     }
 
+    /// <summary>Whoever jumps back and forth is believed about once a second, and only when the car was put somewhere. Fast driving after a gap is no jump.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_car_jumps_only_now_and_then(bool put)
+    {
+        var net = new Net(.01);
+        var host = new Host(net.Wire(1), Files, "");
+        var a = Join(net, host, 2);
+        Run(net, 1, () => a.Drives(Drives(0)), host, a);
+        int n = 0, jumps = 0;
+        double x = host[1]!.Car.Newest.X;
+        Run(net, 20, () =>
+        {
+            n++;
+            a.Drives(Drives(0) with { X = Drives(0).X + n / 3 % 2 * 5000, Put = (byte)(put ? n / 3 : 0) });
+            if (Math.Abs(host[1]!.Car.Newest.X - x) > 1000) jumps++;
+            x = host[1]!.Car.Newest.X;
+        }, host, a);
+        Assert.InRange(jumps, put ? 5 : 0, put ? 23 : 7);
+
+        a = Join(net, host, 3);
+        Pose At(double t) => Drives(0) with { X = 33 * t, Velocity = new(33, 0, 0), Heading = 0 };
+        double from = net.Now;
+        Run(net, 2, () => a.Drives(At(net.Now - from)), host, a);
+        net.Lost = 1;
+        Run(net, 3, () => a.Drives(At(net.Now - from)), host, a);
+        net.Lost = 0;
+        Run(net, .3, () => a.Drives(At(net.Now - from)), host, a);
+        Assert.InRange(host[2]!.Car.Newest.X, 33 * (net.Now - from) - 5, 33 * (net.Now - from) + 1);
+    }
+
     static List<Happening> All(Party p)
     {
         var all = new List<Happening>();
