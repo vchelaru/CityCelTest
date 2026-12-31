@@ -19,6 +19,8 @@ public sealed class RainPlan
     public float Gray;
     /// <summary>Seconds in which that comes and goes. Then how much clearer than usual the air is after rain, 0 to 1, and for how many seconds.</summary>
     public float Comes, Clears, Stays;
+    /// <summary>What keeps the rain off, see RainRoofs: the size of its blocks, how far behind a wall it is dry, and over how much the rain begins at the edge of that. All in meters.</summary>
+    public float Block = 1, Shelter, Edge = 1;
     /// <summary>How soon a light rain shows: 1 evenly, and closer to 0 the sooner.</summary>
     public float Light = 1;
 
@@ -100,6 +102,7 @@ public sealed class Rain
         Vector3 middle = ahead * (plan.Reach * .7f), at = eye + middle;
         Vector3 first = new(First(0, (double)at.X + origin.X), First(1, (double)at.Y + origin.Y), First(2, at.Z));
         var up = _speed * (-float.Lerp(plan.Long.From, plan.Long.To, Falls) / _speed.Length());
+        roofs.Falls(_speed, plan);
         float High(Vector3 p) => roofs.Top(eye.X + p.X, eye.Y + p.Y) - eye.Z;
         float shown = plan.Shows(Falls);
         int n = 0, drops = (int)MathF.Ceiling(_places.Length * shown);
@@ -109,6 +112,7 @@ public sealed class Rain
             p = middle + new Vector3(p.X >= half ? p.X - cube : p.X, p.Y >= half ? p.Y - cube : p.Y, p.Z >= half ? p.Z - cube : p.Z);
             float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1) * Math.Clamp((far - 1) / 1.5f, 0, 1);           // none right before the eye, where one would be a beam
             if (shows <= 0 || p.Z < High(p) || p.Z + up.Z < High(p + up) || car.Has(p) || car.Has(p + up)) continue;
+            if ((shows *= roofs.Reaches(eye + p)) <= 0) continue;
             to[n++] = new(p, plan.Wide, up, plan.Strength * shows);
         }
         // the wind throws a splash ahead, and the stronger it is the flatter: first a crown that leans, at last a streak on the road
@@ -131,7 +135,7 @@ public sealed class Rain
             Vector3 Lies(Vector2 v) => new(v, Vector2.Dot(v, slope));
             // none over an edge, against a wall or under the car
             var end = p + Lies(thrown + slides);
-            if (MathF.Abs(High(end) + .01f - end.Z) > .1f || car.Has(end + new Vector3(0, 0, .1f))) continue;
+            if (MathF.Abs(High(end) + .01f - end.Z) > .1f || car.Has(end + new Vector3(0, 0, .1f)) || (shows *= roofs.Reaches(eye + p)) <= 0) continue;
             for (int k = 0; k < Spray; k++)
             {
                 var (sin, cos) = MathF.SinCos((random & 63) * .1f + k * (MathF.Tau / Spray));
@@ -168,42 +172,5 @@ public sealed class Rain
         x = (x ^ x >> 16) * 0x45d9f3b;
         x = (x ^ x >> 16) * 0x45d9f3b;
         return x ^ x >> 16;
-    }
-}
-
-/// <summary>
-/// How high the world reaches at each place around the eye: the ground, or the highest deck, bridge or mountain over it. Nothing below that gets wet. In squares of half a meter, each asked for once.
-/// </summary>
-public sealed class RainRoofs
-{
-    const int Many = 128;                              // 64 m: more than the cube and the longest drop at both ends
-    readonly (int X, int Y, bool Known, float High, Vector2 Slope)[] _squares = new (int, int, bool, float, Vector2)[Many * Many];
-    IWorld _world = null!;
-    Vector2 _origin;
-    object? _of;
-
-    /// <summary>world: counted from origin. of: when it is another one, the world has changed.</summary>
-    public void Use(IWorld world, Vector2 origin, object of)
-    {
-        if (_of != of) Array.Clear(_squares);
-        (_world, _origin, _of) = (world, origin, of);
-    }
-
-    /// <summary>x, y: from origin.</summary>
-    public float Top(float x, float y) => Top(x, y, out _);
-
-    /// <summary>slope: how much higher it is a meter on, along x and along y.</summary>
-    public float Top(float x, float y, out Vector2 slope)
-    {
-        double u = ((double)x + _origin.X) * 2, v = ((double)y + _origin.Y) * 2;
-        int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
-        ref var s = ref _squares[(j & Many - 1) * Many + (i & Many - 1)];
-        if (!s.Known || s.X != i || s.Y != j)
-        {
-            var g = _world.GroundAt(new Vector2((float)((i + .5) / 2 - _origin.X), (float)((j + .5) / 2 - _origin.Y)), float.MaxValue);
-            s = (i, j, true, g.Height, g.Slope);
-        }
-        slope = s.Slope;
-        return s.High + (float)(u - i - .5) / 2 * s.Slope.X + (float)(v - j - .5) / 2 * s.Slope.Y;
     }
 }
