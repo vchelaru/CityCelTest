@@ -306,10 +306,18 @@ public sealed class Dashboard
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         if (!paused) GumService.Default.Update(time);
         Measure.Sub("gumupdate");
+        RenderingLibrary.Graphics.Renderer.SiblingOrdering = Measure.Has("grouped") ? RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance : RenderingLibrary.Graphics.HierarchicalOrderer.Instance;
+        long bytes0 = GC.GetAllocatedBytesForCurrentThread();
         if (!Measure.Has("nogum")) GumService.Default.Draw();
+        long bytes1 = GC.GetAllocatedBytesForCurrentThread() - bytes0;
+        if (++Measure.Said % 700 == 300)
+        {
+            var r = GumService.Default.SystemManagers.Renderer;
+            Console.WriteLine($"GUM {(Measure.Has("grouped") ? "grouped" : "default")}: draw calls {r.RenderStateChangeStatistics.DrawCallCount}, {bytes1} bytes; {r.GetDrawStateSummary()}");
+            if (Measure.Has("grouped")) { var o = RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance; Console.WriteLine($"  overlap-blocked {o.MergeBlockedByOverlapCount}, no candidate {o.NoCandidateInWindowBreakCount}, hard boundary {o.HardBoundaryTransitionCount}; {o.GetBreakGroupsByType()}"); }
+        }
         Measure.Sub("gumdraw");
         Measure.GumDraws += (int)_device.Metrics.DrawCount;
-        if (++Measure.Said % 500 == 100) Console.WriteLine($"gum draws {Measure.GumDraws}");
         if (Measure.Has("gum2")) GumService.Default.Draw();
         Measure.Sub("gum2");
     }
