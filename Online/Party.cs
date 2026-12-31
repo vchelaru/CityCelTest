@@ -54,7 +54,7 @@ public sealed class Player(int number, string name)
 }
 
 /// <summary>A game that several play, each at a computer of their own. One is the host, and the others only talk to that one. Whoever has it calls Step in every frame.</summary>
-public abstract class Party : IDisposable
+public abstract partial class Party : IDisposable
 {
     /// <summary>How many can play, with the host.</summary>
     public const int Players = 3;
@@ -155,6 +155,7 @@ public abstract class Party : IDisposable
     public void Step(double now)
     {
         Now = now;
+        Steps();
         if (Over != Why.None) return;
         for (int i = 0; i < 1000 && Wire.Receive(_in, _from) is >= 0 and var n; i++) if (n > 0) Take(_in.AsSpan(0, n), _from);
         if (Over != Why.None || now - _sent < Every) return;
@@ -211,5 +212,9 @@ public abstract class Party : IDisposable
         return clean.ToString().Trim() is { Length: > 0 } some ? some : $"Player {number + 1}";
     }
 
-    public virtual void Dispose() => Wire.Dispose();
+    public virtual void Dispose()
+    {
+        EndAlive();
+        Wire.Dispose();
+    }
 }
