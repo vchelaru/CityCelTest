@@ -574,7 +574,7 @@ public sealed class CityRuns
         if (args.Contains("--own-draws")) OwnDraws.On = true;
         if (args.Contains("--monogame-draws")) OwnDraws.On = false;
         if (Array.IndexOf(args, "--weather") is >= 0 and var we) _weather = MarkWeather.Parse(args[we + 1]);       // as a mark has it in marks.txt, for any run
-        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"));
+        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"), args.Contains("--no-msaa"));
         Bench = _turns != null || _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
