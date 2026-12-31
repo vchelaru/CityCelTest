@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/elevated-frame.jpg"><img src="2026-12-31-roads/elevated-frame.jpg" width="480" alt="One frame of it from the side, with its two columns behind the railing"></a><br>
+One frame of it from the side, with its two columns behind the railing
+
+<a href="2026-12-31-roads/elevated-on-top.jpg"><img src="2026-12-31-roads/elevated-on-top.jpg" width="480" alt="The same elevated road, driving on top of it"></a><br>
+The same elevated road, driving on top of it
+
+<a href="2026-12-31-roads/elevated-below.jpg"><img src="2026-12-31-roads/elevated-below.jpg" width="480" alt="Elevated road along an avenue, driving below it: a column on each sidewalk and a beam across (trial downtown plan)"></a><br>
+Elevated road along an avenue, driving below it: a column on each sidewalk and a beam across (trial downtown plan)
+
 <a href="2026-12-31-roads/bridges-over-nothing.jpg"><img src="2026-12-31-roads/bridges-over-nothing.jpg" width="480" alt="Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank"></a><br>
 Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank
 
