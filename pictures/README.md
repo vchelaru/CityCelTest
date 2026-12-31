@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg" width="360" alt="Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a>
 
 ## [Multiplayer](multiplayer.md)
 
@@ -51,10 +55,6 @@ Click a topic to see all its pictures, newest first.
 ## [Mountains and land](mountains-and-land.md)
 
 <a href="mountains-and-land.md"><img src="2026-12-29-mountains-and-land/mountains-before-after.jpg" width="360" alt="Mountains with clearings and rock: before (left) and after (right); the last rows are all new"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="360" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 

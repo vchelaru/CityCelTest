@@ -2,6 +2,17 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-mock-c-whole-looks.jpg" width="480" alt="Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a><br>
+Paint shop, idea C: whole looks as cards; the second color for the roof is extra (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)
+
+<a href="2026-12-31-maps-and-interface/paint-shop-mock-b-paint-cans.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-mock-b-paint-cans.jpg" width="480" alt="Paint shop, idea B: a row of paint cans in front of the car, open ones are yours (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a><br>
+Paint shop, idea B: a row of paint cans in front of the car, open ones are yours (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)
+
+<a href="2026-12-31-maps-and-interface/paint-shop-mock-a-grid-of-colors.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-mock-a-grid-of-colors.jpg" width="480" alt="Paint shop, idea A: a grid of colors beside the car (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)"></a><br>
+Paint shop, idea A: a grid of colors beside the car (mock; you start with ¥999,999,999 and one paint job for ¥80,000 is bought already; yen and prices are guesses)
+
 ## 2026-12-29
 
 <a href="2026-12-29-maps-and-interface/blue-line-ideas.jpg"><img src="2026-12-29-maps-and-interface/blue-line-ideas.jpg" width="480" alt="Blue line to a quest&#x27;s goal: A white edge, B dark edge, C with arrows (mock; A was built)"></a><br>
