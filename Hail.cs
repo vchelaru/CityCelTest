@@ -150,7 +150,7 @@ public sealed class Hail
             {
                 var p = _places[i] * cube + first;
                 p = middle + new Vector3(p.X >= half ? p.X - cube : p.X, p.Y >= half ? p.Y - cube : p.Y, p.Z >= half ? p.Z - cube : p.Z);
-                float far = p.Length(), shows = Fades(far) * Math.Clamp((far - 1.5f) / 1.5f, 0, 1);
+                float far = p.Length(), shows = Fades(far) * Math.Clamp((far - 2) / 3, 0, 1);       // none right before the eye, as in the rain
                 if (shows <= 0 || Vector3.Dot(p, ahead) < far * .6f - 2 || p.Z < High(p) || car.Has(p)) continue;
                 var (driven, steep) = roofs.Reaches(eye + p, lee);
                 sheltered |= driven < 1;
