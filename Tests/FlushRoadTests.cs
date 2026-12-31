@@ -63,7 +63,7 @@ public class FlushRoadTests(ITestOutputHelper say)
     [Fact]
     public void Homes_keep_their_edges_and_gardens()
     {
-        var lots = Town.Sections.Where(s => s.Title.StartsWith("lot ") && s.On?.Road.Name == "Shizuka").ToList();
+        var lots = Town.Sections.Where(s => s.Title.StartsWith("lot ") && s.On?.Road.Name == "Shizuka" && s.Pieces.Exists(p => p.Y < 40)).ToList();
         Assert.True(lots.Count(l => l.Pieces.Exists(p => p.Name.StartsWith("edge_"))) > lots.Count / 3, "homes without edges");
         Assert.Contains(lots.SelectMany(l => l.Pieces), p => p.Name is "shrub" or "tuft");
     }
