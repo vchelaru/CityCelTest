@@ -72,6 +72,8 @@ public sealed class SessionLog : IDisposable
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.
         # At the host, "search answered", "search ignored", "join let in", "join refused": who asked, once each. home: whether that address is in the home network, whose "networks" the host has listed before.
         # "join asks", "join failed", "online over": a try to join, how the game was chosen, and why it is over. A replay leaves all of these out, and there are no names in them.
+        # "world": what it is made of after the start and after H, as three numbers: text (the files of the city, the cars and the weather), land (the ravines and roads as read or made then), code (what builds the
+        # world). Whoever joins needs the same three. "differs" at a search, a join or "online other world" names those that are not, with the numbers here and there.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 

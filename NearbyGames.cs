@@ -13,7 +13,7 @@ public static class NearbyGames
         Why.None => null,
         Why.Full => "full",
         Why.Version => "another version of the game",
-        _ => "other city files",
+        _ => "another version of the city",
     };
 
     /// <summary>Over the list.</summary>

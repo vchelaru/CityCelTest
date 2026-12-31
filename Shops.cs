@@ -29,7 +29,7 @@ public sealed partial class CityGame
     {
         var paint = Load("paint.txt", t => PaintPlan.Parse(t, CityFiles.Colors()));
         var prices = Load("shops.txt", ShopPrices.Parse);
-        foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see FilesHash
+        foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see Made
         (_paintPlan, _prices) = (paint ?? _paintPlan, prices ?? _prices);
         if (_paintPlan == null || _prices == null) return false;
         _purse ??= new(_paintPlan.Money);
