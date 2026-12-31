@@ -54,6 +54,7 @@ public sealed class SessionLog : IDisposable
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
         # "wind": how it blows at the ground from there on, m/s along x and y.
+        # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
@@ -132,6 +133,9 @@ public sealed class SessionLog : IDisposable
 
     public void Blows(Vector2 wind) => Note(WindText(wind));
     public static string WindText(Vector2 wind) => string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}");
+
+    /// <summary>What is in the tank of the car now, in as many digits as it takes to go on exactly from there.</summary>
+    public static string GasText(double liters) => string.Create(CultureInfo.InvariantCulture, $"gas liters={liters}");
 
     /// <summary>The text files that the car or the city is made of from now on. Nothing is written when they are the same as before.</summary>
     public void Uses(string what, IEnumerable<(string Name, string Text)> files)

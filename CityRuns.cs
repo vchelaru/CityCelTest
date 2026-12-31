@@ -395,7 +395,7 @@ public sealed class CityRuns
         /// <summary>So many steps more. False: it ended before.</summary>
         public bool Go(CityGame game, int steps)
         {
-            if (Step == 0) game.Blow(default(Flat));                         // a recording from before there was wind says nothing about it
+            if (Step == 0) { game.Blow(default(Flat)); game.TakeGas(null); }     // a recording from before there was wind or gas says nothing about it
             for (int k = 0; k < steps; k++)
             {
                 if (Step == session.Steps.Count) return false;
@@ -406,6 +406,7 @@ public sealed class CityRuns
                     if (e.Kind == "placed") game.Put(e.Place.Position, e.Place.Heading, height: e.Place.Height);
                     else if (e.Kind == "car") game.DriveFile(e.Files[1].Name);
                     else if (e.Kind == "wind") game.Blow(e.Wind);
+                    else if (e.Kind == "gas") game.TakeGas(e.Liters);
                 }
                 game.Drive(s.Input, (float)CarPhysics.Car.Step);
             }
