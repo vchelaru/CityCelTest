@@ -204,8 +204,8 @@ public sealed class Countryside
     public float Height(Vector2 p) => Ground.Here((p.X + Half) / Step, (p.Y + Half) / Step).Height;
     public float ToTrack(Vector2 p) => _near[Index(p)];
     public bool Wooded(Vector2 p) => _wood[Index(p)] > 0;
-    /// <summary>Is it a dirt track or a dry field? Not grass, the ground of a wood, green rice, or what stands in water.</summary>
-    public bool Dusty(Vector2 p) => Index(p) is var i && _wet[i] <= _h[i] && (_near[i] < 1.55f || _crop[i] > 0 && _kind[i] is not (Green or Flooded));
+    /// <summary>Is it a dirt track or a dry field? Not grass, the ground of a wood, green rice or water.</summary>
+    public bool Dusty(Vector2 p) => Index(p) is var i && _wet[i] <= _h[i] && (_near[i] < 1.55f || _crop[i] > 0 && _kind[i] != Green);
 
     // ------------------------------------------------------------ shapes
     static float Smooth(float a, float b, float v) { v = Math.Clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }

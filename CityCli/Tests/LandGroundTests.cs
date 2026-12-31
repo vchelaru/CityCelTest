@@ -22,10 +22,10 @@ public class LandGroundTests
         var built = new BuiltRegion(Real.Value, playground, country);
         var ground = new LooseGround([built]);
         var world = new World(Real.Value, playground, country);
-        (float Dust, string, bool) At(double x, double y)
+        (float Dust, string Material, bool) At(double x, double y, bool tire = false)
         {
             var origin = new System.Numerics.Vector2(MathF.Round((float)x), MathF.Round((float)y));
-            return ground.At(world.From(origin), new((float)(x - origin.X), (float)(y - origin.Y)), origin);
+            return ground.At(world.From(origin), new((float)(x - origin.X), (float)(y - origin.Y)), origin, tire);
         }
         var places = new List<(string, Spot)> { ("coast road", new(6023.62, 4248.724)) };
         foreach (string kind in new[] { "", "bridge" })
@@ -40,6 +40,9 @@ public class LandGroundTests
         places.Add(("parking lot", Middle("pave_concrete")));
         Assert.Equal(places.Select(p => (p.Item1, 0f)), places.Select(p => (p.Item1, At(p.Item2.X, p.Item2.Y).Dust)));
         Assert.True(At(Middle("pave_sand").X, Middle("pave_sand").Y).Dust > 0);
+        // a tire on a beach, and in the sea beside it
+        Assert.Equal((1, "sand"), (At(5330, -1740, true).Dust, At(5330, -1740, true).Material));
+        Assert.Equal(0, At(5139, -161, true).Dust);
         // around the mark: what gives dust there is neither the road nor the cliff
         for (int x = -60; x <= 60; x += 4) for (int y = -60; y <= 60; y += 4)
             if (At(6023 + x, 4248 + y).Dust > 0 && world.GroundAt(new(6023 + x, 4248 + y), float.MaxValue) is var g) Assert.True(g.Surface != CarPhysics.Surface.Road && g.Slope.Length() < .45f);
