@@ -27,6 +27,9 @@ static class LandWoods
     public static bool Is(string model) => model.StartsWith("distant_");
     static string Of(string model) => model switch { "cedars" => Cedars, "woods_1" => Leaves, "woods_2" => Leaves2, LandTrees.Color => Pink, _ => One };
 
+    /// <summary>What stands for a tree or a piece of woods from far away. Null: nothing was made to look like it.</summary>
+    public static string? For(string model) => CityFiles.HasFarthest(model) || model is "tree_1_14" or "tree_2_14" or LandTrees.Color ? Of(model) : null;
+
     /// <summary>Whether a square with its trees can be seen over the hills between. If in doubt, yes.</summary>
     public sealed class Sight(LandFar.Rough rough, double x0, double y0)
     {
