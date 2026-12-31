@@ -127,7 +127,7 @@ public class HomesTests
         {
             if (s.Pieces.Find(p => Catalog.IsBuilding(p.Name) && Catalog.Door(p.Name) != 0) is not { Name: not null } house) continue;
             double door = Catalog.Door(house.Name);
-            bool north = s.On!.Road.Name != "Side";                                     // along y
+            bool north = s.On!.Value.Road.Name == "Main";
             bool Before(double x, double y) => Math.Abs(Math.Abs(north ? y - house.Y : x - house.X) - door) < .1;
             var over = s.Marks.Where(m => m.Kind == "slab").ToList();
             if (over.Count > 0)
